@@ -8,6 +8,7 @@ import type { LanguageModel } from 'ai';
 import { createFallback } from 'ai-fallback';
 import { Hono } from 'hono';
 import * as z from 'zod';
+import { withClaude5Compat } from '../claude-5-compat';
 import { type Bindings, getEnv } from '../env';
 import {
   type EditMode,
@@ -62,6 +63,22 @@ const ModelSchema: z.ZodType<Model> = z.object({
 // primary, the rest are fallbacks used in order, only when a provider errors or
 // rate-limits.
 const ModelListSchema = z.array(ModelSchema).min(1);
+
+const EditModelsSchema = z.object({
+  supervisor: ModelListSchema.optional(),
+  interpret: ModelListSchema.optional(),
+  coding: ModelListSchema.optional(),
+  fast: ModelListSchema.optional(),
+});
+
+/** Parse `EDIT_MODELS_OVERRIDE` once; invalid JSON fails loudly at first use. */
+let modelsOverride: z.infer<typeof EditModelsSchema> | null | undefined;
+function getModelsOverride(raw: string) {
+  if (modelsOverride === undefined) {
+    modelsOverride = raw ? EditModelsSchema.parse(JSON.parse(raw)) : null;
+  }
+  return modelsOverride;
+}
 
 const EditBody = z
   .object({
@@ -134,7 +151,8 @@ export function buildModels(
     if (!apiKey) {
       throw new Error(`provider "${provider}" requested but ${key} is not set`);
     }
-    return create({ apiKey })(model);
+    const resolved = create({ apiKey })(model);
+    return provider === 'anthropic' ? withClaude5Compat(resolved) : resolved;
   };
   const resolveModel = (specs: Model[]): LanguageModel => {
     const resolved = specs.map(resolveOne);
@@ -222,7 +240,12 @@ edit.post('/', zValidator('json', EditBody), async (c) => {
             source,
             documentId,
             prompt,
-            models: buildModels(env, models, mode, () => modelFallbacks++),
+            models: buildModels(
+              env,
+              getModelsOverride(env.EDIT_MODELS_OVERRIDE) ?? models,
+              mode,
+              () => modelFallbacks++
+            ),
             mode,
             editor,
             typingAnimations,

@@ -23,6 +23,9 @@ export type Bindings = CanvasBrowserConfig & {
   /** Org internal service-to-service key; accepted on the trace endpoints via
    * the `x-internal-auth-key` header (used by the delete-document worker). */
   INTERNAL_API_KEY: string | undefined;
+  /** Self-host: JSON `models` object that replaces the model chains sent by
+   * callers (e.g. to run Claude-only). Unset keeps the request's models. */
+  EDIT_MODELS_OVERRIDE: string | undefined;
 };
 
 export type Env = ReturnType<typeof validateEnv>;
@@ -36,6 +39,7 @@ function validateEnv(rawEnv: Bindings) {
     SYNC_WS_BASE,
     TRACE_ADMIN_KEY,
     INTERNAL_API_KEY,
+    EDIT_MODELS_OVERRIDE,
   } = rawEnv;
   return envsafe(
     {
@@ -50,6 +54,7 @@ function validateEnv(rawEnv: Bindings) {
       TRACE_ADMIN_KEY: str({ default: '', allowEmpty: true }),
       // Empty when unset; internal-key trace access stays closed until it's set.
       INTERNAL_API_KEY: str({ default: '', allowEmpty: true }),
+      EDIT_MODELS_OVERRIDE: str({ default: '', allowEmpty: true }),
     },
     {
       env: {
@@ -60,6 +65,7 @@ function validateEnv(rawEnv: Bindings) {
         SYNC_WS_BASE,
         TRACE_ADMIN_KEY,
         INTERNAL_API_KEY,
+        EDIT_MODELS_OVERRIDE,
       },
     }
   );
