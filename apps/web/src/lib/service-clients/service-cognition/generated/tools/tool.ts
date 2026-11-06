@@ -21,6 +21,10 @@ type ToolParserMap = {
     call: types.ApplyCanvasEdits;
     response: types.CanvasResponse;
   };
+  ApplyDocumentEdits: {
+    call: types.ApplyDocumentEdits;
+    response: types.DocumentOpsResult;
+  };
   BashCodeExecution: {
     call: types.BashCodeExecution;
     response: types.BashCodeExecutionResponse;
@@ -576,6 +580,10 @@ const toolParserMap = {
   ApplyCanvasEdits: {
     call: schemas.ApplyCanvasEdits,
     response: schemas.CanvasResponse,
+  },
+  ApplyDocumentEdits: {
+    call: schemas.ApplyDocumentEdits,
+    response: schemas.DocumentOpsResult,
   },
   BashCodeExecution: {
     call: schemas.BashCodeExecution,
@@ -1206,6 +1214,10 @@ type ToolDataMap = {
   ApplyCanvasEdits: {
     call: types.ApplyCanvasEdits;
     response: types.CanvasResponse;
+  };
+  ApplyDocumentEdits: {
+    call: types.ApplyDocumentEdits;
+    response: types.DocumentOpsResult;
   };
   BashCodeExecution: {
     call: types.BashCodeExecution;

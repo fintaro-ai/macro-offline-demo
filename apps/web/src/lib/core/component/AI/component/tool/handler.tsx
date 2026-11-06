@@ -112,7 +112,7 @@ import {
 } from './DesignDocument';
 import { discoverConnectorsHandler } from './DiscoverConnectors';
 import { displayResultsHandler } from './DisplayResults';
-import { editDocumentHandler } from './EditDocument';
+import { applyDocumentEditsHandler, editDocumentHandler } from './EditDocument';
 import { editTagHandler } from './EditTag';
 import {
   duplicateItemHandler,
@@ -322,6 +322,7 @@ const toolHandlers: ToolHandlerMap<RenderContext> = {
   CreateTag: createTagHandler,
   DeleteTag: deleteTagHandler,
   EditDocument: editDocumentHandler,
+  ApplyDocumentEdits: applyDocumentEditsHandler,
   ReadCanvas: readCanvasHandler,
   RenderCanvas: renderCanvasHandler,
   EditCanvas: editCanvasHandler,

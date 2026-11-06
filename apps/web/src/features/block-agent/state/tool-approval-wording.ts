@@ -63,6 +63,7 @@ const MACRO_TOOLS: Record<MacroToolName, Wording | null> = {
   EditCanvas: (whose) => `edit ${whose} canvases`,
   EditChannelMessage: (whose) => `edit messages from ${whose} account`,
   EditDocument: (whose) => `edit ${whose} documents`,
+  ApplyDocumentEdits: (whose) => `edit ${whose} documents`,
   EditComment: (whose) => `edit comments on ${whose} items`,
   EditForm: (whose) => `edit ${whose} forms`,
   EditPipeline: (whose) => `change ${whose} pipelines`,
