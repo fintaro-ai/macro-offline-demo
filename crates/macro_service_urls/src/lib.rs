@@ -548,6 +548,14 @@ service_url! {
             dev: "https://dev-gateway.macro.com/notification",
             prod: "https://gateway.macro.com/notification",
         },
+        /// Public notification endpoint embedded in links sent to users (such as
+        /// email unsubscribe links). [`NotificationServiceUrl`] is the address
+        /// services call and may be cluster-internal on self-hosted deployments.
+        pub NotificationPublicUrl {
+            local: "http://localhost:8089",
+            dev: "https://dev-gateway.macro.com/notification",
+            prod: "https://gateway.macro.com/notification",
+        },
         /// Static file service/CDN URL.
         pub StaticFileServiceUrl {
             local: "http://localhost:8100",

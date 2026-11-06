@@ -5,7 +5,7 @@ use sha2::Sha256;
 #[test]
 fn unsubscribe_url_keeps_gateway_prefix() {
     let url = signing::append_path(
-        NotificationServiceUrl::default_for_environment(Environment::Production)
+        NotificationPublicUrl::default_for_environment(Environment::Production)
             .parse_url()
             .unwrap(),
         "/user_notifications/preferences/email-digest-notification/disable",
@@ -19,7 +19,7 @@ fn unsubscribe_url_keeps_gateway_prefix() {
 #[test]
 fn digest_logo_keeps_the_png_aspect_ratio() {
     let unsubscribe_url = SignedUrl::new(
-        NotificationServiceUrl::default_for_environment(Environment::Production)
+        NotificationPublicUrl::default_for_environment(Environment::Production)
             .parse_url()
             .unwrap(),
         Hmac::<Sha256>::new_from_slice(b"test-secret").unwrap(),
@@ -42,7 +42,7 @@ fn digest_logo_keeps_the_png_aspect_ratio() {
 fn signed_unsubscribe_roundtrips_against_request_url() {
     let secret = Hmac::<Sha256>::new_from_slice(b"test-secret").unwrap();
     let mut unsigned = signing::append_path(
-        NotificationServiceUrl::default_for_environment(Environment::Production)
+        NotificationPublicUrl::default_for_environment(Environment::Production)
             .parse_url()
             .unwrap(),
         "/user_notifications/preferences/email-digest-notification/disable",

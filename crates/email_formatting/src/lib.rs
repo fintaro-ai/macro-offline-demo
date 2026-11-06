@@ -2,7 +2,7 @@ use askama::Template;
 use chrono::{DateTime, Utc};
 use hmac::Hmac;
 use macro_env::Environment;
-use macro_service_urls::NotificationServiceUrl;
+use macro_service_urls::NotificationPublicUrl;
 use macro_user_id::cowlike::CowLike;
 use model_notifications::NotifEvent;
 use notification::domain::models::{
@@ -112,7 +112,7 @@ impl EmailDigestNotification {
         let num_truncated = input_len - preview_len;
 
         let unsubscribe_url = signing::unsubscribe_url(
-            NotificationServiceUrl::new_for_environment(env)?.parse_url()?,
+            NotificationPublicUrl::new_for_environment(env)?.parse_url()?,
             Self::TYPE_NAME,
             digest.user_id.as_ref(),
             sha,

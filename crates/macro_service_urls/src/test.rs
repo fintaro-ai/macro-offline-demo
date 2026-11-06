@@ -140,6 +140,11 @@ fn notification_service_url_parses() {
 }
 
 #[test]
+fn notification_public_url_parses() {
+    assert_parses_for_all_environments(NotificationPublicUrl::default_for_environment);
+}
+
+#[test]
 fn static_file_service_url_parses() {
     assert_parses_for_all_environments(StaticFileServiceUrl::default_for_environment);
 }
@@ -755,6 +760,10 @@ fn exported_service_url_override_names_are_derived_from_env_var_names() {
     assert_eq!(
         NotificationServiceUrl::local().override_env_var_name(),
         "OVERRIDE_NOTIFICATION_SERVICE_URL",
+    );
+    assert_eq!(
+        NotificationPublicUrl::local().override_env_var_name(),
+        "OVERRIDE_NOTIFICATION_PUBLIC_URL",
     );
     assert_eq!(
         StaticFileServiceUrl::local().override_env_var_name(),

@@ -234,7 +234,7 @@ pub async fn main() -> anyhow::Result<()> {
     let ses_client = aws_sdk_sesv2::Client::new(&aws_config);
     let email_adapter = SignedUnsubscribeLinks::new(
         EmailAdapter::new(ses_client, crate::env::SENDER_ADDRESS.clone()),
-        macro_service_urls::NotificationServiceUrl::new_for_environment(config.environment)?
+        macro_service_urls::NotificationPublicUrl::new_for_environment(config.environment)?
             .parse_url()?,
         hmac_key.clone(),
     );

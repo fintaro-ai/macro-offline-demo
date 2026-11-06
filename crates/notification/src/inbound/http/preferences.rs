@@ -7,7 +7,7 @@ use axum::{
     response::Html,
 };
 use macro_authorization::{MacroAuthorizationExtractor, MacroAuthorizationService, UserOrInternal};
-use macro_service_urls::NotificationServiceUrl;
+use macro_service_urls::NotificationPublicUrl;
 use macro_user_id::user_id::MacroUserIdStr;
 use model_error_response::ErrorResponse;
 use serde::{Deserialize, Serialize};
@@ -126,7 +126,7 @@ pub async fn presigned_disable_notification_type<
     headers: HeaderMap,
     original_uri: OriginalUri,
 ) -> Result<Html<String>, (StatusCode, Html<String>)> {
-    let notification_service_url = NotificationServiceUrl::new().map_err(|err| {
+    let notification_service_url = NotificationPublicUrl::new().map_err(|err| {
         tracing::error!(error=?err, "failed to resolve notification service URL");
         (
             StatusCode::INTERNAL_SERVER_ERROR,

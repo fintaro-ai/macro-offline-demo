@@ -16,6 +16,7 @@ export enum ServiceUrl {
   EMAIL_SERVICE_URL = 'EMAIL_SERVICE_URL',
   STATIC_FILE_SERVICE_URL = 'STATIC_FILE_SERVICE_URL',
   NOTIFICATION_SERVICE_URL = 'NOTIFICATION_SERVICE_URL',
+  NOTIFICATION_PUBLIC_URL = 'NOTIFICATION_PUBLIC_URL',
   AUTHENTICATION_SERVICE_URL = 'AUTHENTICATION_SERVICE_URL',
   DOCUMENT_STORAGE_SERVICE_URL = 'DOCUMENT_STORAGE_SERVICE_URL',
   CONNECTION_GATEWAY_URL = 'CONNECTION_GATEWAY_URL',
@@ -47,6 +48,8 @@ const DEV_SERVICE_URLS: ServiceUrlMap = {
     'https://static-file-service-dev.macro.com',
   [ServiceUrl.NOTIFICATION_SERVICE_URL]:
     'https://dev-gateway.macro.com/notification',
+  [ServiceUrl.NOTIFICATION_PUBLIC_URL]:
+    'https://dev-gateway.macro.com/notification',
   [ServiceUrl.AUTHENTICATION_SERVICE_URL]: 'https://dev-gateway.macro.com/auth',
   [ServiceUrl.DOCUMENT_STORAGE_SERVICE_URL]:
     'https://dev-gateway.macro.com/dss',
@@ -74,6 +77,8 @@ const PROD_SERVICE_URLS: ServiceUrlMap = {
   [ServiceUrl.EMAIL_SERVICE_URL]: 'https://gateway.macro.com/email',
   [ServiceUrl.STATIC_FILE_SERVICE_URL]: 'https://static-file-service.macro.com',
   [ServiceUrl.NOTIFICATION_SERVICE_URL]:
+    'https://gateway.macro.com/notification',
+  [ServiceUrl.NOTIFICATION_PUBLIC_URL]:
     'https://gateway.macro.com/notification',
   [ServiceUrl.AUTHENTICATION_SERVICE_URL]: 'https://gateway.macro.com/auth',
   [ServiceUrl.DOCUMENT_STORAGE_SERVICE_URL]: 'https://gateway.macro.com/dss',
