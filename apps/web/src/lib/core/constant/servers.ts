@@ -110,11 +110,10 @@ function proxyServers(): Servers | undefined {
   if (!proxyOrigin || !wsProxyOrigin) return undefined;
   return {
     'auth-service': `${proxyOrigin}/auth`,
-    // The app origin: the auth service already ended the Macro session, and
-    // `localhost:3000` is unreachable from any other host (self-hosted
-    // deployments). The proxy has no identity-provider route to end the
-    // provider session through.
-    'auth-logout': `${proxyOrigin}/`,
+    // The proxy's identity-provider logout route; the proxy supplies the
+    // client and tenant, so the provider session ends and the provider
+    // redirects back to the app.
+    'auth-logout': `${proxyOrigin}/oauth2/logout`,
     'mcp-server': `${proxyOrigin}/mcp`,
     'pdf-service': serverHostLocal['pdf-service'], // no local container
     'document-storage-service': `${proxyOrigin}/dss`,
