@@ -134,6 +134,7 @@ async fn real_sdk_nested_calls_are_authenticated_and_concurrent() {
         session_id: Some(uuid::Uuid::from_u128(1)),
         execution_id: Some(uuid::Uuid::from_u128(2)),
         hosts: BTreeMap::from([("cognition".into(), format!("http://{address}"))]),
+        web_app_url: None,
     };
     let source = r#"
 import { Macro } from '@macro-inc/sdk';
@@ -216,6 +217,7 @@ async fn a_program_presents_a_view_through_its_session() {
         session_id: Some(uuid::Uuid::from_u128(1)),
         execution_id: Some(uuid::Uuid::from_u128(2)),
         hosts: BTreeMap::from([("agent-harness".into(), format!("http://{address}"))]),
+        web_app_url: None,
     };
     let source = r#"
 export async function main({execution}) {

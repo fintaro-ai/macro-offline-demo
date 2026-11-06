@@ -39,6 +39,7 @@ impl ExecutionCredentials for RunCredentials {
             token,
             trace_headers: trace_headers(),
             hosts: self.hosts.clone(),
+            web_app_url: web_app_url(),
             session_id: Some(identity.session.as_uuid()),
             execution_id: Some(identity.execution.as_uuid()),
         })
@@ -87,6 +88,7 @@ impl UserExecutionCredentials for UserRunCredentials {
             token,
             trace_headers: trace_headers(),
             hosts: self.hosts.clone(),
+            web_app_url: web_app_url(),
             session_id: None,
             execution_id: None,
         })
@@ -109,6 +111,14 @@ fn trace_headers() -> BTreeMap<String, String> {
 }
 
 macro_env_var::env_var! { struct DocumentStorageServiceCloudfrontDistributionUrl; }
+
+/// Public web app origin handed to the SDK so links match this deployment.
+fn web_app_url() -> Option<String> {
+    macro_service_urls::AppServiceUrl::new()
+        .inspect_err(|error| tracing::warn!(?error, "could not resolve app url for SDK"))
+        .ok()
+        .map(|url| url.to_string())
+}
 
 pub fn sdk_hosts() -> anyhow::Result<BTreeMap<String, String>> {
     use macro_service_urls::*;

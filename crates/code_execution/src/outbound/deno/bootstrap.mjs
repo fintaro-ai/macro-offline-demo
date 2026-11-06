@@ -101,7 +101,7 @@ try {
     } else if (!activeRequests.delete(value.id)) return;
     emit({type: "progress", value});
   });
-  const macro = new Macro({token: context.token, hosts: context.hosts});
+  const macro = new Macro({token: context.token, hosts: context.hosts, webAppUrl: context.webAppUrl ?? undefined});
   const session = context.sessionId ? macro.agentSessions.byId(context.sessionId) : undefined;
   const execution = session && context.executionId ? session.codeExecutions.byId(context.executionId) : undefined;
   // A literal dynamic import joins Deno's initial static graph, bypassing read

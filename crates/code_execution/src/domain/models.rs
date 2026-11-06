@@ -33,6 +33,9 @@ pub struct RunEnvironment {
     pub execution_id: Option<Uuid>,
     /// Explicit Macro SDK service base URLs, also used for Deno's network allowlist.
     pub hosts: std::collections::BTreeMap<String, String>,
+    /// Public origin of the Macro web app, used by the SDK to build item links.
+    /// When absent the SDK falls back to its macro.com defaults.
+    pub web_app_url: Option<String>,
 }
 
 /// Frame bytes kept beside a full-size result for its `{"type":"result",...}` envelope.
