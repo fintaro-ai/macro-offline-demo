@@ -14,7 +14,8 @@
 //! still requires `<m-document-mention>` tags even over MCP, since that content
 //! is rendered by the Macro app itself, not by the MCP client.
 //!
-//! The base URL is only known at runtime (from `APP_BASE_URL`), so this section
+//! The base URL is only known at runtime (from `AppServiceUrl`, which honours
+//! `OVERRIDE_APP_SERVICE_URL`), so this section
 //! is rendered by [`render`] rather than declared as a `'static` prompt.
 
 static TITLE: &str = "Linking to and listing Macro items";

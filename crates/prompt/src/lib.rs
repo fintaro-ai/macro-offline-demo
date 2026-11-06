@@ -138,7 +138,7 @@ static MCP_STATIC_INSTRUCTIONS: ComposedPrompt = citations::PROMPT
 /// Carries the formatting/correctness rules Macro features depend on so that AI
 /// used through MCP produces valid output. Item links in the model's own chat
 /// replies are rendered as plain Markdown URLs (built from `base_url`, the
-/// runtime `APP_BASE_URL` value) and lists of items as Markdown tables — NOT
+/// runtime `AppServiceUrl` value, which honours `OVERRIDE_APP_SERVICE_URL`) and lists of items as Markdown tables — NOT
 /// the in-app `<m-document-mention>` markup, which MCP clients cannot render.
 /// Content the model writes *into* a Macro document via `CreateDocument` or
 /// `EditDocument` is the opposite: it must still use `<m-document-mention>`
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn mentions_and_document_content_links_share_the_booking_link_mention_tag() {
-        const TAG: &str = r#"<m-booking-link-mention>{"profileId":"{profile_id}","slug":"{slug}","url":"https://macro.com/app/book/{profile_id}/{slug}","label":""}</m-booking-link-mention>"#;
+        const TAG: &str = r#"<m-booking-link-mention>{"profileId":"{profile_id}","slug":"{slug}","url":"https://<app-host>/app/book/{profile_id}/{slug}","label":""}</m-booking-link-mention>"#;
         assert!(mentions::PROMPT.instructions.contains(TAG));
         assert!(document_content_links::PROMPT.instructions.contains(TAG));
         assert!(mcp_instructions("https://macro.com").contains(TAG));
