@@ -543,6 +543,14 @@ pub type ToolBookingLinkService = calendar_scheduling::domain::service::Service<
 /// Booking-link tool dependencies.
 pub type ToolBookingLinkToolContext =
     calendar_scheduling::inbound::toolset::BookingLinkToolContext<ToolBookingLinkService>;
+/// Public origin of the web app used in booking links, honouring
+/// `OVERRIDE_APP_SERVICE_URL` for self-hosted deployments.
+fn app_public_origin(environment: macro_env::Environment) -> String {
+    macro_service_urls::AppServiceUrl::new_for_environment(environment)
+        .unwrap_or_else(|_| macro_service_urls::AppServiceUrl::default_for_environment(environment))
+        .to_string()
+}
+
 /// Construct scheduling adapters at the AI composition root.
 pub fn build_booking_link_tool_context(
     pool: sqlx::PgPool,
@@ -556,12 +564,7 @@ pub fn build_booking_link_tool_context(
                 pool,
             )),
         )),
-        public_origin: match environment {
-            macro_env::Environment::Production => "https://macro.com",
-            macro_env::Environment::Develop => "https://dev.macro.com",
-            macro_env::Environment::Local => "",
-        }
-        .into(),
+        public_origin: app_public_origin(environment),
     }
 }
 
@@ -578,11 +581,7 @@ pub fn build_booking_management_tool_context(
 ) -> ToolBookingManagementToolContext {
     calendar_scheduling::inbound::toolset::BookingManagementToolContext {
         service: Arc::new(calendar_scheduling::outbound::administration_client::SchedulingAdministrationClient::new(calendar_url.to_string(), internal_api_key)),
-        public_origin: match environment {
-            macro_env::Environment::Production => "https://macro.com",
-            macro_env::Environment::Develop => "https://dev.macro.com",
-            macro_env::Environment::Local => "",
-        }.into(),
+        public_origin: app_public_origin(environment),
     }
 }
 
