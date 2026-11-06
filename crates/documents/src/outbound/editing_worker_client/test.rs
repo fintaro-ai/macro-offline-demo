@@ -235,7 +235,7 @@ async fn document_ops_return_refusals_as_results_and_fail_on_bad_shapes() {
         .unwrap_err();
     assert_eq!(
         error.to_string(),
-        r#"{"name":"ZodError"} (HTTP 400 Bad Request)"#
+        r#"editing worker returned 400 Bad Request: {"name":"ZodError"}"#
     );
 
     let bodies = bodies.lock().unwrap();

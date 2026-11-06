@@ -136,6 +136,25 @@ describe('applyDocumentOps', () => {
     });
     expect(result).toMatchObject({ ok: false, opIndex: 1 });
   });
+
+  it('treats prototype names as ordinary ref labels', async () => {
+    const { manager, peer } = await setup('Text.');
+    const [node] = blocks(peer).map(idOf);
+    const result = await applyDocumentOps(manager, source(), {
+      ops: [
+        {
+          kind: 'insertNode',
+          ref: 'toString',
+          spec: { block: 'paragraph', text: 'x' },
+          at: { after: node! },
+        },
+        { kind: 'appendText', node: 'toString', text: 'y' },
+      ],
+    });
+    expect(result).toMatchObject({ ok: true, applied: 2 });
+    sync(manager.doc, peer);
+    expect(blocks(peer).map(textOf)).toEqual(['Text.', 'xy']);
+  });
 });
 
 describe('DocumentOpsBody', () => {

@@ -38,6 +38,8 @@ AI system prompts: one module per prompt section, each exporting a
 
 - Direct session-aware search/listing stays available in code mode; do not route conversation work to legacy chat tools or SDK namespaces.
 
+- Exact markdown edits use the direct `ApplyDocumentEdits` tool (model-free, node ids from
+  `ReadContent`, revision-checked) in code mode too; `EditDocument` stays the AI edit path.
 - Canvas live reads/edits stay on `ReadCanvas`/`ApplyCanvasEdits`/`EditCanvas`, including code mode;
   the public SDK document content endpoint does not represent the shared scene.
 The agent-session prompt distinguishes typed `<m-notifications>` system facts

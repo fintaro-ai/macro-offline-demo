@@ -62,7 +62,7 @@ const REF_KINDS = new Set<DocumentOp['kind']>([
 
 /** Swap caller ref labels for minted node ids, in every field that names a node. */
 function resolveRefs(op: DocumentOp, refs: Record<string, string>): DocumentOp {
-  const r = (id: string) => refs[id] ?? id;
+  const r = (id: string) => (Object.hasOwn(refs, id) ? refs[id]! : id);
   const out = { ...op } as Record<string, unknown>;
   if (typeof out.node === 'string') out.node = r(out.node);
   if (typeof out.table === 'string') out.table = r(out.table);
@@ -76,7 +76,8 @@ function resolveRefs(op: DocumentOp, refs: Record<string, string>): DocumentOp {
   }
   if (REF_KINDS.has(op.kind)) {
     const label = (op as { ref: string }).ref;
-    if (label in refs) throw new Error(`ref "${label}" is used twice`);
+    if (Object.hasOwn(refs, label))
+      throw new Error(`ref "${label}" is used twice`);
     const id = nanoid();
     refs[label] = id;
     out.ref = id;
@@ -143,7 +144,8 @@ export async function applyDocumentOps(
     // No await between here and the last op: remote state cannot land mid-batch.
     const before = session.editor.getEditorState();
     const doc = new Doc(session);
-    const refs: Record<string, string> = {};
+    // Null prototype: labels like `toString` must not hit Object.prototype.
+    const refs: Record<string, string> = Object.create(null);
     for (const [opIndex, op] of request.ops.entries()) {
       try {
         doc.apply(resolveRefs(op, refs));

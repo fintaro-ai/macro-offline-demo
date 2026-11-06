@@ -69,6 +69,8 @@ execution, display) that don't belong to a single domain.
 Canvas tools come from the Documents subtoolset and inherit its worker client,
 admission and usage recorder in every host. ApplyCanvasEdits uses the same
 edit capability but calls no nested model and emits no additional model charge; no new context or env vars are needed.
+ApplyDocumentEdits is the markdown counterpart: it also comes from the Documents
+subtoolset, calls the worker's `POST /document-ops` and runs no model.
 
 ## Tool contracts
 

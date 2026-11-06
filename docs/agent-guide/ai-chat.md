@@ -1074,7 +1074,8 @@ all three schemas on its first model call, without `SearchTools` or `LoadTools`.
 For Macro's in-process agent, the backend evaluates the session owner's
 `ai-code-mode` flag once per conversational turn. Enabled users get a smaller
 direct toolset: SDK-supported searches, reads, listing, and data operations run
-through the SDK. Document editing keeps the direct `EditDocument` tool, and
+through the SDK. Document editing keeps the direct `EditDocument` and
+`ApplyDocumentEdits` (model-free, by node id) tools, and
 results are presented with `execution.views.present`. Workspace feeds and
 mixed-entity name searches keep the direct `ListEntities` and `NameSearch` tools,
 including agent sessions. `ContentSearch` supports session history. The legacy

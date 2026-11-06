@@ -215,7 +215,8 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
             .timeout(std::time::Duration::from_secs(45))
             .json(&body)
             .send()
-            .await?;
+            .await
+            .context("editing worker request failed")?;
         let status = response.status();
         // 409 (stale revision) and 422 (op does not apply) carry a full result.
         if status.is_success()
@@ -234,7 +235,7 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
             Some(issues) => issues.to_string().chars().take(2_000).collect(),
             None => "Document ops failed. Read the document before retrying.".to_owned(),
         };
-        anyhow::bail!("{message} (HTTP {status})");
+        anyhow::bail!("editing worker returned {status}: {message}");
     }
 
     #[cfg(feature = "ai_tools")]

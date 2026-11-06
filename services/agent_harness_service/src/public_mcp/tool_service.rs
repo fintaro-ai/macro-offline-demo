@@ -196,7 +196,8 @@ where
              include inline images when available; image and video attachments include \
              downloadable URLs. Use a video-capable tool to inspect video URLs. \
              Use CreateDocument to create new documents. \
-             Use EditDocument to edit existing documents. \
+             Use EditDocument to edit existing documents, or ApplyDocumentEdits for exact \
+             markdown changes by node id without a model. \
              Use ListSkills to discover available skills, SearchSkills to find a skill by name, \
              and ReadSkill to read its full instructions before following them for the current request. \
              Use ListEntities to browse recent items.\n\n{}",
