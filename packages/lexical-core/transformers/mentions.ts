@@ -32,6 +32,7 @@ import {
 import { TagMentionNode } from '../nodes/TagMentionNode';
 import { ThemeMentionNode } from '../nodes/ThemeMentionNode';
 import { UserMentionNode } from '../nodes/UserMentionNode';
+import { appOrigin, browserAppOrigin } from '../utils/appOrigin';
 import {
   replaceElementWithUnknownMention,
   replaceTextWithUnknownMention,
@@ -265,25 +266,6 @@ export const I_DOCUMENT_MENTION: TextMatchTransformer = {
 
 // External Document Mentions
 
-function cleanHostname(rawHostname: string): string {
-  const hostname = rawHostname.replace('www.', '').toLowerCase();
-  if (hostname === 'localhost') {
-    return 'dev.macro.com';
-  }
-  return hostname;
-}
-
-function currentBrowserHostname(): string | null {
-  if (
-    typeof window === 'undefined' ||
-    !window.location ||
-    !window.location.hostname
-  ) {
-    return null;
-  }
-  return cleanHostname(window.location.hostname);
-}
-
 export const E_DOCUMENT_MENTION: ElementTransformer = {
   dependencies: [DocumentMentionNode],
   type: 'element',
@@ -299,12 +281,12 @@ export const E_DOCUMENT_MENTION: ElementTransformer = {
       return null;
     }
 
-    const hostname = cleanHostname(window.location.hostname);
+    const origin = appOrigin();
     const path =
       blockType === 'routine' || blockType === 'automation'
         ? 'routines'
         : blockType;
-    const documentUrl = `https://${hostname}/app/${path}/${documentId}`;
+    const documentUrl = `${origin}/app/${path}/${documentId}`;
     return `[${documentName}](${documentUrl})`;
   },
   replace: (
@@ -377,10 +359,10 @@ export const E_PR_MENTION: ElementTransformer = {
       return url ? `[${label}](${url})` : null;
     }
 
-    const hostname = currentBrowserHostname();
-    if (!hostname) return label;
+    const origin = browserAppOrigin();
+    if (!origin) return label;
 
-    const prUrl = `https://${hostname}/app/pr/${id}`;
+    const prUrl = `${origin}/app/pr/${id}`;
     return `[${label}](${prUrl})`;
   },
   replace: (
@@ -457,10 +439,10 @@ export const E_AGENT_SESSION_MENTION: ElementTransformer = {
     if (!id) return null;
 
     const label = node.getLabel() || 'Agent session';
-    const hostname = currentBrowserHostname();
-    if (!hostname) return label;
+    const origin = browserAppOrigin();
+    if (!origin) return label;
 
-    const prUrl = `https://${hostname}/app/agent/${id}`;
+    const prUrl = `${origin}/app/agent/${id}`;
     return `[${label}](${prUrl})`;
   },
   replace: (
@@ -733,8 +715,8 @@ export const E_DOCUMENT_CARD: ElementTransformer = {
       return null;
     }
 
-    const hostname = cleanHostname(window.location.hostname);
-    const documentUrl = `https://${hostname}/app/${blockType}/${documentId}`;
+    const origin = appOrigin();
+    const documentUrl = `${origin}/app/${blockType}/${documentId}`;
     return `[${documentName}](${documentUrl})`;
   },
   replace: (
@@ -779,7 +761,7 @@ export const I_BOOKING_LINK_MENTION: TextMatchTransformer = {
         profileId,
         slug: typeof data.slug === 'string' ? data.slug : undefined,
         label: typeof data.label === 'string' ? data.label : undefined,
-        url: url || `https://macro.com/app/book/${profileId}`,
+        url: url || `${appOrigin()}/app/book/${profileId}`,
       });
       node.replace(bookingMentionNode);
     } catch (e) {
