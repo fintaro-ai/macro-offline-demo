@@ -1,0 +1,57 @@
+id: tsx-no-hardcoded-app-host
+language: tsx
+# Twin of ts-no-hardcoded-app-host — ast-grep rules are single-language, and
+# `ts` skips .tsx files.
+severity: error
+message: Derive app/service hosts from SERVER_HOSTS or getWebOrigin(); macro.com literals break self-hosted deployments.
+note: |-
+  Rule in .agents/rules/config-and-service-urls.md ("Web app"). A literal
+  `macro.com` or `macroverse.workers.dev` URL (or a bare `macro.com` host
+  comparison) ignores the origin the app is served from, so a self-hosted
+  deployment shows links, copies MCP URLs and sends origins that point at the
+  hosted product. Service hosts live in `SERVER_HOSTS` / `SYNC_SERVICE_HOSTS`
+  (`lib/core/constant/servers.ts`); the app origin is `getWebOrigin()`
+  (`lib/core/util/webOrigin.ts`). `docs.macro.com` links are allowed: they name
+  the product documentation, not a deployment.
+files:
+  - apps/web/src/**
+  - packages/lexical-core/**
+ignores:
+  # Where the hosted-product hosts are declared.
+  - apps/web/src/lib/core/constant/servers.ts
+  - apps/web/src/lib/core/constant/developmentProxy.ts
+  - apps/web/src/lib/core/util/webOrigin.ts
+  - apps/web/src/lib/core/util/macroAppUrl.ts
+  - packages/lexical-core/utils/appOrigin.ts
+  # Hosted worker fallbacks and the analytics proxy; self-hosts override them.
+  - apps/web/src/lib/service-clients/ai-editing-worker/client.ts
+  - apps/web/src/lib/analytics/analytics.ts
+  # Hosted-product legal/trust pages and billing contact, not deployment links.
+  - apps/web/src/features/onboarding/components/trust-details.tsx
+  # Recognises pasted hosted-product links next to the current origin.
+  - apps/web/src/features/calendar/utils/calendar-description.ts
+  - apps/web/src/features/calendar/utils/macro-call-link.ts
+  # Staff are identified by their hosted-product email domain.
+  - apps/web/src/features/onboarding/core/staff.ts
+  - packages/lexical-core/nodes/BookingLinkMentionNode.ts
+  - packages/lexical-core/transformers/video.ts
+  - '**/generated/**'
+  - '**/*.test.ts'
+  - '**/*.test.tsx'
+  - '**/*.docs.tsx'
+  - '**/test/**'
+  - '**/tests/**'
+  - '**/__tests__/**'
+  - '**/browser-test/**'
+  - '**/debug/**'
+  - '**/mocks/**'
+  - '**/fixtures/**'
+  - '**/demo/**'
+  - '**/*.stories.tsx'
+  - '**/node_modules/**'
+rule:
+  kind: string_fragment
+  all:
+    - regex: (?i)(^|[a-z]+://)([a-z0-9-]+\.)*(macro\.com|macroverse\.workers\.dev)(/|:|$)
+    - not:
+        regex: (?i)(^|://)docs\.macro\.com
