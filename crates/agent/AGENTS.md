@@ -14,7 +14,9 @@ and usage metering.
 - `src/model/`: provider adapters (`anthropic.rs`, `openai.rs`, `gemini.rs`)
   behind `model/router.rs`, plus `predefined_model.rs`/`speed.rs` (the
   product-facing model/speed vocabulary) and `metering.rs` (usage recording
-  hook into `ai_usage`).
+  hook into `ai_usage`). Optional `GOOGLE_MODEL_FALLBACK` (an
+  `anthropic/<model>` id) makes the router serve every `google/*` id with that
+  model, for deployments without a Gemini key.
 - `AgentLoop::with_streamed_tool_calls` opts hosts into early tool-call
   announcements and argument deltas; the accumulator persists only final calls.
 - `src/stream.rs`: `StreamPart`/`ChatCompletionStream`, the wire shape

@@ -198,3 +198,25 @@ fn native_effort_profiles_preserve_defaults_and_provider_boundaries() {
         }
     }
 }
+
+#[test]
+fn google_fallback_serves_google_ids_with_anthropic() {
+    let router = test_router()
+        .with_google_fallback("anthropic/claude-haiku-5-5")
+        .unwrap();
+
+    let RoutedModel::Anthropic(model) = router.route("google/gemini-3.8-flash").unwrap() else {
+        panic!("google id should route to Anthropic when a fallback is set");
+    };
+    assert_eq!(model.completion().model, "claude-haiku-5-5");
+}
+
+#[test]
+fn google_fallback_rejects_non_anthropic_ids() {
+    assert!(
+        test_router()
+            .with_google_fallback("google/gemini-3.8-flash")
+            .is_err()
+    );
+    assert!(test_router().with_google_fallback("haiku").is_err());
+}

@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 use ai_toolset::RequestContext;
 use ai_usage::{UsageContext, UsageRecorder};
 use futures::StreamExt;
-use macro_env_var::env_var;
+use macro_env_var::{env_var, maybe_env_vars};
 use rig_agent::agent::{Agent, AgentBuilder, MultiTurnStreamItem};
 use rig_agent::streaming::StreamingPrompt;
 use rig_agent::tool::server::ToolServerHandle;
@@ -58,6 +58,12 @@ env_var! {
         FireworkApiKey,
         GoogleGenerativeAiApiKey
     }
+}
+
+maybe_env_vars! {
+    /// Optional `anthropic/<model>` id that serves every `google/*` id, for
+    /// deployments without a Gemini key.
+    struct GoogleModelFallback;
 }
 
 /// Provider segment for native Anthropic.
@@ -386,6 +392,8 @@ pub struct ModelRouter<H = ReqwestClient> {
     anthropic: Arc<anthropic::Client<AnthropicPromptLayout<H>>>,
     openai: Arc<openai::Client<H>>,
     gemini: Option<Arc<gemini::Client<H>>>,
+    /// Anthropic model id that serves `google/*` ids instead of Gemini.
+    google_fallback: Option<&'static str>,
     openai_compatible: HashMap<String, Arc<openai::CompletionsClient<H>>>,
 }
 
@@ -401,6 +409,7 @@ impl<H: HttpClientExt + Clone + 'static> ModelRouter<H> {
             anthropic: Arc::new(anthropic),
             openai: Arc::new(openai),
             gemini: None,
+            google_fallback: None,
             openai_compatible: HashMap::new(),
         }
     }
@@ -450,14 +459,21 @@ impl ModelRouter {
                 WireProtocol::Gemini,
             ))
             .build()?;
-        ModelRouter::new(anthropic, openai)
+        let router = ModelRouter::new(anthropic, openai)
             .with_gemini_client(gemini)
             .with_openai_provider(CEREBRAS_PROVIDER, CEREBRAS_BASE_URL, &env.cerebras_api_key)?
             .with_openai_provider(
                 FIREWORKS_PROVIDER,
                 FIREWORKS_BASE_URL,
                 &env.firework_api_key,
-            )
+            )?;
+        match GoogleModelFallback::new() {
+            // Read once at startup for the process-wide router; leaking the
+            // id lets routed models borrow it for `'static`.
+            Some(fallback) => router
+                .with_google_fallback(Box::leak(fallback.as_ref().to_owned().into_boxed_str())),
+            None => Ok(router),
+        }
     }
 
     /// The process-wide full router, built from the environment on first use.
@@ -481,6 +497,18 @@ impl<H: HttpClientExt + Clone + 'static> ModelRouter<H> {
     pub fn with_gemini_client(mut self, client: gemini::Client<H>) -> Self {
         self.gemini = Some(Arc::new(client));
         self
+    }
+
+    /// Serve every `google/*` id with `model`, an `anthropic/<model>` id,
+    /// instead of the Gemini client.
+    ///
+    /// Returns [`AgentError::UnknownModel`] if `model` is not an Anthropic id.
+    pub fn with_google_fallback(mut self, model: &'static str) -> Result<Self, AgentError> {
+        if Model::try_from(model)?.provider() != ANTHROPIC_PROVIDER {
+            return Err(AgentError::UnknownModel(model.to_owned()));
+        }
+        self.google_fallback = Some(model);
+        Ok(self)
     }
 
     /// Register an already-built OpenAI-compatible Chat Completions client under
@@ -595,6 +623,12 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter
             )));
         }
         if parsed.provider() == GOOGLE_PROVIDER {
+            if let Some(fallback) = self.google_fallback {
+                return Ok(RoutedModel::Anthropic(AnthropicModel::new(
+                    Model::try_from(fallback)?,
+                    self.anthropic.clone(),
+                )));
+            }
             let Some(client) = &self.gemini else {
                 return Err(AgentError::UnknownModel(model.to_string()));
             };
