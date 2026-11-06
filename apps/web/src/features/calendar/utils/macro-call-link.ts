@@ -1,3 +1,5 @@
+import { getWebOrigin } from '@core/util/webOrigin';
+
 interface CalendarCallContent {
   conferenceUrl?: string | null;
   location?: string | null;
@@ -16,7 +18,8 @@ export function macroCallUrl(value: string): string | undefined {
       (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) ||
       (!local &&
         url.hostname !== 'macro.com' &&
-        url.hostname !== 'dev.macro.com') ||
+        url.hostname !== 'dev.macro.com' &&
+        url.origin !== getWebOrigin()) ||
       url.username ||
       url.password ||
       !/^\/(?:app\/)?meet\/(?:join\/)?[A-Za-z0-9_-]{16,128}\/?$/.test(

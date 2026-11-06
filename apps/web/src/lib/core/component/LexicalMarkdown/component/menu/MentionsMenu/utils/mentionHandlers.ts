@@ -2,6 +2,7 @@ import { toast } from '@core/component/Toast/Toast';
 import type { EntityItem } from '@core/context/quickAccess';
 import { trackMention } from '@core/signal/mention';
 import type { DateOption } from '@core/util/dateSearch/useDateSearch';
+import { getWebOrigin } from '@core/util/webOrigin';
 import type { ChannelEntity, CrmCompanyEntity, EmailEntity } from '@entity';
 import { Telemetry } from '@macro-inc/observability';
 import { match } from 'ts-pattern';
@@ -176,10 +177,7 @@ async function handleGroupMentionItem(
 }
 
 function buildBookingUrl(profileId: string, slug: string): string {
-  const hostname = window.location.hostname;
-  const cleanHost =
-    hostname === 'localhost' ? 'dev.macro.com' : hostname.replace('www.', '');
-  return `https://${cleanHost}/app/book/${encodeURIComponent(profileId)}/${encodeURIComponent(slug)}`;
+  return `${getWebOrigin()}/app/book/${encodeURIComponent(profileId)}/${encodeURIComponent(slug)}`;
 }
 
 /**

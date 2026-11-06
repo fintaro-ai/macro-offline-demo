@@ -10,6 +10,16 @@ const URL = 'https://macro.com/app/meet/8m8mGwzHqxzYjeIN5-nJRquRbzyTEhGF';
 const SETUP_URL = URL.replace('/meet/', '/meet/join/');
 
 describe('Macro calendar call links', () => {
+  it('accepts meeting links on the origin the app is served from', () => {
+    const own = `${window.location.origin.replace('http:', 'https:')}/app/meet/8m8mGwzHqxzYjeIN5-nJRquRbzyTEhGF`;
+    expect(macroCallUrl(own)).toBe(own);
+    expect(
+      macroCallUrl(
+        'https://evil.example/app/meet/8m8mGwzHqxzYjeIN5-nJRquRbzyTEhGF'
+      )
+    ).toBeUndefined();
+  });
+
   it('recognizes shared links in invitations and drops autojoin parameters', () => {
     expect(
       calendarMacroCallUrl({

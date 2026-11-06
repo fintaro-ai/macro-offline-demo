@@ -1,3 +1,4 @@
+import { getWebOrigin } from '@core/util/webOrigin';
 import { cn } from '@ui';
 import { type JSX, type ParentProps, Show } from 'solid-js';
 
@@ -43,7 +44,7 @@ export function PublicBookingLayout(
 export function PublicBookingBrand(props: { target?: '_blank' }) {
   return (
     <a
-      href="https://macro.com"
+      href={getWebOrigin()}
       aria-label="Macro Scheduling"
       target={props.target}
       rel={props.target ? 'noopener noreferrer' : undefined}
