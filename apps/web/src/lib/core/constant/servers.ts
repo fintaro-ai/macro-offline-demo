@@ -3,6 +3,7 @@ import { developmentProxyUrl } from './developmentProxy';
 const serverHostLocal: Servers = {
   'auth-service': 'http://localhost:8080',
   'auth-logout': 'http://localhost:3000', // TODO: make work with local fusionauth later
+  'mcp-server': 'http://localhost:8101/mcp',
   'pdf-service': 'http://localhost:4567',
   'document-storage-service': 'http://localhost:8086',
   'websocket-service': 'ws://localhost:6969',
@@ -38,6 +39,7 @@ const authLogoutUrl =
 const directServerHostRemote = {
   'auth-service': `${gatewayHost}/auth`,
   'auth-logout': authLogoutUrl,
+  'mcp-server': 'https://mcp-server.macro.com/mcp',
   'pdf-service': `https://pdf-service${devServerSuffix}.macro.com`,
   'document-storage-service': `${gatewayHost}/dss`,
   'websocket-service': `wss://services${devServerSuffix}.macro.com`,
@@ -108,7 +110,12 @@ function proxyServers(): Servers | undefined {
   if (!proxyOrigin || !wsProxyOrigin) return undefined;
   return {
     'auth-service': `${proxyOrigin}/auth`,
-    'auth-logout': serverHostLocal['auth-logout'],
+    // The app origin: the auth service already ended the Macro session, and
+    // `localhost:3000` is unreachable from any other host (self-hosted
+    // deployments). The proxy has no identity-provider route to end the
+    // provider session through.
+    'auth-logout': `${proxyOrigin}/`,
+    'mcp-server': `${proxyOrigin}/mcp`,
     'pdf-service': serverHostLocal['pdf-service'], // no local container
     'document-storage-service': `${proxyOrigin}/dss`,
     'websocket-service': `${wsProxyOrigin}/websocket`,
@@ -222,6 +229,7 @@ export const SYNC_SERVICE_HOSTS = selectSyncServiceHost();
 const nativeSessionServices = {
   'auth-service': SERVER_HOSTS['auth-service'],
   'auth-logout': undefined,
+  'mcp-server': undefined,
   'pdf-service': SERVER_HOSTS['pdf-service'],
   'document-storage-service': SERVER_HOSTS['document-storage-service'],
   'websocket-service': undefined,

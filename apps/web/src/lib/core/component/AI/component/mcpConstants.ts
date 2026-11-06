@@ -1,4 +1,7 @@
-export const MACRO_MCP_URL = 'https://mcp-server.macro.com/mcp';
+import { SERVER_HOSTS } from '@core/constant/servers';
+
+/** The MCP endpoint of the deployment the app is served from. */
+export const MACRO_MCP_URL = SERVER_HOSTS['mcp-server'];
 
 export const MACRO_MCP_CONFIG = JSON.stringify(
   {
