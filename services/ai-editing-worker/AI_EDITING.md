@@ -95,7 +95,10 @@ loop costs more latency than it buys. The web inline selection popup sends
 one dump and are applied client-side into the user's undo stack. The whole-doc
 edit bar stays on the supervised pipeline. The backend `EditDocument` tool
 (chat agents, MCP) exposes it as a `fast` boolean for one quick, contained
-edit; its default remains supervised.
+edit; its default remains supervised. For exact, known edits the backend
+`ApplyDocumentEdits` tool skips the models: it posts a `DocumentOp[]` batch to
+`POST /document-ops`, which applies every op or none against an expected
+revision and pushes the result as one change (`src/document-ops/run.ts`).
 
 ### DocumentEditor and ops
 

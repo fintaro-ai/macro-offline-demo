@@ -572,6 +572,15 @@ impl EditingWorkerService for FakeEditingWorker {
         panic!("unexpected word document call")
     }
 
+    async fn document_ops(
+        &self,
+        _document_id: &str,
+        _document_token: &DocumentPermissionToken,
+        _request: &crate::domain::document_ops::DocumentOpsRequest,
+    ) -> anyhow::Result<crate::domain::document_ops::DocumentOpsResult> {
+        panic!("unexpected document ops call")
+    }
+
     async fn add_comment_mark(
         &self,
         document_id: &str,

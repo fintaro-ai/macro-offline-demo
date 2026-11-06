@@ -57,7 +57,7 @@ pub struct EditDocument {
 /// sync session tolerates that -- the server broadcasts the snapshot to sockets
 /// already waiting once `/initialize` lands. Gating on location would reject an
 /// edit that window is designed to serve; the file type does not move.
-fn ensure_markdown(document: &DocumentBasic) -> Result<(), ToolCallError> {
+pub(super) fn ensure_markdown(document: &DocumentBasic) -> Result<(), ToolCallError> {
     if document.try_file_type() == Some(FileType::Md) {
         return Ok(());
     }

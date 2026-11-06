@@ -99,6 +99,16 @@ pub trait EditingWorkerService: Send + Sync + 'static {
         request: &crate::domain::word_document::WordDocumentRequest,
     ) -> impl Future<Output = anyhow::Result<crate::domain::word_document::WordDocumentResponse>> + Send;
 
+    /// Apply structured markdown ops atomically, with no model in the loop.
+    /// A stale revision or an op that does not apply is an `Ok` refusal.
+    #[cfg(feature = "ai_tools")]
+    fn document_ops(
+        &self,
+        document_id: &str,
+        document_token: &DocumentPermissionToken,
+        request: &crate::domain::document_ops::DocumentOpsRequest,
+    ) -> impl Future<Output = anyhow::Result<crate::domain::document_ops::DocumentOpsResult>> + Send;
+
     /// Wrap the `occurrence`th (1-based) appearance of `text` in `document_id`
     /// in comment mark `mark_id`, merged into the live collaborative document.
     #[cfg(feature = "ai_tools")]

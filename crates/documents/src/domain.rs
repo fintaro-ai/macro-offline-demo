@@ -12,6 +12,10 @@ pub mod canvas;
 pub mod comments;
 pub mod content;
 pub mod docx_export;
+
+/// Deterministic markdown edits applied by the editing worker without a model.
+#[cfg(feature = "ai_tools")]
+pub mod document_ops;
 /// Unified entity-mutation capability impls.
 #[cfg(feature = "service")]
 pub mod entity_mutation;

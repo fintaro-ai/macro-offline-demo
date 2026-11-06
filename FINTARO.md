@@ -14,6 +14,8 @@ Betrieb und Deploy (Kubernetes, Images, Patches): [servas-ai/macro-deploy](https
 
 - `services/ai-editing-worker`: `EDIT_MODELS_OVERRIDE` (Modellketten pro Deployment überschreiben, z. B. Claude-only)
   und Claude-5.5-Kompatibilität (`src/claude-5-compat.ts`: adaptive Thinking statt `disabled`, `auto` statt erzwungener Tool-Wahl).
+- Modellfreier Editierweg für Markdown-Dokumente: Worker-Endpoint `POST /document-ops` (`src/document-ops/`) und
+  MCP-/Agent-Tool `ApplyDocumentEdits` (`crates/documents`). Strukturierte Ops, alles-oder-nichts, Revisionsprüfung.
 
 ## Upstream nachziehen
 

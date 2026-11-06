@@ -1,5 +1,6 @@
 //! Toolset inbound adapter for Documents.
 
+mod apply_document_edits;
 mod canvas;
 mod comment_on_text;
 mod create_document;
@@ -34,6 +35,7 @@ use crate::{
     domain::presentation::{NoPresentationFiles, PresentationFiles, PresentationService},
     domain::word_document::WordDocumentFiles,
     inbound::toolset::{
+        apply_document_edits::ApplyDocumentEdits,
         canvas::{ApplyCanvasEdits, EditCanvas, ReadCanvas, RenderCanvas},
         comment_on_text::CommentOnText,
         create_document::CreateDocument,
@@ -412,6 +414,7 @@ where
         .add_tool::<UploadFile, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<RenameDocument, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<EditDocument, DocumentToolContext<DSvc, ESvc, EDSvc>>()
+        .add_tool::<ApplyDocumentEdits, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<ReadCanvas, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<RenderCanvas, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<ApplyCanvasEdits, DocumentToolContext<DSvc, ESvc, EDSvc>>()

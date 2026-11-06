@@ -195,6 +195,49 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
     }
 
     #[cfg(feature = "ai_tools")]
+    #[tracing::instrument(skip_all, fields(document_id, op_count = request.ops.len()), err)]
+    async fn document_ops(
+        &self,
+        document_id: &str,
+        document_token: &DocumentPermissionToken,
+        request: &crate::domain::document_ops::DocumentOpsRequest,
+    ) -> anyhow::Result<crate::domain::document_ops::DocumentOpsResult> {
+        tracing::Span::current().record("document_id", document_id);
+        let mut headers = reqwest::header::HeaderMap::new();
+        macro_tower_layers::inject_trace_headers(&mut headers);
+        let mut body = serde_json::to_value(request)?;
+        body["documentId"] = document_id.into();
+        body["documentToken"] = document_token.as_str().into();
+        let response = self
+            .client
+            .post(format!("{}/document-ops", self.worker_url))
+            .headers(headers)
+            .timeout(std::time::Duration::from_secs(45))
+            .json(&body)
+            .send()
+            .await?;
+        let status = response.status();
+        // 409 (stale revision) and 422 (op does not apply) carry a full result.
+        if status.is_success()
+            || status == reqwest::StatusCode::CONFLICT
+            || status == reqwest::StatusCode::UNPROCESSABLE_ENTITY
+        {
+            return Ok(response.json().await?);
+        }
+        let body = response
+            .json::<serde_json::Value>()
+            .await
+            .unwrap_or_default();
+        // A rejected op shape (400) carries the validator's issues as an object.
+        let message = match body.get("error") {
+            Some(serde_json::Value::String(message)) => message.clone(),
+            Some(issues) => issues.to_string().chars().take(2_000).collect(),
+            None => "Document ops failed. Read the document before retrying.".to_owned(),
+        };
+        anyhow::bail!("{message} (HTTP {status})");
+    }
+
+    #[cfg(feature = "ai_tools")]
     #[tracing::instrument(skip_all, fields(document_id, %mark_id), err)]
     async fn add_comment_mark(
         &self,

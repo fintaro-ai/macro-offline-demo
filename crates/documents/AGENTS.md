@@ -26,6 +26,11 @@ word docs, Illustrator/Photoshop files).
   delegates design work. Both use edit receipts and live scene
   deltas, never whole-file saves. Render output includes native media plus an
   immutable revision, crop/object mapping and actual DOM text bounds.
+- `src/domain/document_ops.rs`: `ApplyDocumentEdits` sends structured markdown
+  ops to the editing worker's `POST /document-ops` with no model in the loop.
+  An empty batch reads the revision with a view receipt; edits need an edit
+  receipt. Stale revisions and ops that do not apply come back as `ok: false`
+  results, not errors, so the caller can reread and rebuild.
 - `src/domain/word_document.rs`: Word tools read and edit the DOCX live copy
   through the editing worker. A DOCX nobody has opened yet is seeded first from
   its stored parts (`S3DocumentFiles`), in the editor's exact Loro shape
