@@ -90,10 +90,15 @@ const wsProxyOrigin = proxyOrigin?.replace(/^http/, 'ws');
 // any `*.localhost` alias. Hostnames get separate cookie jars while ports
 // share them, so opening tabs like alice.localhost:3000 / carol.localhost:3000
 // gives each seeded persona an isolated login session against the one backend.
+// Only a localhost proxy is rewritten: a desktop build pointed at a hosted
+// proxy runs on `tauri.localhost` and must keep the configured host.
 function resolveProxyOrigin(configured: string | undefined) {
   if (!configured || typeof window === 'undefined') return configured;
   try {
     const url = new URL(configured);
+    if (url.hostname !== 'localhost' && !url.hostname.endsWith('.localhost')) {
+      return url.origin;
+    }
     url.hostname = window.location.hostname;
     return url.origin;
   } catch {

@@ -67,6 +67,9 @@ impl AppEnvironment {
     }
 
     fn auth_service_url(self) -> &'static str {
+        if let Some(url) = SELF_HOSTED_AUTH_URL.as_deref() {
+            return url;
+        }
         match self {
             Self::Development => "https://dev-gateway.macro.com/auth/",
             Self::Production => "https://gateway.macro.com/auth/",
@@ -80,12 +83,34 @@ impl AppEnvironment {
     }
 
     fn web_origin(self) -> &'static str {
+        if let Some(origin) = self_hosted_origin() {
+            return origin;
+        }
         match self {
             Self::Development => "https://dev.macro.com",
             Self::Production => "https://macro.com",
         }
     }
 }
+
+/// Web origin of a self-hosted deployment, baked in at build time with
+/// `MACRO_APP_ORIGIN` (e.g. `https://app.example.com`). Unset for Macro builds.
+fn self_hosted_origin() -> Option<&'static str> {
+    option_env!("MACRO_APP_ORIGIN")
+        .map(|origin| origin.trim().trim_end_matches('/'))
+        .filter(|origin| !origin.is_empty())
+}
+
+/// Host of [`self_hosted_origin`].
+static SELF_HOSTED_HOST: std::sync::LazyLock<Option<String>> = std::sync::LazyLock::new(|| {
+    let origin = self_hosted_origin()?;
+    let url = Url::parse(origin).expect("MACRO_APP_ORIGIN must be an absolute URL");
+    url.host_str().map(str::to_owned)
+});
+
+/// Auth service of a self-hosted deployment, served under `/auth/` on its origin.
+static SELF_HOSTED_AUTH_URL: std::sync::LazyLock<Option<String>> =
+    std::sync::LazyLock::new(|| self_hosted_origin().map(|origin| format!("{origin}/auth/")));
 
 fn embedded_bundle_build() -> u64 {
     env!("MACRO_EMBEDDED_BUNDLE_BUILD")
@@ -125,7 +150,14 @@ static EMBEDDED_DOCUMENTS: &[&str] = &["https://pipedream.com/_static/connect.ht
 /// these are routed through the SPA router instead of loading the remote
 /// site in the webview. Keep in parity with the deep-link hosts in
 /// tauri.conf.json.
-static APP_LINK_HOSTS: &[&str] = &["macro.com", "dev.macro.com", "staging.macro.com"];
+/// A self-hosted build adds its own host.
+static APP_LINK_HOSTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
+    let mut hosts = vec!["macro.com", "dev.macro.com", "staging.macro.com"];
+    if let Some(host) = SELF_HOSTED_HOST.as_deref() {
+        hosts.push(host);
+    }
+    hosts
+});
 
 type Type = std::sync::OnceLock<
     Box<dyn Fn(&str, http::Request<Vec<u8>>, tauri::UriSchemeResponder) + Send + Sync + 'static>,
@@ -213,7 +245,7 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
     };
     let navigation = MacroNavigationPlugin::new(ALLOWED_DOMAINS)
         .expect("Domains must be valid urls")
-        .with_app_link_hosts(APP_LINK_HOSTS)
+        .with_app_link_hosts(APP_LINK_HOSTS.as_slice())
         .with_embedded_documents(EMBEDDED_DOCUMENTS)
         .expect("Embedded documents must be valid urls");
     let mut builder = builder;
@@ -461,6 +493,7 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             desktop::macrod::macrod_status,
         ])
         .setup(move |app| {
+            add_self_hosted_http_capability(app)?;
             #[cfg(desktop)]
             for config in &startup_windows {
                 let navigation = navigation.clone();
@@ -587,6 +620,29 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
     });
 }
 
+/// Lets the HTTP plugin reach a self-hosted deployment's origin. The static
+/// capability files only list Macro's own hosts.
+fn add_self_hosted_http_capability<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
+    let Some(origin) = self_hosted_origin() else {
+        return Ok(());
+    };
+    #[derive(serde::Serialize)]
+    struct UrlScope {
+        url: String,
+    }
+    app.add_capability(
+        tauri::ipc::CapabilityBuilder::new("self-hosted-http")
+            .window("main")
+            .permission_scoped(
+                "http:default",
+                vec![UrlScope {
+                    url: format!("{origin}/*"),
+                }],
+                Vec::<UrlScope>::new(),
+            ),
+    )
+}
+
 /// fn to merge the headers from the http cookie store into the initial
 /// GET request to open a websocket
 fn merge_header_callback<R: Runtime>(url: String, headers: &mut HeaderMap, handle: &AppHandle<R>) {
@@ -597,10 +653,18 @@ fn merge_header_callback<R: Runtime>(url: String, headers: &mut HeaderMap, handl
     // These services (including the macroverse.workers.dev sync service) validate
     // Origin for auth, so set it to our web origin unconditionally — independent of
     // whether cookie state is available.
+    let is_self_hosted =
+        parsed_url.host_str().is_some() && parsed_url.host_str() == SELF_HOSTED_HOST.as_deref();
     match parsed_url.host_str() {
         Some("services.macro.com")
         | Some("services-dev.macro.com")
         | Some("macroverse.workers.dev") => {
+            headers.insert(
+                ORIGIN,
+                HeaderValue::from_static(AppEnvironment::current().web_origin()),
+            );
+        }
+        _ if is_self_hosted => {
             headers.insert(
                 ORIGIN,
                 HeaderValue::from_static(AppEnvironment::current().web_origin()),
@@ -672,7 +736,7 @@ fn emit_navigate_for_deep_link(url: Url, handle: &AppHandle) -> Result<(), Repor
     // Universal/App links come in as https:// URLs, custom scheme links come in as macro://
     let macro_scheme = match url.scheme() {
         s if s == APP_SCHEME => MacroScheme::new(url)?,
-        "http" | "https" if navigation_plugin::is_app_link(APP_LINK_HOSTS, &url) => {
+        "http" | "https" if navigation_plugin::is_app_link(&APP_LINK_HOSTS, &url) => {
             MacroScheme::from_url(&url)?
         }
         scheme => {

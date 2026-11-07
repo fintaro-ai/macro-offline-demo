@@ -10,6 +10,7 @@ fn main() {
     println!("cargo:rerun-if-changed=.macro-tauri-env");
     println!("cargo:rerun-if-changed=../../dist/bundle-manifest.json");
     println!("cargo:rerun-if-env-changed=MACRO_BUNDLE_UPDATE_BASE_URL");
+    println!("cargo:rerun-if-env-changed=MACRO_APP_ORIGIN");
 
     let contents = std::fs::read_to_string(".macro-tauri-env").unwrap_or_default();
     let raw_app_env = contents.trim();
@@ -45,6 +46,13 @@ fn main() {
         let bundle_update_base_url = bundle_update_base_url.trim();
         if !bundle_update_base_url.is_empty() {
             println!("cargo:rustc-env=MACRO_BUNDLE_UPDATE_BASE_URL={bundle_update_base_url}");
+        }
+    }
+
+    if let Ok(app_origin) = std::env::var("MACRO_APP_ORIGIN") {
+        let app_origin = app_origin.trim();
+        if !app_origin.is_empty() {
+            println!("cargo:rustc-env=MACRO_APP_ORIGIN={app_origin}");
         }
     }
 

@@ -18,6 +18,17 @@ function cleanHostname(hostname: string): string {
   return hostname.toLowerCase().replace(/^www\./, '');
 }
 
+// The web origin a self-hosted desktop build points at (VITE_APP_ORIGIN).
+function configuredAppHostname(): string | undefined {
+  const configured = import.meta.env.VITE_APP_ORIGIN;
+  if (!configured) return undefined;
+  try {
+    return cleanHostname(new URL(configured).hostname);
+  } catch {
+    return undefined;
+  }
+}
+
 export function isValidMacroAppHostname(hostname: string): boolean {
   const current = cleanHostname(window.location.hostname);
   const target = cleanHostname(hostname);
@@ -40,7 +51,10 @@ export function isValidMacroAppHostname(hostname: string): boolean {
     (current === Hosts.Localhost || current === Hosts.TauriLocalhost)
   ) {
     return (
-      target === Hosts.Prod || target === Hosts.Dev || target === Hosts.Staging
+      target === Hosts.Prod ||
+      target === Hosts.Dev ||
+      target === Hosts.Staging ||
+      target === configuredAppHostname()
     );
   }
   return false;

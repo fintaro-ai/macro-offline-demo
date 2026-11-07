@@ -301,6 +301,22 @@ The `beforeBuildCommand` is `just build-tauri`, which runs `bun run build` and
 emits the frontend into `dist`. Tauri then packages that output
 according to `tauri.conf.json`.
 
+### Self-hosted desktop builds
+
+A desktop build for a self-hosted deployment points at that deployment's
+single proxy origin instead of Macro's hosts:
+
+- Build the frontend with `MODE=development VITE_LOCAL_SERVERS=ALL`,
+  `VITE_LOCAL_BACKEND_ORIGIN=<origin>`, `VITE_APP_ORIGIN=<origin>` (app links
+  and `getWebOrigin`), and `VITE_SSO_IDP_NAME=<idp>` when login goes through
+  one identity provider. Then run the `package-dist` and `remove-sidecar` steps
+  from `just build-tauri`.
+- Build the shell with `MACRO_APP_ORIGIN=<origin>` in the environment. It
+  replaces the web origin and auth service URL, adds the host to the app-link
+  hosts, and grants the HTTP plugin `<origin>/*` at startup.
+- Pass `--no-default-features` so the shell does not fetch Macro's updates,
+  and an empty `beforeBuildCommand` so Tauri packages the prebuilt `dist`.
+
 From `apps/web`, use `just ios-build` for a release build or
 `just ios-build --no-update` to disable automatic bundle updates.
 `just ios-build-no-update` remains a compatibility alias. Both modes use

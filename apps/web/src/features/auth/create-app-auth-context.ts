@@ -69,7 +69,10 @@ export function createAppAuthContext(): AuthContext {
     session,
     startSso: (provider, intent) =>
       (intent === 'signup' ? signupSso : loginSso)(
-        provider === 'google' ? GOOGLE_GMAIL_IDP : 'Apple'
+        // A self-hosted build has one login identity provider; it replaces
+        // the provider-specific mapping.
+        import.meta.env.VITE_SSO_IDP_NAME ||
+          (provider === 'google' ? GOOGLE_GMAIL_IDP : 'Apple')
       ),
     sendEmailCode,
     verifyEmailCode,
