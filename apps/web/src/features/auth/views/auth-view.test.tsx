@@ -18,6 +18,7 @@ function setup(
     initialEmail?: string;
     autoStart?: boolean;
     token?: string;
+    ssoLabel?: string;
     signupJourney?: (slots: SignupJourneySlots) => ReturnType<typeof Journey>;
   } = {}
 ) {
@@ -28,6 +29,7 @@ function setup(
       <AuthView
         intent={options.intent ?? 'login'}
         showApple={false}
+        ssoLabel={options.ssoLabel}
         compact={false}
         initialEmail={options.initialEmail}
         autoStart={options.autoStart}
@@ -271,6 +273,20 @@ describe('email sign-in', () => {
 });
 
 describe('single sign-on', () => {
+  it('offers only the self-hosted identity provider when one is configured', async () => {
+    const { fake } = setup({
+      intent: 'login',
+      ssoLabel: 'Continue with Zitadel',
+    });
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(
+      screen.queryByRole('button', { name: 'Continue with email' })
+    ).toBeNull();
+    click('Continue with Zitadel');
+    await screen.findByTestId('signed-in');
+    expect(fake.calls()).toContain('sso:google:login');
+  });
+
   it('starts Google with the page’s intent', async () => {
     const { fake } = setup({ intent: 'login' });
     click('Continue with Google');

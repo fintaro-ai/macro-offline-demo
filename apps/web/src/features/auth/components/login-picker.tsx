@@ -9,28 +9,45 @@ export function LoginPicker(props: {
   onGoogle: () => void;
   onApple: () => void;
   onEmail: () => void;
+  /**
+   * Self-hosted single sign-on: one button for the configured identity
+   * provider replaces every other option. It reuses `onGoogle`, which the
+   * auth context maps to that provider.
+   */
+  ssoLabel?: string;
 }) {
   return (
-    <div class="flex flex-col gap-3">
-      <AuthButton autofocus onClick={props.onGoogle}>
-        <IconGoogle
-          viewBox="0 0 24 24"
-          class="size-5 shrink-0"
-          fill="currentColor"
-          stroke="none"
-          aria-hidden="true"
-        />
-        Continue with Google
-      </AuthButton>
-      <Show when={props.showApple}>
-        <AuthButton variant="secondary" onClick={props.onApple}>
-          <IconApple class="size-5 shrink-0" aria-hidden="true" />
-          Continue with Apple
+    <Show
+      when={!props.ssoLabel}
+      fallback={
+        <div class="flex flex-col gap-3">
+          <AuthButton autofocus onClick={props.onGoogle}>
+            {props.ssoLabel}
+          </AuthButton>
+        </div>
+      }
+    >
+      <div class="flex flex-col gap-3">
+        <AuthButton autofocus onClick={props.onGoogle}>
+          <IconGoogle
+            viewBox="0 0 24 24"
+            class="size-5 shrink-0"
+            fill="currentColor"
+            stroke="none"
+            aria-hidden="true"
+          />
+          Continue with Google
         </AuthButton>
-      </Show>
-      <AuthButton variant="secondary" onClick={props.onEmail}>
-        Continue with email
-      </AuthButton>
-    </div>
+        <Show when={props.showApple}>
+          <AuthButton variant="secondary" onClick={props.onApple}>
+            <IconApple class="size-5 shrink-0" aria-hidden="true" />
+            Continue with Apple
+          </AuthButton>
+        </Show>
+        <AuthButton variant="secondary" onClick={props.onEmail}>
+          Continue with email
+        </AuthButton>
+      </div>
+    </Show>
   );
 }

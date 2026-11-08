@@ -14,6 +14,7 @@ import { useNavigate, useSearchParams } from '@solidjs/router';
 import { onMount, Show } from 'solid-js';
 import { AuthProvider, type AuthUser } from './context/auth-context';
 import { sessionTokenParam } from './core/email-code';
+import { selfHostedSsoLabel } from './core/self-hosted-sso';
 import { createAppAuthContext } from './create-app-auth-context';
 import { AuthView } from './views/auth-view';
 import { MobileWebSignupView } from './views/mobile-web-signup-view';
@@ -26,13 +27,20 @@ export function Login(props: { signupMode?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const email = typeof params.email === 'string' ? params.email : undefined;
+  const ssoLabel = selfHostedSsoLabel();
+  // A self-hosted deployment has no sign-up of its own: accounts come from its
+  // identity provider, so /signup shows the same single sign-on picker.
   const desktopSignup = () =>
-    props.signupMode === true && !isMobile() && !isNativeMobilePlatform();
+    props.signupMode === true &&
+    !ssoLabel &&
+    !isMobile() &&
+    !isNativeMobilePlatform();
   return (
     <AuthProvider value={createAppAuthContext()}>
       <AuthView
         intent={props.signupMode ? 'signup' : 'login'}
         showApple={getNativeMobilePlatform() === 'ios'}
+        ssoLabel={ssoLabel}
         compact={virtualKeyboardVisible()}
         initialEmail={email}
         // Dev persona links (`?email=`) sign straight in against a local backend.

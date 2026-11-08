@@ -22,6 +22,8 @@ interface ImportMetaEnv {
   readonly VITE_APP_ORIGIN?: string;
   /** Self-hosted builds: the identity-provider name every SSO login uses. */
   readonly VITE_SSO_IDP_NAME?: string;
+  /** Label of the single sign-in button; defaults to the provider name. */
+  readonly VITE_SSO_LOGIN_LABEL?: string;
 }
 
 interface ImportMeta {

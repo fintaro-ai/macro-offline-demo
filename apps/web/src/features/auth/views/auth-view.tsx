@@ -36,6 +36,8 @@ export type SignupJourneySlots = {
 export function AuthView(props: {
   intent: AuthIntent;
   showApple: boolean;
+  /** Self-hosted single sign-on: the only option on the picker. */
+  ssoLabel?: string;
   /** The header yields to the on-screen keyboard on phones. */
   compact: boolean;
   initialEmail?: string;
@@ -107,6 +109,7 @@ export function AuthView(props: {
             <Stepper.Step>
               <LoginPicker
                 showApple={props.showApple}
+                ssoLabel={props.ssoLabel}
                 onGoogle={() =>
                   fireAndForget(
                     context.startSso('google', props.intent),
