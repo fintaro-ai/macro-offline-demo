@@ -6,7 +6,7 @@ import type {
   VideoEncoding,
   VideoQuality,
 } from 'livekit-client';
-import { getLivekit } from './livekit-loader';
+import { getLivekit, LK_TRACK_SOURCE } from './livekit-loader';
 
 /**
  * Video quality for calls. Everything sends Full HD by default: cameras at
@@ -80,6 +80,52 @@ export function isViewQuality(value: unknown): value is ViewQuality {
   return typeof value === 'string' && value in VIEW_QUALITIES;
 }
 
+/**
+ * What a screen share favours. `motion` keeps the tier's frame rate and lets
+ * resolution drop under congestion; `text` captures fewer frames, so each one
+ * gets more of the same bitrate, and keeps the resolution sharp.
+ */
+export const SHARE_MODES = ['motion', 'text'] as const;
+
+export type ShareMode = (typeof SHARE_MODES)[number];
+
+export function isShareMode(value: unknown): value is ShareMode {
+  return value === 'motion' || value === 'text';
+}
+
+const TEXT_FRAME_RATE = 15;
+
+export function shareFrameRate(quality: ShareQuality, mode: ShareMode) {
+  const { fps } = SHARE_QUALITIES[quality].top;
+  return mode === 'text' ? Math.min(TEXT_FRAME_RATE, fps) : fps;
+}
+
+/** The track hint browsers read to trade frame rate against sharpness. */
+export function shareContentHint(mode: ShareMode): 'motion' | 'text' {
+  return mode;
+}
+
+/**
+ * Switches a running screen share between motion and text. Both are live
+ * track settings, so the share keeps going without a new capture prompt.
+ */
+export async function applyShareMode(
+  room: Room,
+  quality: ShareQuality,
+  mode: ShareMode
+) {
+  const track = room.localParticipant.getTrackPublication(
+    LK_TRACK_SOURCE.ScreenShare
+  )?.track?.mediaStreamTrack;
+  if (!track) return;
+  track.contentHint = shareContentHint(mode);
+  // applyConstraints replaces the whole set; keep the tier's size.
+  await track.applyConstraints({
+    ...track.getConstraints(),
+    frameRate: shareFrameRate(quality, mode),
+  });
+}
+
 /** Camera capture: Full HD where the camera offers it (ideal, not exact). */
 export const CAMERA_CAPTURE: VideoCaptureOptions = {
   resolution: { width: 1920, height: 1080, frameRate: 30 },
@@ -96,11 +142,16 @@ export const CAMERA_ENCODING: VideoEncoding = {
  * its capture unconstrained too.
  */
 export function screenShareResolution(
-  quality: ShareQuality
+  quality: ShareQuality,
+  mode: ShareMode
 ): ScreenShareCaptureOptions['resolution'] {
   if (getLivekit()?.getBrowser()?.name === 'Safari') return undefined;
   const { top } = SHARE_QUALITIES[quality];
-  return { width: top.width, height: top.height, frameRate: top.fps };
+  return {
+    width: top.width,
+    height: top.height,
+    frameRate: shareFrameRate(quality, mode),
+  };
 }
 
 /**

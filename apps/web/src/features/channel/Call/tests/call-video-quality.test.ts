@@ -1,5 +1,10 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import { screenSharePublishOptions } from '../call-video-quality';
+import type { Room } from 'livekit-client';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  applyShareMode,
+  screenSharePublishOptions,
+  shareFrameRate,
+} from '../call-video-quality';
 import { loadLivekit } from '../livekit-loader';
 
 function layerHeights(
@@ -39,5 +44,44 @@ describe('screenSharePublishOptions', () => {
     expect(
       screenSharePublishOptions('1080p60', 480).screenShareSimulcastLayers
     ).toBeUndefined();
+  });
+});
+
+describe('share mode', () => {
+  it('keeps the tier frame rate for motion and caps text at 15 fps', () => {
+    expect(shareFrameRate('1080p60', 'motion')).toBe(60);
+    expect(shareFrameRate('1080p60', 'text')).toBe(15);
+    expect(shareFrameRate('2160p30', 'text')).toBe(15);
+  });
+
+  it('switches a running share without a new capture', async () => {
+    const track = {
+      contentHint: '',
+      getConstraints: () => ({ width: 2560, height: 1440, frameRate: 60 }),
+      applyConstraints: vi.fn(async () => {}),
+    };
+    const room = {
+      localParticipant: {
+        getTrackPublication: vi.fn(() => ({
+          track: { mediaStreamTrack: track },
+        })),
+      },
+    } as unknown as Room;
+
+    await applyShareMode(room, '1440p60', 'text');
+    expect(track.contentHint).toBe('text');
+    expect(track.applyConstraints).toHaveBeenLastCalledWith({
+      width: 2560,
+      height: 1440,
+      frameRate: 15,
+    });
+
+    await applyShareMode(room, '1440p60', 'motion');
+    expect(track.contentHint).toBe('motion');
+    expect(track.applyConstraints).toHaveBeenLastCalledWith({
+      width: 2560,
+      height: 1440,
+      frameRate: 60,
+    });
   });
 });

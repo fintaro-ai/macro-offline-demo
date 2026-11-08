@@ -39,6 +39,8 @@ function setup() {
     setShareScreenAudio: vi.fn(setShareAudio),
     shareQuality: () => '1080p60' as const,
     setShareQuality: vi.fn(),
+    shareMode: () => 'motion' as const,
+    setShareMode: vi.fn(async () => {}),
     viewQuality: () => 'auto' as const,
     setViewQuality: vi.fn(),
     audioInputDevices: () => [device('mic-1', 'Desk microphone')],

@@ -16,6 +16,11 @@ export default {
   shareQuality4k: '4K · 30 fps',
   shareQualityHint:
     'Viewers on slower connections automatically get a lower resolution.',
+  shareMode: 'Optimize for',
+  shareModeMotion: 'Smooth motion',
+  shareModeText: 'Sharp text',
+  shareModeHint:
+    'Sharp text sends 15 fps with the full bitrate. You can switch while sharing.',
   viewQuality: 'Video you receive',
   viewQualityAuto: 'Best available',
   viewQualityMedium: 'Data saver',

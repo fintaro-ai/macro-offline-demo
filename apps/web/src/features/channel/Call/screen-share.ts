@@ -68,6 +68,9 @@ export async function startScreenShare(
   let track: MediaStreamTrack;
   try {
     track = await captureScreenSource(source.id);
+    if (browserOptions?.contentHint) {
+      track.contentHint = browserOptions.contentHint;
+    }
   } catch (error) {
     // macOS refuses capture until Screen Recording is allowed.
     const message =

@@ -13,8 +13,11 @@ import { createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import type { CallState } from '../CallContext';
 import {
+  isShareMode,
   isShareQuality,
   isViewQuality,
+  SHARE_MODES,
+  type ShareMode,
   type ShareQuality,
   type ViewQuality,
 } from '../call-video-quality';
@@ -32,6 +35,8 @@ export type CallMediaControlsState = Pick<
   | 'shareScreenAudio'
   | 'setShareScreenAudio'
   | 'shareQuality'
+  | 'shareMode'
+  | 'setShareMode'
   | 'setShareQuality'
   | 'viewQuality'
   | 'setViewQuality'
@@ -60,6 +65,13 @@ function shareQualityLabel(quality: ShareQuality) {
     .with('1080p60', () => t('calls.shareQualityFullHd'))
     .with('1440p60', () => t('calls.shareQualityWqhd'))
     .with('2160p30', () => t('calls.shareQuality4k'))
+    .exhaustive();
+}
+
+function shareModeLabel(mode: ShareMode) {
+  return match(mode)
+    .with('motion', () => t('calls.shareModeMotion'))
+    .with('text', () => t('calls.shareModeText'))
     .exhaustive();
 }
 
@@ -230,6 +242,23 @@ export function CallMediaControls(props: {
             </Dropdown.RadioGroup>
             <p class="px-2 pb-1 text-xs text-ink-muted">
               {t('calls.shareQualityHint')}
+            </p>
+            <Dropdown.Separator />
+            <Dropdown.GroupLabel>{t('calls.shareMode')}</Dropdown.GroupLabel>
+            <Dropdown.RadioGroup
+              value={call.shareMode()}
+              onChange={(value) => {
+                if (isShareMode(value)) fire(() => call.setShareMode(value));
+              }}
+            >
+              <For each={SHARE_MODES}>
+                {(mode) => (
+                  <QualityRadioItem value={mode} label={shareModeLabel(mode)} />
+                )}
+              </For>
+            </Dropdown.RadioGroup>
+            <p class="px-2 pb-1 text-xs text-ink-muted">
+              {t('calls.shareModeHint')}
             </p>
             <Dropdown.Separator />
             <Dropdown.GroupLabel>{t('calls.viewQuality')}</Dropdown.GroupLabel>
