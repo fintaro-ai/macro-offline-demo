@@ -18,6 +18,12 @@ import {
 } from './CallSessionController';
 import { startReceiverStatsSampling } from './call-audio-receiver-stats';
 import { traceCallMedia } from './call-media-telemetry';
+import {
+  CAMERA_CAPTURE,
+  CAMERA_ENCODING,
+  VIEW_QUALITIES,
+  type ViewQuality,
+} from './call-video-quality';
 
 type LivekitJsCallControllerState = {
   activeChannelId: string | null;
@@ -30,6 +36,8 @@ type LivekitJsCallControllerOptions = {
   setRoom: (room: Room | null) => void;
   state: () => LivekitJsCallControllerState;
   currentMicrophoneCaptureOptions: () => AudioCaptureOptions;
+  /** The layer this viewer asks for on every remote video track. */
+  viewQuality: () => ViewQuality;
   isActiveConnectionState: (state: ConnectionState) => boolean;
   cancelPendingMediaSetup: () => void;
   nextMediaSetupVersion: () => number;
@@ -107,7 +115,14 @@ export function createLivekitJsCallController(
     room.on(RoomEvent.ParticipantConnected, () => syncParticipantMap(room));
     room.on(RoomEvent.ParticipantDisconnected, () => syncParticipantMap(room));
 
-    room.on(RoomEvent.TrackSubscribed, bumpTrackVersion);
+    room.on(RoomEvent.TrackSubscribed, (track, publication) => {
+      if (track.kind === Track.Kind.Video) {
+        publication.setVideoQuality(
+          VIEW_QUALITIES[options.viewQuality()].quality
+        );
+      }
+      bumpTrackVersion();
+    });
     room.on(RoomEvent.TrackUnsubscribed, bumpTrackVersion);
     room.on(RoomEvent.TrackPublished, bumpTrackVersion);
     room.on(RoomEvent.TrackUnpublished, bumpTrackVersion);
@@ -226,9 +241,12 @@ export function createLivekitJsCallController(
           ? { deviceId: { exact: preferences.microphoneDeviceId } }
           : {}),
       },
-      videoCaptureDefaults: preferences?.cameraDeviceId
-        ? { deviceId: { exact: preferences.cameraDeviceId } }
-        : undefined,
+      videoCaptureDefaults: {
+        ...CAMERA_CAPTURE,
+        ...(preferences?.cameraDeviceId
+          ? { deviceId: { exact: preferences.cameraDeviceId } }
+          : {}),
+      },
       audioOutput: preferences?.speakerDeviceId
         ? { deviceId: preferences.speakerDeviceId }
         : undefined,
@@ -237,6 +255,7 @@ export function createLivekitJsCallController(
         // Opus DTX (on by default) misread quiet speech onsets as silence and
         // clip them. Always-on frames cost little at speech bitrates.
         dtx: false,
+        videoEncoding: CAMERA_ENCODING,
       },
     });
     attachRoomListeners(targetRoom, {

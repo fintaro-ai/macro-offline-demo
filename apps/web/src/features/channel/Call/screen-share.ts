@@ -1,6 +1,10 @@
 import { t } from '@app/lib/i18n';
 import type { Span } from '@macro-inc/observability';
-import type { Room, ScreenShareCaptureOptions } from 'livekit-client';
+import type {
+  Room,
+  ScreenShareCaptureOptions,
+  TrackPublishOptions,
+} from 'livekit-client';
 import { callMediaErrorType } from './call-media-telemetry';
 import {
   captureScreenSource,
@@ -27,7 +31,8 @@ function shareFailed(span: Span, message: string, cause: unknown) {
 export async function startScreenShare(
   room: Room,
   span: Span,
-  browserOptions?: ScreenShareCaptureOptions
+  browserOptions?: ScreenShareCaptureOptions,
+  publishOptions?: TrackPublishOptions
 ): Promise<ScreenShareStart> {
   const listed = await listScreenCaptureSources();
   if (listed.isErr()) {
@@ -35,7 +40,11 @@ export async function startScreenShare(
       throw shareFailed(span, t('calls.shareFailed'), listed.error.error);
     }
     span.setAttr('call.media.screen_share.picker', 'browser');
-    await room.localParticipant.setScreenShareEnabled(true, browserOptions);
+    await room.localParticipant.setScreenShareEnabled(
+      true,
+      browserOptions,
+      publishOptions
+    );
     return 'shared';
   }
 
@@ -69,6 +78,7 @@ export async function startScreenShare(
   }
   try {
     await room.localParticipant.publishTrack(track, {
+      ...publishOptions,
       source: LK_TRACK_SOURCE.ScreenShare,
     });
   } catch (error) {

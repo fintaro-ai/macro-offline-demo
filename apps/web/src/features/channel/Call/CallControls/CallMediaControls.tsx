@@ -1,14 +1,23 @@
+import { t } from '@app/lib/i18n';
 import { BlurIcon } from '@core/component/media/media-background-picker';
 import { MediaDeviceRadioItems } from '@core/component/media/media-device-picker';
 import type { BackgroundEffect } from '@core/media/background-effect';
 import { readBackgroundImage } from '@core/media/read-background-image';
 import { fireAndForget } from '@core/util/fireAndForget';
+import CheckIcon from '@icon/system/regular/check.svg';
 import Image from '@icon/system/regular/image.svg';
 import Prohibit from '@icon/system/regular/prohibit.svg';
 import Upload from '@icon/system/regular/upload-simple.svg';
 import { Dropdown } from '@ui';
-import { createSignal, type JSX, onCleanup, Show } from 'solid-js';
+import { createSignal, For, type JSX, onCleanup, Show } from 'solid-js';
+import { match } from 'ts-pattern';
 import type { CallState } from '../CallContext';
+import {
+  isShareQuality,
+  isViewQuality,
+  type ShareQuality,
+  type ViewQuality,
+} from '../call-video-quality';
 import { CallControlBar } from './CallControlBar';
 
 export type CallMediaControlsState = Pick<
@@ -22,6 +31,10 @@ export type CallMediaControlsState = Pick<
   | 'toggleScreenShare'
   | 'shareScreenAudio'
   | 'setShareScreenAudio'
+  | 'shareQuality'
+  | 'setShareQuality'
+  | 'viewQuality'
+  | 'setViewQuality'
   | 'audioInputDevices'
   | 'audioOutputDevices'
   | 'videoInputDevices'
@@ -38,6 +51,36 @@ export type CallMediaControlsState = Pick<
 >;
 
 type BackgroundChoice = 'none' | 'light' | 'heavy' | 'image';
+
+const SHARE_QUALITY_OPTIONS: ShareQuality[] = ['1080p60', '1440p60', '2160p30'];
+const VIEW_QUALITY_OPTIONS: ViewQuality[] = ['auto', 'medium', 'low'];
+
+function shareQualityLabel(quality: ShareQuality) {
+  return match(quality)
+    .with('1080p60', () => t('calls.shareQualityFullHd'))
+    .with('1440p60', () => t('calls.shareQualityWqhd'))
+    .with('2160p30', () => t('calls.shareQuality4k'))
+    .exhaustive();
+}
+
+function viewQualityLabel(quality: ViewQuality) {
+  return match(quality)
+    .with('auto', () => t('calls.viewQualityAuto'))
+    .with('medium', () => t('calls.viewQualityMedium'))
+    .with('low', () => t('calls.viewQualityLow'))
+    .exhaustive();
+}
+
+function QualityRadioItem(props: { value: string; label: string }) {
+  return (
+    <Dropdown.RadioItem value={props.value} closeOnSelect={false}>
+      <Dropdown.ItemLabel>{props.label}</Dropdown.ItemLabel>
+      <Dropdown.ItemIndicator>
+        <CheckIcon class="size-3.5 text-accent" />
+      </Dropdown.ItemIndicator>
+    </Dropdown.RadioItem>
+  );
+}
 
 function backgroundChoice(effect: BackgroundEffect): BackgroundChoice {
   if (effect.type === 'blur')
@@ -167,6 +210,44 @@ export function CallMediaControls(props: {
                 ? 'Stop sharing to change this.'
                 : 'Shares audio from a tab, or from your whole system where the browser supports it.'}
             </p>
+            <Dropdown.Separator />
+            <Dropdown.GroupLabel>{t('calls.shareQuality')}</Dropdown.GroupLabel>
+            <Dropdown.RadioGroup
+              value={call.shareQuality()}
+              disabled={call.isScreenSharing()}
+              onChange={(value) => {
+                if (isShareQuality(value)) call.setShareQuality(value);
+              }}
+            >
+              <For each={SHARE_QUALITY_OPTIONS}>
+                {(quality) => (
+                  <QualityRadioItem
+                    value={quality}
+                    label={shareQualityLabel(quality)}
+                  />
+                )}
+              </For>
+            </Dropdown.RadioGroup>
+            <p class="px-2 pb-1 text-xs text-ink-muted">
+              {t('calls.shareQualityHint')}
+            </p>
+            <Dropdown.Separator />
+            <Dropdown.GroupLabel>{t('calls.viewQuality')}</Dropdown.GroupLabel>
+            <Dropdown.RadioGroup
+              value={call.viewQuality()}
+              onChange={(value) => {
+                if (isViewQuality(value)) call.setViewQuality(value);
+              }}
+            >
+              <For each={VIEW_QUALITY_OPTIONS}>
+                {(quality) => (
+                  <QualityRadioItem
+                    value={quality}
+                    label={viewQualityLabel(quality)}
+                  />
+                )}
+              </For>
+            </Dropdown.RadioGroup>
           </Dropdown.Group>
         }
         videoMenu={

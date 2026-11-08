@@ -10,4 +10,16 @@ export default {
     'Macro needs Screen Recording access. Turn on Macro in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen Macro.',
   share: 'Share',
   shareFailed: "Couldn't share your screen. Try again.",
+  shareQuality: 'Screen share quality',
+  shareQualityFullHd: 'Full HD · 60 fps',
+  shareQualityWqhd: 'WQHD · 60 fps',
+  shareQuality4k: '4K · 30 fps',
+  shareQualityHint:
+    'Viewers on slower connections automatically get a lower resolution.',
+  viewQuality: 'Video you receive',
+  viewQualityAuto: 'Best available',
+  viewQualityMedium: 'Data saver',
+  viewQualityLow: 'Low',
+  openedInBrowser:
+    'Calls open in your browser: this app cannot connect calls on Linux.',
 };

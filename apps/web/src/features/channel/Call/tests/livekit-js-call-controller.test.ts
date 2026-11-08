@@ -57,6 +57,7 @@ function setup(state?: { connectionState: string; room?: Room }) {
         connectionState: state?.connectionState ?? 'disconnected',
       }) as never,
     currentMicrophoneCaptureOptions: () => ({}),
+    viewQuality: () => 'auto' as const,
     isActiveConnectionState: (value) => value === 'connected',
     cancelPendingMediaSetup: () => undefined,
     nextMediaSetupVersion: () => 1,
@@ -96,7 +97,10 @@ describe('livekit call controller prejoin tracks', () => {
     expect(roomOptions).toHaveBeenLastCalledWith(
       expect.objectContaining({
         audioCaptureDefaults: { deviceId: { exact: 'mic-2' } },
-        videoCaptureDefaults: { deviceId: { exact: 'camera-2' } },
+        videoCaptureDefaults: {
+          resolution: { width: 1920, height: 1080, frameRate: 30 },
+          deviceId: { exact: 'camera-2' },
+        },
         audioOutput: { deviceId: 'speaker-2' },
       })
     );
