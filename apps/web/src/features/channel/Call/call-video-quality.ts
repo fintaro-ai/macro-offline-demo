@@ -90,32 +90,45 @@ export const CAMERA_ENCODING: VideoEncoding = {
   maxFramerate: 30,
 };
 
-/** Capture constraints for a screen share at the given tier. */
+/**
+ * Capture constraints for a screen share at the given tier. Safari gets none:
+ * it applies them as maximums and Safari 17 mis-handles them, so livekit leaves
+ * its capture unconstrained too.
+ */
 export function screenShareResolution(
   quality: ShareQuality
-): NonNullable<ScreenShareCaptureOptions['resolution']> {
+): ScreenShareCaptureOptions['resolution'] {
+  if (getLivekit()?.getBrowser()?.name === 'Safari') return undefined;
   const { top } = SHARE_QUALITIES[quality];
   return { width: top.width, height: top.height, frameRate: top.fps };
 }
 
-/** Publish options for a screen share at the given tier. */
+/**
+ * Publish options for a screen share at the given tier. Layers at least as
+ * tall as the display are dropped: the encoder never upscales, so they would
+ * repeat the full-size picture at a second bitrate.
+ */
 export function screenSharePublishOptions(
-  quality: ShareQuality
+  quality: ShareQuality,
+  displayShortSide: number
 ): TrackPublishOptions {
   const tier = SHARE_QUALITIES[quality];
-  const livekit = getLivekit();
-  return {
+  const encoding = {
     screenShareEncoding: {
       maxBitrate: tier.top.bitrate,
       maxFramerate: tier.top.fps,
     },
-    ...(livekit
-      ? {
-          screenShareSimulcastLayers: tier.layers.map(
-            (l) => new livekit.VideoPreset(l.width, l.height, l.bitrate, l.fps)
-          ),
-        }
-      : {}),
+  };
+  const livekit = getLivekit();
+  const layers = tier.layers.filter(
+    (l) => Math.min(l.width, l.height) < displayShortSide
+  );
+  if (!livekit || layers.length === 0) return encoding;
+  return {
+    ...encoding,
+    screenShareSimulcastLayers: layers.map(
+      (l) => new livekit.VideoPreset(l.width, l.height, l.bitrate, l.fps)
+    ),
   };
 }
 

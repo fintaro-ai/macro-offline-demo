@@ -210,9 +210,10 @@ function screenShareCaptureOptions(
   quality: ShareQuality
 ): ScreenShareCaptureOptions {
   const resolution = screenShareResolution(quality);
-  if (!includeAudio) return { audio: false, resolution };
+  const sized = resolution ? { resolution } : {};
+  if (!includeAudio) return { audio: false, ...sized };
   return {
-    resolution,
+    ...sized,
     // Shared audio is usually music or video, which voice processing mangles.
     audio: {
       echoCancellation: false,
@@ -1651,7 +1652,13 @@ function createCallState() {
               r,
               span,
               screenShareCaptureOptions(persistedShareScreenAudio(), quality),
-              screenSharePublishOptions(quality)
+              screenSharePublishOptions(
+                quality,
+                Math.round(
+                  Math.min(window.screen.width, window.screen.height) *
+                    window.devicePixelRatio
+                )
+              )
             );
           }
           await r.localParticipant.setScreenShareEnabled(false);
