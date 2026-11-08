@@ -19,7 +19,8 @@ in-call chat.
 - `src/outbound/livekit_rtc_client.rs`: LiveKit adapter.
 - `src/outbound/pg_call_repo.rs`, `src/outbound/pg_voice_repo.rs`: Postgres.
 - `src/outbound/ai_call_summarizer.rs`, `src/outbound/s3_recording_storage.rs`:
-  call recording/summarization.
+  call recording/summarization. Transcription agent, self-hosted STT and the
+  end-to-end recording check: `services/transcription/README.md`.
 
 ## Scope
 
@@ -59,6 +60,12 @@ in-call chat.
   when one connects. Only a room named after an archived `call_records` row is
   orphaned (call ids are never reused); meeting preparations and get-or-create
   candidate rooms have no `calls` row yet and must be left alone.
+
+- `EgressS3Config` carries an optional S3-compatible `endpoint` (`CALL_RECORDING_S3_ENDPOINT`,
+  forces path-style) that LiveKit Egress uploads to; `extract_recording_key` must keep
+  working for path-style locations (`https://host/<bucket>/calls/...`, always `https`).
+  Self-hosted playback needs `LOCAL_AWS_URL` with host `localhost` or `localstack`.
+- `tests/live_stack.rs` is `#[ignore]`d; it needs `services/transcription/e2e/run.sh`.
 
 ## Related
 

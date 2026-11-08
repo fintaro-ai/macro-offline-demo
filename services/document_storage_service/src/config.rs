@@ -80,6 +80,11 @@ maybe_env_vars! {
     pub struct CallRecordingS3AccessKey;
     /// AWS secret key for call recording S3 uploads.
     pub struct CallRecordingS3Secret;
+    /// Optional S3-compatible endpoint URL (for example a self-hosted gateway)
+    /// that LiveKit Egress uploads recordings to. It must be reachable from the
+    /// egress workers. When set, buckets are addressed path-style
+    /// (`endpoint/bucket/key`). Unset uploads to AWS S3.
+    pub struct CallRecordingS3Endpoint;
     /// Optional Meta test event code — routes events to Meta's test events
     /// view instead of production tracking.
     pub struct MetaTestEventCode;
@@ -224,6 +229,7 @@ pub struct Config {
     pub call_recording_s3_region: CallRecordingS3Region,
     pub call_recording_s3_access_key: CallRecordingS3AccessKey,
     pub call_recording_s3_secret: CallRecordingS3Secret,
+    pub call_recording_s3_endpoint: CallRecordingS3Endpoint,
     pub meta_test_event_code: MetaTestEventCode,
 }
 
