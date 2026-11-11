@@ -4,12 +4,17 @@
 
 mod chat_reply;
 mod coding_preferences;
+mod command_workers;
 mod external_mcp;
 mod external_replies;
+mod followers;
+mod idle_release;
 mod notifications;
 mod owned_purge;
+mod permission_refresh;
 mod presentation;
 mod quota;
+mod runtime_access;
 mod user_cleanup;
 mod warm;
 
@@ -108,6 +113,7 @@ fn open_command() -> OpenSession {
             mcp_servers: AgentMcpServers::OwnerConnections,
         },
         origin: SessionOrigin::Mention(MentionOrigin {
+            trigger_origin: trigger_context::TriggerOrigin::Unknown,
             reply_placement: Default::default(),
             parent: MessageParent::Channel(macro_uuid::generate_uuid_v7()),
             thread_id,
@@ -297,12 +303,35 @@ type TestHarness = AgentHarnessService<
 
 /// Bot-to-harness bindings for tests: every bot maps to the harness sharing
 /// its uuid, so tests attach runtimes by [`harness_for_bot`].
+/// Runtime access is unknown (every turn may run) until a test sets `facts`.
 #[derive(Clone, Default)]
-struct MirrorBindings;
+struct MirrorBindings {
+    facts: Arc<Mutex<Option<crate::domain::model::RuntimeAccessFacts>>>,
+}
 
 impl crate::domain::ports::HarnessBindings for MirrorBindings {
     async fn harness_for(&self, bot: BotId) -> anyhow::Result<Option<harness_id::HarnessId>> {
         Ok(Some(harness_for_bot(bot)))
+    }
+
+    async fn access_facts(
+        &self,
+        _bot: BotId,
+        _actor: Option<&macro_user_id::user_id::MacroUserIdStr<'static>>,
+    ) -> anyhow::Result<Option<crate::domain::model::RuntimeAccessFacts>> {
+        Ok(self.facts.lock().unwrap().clone())
+    }
+
+    /// Mirrored too: an ACP session id that is a session's own id names it.
+    async fn sessions_on_harness(
+        &self,
+        _harness: harness_id::HarnessId,
+        acp_sessions: &[agent_client_protocol::schema::v1::SessionId],
+    ) -> anyhow::Result<Vec<AgentSessionId>> {
+        Ok(acp_sessions
+            .iter()
+            .filter_map(|acp| acp.to_string().parse().ok())
+            .collect())
     }
 }
 
@@ -580,7 +609,7 @@ fn harness_with_journal_and_policy(
         ),
         containers.clone(),
         announcer.clone(),
-        TestConnections::new(MirrorBindings, Arc::clone(&runtimes)),
+        TestConnections::new(MirrorBindings::default(), Arc::clone(&runtimes)),
         prompt_context,
         prompt_composer,
         egress,
@@ -650,6 +679,13 @@ fn harness() -> TestBench {
 
 /// A second replica on the same durable store — a process restart.
 fn harness_sharing_repo(repo: InMemoryAgentSessionRepo) -> TestHarness {
+    harness_sharing_repo_with_bindings(repo, MirrorBindings::default())
+}
+
+fn harness_sharing_repo_with_bindings(
+    repo: InMemoryAgentSessionRepo,
+    bindings: MirrorBindings,
+) -> TestHarness {
     let turn_observer = Arc::new(agent_session::domain::ports::LateBoundTurnObserver::new());
     let lifecycle = RecordingLifecyclePublisher::new();
     let runtimes = RuntimeRegistry::new();
@@ -666,7 +702,7 @@ fn harness_sharing_repo(repo: InMemoryAgentSessionRepo) -> TestHarness {
         ),
         MockContainerManager::new(),
         AnnouncerMock::new(),
-        TestConnections::new(MirrorBindings, Arc::clone(&runtimes)),
+        TestConnections::new(bindings, Arc::clone(&runtimes)),
         PromptContextMock::default(),
         PromptComposerMock::default(),
         EgressProvisionerMock::new(),
@@ -814,6 +850,8 @@ async fn disconnected_session_of(
     agent_session::domain::ports::AgentSessionRepo::create(
         repo,
         CreateAgentSessionParams {
+            billing: Default::default(),
+            origin: trigger_context::TriggerOrigin::Unknown,
             purpose: agent_session::domain::model::SessionPurpose::Standalone,
             repo_branch: None,
             id,
@@ -1938,6 +1976,7 @@ async fn changing_the_model_persists_it_and_tells_the_running_agent() {
                 action_id: None,
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -1993,6 +2032,7 @@ async fn a_prompt_through_control_reaches_the_agent_without_announcing() {
             action_id: None,
             actor: Some(sender()),
             context: None,
+            client: None,
         },
     );
     let agent = container.agent();
@@ -2040,6 +2080,7 @@ async fn a_non_staff_control_event_cannot_drive_a_sandboxed_coder_session() {
                 action_id: None,
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2111,6 +2152,7 @@ async fn an_external_bots_permission_request_waits_for_a_users_answer() {
                 action: permission_answer("perm-1", "once"),
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2146,6 +2188,7 @@ async fn a_harness_principal_cannot_answer_a_permission_request() {
                 action: permission_answer("perm-1", "always"),
                 actor: None,
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2187,6 +2230,7 @@ async fn answering_a_disconnected_session_does_not_wake_its_sandbox() {
                 action: permission_answer("perm-1", "once"),
                 actor: Some(staff_sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2214,6 +2258,7 @@ async fn an_archived_session_rejects_new_controls() {
                 action_id: None,
                 actor: Some(staff_sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2249,6 +2294,7 @@ async fn a_staff_control_event_can_drive_a_sandboxed_coder_session() {
                 action_id: None,
                 actor: Some(staff_sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2301,6 +2347,7 @@ async fn a_prompt_during_a_running_turn_queues_and_dispatches_when_it_ends() {
                 action_id: None,
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2350,6 +2397,7 @@ async fn a_queued_prompt_survives_a_replica_restart() {
                 action_id: None,
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2389,6 +2437,7 @@ async fn a_resume_restores_the_persisted_queue() {
             announce: None,
             announced_message_id: None,
             context: None,
+            client: None,
         }],
     )
     .await
@@ -2401,6 +2450,7 @@ async fn a_resume_restores_the_persisted_queue() {
             action_id: None,
             actor: Some(staff_sender()),
             context: None,
+            client: None,
         },
     );
     let drive_resume = async {
@@ -2450,6 +2500,7 @@ async fn archiving_drops_prompts_queued_behind_a_running_turn() {
                 action_id: None,
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2485,6 +2536,7 @@ async fn a_stop_cancels_the_turn_and_the_queue_keeps_draining() {
                 action_id: None,
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2503,6 +2555,7 @@ async fn a_stop_cancels_the_turn_and_the_queue_keeps_draining() {
                 action_id: None,
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2559,6 +2612,7 @@ async fn a_channel_follow_up_stops_the_running_turn_announces_and_flushes() {
                 action_id: None,
                 actor: Some(staff_sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2683,6 +2737,7 @@ async fn queued_prompts_are_editable_and_removable_until_dispatch() {
         action_id: None,
         actor: Some(sender()),
         context: None,
+        client: None,
     };
     let second = service.control_event(id, prompt("second")).await.unwrap();
     let third = service.control_event(id, prompt("third")).await.unwrap();
@@ -2745,6 +2800,7 @@ async fn steering_a_later_queued_prompt_runs_it_ahead_of_earlier_ones() {
         action_id: None,
         actor: Some(sender()),
         context: None,
+        client: None,
     };
     let first = service
         .control_event(id, prompt("first waiting"))
@@ -2807,6 +2863,7 @@ async fn a_model_change_bypasses_the_running_turn() {
                 action_id: None,
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2843,6 +2900,7 @@ async fn a_control_event_is_accepted_under_the_callers_own_action_id() {
                 action_id: Some(action_id),
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await
@@ -2879,6 +2937,7 @@ async fn a_control_event_without_an_action_id_is_given_a_fresh_one() {
         action_id: None,
         actor: Some(sender()),
         context: None,
+        client: None,
     };
     let first = service.control_event(id, unnamed("first")).await.unwrap();
     let second = service.control_event(id, unnamed("second")).await.unwrap();
@@ -2914,6 +2973,7 @@ async fn re_sending_a_waiting_action_id_does_not_queue_it_twice() {
         action_id: Some(action_id),
         actor: Some(sender()),
         context: None,
+        client: None,
     };
     let first = service.control_event(id, retried()).await.unwrap();
     let again = service.control_event(id, retried()).await.unwrap();
@@ -2944,6 +3004,7 @@ async fn compact_through_control_reaches_opencode_as_a_slash_command() {
             action_id: None,
             actor: Some(sender()),
             context: None,
+            client: None,
         },
     );
     let agent = container.agent();
@@ -2975,6 +3036,7 @@ async fn a_prompt_through_control_resumes_a_disconnected_session() {
             action_id: None,
             actor: Some(staff_sender()),
             context: None,
+            client: None,
         },
     );
     let drive_resume = async {
@@ -3003,6 +3065,7 @@ async fn a_prompt_through_control_resumes_a_disconnected_session() {
 
 fn open_external_request(workspace: &str) -> OpenExternalAgentSession {
     OpenExternalAgentSession {
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         profile: None,
         instructions: None,
@@ -3274,7 +3337,10 @@ async fn a_managed_session_opens_as_the_managed_default_bot() {
         ),
         containers.clone(),
         AnnouncerMock::new(),
-        TestConnections::new(MirrorBindings, RuntimeRegistry::<ContainerSender>::new()),
+        TestConnections::new(
+            MirrorBindings::default(),
+            RuntimeRegistry::<ContainerSender>::new(),
+        ),
         PromptContextMock::default(),
         PromptComposerMock::default(),
         EgressProvisionerMock::new(),
@@ -3305,6 +3371,8 @@ async fn a_managed_session_opens_as_the_managed_default_bot() {
 
     let session = service
         .open_managed_session(agent_session::domain::ports::OpenManagedSession {
+            billing: Default::default(),
+            origin: trigger_context::TriggerOrigin::Unknown,
             id: None,
             repo_url: None,
             repo_branch: None,
@@ -3343,6 +3411,7 @@ async fn a_managed_session_resumes_its_sandbox_rather_than_a_dialed_in_runtime()
             action_id: None,
             actor: Some(staff_sender()),
             context: None,
+            client: None,
         },
     );
     let drive_resume = async {
@@ -3552,6 +3621,8 @@ async fn managed_open_composes_its_prompt_without_channel_context() {
 
     let result = service
         .open_managed_session(OpenManagedSession {
+            billing: Default::default(),
+            origin: trigger_context::TriggerOrigin::Unknown,
             id: None,
             repo_url: None,
             repo_branch: None,
@@ -3589,6 +3660,8 @@ async fn open_managed_session_spawns_at_the_users_default_size() {
         .expect("the user default should persist");
 
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: None,
         repo_branch: None,
@@ -3633,6 +3706,7 @@ async fn open_external_session_refuses_a_bot_owner() {
 
     let error = service
         .open_external_session(OpenExternalAgentSession {
+            origin: trigger_context::TriggerOrigin::Unknown,
             id: Some(id),
             owner: model_owner::Owner::Bot(BotId::TEST_A),
             ..open_external_request("/srv/agent")
@@ -3658,6 +3732,8 @@ async fn open_managed_session_refuses_a_bot_owner() {
 
     let error = service
         .open_managed_session(OpenManagedSession {
+            billing: Default::default(),
+            origin: trigger_context::TriggerOrigin::Unknown,
             id: Some(id),
             repo_url: None,
             repo_branch: None,
@@ -3851,7 +3927,10 @@ async fn commands_for_a_peer_managed_session_forward_through_redis() {
         ),
         MockContainerManager::new(),
         AnnouncerMock::new(),
-        TestConnections::new(MirrorBindings, RuntimeRegistry::<ContainerSender>::new()),
+        TestConnections::new(
+            MirrorBindings::default(),
+            RuntimeRegistry::<ContainerSender>::new(),
+        ),
         PromptContextMock::default(),
         PromptComposerMock::default(),
         EgressProvisionerMock::new(),
@@ -3890,7 +3969,7 @@ async fn commands_for_a_peer_managed_session_forward_through_redis() {
 #[tokio::test]
 async fn unmanaged_external_session_forwards_to_its_remote_harness() {
     let repo = InMemoryAgentSessionRepo::new();
-    let runtimes = TestConnections::new(MirrorBindings, RuntimeRegistry::new());
+    let runtimes = TestConnections::new(MirrorBindings::default(), RuntimeRegistry::new());
     let forwarder = RecordingForwarder::default();
     let service = AgentHarnessService::new(
         None,
@@ -4242,6 +4321,7 @@ mod lifecycle_events {
             action_id: None,
             actor: Some(staff_sender()),
             context: None,
+            client: None,
         };
         service
             .control_event(id, prompt("first"))
@@ -4330,6 +4410,7 @@ mod lifecycle_events {
                     action_id: None,
                     actor: Some(staff_sender()),
                     context: None,
+                    client: None,
                 })),
             )
             .await
@@ -4454,6 +4535,8 @@ mod lifecycle_events {
 async fn codex_named_session_provisions_egress_without_advertising_mcp() {
     let (service, repo, containers, _, _) = harness();
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: None,
         repo_branch: None,
@@ -4510,6 +4593,8 @@ async fn a_managed_open_delivers_its_first_prompt_under_the_callers_id() {
     let (service, repo, containers, _, _) = harness();
     let action_id = AgentActionId::mint();
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: None,
         repo_branch: None,
@@ -4600,6 +4685,7 @@ async fn codex_channel_mention_provisions_egress_without_advertising_mcp() {
     assert!(request.mcp_servers.is_empty());
 }
 
+mod reattach;
 mod reopen;
 
 /// The owner's reachable repositories, as the GitHub App would list them.
@@ -4640,6 +4726,8 @@ impl crate::domain::ports::ReachableRepositories for SelectedRepositories {
 async fn a_chosen_model_is_the_session_model_from_creation() {
     let (service, repo, containers, _, _) = harness();
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: None,
         repo_branch: None,
@@ -4671,6 +4759,8 @@ async fn a_chosen_model_is_the_session_model_from_creation() {
 async fn a_chosen_model_is_selected_on_a_runtime_that_does_not_read_the_row() {
     let (service, _, containers, _, _) = harness();
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: None,
         repo_branch: None,
@@ -4711,6 +4801,8 @@ async fn a_chosen_model_is_selected_on_a_runtime_that_does_not_read_the_row() {
 async fn a_managed_persona_profile_applies_unless_overridden() {
     let (service, repo, containers, _, _) = harness();
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: None,
         repo_branch: None,
@@ -4749,6 +4841,8 @@ async fn a_managed_persona_profile_applies_unless_overridden() {
 async fn a_managed_persona_profile_is_used_when_nothing_overrides_it() {
     let (service, repo, containers, _, _) = harness();
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: None,
         repo_branch: None,
@@ -4795,6 +4889,8 @@ async fn a_repository_without_a_persona_opens_as_cursor() {
         "https://github.com/macro-inc/macro",
     ])));
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: Some("https://github.com/macro-inc/macro".into()),
         repo_branch: None,
@@ -4830,6 +4926,8 @@ async fn a_repository_without_a_persona_opens_as_cursor() {
 async fn a_cursor_managed_session_is_always_stamped_cursor() {
     let (service, repo, containers, _, _) = harness();
     let open = service.open_managed_session(OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         repo_url: None,
         repo_branch: None,
@@ -4882,6 +4980,8 @@ async fn a_repository_for_a_persona_that_cannot_take_one_is_refused_by_name() {
 
 fn explicit_cursor_request() -> OpenManagedSession {
     OpenManagedSession {
+        billing: Default::default(),
+        origin: trigger_context::TriggerOrigin::Unknown,
         id: None,
         owner: model_owner::Owner::User(sender()),
         instructions: None,
@@ -5063,6 +5163,7 @@ async fn a_non_staff_session_editor_can_approve_a_managed_session_request() {
                 action: permission_answer("editor-approval", "once"),
                 actor: Some(sender()),
                 context: None,
+                client: None,
             },
         )
         .await

@@ -376,6 +376,7 @@ async fn an_answer_the_thread_may_not_carry_points_at_the_session() {
     let mut messages = messages::domain::api::MockMessageCommands::new();
     let seen = Arc::clone(&patched);
     let replied = Message {
+        kind: messages::domain::models::MessageKind::Message,
         id: reply_id,
         parent: parent.clone(),
         thread_id: Some(Uuid::from_u128(2)),
@@ -495,6 +496,7 @@ async fn shared_thread_and_dm_snapshots_omit_raw_tool_details() {
                 assert_eq!(post.thread_id, thread);
                 assert_eq!(post.content, "safe activity");
                 Ok(Message {
+                    kind: messages::domain::models::MessageKind::Message,
                     id,
                     parent: message_parent.clone(),
                     thread_id: thread,
@@ -565,10 +567,12 @@ async fn shared_thread_and_dm_snapshots_omit_raw_tool_details() {
 #[test]
 fn a_stored_step_keeps_the_view_it_presented() {
     use agent_fold::domain::model::{ActivityCard, ActivityRow, Segment};
-    let view = serde_json::json!({
-        "title": "Launch notes",
-        "widgets": [{ "type": "md", "markdown": "Shipped." }]
-    });
+    let view = dynamic_ui::View {
+        title: Some("Launch notes".to_owned()),
+        widgets: vec![dynamic_ui::Widget::Md {
+            markdown: "Shipped.".to_owned(),
+        }],
+    };
     let segments = vec![ProjectedSegment {
         segment: Segment {
             index: 0,

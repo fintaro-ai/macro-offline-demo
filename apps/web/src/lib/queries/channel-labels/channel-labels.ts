@@ -10,8 +10,9 @@ import type { ChannelLabelScopeSelection } from '@service-storage/generated/sche
 import type { ChannelLabelsList } from '@service-storage/generated/schemas/channelLabelsList';
 import { queryOptions, useMutation, useQuery } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
-import { fetchAllChannels } from '../channel/channels';
-import { channelKeys } from '../channel/keys';
+import type { QueryAccount } from '../auth/account-scope';
+import { useQueryAccount } from '../auth/use-query-account';
+import { listChannelsQueryOptions } from '../channel/channels';
 import { queryClient } from '../client';
 import { withCallbacks } from '../utils';
 import { channelLabelKeys } from './keys';
@@ -29,9 +30,10 @@ function channelLabelsQueryOptions(
     queryFn: () =>
       throwOnErr(() => storageServiceClient.channelLabels.list(scope)),
     staleTime: 30_000,
+    refetchOnWindowFocus: true,
     refetchInterval: (query) =>
       query.state.data?.labels.some((label) => label.rule) ? 30_000 : false,
-    retry: false,
+    reconcile: 'id',
   });
 }
 
@@ -136,20 +138,25 @@ export function useSmartTagPreviewQuery(
   });
 }
 
-function availableSectionChannelsQueryOptions(actorId: string | undefined) {
+function availableSectionChannelsQueryOptions(
+  account: QueryAccount | undefined,
+  enabled: boolean
+) {
   return queryOptions({
-    queryKey: channelKeys.listChannels._ctx.account(actorId).queryKey,
-    queryFn: ({ signal }) => fetchAllChannels(signal),
-    enabled: Boolean(actorId),
+    ...listChannelsQueryOptions(account, enabled),
     reconcile: 'id',
     staleTime: 0,
   });
 }
 
 /** Full authorized channel membership, scoped to the current account. */
-export function useAvailableSectionChannelsQuery() {
-  const userId = useUserId();
-  return useQuery(() => availableSectionChannelsQueryOptions(userId()));
+export function useAvailableSectionChannelsQuery(
+  enabled: Accessor<boolean> = () => true
+) {
+  const account = useQueryAccount();
+  return useQuery(() =>
+    availableSectionChannelsQueryOptions(account(), enabled())
+  );
 }
 
 export type CreateChannelLabelArgs = {
@@ -215,6 +222,7 @@ export type RenameChannelLabelArgs = {
   labelId: string;
   name: string;
   rule?: ChannelLabelRule;
+  targetScope?: ChannelLabelScopeSelection;
 };
 export function useRenameChannelLabelMutation(
   scope?: ChannelLabelScopeSelection
@@ -231,6 +239,7 @@ export function useRenameChannelLabelMutation(
           {
             name: args.name,
             rule: args.rule,
+            targetScope: args.targetScope,
           },
           scope
         )
@@ -241,13 +250,51 @@ export function useRenameChannelLabelMutation(
         if (args.actorId !== userId()) return;
         await cancelLabelFetch(scope, args.actorId);
         if (args.actorId !== userId()) return;
+        const destinationScope =
+          args.targetScope === 'team' ? undefined : args.targetScope;
+        const changesScope =
+          args.targetScope && args.targetScope !== (scope ?? 'team');
+        if (!changesScope) {
+          writeLabels(scope, args.actorId, (labels) =>
+            labels.map((label) => (label.id === renamed.id ? renamed : label))
+          );
+          return;
+        }
+
+        await cancelLabelFetch(destinationScope, args.actorId);
+        if (args.actorId !== userId()) return;
+
         writeLabels(scope, args.actorId, (labels) =>
-          labels.map((label) => (label.id === renamed.id ? renamed : label))
+          labels.filter((label) => label.id !== renamed.id)
+        );
+        writeLabels(destinationScope, args.actorId, (labels) =>
+          labels
+            .filter((label) => label.id !== renamed.id)
+            .map((label) => {
+              if (renamed.rule || label.rule) return label;
+              const channelIds = label.channelIds.filter(
+                (id) => !renamed.channelIds.includes(id)
+              );
+              return {
+                ...label,
+                channelIds,
+                channelCount:
+                  label.channelCount -
+                  (label.channelIds.length - channelIds.length),
+              };
+            })
+            .concat(renamed)
         );
       },
       onSettled: (_data, _error, args) => {
-        if (args.actorId === userId())
-          return invalidateChannelLabels(scope, args.actorId);
+        if (args.actorId !== userId()) return;
+        const refresh = [invalidateChannelLabels(scope, args.actorId)];
+        if (args.targetScope && args.targetScope !== (scope ?? 'team')) {
+          const destinationScope =
+            args.targetScope === 'team' ? undefined : args.targetScope;
+          refresh.push(invalidateChannelLabels(destinationScope, args.actorId));
+        }
+        return Promise.all(refresh);
       },
     }),
   }));

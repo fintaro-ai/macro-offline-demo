@@ -220,3 +220,30 @@ fn google_fallback_rejects_non_anthropic_ids() {
     );
     assert!(test_router().with_google_fallback("haiku").is_err());
 }
+
+#[test]
+fn brief_structured_answers_lower_only_gemini_thinking() {
+    use crate::structured_output::CompletionThinking;
+    let gemini = gemini::Client::builder()
+        .api_key("test-gemini-key")
+        .build()
+        .unwrap();
+    let router = test_router().with_gemini_client(gemini);
+    let params = |model: &str, thinking: CompletionThinking| {
+        thinking.params_for(&router.route_or_default(model))
+    };
+    assert_eq!(
+        params("google/gemini-3.8-flash", CompletionThinking::Low),
+        Some(serde_json::json!({
+            "generationConfig": { "thinkingConfig": { "thinkingLevel": "low" } }
+        }))
+    );
+    assert_eq!(
+        params("google/gemini-3.8-flash", CompletionThinking::Default),
+        None
+    );
+    assert_eq!(
+        params("anthropic/claude-sonnet-5-5", CompletionThinking::Low),
+        None
+    );
+}

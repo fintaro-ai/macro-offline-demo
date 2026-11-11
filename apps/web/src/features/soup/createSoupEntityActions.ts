@@ -31,7 +31,6 @@ import {
 } from '@app/features/next-soup/actions';
 import type { MarkDoneDelegate } from '@app/features/next-soup/actions/mark-done-delegate';
 import {
-  markRowNotificationsSeenOnOpen,
   openEntityInSplitFromUnifiedList,
   restoreSoupFocus,
 } from '@app/features/next-soup/utils';
@@ -43,6 +42,10 @@ import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import type { SplitHandle } from '@components/app/split-layout/layoutManager';
+import {
+  canOpenInNewTab,
+  openInNewTab,
+} from '@components/app/tab-layout/open-in-new-tab';
 import { itemToBlockName } from '@core/constant/allBlocks';
 import { enableProjects, isFeatureEnabled } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
@@ -51,7 +54,9 @@ import { isMobile } from '@core/mobile/isMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { EntityData } from '@entity';
 import { isEmailEntity, isGithubPrEntity, isTaskEntity } from '@entity';
+import { markRowNotificationsSeenOnOpen } from '@notifications/mark-row-seen';
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
+import { useIsTeamAdmin } from '@queries/team/teams';
 import type { Component, JSX } from 'solid-js';
 
 type SoupEntityActionItem = {
@@ -113,6 +118,7 @@ export function createSoupEntityActions(
   const analytics = useAnalytics();
   const projectsFlag = useFeatureFlag(enableProjects);
   const userId = useUserId();
+  const isTeamAdmin = useIsTeamAdmin();
   const notificationSource = useGlobalNotificationSource();
   const crmActions = createCrmEntityActionItems();
 
@@ -133,6 +139,7 @@ export function createSoupEntityActions(
   });
 
   const deleteAction = makeDeleteAction({
+    isTeamAdmin,
     userId: () => userId(),
   });
 
@@ -315,6 +322,14 @@ export function createSoupEntityActions(
         disabled: !globalSplitManager()?.canAppendSplit(),
         onClick: openEntity({ openInNewSplit: true }),
       });
+      if (canOpenInNewTab()) {
+        const open = openEntity({ openInNewSplit: false });
+        topItems.push({
+          id: 'open-in-tab',
+          label: t('entityActions.openInNewTab'),
+          onClick: () => openInNewTab(open),
+        });
+      }
     }
 
     // Middle group: Rename, Archive, Set status/priority/assignee, Move to

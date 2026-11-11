@@ -6,6 +6,7 @@ import {
 } from '@app/components/list';
 import {
   useViewControlHotkeys,
+  useViewShell,
   useViewTabHotkeys,
 } from '@app/components/view-shell';
 import {
@@ -35,6 +36,7 @@ import { enableChannelTags } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 
 import { createHotkeyGroup, registerHotkey } from '@core/hotkey/hotkeys';
+import { isModality } from '@core/mobile/inputModality';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import type { ChannelEntity, WithNotification } from '@entity';
 import { useCachedChannelsByIds } from '@queries/channel/by-ids';
@@ -55,7 +57,6 @@ import {
   Show,
   startTransition,
 } from 'solid-js';
-import type { VirtualizerHandle } from 'virtua/solid';
 import { useChannelsView } from '../../channels-view-context';
 import {
   canAssignChannel,
@@ -149,6 +150,7 @@ export function ChannelsRail(props: ChannelsRailProps) {
     threadsEnabled,
     threadsChannelId,
     setThreadsChannelId,
+    registerRailRowFocus,
   } = useChannelsView();
   const userId = useUserId();
 
@@ -163,6 +165,7 @@ export function ChannelsRail(props: ChannelsRailProps) {
 
   const panel = useSplitPanelOrThrow();
   const layout = useSplitLayout();
+  const shell = useViewShell();
   const notificationSource = useGlobalNotificationSource();
   const orchestrator = useGlobalBlockOrchestrator();
   let activation = 0;
@@ -172,6 +175,11 @@ export function ChannelsRail(props: ChannelsRailProps) {
     console.error('Failed to open conversation', error);
     toast.failure('Unable to open conversation. Please try again.');
   };
+
+  // A click or Enter opens a conversation to write in, so its composer takes
+  // focus; arrowing through the rail only previews. A tap would raise the
+  // on-screen keyboard.
+  const activationOptions = () => ({ focusComposer: !isModality('touch') });
 
   const selectChannel = async (
     channel: WithNotification<ChannelEntity>,
@@ -196,7 +204,7 @@ export function ChannelsRail(props: ChannelsRailProps) {
         }),
       });
       const previous = selectedChannel();
-      if (!setSelectedChannel(selection)) return;
+      if (!setSelectedChannel(selection, activationOptions())) return;
       // The detail owns read marking on route opens. Re-clicks refresh and
       // mark again even though the mounted route does not change.
       if (previous?.id === selection.id && channel.isParticipant !== false) {
@@ -263,7 +271,8 @@ export function ChannelsRail(props: ChannelsRailProps) {
           target: channel.target
             ? { kind: 'message', ...channel.target }
             : undefined,
-        })
+        }),
+        activationOptions()
       );
       return;
     }
@@ -296,7 +305,7 @@ export function ChannelsRail(props: ChannelsRailProps) {
 
   const [listRoot, setListRoot] = createSignal<HTMLDivElement>();
   const [virtualizers, setVirtualizers] = createSignal<
-    Partial<Record<ChannelsSourceScope, VirtualizerHandle>>
+    Partial<Record<ChannelsSourceScope, ListScrollHandle>>
   >({});
   const [browseScrollHandle, setBrowseScrollHandle] =
     createSignal<ListScrollHandle>();
@@ -380,6 +389,12 @@ export function ChannelsRail(props: ChannelsRailProps) {
     Boolean(labelsQuery.data) &&
     (!sectionsEnabled() ||
       (!personalLabelsQuery.isPending && Boolean(personalLabelsQuery.data)));
+  const labelsFailed = () =>
+    channelTagsEnabled() &&
+    !labelsAvailable() &&
+    !labelsQuery.isPending &&
+    (!sectionsEnabled() || !personalLabelsQuery.isPending) &&
+    (labelsQuery.isError || (sectionsEnabled() && personalLabelsQuery.isError));
   const labelsUnavailableReason = () => {
     if (labelsAvailable()) return '';
     if (
@@ -449,16 +464,17 @@ export function ChannelsRail(props: ChannelsRailProps) {
     channelsById().get(channelId) ??
     referencedChannels().find((channel) => channel.id === channelId);
 
+  const favoriteChannels = createMemo(() =>
+    favoriteChannelIds().flatMap((id) => channelById(id) ?? [])
+  );
   const activityChannels = createMemo(() => {
     if (!sectionsEnabled()) return allChannels();
-    return deduplicateChannels([
-      allChannels(),
-      favoriteChannelIds().flatMap((id) => channelById(id) ?? []),
-    ]);
+    return deduplicateChannels([allChannels(), favoriteChannels()]);
   });
   const channelActivity = useChannelRailActivity(
     activityChannels,
-    channelCalls
+    channelCalls,
+    favoriteChannels
   );
 
   const isLabelOpen = (labelId: string) =>
@@ -624,7 +640,11 @@ export function ChannelsRail(props: ChannelsRailProps) {
               ),
               'channels-view'
             );
-          } else setSelectedChannel({ type: 'channel', id: channelId });
+          } else
+            setSelectedChannel(
+              { type: 'channel', id: channelId },
+              activationOptions()
+            );
         }
       },
     })
@@ -980,6 +1000,32 @@ export function ChannelsRail(props: ChannelsRailProps) {
     return true;
   };
 
+  const rowChannelId = (row: ChannelRailRow | undefined) => {
+    if (row?.kind === 'conversation') return row.channel.id;
+    if (row?.kind === 'favorite' && row.favorite.entityType === 'channel')
+      return row.favorite.entityId;
+  };
+
+  // Esc from the open conversation returns to its row: the one it was opened
+  // from, or its first row when it arrived from elsewhere (Cmd+K, a link).
+  // A collapsed sidebar opens for it. A narrow split shows the sidebar and
+  // the conversation in turns, so Esc stays with the split there.
+  registerRailRowFocus((channelId) => {
+    const root = listRoot();
+    if (!root?.isConnected) return false;
+    if (shell.aside.isCollapsed()) {
+      if (!shell.aside.canCollapse()) return false;
+      shell.aside.expand();
+    }
+    if (rowChannelId(list.focus.item()) !== channelId) {
+      const row = visibleRows().find((row) => rowChannelId(row) === channelId);
+      const result = row && list.focus.set(row.id, { reason: 'keyboard' });
+      if (result) scrollHandle.scrollToIndex(result.index);
+    }
+    root.focus({ preventScroll: true });
+    return true;
+  });
+
   const sectionHotkeys = createHotkeyGroup();
   const sectionHotkeysEnabled = () =>
     panel.isPanelActive() && !props.searchOpen && tab() === 'browse';
@@ -1203,7 +1249,7 @@ export function ChannelsRail(props: ChannelsRailProps) {
 
   const registerVirtualizer = (
     scope: ChannelsSourceScope,
-    handle: VirtualizerHandle
+    handle: ListScrollHandle
   ) => {
     setVirtualizers((current) => ({ ...current, [scope]: handle }));
 
@@ -1236,12 +1282,12 @@ export function ChannelsRail(props: ChannelsRailProps) {
     labels,
     labelsAvailable,
     labelsUnavailableReason,
+    labelsFailed,
     retryLabels: async () => {
-      await labelsQuery.refetch();
-
-      if (sectionsEnabled()) {
-        await personalLabelsQuery.refetch();
-      }
+      await Promise.all([
+        labelsQuery.refetch(),
+        ...(sectionsEnabled() ? [personalLabelsQuery.refetch()] : []),
+      ]);
     },
     retryReferencedChannels: nextReferencedChannels.retry,
     isLabelOpen,
