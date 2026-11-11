@@ -2147,13 +2147,17 @@ async fn enroll_stable_speaker_voices_for_call_record<R: CallRepository, Vr: Voi
 /// Extract the recording key from a full S3 URL.
 ///
 /// Given `https://bucket.s3.amazonaws.com/calls/UUID/TIMESTAMP.mp4`,
-/// returns `UUID/TIMESTAMP.mp4`. Falls back to the full URL if it does
-/// not contain the `calls/` prefix.
+/// returns `UUID/TIMESTAMP.mp4`. Path-style locations from custom endpoints
+/// (`https://host/bucket/calls/UUID/TIMESTAMP.mp4`) work too, including buckets
+/// whose name ends in `calls` or is `calls`: the key prefix is the last
+/// `/calls/` segment boundary. Falls back to the full URL if it does not
+/// contain the `calls/` prefix.
 fn extract_recording_key(file_url: &str) -> &str {
-    file_url
-        .find("calls/")
-        .map(|idx| &file_url[idx + "calls/".len()..])
-        .unwrap_or(file_url)
+    const PREFIX: &str = "calls/";
+    if let Some(idx) = file_url.rfind("/calls/") {
+        return &file_url[idx + 1 + PREFIX.len()..];
+    }
+    file_url.strip_prefix(PREFIX).unwrap_or(file_url)
 }
 
 fn recording_key_parent_and_file_name(recording_key: &str) -> Option<(&str, &str)> {

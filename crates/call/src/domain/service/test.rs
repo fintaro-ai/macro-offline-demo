@@ -537,6 +537,8 @@ fn build_get_or_create_service<B: MacroEventBroker + Clone, Cn: ConnectionServic
             region: "us-east-1".to_string(),
             access_key: "access-key".to_string(),
             secret: "secret".to_string(),
+            endpoint: None,
+            force_path_style: false,
         })
     } else {
         service
@@ -3129,6 +3131,25 @@ fn extract_key_from_full_s3_url() {
         extract_recording_key(url),
         "0195cea6-fc16-72f2-93b6-144df711f270/2026-04-10T210832.mp4"
     );
+}
+
+#[test]
+fn extract_key_from_path_style_location() {
+    let url =
+        "https://s3.macro.svc:7070/macro-call-recordings/calls/0195cea6/2026-04-10T210832.mp4";
+    assert_eq!(extract_recording_key(url), "0195cea6/2026-04-10T210832.mp4");
+}
+
+#[test]
+fn extract_key_ignores_bucket_names_containing_calls() {
+    for url in [
+        "https://s3.example/macro-calls/calls/abc/rec.mp4",
+        "https://s3.example/calls/calls/abc/rec.mp4",
+        "https://macro-calls.s3.example/calls/abc/rec.mp4",
+        "https://s3.example/mycalls/calls/abc/rec.mp4",
+    ] {
+        assert_eq!(extract_recording_key(url), "abc/rec.mp4", "{url}");
+    }
 }
 
 #[test]

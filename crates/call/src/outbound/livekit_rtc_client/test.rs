@@ -69,10 +69,79 @@ fn room_composite_egress_uses_speaker_layout() {
             region: "us-east-1".to_owned(),
             access_key: "test-access-key".to_owned(),
             secret: "test-secret".to_owned(),
+            endpoint: None,
+            force_path_style: false,
         },
     );
 
     assert_eq!(request.options.layout, "speaker");
+}
+
+fn s3_upload(request: &RoomCompositeEgressRequest) -> &S3Upload {
+    let [EgressOutput::File(file)] = request.outputs.as_slice() else {
+        panic!("expected exactly one file output");
+    };
+    let Some(encoded_file_output::Output::S3(s3)) = &file.output else {
+        panic!("expected an S3 output");
+    };
+    s3
+}
+
+#[test]
+fn egress_upload_targets_aws_when_no_endpoint_is_configured() {
+    let request = build_room_composite_egress_request(
+        "room-1",
+        &EgressS3Config {
+            bucket: "recordings".to_owned(),
+            region: "eu-central-1".to_owned(),
+            access_key: "access".to_owned(),
+            secret: "secret".to_owned(),
+            endpoint: None,
+            force_path_style: false,
+        },
+    );
+
+    let s3 = s3_upload(&request);
+    assert_eq!(s3.bucket, "recordings");
+    assert_eq!(s3.region, "eu-central-1");
+    assert!(s3.endpoint.is_empty());
+    assert!(!s3.force_path_style);
+}
+
+#[test]
+fn egress_upload_uses_custom_endpoint_with_path_style() {
+    let request = build_room_composite_egress_request(
+        "room-1",
+        &EgressS3Config {
+            bucket: "recordings".to_owned(),
+            region: "us-east-1".to_owned(),
+            access_key: "access".to_owned(),
+            secret: "secret".to_owned(),
+            endpoint: Some("http://s3.macro.svc:7070".to_owned()),
+            force_path_style: true,
+        },
+    );
+
+    let s3 = s3_upload(&request);
+    assert_eq!(s3.endpoint, "http://s3.macro.svc:7070");
+    assert!(s3.force_path_style);
+}
+
+#[test]
+fn egress_config_debug_hides_credentials() {
+    let config = EgressS3Config {
+        bucket: "recordings".to_owned(),
+        region: "us-east-1".to_owned(),
+        access_key: "AKIA-visible-check".to_owned(),
+        secret: "secret-visible-check".to_owned(),
+        endpoint: Some("http://s3.macro.svc:7070".to_owned()),
+        force_path_style: true,
+    };
+
+    let debug = format!("{config:?}");
+    assert!(!debug.contains("AKIA-visible-check"));
+    assert!(!debug.contains("secret-visible-check"));
+    assert!(debug.contains("http://s3.macro.svc:7070"));
 }
 
 #[tokio::test]

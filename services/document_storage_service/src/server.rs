@@ -777,12 +777,25 @@ pub async fn run() -> anyhow::Result<()> {
         config::CallRecordingS3Secret::new(),
     ) {
         (Some(bucket), Some(region), Some(access_key), Some(secret)) => {
-            tracing::info!(bucket = bucket.as_ref(), "call recording enabled");
+            let endpoint = config
+                .call_recording_s3_endpoint
+                .value()
+                .map(call::domain::models::EgressS3Config::validate_endpoint)
+                .transpose()
+                .context("CALL_RECORDING_S3_ENDPOINT is invalid")?;
+            tracing::info!(
+                bucket = bucket.as_ref(),
+                custom_endpoint = endpoint.is_some(),
+                "call recording enabled"
+            );
             Some(call::domain::models::EgressS3Config {
                 bucket: bucket.as_ref().to_string(),
                 region: region.as_ref().to_string(),
                 access_key: access_key.as_ref().to_string(),
                 secret: secret.as_ref().to_string(),
+                // Self-hosted S3-compatible stores have no wildcard bucket DNS.
+                force_path_style: endpoint.is_some(),
+                endpoint,
             })
         }
         _ => None,

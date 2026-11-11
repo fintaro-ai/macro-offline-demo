@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+# Self-hosted speech-to-text endpoint (OpenAI-compatible /v1/audio/transcriptions)
+# for the call transcription agent. See README.md in this directory.
+#
+#   docker build -f Dockerfile.whisper -t macro-whisper .
+#   docker build -f Dockerfile.whisper --build-arg WHISPER_PREFETCH= -t macro-whisper:slim .   # no baked model
+ARG PYTHON_VERSION=3.13
+FROM python:${PYTHON_VERSION}-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    HF_HOME=/models/hf \
+    WHISPER_MODEL_DIR=/models/whisper \
+    WHISPER_MODEL=large-v3-turbo \
+    WHISPER_PORT=8000
+
+ARG UID=10001
+RUN adduser --disabled-password --gecos "" --home /app --shell /sbin/nologin --uid "${UID}" appuser \
+ && mkdir -p /models/whisper /models/hf && chown appuser:appuser /models /models/whisper /models/hf
+
+WORKDIR /app
+COPY requirements-whisper.txt ./
+RUN pip install --no-cache-dir -r requirements-whisper.txt
+COPY whisper_server.py ./
+
+USER appuser
+
+# Bake the model into the image so a pod starts without internet access. Set
+# WHISPER_PREFETCH to an empty value to download it at first start instead
+# (mount a volume at /models to keep it). Downloaded as appuser so the layer
+# is not duplicated by a later chown.
+ARG WHISPER_PREFETCH=large-v3-turbo
+RUN if [ -n "$WHISPER_PREFETCH" ]; then \
+      python -c "from faster_whisper.utils import download_model; download_model('${WHISPER_PREFETCH}', cache_dir='/models/whisper')"; \
+    fi
+
+EXPOSE 8000
+CMD ["python", "whisper_server.py"]
