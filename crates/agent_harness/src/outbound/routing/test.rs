@@ -389,7 +389,8 @@ async fn the_cursor_bot_routes_to_cursor_and_everything_else_to_the_sandbox() {
 }
 
 /// Preflight has no session row yet, so it routes on the kind the trigger
-/// resolved, like spawn.
+/// resolved, like spawn. An external kind asks no provider: its runtime binds
+/// on first delivery.
 #[tokio::test]
 async fn preflight_routes_by_kind_before_any_session_exists() {
     let sandbox = TaggedManager::new("sandbox");
@@ -418,7 +419,11 @@ async fn preflight_routes_by_kind_before_any_session_exists() {
             .unwrap(),
         None
     );
-    assert!(router.preflight(AgentKind::External, &owner).await.is_err());
+    assert_eq!(
+        router.preflight(AgentKind::External, &owner).await.unwrap(),
+        None,
+        "an external runtime binds on first delivery; nothing to ask first"
+    );
     assert_eq!(cursor.calls(), ["cursor:preflight"]);
     assert_eq!(sandbox.calls(), ["sandbox:preflight"]);
     assert_eq!(codex.calls(), ["codex:preflight"]);
