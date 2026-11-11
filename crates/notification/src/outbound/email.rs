@@ -87,6 +87,23 @@ impl EmailServiceOps for aws_sdk_sesv2::Client {
     }
 }
 
+/// Local/self-host transport: `SesClient::from_env` sends over SMTP when `SMTP_HOST` is set
+/// (the same switch the authentication service uses) and over SES otherwise.
+impl EmailServiceOps for ses_client::SesClient {
+    async fn send_email(
+        &self,
+        from_email: &str,
+        to_email: &str,
+        subject: &str,
+        html_body: &str,
+    ) -> Result<(), Report> {
+        ses_client::SesClient::send_email(self, from_email, to_email, subject, html_body)
+            .await
+            .map_err(|e| rootcause::report!("email send failed: {e:#}"))?;
+        Ok(())
+    }
+}
+
 impl<E: EmailServiceOps + Send + Sync + 'static> EmailSender for EmailAdapter<E> {
     async fn send_email(
         &self,

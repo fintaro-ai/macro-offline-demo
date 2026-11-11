@@ -86,6 +86,7 @@ utoipa-swagger-ui = { workspace = true }
 uuid = { workspace = true }
 
 macro_service_urls = { path = "../../crates/macro_service_urls" }
+ses_client = { path = "../../crates/ses_client" }
 workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
 
 [dev-dependencies]
