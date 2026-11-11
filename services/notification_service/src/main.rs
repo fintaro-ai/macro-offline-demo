@@ -231,7 +231,11 @@ pub async fn main() -> anyhow::Result<()> {
         voip_bundle_id: None,
     };
 
-    let ses_client = aws_sdk_sesv2::Client::new(&aws_config);
+    // `from_env` routes to local SMTP (Mailpit) when SMTP_HOST is set, else SES.
+    let ses_client = ses_client::SesClient::from_env(
+        aws_sdk_sesv2::Client::new(&aws_config),
+        &config.environment.to_string(),
+    );
     let email_adapter = SignedUnsubscribeLinks::new(
         EmailAdapter::new(ses_client, crate::env::SENDER_ADDRESS.clone()),
         macro_service_urls::NotificationPublicUrl::new_for_environment(config.environment)?
