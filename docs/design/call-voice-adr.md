@@ -1,0 +1,54 @@
+# Call voice participant
+
+Status: accepted architecture; implementation and validation in progress.
+
+## Decision
+
+Reuse the call's LiveKit SFU and add a Python LiveKit Agents worker with an
+explicit agent name. A call has one speaking voice session. The SDK
+`rtc.AudioMixer` combines server-authorized human microphone streams for the
+Realtime plugin. Default RoomIO participant linking does not provide this
+multi-human input. Mixed audio carries no named speaker attribution.
+
+The call domain owns authorization and lifecycle policy. A shared call-scoped
+state fences each generation before the worker connects or opens a provider.
+Worker admission and short leases use an internal authenticated API. Removal
+invalidates the generation before dispatch and participant cleanup; existing RTC
+tokens cannot be revoked by removing a participant. Acknowledged worker shutdown
+or lease expiry determines whether provider work has stopped.
+
+The existing call UI renders only the dedicated server-assigned speaking role
+among agents. Transcription agents remain hidden and inaudible. Every control
+requires an authenticated human session, current join eligibility, and actual
+human RTC presence. Ordinary room data packets carry no control authority.
+
+## Provider and privacy boundary
+
+Only an explicitly configured NewAPI endpoint, credential and model can enable
+real inference, with explicit gateway quota approval and technical limits. There
+is no default provider or fallback. Gateway access remains blocked until its
+credential, cost and privacy prerequisites are approved separately.
+
+A loopback mock is restricted to isolated tests. Synthetic duplex audio through
+the real RTC and plugin stack demonstrates transport, not language intelligence
+or acceptance with real human participants. No real audio or paid inference is
+needed for this gate.
+
+Pause and global output mute close provider work and discard ephemeral context;
+resume creates a fresh provider session. Hard deadlines, startup bounds, shared
+capacity and rate limits constrain technical usage; they do not prove a currency
+budget. Do not export recordings, transcripts, histories, evaluations, session
+reports or raw provider diagnostics from the worker.
+
+## Reuse and operational limits
+
+Use the existing call domain, LiveKit adapter, shared storage and authenticated
+web client. Do not add separate STT, LLM or TTS services. Discord CLI tooling is
+not a runtime dependency. Existing recording storage and playback remain intact;
+recording and legacy transcription must be explicitly enabled independently of
+voice participation.
+
+This change does not deploy infrastructure, alter production configuration, or
+publish the unpublished production lineage. Review must use the exact production
+base; publishing that snapshot as a new base ref is a separate coordination step
+before opening a feature draft PR. Existing remote refs remain unchanged.
