@@ -1,0 +1,64 @@
+"""Authenticated, bounded worker admission. A failed renewal always stops audio."""
+from dataclasses import dataclass
+from datetime import datetime
+import aiohttp
+from opentelemetry import trace
+from opentelemetry.trace import SpanKind
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+
+@dataclass(frozen=True)
+class Control:
+    generation: str
+    version: int
+    desired: str
+    muted: bool
+    identity: str
+    room: str
+    expires_at: float
+    lease_seconds: float
+    humans: frozenset[str]
+
+    @classmethod
+    def parse(cls, value):
+        result = cls(
+            str(value["generation"]), int(value["controlVersion"]),
+            value["desiredStatus"], bool(value["muted"]), value["botIdentity"],
+            value["roomName"], datetime.fromisoformat(value["expiresAt"].replace("Z", "+00:00")).timestamp(),
+            float(value["leaseSeconds"]), frozenset(value["humanIdentities"]),
+        )
+        if result.desired not in ("running", "paused", "removed") or not 0 < result.lease_seconds <= 15:
+            raise ValueError("invalid control state")
+        return result
+
+
+class Controller:
+    def __init__(self, config, call_id, generation, worker_id, dispatch_id):
+        self.url = f"{config.control_url}/call/record/{call_id}/voice/worker"
+        self.version = None
+        self.body = {"generation": generation, "workerId": worker_id, "dispatchId": dispatch_id}
+        self.http = aiohttp.ClientSession(
+            timeout=aiohttp.ClientTimeout(total=3),
+            headers={"Authorization": f"Bearer {config.control_secret}"},
+            trust_env=False,
+        )
+
+    async def request(self, operation, observed="connecting"):
+        body = {**self.body, "observedStatus": observed}
+        if self.version is not None:
+            body["controlVersion"] = self.version
+        with trace.get_tracer("macro.voice").start_as_current_span("voice.control", kind=SpanKind.CLIENT) as span:
+            span.set_attribute("voice.control.operation", operation)
+            headers = {}
+            TraceContextTextMapPropagator().inject(headers)
+            async with self.http.post(f"{self.url}/{operation}", json=body, headers=headers) as response:
+                span.set_attribute("http.response.status_code", response.status)
+                if response.status != 200:
+                    raise RuntimeError("voice admission denied")
+                value = await response.json()
+                if operation == "release":
+                    return None
+                return Control.parse(value)
+
+    async def aclose(self):
+        await self.http.close()
