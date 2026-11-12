@@ -2,15 +2,20 @@
 import asyncio
 import json
 import logging
+import os
 import time
 import uuid
+
+# Enforce the SDK's documented privacy controls before it adopts any exporter.
+os.environ["LIVEKIT_TELEMETRY_ALLOW_PII"] = "false"
+os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = "false"
 
 import aiohttp
 from livekit import rtc
 from livekit.agents import Agent, AgentServer, AgentSession, AutoSubscribe, JobContext, JobRequest, cli
 from livekit.agents import APIConnectOptions
 from livekit.agents.voice import room_io
-from livekit.agents.telemetry import gen_ai
+from livekit.agents.telemetry import gen_ai, set_tracer_provider
 from livekit.plugins.openai import realtime
 from opentelemetry import trace
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
@@ -22,6 +27,7 @@ from control import Controller
 CLEANUP_MARGIN = 3.0
 # SDK defaults permit message capture even with no exporter configured.
 gen_ai.set_capture_content(False)
+set_tracer_provider(trace.get_tracer_provider(), allow_pii=False)
 
 
 class PrivateSDKLogs(logging.Filter):
@@ -191,10 +197,15 @@ async def entrypoint(ctx: JobContext):
     if isinstance(value.get("traceparent"), str):
         carrier["traceparent"] = value["traceparent"]
     parent = TraceContextTextMapPropagator().extract(carrier)
-    with trace.get_tracer("macro.voice").start_as_current_span("voice.worker", context=parent) as span:
+    with trace.get_tracer("macro.voice").start_as_current_span("voice.worker", context=parent, record_exception=False, set_status_on_exception=False) as span:
         _, generation = metadata(ctx.job.metadata)
         span.set_attribute("voice.generation", generation)
-        await run_voice(ctx)
+        try:
+            await run_voice(ctx)
+        except Exception:
+            span.set_attribute("voice.outcome", "error")
+            span.set_status(trace.Status(trace.StatusCode.ERROR))
+            raise
 
 
 async def run_voice(ctx: JobContext):
@@ -236,7 +247,7 @@ async def run_voice(ctx: JobContext):
         control = await controller.request("claim")
         if control.generation != generation or control.room != ctx.job.room.name or control.identity != f"bot|{generation}":
             raise RuntimeError("voice generation mismatch")
-        deadline = ttl_start + min(config.max_seconds, control.expires_at - time.time())
+        deadline = ttl_start + min(config.max_seconds, control.expires_in_seconds)
         lease_deadline = ttl_start + control.lease_seconds
         if control.desired == "removed" or not control.humans or time.monotonic() >= min(deadline, lease_deadline) - CLEANUP_MARGIN:
             raise RuntimeError("voice generation inactive")
@@ -255,7 +266,7 @@ async def run_voice(ctx: JobContext):
                     return
 
         async def run():
-            nonlocal control, lease_deadline
+            nonlocal control, lease_deadline, deadline
             await ctx.connect(auto_subscribe=AutoSubscribe.SUBSCRIBE_NONE)
 
             @ctx.room.on("participant_disconnected")
@@ -272,7 +283,7 @@ async def run_voice(ctx: JobContext):
                        for p in ctx.room.remote_participants.values()):
                 return
 
-            with trace.get_tracer("macro.voice").start_as_current_span("voice.session") as span:
+            with trace.get_tracer("macro.voice").start_as_current_span("voice.session", record_exception=False, set_status_on_exception=False) as span:
                 span.set_attribute("voice.generation", generation)
                 await voice.apply(control)
                 controller.version = control.version
@@ -289,8 +300,9 @@ async def run_voice(ctx: JobContext):
                         return
                     if (updated.generation != generation or updated.room != control.room
                             or updated.identity != control.identity or updated.desired == "removed"
-                            or time.monotonic() >= min(lease_deadline, started + updated.lease_seconds, deadline) - CLEANUP_MARGIN):
+                            or time.monotonic() >= min(lease_deadline, started + updated.lease_seconds, started + updated.expires_in_seconds, deadline) - CLEANUP_MARGIN):
                         return
+                    deadline = min(deadline, started + updated.expires_in_seconds)
                     lease_deadline = started + updated.lease_seconds
                     lease_changed.set()
                     control = updated

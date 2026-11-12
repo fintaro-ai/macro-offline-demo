@@ -11,7 +11,9 @@ The worker claims the durable generation before joining or opening a provider.
 A separate monotonic watchdog fences connect/startup, control application and
 heartbeat stalls. It reserves three seconds before each lease/hard deadline;
 media is synchronously disabled/cleared, provider HTTP closes first, and SDK
-cleanup is bounded to two seconds before release acknowledgment. Heartbeat TTL starts when the request starts. A failed claim,
+cleanup is bounded to two seconds before release acknowledgment. Heartbeat TTL and remaining hard lifetime come from the backend database clock
+and start when the HTTP request starts on the worker monotonic clock. Absolute
+`expiresAt` is informational; local wall-clock skew cannot extend a generation. A failed claim,
 renewal or provider connection closes the session; no retry provider or automatic
 room join exists. Expiry is a worker hard deadline, independent of the SDK's
 connection-recycling duration. Backend admission is responsible for the shared
@@ -66,7 +68,9 @@ Normal mode requires all of:
 The explicit fixed dispatch name is `macro-voice`; dispatch metadata contains
 `callId` and `generation` UUIDs and an optional W3C `traceparent`. The worker
 adopts that parent and injects it on internal control requests. Content capture
-is explicitly disabled in the SDK GenAI instrumentation. Collector delivery
+is explicitly disabled in the SDK GenAI instrumentation. The SDK exporter is
+configured with `allow_pii=False`, including redaction of provider exception
+details; worker spans suppress automatic exception messages/stacks. Collector delivery
 remains a separate integration check. The bot identity is `bot|<generation>` with
 server attributes `macro.program=bot`, `macro.voice.role=speaking` and
 `macro.voice.generation=<generation>`. Ordinary client metadata/data packets never
@@ -86,7 +90,7 @@ services/voice_agent/.venv/bin/python services/voice_agent/worker.py start
 The internal API is `POST /call/record/{call_id}/voice/worker/{claim,heartbeat,release}`
 using a dedicated Bearer credential. Requests contain generation, workerId,
 dispatchId, observedStatus. Responses contain generation, controlVersion,
-desiredStatus, muted, botIdentity, roomName, expiresAt, leaseSeconds and
+desiredStatus, muted, botIdentity, roomName, expiresAt, expiresInSeconds, leaseSeconds and
 humanIdentities. Admission must atomically fence one worker before provider work.
 Release is terminal. Paused/muted sessions keep their lease but close the provider.
 

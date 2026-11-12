@@ -202,10 +202,11 @@ class Controller:
         self.changed.set()
         if op == "release":
             self.released.set()
+        remaining=max(0,(self.expiry-datetime.now(timezone.utc)).total_seconds())
         return web.json_response({"generation": self.generation, "controlVersion": self.version,
             "desiredStatus": self.desired, "muted": self.muted, "botIdentity": f"bot|{self.generation}",
             "roomName": self.room, "expiresAt": self.expiry.isoformat(),
-            "leaseSeconds": 10, "humanIdentities": self.humans})
+            "leaseSeconds": min(10,remaining), "expiresInSeconds": remaining, "humanIdentities": self.humans})
 
     async def wait_state(self, observed):
         async with asyncio.timeout(15):
@@ -505,6 +506,21 @@ async def main():
             await connection.close()
         await asyncio.wait_for(control.released.wait(),10)
         receipt["checks"]["providerFailureClosed"] = not mock.sockets and mock.connections==before_connections
+        # A real SFU participant eviction exercises the RTC-disconnect path.
+        generation=str(uuid.uuid4());control.generation=generation;control.worker=None
+        control.desired="running";control.released.clear();control.observed="connecting"
+        await client.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(agent_name="macro-voice",room=room,metadata=json.dumps({"callId":call_id,"generation":generation})))
+        await control.wait_state("listening")
+        mock.powers[440]=0;a.frequency=440
+        await mock.wait_input(440)
+        before_connections=mock.connections
+        rtc_failed_identity=f"bot|{generation}"
+        await client.room.remove_participant(api.RoomParticipantIdentity(room=room,identity=rtc_failed_identity))
+        await asyncio.wait_for(control.released.wait(),10)
+        await mock.wait_closed()
+        roster=await client.room.list_participants(api.ListParticipantsRequest(room=room))
+        receipt["checks"]["rtcDisconnectClosedProvider"] = not mock.sockets and mock.connections==before_connections
+        receipt["checks"]["humanRoomAfterRtcDisconnect"] = any(p.identity=="human-a" for p in roster.participants)
         # Hard expiry is independent of the SDK connection recycling feature.
         generation=str(uuid.uuid4());control.generation=generation;control.worker=None
         control.desired="running";control.released.clear();control.observed="connecting"
@@ -515,6 +531,8 @@ async def main():
         await asyncio.wait_for(control.released.wait(),10)
         receipt["expiryStopMs"] = round((time.monotonic()-started)*1000)
         receipt["checks"]["hardExpiryClosed"] = not mock.sockets and receipt["expiryStopMs"]<8000
+        roster=await client.room.list_participants(api.ListParticipantsRequest(room=room))
+        receipt["checks"]["rtcDisconnectNoZombie"] = all(p.identity!=rtc_failed_identity for p in roster.participants)
         receipt["inputFrequencyPower"] = {str(k):round(v,2) for k,v in mock.powers.items()}
         receipt["mockConnections"] = mock.connections
         receipt["mockInputSamples"] = mock.received

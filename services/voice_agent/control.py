@@ -1,6 +1,7 @@
 """Authenticated, bounded worker admission. A failed renewal always stops audio."""
 from dataclasses import dataclass
 from datetime import datetime
+import math
 import aiohttp
 from opentelemetry import trace
 from opentelemetry.trace import SpanKind
@@ -18,6 +19,7 @@ class Control:
     expires_at: float
     lease_seconds: float
     humans: frozenset[str]
+    expires_in_seconds: float
 
     @classmethod
     def parse(cls, value):
@@ -26,8 +28,13 @@ class Control:
             value["desiredStatus"], bool(value["muted"]), value["botIdentity"],
             value["roomName"], datetime.fromisoformat(value["expiresAt"].replace("Z", "+00:00")).timestamp(),
             float(value["leaseSeconds"]), frozenset(value["humanIdentities"]),
+            float(value["expiresInSeconds"]),
         )
-        if result.desired not in ("running", "paused", "removed") or not 0 < result.lease_seconds <= 15:
+        if (result.desired not in ("running", "paused", "removed")
+                or not math.isfinite(result.lease_seconds)
+                or not 0 < result.lease_seconds <= 10
+                or not math.isfinite(result.expires_in_seconds)
+                or not 0 <= result.expires_in_seconds <= 600):
             raise ValueError("invalid control state")
         return result
 
@@ -47,13 +54,14 @@ class Controller:
         body = {**self.body, "observedStatus": observed}
         if self.version is not None:
             body["controlVersion"] = self.version
-        with trace.get_tracer("macro.voice").start_as_current_span("voice.control", kind=SpanKind.CLIENT) as span:
+        with trace.get_tracer("macro.voice").start_as_current_span("voice.control", kind=SpanKind.CLIENT, record_exception=False, set_status_on_exception=False) as span:
             span.set_attribute("voice.control.operation", operation)
             headers = {}
             TraceContextTextMapPropagator().inject(headers)
             async with self.http.post(f"{self.url}/{operation}", json=body, headers=headers) as response:
                 span.set_attribute("http.response.status_code", response.status)
                 if response.status != 200:
+                    span.set_status(trace.Status(trace.StatusCode.ERROR))
                     raise RuntimeError("voice admission denied")
                 value = await response.json()
                 if operation == "release":

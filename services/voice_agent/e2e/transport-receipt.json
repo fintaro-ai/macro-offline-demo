@@ -20,30 +20,33 @@
     "lastHumanDeparture": true,
     "delayedAdmissionInvalidated": true,
     "providerFailureClosed": true,
+    "rtcDisconnectClosedProvider": true,
+    "humanRoomAfterRtcDisconnect": true,
     "hardExpiryClosed": true,
+    "rtcDisconnectNoZombie": true,
     "providerLogPrivacy": true,
     "sourceUnchanged": true
   },
-  "bargeInCancelMs": 2863,
-  "bargeInPlayoutClearMs": 3230,
-  "decodedSecondInputToPlayoutClearMs": 368,
-  "humanAudioAfterRemovePower": 586.7,
-  "expiryStopMs": 4002,
+  "bargeInCancelMs": 2807,
+  "bargeInPlayoutClearMs": 3169,
+  "decodedSecondInputToPlayoutClearMs": 362,
+  "humanAudioAfterRemovePower": 1504.48,
+  "expiryStopMs": 4021,
   "inputFrequencyPower": {
-    "440": 5003.75,
-    "660": 3559.39,
-    "880": 122.6,
-    "1100": 34.73,
-    "1760": 25.39,
-    "1320": 31.46
+    "440": 5011.63,
+    "660": 1262.54,
+    "880": 75.25,
+    "1100": 37.14,
+    "1760": 38.48,
+    "1320": 51.83
   },
-  "mockConnections": 6,
-  "mockInputSamples": 472800,
+  "mockConnections": 7,
+  "mockInputSamples": 458400,
   "events": {
-    "session.update": 18,
-    "input_audio_buffer.append": 197,
-    "response.cancel": 4,
-    "conversation.item.truncate": 2
+    "session.update": 21,
+    "input_audio_buffer.append": 191,
+    "response.cancel": 2,
+    "conversation.item.truncate": 1
   },
   "pass": true,
   "workerDiagnosticCategories": {
@@ -55,22 +58,22 @@
     "ConnectionError": true
   },
   "controlOperations": {
-    "claim": 5,
-    "heartbeat": 23,
-    "release": 5
+    "claim": 6,
+    "heartbeat": 22,
+    "release": 6
   },
-  "controlClaims": 4,
+  "controlClaims": 5,
   "lastObserved": "stopped",
   "sourceSha256": {
     "audio.py": "b6e96fda93efd2055a4d9315c096d061840462fdd0ccfb2f9678896fb7d7c6a6",
     "config.py": "90e8cf173b193753fc7c92b7e60310565af61c1b9e526cfae5f64405a841a1f4",
-    "control.py": "31140fca8c038e439554256ccdf1b560e3aa5b8680bbfd306b7ceb1c15121dff",
-    "e2e/gate.py": "6154c40161b5bd5abbb9cc0a547601a5738599c1b6f32afc47ca74d86b26e5c1",
-    "test_voice.py": "fc849fcf79315ddd510220cc1a5c41f73010f8db34c4d0ed3e7150354bb78797",
-    "worker.py": "f2bf68411727fd29c410de1c191474331f4df0fb1090e27e73a2347b474cb8df"
+    "control.py": "fe940c8e75fcdd8d21f38117d6d7c679d4d84dbe7fc1e169bb6c2ba689e61ec6",
+    "e2e/gate.py": "9382d1475907cdbe85b21f1e5eadc0589a62ad155d639759b8384fd16cbab93b",
+    "test_voice.py": "ac36219b6a5d5151bc07fe5af447d65be684dee56d9d6005de9ba116c6d7ae3d",
+    "worker.py": "5468300b4e6c46157cc012e9602af54954dbfed669b8f6c374c1889b528aeef1"
   },
   "command": "services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py",
-  "timestampUtc": "2026-11-12T01:40:58.182484+00:00",
+  "timestampUtc": "2026-11-12T02:05:59.039173+00:00",
   "externalInference": false,
   "semanticAcceptance": false
 }

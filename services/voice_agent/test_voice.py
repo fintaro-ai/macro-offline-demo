@@ -50,10 +50,13 @@ def test_dispatch_requires_valid_identifiers():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("stall", ["connect", "provider"])
-async def test_lease_watchdog_cancels_stalled_startup(monkeypatch, stall):
+@pytest.mark.parametrize("wall_skew", [-3600,3600])
+async def test_lease_watchdog_cancels_stalled_startup(monkeypatch, stall, wall_skew):
     import asyncio
     import time
     import worker
+    wall=time.time()+wall_skew
+    monkeypatch.setattr(worker.time,"time",lambda:wall)
     generation="00000000-0000-0000-0000-000000000002"
     entered=asyncio.Event()
     cancelled=asyncio.Event()
@@ -63,7 +66,7 @@ async def test_lease_watchdog_cancels_stalled_startup(monkeypatch, stall):
     class FakeController:
         def __init__(self,*args): pass
         async def request(self,op,*args):
-            return Control(generation,1,"running",False,f"bot|{generation}","room",time.time()+10,0.05,frozenset({"human"}))
+            return Control(generation,1,"running",False,f"bot|{generation}","room",time.time()+10,0.05,frozenset({"human"}),0.05)
         async def aclose(self): pass
 
     class FakeVoice:
@@ -222,3 +225,57 @@ def test_gate_command_failure_does_not_print_ephemeral_credentials(monkeypatch,c
     assert "PRIVATE_SYNTHETIC_KEY" not in captured.err+captured.out
     assert "CalledProcessError" in captured.err
     assert "e2e/receipts/" in captured.err
+
+
+@pytest.mark.asyncio
+async def test_worker_trace_omits_private_exception_payload(monkeypatch):
+    import worker
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+    exporter=InMemorySpanExporter()
+    provider=TracerProvider();provider.add_span_processor(SimpleSpanProcessor(exporter))
+    monkeypatch.setattr(worker.trace,"get_tracer",lambda name:provider.get_tracer(name))
+    async def failed(ctx): raise RuntimeError("PRIVATE_PROVIDER_PAYLOAD")
+    monkeypatch.setattr(worker,"run_voice",failed)
+    ctx=SimpleNamespace(job=SimpleNamespace(metadata='{"callId":"00000000-0000-0000-0000-000000000001","generation":"00000000-0000-0000-0000-000000000002"}'))
+    with pytest.raises(RuntimeError): await worker.entrypoint(ctx)
+    spans=exporter.get_finished_spans()
+    assert len(spans)==1
+    assert not spans[0].events
+    assert "PRIVATE_PROVIDER_PAYLOAD" not in str(spans[0].attributes)
+    assert spans[0].attributes["voice.outcome"]=="error"
+    provider.shutdown()
+
+
+def test_sdk_trace_export_redacts_provider_errors_and_content():
+    from livekit.agents.telemetry import set_tracer_provider,tracer
+    from opentelemetry import trace
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+    exporter=InMemorySpanExporter();provider=TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    set_tracer_provider(provider,allow_pii=False)
+    try:
+        with pytest.raises(RuntimeError):
+            with tracer.start_as_current_span("synthetic_sdk_error") as span:
+                span.set_attribute("lk.pii.event","PRIVATE_PROVIDER_PAYLOAD")
+                raise RuntimeError("PRIVATE_PROVIDER_PAYLOAD")
+        spans=exporter.get_finished_spans()
+        assert len(spans)==1
+        data=str(spans[0].attributes)+str(spans[0].events)+str(spans[0].status)
+        assert "PRIVATE_PROVIDER_PAYLOAD" not in data
+        assert "lk.pii.event" not in spans[0].attributes
+    finally:
+        set_tracer_provider(trace.get_tracer_provider(),allow_pii=False)
+        provider.shutdown()
+
+
+def test_control_requires_db_clock_relative_expiry():
+    value={"generation":"00000000-0000-0000-0000-000000000002","controlVersion":1,"desiredStatus":"running","muted":False,"botIdentity":"bot","roomName":"room","expiresAt":"2026-11-12T00:00:00Z","leaseSeconds":10,"humanIdentities":["human"]}
+    with pytest.raises(KeyError): Control.parse(value)
+    value["expiresInSeconds"]=float("inf")
+    with pytest.raises(ValueError): Control.parse(value)
+    value["expiresInSeconds"]=30
+    assert Control.parse(value).expires_in_seconds==30
