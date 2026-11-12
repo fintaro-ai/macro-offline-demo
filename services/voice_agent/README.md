@@ -93,7 +93,7 @@ This environment is independent of the legacy transcriber.
 
 ```sh
 uv sync --project services/voice_agent --frozen --group dev
-services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py
+services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py services/voice_agent/test_config.py services/voice_agent/test_provider_contract.py
 services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py
 ```
 
@@ -144,6 +144,15 @@ remains a separate integration check. The bot identity is `bot|<generation>` wit
 server attributes `macro.program=bot`, `macro.voice.role=speaking` and
 `macro.voice.generation=<generation>`. Ordinary client metadata/data packets never
 authorize microphone intake or controls.
+
+Provider URLs reject missing hosts, invalid ports, unsupported schemes and
+embedded credentials/query/fragment. Real mode accepts HTTPS bases; the pinned
+SDK derives WSS. Its GA session dialect, semantic VAD, PCM audio and unlimited
+default response-token setting must match the gateway's actual capabilities.
+See the [offline gateway checklist](../../docs/runbooks/call-voice-newapi-offline.md)
+for exact path rules, a credential-free network-disabled dry-run, later secret
+injection and the evidence required for a hard Euro cap. Quota approval booleans
+do not implement a monetary limit.
 
 Only the local harness sets `VOICE_LOCAL_TEST_ONLY=1`; this accepts a loopback
 provider base and does not weaken admission. It is never a product fallback.

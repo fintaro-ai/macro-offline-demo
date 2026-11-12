@@ -16,12 +16,14 @@ Do not modify the separate transcription service or its Python environment.
 - `audio.py`: authorized STANDARD microphone streams and SDK AudioMixer.
 - `control.py`: dedicated authenticated admission and heartbeat transport.
 - `config.py`: explicit provider configuration and local-test boundary.
+- `test_config.py`, `test_provider_contract.py`: offline URL validation and pinned SDK wire contract.
 - `e2e/gate.py`: actual SDK/SFU duplex synthetic transport receipt.
 
 ## Checks
 
 - `uv sync --project services/voice_agent --frozen --group dev`
-- `services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py`
+- `services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py services/voice_agent/test_config.py services/voice_agent/test_provider_contract.py`
 - `services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py`
+- For a strict no-network run, use [the offline gateway checklist](../../docs/runbooks/call-voice-newapi-offline.md); do not run the Docker gate or online dependency sync.
 - Never persist audio, transcripts, provider events, credentials or raw SDK logs.
   Receipts contain scalar timing/energy and categorized failures only.

@@ -8,6 +8,12 @@ records focused checks and the deliberate harness delta. The independent
 integrated replay passed as recorded below. No publication, deployment or production acceptance
 is implied.
 
+The later [offline gateway review](../runbooks/call-voice-newapi-offline.md) adds
+URL validation and pinned SDK wire-contract tests. It changes `config.py`, so the
+historical source/image manifests below do not match the complete current source.
+No new SFU run or image build is claimed for that follow-up; retain these receipts
+as evidence for their recorded snapshots only.
+
 ## Retained worker evidence
 
 The [final transport receipt](../../services/voice_agent/proof/transport-pass.json)

@@ -1,5 +1,10 @@
 # Isolated worker proof
 
+The later [offline gateway review](../../../docs/runbooks/call-voice-newapi-offline.md)
+changes `config.py` and adds focused tests. The manifests/images in this directory
+attest to historical snapshots, not the complete current source. That follow-up
+does not rerun the SFU harness or rebuild the image.
+
 The parent worker text was captured read-only in two identical byte captures;
 `snapshot.json` records the initial checkpoint and source hashes. The later
 mandatory relative-duration contract was copied separately from the parent;

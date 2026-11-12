@@ -6,6 +6,11 @@ and [worker guide](../../services/voice_agent/README.md). The
 [source proof](../design/call-voice-source-proof.md) separates retained worker
 receipts from final integration checks.
 
+For a credential-free, network-disabled check of the actual pinned provider
+contract and the hard-Euro budget gates, use the
+[offline gateway checklist](call-voice-newapi-offline.md). The commands below
+include dependency/image setup and are not the strict no-network procedure.
+
 ## Isolated validation
 
 Run from this checkout with Docker and uv available:
@@ -32,9 +37,13 @@ first-turn interruption bound.
 The independent integrated replay passed 63 focused tests and 33 transport checks,
 including RTC eviction. The [source proof](../design/call-voice-source-proof.md#independent-integrated-replay-and-local-packaging)
 links the immutable receipt, measured bounds and local image-build proof. All
-eight image inputs and eleven Python source hashes match those proofs. The image
+eight image inputs and eleven Python source hashes matched those historical proofs. The image
 is built locally and remains unpublished; this does not establish production or
 real-provider acceptance.
+
+The subsequent offline URL-validation hardening changes `config.py`; the image
+and transport manifests above do not attest to that newer source. See the offline
+checklist for the current tests; SFU transport/image revalidation remains separate.
 
 ## Configuration prerequisites
 

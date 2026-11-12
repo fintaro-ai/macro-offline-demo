@@ -26,8 +26,15 @@ class Config:
         limit = int(os.environ.get("VOICE_MAX_SECONDS", "600"))
         if not all((base, key, model, control, secret)) or not 1 <= limit <= 600:
             raise ValueError("voice configuration unavailable")
-        parsed = urlparse(base)
-        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        try:
+            parsed = urlparse(base)
+            if not parsed.hostname or parsed.port == 0:
+                raise ValueError("invalid provider URL")
+        except ValueError:
+            raise ValueError("invalid provider URL") from None
+        if (parsed.scheme not in ("http", "https", "ws", "wss")
+                or any(character.isspace() or ord(character) < 32 for character in base)
+                or parsed.username or parsed.password or parsed.query or parsed.fragment):
             raise ValueError("invalid provider URL")
         if test:
             if parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
