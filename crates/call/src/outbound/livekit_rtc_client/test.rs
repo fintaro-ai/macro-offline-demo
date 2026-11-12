@@ -277,3 +277,42 @@ async fn guest_tokens_preserve_names_and_only_grant_the_room() {
     assert_eq!(event.guest_identity, Some(guest_id));
     assert_eq!(event.participant_identity, None);
 }
+
+#[tokio::test]
+async fn voice_room_token_has_only_short_lived_microphone_rights() {
+    let client = client();
+    let generation = Uuid::new_v4();
+    let token = client
+        .generate_voice_room_token(
+            "room",
+            "vcd-synthetic",
+            8,
+            "{\"macroVoice\":{\"version\":1}}",
+            generation,
+        )
+        .await
+        .unwrap();
+    let claims = client.token_verifier.verify(&token).unwrap();
+    let payload = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(token.split('.').nth(1).unwrap())
+        .unwrap();
+    let raw: serde_json::Value = serde_json::from_slice(&payload).unwrap();
+    assert!(raw.get("sip").is_none());
+    assert_eq!(
+        raw["attributes"]["macro.voice.generation"],
+        generation.to_string()
+    );
+    assert_eq!(claims.sub, "vcd-synthetic");
+    assert_eq!(claims.name, "Voice-Bot");
+    assert_eq!(claims.video.room, "room");
+    assert!(claims.video.room_join && claims.video.can_publish && claims.video.can_subscribe);
+    assert!(
+        !claims.video.can_publish_data
+            && !claims.video.room_admin
+            && !claims.video.room_create
+            && !claims.video.room_list
+            && !claims.video.room_record
+    );
+    assert_eq!(claims.video.can_publish_sources, vec!["microphone"]);
+    assert!(claims.exp - claims.nbf <= 8);
+}

@@ -330,6 +330,7 @@ pub(crate) struct SpeakingParticipant {
     pub worker_secret: String,
     pub provider_available: bool,
     pub max_sessions: i64,
+    pub bridge: Option<std::sync::Arc<super::voice_bridge::VoiceBridge>>,
 }
 
 #[cfg(test)]

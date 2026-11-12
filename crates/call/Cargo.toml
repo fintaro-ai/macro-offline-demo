@@ -27,6 +27,7 @@ outbound = [
   "dep:entity_access_db_utils",
   "dep:feature_flags",
   "dep:livekit-api",
+  "dep:jsonwebtoken",
   "dep:livekit-protocol",
   "dep:macro_aws_config",
   "dep:pgvector",
@@ -103,6 +104,8 @@ urlencoding = { workspace = true, optional = true }
 uuid = { workspace = true }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 subtle = { workspace = true }
+sha2 = { workspace = true }
+jsonwebtoken = { workspace = true, optional = true }
 
 [dev-dependencies]
 base64 = { workspace = true }

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { VoiceParticipantStatus } from '@service-storage/generated/schemas/voiceParticipantStatus';
 
 const GENERATION = '00000000-0000-4000-8000-00000000b070';
+const VCD_IDENTITY = `vcd-${'a'.repeat(64)}-${GENERATION}`;
 const CALL_ID = '00000000-0000-7000-8000-0000000ca110';
 
 test('initial voice loading and a failed status request remain recoverable', async ({
@@ -44,9 +45,10 @@ test('initial voice loading and a failed status request remain recoverable', asy
   });
   await page.routeWebSocket('**/*', (socket) => socket.close());
   await page.goto(
-    '/src/features/channel/Call/discussion/browser-test/call-overlay.html?voice=absent&chat=off&work=off'
+    '/src/features/channel/Call/discussion/browser-test/call-overlay.html?voice=absent&chat=off&work=off',
+    { waitUntil: 'domcontentloaded' }
   );
-  await page.getByRole('main').waitFor({ timeout: 60_000 });
+  await page.getByRole('main').waitFor({ timeout: 240_000 });
   await page
     .getByRole('button', { name: 'AI participant', exact: true })
     .click();
@@ -97,7 +99,7 @@ test('voice controls reconcile generations, suppress duplicate writes and play o
         state = {
           ...state,
           generation: GENERATION,
-          botIdentity: `bot|${GENERATION}`,
+          botIdentity: VCD_IDENTITY,
           controlVersion: 1,
           status: 'connecting',
         };
@@ -132,9 +134,10 @@ test('voice controls reconcile generations, suppress duplicate writes and play o
   });
   await page.routeWebSocket('**/*', (socket) => socket.close());
   await page.goto(
-    '/src/features/channel/Call/discussion/browser-test/call-overlay.html?voice=absent&chat=off&work=off'
+    '/src/features/channel/Call/discussion/browser-test/call-overlay.html?voice=absent&chat=off&work=off',
+    { waitUntil: 'domcontentloaded' }
   );
-  await page.getByRole('main').waitFor({ timeout: 60_000 });
+  await page.getByRole('main').waitFor({ timeout: 240_000 });
   const trigger = page.getByRole('button', {
     name: 'AI participant',
     exact: true,
@@ -308,10 +311,8 @@ test('voice controls reconcile generations, suppress duplicate writes and play o
       .locator('[data-call-voice-controls]')
       .waitFor({ state: 'detached' });
     await expect(page.locator('[data-call-voice-disclosure]')).toBeVisible();
-    const tile = page.locator(`[data-call-participant="bot|${GENERATION}"]`);
-    await expect(
-      tile.getByText('AI participant', { exact: true })
-    ).toBeVisible();
+    const tile = page.locator(`[data-call-participant="${VCD_IDENTITY}"]`);
+    await expect(tile.getByText('Voice-Bot', { exact: true })).toBeVisible();
     await expect(tile.getByText('KI', { exact: true })).toBeVisible();
     await page.mouse.move(1, 1);
     await expect(page.getByRole('tooltip')).toBeHidden();

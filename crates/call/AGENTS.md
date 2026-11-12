@@ -78,6 +78,7 @@ in-call chat.
 - Bot RTC identities use `bot|<uuid>`. Webhooks never write bot attendance or
   participant events; an archived call's recreated room evicts the bot.
 - Speaking controls require a personal session, current join eligibility, and actual STANDARD human RTC presence; both rollout flags gate only new admission so existing sessions remain manageable after flag disablement; the worker secret is accepted only on dedicated internal claim/heartbeat/release routes.
+- Speaking room-grants separately verify the configured regular Zitadel vcd owner and `vc.user`; worker authentication alone never authorizes an owner. `voice_owner.rs` verifies pinned public JWKS; `voice_bridge.rs` defines the boundary. New generations persist a UUIDv4 nonce and status/control/JWT/removal share the owner-hashed vcd identity.
 - A speaking generation admits one worker only; lease expiry cannot be reclaimed, removal fences before SFU cleanup, and re-add evicts the prior bot before dispatch. Tombstones retain metadata through the six-hour RTC token window; active calls keep their generation/version, and bounded cleanup defers active rows so archived rows cannot starve.
 - Auto recording and legacy transcription start only when DSS explicitly supplies `with_egress`; playback storage is independently retained. Speaking participant routes never start either capture path.
 - `enable-programmatic-calls` fails closed for the explicit start, join, and

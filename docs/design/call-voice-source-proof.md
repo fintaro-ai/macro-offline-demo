@@ -1,5 +1,11 @@
 # Call voice source proof
 
+Current media integration: [vccli/vcd contract](../design/call-voice-vcd-contract.md).
+The product worker now uses vccli pipes and requires signed source/lease policy
+acknowledgement. Previous direct-RTC mixing, output and SFU receipts below are
+historical; they do not prove this adapter or authorize real-provider use.
+
+
 The source preserves production-line base
 `bc8218c719f80a37a708ee5972235adc8dbb6c9c`. Worker hardening was reviewed at
 `9f91b297077231095213b61fbddc7827b02b58af`; the retained receipts below describe

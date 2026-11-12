@@ -1,5 +1,11 @@
 # Voice gateway readiness without provider access
 
+Current media integration: [vccli/vcd contract](../design/call-voice-vcd-contract.md).
+The product worker now uses vccli pipes and requires signed source/lease policy
+acknowledgement. Previous direct-RTC mixing, output and SFU receipts below are
+historical; they do not prove this adapter or authorize real-provider use.
+
+
 This procedure validates this checkout with synthetic configuration and local
 mocks. It does not open a provider connection, read credentials, change an
 account, provision secrets or authorize deployment. Run it in the voice feature

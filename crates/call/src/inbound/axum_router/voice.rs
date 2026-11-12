@@ -154,3 +154,24 @@ pub async fn release<S: CallService>(
             .await?,
     ))
 }
+
+/// Separate worker and Zitadel credentials; no caller-supplied owner or room.
+#[tracing::instrument(skip_all, err)]
+pub async fn room_grant<S: CallService>(
+    State(state): State<InternalCallRouterState<S>>,
+    _: VoiceWorkerAccess,
+    axum::extract::Path(call_id): axum::extract::Path<Uuid>,
+    headers: HeaderMap,
+    Json(request): Json<VoiceWorkerRequest>,
+) -> Result<impl axum::response::IntoResponse, CallError> {
+    let token = headers
+        .get("x-vcd-authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| CallError::Forbidden("vcd owner authorization required".into()))?;
+    let grant = state
+        .service
+        .voice_room_grant(call_id, request, token)
+        .await?;
+    Ok(([(header::CACHE_CONTROL, "no-store")], Json(grant)))
+}

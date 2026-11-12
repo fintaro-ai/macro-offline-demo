@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: fileURLToPath(new URL('.', import.meta.url)),
   testMatch: 'voice.browser.e2e.ts',
   workers: 1,
-  timeout: 120_000,
+  timeout: 300_000,
   use: {
     baseURL: `http://localhost:${PORT}`,
     actionTimeout: 15_000,

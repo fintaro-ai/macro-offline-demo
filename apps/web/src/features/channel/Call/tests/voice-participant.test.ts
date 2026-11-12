@@ -107,4 +107,32 @@ describe('speaking participant trust boundary', () => {
       )
     ).toBe(false);
   });
+  it('binds a STANDARD vcd participant to the current backend identity and generation', () => {
+    const identity = `vcd-${'a'.repeat(64)}-00000000-0000-4000-8000-000000000001`;
+    const expected = { ...EXPECTED, botIdentity: identity };
+    const voice = {
+      ...VOICE,
+      identity,
+      isAgent: false,
+      attributes: { ...VOICE.attributes, 'macro.program': 'bot' },
+    };
+    expect(isTrustedVoiceParticipant(voice, expected)).toBe(true);
+    expect(isVisibleCallParticipant(voice, expected)).toBe(true);
+    expect(isVisibleCallParticipant(voice)).toBe(false);
+    expect(
+      isTrustedVoiceParticipant(
+        { ...voice, identity: identity.replace('aaaa', 'bbbb') },
+        expected
+      )
+    ).toBe(false);
+    expect(
+      isTrustedVoiceParticipant(
+        { ...voice, attributes: VOICE.attributes },
+        expected
+      )
+    ).toBe(false);
+    expect(
+      isTrustedVoiceParticipant(voice, { ...expected, generation: 'stale' })
+    ).toBe(false);
+  });
 });

@@ -11,7 +11,7 @@ Read-only comparison on 2026-11-12: vcd main
 `9fcfdece6ef9c289af28360c203091b02831a1ac`, protocol 1.2.
 Available: owner-scoped LiveKit session reuse, `join/listen/say/leave`, inherited
 pipe `--livekit-token-fd N`, 48 kHz mono s16le, `listen --frames` with binary
-stdout and JSON control stderr. No Macro owner verification, source policy,
+stdout and JSON control stderr, or raw mixed PCM from `listen`. No Macro owner verification, source policy,
 generation fencing, lease enforcement or grant renewal is implemented there.
 vcd currently subscribes to audio without checking microphone source or STANDARD
 kind; participant IDs alone cannot prove the permitted source. Detach has a
@@ -19,8 +19,7 @@ kind; participant IDs alone cannot prove the permitted source. Detach has a
 
 ## Separate authorization and binding
 
-`POST /internal/call/record/{call_id}/voice/worker/room-grant` (the host mounts
-the internal call router under `/internal/call`). Authorization is the existing
+`POST /call/record/{call_id}/voice/worker/room-grant` (dedicated worker route, outside browser authentication). Authorization is the existing
 dedicated worker Bearer. `X-Vcd-Authorization: Bearer <Zitadel access token>` is
 separate proof of the regular vcd owner; neither credential substitutes for the
 other. Request is the existing deny-unknown-fields `VoiceWorkerRequest`:
@@ -46,7 +45,7 @@ lease, generation deadline and a nonempty fresh authorized-human roster.
 Response (camelCase): `generation`, `controlVersion`, `botIdentity`, `roomName`,
 `address` (`livekit/<configured alias>/<stored room>`), `humanIdentities`,
 `leaseSeconds`, `expiresInSeconds`, `expiresAt`, `token`, `policyVersion: 1`.
-`token` is a short-lived LiveKit JWT (at most the remaining lease, always < 5
+`token` is a short-lived LiveKit JWT (at most the remaining lease and verified owner-token lifetime, always < 5
 minutes), exact room Join/Subscribe/Publish, microphone-only publish, no data,
 admin/create/list/record/SIP rights. Signed metadata `macroVoice` carries version,
 callId, generation, workerId, controlVersion, humanIdentities and lease expiry.
@@ -58,7 +57,7 @@ only in memory and inherited pipe FD >=3; never argv/env/files/logs.
 Worker accepts the dispatch without connecting its JobContext room. It obtains
 control and room grant, checks `vccli whoami --json` equals the approved owner,
 then starts `vccli join ADDRESS --livekit-token-fd 3 --json`. Token travels on
-FD 3, with stdin reserved for PCM on `say`. `listen ADDRESS --frames` and
+FD 3, with stdin reserved for PCM on `say`. `listen ADDRESS` (raw policy-filtered PCM) and
 `say ADDRESS` attach to that owner's single session. No worker RTC subscription,
 mixer track or output publication exists in the product path. Local buffers
 hold at most five 20-ms frames; output backpressure beyond 100 ms is terminal.
@@ -86,6 +85,13 @@ Required extension, deliberately **not claimed as shipped**:
   expiry, last-human departure, EOF, malformed protocol or subprocess failure
   stop everything. Explicit owner-scoped `leave` is mandatory; grace detach is
   not cleanup. SIGTERM, bounded wait, then SIGKILL apply only to owned children.
+- Current CLI `leave` is owner/address scoped, not generation scoped. Before
+  enabling this adapter, CLI/vcd must fence cleanup to the acknowledged generation
+  and identity; an old worker must never leave a successor's session.
+- Current CLI has no acknowledged output clear. On interruption this adapter
+  stops fail closed rather than claiming native playout was flushed. A bounded,
+  generation-fenced output-clear acknowledgement is required for continuing
+  barge-in dialogue. This is an additional CLI/vcd handoff gap.
 - Renew/leave must not reattach another generation or an older identity. vcd
   must revoke queued media at lease expiry even if the worker is partitioned.
 

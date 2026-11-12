@@ -20,13 +20,18 @@ export function isTrustedVoiceParticipant(
     !!expected &&
     generation === expected.generation &&
     participant.identity === expected.botIdentity &&
-    participant.isAgent &&
+    (participant.isAgent ||
+      (participant.identity.startsWith('vcd-') &&
+        participant.attributes?.['macro.program'] === 'bot')) &&
     participant.attributes?.['macro.voice.role'] === 'speaking' &&
     typeof generation === 'string' &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
       generation
     ) &&
-    participant.identity === `bot|${generation}`
+    (participant.identity === `bot|${generation}` ||
+      /^vcd-[0-9a-f]{64}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+        participant.identity
+      ))
   );
 }
 
@@ -35,6 +40,7 @@ export function isVisibleCallParticipant(
   expected?: ExpectedVoiceParticipant
 ): boolean {
   return (
-    !participant.isAgent || isTrustedVoiceParticipant(participant, expected)
+    (!participant.isAgent && !participant.identity.startsWith('vcd-')) ||
+    isTrustedVoiceParticipant(participant, expected)
   );
 }

@@ -33,8 +33,38 @@ where
             worker_secret,
             provider_available,
             max_sessions,
+            bridge: None,
         }));
         self
+    }
+
+    /// Bind all generations to the approved regular vcd owner and target.
+    pub fn with_voice_bridge(mut self, bridge: super::super::voice_bridge::VoiceBridge) -> Self {
+        if let Some(dependencies) = self.speaking_participant.as_mut() {
+            if let Some(dependencies) = Arc::get_mut(dependencies) {
+                dependencies.bridge = Some(Arc::new(bridge));
+            }
+        }
+        self
+    }
+
+    fn voice_identity(&self, row: &VoiceParticipantSession) -> String {
+        self.speaking_participant
+            .as_ref()
+            .filter(|_| row.bot_id.get_version_num() == 4)
+            .and_then(|d| d.bridge.as_ref())
+            .map(|bridge| bridge.identity(row.bot_id))
+            .unwrap_or_else(|| format!("bot|{}", row.bot_id))
+    }
+
+    fn voice_status(
+        &self,
+        row: &VoiceParticipantSession,
+        available: bool,
+    ) -> VoiceParticipantStatus {
+        let mut status = row.status(available);
+        status.bot_identity = Some(self.voice_identity(row));
+        status
     }
 
     fn voice_dependencies(&self) -> Result<&SpeakingParticipant, CallError> {
@@ -159,7 +189,7 @@ where
             tokio::time::timeout(
                 std::time::Duration::from_secs(3),
                 self.rtc_client
-                    .remove_bot(&call.room_name, bot_id::BotId::new_from_uuid(row.bot_id)),
+                    .remove_voice_identity(&call.room_name, &self.voice_identity(row)),
             )
             .await,
             Ok(Ok(()))
@@ -209,7 +239,7 @@ where
                 } else {
                     row
                 };
-                Ok(row.status(dependencies.provider_available))
+                Ok(self.voice_status(&row, dependencies.provider_available))
             }
             None => Ok(VoiceParticipantStatus {
                 generation: None,
@@ -329,7 +359,7 @@ where
             .get(call_id)
             .await?
             .ok_or_else(|| CallError::Conflict("voice session changed".to_string()))?;
-        Ok(row.status(dependencies.provider_available))
+        Ok(self.voice_status(&row, dependencies.provider_available))
     }
 
     pub(super) async fn voice_update(
@@ -343,7 +373,7 @@ where
         let dependencies = self.voice_dependencies()?;
         let row = dependencies.repo.update(call_id, request).await?;
         self.voice_changed(&call).await;
-        Ok(row.status(dependencies.provider_available))
+        Ok(self.voice_status(&row, dependencies.provider_available))
     }
 
     pub(super) async fn voice_remove(
@@ -361,7 +391,7 @@ where
             .await?;
         self.voice_changed(&call).await;
         self.remove_voice_media(&call, &row).await?;
-        Ok(row.status(dependencies.provider_available))
+        Ok(self.voice_status(&row, dependencies.provider_available))
     }
 
     pub(super) async fn voice_worker(
@@ -385,7 +415,7 @@ where
                 control_version: row.control_version,
                 desired_status: row.desired_status,
                 muted: row.muted,
-                bot_identity: format!("bot|{}", row.bot_id),
+                bot_identity: self.voice_identity(&row),
                 room_name: String::new(),
                 expires_at: row.expires_at,
                 lease_seconds: 0.0,
@@ -436,7 +466,7 @@ where
             control_version: row.control_version,
             desired_status: row.desired_status,
             muted: row.muted,
-            bot_identity: format!("bot|{}", row.bot_id),
+            bot_identity: self.voice_identity(&row),
             room_name: call.room_name,
             expires_at: row.expires_at,
             lease_seconds: row
@@ -447,6 +477,99 @@ where
             expires_in_seconds: ((row.expires_at - row.as_of).num_milliseconds() as f64 / 1000.0)
                 .clamp(0.0, MAX_SESSION_SECONDS as f64),
             human_identities: humans,
+        })
+    }
+}
+
+impl<R, C, Cn, E, N, S, Sm, V, Vr, B> CallServiceImpl<R, C, Cn, E, N, S, Sm, V, Vr, B>
+where
+    R: CallRepository + Clone,
+    C: CallRtcClient,
+    Cn: ConnectionService,
+    E: EntityAccessService,
+    N: NotificationIngress,
+    S: RecordingStorage,
+    Sm: CallSummarizer + Clone,
+    V: VoipPushSender,
+    Vr: VoiceRepository + Clone,
+    B: MacroEventBroker + Clone,
+{
+    pub(super) async fn voice_grant(
+        &self,
+        call_id: Uuid,
+        request: VoiceWorkerRequest,
+        owner_token: &str,
+    ) -> Result<super::super::voice_bridge::VoiceRoomGrant, CallError> {
+        let dependencies = self.voice_dependencies()?;
+        let bridge = dependencies
+            .bridge
+            .as_ref()
+            .ok_or_else(|| CallError::Forbidden("vcd owner binding unavailable".into()))?;
+        // Dedicated worker authentication alone never authorizes a vcd owner.
+        let owner_until = bridge.verifier.verify(owner_token).await?;
+        let control = self
+            .voice_worker(call_id, request.clone(), VoiceWorkerOperation::Heartbeat)
+            .await?;
+        let row = dependencies
+            .repo
+            .get(call_id)
+            .await?
+            .ok_or_else(|| CallError::Conflict("voice generation changed".into()))?;
+        if request.control_version != Some(control.control_version)
+            || row.control_version != control.control_version
+            || row.generation != request.generation
+            || row.worker_id != Some(request.worker_id)
+            || row.desired_status != VoiceDesiredStatus::Running
+            || row.muted
+            || control.desired_status != VoiceDesiredStatus::Running
+            || control.muted
+            || control.human_identities.is_empty()
+            || row.bot_id.get_version_num() != 4
+            || row.lease_until.is_none_or(|until| until <= row.as_of)
+            || row.expires_at <= row.as_of
+        {
+            return Err(CallError::Conflict("voice grant fenced".into()));
+        }
+        let segment = |s: &str| {
+            !s.is_empty()
+                && s.len() <= 128
+                && s.as_bytes()[0].is_ascii_alphanumeric()
+                && s.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(&c))
+        };
+        if !segment(&bridge.target) || !segment(&control.room_name) {
+            return Err(CallError::Forbidden("voice target unavailable".into()));
+        }
+        let ttl = control
+            .lease_seconds
+            .min(control.expires_in_seconds)
+            .floor() as u64;
+        let ttl = ttl.min((owner_until - chrono::Utc::now()).num_seconds().max(0) as u64);
+        if ttl == 0 {
+            return Err(CallError::Conflict("voice grant expired".into()));
+        }
+        let metadata = serde_json::json!({"macroVoice": {
+            "version": 1, "callId": call_id, "generation": request.generation,
+            "workerId": request.worker_id, "controlVersion": control.control_version,
+            "humanIdentities": control.human_identities, "leaseUntil": row.lease_until,
+        }})
+        .to_string();
+        let token = self
+            .rtc_client
+            .generate_voice_room_token(
+                &control.room_name,
+                &control.bot_identity,
+                ttl,
+                &metadata,
+                request.generation,
+            )
+            .await
+            .map_err(|_| CallError::Internal(anyhow::anyhow!("voice grant unavailable")))?;
+        Ok(super::super::voice_bridge::VoiceRoomGrant {
+            address: format!("livekit/{}/{}", bridge.target, control.room_name),
+            control,
+            token,
+            policy_version: 1,
         })
     }
 }

@@ -1,5 +1,11 @@
 # Call voice participant
 
+Current media integration: [vccli/vcd contract](../design/call-voice-vcd-contract.md).
+The product worker now uses vccli pipes and requires signed source/lease policy
+acknowledgement. Previous direct-RTC mixing, output and SFU receipts below are
+historical; they do not prove this adapter or authorize real-provider use.
+
+
 Status: accepted architecture; source implemented, isolated validation recorded;
 provider and production acceptance remain gated. See the
 [source proof](call-voice-source-proof.md) for evidence and limits.

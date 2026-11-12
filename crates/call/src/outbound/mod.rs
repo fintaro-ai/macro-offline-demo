@@ -19,3 +19,5 @@ pub mod s3_recording_storage;
 pub mod pg_voice_participant_repo;
 /// Fail-closed per-account speaking participant flag.
 pub mod speaking_participants;
+/// Pinned public-key verification of the approved vcd owner.
+pub mod voice_owner;
