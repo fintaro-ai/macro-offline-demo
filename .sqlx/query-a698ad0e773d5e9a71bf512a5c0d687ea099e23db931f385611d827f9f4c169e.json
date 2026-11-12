@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO call_voice_sessions (call_id, generation, desired_status, bot_id, expires_at, control_version, prune_after) VALUES ($1,$2,'running',$3,$4,$5,$4::timestamptz + interval '6 hours') ON CONFLICT (call_id) DO UPDATE SET generation = EXCLUDED.generation, desired_status = 'running', muted = false, bot_id = EXCLUDED.bot_id, dispatch_id = NULL, worker_id = NULL, lease_until = NULL, expires_at = EXCLUDED.expires_at, prune_after = EXCLUDED.prune_after, started_at = now(), control_version = EXCLUDED.control_version, observed_version = 0, observed_status = 'connecting', failure = NULL, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a698ad0e773d5e9a71bf512a5c0d687ea099e23db931f385611d827f9f4c169e"
+}

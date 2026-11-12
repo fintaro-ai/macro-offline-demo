@@ -80,6 +80,11 @@ help ease the transition from using other cli tooling.
 
 ## Local Development
 
+Call capture is explicitly opt-in with `CALL_RECORDING_ENABLED=true`; it defaults
+off even when S3 recording storage is configured. Playback remains available.
+The optional speaking participant has separate admission and provider controls;
+see [call voice operations](../../docs/runbooks/call-voice.md).
+
 From the repository root, start the database and Redis with `just run_dbs`.
 
 One-time setup: run `just initialize_dbs` from the repository root to apply the

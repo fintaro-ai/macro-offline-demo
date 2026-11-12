@@ -22,6 +22,8 @@ use livekit_protocol::{
 use macro_user_id::cowlike::CowLike;
 use macro_user_id::user_id::MacroUserIdStr;
 use notification::domain::models::apple::VoipPushPayload;
+use tracing_opentelemetry::OpenTelemetrySpanExt as _;
+use uuid::Uuid;
 
 use crate::domain::meetings::GuestId;
 use crate::domain::models::{
@@ -129,6 +131,116 @@ fn build_room_composite_egress_request(
 }
 
 impl CallRtcClient for LivekitRtcClient {
+    #[tracing::instrument(skip_all, err)]
+    async fn voice_human_identities(&self, room_name: &str) -> anyhow::Result<Vec<String>> {
+        let participants = match tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            self.room_client.list_participants(room_name),
+        )
+        .await
+        .map_err(|_| anyhow::anyhow!("RTC presence timed out"))?
+        {
+            Ok(participants) => participants,
+            Err(error) if is_not_found(&error) => return Ok(Vec::new()),
+            Err(_) => return Err(anyhow::anyhow!("RTC presence unavailable")),
+        };
+        Ok(participants
+            .into_iter()
+            .filter(|participant| {
+                participant.kind == participant_info::Kind::Standard as i32
+                    && !participant.attributes.contains_key("macro.program")
+                    && MacroUserIdStr::parse_from_str(&participant.identity).is_ok()
+            })
+            .map(|participant| participant.identity)
+            .collect())
+    }
+
+    #[tracing::instrument(skip_all, err)]
+    async fn voice_dispatches(
+        &self,
+        room_name: &str,
+        agent_name: &str,
+    ) -> anyhow::Result<Vec<crate::domain::voice_participant::VoiceDispatch>> {
+        let dispatches = match tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            self.agent_dispatch_client.list_dispatch(room_name),
+        )
+        .await
+        .map_err(|_| anyhow::anyhow!("RTC dispatch reconciliation timed out"))?
+        {
+            Ok(dispatches) => dispatches,
+            Err(error) if is_not_found(&error) => return Ok(Vec::new()),
+            Err(_) => return Err(anyhow::anyhow!("RTC dispatch reconciliation unavailable")),
+        };
+        Ok(dispatches
+            .into_iter()
+            .filter(|dispatch| dispatch.agent_name == agent_name)
+            .filter_map(|dispatch| {
+                let metadata: VoiceDispatchMetadata =
+                    serde_json::from_str(&dispatch.metadata).ok()?;
+                Some(crate::domain::voice_participant::VoiceDispatch {
+                    id: dispatch.id,
+                    call_id: metadata.call_id,
+                    generation: metadata.generation,
+                })
+            })
+            .collect())
+    }
+
+    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
+    async fn create_voice_dispatch(
+        &self,
+        room_name: &str,
+        agent_name: &str,
+        call_id: Uuid,
+        generation: Uuid,
+    ) -> anyhow::Result<String> {
+        let context = tracing::Span::current().context();
+        let mut carrier = std::collections::HashMap::<String, String>::new();
+        opentelemetry::global::get_text_map_propagator(|propagator| {
+            propagator.inject_context(&context, &mut carrier);
+        });
+        let metadata = serde_json::to_string(&VoiceDispatchMetadata {
+            call_id,
+            generation,
+            traceparent: carrier.remove("traceparent"),
+        })?;
+        let dispatch = tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            self.agent_dispatch_client
+                .create_dispatch(CreateAgentDispatchRequest {
+                    agent_name: agent_name.to_string(),
+                    room: room_name.to_string(),
+                    metadata,
+                    ..Default::default()
+                }),
+        )
+        .await
+        .map_err(|_| anyhow::anyhow!("RTC voice dispatch creation uncertain"))?
+        .map_err(|_| anyhow::anyhow!("RTC voice dispatch creation uncertain"))?;
+        Ok(dispatch.id)
+    }
+
+    #[tracing::instrument(skip_all, err)]
+    async fn delete_voice_dispatch(
+        &self,
+        room_name: &str,
+        dispatch_id: &str,
+    ) -> anyhow::Result<()> {
+        match tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            self.agent_dispatch_client
+                .delete_dispatch(dispatch_id, room_name),
+        )
+        .await
+        .map_err(|_| anyhow::anyhow!("RTC voice dispatch removal uncertain"))?
+        {
+            Ok(_) => Ok(()),
+            Err(error) if is_not_found(&error) => Ok(()),
+            Err(_) => Err(anyhow::anyhow!("RTC voice dispatch removal uncertain")),
+        }
+    }
+
     #[tracing::instrument(err, skip(self))]
     async fn prepare_room(&self, room_name: &str) -> anyhow::Result<()> {
         self.room_client
@@ -610,4 +722,13 @@ fn is_not_found(error: &ServiceError) -> bool {
         error,
         ServiceError::Twirp(TwirpError::Twirp(code)) if code.code == TwirpErrorCode::NOT_FOUND
     )
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct VoiceDispatchMetadata {
+    call_id: Uuid,
+    generation: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    traceparent: Option<String>,
 }

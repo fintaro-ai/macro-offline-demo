@@ -9,6 +9,7 @@ mod meeting_invites;
 mod meetings;
 mod orphan_rooms;
 mod reconcile;
+mod voice_participant;
 
 use connection::domain::ports::ConnectionService;
 use entity_access::domain::models::{
@@ -101,6 +102,7 @@ pub struct CallServiceImpl<
     channel_threads: Option<Arc<dyn crate::domain::ports::ChannelThreads>>,
     start_limiter: Option<Arc<dyn CallStartLimiter>>,
     programmatic_call_gate: Option<Arc<dyn ProgrammaticCallGate>>,
+    speaking_participant: Option<Arc<super::voice_participant::SpeakingParticipant>>,
 }
 
 impl<
@@ -141,6 +143,7 @@ impl<
             channel_threads: None,
             start_limiter: None,
             programmatic_call_gate: None,
+            speaking_participant: None,
         }
     }
 }
@@ -230,6 +233,7 @@ impl<
             channel_threads: self.channel_threads,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
+            speaking_participant: self.speaking_participant,
         }
     }
 
@@ -256,6 +260,7 @@ impl<
             channel_threads: self.channel_threads,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
+            speaking_participant: self.speaking_participant,
         }
     }
 
@@ -282,6 +287,7 @@ impl<
             channel_threads: self.channel_threads,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
+            speaking_participant: self.speaking_participant,
         }
     }
 
@@ -724,6 +730,71 @@ impl<
     B: MacroEventBroker + Clone,
 > CallService for CallServiceImpl<R, C, Cn, E, N, S, Sm, V, Vr, B>
 {
+    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
+    async fn get_voice_participant(
+        &self,
+        call_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+        session_human: bool,
+    ) -> Result<super::voice_participant::VoiceParticipantStatus, CallError> {
+        self.voice_get(call_id, user_id, session_human).await
+    }
+    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
+    async fn add_voice_participant(
+        &self,
+        call_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+        session_human: bool,
+        request: super::voice_participant::VoiceParticipantAddRequest,
+    ) -> Result<super::voice_participant::VoiceParticipantStatus, CallError> {
+        self.voice_add(call_id, user_id, session_human, request)
+            .await
+    }
+    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
+    async fn update_voice_participant(
+        &self,
+        call_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+        session_human: bool,
+        request: super::voice_participant::VoiceParticipantUpdateRequest,
+    ) -> Result<super::voice_participant::VoiceParticipantStatus, CallError> {
+        self.voice_update(call_id, user_id, session_human, request)
+            .await
+    }
+    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
+    async fn remove_voice_participant(
+        &self,
+        call_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+        session_human: bool,
+        request: super::voice_participant::VoiceParticipantRemoveRequest,
+    ) -> Result<super::voice_participant::VoiceParticipantStatus, CallError> {
+        self.voice_remove(call_id, user_id, session_human, request)
+            .await
+    }
+    fn validate_voice_worker(&self, token: &str) -> bool {
+        self.speaking_participant
+            .as_ref()
+            .is_some_and(|dependencies| {
+                !dependencies.worker_secret.is_empty()
+                    && bool::from(
+                        dependencies
+                            .worker_secret
+                            .as_bytes()
+                            .ct_eq(token.as_bytes()),
+                    )
+            })
+    }
+    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
+    async fn control_voice_worker(
+        &self,
+        call_id: Uuid,
+        request: super::voice_participant::VoiceWorkerRequest,
+        operation: super::voice_participant::VoiceWorkerOperation,
+    ) -> Result<super::voice_participant::VoiceWorkerControl, CallError> {
+        self.voice_worker(call_id, request, operation).await
+    }
+
     async fn programmatic_calls_enabled(&self, caller: MacroUserIdStr<'_>) -> bool {
         match &self.programmatic_call_gate {
             Some(gate) => gate.enabled_for(caller).await,
@@ -905,6 +976,14 @@ impl<
 
     #[tracing::instrument(err, skip(self))]
     async fn reconcile_stale_calls(&self) -> Result<(), CallError> {
+        if let Some(voice) = &self.speaking_participant {
+            voice
+                .repo
+                .prune()
+                .await
+                .inspect_err(|_| tracing::warn!("voice metadata retention sweep failed"))
+                .ok();
+        }
         let now = chrono::Utc::now();
         let calls = self
             .repo

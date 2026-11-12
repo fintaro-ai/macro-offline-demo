@@ -768,24 +768,7 @@ async fn run_server() -> anyhow::Result<()> {
     let cal_webhook_state = CalWebhookRouterState::new(cal_webhook_service);
 
     // Call service (LiveKit)
-    let transcription_agent_name = config
-        .livekit_transcription_agent_name
-        .value()
-        .map(|v| v.to_owned());
-
     let internal_call_secret = config.internal_call_secret.value().map(|v| v.to_owned());
-
-    anyhow::ensure!(
-        transcription_agent_name.is_none() || internal_call_secret.is_some(),
-        "LIVEKIT_TRANSCRIPTION_AGENT_NAME is set but INTERNAL_CALL_SECRET is missing — \
-         the transcription agent will not be able to submit transcripts"
-    );
-    let livekit_rtc_client = LivekitRtcClient::new(
-        config.livekit_server_url.as_ref(),
-        config.livekit_api_key.as_ref(),
-        config.livekit_api_secret.as_ref(),
-        transcription_agent_name,
-    );
     let call_connection_service =
         ConnectionServiceImpl::new(entity_access_service.clone(), connection_gateway.clone());
     let call_repo = PgCallRepo::new(db.clone());
@@ -805,7 +788,7 @@ async fn run_server() -> anyhow::Result<()> {
             tracing::info!(
                 bucket = bucket.as_ref(),
                 custom_endpoint = endpoint.is_some(),
-                "call recording enabled"
+                "call recording storage configured"
             );
             Some(call::domain::models::EgressS3Config {
                 bucket: bucket.as_ref().to_string(),
@@ -819,7 +802,25 @@ async fn run_server() -> anyhow::Result<()> {
         }
         _ => None,
     };
-    let recording_storage = match &egress_config {
+    let call_media = crate::call_media::CallMediaConfiguration::new(
+        egress_config,
+        config.call_recording_enabled,
+        config
+            .livekit_transcription_agent_name
+            .value()
+            .map(str::to_owned),
+    );
+    anyhow::ensure!(
+        call_media.transcription_agent.is_none() || internal_call_secret.is_some(),
+        "LIVEKIT_TRANSCRIPTION_AGENT_NAME is enabled but INTERNAL_CALL_SECRET is missing"
+    );
+    let livekit_rtc_client = LivekitRtcClient::new(
+        config.livekit_server_url.as_ref(),
+        config.livekit_api_key.as_ref(),
+        config.livekit_api_secret.as_ref(),
+        call_media.transcription_agent,
+    );
+    let recording_storage = match &call_media.storage {
         Some(egress_config) => {
             let cloudfront_config = RecordingCloudFrontConfig {
                 distribution_url: config
@@ -855,7 +856,7 @@ async fn run_server() -> anyhow::Result<()> {
     if let Some(secret) = internal_call_secret {
         call_service_builder = call_service_builder.with_internal_call_secret(secret);
     }
-    if let Some(config) = egress_config {
+    if let Some(config) = call_media.capture {
         call_service_builder = call_service_builder.with_egress(config);
     }
     if let Some(base_url) = config::CallRingStatusBaseUrl::new() {
@@ -917,7 +918,32 @@ async fn run_server() -> anyhow::Result<()> {
         ),
     ));
     let call_service_builder = call_service_builder.with_programmatic_call_gate(
-        call::outbound::programmatic_calls::FlaggedProgrammaticCalls(flags),
+        call::outbound::programmatic_calls::FlaggedProgrammaticCalls(flags.clone()),
+    );
+    anyhow::ensure!(
+        (1..=16).contains(&config.call_voice_max_sessions),
+        "CALL_VOICE_MAX_SESSIONS must be between 1 and 16"
+    );
+    let voice_agent_name = config.call_voice_agent_name.value();
+    let voice_worker_secret = config.call_voice_worker_secret.value();
+    if let Some(agent_name) = voice_agent_name {
+        anyhow::ensure!(agent_name == "macro-voice", "unsupported voice agent name");
+    }
+    if let Some(secret) = voice_worker_secret {
+        anyhow::ensure!(secret.len() >= 32, "voice worker credential is too short");
+    }
+    let voice_provider_available = config.call_voice_gateway_quota_approved
+        && voice_agent_name.is_some()
+        && voice_worker_secret.is_some();
+    // Compose the status API even without provider admission so the UI can
+    // report unavailability. Disabled readiness always rejects worker admission.
+    let call_service_builder = call_service_builder.with_speaking_participant(
+        call::outbound::pg_voice_participant_repo::PgVoiceParticipantRepo::new(db.clone()),
+        call::outbound::speaking_participants::FlaggedSpeakingParticipants(flags),
+        voice_agent_name.unwrap_or("macro-voice").to_owned(),
+        voice_worker_secret.unwrap_or_default().to_owned(),
+        voice_provider_available,
+        i64::from(config.call_voice_max_sessions),
     );
     let call_public_rate_limiter = RateLimitServiceImpl {
         repo: RedisRateLimitAdapter {

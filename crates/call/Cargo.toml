@@ -30,6 +30,8 @@ outbound = [
   "dep:livekit-protocol",
   "dep:macro_aws_config",
   "dep:pgvector",
+  "dep:opentelemetry",
+  "dep:tracing-opentelemetry",
   "dep:share_permission_db_utils",
   "dep:sqlx",
   "dep:urlencoding",
@@ -83,6 +85,8 @@ model-error-response = { path = "../model-error-response", optional = true }
 models_pagination = { path = "../models_pagination" }
 models_permissions = { path = "../models_permissions" }
 notification = { path = "../notification" }
+opentelemetry = { workspace = true, features = ["trace"], optional = true }
+tracing-opentelemetry = { workspace = true, optional = true }
 rootcause = { workspace = true }
 pgvector = { workspace = true, optional = true }
 schemars = { workspace = true, optional = true }

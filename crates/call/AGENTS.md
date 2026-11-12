@@ -24,6 +24,7 @@ in-call chat.
 - `src/outbound/programmatic_calls.rs`: per-caller server flag for explicit
   start, join, and leave routes. The legacy GET flow remains available.
 - `src/outbound/pg_call_repo.rs`, `src/outbound/pg_voice_repo.rs`: Postgres.
+- `src/domain/voice_participant.rs`, `src/domain/service/voice_participant.rs`: explicitly invited speaking participant lifecycle; `pg_voice_participant_repo.rs` fences one worker across replicas.
 - `src/outbound/pg_call_repo/lifecycle.rs`: atomic empty and program-only
   archival checks; the latter uses the last human departure and a 60-second grace.
 - `src/outbound/ai_call_summarizer.rs`, `src/outbound/s3_recording_storage.rs`:
@@ -76,6 +77,9 @@ in-call chat.
   candidate rooms have no `calls` row yet and must be left alone.
 - Bot RTC identities use `bot|<uuid>`. Webhooks never write bot attendance or
   participant events; an archived call's recreated room evicts the bot.
+- Speaking controls require a personal session, current join eligibility, and actual STANDARD human RTC presence; both rollout flags gate only new admission so existing sessions remain manageable after flag disablement; the worker secret is accepted only on dedicated internal claim/heartbeat/release routes.
+- A speaking generation admits one worker only; lease expiry cannot be reclaimed, removal fences before SFU cleanup, and re-add evicts the prior bot before dispatch. Tombstones retain metadata through the six-hour RTC token window; active calls keep their generation/version, and bounded cleanup defers active rows so archived rows cannot starve.
+- Auto recording and legacy transcription start only when DSS explicitly supplies `with_egress`; playback storage is independently retained. Speaking participant routes never start either capture path.
 - `enable-programmatic-calls` fails closed for the explicit start, join, and
   leave routes. Meeting join ignores optional join settings while disabled.
 - Accept bodyless meeting joins even with `Content-Type: application/json`;

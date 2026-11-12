@@ -8,6 +8,9 @@ threads, pins, recents, notifications, folders, activity.
 
 ## Start here
 
+- `src/call_media.rs`: bootstrap capture opt-in, retaining playback storage while
+  disabling both Egress configuration and legacy transcription dispatch.
+
 - `src/api/sync.rs`: dedicated authenticated `/sync/ws` endpoint; `crates/sync_router`
   owns multiplex routing and cancellation. Sync-service still owns document state
   and validates scoped tokens. DSS shutdown drains these upgraded sockets.
@@ -42,6 +45,11 @@ threads, pins, recents, notifications, folders, activity.
 - Authenticated call routes are composed from `crates/call` under `/call`;
   `src/api/swagger.rs` lists their OpenAPI paths and schemas, while
   `src/server.rs` supplies the per-caller start limiter.
+- Speaking participant admission/control stays in `crates/call`; `server.rs`
+  supplies shared storage, default-off new-admission gates and the dedicated worker
+  credential. Existing status/removal retains current-human authorization when
+  rollout evaluation is off or unavailable.
+  See `docs/runbooks/call-voice.md`; never forward worker credentials to browsers.
 - `src/service/entity_mutation.rs`: generic entity-mutation plumbing used
   across item types. Folder duplication runs on its own task and copies
   documents and chats through `entity_mutation/project_contents.rs`, the
@@ -97,6 +105,8 @@ threads, pins, recents, notifications, folders, activity.
 
 - Provision required `POSTHOG_API_KEY` before startup; `enable-call-channel-thread`
   evaluation has a 300 ms timeout and keeps the call's own chat on failure.
+- `CALL_RECORDING_ENABLED` defaults false; S3 configuration alone only configures
+  playback storage. Explicit capture also permits legacy transcription dispatch.
 - The same flag client evaluates `enable-programmatic-calls` per caller for the
   explicit call start, join, and leave routes; failures disable those routes.
 

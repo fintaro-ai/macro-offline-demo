@@ -283,6 +283,39 @@ impl CallRepository for PgCallRepo {
         .await
     }
 
+    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
+    async fn authorized_voice_humans(
+        &self,
+        call_id: Uuid,
+        identities: &[String],
+    ) -> Result<Vec<String>, Self::Err> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query!("SET LOCAL statement_timeout = '3s'")
+            .execute(tx.as_mut())
+            .await?;
+        let humans = sqlx::query_scalar!(r#"
+            SELECT p.user_id FROM call_participants p
+            JOIN "User" u ON u.id = p.user_id AND u."isAgent" = false
+            JOIN calls c ON c.id = p.call_id
+            WHERE p.call_id = $1 AND p.user_id = ANY($2)
+              AND p.left_at IS NULL AND p.client = 'person'
+              AND (EXISTS (
+                  SELECT 1 FROM comms_channel_participants cp
+                  WHERE cp.channel_id = c.channel_id AND cp.user_id = p.user_id AND cp.left_at IS NULL
+              ) OR (c.channel_id IS NULL AND EXISTS (
+                  SELECT 1 FROM call_meetings m WHERE m.id = c.meeting_id AND m.cancelled_at IS NULL
+                    AND (m.user_id = p.user_id OR EXISTS (
+                        SELECT 1 FROM call_participants attended WHERE attended.call_id = c.id AND attended.user_id = p.user_id
+                    ) OR EXISTS (
+                        SELECT 1 FROM call_invitees i WHERE i.call_id = c.id AND i.user_id = p.user_id
+                    ))
+              )))
+            LIMIT 128
+        "#, call_id, identities).fetch_all(tx.as_mut()).await?;
+        tx.commit().await?;
+        Ok(humans)
+    }
+
     async fn list_joinable_calls(&self, user_id: &str) -> Result<Vec<Call>, Self::Err> {
         sqlx::query_as!(
             Call,

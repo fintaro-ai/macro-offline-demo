@@ -34,6 +34,7 @@ mod meeting_participants;
 mod meeting_startup;
 mod orphan_rooms;
 mod recording;
+mod voice_participant;
 
 use crate::domain::meetings::GuestId;
 use crate::domain::models::{
@@ -103,6 +104,33 @@ impl MockRtcClient {
 }
 
 impl CallRtcClient for MockRtcClient {
+    async fn voice_human_identities(&self, _room_name: &str) -> anyhow::Result<Vec<String>> {
+        Ok(Vec::new())
+    }
+    async fn voice_dispatches(
+        &self,
+        _room_name: &str,
+        _agent_name: &str,
+    ) -> anyhow::Result<Vec<crate::domain::voice_participant::VoiceDispatch>> {
+        Ok(Vec::new())
+    }
+    async fn create_voice_dispatch(
+        &self,
+        _room_name: &str,
+        _agent_name: &str,
+        _call_id: Uuid,
+        _generation: Uuid,
+    ) -> anyhow::Result<String> {
+        Err(anyhow::anyhow!("not configured"))
+    }
+    async fn delete_voice_dispatch(
+        &self,
+        _room_name: &str,
+        _dispatch_id: &str,
+    ) -> anyhow::Result<()> {
+        Ok(())
+    }
+
     async fn prepare_room(&self, room_name: &str) -> anyhow::Result<()> {
         self.create_room(room_name).await
     }

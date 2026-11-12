@@ -73,6 +73,10 @@ maybe_env_vars! {
     pub struct LivekitTranscriptionAgentName;
     /// Shared secret for internal call endpoints (e.g. transcript ingestion from the agent).
     pub struct InternalCallSecret;
+    /// Explicit named dispatch target for the optional speaking participant.
+    pub struct CallVoiceAgentName;
+    /// Dedicated worker-only admission credential, never issued to browsers.
+    pub struct CallVoiceWorkerSecret;
     /// Public base URL of this service (e.g. `https://gateway.macro.com/dss`),
     /// used to build the ring-status URL included in VoIP push payloads.
     /// When unset, payloads omit the URL and native ring-status polling is off.
@@ -235,6 +239,17 @@ pub struct Config {
 
     pub livekit_transcription_agent_name: LivekitTranscriptionAgentName,
     pub internal_call_secret: InternalCallSecret,
+    pub call_voice_agent_name: CallVoiceAgentName,
+    pub call_voice_worker_secret: CallVoiceWorkerSecret,
+    /// Operational gateway cost/privacy clearance, independent of rollout flags.
+    #[macro_config_default(false)]
+    pub call_voice_gateway_quota_approved: bool,
+    /// Shared maximum of admitted voice sessions across DSS replicas.
+    #[macro_config_default(2)]
+    pub call_voice_max_sessions: u16,
+    /// Explicit capture policy; storage credentials alone never enable capture.
+    #[macro_config_default(false)]
+    pub call_recording_enabled: bool,
     pub call_ring_status_base_url: CallRingStatusBaseUrl,
     pub call_recording_s3_bucket: CallRecordingS3Bucket,
     pub call_recording_s3_region: CallRecordingS3Region,

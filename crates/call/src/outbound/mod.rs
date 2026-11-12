@@ -14,3 +14,8 @@ pub mod pg_voice_repo;
 pub mod programmatic_calls;
 /// S3-backed recording storage implementing [`RecordingStorage`](crate::domain::ports::RecordingStorage).
 pub mod s3_recording_storage;
+
+/// Durable speaking participant lifecycle.
+pub mod pg_voice_participant_repo;
+/// Fail-closed per-account speaking participant flag.
+pub mod speaking_participants;
