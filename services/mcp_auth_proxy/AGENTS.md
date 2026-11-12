@@ -20,6 +20,8 @@ in front of FusionAuth, which doesn't support DCR itself.
 - `src/domain/resource.rs`: the RFC 8707 resources the broker signs in for (the
   ChatGPT MCP Worker by its exact URL, the harness's public MCP for anything
   else) and which token each gets; see README "Which MCP server a token is for".
+  `McpResources::new` takes public bases and adds `/mcp` only when missing;
+  callers must not append the transport path themselves.
 - `src/domain/browser_binding.rs`: the cookie secret tying a flow to the browser
   that started it, and the anti-forgery token the broker's forms carry.
 - `templates/`: the broker's pages (sign-in chooser, consent and its cancellation,

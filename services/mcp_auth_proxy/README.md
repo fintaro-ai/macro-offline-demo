@@ -189,14 +189,17 @@ create.
 The broker signs clients in for two MCP servers, which a client names with the
 RFC 8707 `resource` parameter (`domain/resource.rs`):
 
-- **The harness's public MCP** (`McpPublicUrl` + `/mcp`). It gets the
+- **The harness's public MCP** (`McpPublicUrl`, with `/mcp` appended only if
+  missing). The protected-resource metadata must advertise this exact transport
+  URL, including when a self-hosted public base already ends in `/mcp`. The
+  OAuth issuer and callback base remain unchanged. It gets the
   FusionAuth access token, and labels what the client writes from that token's
   recorded client (previous section). Any `resource` other than the ChatGPT
   server's, or none, is for this server: deployed clients send whatever
   resource they derive from the URL their user configured (the gateway URL, a
   bare origin), so the broker does not refuse one it does not recognize.
-- **The ChatGPT MCP server** (`McpChatgptServiceUrl` + `/mcp`, a Cloudflare
-  Worker). It passes its bearer unchanged to Macro's APIs, which accept a
+- **The ChatGPT MCP server**, a Cloudflare Worker (`McpChatgptServiceUrl`, with
+  `/mcp` appended only if missing). It passes its bearer unchanged to Macro's APIs, which accept a
   FusionAuth token but cannot look up its client, so writes would show as the
   user's own. This resource gets a Macro API token instead, minted at `/token`
   for the same user through the `MacroApiTokenMinter` port: the Macro bot via

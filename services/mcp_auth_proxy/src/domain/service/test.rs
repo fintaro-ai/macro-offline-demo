@@ -1266,6 +1266,35 @@ fn protected_resource_metadata_includes_required_resource_url() {
     );
 }
 
+#[test]
+fn path_prefixed_public_base_preserves_resource_and_oauth_identity() {
+    let mut service = Harness::new().service;
+    service.public_url = "https://harness.example/mcp".to_owned();
+    service.resources = McpResources::new(
+        service.public_url.clone(),
+        "https://chatgpt.example".to_owned(),
+    );
+
+    assert_eq!(
+        service.protected_resource_metadata(),
+        serde_json::json!({
+            "resource": "https://harness.example/mcp",
+            "authorization_server": "https://harness.example/mcp",
+            "authorization_servers": ["https://harness.example/mcp"],
+        })
+    );
+    let authorization = service.authorization_server_metadata();
+    assert_eq!(authorization["issuer"], "https://harness.example/mcp");
+    assert_eq!(
+        authorization["authorization_endpoint"],
+        "https://harness.example/mcp/authorize"
+    );
+    assert_eq!(
+        authorization["token_endpoint"],
+        "https://harness.example/mcp/token"
+    );
+}
+
 // --- Access token clients ------------------------------------------------
 
 #[tokio::test]
