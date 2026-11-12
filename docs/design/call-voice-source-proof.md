@@ -4,8 +4,9 @@ The source preserves production-line base
 `bc8218c719f80a37a708ee5972235adc8dbb6c9c`. Worker hardening was reviewed at
 `9f91b297077231095213b61fbddc7827b02b58af`; the retained receipts below describe
 that worker snapshot. The [integration checkpoint](../../services/voice_agent/proof/integration-checkpoint.json)
-records focused checks and the deliberate harness delta. An independent replay
-of the final integrated source is a separate gate. No publication, deployment or production acceptance is implied.
+records focused checks and the deliberate harness delta. The independent
+integrated replay passed as recorded below. No publication, deployment or production acceptance
+is implied.
 
 ## Retained worker evidence
 
@@ -38,8 +39,8 @@ and `control.py`
 The integrated harness additionally preserves the earlier RTC-eviction scenario
 (provider closure, surviving human room and no zombie bot), and its mock returns
 remaining lease capped by expiry. These deliberate harness changes are outside
-the immutable 30-check receipt; their integrated replay is pending. The parent
-relative-duration test is superseded by the worker
+the immutable 30-check receipt; the separate 33-check integrated receipt covers
+them. The parent relative-duration test is superseded by the worker
 `test_relative_control_duration_is_mandatory_and_bounded` and the committed
 Rust fixture test. No generated Rust, web or SDK contracts changed during integration.
 
@@ -56,7 +57,8 @@ is v1.13.11 at digest
 `25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20`;
 the actual Agents/OpenAI plugin is 1.8.11 with RTC 1.2.0.
 
-Both synthetic clients heard replies. Against the same active 20-second response,
+In the historical 30-check receipt, both synthetic clients heard replies.
+Against the same active 20-second response,
 barge-in cancellation measured 252 ms and subscriber playout clearing 614 ms
 (363 ms from decoded second-microphone input), with 15,237 ms until natural end.
 The SDK's supported initial three-second AEC warmup remained enabled; a
@@ -65,6 +67,35 @@ This establishes neither a first-turn interruption bound nor acoustic echo
 cancellation. Audible pause and mute cleared playout in 490 ms and 389 ms,
 closed provider sockets and unpublished owned output tracks. Human audio still
 worked after bot removal.
+
+## Independent integrated replay and local packaging
+
+The independent replay of tested source
+`febe9f85fd8a1a529e96f4a5ff490ba77aa5ab60` passed 63 focused tests in 3.35 seconds
+and all 33 strong SFU/SDK/mock checks at 03:22:22 UTC. The preserved
+[actual receipt](../../services/voice_agent/proof/root-integration-pass.json) has
+SHA-256 `30173cdae40b77f31301e89a4e5162ec0749fc62083f54023aa4d0438724cd48`.
+There were no cleanup failures or diagnostic categories. The restored RTC
+eviction checks passed. Cancellation measured 258 ms, actual subscriber playout
+clearing 625 ms, pause 599 ms, mute 409 ms and shutdown for the synthetic
+seven-second expiry 4,055 ms. These are measured synthetic bounds subject to the
+same initial AEC warmup boundary above.
+
+The [packaging proof](../../services/voice_agent/proof/image-build.json) records
+a successful local frozen/no-dev build using the official digest-pinned
+`ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim` base. The earlier nonexistent
+base failed before an image was built. Python 3.13.11 and uv 0.9.30 successfully
+used the unchanged lock. Network-none UID 65532 probes passed imports, privacy,
+default fail-closed configuration and dev-dependency absence. The local image
+`macro-voice-worker-image-fix:02ec92be39e6` has ID
+`sha256:e15ccc5d3fd44b85dbbc0cb9f954f2643d2b11afcb8498e4e2ed00a79076cdd9`;
+it is unpublished and undeployed.
+
+The [publication checkpoint](../../services/voice_agent/proof/publication-checkpoint.json)
+verifies all eight integrated image inputs and all eleven Python hashes from the
+integrated receipt. Python/runtime/harness source stayed unchanged through this
+Dockerfile/docs/proof follow-up; tests were not repeated. Historical manifests
+and receipts are preserved without rewriting their earlier checkpoint claims.
 
 ## Control and runtime boundary
 
@@ -119,8 +150,8 @@ data-processing terms and region remain required.
 These receipts establish isolated synthetic transport and focused worker
 regressions. They establish no semantic quality, real-human acceptance, real
 provider capability, production UI acceptance, collector delivery or published
-worker image. The final integrated gate is independently replayed after source
-integration; the inherited receipt must not be relabeled as that result.
+worker image. The inherited 30-check receipt remains historical evidence; the
+separate integrated receipt records the final source replay.
 
 Prior broad workspace preparation failed in native LibreOffice bindings because
 Clang could not find `stddef.h`; unrelated baseline formatting/dependency checks

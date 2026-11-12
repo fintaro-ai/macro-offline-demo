@@ -29,6 +29,13 @@ gates. Keep the SDK default one-shot three-second AEC warmup on the first
 speaking turn; a later-turn interruption measurement does not establish the
 first-turn interruption bound.
 
+The independent integrated replay passed 63 focused tests and 33 transport checks,
+including RTC eviction. The [source proof](../design/call-voice-source-proof.md#independent-integrated-replay-and-local-packaging)
+links the immutable receipt, measured bounds and local image-build proof. All
+eight image inputs and eleven Python source hashes match those proofs. The image
+is built locally and remains unpublished; this does not establish production or
+real-provider acceptance.
+
 ## Configuration prerequisites
 
 DSS reads these through `MacroConfig`:

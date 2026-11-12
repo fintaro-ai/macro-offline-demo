@@ -5,14 +5,14 @@ The parent worker text was captured read-only in two identical byte captures;
 mandatory relative-duration contract was copied separately from the parent;
 `control-contract.json` records its hash. No parent files were written.
 
-`transport-pass.json` is the final real Docker SFU + pinned SDK/plugin + loopback
+`transport-pass.json` is the historical 30-check Docker SFU + pinned SDK/plugin + loopback
 realtime protocol receipt. It records every Python source hash and asserts they
 were unchanged during the run. `passed/` keeps both passing runs; `failed/`
 keeps every failed scalar receipt. There is no saved audio, transcript, raw SDK
 or provider log, or credential. The early receipts expose actual failures, not
 semantic or production results.
 
-The final gate passes correlated barge-in against a long active response,
+That worker gate passes correlated barge-in against a long active response,
 post-warmup subscriber playout clearing, audible pause/mute with output
 unpublication, both resumed microphones, microphone mute/unpublish/departure,
 reconnect/replacement, simultaneous microphones, still-connected human grant
@@ -72,10 +72,16 @@ waits for four seconds of the same active response before measuring barge-in.
 The local protocol peer implements deterministic synthetic turn/cancel behavior.
 No language, semantic turn quality, real human speech, acoustic echo cancellation,
 production provider rights, funded quota, privacy/DPA/region or browser UI
-acceptance is established. Trace collector delivery and worker container-image
-build/publication remain unverified. Rust/SQLx/generated API/UI checks were
-explicitly left to the parent integration executor. Root must rerun the focused
-suite and SFU gate after final integration.
+acceptance is established. Trace collector delivery and image publication remain unverified. The separate
+[root integration receipt](root-integration-pass.json) records the independent
+final source replay: 63 focused tests and all 33 SFU/SDK/mock checks passed,
+including RTC eviction, with no cleanup failures. The [image proof](image-build.json)
+records the successful local build and offline nonroot probes; the image remains
+unpublished. The [publication checkpoint](publication-checkpoint.json) verifies
+eight image input hashes and eleven unchanged Python source hashes. Earlier
+manifests and their pending-gate wording remain historical checkpoint evidence.
+See the [source proof](../../../docs/design/call-voice-source-proof.md) for
+integration checks and the separate Rust/SQLx/generated API/UI boundary.
 
 The worker sends no release when closure is uncertain because the current API
 frees capacity on both stopped and error release. Reporting uncertain failure
