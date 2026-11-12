@@ -20,7 +20,7 @@ use models_properties::api::SetPropertyValue;
 use models_properties::service::property_change_source::PropertyChangeSource;
 use std::borrow::Cow;
 use std::str::FromStr;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use unicode_segmentation::UnicodeSegmentation;
 
 use activity::{Actor, Attribution};
@@ -435,17 +435,22 @@ impl<
         )
     }
 
-    fn make_presigned_url(&self, key: &str) -> anyhow::Result<String> {
+    /// The URL a browser downloads a document-storage object from: a signed
+    /// CloudFront URL in AWS, or an S3 presigned GET on S3-compatible object
+    /// storage, which has no CloudFront and rejects unsigned reads.
+    async fn make_presigned_url(&self, key: &str) -> anyhow::Result<String> {
+        if macro_aws_config::is_local_aws() {
+            return self
+                .upload_url_service
+                .get_document_storage_presigned_url(
+                    key,
+                    Duration::from_secs(self.cloudfront_config.presigned_url_expiry_seconds),
+                )
+                .await;
+        }
         let constructed_url = self.cloudfront_url_for_key(key);
         let options = self.get_signed_options();
-
-        let signed_url = if !macro_aws_config::is_local_aws() {
-            get_signed_url(&constructed_url, &options)?
-        } else {
-            constructed_url
-        };
-
-        Ok(signed_url)
+        Ok(get_signed_url(&constructed_url, &options)?)
     }
 
     async fn get_editable_url(
@@ -468,7 +473,7 @@ impl<
         let document_key =
             build_cloud_storage_bucket_document_key(owner, document_id, document_version_id);
 
-        let signed_url = self.make_presigned_url(&document_key)?;
+        let signed_url = self.make_presigned_url(&document_key).await?;
         Ok(LocationResponseData::PresignedUrl(signed_url))
     }
 
@@ -487,7 +492,7 @@ impl<
         let document_key =
             build_cloud_storage_bucket_document_key(owner, document_id, document_version_id);
 
-        let signed_url = self.make_presigned_url(&document_key)?;
+        let signed_url = self.make_presigned_url(&document_key).await?;
         Ok(LocationResponseData::PresignedUrl(signed_url))
     }
 
@@ -498,7 +503,7 @@ impl<
     ) -> anyhow::Result<LocationResponseData> {
         let document_key = build_docx_to_pdf_converted_document_key(owner, document_id);
 
-        let signed_url = self.make_presigned_url(&document_key)?;
+        let signed_url = self.make_presigned_url(&document_key).await?;
         Ok(LocationResponseData::PresignedUrl(signed_url))
     }
 

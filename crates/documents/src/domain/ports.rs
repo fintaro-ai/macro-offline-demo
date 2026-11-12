@@ -372,6 +372,15 @@ pub trait PresignedUploadUrlPort: Send + Sync + 'static {
         destination_key: &str,
     ) -> impl Future<Output = anyhow::Result<()>> + Send;
 
+    /// Generate a presigned GET URL for an object in the document storage bucket.
+    /// Serves downloads where no CloudFront distribution exists (S3-compatible
+    /// object storage), since such stores reject unsigned reads.
+    fn get_document_storage_presigned_url(
+        &self,
+        key: &str,
+        expires_in: std::time::Duration,
+    ) -> impl Future<Output = anyhow::Result<String>> + Send;
+
     /// Remove a destination object when a multi-part document copy fails.
     fn delete_object(&self, key: &str) -> impl Future<Output = anyhow::Result<()>> + Send;
 

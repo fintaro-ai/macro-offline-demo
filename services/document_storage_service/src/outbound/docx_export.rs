@@ -4,11 +4,10 @@ use std::io::{Cursor, Write};
 
 use documents_hex::domain::docx_export::DocxExportStore;
 use model::document::BomPart;
-use s3_key::document_key_url_path;
 use sha2::{Digest, Sha256};
 
 use crate::api::context::ApiContext;
-use crate::service::cloudfront::{get_cloudfront_signed_options, get_presigned_url};
+use crate::service::cloudfront::{document_download_url, get_cloudfront_signed_options};
 use crate::service::s3::S3;
 
 #[derive(Debug, thiserror::Error)]
@@ -79,13 +78,17 @@ impl DocxExportStore for ApiContext {
             self.config
                 .document_storage_service_presigned_url_expiry_seconds,
         )?;
-        Ok(get_presigned_url(
+        Ok(document_download_url(
+            &self.s3_client,
             &self
                 .config
                 .document_storage_service_cloudfront_distribution_url,
-            &document_key_url_path(&key),
+            &key,
             &signed_options,
-        )?)
+            self.config
+                .document_storage_service_presigned_url_expiry_seconds,
+        )
+        .await?)
     }
 }
 

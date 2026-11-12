@@ -7,7 +7,9 @@ use rayon::prelude::*;
 use std::str::FromStr;
 
 use crate::model::request::documents::location::LocationQueryParams;
-use crate::service::cloudfront::{get_cloudfront_signed_options, get_presigned_url};
+use crate::service::cloudfront::{
+    document_download_url, get_cloudfront_signed_options, get_presigned_url,
+};
 use axum::{
     Extension,
     body::Body,
@@ -20,10 +22,7 @@ use model::{
     response::{GenericErrorResponse, GenericResponse, PresignedUrl},
 };
 use model_owner::Owner;
-use s3_key::{
-    build_cloud_storage_bucket_document_key, build_docx_to_pdf_converted_document_key,
-    document_key_url_path,
-};
+use s3_key::{build_cloud_storage_bucket_document_key, build_docx_to_pdf_converted_document_key};
 
 #[derive(serde::Deserialize)]
 pub struct Params {
@@ -117,7 +116,7 @@ pub async fn get_location_handler(
 #[tracing::instrument(skip(state), err)]
 async fn sign_document_key(
     state: &ApiContext,
-    #[allow(unused_variables)] key: &str,
+    key: &str,
 ) -> anyhow::Result<LocationResponseData> {
     #[cfg(feature = "location_check")]
     {
@@ -141,13 +140,18 @@ async fn sign_document_key(
             .document_storage_service_presigned_url_expiry_seconds,
     )?;
 
-    let signed_url = get_presigned_url(
+    let signed_url = document_download_url(
+        &state.s3_client,
         &state
             .config
             .document_storage_service_cloudfront_distribution_url,
-        &document_key_url_path(key),
+        key,
         &signed_options,
-    )?;
+        state
+            .config
+            .document_storage_service_presigned_url_expiry_seconds,
+    )
+    .await?;
 
     Ok(LocationResponseData::PresignedUrl(signed_url))
 }

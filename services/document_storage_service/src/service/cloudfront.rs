@@ -38,3 +38,27 @@ pub(crate) fn get_presigned_url(
 
     Ok(signed_url)
 }
+
+/// The URL a browser downloads a document-storage object from, for an
+/// unencoded object key. AWS deployments serve it through a signed CloudFront
+/// URL. Deployments on S3-compatible object storage (`is_local_aws`) have no
+/// CloudFront, and the store rejects unsigned reads, so they get an S3
+/// presigned GET with the same lifetime.
+pub(crate) async fn document_download_url(
+    s3_client: &crate::service::s3::S3,
+    cloudfront_distribution_url: &str,
+    key: &str,
+    options: &SignedOptions,
+    expiry_seconds: u64,
+) -> anyhow::Result<String> {
+    if macro_aws_config::is_local_aws() {
+        return s3_client
+            .get_document_storage_presigned_url(key, std::time::Duration::from_secs(expiry_seconds))
+            .await;
+    }
+    get_presigned_url(
+        cloudfront_distribution_url,
+        &s3_key::document_key_url_path(key),
+        options,
+    )
+}
