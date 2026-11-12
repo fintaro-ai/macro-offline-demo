@@ -11,7 +11,8 @@ Do not modify the separate transcription service or its Python environment.
 
 ## Map
 
-- `worker.py`: named dispatch, lease watchdog, session teardown.
+- `worker.py`: independent control polling, named dispatch, lease watchdog, fenced teardown.
+- `lifecycle.py`: bounded joins that never await cancellation acknowledgement.
 - `audio.py`: authorized STANDARD microphone streams and SDK AudioMixer.
 - `control.py`: dedicated authenticated admission and heartbeat transport.
 - `config.py`: explicit provider configuration and local-test boundary.
@@ -20,7 +21,7 @@ Do not modify the separate transcription service or its Python environment.
 ## Checks
 
 - `uv sync --project services/voice_agent --frozen --group dev`
-- `services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py`
+- `services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py`
 - `services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py`
 - Never persist audio, transcripts, provider events, credentials or raw SDK logs.
   Receipts contain scalar timing/energy and categorized failures only.

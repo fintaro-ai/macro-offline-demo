@@ -1,0 +1,68 @@
+{
+  "scope": "synthetic RTC transport only",
+  "sfuImage": "livekit/livekit-server@sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20",
+  "sdk": "1.8.11",
+  "rtc": "1.2.0",
+  "checks": {
+    "firstMicrophone": true,
+    "replyAudibleBoth": true,
+    "bargeInBounded": true,
+    "secondMicrophonePreconnected": true,
+    "duplicateDispatchFenced": true,
+    "pauseClosedProvider": true,
+    "muteClosedProvider": true,
+    "exclusionAllowlistAcknowledged": true,
+    "excludedSources": true,
+    "providerLogPrivacy": true,
+    "sourceUnchanged": true
+  },
+  "initialSdkAecWarmupExcluded": true,
+  "bargeInCancelMs": 238,
+  "bargeInPlayoutClearMs": 594,
+  "decodedSecondInputToPlayoutClearMs": 358,
+  "bargeInNaturalEndRemainingMs": 15242,
+  "pass": false,
+  "failureCategory": "TimeoutError",
+  "workerDiagnosticCategories": {
+    "Traceback": false,
+    "TypeError": false,
+    "AttributeError": false,
+    "ValueError": false,
+    "RuntimeError": false,
+    "ConnectionError": false
+  },
+  "cleanupFailureStages": [],
+  "inputFrequencyPower": {
+    "440": 1019.98,
+    "660": 0,
+    "880": 60.34,
+    "1100": 31.44,
+    "1760": 20.84,
+    "1980": 15.28,
+    "1320": 30.37
+  },
+  "mockConnections": 4,
+  "mockInputSamples": 288000,
+  "controlOperations": {
+    "claim": 2,
+    "heartbeat": 99,
+    "release": 1
+  },
+  "controlClaims": 1,
+  "lastObserved": "stopped",
+  "sourceSha256": {
+    "audio.py": "dad1196fcabb148656662bd43bc1f61766ca39507d050bef1d2421583d900f37",
+    "config.py": "90e8cf173b193753fc7c92b7e60310565af61c1b9e526cfae5f64405a841a1f4",
+    "control.py": "d63257deb54c5ab2b3025e6d987876dc448a4d297d8f7897a5ada64d12e4b40a",
+    "e2e/gate.py": "9775052e95ea7fb72b5fc5a8adb220efe152d879e916d556492ae47cc9027238",
+    "lifecycle.py": "904af44fce31b5db050cd05c733c70fcc00234929bfabdc8b0fc90b7e5458ae9",
+    "test_audio.py": "9bb4b0b3beaf54a2717fdb538c06c7c685c1217ce4650e7bc47365840dfaec61",
+    "test_lifecycle.py": "46dcd8fe2a8a8743b452fbd29e3a9f53a32cbdb6142513d4523103f0a2b418c4",
+    "test_voice.py": "d11eba70fde36384cc70a941d94ecc230782deefd57f9bc66b6b383339fdfcf8",
+    "worker.py": "7e84c51e5816a1b9ccbcde49eb4bdc0c0e3de32e1311fce8fb6ea52ce1458e4d"
+  },
+  "command": "services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py",
+  "timestampUtc": "2026-11-12T02:17:17.624534+00:00",
+  "externalInference": false,
+  "semanticAcceptance": false
+}

@@ -5,12 +5,55 @@ from livekit.agents.voice import io
 
 
 class MixerInput(io.AudioInput):
-    def __init__(self, mixer):
+    """The SDK input-enabled flag does not gate a custom AudioInput."""
+    def __init__(self, microphones):
         super().__init__(label="authorized microphones")
-        self.mixer = mixer
+        self.microphones = microphones
+        self.attached = False
+        self.closed = False
+        self.changed = asyncio.Event()
+
+    def invalidate(self):
+        self.changed.set()
+        self.changed = asyncio.Event()
+
+    def on_attached(self):
+        if not self.closed:
+            self.attached = True
+            self.invalidate()
+
+    def on_detached(self):
+        self.attached = False
+        self.invalidate()
+        self.microphones.discard_buffer()
+
+    def close(self):
+        self.closed = True
+        self.attached = False
+        self.invalidate()
 
     async def __anext__(self):
-        return await self.mixer.__anext__()
+        while self.attached and not self.closed and not self.microphones.closed:
+            mixer = self.microphones.mixer
+            changed = self.changed
+            read = asyncio.create_task(mixer.__anext__())
+            revoked = asyncio.create_task(changed.wait())
+            frame = None
+            try:
+                await asyncio.wait({read, revoked}, return_when=asyncio.FIRST_COMPLETED)
+                if not changed.is_set() and mixer is self.microphones.mixer:
+                    frame = read.result()
+            finally:
+                read.cancel()
+                revoked.cancel()
+                await asyncio.gather(read, revoked, return_exceptions=True)
+            # Cancellation cleanup yields too: revocation must be checked after
+            # the last await, before a selected frame can escape to the provider.
+            if (frame is not None and self.attached and not self.closed
+                    and not self.microphones.closed and not changed.is_set()
+                    and mixer is self.microphones.mixer):
+                return frame
+        raise StopAsyncIteration
 
 
 def eligible(participant, publication, humans):
@@ -25,42 +68,90 @@ def eligible(participant, publication, humans):
 class Microphones:
     def __init__(self, room, humans):
         self.room = room
-        self.humans = humans
-        self.mixer = rtc.AudioMixer(24000, 1, blocksize=480, capacity=5)
+        self.humans = frozenset(humans)
+        self.mixer = self.new_mixer()
+        self.input = MixerInput(self)
         self.streams = {}
+        self.owned = {}
         self.closed = False
         self.tasks = set()
+        self.failures = []
         room.on("track_published", self.published)
         room.on("track_subscribed", self.subscribed)
         room.on("track_unsubscribed", self.unsubscribed)
         room.on("participant_disconnected", self.departed)
         self.reconcile(humans)
 
+    @staticmethod
+    def new_mixer():
+        return rtc.AudioMixer(24000, 1, blocksize=480, capacity=5)
+
+    def closing(self, awaitable):
+        # Keep completed tasks too, so cleanup cannot silently lose a close error.
+        self.tasks.add(asyncio.create_task(awaitable))
+
+    def discard_buffer(self, exclude_sid=None, preserve_authorized=False):
+        if self.closed:
+            return
+        previous = self.mixer
+        sources = self.streams
+        self.mixer = self.new_mixer()
+        self.streams = {}
+        self.input.invalidate()
+        publications = {
+            publication.sid: (publication, participant)
+            for participant in self.room.remote_participants.values()
+            for publication in participant.track_publications.values()
+        }
+        for sid, (stream, iterator, _) in sources.items():
+            previous.remove_stream(iterator)
+            current = publications.get(sid)
+            if (preserve_authorized and current and sid != exclude_sid
+                    and current[0].track and eligible(current[1], current[0], self.humans)):
+                # A mixer removal cancels the old wrapper's pending read. Keep the
+                # still-authorized native sink, but never reuse that iterator.
+                self.add_decoded(stream, current[0], current[1])
+            else:
+                self.closing(stream.aclose())
+        self.closing(previous.aclose())
+        for publication, participant in publications.values():
+            if (publication.track and publication.sid != exclude_sid
+                    and eligible(participant, publication, self.humans)):
+                self.subscribed(publication.track, publication, participant)
+
     def reconcile(self, humans):
+        humans = frozenset(humans)
+        changed = self.humans != humans
         self.humans = humans
+        if changed:
+            self.discard_buffer(preserve_authorized=True)
         for participant in self.room.remote_participants.values():
             for publication in participant.track_publications.values():
                 self.published(publication, participant)
                 if publication.track and eligible(participant, publication, humans):
                     self.subscribed(publication.track, publication, participant)
-        for sid, (stream, iterator, identity) in list(self.streams.items()):
-            if identity not in humans:
-                self.drop(sid)
 
     def published(self, publication, participant):
         if self.closed:
             return
-        publication.set_subscribed(eligible(participant, publication, self.humans))
+        allowed = eligible(participant, publication, self.humans)
+        publication.set_subscribed(allowed)
+        if allowed:
+            self.owned[id(publication)] = publication
+        else:
+            self.owned.pop(id(publication), None)
 
     def subscribed(self, track, publication, participant):
-        # Recheck after the asynchronous subscription handshake and again per frame.
         if self.closed or not eligible(participant, publication, self.humans):
             publication.set_subscribed(False)
             return
+        self.owned[id(publication)] = publication
         if publication.sid in self.streams:
             return
         stream = rtc.AudioStream(track, sample_rate=24000, num_channels=1, capacity=5)
+        self.add_decoded(stream, publication, participant)
 
+    def add_decoded(self, stream, publication, participant):
         async def frames():
             async for event in stream:
                 if self.closed or not eligible(participant, publication, self.humans):
@@ -76,31 +167,47 @@ class Microphones:
         if source:
             stream, iterator, _ = source
             self.mixer.remove_stream(iterator)
-            task = asyncio.create_task(stream.aclose())
-            self.tasks.add(task)
-            task.add_done_callback(self.tasks.discard)
+            self.closing(stream.aclose())
 
     def unsubscribed(self, track, publication, participant):
         self.drop(publication.sid)
 
     def departed(self, participant):
+        # RTC presence changes do not revoke the authoritative identity grant.
+        # Preserve the other native streams and the SDK's active mixer iterator.
         for sid, (_, _, identity) in list(self.streams.items()):
             if identity == participant.identity:
                 self.drop(sid)
 
-    async def aclose(self):
+    def fence(self):
         if self.closed:
             return
         self.closed = True
-        # Closing decoded streams alone leaves SFU microphone packets subscribed.
-        # This worker owns all subscriptions; resume reconciles fresh publications.
-        for participant in self.room.remote_participants.values():
-            for publication in participant.track_publications.values():
+        self.input.close()
+        # Attempt every subscription even if one SDK publication throws.
+        for publication in list(self.owned.values()):
+            try:
                 publication.set_subscribed(False)
+                self.owned.pop(id(publication), None)
+            except Exception:
+                self.failures.append("unsubscribe")
         for event, callback in (("track_published", self.published), ("track_subscribed", self.subscribed),
                                 ("track_unsubscribed", self.unsubscribed), ("participant_disconnected", self.departed)):
-            self.room.off(event, callback)
-        for sid in list(self.streams):
-            self.drop(sid)
-        await self.mixer.aclose()
-        await asyncio.gather(*self.tasks, return_exceptions=True)
+            try:
+                self.room.off(event, callback)
+            except Exception:
+                self.failures.append("listener")
+        for stream, iterator, _ in self.streams.values():
+            try:
+                self.mixer.remove_stream(iterator)
+            except Exception:
+                self.failures.append("stream_detach")
+            self.closing(stream.aclose())
+        self.streams.clear()
+        self.closing(self.mixer.aclose())
+
+    async def aclose(self):
+        self.fence()
+        results = await asyncio.gather(*self.tasks, return_exceptions=True)
+        if self.failures or any(isinstance(result, BaseException) for result in results):
+            raise RuntimeError("microphone cleanup incomplete")

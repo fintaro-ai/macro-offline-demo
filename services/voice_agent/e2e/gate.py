@@ -11,6 +11,7 @@ import json
 import ipaddress
 import math
 import os
+import re
 from pathlib import Path
 import secrets
 import signal
@@ -48,7 +49,7 @@ def power(samples, frequency):
 
 class Mock:
     def __init__(self):
-        self.powers = {440: 0.0, 660: 0.0, 880: 0.0, 1100: 0.0, 1760: 0.0, 1320: 0.0}
+        self.powers = {440: 0.0, 660: 0.0, 880: 0.0, 1100: 0.0, 1760: 0.0, 1980: 0.0, 1320: 0.0}
         self.received = 0
         self.connections = 0
         self.closed = 0
@@ -56,8 +57,15 @@ class Mock:
         self.cancelled = asyncio.Event()
         self.input_changed = asyncio.Event()
         self.replied = asyncio.Event()
+        self.response_warmed = asyncio.Event()
+        self.warmed_response = None
         self.sockets = set()
         self.response = None
+        self.active_response = None
+        self.response_started_at = None
+        self.response_natural_end = None
+        self.cancelled_response = None
+        self.cancelled_at = None
         self.second_input_at = None
         self.simultaneous = False
         self.events = {}
@@ -81,10 +89,18 @@ class Mock:
             await socket.send_json({"type": "response.created", "response": response})
             await socket.send_json({"type": "response.output_item.added", "response_id": rid, "output_index": 0, "item": message})
             await socket.send_json({"type": "response.content_part.added", "response_id": rid, "item_id": iid, "output_index": 0, "content_index": 0, "part": {"type": "audio", "transcript": ""}})
+            self.active_response = rid
+            self.response_warmed.clear()
+            self.warmed_response = None
+            self.response_started_at = time.monotonic()
+            self.response_natural_end = self.response_started_at + 20
             self.replied.set()
             try:
-                # Long response permits a second participant to interrupt actual playout.
-                for index in range(150):
+                # Natural completion is far outside the independent playout bound.
+                for index in range(1000):
+                    if index == 200:
+                        self.warmed_response = rid
+                        self.response_warmed.set()
                     await socket.send_json({"type": "response.output_audio.delta", "response_id": rid, "item_id": iid, "output_index": 0, "content_index": 0, "delta": base64.b64encode(tone(1320, phase=index*480).tobytes()).decode()})
                     await asyncio.sleep(0.02)
             except asyncio.CancelledError:
@@ -93,7 +109,10 @@ class Mock:
             finally:
                 message["status"] = "completed"
                 await socket.send_json({"type": "response.output_item.done", "response_id": rid, "output_index": 0, "item": message})
-                response["status"] = "completed"
+                if response["status"] != "cancelled":
+                    response["status"] = "completed"
+                if self.active_response == rid:
+                    self.active_response = None
                 response["output"] = [message]
                 await socket.send_json({"type": "response.done", "response": response})
 
@@ -133,8 +152,11 @@ class Mock:
                             if not active or active.done():
                                 active = asyncio.create_task(respond())
                 elif kind == "response.cancel":
-                    self.cancelled.set()
-                    if active and not active.done():
+                    if (active and not active.done() and self.active_response is not None
+                            and event.get("response_id", self.active_response) == self.active_response):
+                        self.cancelled_response = self.active_response
+                        self.cancelled_at = time.monotonic()
+                        self.cancelled.set()
                         active.cancel()
                         await asyncio.gather(active, return_exceptions=True)
                 elif kind == "conversation.item.truncate":
@@ -166,6 +188,10 @@ class Controller:
         self.room = room
         self.generation = generation
         self.worker = None
+        self.dispatch = None
+        self.acknowledged_version = None
+        self.acknowledged = asyncio.Event()
+        self.duplicate_denied = asyncio.Event()
         self.desired = "running"
         self.muted = False
         self.version = 1
@@ -182,22 +208,29 @@ class Controller:
         self.claim_unblock.set()
 
     async def handle(self, request):
+        if request.headers.get("Authorization") != "Bearer local-synthetic":
+            return web.Response(status=401)
         body = await request.json()
         op = request.match_info["operation"]
         self.operations[op] = self.operations.get(op,0)+1
         if op == "claim":
             self.claim_entered.set()
             await self.claim_unblock.wait()
-        if body["generation"] != self.generation or (self.desired == "removed" and op != "release"):
+        if body["generation"] != self.generation or (self.desired == "removed" and op == "claim"):
             self.denied_claim.set()
             return web.Response(status=409)
         if op == "claim":
-            if self.worker and self.worker != body["workerId"]:
+            if self.worker and (self.worker != body["workerId"] or self.dispatch != body["dispatchId"]):
+                self.duplicate_denied.set()
                 return web.Response(status=409)
             self.worker = body["workerId"]
+            self.dispatch = body["dispatchId"]
             self.claims += 1
-        elif body["workerId"] != self.worker:
+        elif body["workerId"] != self.worker or body["dispatchId"] != self.dispatch:
             return web.Response(status=409)
+        if body.get("controlVersion") == self.version:
+            self.acknowledged_version = self.version
+            self.acknowledged.set()
         self.observed = body["observedStatus"]
         self.changed.set()
         if op == "release":
@@ -207,6 +240,12 @@ class Controller:
             "desiredStatus": self.desired, "muted": self.muted, "botIdentity": f"bot|{self.generation}",
             "roomName": self.room, "expiresAt": self.expiry.isoformat(),
             "leaseSeconds": min(10,remaining), "expiresInSeconds": remaining, "humanIdentities": self.humans})
+
+    async def wait_acknowledged(self):
+        async with asyncio.timeout(15):
+            while self.acknowledged_version != self.version:
+                self.acknowledged.clear()
+                await self.acknowledged.wait()
 
     async def wait_state(self, observed):
         async with asyncio.timeout(15):
@@ -315,7 +354,7 @@ async def main():
     humans = []
     client = api.LiveKitAPI(url, key, secret)
     receipt = {"scope": "synthetic RTC transport only", "sfuImage": IMAGE,
-               "sdk": "1.8.11", "rtc": "1.2.0", "checks": {}}
+               "sdk": "1.8.11", "rtc": "1.2.0", "checks": {}, "phase": "startup"}
 
     def token(identity, kind=None):
         tok = api.AccessToken(key, secret).with_identity(identity).with_grants(api.VideoGrants(room_join=True,room=room))
@@ -368,33 +407,69 @@ async def main():
                         receipt["diagnosticCategories"] = {word:word in data for word in ("Traceback", "TypeError", "AttributeError", "ValueError", "RuntimeError", "ConnectionError")}
                         raise RuntimeError("worker exited")
         await control.wait_state("listening")
-        a.frequency=440
-        await mock.wait_input(440)
-        receipt["checks"]["firstMicrophone"] = True
-        a.frequency=0
-        await a.wait_output()
         b = Human("human-b",url,token("human-b"))
         await b.connect()
         humans.append(b)
+        receipt["phase"] = "initialReply"
+        # Warm the second RTP/decoder path before the measured turn. Keep speech
+        # continuous across the handoff so this creates no earlier response.
+        b.frequency=660
+        await mock.wait_input(660)
+        a.frequency=440
+        await mock.wait_input(440)
+        receipt["checks"]["firstMicrophone"] = True
+        b.frequency=0
+        a.frequency=0
+        await a.wait_output()
         await b.wait_output()
         receipt["checks"]["replyAudibleBoth"] = True
+        # The pinned SDK intentionally suppresses input for its initial 3s AEC
+        # warmup after first output. Measure an ongoing response after that gate.
+        await asyncio.wait_for(mock.response_warmed.wait(),8)
+        assert mock.warmed_response == mock.active_response
+        assert time.monotonic() - min(a.last_bot_active, b.last_bot_active) < 0.3
+        receipt["initialSdkAecWarmupExcluded"] = True
+        active_response = mock.active_response
+        natural_end = mock.response_natural_end
+        assert active_response is not None and natural_end - time.monotonic() > 10
+        mock.cancelled.clear()
+        mock.cancelled_response = None
+        mock.cancelled_at = None
+        mock.second_input_at = None
+        mock.powers[660] = 0
         started=time.monotonic()
         b.frequency=660
         await mock.wait_input(660)
-        await asyncio.wait_for(mock.cancelled.wait(),5)
-        receipt["bargeInCancelMs"] = round((time.monotonic()-started)*1000)
-        async with asyncio.timeout(4):
+        await asyncio.wait_for(mock.cancelled.wait(),2)
+        assert mock.cancelled_response == active_response
+        receipt["bargeInCancelMs"] = round((mock.cancelled_at-started)*1000)
+        async with asyncio.timeout(2):
             while time.monotonic() - max(a.last_bot_active,b.last_bot_active) < 0.3:
                 a.audio_changed.clear()
                 try:
                     await asyncio.wait_for(a.audio_changed.wait(),0.3)
                 except asyncio.TimeoutError:
                     pass
-        receipt["bargeInPlayoutClearMs"] = round((time.monotonic()-started)*1000)
-        receipt["decodedSecondInputToPlayoutClearMs"] = round((time.monotonic()-mock.second_input_at)*1000)
-        receipt["checks"]["bargeInBounded"] = receipt["bargeInPlayoutClearMs"] < 4000
-        receipt["checks"]["lateMicrophone"] = True
+        cleared_at = time.monotonic()
+        receipt["bargeInPlayoutClearMs"] = round((cleared_at-started)*1000)
+        receipt["decodedSecondInputToPlayoutClearMs"] = round((cleared_at-mock.second_input_at)*1000)
+        receipt["bargeInNaturalEndRemainingMs"] = round((natural_end-cleared_at)*1000)
+        receipt["checks"]["bargeInBounded"] = (
+            receipt["bargeInPlayoutClearMs"] < 2000 and natural_end-cleared_at > 5
+            and mock.cancelled_response == active_response)
+        receipt["checks"]["secondMicrophonePreconnected"] = True
+        owner = (control.generation, control.worker, control.dispatch)
+        before_connections = mock.connections
+        control.duplicate_denied.clear()
+        await client.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(
+            agent_name="macro-voice", room=room,
+            metadata=json.dumps({"callId":call_id,"generation":generation})))
+        await asyncio.wait_for(control.duplicate_denied.wait(),12)
+        assert owner == (control.generation, control.worker, control.dispatch)
+        assert mock.connections == before_connections
+        receipt["checks"]["duplicateDispatchFenced"] = True
         b.frequency=0
+        receipt["phase"] = "pauseAndMute"
         # Pause and mute close the provider and discard ephemeral context.
         control.desired="paused";control.version+=1
         await control.wait_state("paused")
@@ -406,29 +481,44 @@ async def main():
         receipt["checks"]["muteClosedProvider"] = not mock.sockets
         control.muted=False;control.version+=1
         await control.wait_state("listening")
+        receipt["phase"] = "excludedSources"
         # Exclusion sources publish frequencies distinct from both authorized humans.
-        control.humans.extend(["bot-excluded","screen-excluded","egress-excluded"])
+        control.humans.extend(["bot-excluded","screen-excluded","egress-excluded","ingress-excluded"])
+        control.version += 1
+        await control.wait_acknowledged()
+        receipt["checks"]["exclusionAllowlistAcknowledged"] = True
         excluded=Human("bot-excluded",url,token("bot-excluded","agent"))
         await excluded.connect();humans.append(excluded);excluded.frequency=880
         screenshare=Human("screen-excluded",url,token("screen-excluded"))
         await screenshare.connect(rtc.TrackSource.SOURCE_SCREENSHARE_AUDIO);humans.append(screenshare);screenshare.frequency=1100
         egress=Human("egress-excluded",url,token("egress-excluded","egress"))
         await egress.connect();humans.append(egress);egress.frequency=1760
+        ingress=Human("ingress-excluded",url,token("ingress-excluded","ingress"))
+        await ingress.connect();humans.append(ingress);ingress.frequency=1980
         mock.powers[440]=0
         a.frequency=440
         await mock.wait_input(440)
-        receipt["checks"]["excludedSources"] = all(mock.powers[f]<300 for f in (880,1100,1760,1320))
+        receipt["checks"]["excludedSources"] = all(mock.powers[f]<300 for f in (880,1100,1760,1980,1320))
         a.frequency=0
+        receipt["phase"] = "secondMicrophoneAfterResume"
+        mock.powers[660] = 0
+        b.frequency = 660
+        await mock.wait_input(660)
+        receipt["checks"]["secondMicrophoneAfterResume"] = True
+        receipt["phase"] = "firstHumanDeparture"
+        receipt["decodedSamplesBeforeDeparture"] = mock.received
         before_connections=mock.connections
         await a.close();humans.remove(a)
-        mock.powers[660]=0;b.frequency=660
+        mock.powers[660]=0
         await mock.wait_input(660)
         receipt["checks"]["firstHumanDeparture"] = mock.connections==before_connections
+        receipt["phase"] = "humanReconnect"
         b.frequency=0
         a=Human("human-a",url,token("human-a"));await a.connect();humans.append(a)
         mock.powers[440]=0;a.frequency=440
         await mock.wait_input(440)
         receipt["checks"]["humanReconnect"] = True
+        receipt["phase"] = "microphoneReplacement"
         b.publisher.cancel();await asyncio.gather(b.publisher,return_exceptions=True)
         await b.room.local_participant.unpublish_track(b.publication.sid)
         await b.source.aclose()
@@ -444,8 +534,27 @@ async def main():
                 mock.input_changed.clear()
                 await mock.input_changed.wait()
         receipt["checks"]["simultaneousMicrophones"] = mock.simultaneous
+        receipt["phase"] = "connectedHumanRevocation"
+        before_connections = mock.connections
+        control.humans.remove("human-a")
+        control.version += 1
+        await control.wait_acknowledged()
+        mock.powers[440] = 0
+        mock.powers[660] = 0
+        sample_barrier = mock.received + 24000
+        async with asyncio.timeout(12):
+            while mock.received < sample_barrier:
+                mock.input_changed.clear()
+                await mock.input_changed.wait()
+        receipt["revokedHumanFrequencyPower"] = round(mock.powers[440], 2)
+        receipt["remainingHumanFrequencyPower"] = round(mock.powers[660], 2)
+        receipt["revocationProviderConnections"] = mock.connections - before_connections
+        receipt["checks"]["connectedHumanRevoked"] = (
+            a.room.connection_state == rtc.ConnectionState.CONN_CONNECTED
+            and not a.publisher.done() and mock.powers[440] < 300 and mock.powers[660] > 1000)
         b.frequency=0
         a.frequency=0
+        receipt["phase"] = "remove"
         control.desired="removed";control.version+=1
         await asyncio.wait_for(control.released.wait(),8)
         # API removal must preserve the human room. Only remove this bot participant.
@@ -464,17 +573,31 @@ async def main():
         receipt["humanAudioAfterRemovePower"]=round(human_power,2)
         receipt["checks"]["humanAudioAfterRemove"] = human_power>500
         receipt["checks"]["removeClosedProvider"] = not mock.sockets
+        receipt["phase"] = "readd"
         # Re-add is a fresh generation. Departure of the last authorized human ends it.
+        old_owner = (control.generation, control.worker, control.dispatch)
         generation=str(uuid.uuid4());control.generation=generation;control.worker=None
         control.desired="running";control.released.clear();control.observed="connecting"
         control.humans=["human-a","human-b"];control.version+=1
         await client.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(agent_name="macro-voice",room=room,metadata=json.dumps({"callId":call_id,"generation":generation})))
         await control.wait_state("listening")
+        current_owner = (control.generation, control.worker, control.dispatch)
+        async with aiohttp.ClientSession(trust_env=False) as probe:
+            async with probe.post(
+                f"http://127.0.0.1:{mockport}/call/record/{call_id}/voice/worker/release",
+                headers={"Authorization":"Bearer local-synthetic"},
+                json={"generation":old_owner[0],"workerId":old_owner[1],
+                      "dispatchId":old_owner[2],"observedStatus":"stopped"}) as response:
+                assert response.status == 409
+        assert current_owner == (control.generation, control.worker, control.dispatch)
+        assert not control.released.is_set()
+        receipt["checks"]["lateReleaseOwnership"] = True
         await a.close();humans.remove(a)
         await b.close();humans.remove(b)
         await asyncio.wait_for(control.released.wait(),8)
         await mock.wait_closed()
         receipt["checks"]["lastHumanDeparture"] = not mock.sockets
+        receipt["phase"] = "delayedAdmission"
         # A late claim invalidated before admission cannot open another provider.
         before_connections=mock.connections
         generation=str(uuid.uuid4());control.generation=generation;control.worker=None
@@ -488,6 +611,7 @@ async def main():
         control.released.clear()
         # A synchronization response is enough: no provider is opened before claim.
         receipt["checks"]["delayedAdmissionInvalidated"] = mock.connections==before_connections
+        receipt["phase"] = "providerFailure"
         # Provider disconnect is terminal, with no fallback or retry connection.
         a=Human("human-a",url,token("human-a"));await a.connect();humans.append(a)
         generation=str(uuid.uuid4());control.generation=generation;control.worker=None
@@ -521,85 +645,4 @@ async def main():
         roster=await client.room.list_participants(api.ListParticipantsRequest(room=room))
         receipt["checks"]["rtcDisconnectClosedProvider"] = not mock.sockets and mock.connections==before_connections
         receipt["checks"]["humanRoomAfterRtcDisconnect"] = any(p.identity=="human-a" for p in roster.participants)
-        # Hard expiry is independent of the SDK connection recycling feature.
-        generation=str(uuid.uuid4());control.generation=generation;control.worker=None
-        control.desired="running";control.released.clear();control.observed="connecting"
-        control.expiry=datetime.now(timezone.utc)+timedelta(seconds=7)
-        started=time.monotonic()
-        await client.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(agent_name="macro-voice",room=room,metadata=json.dumps({"callId":call_id,"generation":generation})))
-        await control.wait_state("listening")
-        await asyncio.wait_for(control.released.wait(),10)
-        receipt["expiryStopMs"] = round((time.monotonic()-started)*1000)
-        receipt["checks"]["hardExpiryClosed"] = not mock.sockets and receipt["expiryStopMs"]<8000
-        roster=await client.room.list_participants(api.ListParticipantsRequest(room=room))
-        receipt["checks"]["rtcDisconnectNoZombie"] = all(p.identity!=rtc_failed_identity for p in roster.participants)
-        receipt["inputFrequencyPower"] = {str(k):round(v,2) for k,v in mock.powers.items()}
-        receipt["mockConnections"] = mock.connections
-        receipt["mockInputSamples"] = mock.received
-        receipt["events"] = mock.events
-        receipt["pass"] = all(receipt["checks"].values())
-        if not receipt["pass"]:
-            raise AssertionError("transport assertion failed")
-    except Exception as error:
-        receipt["pass"] = False
-        receipt["failureCategory"] = type(error).__name__
-        raise
-    finally:
-        for human in humans:
-            await human.close()
-        if worker:
-            worker.terminate()
-            with contextlib.suppress(asyncio.TimeoutError):
-                await asyncio.wait_for(worker.wait(),10)
-            if worker.returncode is None:
-                worker.kill();await worker.wait()
-            # Inspect in memory only. Raw output can include SDK raw events.
-            output = (await worker_output).decode(errors="replace")
-            receipt["checks"]["providerLogPrivacy"] = "VOICE_PRIVATE_SENTINEL" not in output
-            receipt["workerDiagnosticCategories"] = {word:word in output for word in ("Traceback", "TypeError", "AttributeError", "ValueError", "RuntimeError", "ConnectionError")}
-        await client.aclose()
-        await runner.cleanup()
-        if created:
-            subprocess.run(["docker","stop",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        if network_created:
-            subprocess.run(["docker","network","rm",name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        receipt["inputFrequencyPower"] = {str(k):round(v,2) for k,v in mock.powers.items()}
-        receipt["mockConnections"] = mock.connections
-        receipt["mockInputSamples"] = mock.received
-        receipt["controlOperations"] = control.operations
-        receipt["controlClaims"] = control.claims
-        receipt["lastObserved"] = control.observed
-        receipt["pass"] = bool(receipt.get("pass")) and all(receipt["checks"].values())
-        receipt["sourceSha256"] = source_hashes
-        receipt["checks"]["sourceUnchanged"] = source_hashes == {str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(ROOT.rglob("*.py")) if ".venv" not in path.parts}
-        receipt["pass"] = receipt["pass"] and receipt["checks"]["sourceUnchanged"]
-        receipt["command"] = "services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py"
-        receipt["timestampUtc"] = datetime.now(timezone.utc).isoformat()
-        receipt["externalInference"] = False
-        receipt["semanticAcceptance"] = False
-        destination=ROOT/"e2e"/"receipts"
-        destination.mkdir(exist_ok=True)
-        path=destination/f"{uid}.json"
-        path.write_text(json.dumps(receipt,indent=2)+"\n")
-        print(path)
-        print(json.dumps(receipt,indent=2))
-        if not receipt["pass"]:
-            raise AssertionError("transport receipt failed")
-
-
-def run_gate():
-    try:
-        asyncio.run(main())
-    except Exception as error:
-        # CalledProcessError includes the complete Docker command, including its
-        # ephemeral key. SDK exception payloads may include provider events.
-        print(
-            f"voice transport gate failed: {type(error).__name__}; "
-            "inspect services/voice_agent/e2e/receipts/ for categorized metadata",
-            file=sys.stderr,
-        )
-        raise SystemExit(1) from None
-
-
-if __name__ == "__main__":
-    run_gate()
+        receipt["phase"] = "hardExpiry"
