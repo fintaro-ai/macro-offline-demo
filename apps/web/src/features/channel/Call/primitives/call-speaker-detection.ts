@@ -5,6 +5,10 @@ import {
   RoomEvent,
   Track,
 } from 'livekit-client';
+import {
+  type ExpectedVoiceParticipant,
+  isVisibleCallParticipant,
+} from '../core/voice-participant';
 
 const SAMPLE_INTERVAL_MS = 50;
 const SPEECH_RMS_THRESHOLD = 0.005;
@@ -26,7 +30,9 @@ type Input = {
 /** Samples published microphone tracks without attaching them to playback. */
 export function startCallSpeakerDetection(
   room: SpeakerRoom,
-  onChange: (identities: ReadonlySet<string>) => void
+  onChange: (identities: ReadonlySet<string>) => void,
+  expectedVoiceParticipant: () => ExpectedVoiceParticipant | undefined = () =>
+    undefined
 ): () => void {
   let context: AudioContext | undefined;
   try {
@@ -86,7 +92,10 @@ export function startCallSpeakerDetection(
     const track = publication?.audioTrack?.mediaStreamTrack;
     const unavailable =
       !publication || publication.isMuted || !publication.isEnabled;
-    if (participant.isAgent || unavailable) {
+    if (
+      !isVisibleCallParticipant(participant, expectedVoiceParticipant()) ||
+      unavailable
+    ) {
       removeInput(identity);
       return;
     }

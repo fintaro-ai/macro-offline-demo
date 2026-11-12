@@ -29,6 +29,11 @@ export default defineConfig(async (env) => {
             return baselinePanel;
           if (!importer) return;
           if (
+            importer.endsWith('/views/CallVoiceParticipant.tsx') &&
+            id === '@app/lib/analytics/posthog'
+          )
+            return mock;
+          if (
             importer.includes('/features/channel/Call/') &&
             /(?:^|\/)CallContext$/.test(id)
           )

@@ -22,6 +22,61 @@ beforeEach(() => {
   requests.public.mockResolvedValue(ok({}));
 });
 
+it('keeps voice controls on authenticated call-scoped routes with the observed generation', async () => {
+  const generation = '00000000-0000-4000-8000-00000000b070';
+  const controller = new AbortController();
+  await callServiceClient.getVoiceParticipant('call/id', controller.signal);
+  await callServiceClient.addVoiceParticipant('call/id', { generation: null });
+  await callServiceClient.updateVoiceParticipant('call/id', {
+    generation,
+    expectedControlVersion: 3,
+    paused: true,
+    muted: false,
+  });
+  await callServiceClient.removeVoiceParticipant('call/id', { generation });
+  expect(requests.authenticated.mock.calls).toEqual([
+    [
+      'https://gateway.example/dss/call/record/call%2Fid/voice',
+      { signal: expect.any(AbortSignal) },
+    ],
+    [
+      'https://gateway.example/dss/call/record/call%2Fid/voice',
+      {
+        method: 'PUT',
+        body: JSON.stringify({ generation: null }),
+        signal: expect.any(AbortSignal),
+      },
+    ],
+    [
+      'https://gateway.example/dss/call/record/call%2Fid/voice',
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          generation,
+          expectedControlVersion: 3,
+          paused: true,
+          muted: false,
+        }),
+        signal: expect.any(AbortSignal),
+      },
+    ],
+    [
+      'https://gateway.example/dss/call/record/call%2Fid/voice',
+      {
+        method: 'DELETE',
+        body: JSON.stringify({ generation }),
+        signal: expect.any(AbortSignal),
+      },
+    ],
+  ]);
+  const readSignal = requests.authenticated.mock.calls[0]?.[1]?.signal;
+  if (!(readSignal instanceof AbortSignal))
+    throw new Error('Missing cancellation signal');
+  controller.abort();
+  expect(readSignal.aborted).toBe(true);
+  expect(requests.public).not.toHaveBeenCalled();
+});
+
 describe('meeting transport authorization', () => {
   it('reads and posts guest chat with only the scoped RTC bearer', async () => {
     await callServiceClient.getGuestChat('call-id', 'room-token');

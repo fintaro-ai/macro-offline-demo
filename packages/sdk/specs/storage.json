@@ -3944,6 +3944,177 @@
         }
       }
     },
+    "/call/record/{call_id}/voice": {
+      "get": {
+        "tags": ["call::inbound::axum_router::voice"],
+        "summary": "Read current generation and observed controls.",
+        "operationId": "get_voice_participant",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceParticipantStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "tags": ["call::inbound::axum_router::voice"],
+        "summary": "Add one explicit named participant.",
+        "operationId": "add_voice_participant",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceParticipantAddRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceParticipantStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "tags": ["call::inbound::axum_router::voice"],
+        "summary": "Invalidate the generation before deleting its dispatch and participant.",
+        "operationId": "remove_voice_participant",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceParticipantRemoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceParticipantStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        }
+      },
+      "patch": {
+        "tags": ["call::inbound::axum_router::voice"],
+        "summary": "Apply fenced pause and global output controls.",
+        "operationId": "update_voice_participant",
+        "parameters": [
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceParticipantUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceParticipantStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/call/ring-status/{call_id}": {
       "get": {
         "tags": ["call::inbound::axum_router"],
@@ -60677,6 +60848,148 @@
             }
           }
         }
+      },
+      "VoiceDesiredStatus": {
+        "type": "string",
+        "description": "Desired provider lifecycle; scalar wire format is shared with the worker protocol.",
+        "enum": ["running", "paused", "removed"]
+      },
+      "VoiceFailure": {
+        "type": "string",
+        "description": "Allowlisted operational failure categories; never provider error payloads.",
+        "enum": [
+          "startup_timeout",
+          "worker_lost",
+          "provider_error",
+          "expired",
+          "no_humans",
+          "dispatch_error"
+        ]
+      },
+      "VoiceParticipantAddRequest": {
+        "type": "object",
+        "description": "Add or idempotently return the current participant.",
+        "properties": {
+          "generation": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "Required when re-adding a stopped generation; omitted only for first add."
+          }
+        },
+        "additionalProperties": false
+      },
+      "VoiceParticipantPhase": {
+        "type": "string",
+        "description": "Content-free worker observation and public lifecycle status.",
+        "enum": [
+          "unavailable",
+          "absent",
+          "connecting",
+          "listening",
+          "speaking",
+          "paused",
+          "stopping",
+          "stopped",
+          "error"
+        ]
+      },
+      "VoiceParticipantRemoveRequest": {
+        "type": "object",
+        "description": "Remove only the specified generation.",
+        "required": ["generation"],
+        "properties": {
+          "generation": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generation shown by the client."
+          }
+        },
+        "additionalProperties": false
+      },
+      "VoiceParticipantStatus": {
+        "type": "object",
+        "description": "Public projection of the durable lifecycle.",
+        "required": [
+          "controlVersion",
+          "status",
+          "paused",
+          "muted",
+          "providerAvailable"
+        ],
+        "properties": {
+          "botIdentity": {
+            "type": ["string", "null"],
+            "description": "Server-selected bot identity, never an inviting human's identity."
+          },
+          "controlVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Monotonically increasing command version, including across re-add."
+          },
+          "expiresAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Absolute hard stop for this generation."
+          },
+          "failure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VoiceFailure",
+                "description": "Sanitized category, never provider payloads."
+              }
+            ]
+          },
+          "generation": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "Current fencing generation; absent before the first add."
+          },
+          "muted": {
+            "type": "boolean",
+            "description": "Global output mute closes provider and media; resume starts fresh context."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether provider work is paused; resume starts fresh context."
+          },
+          "providerAvailable": {
+            "type": "boolean",
+            "description": "Operational gateway admission has been explicitly configured."
+          },
+          "status": {
+            "$ref": "#/components/schemas/VoiceParticipantPhase",
+            "description": "Connecting, listening, speaking, paused, stopping, stopped, error, absent or unavailable."
+          }
+        }
+      },
+      "VoiceParticipantUpdateRequest": {
+        "type": "object",
+        "description": "Explicit global desired controls, fenced against stale tabs.",
+        "required": ["generation", "expectedControlVersion", "paused", "muted"],
+        "properties": {
+          "expectedControlVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Control snapshot version shown by the client; stale snapshots are rejected."
+          },
+          "generation": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generation shown by the client."
+          },
+          "muted": {
+            "type": "boolean",
+            "description": "Cancel the current response and close provider and media while globally muted."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Close provider work and stop both media directions while paused."
+          }
+        },
+        "additionalProperties": false
       },
       "WaitingForInputMetadata": {
         "type": "object",

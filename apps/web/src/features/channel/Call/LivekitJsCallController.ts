@@ -24,6 +24,7 @@ import {
   VIEW_QUALITIES,
   type ViewQuality,
 } from './call-video-quality';
+import type { ExpectedVoiceParticipant } from './core/voice-participant';
 import { startCallSpeakerDetection } from './primitives/call-speaker-detection';
 
 type LivekitJsCallControllerState = {
@@ -33,6 +34,7 @@ type LivekitJsCallControllerState = {
 };
 
 type LivekitJsCallControllerOptions = {
+  expectedVoiceParticipant?: () => ExpectedVoiceParticipant | undefined;
   room: () => Room | null;
   setRoom: (room: Room | null) => void;
   state: () => LivekitJsCallControllerState;
@@ -289,19 +291,27 @@ export function createLivekitJsCallController(
     syncParticipantMap(targetRoom);
 
     stopSpeakers();
-    stopSpeakerDetection = startCallSpeakerDetection(targetRoom, (speakers) => {
-      if (!isCurrentRoom(targetRoom)) return;
-      speakingParticipants = speakers;
-      options.bumpSpeakerVersion();
-    });
+    stopSpeakerDetection = startCallSpeakerDetection(
+      targetRoom,
+      (speakers) => {
+        if (!isCurrentRoom(targetRoom)) return;
+        speakingParticipants = speakers;
+        options.bumpSpeakerVersion();
+      },
+      options.expectedVoiceParticipant
+    );
 
     // Sample receive-side decode stats for the life of the room; the sampler
     // flushes one summary analytics event when stopped at teardown.
     stopReceiverStats();
-    stopReceiverStatsSampling = startReceiverStatsSampling(targetRoom, {
-      channelId: tokenResponse.channelId ?? '',
-      callId: tokenResponse.callId,
-    });
+    stopReceiverStatsSampling = startReceiverStatsSampling(
+      targetRoom,
+      {
+        channelId: tokenResponse.channelId ?? '',
+        callId: tokenResponse.callId,
+      },
+      options.expectedVoiceParticipant
+    );
 
     // Default to microphone on, video off as soon as the room is connected.
     options.setInitialMediaState(preferences);

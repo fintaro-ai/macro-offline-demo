@@ -490,6 +490,12 @@ export const ENABLE_GRAPHQL_BACKFILL = defineFlag({
 
 export const ENABLE_CALLS = true;
 
+// Provider access requires explicit approval; this flag also stays off in development.
+export const enableSpeakingCallParticipant = defineFlag({
+  key: 'enable-speaking-call-participant',
+  env: 'ENABLE_SPEAKING_CALL_PARTICIPANT',
+});
+
 export const enableQuickCalls = defineFlag({
   key: 'enable-quick-calls',
   env: 'ENABLE_QUICK_CALLS',
