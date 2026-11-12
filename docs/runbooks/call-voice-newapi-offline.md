@@ -81,7 +81,7 @@ no account or secret changes during the offline run.
 - Record the approved gateway HTTPS base route, exact Realtime model alias,
   gateway version/channel and GA session/audio/VAD/voice compatibility evidence.
   Confirm the effective WSS path, TLS verification and Upgrade/idle-timeout
-  requirements. No claim about the deployed SERVAS configuration is made here.
+  requirements. No claim about the deployed gateway configuration is made here.
 - Plan a dedicated least-privilege service key restricted to the approved model
   and workload. Store/inject it through the approved secret manager or a protected
   service environment file **outside every Git worktree**. The existing worker
