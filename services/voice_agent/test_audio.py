@@ -275,3 +275,71 @@ async def test_authorized_identity_can_reconnect_without_control_change(monkeypa
     mic.mixer.frames.put_nowait("newly decoded reconnect frame")
     assert await mic.input.__anext__() == "newly decoded reconnect frame"
     await mic.aclose()
+
+
+@pytest.mark.asyncio
+async def test_authorization_addition_preserves_existing_pipeline(monkeypatch):
+    changes = []
+    people = {"existing": microphone("existing", changes)}
+    mic = microphones(monkeypatch, people)
+    mic.input.on_attached()
+    mixer = mic.mixer
+    source = mic.streams["existing"]
+    people["joining"] = microphone("joining", changes)
+    mic.reconcile({"existing", "joining"})
+    assert mic.mixer is mixer
+    assert mic.streams["existing"] is source
+    assert "joining" in mic.streams
+    assert mic.input.attached
+    await mic.aclose()
+
+
+@pytest.mark.asyncio
+async def test_resubscribe_same_sid_replaces_old_track_and_preserves_other_source(monkeypatch):
+    changes = []
+    people = {key: microphone(key, changes) for key in ("replaced", "remaining")}
+    mic = microphones(monkeypatch, people)
+    mic.input.on_attached()
+    participant = people["replaced"]
+    publication = participant.track_publications["replaced"]
+    old_track = publication.track
+    old_stream, old_iterator, _ = mic.streams[publication.sid]
+    other = mic.streams["remaining"]
+    mixer = mic.mixer
+    # The original wrapper may already have ended, while its SID remains cached.
+    with pytest.raises(StopAsyncIteration):
+        await old_iterator.__anext__()
+    new_track = object()
+    publication.track = new_track
+    mic.subscribed(new_track, publication, participant)
+    replacement = mic.streams[publication.sid]
+    assert replacement[0] is not old_stream
+    assert replacement[1] is not old_iterator
+    assert mic.tracks[publication.sid] is new_track
+    assert mic.streams["remaining"] is other
+    assert mic.mixer is mixer and mic.input.attached
+    # An identical track event is idempotent; old unsubscription is harmless.
+    mic.subscribed(new_track, publication, participant)
+    mic.unsubscribed(old_track, publication, participant)
+    assert mic.streams[publication.sid] is replacement
+    await mic.aclose()
+    assert old_stream.closed and replacement[0].closed
+    assert not mic.tracks
+
+
+@pytest.mark.asyncio
+async def test_revocation_rebuild_does_not_preserve_sink_for_replaced_track(monkeypatch):
+    changes = []
+    people = {key: microphone(key, changes) for key in ("revoked", "remaining")}
+    mic = microphones(monkeypatch, people)
+    old = mic.streams["remaining"][0]
+    publication = people["remaining"].track_publications["remaining"]
+    publication.track = object()
+    # Reconciliation can observe a newer public track before its subscribed
+    # callback; revocation must attach that actual track, not retain its old sink.
+    mic.reconcile({"remaining"})
+    assert mic.streams["remaining"][0] is not old
+    assert mic.tracks["remaining"] is publication.track
+    assert "revoked" not in mic.streams
+    await mic.aclose()
+    assert old.closed

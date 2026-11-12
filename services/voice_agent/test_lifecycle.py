@@ -18,7 +18,7 @@ CALL = "00000000-0000-0000-0000-000000000001"
 
 class Scenario:
     def __init__(self, monkeypatch, connect=True, block_start=False):
-        self.control = Control(GENERATION, 1, "running", False, f"bot|{GENERATION}", "room", time.time() + 600, 15, frozenset({"human"}))
+        self.control = Control(GENERATION, 1, "running", False, f"bot|{GENERATION}", "room", time.time() + 600, 10, frozenset({"human"}), expires_in_seconds=600)
         self.requests = asyncio.Queue()
         self.connect_entered = asyncio.Event()
         self.connect_gate = asyncio.Event()
@@ -449,3 +449,111 @@ async def test_preopen_removed_response_is_not_a_provider_failure(monkeypatch):
     assert scenario.releases == ["stopped"]
     assert scenario.controller.version == 2
     assert not scenario.voices[0].failed.is_set()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("wallclock_offset", [-10_000_000_000, 10_000_000_000])
+async def test_database_durations_admit_and_expire_independent_of_worker_wallclock(monkeypatch, wallclock_offset):
+    scenario = Scenario(monkeypatch)
+    # The absolute timestamp is deliberately unrelated to the worker clock.
+    # Only the server's DB-as-of remaining duration may drive worker deadlines.
+    scenario.control = replace(scenario.control, expires_at=12345.0, expires_in_seconds=5.0)
+    clock = [100.0]
+    wallclock = time.time() + wallclock_offset
+    monkeypatch.setattr(worker, "time", SimpleNamespace(monotonic=lambda: clock[0], time=lambda: wallclock))
+    task = asyncio.create_task(worker.run_voice(scenario.ctx))
+    await asyncio.wait_for(scenario.start_finished.get(), 1)
+    assert scenario.http and not scenario.shutdown.is_set()
+    clock[0] = 103.0  # Past initial DB duration minus the fixed cleanup reserve.
+    await asyncio.wait_for(scenario.shutdown.wait(), 2)
+    await scenario.finish(task)
+    assert all(http.closed for http in scenario.http)
+    assert scenario.releases == ["stopped"]
+
+
+@pytest.mark.asyncio
+async def test_pause_resume_and_larger_fresh_duration_cannot_extend_initial_hard_deadline(monkeypatch):
+    scenario = Scenario(monkeypatch)
+    scenario.control = replace(scenario.control, expires_in_seconds=10.0)
+    clock = [100.0]
+    monkeypatch.setattr(worker, "time", SimpleNamespace(monotonic=lambda: clock[0], time=lambda: -10_000_000_000.0))
+    task = asyncio.create_task(worker.run_voice(scenario.ctx))
+    await asyncio.wait_for(scenario.start_finished.get(), 1)
+    clock[0] = 103.0
+    scenario.change(desired="paused", expires_in_seconds=600.0)
+    await scenario.request_seen(lambda item: item[2] == 2 and item[3] == "paused")
+    assert scenario.http[0].closed
+    clock[0] = 106.0
+    scenario.change(desired="running", expires_in_seconds=600.0)
+    await asyncio.wait_for(scenario.start_finished.get(), 1)
+    assert len(scenario.http) == 2 and not scenario.shutdown.is_set()
+    clock[0] = 108.0  # Still before renewed leases, past original hard fence.
+    await asyncio.wait_for(scenario.shutdown.wait(), 2)
+    await scenario.finish(task)
+    assert all(http.closed for http in scenario.http)
+    assert scenario.releases == ["stopped"]
+
+
+@pytest.mark.asyncio
+async def test_fresh_shorter_database_duration_shrinks_hard_deadline_permanently(monkeypatch):
+    scenario = Scenario(monkeypatch)
+    clock = [100.0]
+    monkeypatch.setattr(worker, "time", SimpleNamespace(monotonic=lambda: clock[0], time=lambda: 0.0))
+    task = asyncio.create_task(worker.run_voice(scenario.ctx))
+    await asyncio.wait_for(scenario.start_finished.get(), 1)
+    clock[0] = 101.0
+    scenario.control = replace(scenario.control, expires_in_seconds=5.0)
+    await scenario.request_seen(lambda item: item[0] == "heartbeat" and item[1].expires_in_seconds == 5.0)
+    assert not scenario.shutdown.is_set()
+    clock[0] = 104.0
+    scenario.control = replace(scenario.control, expires_in_seconds=600.0)
+    await asyncio.wait_for(scenario.shutdown.wait(), 2)
+    await scenario.finish(task)
+    assert all(http.closed for http in scenario.http)
+    assert scenario.releases == ["stopped"]
+
+
+@pytest.mark.asyncio
+async def test_owned_output_publications_are_closed_independently():
+    attempted = []
+    async def unpublish(sid):
+        attempted.append(sid)
+        if sid == "failed":
+            raise RuntimeError("PRIVATE_FFI_PAYLOAD")
+    async def close_model():
+        attempted.append("model")
+    publications = {sid: SimpleNamespace(kind=rtc.TrackKind.KIND_AUDIO) for sid in ("failed", "other")}
+    participant = SimpleNamespace(track_publications=publications, unpublish_track=unpublish)
+    room = SimpleNamespace(isconnected=lambda: True, local_participant=participant)
+    voice = worker.Voice(room, None)
+    voice.model = SimpleNamespace(aclose=close_model)
+    assert await voice.aclose() is False
+    assert set(attempted) == {"failed", "other", "model"}
+    assert set(voice.output_publications) == {"failed", "other"}
+    assert voice.failures == {"output_unpublish", "closure_uncertain"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("api_error,http_closed,confirmed", [(True, True, True), (True, False, False), (False, True, False)])
+async def test_historical_provider_error_requires_independent_transport_close(api_error, http_closed, confirmed):
+    from livekit.agents import APIConnectionError
+    async def provider_close():
+        if api_error:
+            raise APIConnectionError(message="PRIVATE_PROVIDER_PAYLOAD")
+        raise RuntimeError("PRIVATE_UNKNOWN_CLOSE_FAILURE")
+    async def model_close():
+        pass
+    async def http_close():
+        http.closed = http_closed
+    http = SimpleNamespace(connector=None, close=http_close, closed=False)
+    voice = worker.Voice(None, None)
+    voice.model = SimpleNamespace(sessions=[SimpleNamespace(aclose=provider_close)], aclose=model_close)
+    voice.http = http
+    assert await voice.aclose() is confirmed
+    assert voice.failed.is_set()
+    if confirmed:
+        assert voice.close_errors == {"provider_session_close"}
+        assert not voice.failures and voice.http is None
+    else:
+        assert "closure_uncertain" in voice.failures and voice.http is http
+    assert "PRIVATE" not in str(voice.failures) + str(voice.close_errors)

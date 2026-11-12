@@ -72,6 +72,7 @@ class Microphones:
         self.mixer = self.new_mixer()
         self.input = MixerInput(self)
         self.streams = {}
+        self.tracks = {}
         self.owned = {}
         self.closed = False
         self.tasks = set()
@@ -90,13 +91,15 @@ class Microphones:
         # Keep completed tasks too, so cleanup cannot silently lose a close error.
         self.tasks.add(asyncio.create_task(awaitable))
 
-    def discard_buffer(self, exclude_sid=None, preserve_authorized=False):
+    def discard_buffer(self, preserve_authorized=False):
         if self.closed:
             return
         previous = self.mixer
         sources = self.streams
+        tracks = self.tracks
         self.mixer = self.new_mixer()
         self.streams = {}
+        self.tracks = {}
         self.input.invalidate()
         publications = {
             publication.sid: (publication, participant)
@@ -106,24 +109,25 @@ class Microphones:
         for sid, (stream, iterator, _) in sources.items():
             previous.remove_stream(iterator)
             current = publications.get(sid)
-            if (preserve_authorized and current and sid != exclude_sid
-                    and current[0].track and eligible(current[1], current[0], self.humans)):
+            if (preserve_authorized and current
+                    and current[0].track is tracks.get(sid)
+                    and eligible(current[1], current[0], self.humans)):
                 # A mixer removal cancels the old wrapper's pending read. Keep the
                 # still-authorized native sink, but never reuse that iterator.
-                self.add_decoded(stream, current[0], current[1])
+                self.add_decoded(stream, current[0].track, current[0], current[1])
             else:
                 self.closing(stream.aclose())
         self.closing(previous.aclose())
         for publication, participant in publications.values():
-            if (publication.track and publication.sid != exclude_sid
+            if (publication.track
                     and eligible(participant, publication, self.humans)):
                 self.subscribed(publication.track, publication, participant)
 
     def reconcile(self, humans):
         humans = frozenset(humans)
-        changed = self.humans != humans
+        revoked = bool(self.humans - humans)
         self.humans = humans
-        if changed:
+        if revoked:
             self.discard_buffer(preserve_authorized=True)
         for participant in self.room.remote_participants.values():
             for publication in participant.track_publications.values():
@@ -147,22 +151,29 @@ class Microphones:
             return
         self.owned[id(publication)] = publication
         if publication.sid in self.streams:
-            return
+            if self.tracks.get(publication.sid) is track:
+                return
+            # A fresh subscription can reuse a publication SID while replacing
+            # its RemoteAudioTrack. Never keep the old native decoded sink.
+            self.drop(publication.sid)
         stream = rtc.AudioStream(track, sample_rate=24000, num_channels=1, capacity=5)
-        self.add_decoded(stream, publication, participant)
+        self.add_decoded(stream, track, publication, participant)
 
-    def add_decoded(self, stream, publication, participant):
+    def add_decoded(self, stream, track, publication, participant):
         async def frames():
             async for event in stream:
-                if self.closed or not eligible(participant, publication, self.humans):
+                if (self.closed or self.tracks.get(publication.sid) is not track
+                        or not eligible(participant, publication, self.humans)):
                     break
                 yield event.frame
 
         iterator = frames()
+        self.tracks[publication.sid] = track
         self.streams[publication.sid] = (stream, iterator, participant.identity)
         self.mixer.add_stream(iterator)
 
     def drop(self, sid):
+        self.tracks.pop(sid, None)
         source = self.streams.pop(sid, None)
         if source:
             stream, iterator, _ = source
@@ -170,6 +181,10 @@ class Microphones:
             self.closing(stream.aclose())
 
     def unsubscribed(self, track, publication, participant):
+        # A late acknowledgement for the old track must not remove a replacement
+        # subscribed under the same publication SID.
+        if track is not None and self.tracks.get(publication.sid) is not track:
+            return
         self.drop(publication.sid)
 
     def departed(self, participant):
@@ -204,6 +219,7 @@ class Microphones:
                 self.failures.append("stream_detach")
             self.closing(stream.aclose())
         self.streams.clear()
+        self.tracks.clear()
         self.closing(self.mixer.aclose())
 
     async def aclose(self):

@@ -1,0 +1,6 @@
+{
+  "source": "read-only parent services/voice_agent/control.py",
+  "method": "two byte-identical reads separated by200ms",
+  "sha256": "fe940c8e75fcdd8d21f38117d6d7c679d4d84dbe7fc1e169bb6c2ba689e61ec6",
+  "contract": "mandatory expiresInSeconds and remaining leaseSeconds; duration consumed from request-start monotonic time"
+}

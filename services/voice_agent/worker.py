@@ -14,7 +14,7 @@ os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = "false"
 import aiohttp
 from livekit import rtc
 from livekit.agents import Agent, AgentServer, AgentSession, AutoSubscribe, JobContext, JobRequest, JobExecutorType, cli
-from livekit.agents import APIConnectOptions
+from livekit.agents import APIConnectOptions, APIError
 from livekit.agents.voice import room_io
 from livekit.agents.telemetry import gen_ai, set_tracer_provider
 from livekit.plugins.openai import realtime
@@ -35,11 +35,14 @@ set_tracer_provider(trace.get_tracer_provider(), allow_pii=False)
 class PrivateSDKLogs(logging.Filter):
     """Provider exceptions may contain complete raw events, including audio/text."""
     def filter(self, record):
-        if record.name.startswith(("livekit", "openai", "aiohttp", "httpx", "httpcore")):
+        source = record.pathname.replace("\\", "/")
+        if (record.name.startswith(("livekit", "openai", "aiohttp", "httpx", "httpcore", "asyncio"))
+                or any(part in source for part in ("/livekit/", "/openai/", "/aiohttp/", "/httpx/", "/httpcore/"))):
             record.msg = "voice SDK diagnostic suppressed"
             record.args = ()
             record.exc_info = None
             record.exc_text = None
+            record.stack_info = None
             for key in list(record.__dict__):
                 if key not in logging.LogRecord("", 0, "", 0, "", (), None).__dict__:
                     del record.__dict__[key]
@@ -86,7 +89,9 @@ class Voice:
         self.lock = asyncio.Lock()
         self.closing_task = None
         self.cleanup_tasks = set()
+        self.output_publications = {}
         self.failures = set()
+        self.close_errors = set()
         self.epoch = 0
         self.terminal = False
 
@@ -211,15 +216,44 @@ class Voice:
             launch("provider_session_close", provider_session.aclose, transport)
         # Permit the public session close prefix to revoke generation channels
         # and initiate WS close before hard-aborting HTTP; never join it unbounded.
+        provider_tasks = list(transport)
         if transport:
             await asyncio.wait(transport, timeout=0.1)
+        connector = None
         if http:
             if http.connector is not None:
                 connector = http.connector
                 launch("connector_close", lambda: connector.close(abort_ssl=True), transport)
             launch("http_close", http.close, transport)
         transport_ok = await bounded(transport, 0.4)
+        hard_tasks = transport[len(provider_tasks):]
+        if (not transport_ok and provider_tasks and http and http.closed
+                and (connector is None or connector.closed)):
+            # Public RealtimeSession.aclose revokes its generation/message
+            # channels then awaits the provider main task. An already-terminated
+            # provider task re-raises its historical APIError. This is a confirmed
+            # terminal failure only when every session task has settled and the
+            # independently owned HTTP/connector close is proven successful.
+            settled = all(task.done() and not task.cancelled() for task in provider_tasks)
+            hard_closed = all(task.done() and not task.cancelled() and task.exception() is None
+                              for task in hard_tasks)
+            if settled and hard_closed:
+                errors = [task.exception() for task in provider_tasks]
+                if all(error is None or isinstance(error, APIError) for error in errors):
+                    transport_ok = True
+                    self.failures.discard("provider_session_close")
+                    self.close_errors.add("provider_session_close")
+                    self.failed.set()
+                    logging.getLogger("macro.voice").error("voice provider failure confirmed after transport closure")
         cleanup = []
+        # RoomIO closes its AudioSource but leaves local publications behind.
+        # These are this job's bot output tracks, never remote human tracks.
+        if self.room and getattr(self.room, "isconnected", lambda: False)():
+            participant = self.room.local_participant
+            for sid, publication in list(participant.track_publications.items()):
+                if publication.kind == rtc.TrackKind.KIND_AUDIO:
+                    self.output_publications[sid] = publication
+                    launch("output_unpublish", lambda sid=sid: participant.unpublish_track(sid), cleanup)
         if session:
             # interrupt() is documented to raise before startup completes;
             # aclose() and the synchronous media fence still apply in that state.
@@ -239,6 +273,7 @@ class Voice:
             self.session = self.model = self.microphones = self.http = None
             self.session_started = False
             self.cleanup_tasks.clear()
+            self.output_publications.clear()
         else:
             self.failures.add("closure_uncertain")
             self.failed.set()
@@ -344,7 +379,7 @@ async def run_voice(ctx: JobContext):
         return (value.version, value.desired, value.muted, value.humans)
 
     async def refresh():
-        nonlocal control, lease_deadline, revision
+        nonlocal control, lease_deadline, deadline, revision
         async with requests:
             if terminal:
                 raise RuntimeError("voice generation inactive")
@@ -354,12 +389,16 @@ async def run_voice(ctx: JobContext):
             if (terminal or updated.generation != generation or updated.room != ctx.job.room.name
                     or updated.identity != f"bot|{generation}" or updated.desired == "removed"
                     or not updated.humans or updated.version < control.version
-                    or now >= min(lease_deadline, started + updated.lease_seconds, deadline) - CLEANUP_MARGIN):
+                    or now >= min(lease_deadline, started + updated.lease_seconds, deadline,
+                               started + updated.expires_in_seconds) - CLEANUP_MARGIN):
                 if (updated.generation == generation and updated.room == ctx.job.room.name
                         and updated.identity == f"bot|{generation}" and updated.version >= control.version):
                     control = updated
                 stop()
                 raise RuntimeError("voice generation inactive")
+            # A fresh DB-relative duration may only shorten this generation's
+            # original hard fence. Pause/resume never starts a new duration.
+            deadline = min(deadline, started + updated.expires_in_seconds)
             lease_deadline = started + updated.lease_seconds
             lease_changed.set()
             if signature(updated) != signature(control):
@@ -411,8 +450,105 @@ async def run_voice(ctx: JobContext):
     try:
         started = time.monotonic()
         control = await controller.request("claim")
-        deadline = started + min(config.max_seconds, control.expires_at - time.time())
+        deadline = started + min(config.max_seconds, control.expires_in_seconds)
         lease_deadline = started + control.lease_seconds
         if (control.generation != generation or control.room != ctx.job.room.name
                 or control.identity != f"bot|{generation}" or control.desired == "removed"
                 or not control.humans or time.monotonic() >= min(deadline, lease_deadline) - CLEANUP_MARGIN):
+            raise RuntimeError("voice generation inactive")
+        claimed = True
+
+        async def watchdog():
+            while not terminal:
+                lease_changed.clear()
+                remaining = min(deadline, lease_deadline) - CLEANUP_MARGIN - time.monotonic()
+                if remaining <= 0:
+                    stop()
+                    return
+                try:
+                    await asyncio.wait_for(lease_changed.wait(), remaining)
+                except asyncio.TimeoutError:
+                    stop()
+                    return
+
+        async def poll():
+            while not terminal:
+                await refresh()
+                try:
+                    await asyncio.wait_for(stopped.wait(), POLL_INTERVAL)
+                except asyncio.TimeoutError:
+                    pass
+
+        async def connect():
+            await ctx.connect(auto_subscribe=AutoSubscribe.SUBSCRIBE_NONE)
+            if terminal:
+                return
+            await refresh()
+            @ctx.room.on("participant_disconnected")
+            def departed(participant):
+                if not any(p.identity in control.humans and p.kind == rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
+                           for p in ctx.room.remote_participants.values()):
+                    stop()
+            @ctx.room.on("disconnected")
+            def disconnected(*args):
+                stop()
+            connected.set()
+            changed.set()
+            await stopped.wait()
+
+        async def applications():
+            await connected.wait()
+            current = None
+            while not terminal:
+                await changed.wait()
+                changed.clear()
+                if current and not current.done():
+                    current.cancel()
+                elif current and not current.cancelled():
+                    current.result()
+                expected = revision
+                epoch = voice.epoch
+                selected = control
+                async def apply(selected=selected, expected=expected, epoch=epoch):
+                    if not await voice.aclose():
+                        stop()
+                        return
+                    # Closing increments the voice fence; bind after it completes.
+                    epoch = voice.epoch
+                    async def authorize():
+                        latest = await refresh()
+                        if terminal or expected != revision:
+                            raise asyncio.CancelledError
+                        if not any(p.identity in latest.humans and p.kind == rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
+                                   for p in ctx.room.remote_participants.values()):
+                            stop()
+                            raise RuntimeError("voice humans absent")
+                        return latest
+                    if terminal or expected != revision:
+                        return
+                    await voice.apply(selected, authorize=authorize, epoch=epoch)
+                    if not terminal and expected == revision:
+                        controller.version = selected.version
+                current = asyncio.create_task(apply())
+                tasks.add(current)
+                def completed(task):
+                    if not task.cancelled() and task.exception() is not None:
+                        stop()
+                current.add_done_callback(completed)
+
+        tasks.update(asyncio.create_task(fn()) for fn in (watchdog, poll, connect, applications, stopped.wait, voice.failed.wait))
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            if not task.cancelled():
+                task.result()
+    finally:
+        await shutdown()
+
+
+if __name__ == "__main__":
+    # No console mode: that mode can record audio and bypass room admission.
+    import sys
+    if "console" in sys.argv or "--record" in sys.argv:
+        raise SystemExit("voice console recording is disabled")
+    Config.from_env()
+    cli.run_app(server)
