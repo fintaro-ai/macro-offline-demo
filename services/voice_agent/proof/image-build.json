@@ -1,0 +1,177 @@
+{
+  "scope": "Packaging only: one Dockerfile FROM replacement. Runtime Python, tests, locks, configuration/API behavior and previous SDK/SFU receipts are unchanged.",
+  "baseline_head": "9f91b297077231095213b61fbddc7827b02b58af",
+  "prior_failure": {
+    "base": "ghcr.io/astral-sh/uv:0.12.10-python3.13-bookworm-slim",
+    "result": "Root independent minimal-context build failed: registry NOT FOUND; no image built or published.",
+    "root_stderr_sha256": "0e9fb0321201887a488711f98fc227d0bcdd00b80f6ad23f53627e91d416a0aa"
+  },
+  "base_image": "ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d56b733b357cea384185b3022bd09f05e002cd144ca",
+  "registry_verification": {
+    "index_digest": "sha256:531f855bda2c73cd6ef67d56b733b357cea384185b3022bd09f05e002cd144ca",
+    "linux_amd64_manifest_digest": "sha256:847b5e690018bc6b9d97a0848da65f721b785f1e78d9c7067b8947c7010b2718",
+    "index_media_type": "application/vnd.oci.image.index.v1+json",
+    "official_docs": "https://docs.astral.sh/uv/guides/integration/docker/",
+    "official_source": "https://github.com/astral-sh/uv",
+    "commands": [
+      [
+        "docker",
+        "buildx",
+        "imagetools",
+        "inspect",
+        "--raw",
+        "ghcr.io/astral-sh/uv:0.9.30-python3.13-bookworm-slim@sha256:531f855bda2c73cd6ef67d56b733b357cea384185b3022bd09f05e002cd144ca"
+      ],
+      [
+        "docker",
+        "buildx",
+        "imagetools",
+        "inspect",
+        "--raw",
+        "ghcr.io/astral-sh/uv@sha256:847b5e690018bc6b9d97a0848da65f721b785f1e78d9c7067b8947c7010b2718"
+      ]
+    ]
+  },
+  "uv_compatibility": {
+    "host_uv": "0.12.10",
+    "image_uv": "uv 0.9.30",
+    "result": "Older official uv successfully ran the unchanged uv sync --frozen --no-dev build step; source and image uv.lock hashes are identical.",
+    "lock_sha256": "72c04d979a80051a477d3621fb2d86de78c51ad06d98749c5fb057456c11d330"
+  },
+  "minimal_context": {
+    "inputs": [
+      "Dockerfile",
+      "pyproject.toml",
+      "uv.lock",
+      "audio.py",
+      "config.py",
+      "control.py",
+      "lifecycle.py",
+      "worker.py"
+    ],
+    "input_sha256": {
+      "Dockerfile": "3509a5c18c98493d3fdc45e93aca160ef9b396b0cbea6927d383940371b8e30a",
+      "pyproject.toml": "55783904f1114754e108d2a808d56da61813d71cebfe0a665564e44cbf4faba2",
+      "uv.lock": "72c04d979a80051a477d3621fb2d86de78c51ad06d98749c5fb057456c11d330",
+      "audio.py": "9883b6e3d559a939ed9430832085fd57cb6c4df35d71b6eb6aa1cd08bb26bcd7",
+      "config.py": "90e8cf173b193753fc7c92b7e60310565af61c1b9e526cfae5f64405a841a1f4",
+      "control.py": "fe940c8e75fcdd8d21f38117d6d7c679d4d84dbe7fc1e169bb6c2ba689e61ec6",
+      "lifecycle.py": "904af44fce31b5db050cd05c733c70fcc00234929bfabdc8b0fc90b7e5458ae9",
+      "worker.py": "4c2ebdcdc1a3fe239c29aa2ff7a4819d1d242a7058ed8cd6b9e46d2411c6e604"
+    },
+    "all_non_docker_inputs_identical_to_baseline": true,
+    "local_path": "artifacts/voice-image-fix-02ec92be39e6/context"
+  },
+  "local_image": {
+    "reference": "macro-voice-worker-image-fix:02ec92be39e6",
+    "Id": "sha256:e15ccc5d3fd44b85dbbc0cb9f954f2643d2b11afcb8498e4e2ed00a79076cdd9",
+    "Architecture": "amd64",
+    "Os": "linux",
+    "configured_user": "65532:65532",
+    "entrypoint": [
+      "/app/.venv/bin/python",
+      "worker.py",
+      "start"
+    ],
+    "published": false,
+    "deployed": false
+  },
+  "build": {
+    "command": [
+      "docker",
+      "build",
+      "--pull",
+      "--progress=plain",
+      "--tag",
+      "macro-voice-worker-image-fix:02ec92be39e6",
+      "--file",
+      "artifacts/voice-image-fix-02ec92be39e6/context/Dockerfile",
+      "artifacts/voice-image-fix-02ec92be39e6/context"
+    ],
+    "exitcode": 0,
+    "log_path": "artifacts/voice-image-fix-02ec92be39e6/build.log",
+    "log_sha256": "a5465f7ceded375d8542c3ad87a8e5cac9002f9d6b766245a84081973c3a2169",
+    "frozen_no_dev": true
+  },
+  "offline_import_privacy_probe": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "--user",
+      "65532:65532",
+      "--entrypoint",
+      "/app/.venv/bin/python",
+      "macro-voice-worker-image-fix:02ec92be39e6",
+      "-c",
+      "import os; assert os.getuid()==65532; import audio,config,control,lifecycle,worker; assert os.environ[\"LIVEKIT_TELEMETRY_ALLOW_PII\"]==\"false\"; assert os.environ[\"OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT\"]==\"false\"; print(\"offline nonroot imports/privacy passed\")"
+    ],
+    "exitcode": 0,
+    "stdout": "offline nonroot imports/privacy passed",
+    "stderr_category": "none"
+  },
+  "offline_uv_version_probe": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "--user",
+      "65532:65532",
+      "--entrypoint",
+      "uv",
+      "macro-voice-worker-image-fix:02ec92be39e6",
+      "--version"
+    ],
+    "exitcode": 0,
+    "stdout": "uv 0.9.30"
+  },
+  "offline_dependency_probe": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "--user",
+      "65532:65532",
+      "--entrypoint",
+      "/app/.venv/bin/python",
+      "macro-voice-worker-image-fix:02ec92be39e6",
+      "-c",
+      "import sys,os,hashlib,json,importlib.util; from importlib.metadata import version; assert sys.version_info[:2]==(3,13); assert os.getuid()==65532 and os.getgid()==65532; assert hashlib.sha256(open(\"/app/uv.lock\",\"rb\").read()).hexdigest()==\"72c04d979a80051a477d3621fb2d86de78c51ad06d98749c5fb057456c11d330\"; assert importlib.util.find_spec(\"pytest\") is None; assert importlib.util.find_spec(\"pytest_asyncio\") is None; print(json.dumps({\"python\":sys.version.split()[0],\"uid\":os.getuid(),\"gid\":os.getgid(),\"livekit_agents\":version(\"livekit-agents\"),\"livekit_plugins_openai\":version(\"livekit-plugins-openai\"),\"livekit\":version(\"livekit\"),\"dev_dependencies_absent\":True,\"lock_unchanged\":True}))"
+    ],
+    "exitcode": 0,
+    "result": {
+      "python": "3.13.11",
+      "uid": 65532,
+      "gid": 65532,
+      "livekit_agents": "1.8.11",
+      "livekit_plugins_openai": "1.8.11",
+      "livekit": "1.2.0",
+      "dev_dependencies_absent": true,
+      "lock_unchanged": true
+    }
+  },
+  "offline_missing_config_probe": {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "macro-voice-worker-image-fix:02ec92be39e6"
+    ],
+    "exitcode": 1,
+    "expected_nonzero": true,
+    "configuration_unavailable": true,
+    "network": "none",
+    "raw_stderr_persisted": false
+  },
+  "dev_dependency_note": "The dev group is excluded by --no-dev and pytest/pytest_asyncio are absent. NumPy remains a production transitive dependency of the pinned SDK.",
+  "audit": "Independent read-only packaging audit passed: FROM-only change, registry digest, exactly eight context files, baseline hashes, configured nonroot user/entrypoint and recorded offline results verified.",
+  "limits": "Local linux/amd64 image build and offline packaging probes only; no provider/model/audio/network runtime test, no production operation, no registry push or deployment. Earlier focused tests and strong SFU receipts are preserved historical runtime-source proof, not final integration evidence. Root will rerun the audio gate after integration."
+}
