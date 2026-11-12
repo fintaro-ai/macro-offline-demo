@@ -919,14 +919,15 @@ service; the frontend alone cannot test their hosted path.
 
 ## Desktop file drops
 
-In a rebuilt macOS desktop app, drag a PNG and a PDF from Finder into a
+In a rebuilt desktop app (macOS or Linux), drag a PNG and a PDF from the file
+manager into a
 disposable Markdown document, then into channel and AI chat attachment inputs.
 Check that each drop shows the upload feedback and adds each file once, with
 images rendered inline in Markdown and attachments visible in the composers.
 Try multiple files and a second drop after the first completes. Discard unsent
 drafts after checking. Also check that the file picker still attaches files.
 
-Use an actual Finder drag for this check: synthetic browser events bypass
+Use an actual file-manager drag for this check: synthetic browser events bypass
 Tauri's native interception and cannot verify the desktop window configuration.
 The setting and native rebuild requirement are documented in the
 [web agent guide](../../apps/web/AGENTS.md#desktop-file-drops).
