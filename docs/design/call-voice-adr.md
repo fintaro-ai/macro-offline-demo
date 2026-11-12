@@ -12,13 +12,17 @@ multi-human input. Mixed audio carries no named speaker attribution.
 
 The call domain owns authorization and lifecycle policy. A shared call-scoped
 state fences each generation before the worker connects or opens a provider.
-Worker admission and short leases use an internal authenticated API. Removal
+Worker admission and short leases use an internal authenticated API. Rollout
+flags gate new admission; an eligible current human can still inspect and remove
+an existing generation when flags are disabled or fail evaluation. Removal
 invalidates the generation before dispatch and participant cleanup; existing RTC
 tokens cannot be revoked by removing a participant. Acknowledged worker shutdown
 or lease expiry determines whether provider work has stopped.
 
-The existing call UI renders only the dedicated server-assigned speaking role
-among agents. Transcription agents remain hidden and inaudible. Every control
+The existing call UI renders an agent only when its server-assigned speaking
+role, bot identity and generation match the authoritative lifecycle for the
+active call. Unknown or stale lifecycle state suppresses agent media.
+Transcription agents remain hidden and inaudible. Every control
 requires an authenticated human session, current join eligibility, and actual
 human RTC presence. Ordinary room data packets carry no control authority.
 
@@ -26,8 +30,10 @@ human RTC presence. Ordinary room data packets carry no control authority.
 
 Only an explicitly configured NewAPI endpoint, credential and model can enable
 real inference, with explicit gateway quota approval and technical limits. There
-is no default provider or fallback. Gateway access remains blocked until its
-credential, cost and privacy prerequisites are approved separately.
+is no default provider or fallback. Authenticated read-only catalog access does
+not establish Realtime API availability or permission. Real inference remains
+blocked until dedicated service credentials, approved funded hard quota and
+pricing, data-processing terms and region are approved separately.
 
 A loopback mock is restricted to isolated tests. Synthetic duplex audio through
 the real RTC and plugin stack demonstrates transport, not language intelligence

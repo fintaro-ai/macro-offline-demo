@@ -23,9 +23,10 @@ DSS (`services/document_storage_service`):
 | Variable | Meaning |
 | --- | --- |
 | `LIVEKIT_SERVER_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit API |
-| `LIVEKIT_TRANSCRIPTION_AGENT_NAME` | `macro-transcriber`; enables agent dispatch |
-| `INTERNAL_CALL_SECRET` | shared with the agent; required when the agent name is set |
-| `CALL_RECORDING_S3_BUCKET`, `_REGION`, `_ACCESS_KEY`, `_SECRET` | all four switch recording on |
+| `CALL_RECORDING_ENABLED` | explicit capture and legacy-transcription opt-in; defaults false |
+| `LIVEKIT_TRANSCRIPTION_AGENT_NAME` | `macro-transcriber`; dispatched only when capture is enabled and S3 is configured |
+| `INTERNAL_CALL_SECRET` | shared with the agent; required when capture and the agent name are enabled |
+| `CALL_RECORDING_S3_BUCKET`, `_REGION`, `_ACCESS_KEY`, `_SECRET` | all four configure recording storage/playback; new capture also requires explicit opt-in |
 | `CALL_RECORDING_S3_ENDPOINT` | optional S3-compatible endpoint (bare `http(s)://host[:port]`) that **LiveKit Egress** must reach; set it and buckets are addressed path-style |
 | `LOCAL_AWS_URL`, `LOCAL_AWS_PUBLIC_URL` | self-hosted playback: Macro presigns S3 URLs against `LOCAL_AWS_URL` (path-style) and rewrites them to the public URL; without it Macro signs CloudFront URLs |
 
@@ -33,6 +34,11 @@ The Egress workers receive bucket, endpoint and credentials per request from
 DSS, so no S3 settings belong in the egress config. The egress and DSS bucket
 must be the same bucket, and `LOCAL_AWS_URL` must serve it with the credentials
 DSS signs with.
+
+With capture disabled, both channel and meeting startup skip Egress and legacy
+transcription dispatch. Existing playback remains available. The separately
+invited [speaking participant](../voice_agent/README.md) never starts recording
+or transcription and has no runtime dependency on this service.
 
 Agent (`transcriber.py`, image from `Dockerfile`):
 

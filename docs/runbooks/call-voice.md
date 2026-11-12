@@ -1,0 +1,122 @@
+# Call voice participant
+
+The speaking participant is optional and defaults off. It uses a named LiveKit
+Agents worker and the existing call room. See the [decision](../design/call-voice-adr.md)
+and [worker guide](../../services/voice_agent/README.md).
+
+## Isolated validation
+
+Run from this checkout with Docker and uv available:
+
+```sh
+uv sync --project services/voice_agent --frozen --group dev
+uv run --project services/voice_agent --frozen --group dev python services/voice_agent/e2e/gate.py
+```
+
+The harness creates unique local Docker resources with a digest-pinned LiveKit
+server, the actual worker SDK and Realtime plugin, synthetic RTC microphones and
+a loopback WebSocket mock. Credentials are generated in memory. It persists
+metadata receipts under `services/voice_agent/e2e/receipts/`; synthetic PCM is not
+saved. Use the printed receipt for the exact assertions and measured bounds.
+The harness controller is a local mock: this is an RTC/plugin transport test,
+not a Rust HTTP plus SFU end-to-end test. A separate canonical Rust response
+fixture checks the worker control wire contract. Semantic inference, paid
+gateway access and acceptance with two real human participants remain separate
+gates. Keep the SDK default one-shot three-second AEC warmup on the first
+speaking turn; a later-turn interruption measurement does not establish the
+first-turn interruption bound.
+
+## Configuration prerequisites
+
+DSS reads these through `MacroConfig`:
+
+| Value | Meaning |
+| --- | --- |
+| `CALL_VOICE_AGENT_NAME` | Explicit dispatch name, currently `macro-voice` |
+| `CALL_VOICE_WORKER_SECRET` | Dedicated worker credential, at least 32 bytes |
+| `CALL_VOICE_GATEWAY_QUOTA_APPROVED` | Operational gateway cost/privacy clearance; defaults false |
+| `CALL_VOICE_MAX_SESSIONS` | Shared active-session limit; defaults 2, range 1–16 |
+| `CALL_RECORDING_ENABLED` | Explicit recording/legacy-transcription opt-in; defaults false |
+
+The per-user `enable-speaking-call-participant` feature flag and existing
+`enable-programmatic-calls` gate must permit new admission. Disabling either
+flag, or a failed flag evaluation, blocks Add while retaining status and Remove
+for an existing generation. These operations still require a personal session,
+current call membership, join eligibility and exact STANDARD human RTC presence.
+Flags never replace these authorization checks.
+
+The worker separately requires `VOICE_NEWAPI_BASE_URL`, `VOICE_NEWAPI_KEY`,
+`VOICE_NEWAPI_MODEL`, `VOICE_CONTROL_URL`, `VOICE_CONTROL_SECRET` and
+`VOICE_GATEWAY_QUOTA_APPROVED=1`. The shared control secret must match DSS's
+dedicated worker secret. Provider URLs require HTTPS in real mode. Ambient
+OpenAI credentials, LiveKit inference, alternative providers and automatic
+dispatch are not supported. `VOICE_MAX_SECONDS` defaults to the hard session
+limit and cannot exceed it. Test mode is explicit and restricts inference to
+loopback; it is never a product fallback.
+
+Read-only authenticated catalog inspection can identify a candidate model, but
+does not prove WebSocket/audio capability or grant API permission. It requires
+no key creation or inference. Do not configure real gateway access until a
+dedicated authorized service credential, approved funded hard quota and pricing,
+data-processing terms and region are approved. Session duration, capacity
+and start-rate limits do not guarantee a currency budget. This runbook does not
+authorize any deployment or secret-manager change.
+
+## Capture and playback
+
+S3 recording configuration continues to support existing recording playback.
+Storage credentials alone no longer enable new capture. With
+`CALL_RECORDING_ENABLED=false`, both channel and meeting startup skip Egress and
+legacy transcription dispatch. Adding a voice participant never starts either.
+An operator who separately enables recording must supply complete existing S3
+configuration; the voice worker never exports recordings or transcripts.
+
+Existing production environment and data are unchanged by this source change.
+Secret-manager registration and deployment remain explicit operational steps.
+
+## Control and failure behavior
+
+Use the authenticated call UI. Public controls resolve the room from the stored
+active call and include the observed session generation. Full-state PATCH also
+requires the expected control version. A stale version returns 409; refresh the
+state and require a fresh user action rather than replaying the stale command.
+Worker admission, heartbeat and release use separate internal endpoints with the dedicated secret.
+Do not put that credential in a browser, room metadata or ordinary room packets.
+
+Pause and global output mute close the provider, stop listening/output and reset
+ephemeral context. Resume or unmute starts fresh context. Removal first fences
+the generation, then cleans up the named dispatch and bot. A stopping state is
+not a confirmed stopped state: worker release or the bounded lease determines
+when provider work has stopped. The human call room must survive removal.
+Terminal provider failure requires confirmed cleanup before the user explicitly starts a fresh generation.
+
+The worker treats mandatory `expiresInSeconds` and the remaining lease as
+relative budgets from each request start on its monotonic clock. `expiresAt` is
+informational; worker wall-clock offset must not extend a session or lease.
+
+Investigate sanitized status categories and scalar timing/counts. The worker
+explicitly disables SDK GenAI content capture, including its permissive default.
+Never enable SDK raw-event logs, session reports, history/evaluation exports or console
+recording to diagnose the worker. Provider failure and lost control leases stop
+the worker; there is no fallback or automatic redispatch.
+
+## RTC credential lifetime
+
+The pinned SFU v1.13.11 uses protocol `46332a036e25`; its
+[agent token builder](https://github.com/livekit/protocol/blob/46332a036e25/agent/token.go)
+issues a room-scoped, server-held job JWT valid for one hour. Agents 1.8.11
+exposes no job-token TTL override. This credential is separate from the
+application's ten-minute session deadline and short worker lease. Neither the
+application deadline nor self-hosted `RemoveParticipant` revokes that JWT; see
+[LiveKit token lifecycle](https://docs.livekit.io/frontends/reference/tokens-grants/).
+Generation fencing, worker/provider shutdown and exact bot cleanup remain
+necessary. Review the residual credential/rejoin risk before production use;
+this MVP does not fork the SFU or patch SDK internals.
+
+## Source publication
+
+Review the feature against the exact production-line base. If that commit is
+not published, first coordinate a new snapshot ref on the canonical source
+repository without moving existing refs. Then publish the feature branch and
+open its draft PR against that snapshot. Do not substitute an older default
+branch, deploy, or merge as part of this procedure.
