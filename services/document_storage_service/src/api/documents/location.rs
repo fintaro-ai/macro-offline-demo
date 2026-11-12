@@ -114,10 +114,7 @@ pub async fn get_location_handler(
 /// The object key is used as-is for S3 existence verification and
 /// percent-encoded only where it becomes the URL path.
 #[tracing::instrument(skip(state), err)]
-async fn sign_document_key(
-    state: &ApiContext,
-    key: &str,
-) -> anyhow::Result<LocationResponseData> {
+async fn sign_document_key(state: &ApiContext, key: &str) -> anyhow::Result<LocationResponseData> {
     #[cfg(feature = "location_check")]
     {
         tracing::trace!("checking if file exists in s3, key: {}", key);
@@ -242,21 +239,44 @@ async fn get_docx_urls(
         .as_ref();
 
     let start_presigned_urls = std::time::Instant::now();
-    let presigned_urls: Vec<PresignedUrl> = shas
-        .par_iter()
-        .filter_map(|sha| {
-            match get_presigned_url(cloudfront_distribution_url, sha, &signed_options) {
-                Ok(url) => Some(PresignedUrl {
-                    presigned_url: url,
+    let presigned_urls: Vec<PresignedUrl> = if macro_aws_config::is_local_aws() {
+        let expiry_seconds = state
+            .config
+            .document_storage_service_presigned_url_expiry_seconds;
+        futures::future::try_join_all(shas.iter().map(|sha| {
+            let signed_options = &signed_options;
+            async move {
+                let presigned_url = document_download_url(
+                    &state.s3_client,
+                    cloudfront_distribution_url,
+                    sha,
+                    signed_options,
+                    expiry_seconds,
+                )
+                .await?;
+                anyhow::Ok(PresignedUrl {
+                    presigned_url,
                     sha: sha.to_string(),
-                }),
-                Err(e) => {
-                    tracing::error!(error=?e, sha=?sha, "unable to generate presigned url");
-                    None
-                }
+                })
             }
-        })
-        .collect();
+        }))
+        .await?
+    } else {
+        shas.par_iter()
+            .filter_map(|sha| {
+                match get_presigned_url(cloudfront_distribution_url, sha, &signed_options) {
+                    Ok(url) => Some(PresignedUrl {
+                        presigned_url: url,
+                        sha: sha.to_string(),
+                    }),
+                    Err(e) => {
+                        tracing::error!(error=?e, sha=?sha, "unable to generate presigned url");
+                        None
+                    }
+                }
+            })
+            .collect()
+    };
 
     if shas.len() != presigned_urls.len() {
         anyhow::bail!("unable to generate presigned urls");

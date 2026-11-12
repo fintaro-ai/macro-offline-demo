@@ -524,6 +524,16 @@ impl<
                 .map_err(Into::into)?
         };
 
+        if macro_aws_config::is_local_aws() {
+            let presigned_urls =
+                futures::future::try_join_all(shas.into_iter().map(|sha| async move {
+                    let presigned_url = self.make_presigned_url(&sha).await?;
+                    anyhow::Ok(PresignedUrl { presigned_url, sha })
+                }))
+                .await?;
+            return Ok(LocationResponseData::PresignedUrls(presigned_urls));
+        }
+
         let options = self.get_signed_options();
         let distribution_url = &self.cloudfront_config.distribution_url;
 
