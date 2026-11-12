@@ -1172,13 +1172,18 @@ re-applied on launch because the webview always starts at 100%. `RootFrame`, not
 
 ## Desktop file drops
 
-Keep `app.windows[].dragDropEnabled` false in both `tauri/src-tauri/tauri.conf.json`
-(Linux and Windows) and `tauri/src-tauri/tauri.macos.conf.json`.
+Keep `app.windows[].dragDropEnabled` false in `tauri/src-tauri/tauri.macos.conf.json`.
 Markdown editors and attachment inputs use browser events through `fileFolderDrop`
-and `fileDrop`; Tauri's native handler intercepts file-manager drops before those
-handlers receive them (the drop overlay still appears, but nothing attaches). This
-config change requires a rebuilt desktop app; a frontend bundle update alone does
-not apply it.
+and `fileDrop`; Tauri's native handler intercepts Finder drops before those handlers
+receive them. This config change requires a rebuilt macOS app; a frontend bundle
+update alone does not apply it.
+
+Linux keeps the native handler on: WebKitGTK gives pages an empty
+`dataTransfer.files` for file-manager drops (every non-Cocoa port since its
+CVE-2025-13947 fix), so disabling it would leave nothing to attach.
+`src/lib/tauri/linux-file-drop.ts` reads the natively reported paths through
+`read_dropped_file` (`tauri/src-tauri/src/desktop/file_drop.rs`, limited to the
+latest drop) and dispatches a `drop` with those files at the drop position.
 
 Tauri replaces arrays when merging platform configuration. Keep the other macOS
 window settings aligned with `tauri/src-tauri/tauri.conf.json` when changing the

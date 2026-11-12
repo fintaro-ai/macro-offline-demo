@@ -121,6 +121,7 @@
     "plugin:websocket|send",
     "pop_shared_files",
     "read_desktop_diagnostics",
+    "read_dropped_file",
     "read_shared_file_text",
     "record_frontend_diagnostic",
     "request_macos_notification_permission",

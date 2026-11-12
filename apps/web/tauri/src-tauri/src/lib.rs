@@ -292,7 +292,9 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
     {
         builder = builder
             .manage(linux_notification::LinuxNotifications::default())
+            .manage(desktop::file_drop::DroppedFiles::default())
             .on_window_event(|window, event| {
+                desktop::file_drop::on_window_event(window, event);
                 if matches!(event, tauri::WindowEvent::Destroyed) {
                     window
                         .state::<linux_notification::LinuxNotifications>()
@@ -428,6 +430,8 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             linux_notification::send_linux_notification,
             #[cfg(target_os = "linux")]
             linux_notification::close_linux_notification,
+            #[cfg(target_os = "linux")]
+            desktop::file_drop::read_dropped_file,
             #[cfg(target_os = "macos")]
             macos_notification_permission::get_macos_notification_permission,
             #[cfg(target_os = "macos")]
