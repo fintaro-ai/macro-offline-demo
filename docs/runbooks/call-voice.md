@@ -2,7 +2,9 @@
 
 The speaking participant is optional and defaults off. It uses a named LiveKit
 Agents worker and the existing call room. See the [decision](../design/call-voice-adr.md)
-and [worker guide](../../services/voice_agent/README.md).
+and [worker guide](../../services/voice_agent/README.md). The
+[source proof](../design/call-voice-source-proof.md) separates retained worker
+receipts from final integration checks.
 
 ## Isolated validation
 
@@ -10,7 +12,8 @@ Run from this checkout with Docker and uv available:
 
 ```sh
 uv sync --project services/voice_agent --frozen --group dev
-uv run --project services/voice_agent --frozen --group dev python services/voice_agent/e2e/gate.py
+services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py -q
+services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py
 ```
 
 The harness creates unique local Docker resources with a digest-pinned LiveKit
@@ -45,14 +48,17 @@ for an existing generation. These operations still require a personal session,
 current call membership, join eligibility and exact STANDARD human RTC presence.
 Flags never replace these authorization checks.
 
-The worker separately requires `VOICE_NEWAPI_BASE_URL`, `VOICE_NEWAPI_KEY`,
+The worker separately requires `LIVEKIT_URL`, `LIVEKIT_API_KEY`,
+`LIVEKIT_API_SECRET`, `VOICE_NEWAPI_BASE_URL`, `VOICE_NEWAPI_KEY`,
 `VOICE_NEWAPI_MODEL`, `VOICE_CONTROL_URL`, `VOICE_CONTROL_SECRET` and
 `VOICE_GATEWAY_QUOTA_APPROVED=1`. The shared control secret must match DSS's
 dedicated worker secret. Provider URLs require HTTPS in real mode. Ambient
 OpenAI credentials, LiveKit inference, alternative providers and automatic
 dispatch are not supported. `VOICE_MAX_SECONDS` defaults to the hard session
-limit and cannot exceed it. Test mode is explicit and restricts inference to
-loopback; it is never a product fallback.
+limit of 600 seconds and cannot exceed it. The worker accepts only the fixed
+`macro-voice` dispatch name; DSS must use that same name. Only the isolated
+harness sets `VOICE_LOCAL_TEST_ONLY=1`, restricting inference to loopback; it is
+never a product fallback.
 
 Read-only authenticated catalog inspection can identify a candidate model, but
 does not prove WebSocket/audio capability or grant API permission. It requires
@@ -93,6 +99,18 @@ Terminal provider failure requires confirmed cleanup before the user explicitly 
 The worker treats mandatory `expiresInSeconds` and the remaining lease as
 relative budgets from each request start on its monotonic clock. `expiresAt` is
 informational; worker wall-clock offset must not extend a session or lease.
+The original generation deadline can only shrink, including across pause/resume.
+Control polling continues independently during RTC/provider startup. A late
+response cannot retroactively renew an expired lease.
+
+Shutdown fences custom input, disables output and clears playout before waiting
+for cancellation. It independently closes public provider sessions and HTTP
+resources, the SDK session/model, microphone sources and owned bot output
+publications. Awaited cleanup is bounded to 2.4 seconds, conditional on event-loop
+progress and synchronous SDK calls returning. Uncertain cleanup does not release
+capacity: it retains the lease and terminates only the guarded dedicated job
+process. See the [worker proof](../../services/voice_agent/proof/README.md) for
+stage budgets and the limits of socket closure as a cost guarantee.
 
 Investigate sanitized status categories and scalar timing/counts. The worker
 explicitly disables SDK GenAI content capture, including its permissive default.

@@ -1,6 +1,8 @@
 # Call voice participant
 
-Status: accepted architecture; implementation and validation in progress.
+Status: accepted architecture; source implemented, isolated validation recorded;
+provider and production acceptance remain gated. See the
+[source proof](call-voice-source-proof.md) for evidence and limits.
 
 ## Decision
 
@@ -12,7 +14,10 @@ multi-human input. Mixed audio carries no named speaker attribution.
 
 The call domain owns authorization and lifecycle policy. A shared call-scoped
 state fences each generation before the worker connects or opens a provider.
-Worker admission and short leases use an internal authenticated API. Rollout
+Worker admission and short leases use an internal authenticated API. Mandatory
+DB-relative duration and remaining lease are anchored to the worker's monotonic
+request start; responses and pause/resume cannot extend the original generation
+deadline. Independent control polling continues during blocked startup. Rollout
 flags gate new admission; an eligible current human can still inspect and remove
 an existing generation when flags are disabled or fail evaluation. Removal
 invalidates the generation before dispatch and participant cleanup; existing RTC
@@ -43,7 +48,10 @@ needed for this gate.
 Pause and global output mute close provider work and discard ephemeral context;
 resume creates a fresh provider session. Hard deadlines, startup bounds, shared
 capacity and rate limits constrain technical usage; they do not prove a currency
-budget. Do not export recordings, transcripts, histories, evaluations, session
+budget. The ten-minute application deadline does not change the SFU's one-hour,
+room-scoped job JWT or revoke it; see the
+[credential lifetime](../runbooks/call-voice.md#rtc-credential-lifetime).
+Do not export recordings, transcripts, histories, evaluations, session
 reports or raw provider diagnostics from the worker.
 
 ## Reuse and operational limits
