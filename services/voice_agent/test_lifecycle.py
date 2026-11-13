@@ -18,7 +18,7 @@ CALL = "00000000-0000-0000-0000-000000000001"
 
 class Scenario:
     def __init__(self, monkeypatch, connect=True, block_start=False):
-        self.control = Control(GENERATION, 1, "running", False, f"bot|{GENERATION}", "room", time.time() + 600, 10, frozenset({"human"}), expires_in_seconds=600)
+        self.control = Control(GENERATION, 1, "running", False, "vcd-" + "0" * 64 + "-00000000-0000-4000-8000-000000000002", "room", time.time() + 600, 10, frozenset({"human"}), expires_in_seconds=600)
         self.requests = asyncio.Queue()
         self.connect_entered = asyncio.Event()
         self.connect_gate = asyncio.Event()
@@ -48,6 +48,8 @@ class Scenario:
                     scenario.releases.append(observed)
                     return None
                 return value
+            async def grant(self, control):
+                return {}
             async def aclose(self):
                 scenario.controller_closes += 1
 
@@ -84,16 +86,23 @@ class Scenario:
             async def aclose(self):
                 self.closed = True
 
-        class Microphones:
+        class Media:
             def __init__(self, *args):
                 self.input = SimpleNamespace()
+                self.output = SimpleNamespace(clear_buffer=lambda: None)
                 self.closed = False
             def fence(self):
                 self.closed = True
             async def aclose(self):
                 self.closed = True
-            def reconcile(self, humans):
-                pass
+            async def start(self, control, grant):
+                scenario.connect_entered.set()
+                while not scenario.connect_gate.is_set():
+                    try:
+                        await scenario.connect_gate.wait()
+                    except asyncio.CancelledError:
+                        continue
+
 
         class Session:
             def __init__(self, **kwargs):
@@ -128,7 +137,7 @@ class Scenario:
         monkeypatch.setattr(worker.Config, "from_env", lambda: SimpleNamespace(max_seconds=600, base_url="http://127.0.0.1/v1", key="synthetic", model="synthetic"))
         monkeypatch.setattr(worker, "Controller", Controller)
         monkeypatch.setattr(worker, "Voice", Voice)
-        monkeypatch.setattr(worker, "Microphones", Microphones)
+        monkeypatch.setattr(worker, "VccliMedia", Media)
         monkeypatch.setattr(worker, "AgentSession", Session)
         monkeypatch.setattr(worker, "ProviderModel", Model)
         monkeypatch.setattr(worker.aiohttp, "ClientSession", HTTP)
@@ -514,7 +523,7 @@ async def test_fresh_shorter_database_duration_shrinks_hard_deadline_permanently
 
 
 @pytest.mark.asyncio
-async def test_owned_output_publications_are_closed_independently():
+async def test_worker_never_unpublishes_direct_room_audio():
     attempted = []
     async def unpublish(sid):
         attempted.append(sid)
@@ -527,10 +536,9 @@ async def test_owned_output_publications_are_closed_independently():
     room = SimpleNamespace(isconnected=lambda: True, local_participant=participant)
     voice = worker.Voice(room, None)
     voice.model = SimpleNamespace(aclose=close_model)
-    assert await voice.aclose() is False
-    assert set(attempted) == {"failed", "other", "model"}
-    assert set(voice.output_publications) == {"failed", "other"}
-    assert voice.failures == {"output_unpublish", "closure_uncertain"}
+    assert await voice.aclose() is True
+    assert attempted == ["model"]
+    assert not voice.failures
 
 
 @pytest.mark.asyncio

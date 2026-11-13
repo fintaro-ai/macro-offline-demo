@@ -220,11 +220,11 @@ async fn provider_error_retry_evicts_prior_bot_before_creating_a_new_dispatch() 
             assert_eq!(id, "old-dispatch");
             Box::pin(async { Ok(()) })
         });
-    rtc.expect_remove_bot()
+    rtc.expect_remove_voice_identity()
         .times(1)
         .in_sequence(&mut sequence)
         .returning(|_, id| {
-            assert_eq!(id, bot_id::BotId::new_from_uuid(Uuid::from_u128(1)));
+            assert_eq!(id, format!("bot|{}", Uuid::from_u128(1)));
             Box::pin(async { Ok(()) })
         });
     rtc.expect_create_voice_dispatch()
@@ -436,10 +436,12 @@ async fn failed_dispatch_listing_still_removes_stored_dispatch_and_exact_bot() {
             assert_eq!(id, "stored-dispatch");
             Box::pin(async { Ok(()) })
         });
-    rtc.expect_remove_bot().times(1).returning(|_, id| {
-        assert_eq!(id, bot_id::BotId::new_from_uuid(Uuid::from_u128(2)));
-        Box::pin(async { Ok(()) })
-    });
+    rtc.expect_remove_voice_identity()
+        .times(1)
+        .returning(|_, id| {
+            assert_eq!(id, format!("bot|{}", Uuid::from_u128(2)));
+            Box::pin(async { Ok(()) })
+        });
     rtc.expect_delete_room().never();
     let service = voice_service(
         MockCallRepository::new(),
@@ -486,10 +488,12 @@ async fn failed_dispatch_delete_does_not_skip_other_matching_dispatches_or_bot()
             assert!(matches!(id, "stored-dispatch" | "another-current"));
             Box::pin(async { Err(anyhow::anyhow!("delete unavailable")) })
         });
-    rtc.expect_remove_bot().times(1).returning(|_, id| {
-        assert_eq!(id, bot_id::BotId::new_from_uuid(Uuid::from_u128(2)));
-        Box::pin(async { Ok(()) })
-    });
+    rtc.expect_remove_voice_identity()
+        .times(1)
+        .returning(|_, id| {
+            assert_eq!(id, format!("bot|{}", Uuid::from_u128(2)));
+            Box::pin(async { Ok(()) })
+        });
     rtc.expect_delete_room().never();
     let service = voice_service(
         MockCallRepository::new(),
@@ -531,7 +535,7 @@ async fn disabled_rollout_preserves_existing_status_and_fenced_removal() {
     rtc.expect_delete_voice_dispatch()
         .times(1)
         .returning(|_, _| Box::pin(async { Ok(()) }));
-    rtc.expect_remove_bot()
+    rtc.expect_remove_voice_identity()
         .times(1)
         .returning(|_, _| Box::pin(async { Ok(()) }));
     rtc.expect_delete_room().never();
@@ -759,5 +763,115 @@ async fn worker_response_uses_database_relative_budgets_despite_wall_clock_offse
     assert_eq!(response.lease_seconds, 7.25);
     if let Ok(path) = std::env::var("VOICE_INTEROP_FIXTURE_PATH") {
         std::fs::write(path, serde_json::to_vec_pretty(&response).unwrap()).unwrap();
+    }
+}
+
+struct ApprovedOwner;
+#[async_trait::async_trait]
+impl crate::domain::voice_bridge::VoiceOwnerVerifier for ApprovedOwner {
+    async fn verify(&self, token: &str) -> Result<chrono::DateTime<chrono::Utc>, CallError> {
+        if token == "synthetic-owner-proof" {
+            Ok(Utc::now() + chrono::Duration::seconds(60))
+        } else {
+            Err(CallError::Forbidden("owner denied".into()))
+        }
+    }
+}
+
+#[tokio::test]
+async fn grant_requires_separate_verified_owner_before_reading_call_state() {
+    let service = voice_service(
+        MockCallRepository::new(),
+        MockCallRtcClient::new(),
+        MockVoiceParticipantRepository::new(),
+        true,
+        true,
+    )
+    .with_voice_bridge(crate::domain::voice_bridge::VoiceBridge {
+        owner_sub: "regular-owner".into(),
+        target: "macro".into(),
+        verifier: Arc::new(ApprovedOwner),
+    });
+    let request = VoiceWorkerRequest {
+        generation: Uuid::new_v4(),
+        worker_id: Uuid::new_v4(),
+        dispatch_id: "dispatch".into(),
+        control_version: Some(1),
+        observed_status: None,
+    };
+    assert!(matches!(
+        service
+            .voice_room_grant(STARTED_EVENT_CALL_ID, request, "foreign-proof")
+            .await,
+        Err(CallError::Forbidden(_))
+    ));
+}
+
+#[tokio::test]
+async fn room_grant_fences_stale_controls_pause_mute_expiry_and_legacy_nonce() {
+    for case in ["valid", "stale", "paused", "muted", "expired", "legacy"] {
+        let mut row = cleanup_row();
+        row.bot_id = Uuid::new_v4();
+        row.control_version = 3;
+        row.worker_id = Some(Uuid::from_u128(3));
+        row.lease_until = Some(row.as_of + chrono::Duration::seconds(10));
+        row.desired_status = if case == "paused" {
+            VoiceDesiredStatus::Paused
+        } else {
+            VoiceDesiredStatus::Running
+        };
+        row.muted = case == "muted";
+        if case == "expired" {
+            row.expires_at = row.as_of;
+        }
+        if case == "legacy" {
+            row.bot_id = Uuid::from_u128(2);
+        }
+        let request = VoiceWorkerRequest {
+            generation: row.generation,
+            worker_id: Uuid::from_u128(3),
+            dispatch_id: "dispatch".into(),
+            control_version: Some(if case == "stale" { 2 } else { 3 }),
+            observed_status: None,
+        };
+        let mut repo = MockCallRepository::new();
+        repo.expect_get_call_by_id()
+            .returning(|_| Box::pin(async { Ok(Some(started_event_call(STARTED_EVENT_CREATOR))) }));
+        repo.expect_authorized_voice_humans()
+            .returning(|_, _| Box::pin(async { Ok(vec!["human".into()]) }));
+        let mut rtc = MockCallRtcClient::new();
+        rtc.expect_voice_human_identities()
+            .returning(|_| Box::pin(async { Ok(vec!["human".into()]) }));
+        if case == "valid" {
+            rtc.expect_generate_voice_room_token().times(1).returning(
+                |room, identity, ttl, metadata, _| {
+                    assert!(!room.is_empty() && identity.starts_with("vcd-"));
+                    assert!(ttl > 0 && ttl <= 10);
+                    assert_eq!(
+                        serde_json::from_str::<serde_json::Value>(metadata).unwrap()["macroVoice"]
+                            ["humanIdentities"],
+                        serde_json::json!(["human"])
+                    );
+                    Box::pin(async { Ok("synthetic-room-grant".into()) })
+                },
+            );
+        }
+        let mut lifecycle = MockVoiceParticipantRepository::new();
+        let leased = row.clone();
+        lifecycle
+            .expect_worker()
+            .return_once(move |_, _, _| Ok(leased));
+        lifecycle.expect_get().return_once(move |_| Ok(Some(row)));
+        let service = voice_service(repo, rtc, lifecycle, true, true).with_voice_bridge(
+            crate::domain::voice_bridge::VoiceBridge {
+                owner_sub: "regular-owner".into(),
+                target: "macro".into(),
+                verifier: Arc::new(ApprovedOwner),
+            },
+        );
+        let result = service
+            .voice_room_grant(STARTED_EVENT_CALL_ID, request, "synthetic-owner-proof")
+            .await;
+        assert_eq!(result.is_ok(), case == "valid", "{case}");
     }
 }

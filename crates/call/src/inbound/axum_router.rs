@@ -368,6 +368,10 @@ where
     Router::new()
         .route("/{room_name}/transcript", post(transcript_handler::<S>))
         .route(
+            "/record/{call_id}/voice/worker/room-grant",
+            post(voice::room_grant::<S>),
+        )
+        .route(
             "/record/{call_id}/voice/worker/claim",
             post(voice::claim::<S>),
         )

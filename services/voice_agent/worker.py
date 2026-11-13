@@ -12,16 +12,14 @@ os.environ["LIVEKIT_TELEMETRY_ALLOW_PII"] = "false"
 os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = "false"
 
 import aiohttp
-from livekit import rtc
-from livekit.agents import Agent, AgentServer, AgentSession, AutoSubscribe, JobContext, JobRequest, JobExecutorType, cli
+from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobRequest, JobExecutorType, cli
 from livekit.agents import APIConnectOptions, APIError
-from livekit.agents.voice import room_io
 from livekit.agents.telemetry import gen_ai, set_tracer_provider
 from livekit.plugins.openai import realtime
 from opentelemetry import trace
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
-from audio import Microphones
+from vccli_media import VccliMedia
 from config import Config
 from control import Controller
 from lifecycle import bounded
@@ -76,8 +74,9 @@ class ProviderModel(realtime.RealtimeModel):
 
 
 class Voice:
-    def __init__(self, room, config):
-        self.room = room
+    def __init__(self, room, config, grant=None):
+        self.room = None
+        self.grant = grant
         self.config = config
         self.session = None
         self.session_started = False
@@ -94,6 +93,7 @@ class Voice:
         self.close_errors = set()
         self.epoch = 0
         self.terminal = False
+        self.provider_closing = False
 
     def _attempt(self, name, action):
         try:
@@ -130,7 +130,6 @@ class Voice:
                     self.observed = "paused"
                 return
             if self.session:
-                self.microphones.reconcile(control.humans)
                 return
             # The caller performs a fresh authenticated request here, after RTC
             # connect and directly before allocating any provider resources.
@@ -139,63 +138,92 @@ class Voice:
             if self.terminal or epoch != self.epoch or control.desired != "running" or control.muted:
                 return
             try:
-                self.http = aiohttp.ClientSession(trust_env=False)
-                self.model = ProviderModel(
-                    base_url=self.config.base_url, api_key=self.config.key, model=self.config.model,
-                    input_audio_transcription=None, tracing=None,
-                    http_session=self.http, max_session_duration=None,
-                    conn_options=APIConnectOptions(max_retry=0, timeout=5, liveness_timeout=5),
-                )
-                self.session = AgentSession(llm=self.model, turn_detection="realtime_llm", user_away_timeout=None, session_close_transcript_timeout=0)
-                current_session = self.session
-
-                @current_session.on("error")
-                def error(event):
-                    if self.session is current_session and self.closing_task is None and not event.error.recoverable:
-                        self.failed.set()
-
-                @current_session.on("close")
-                def session_closed(event):
-                    if self.session is current_session and self.closing_task is None:
-                        self.failed.set()
-
-                self.microphones = Microphones(self.room, control.humans)
-                current_session.input.audio = self.microphones.input
-
-                @current_session.on("agent_state_changed")
-                def state(event):
-                    if self.session is current_session and epoch == self.epoch and not self.terminal:
-                        self.observed = "speaking" if event.new_state == "speaking" else "listening"
-
-                try:
-                    await current_session.start(
-                        Agent(instructions="You are the call's AI participant. Reply briefly when addressed. Do not claim named speaker attribution."),
-                        room=self.room, record=False, session_host=False,
-                        room_options=room_io.RoomOptions(
-                            audio_input=False, audio_output=True, text_input=False, text_output=False,
-                            close_on_disconnect=False, delete_room_on_close=False,
-                        ),
-                    )
-                finally:
-                    # SDK startup may suppress cancellation and return after teardown.
-                    # Never publish a successful state or retain its re-enabled media.
-                    if self.terminal or epoch != self.epoch:
-                        self._attempt("late_input_disable", lambda: current_session.input.set_audio_enabled(False))
-                        self._attempt("late_output_disable", lambda: current_session.output.set_audio_enabled(False))
-                        self._attempt("late_output_clear", lambda: current_session.output.audio and current_session.output.audio.clear_buffer())
-                if not self.terminal and epoch == self.epoch:
-                    self.session_started = True
-                    self.observed = "listening"
+                self.microphones = VccliMedia(self.config, self.failed, self.interrupt_provider)
+                await self.microphones.start(control, await self.grant(control))
+                if self.terminal or epoch != self.epoch:
+                    self.microphones.fence()
+                    return
+                await self.start_provider(epoch)
             except Exception:
                 # Admission/authorizer failures happen above this provider-only
                 # section and must not be mislabeled as provider errors.
                 self.failed.set()
                 raise
 
-    async def _close_resources(self):
+    async def start_provider(self, epoch):
+        self.http = aiohttp.ClientSession(trust_env=False)
+        self.model = ProviderModel(
+            base_url=self.config.base_url, api_key=self.config.key, model=self.config.model,
+            input_audio_transcription=None, tracing=None,
+            http_session=self.http, max_session_duration=None,
+            conn_options=APIConnectOptions(max_retry=0, timeout=5, liveness_timeout=5),
+        )
+        self.session = AgentSession(llm=self.model, turn_detection="realtime_llm", user_away_timeout=None, session_close_transcript_timeout=0)
+        current_session = self.session
+
+        @current_session.on("error")
+        def error(event):
+            if self.session is current_session and self.closing_task is None and not self.provider_closing and not event.error.recoverable:
+                self.failed.set()
+
+        @current_session.on("close")
+        def session_closed(event):
+            if self.session is current_session and self.closing_task is None and not self.provider_closing:
+                self.failed.set()
+
+        current_session.input.audio = self.microphones.input
+        current_session.output.audio = self.microphones.output
+
+        @current_session.on("agent_state_changed")
+        def state(event):
+            if self.session is current_session and epoch == self.epoch and not self.terminal:
+                self.observed = "speaking" if event.new_state == "speaking" else "listening"
+
+        try:
+            await current_session.start(
+                Agent(instructions="You are the call's AI participant. Reply briefly when addressed. Do not claim named speaker attribution."),
+                record=False, session_host=False,
+            )
+        finally:
+            # SDK startup may suppress cancellation and return after teardown.
+            # Never publish a successful state or retain its re-enabled media.
+            if self.terminal or epoch != self.epoch:
+                self._attempt("late_input_disable", lambda: current_session.input.set_audio_enabled(False))
+                self._attempt("late_output_disable", lambda: current_session.output.set_audio_enabled(False))
+                self._attempt("late_output_clear", lambda: current_session.output.audio and current_session.output.audio.clear_buffer())
+        if not self.terminal and epoch == self.epoch:
+            self.session_started = True
+            self.observed = "listening"
+
+    async def interrupt_provider(self):
+        # Close transport and SDK context before native clear. Only the anchor
+        # survives; no second provider or SFU session overlaps the old one.
+        epoch, media = self.epoch, self.microphones
+        if self.model is None or self.terminal or self.closing_task is not None:
+            raise RuntimeError("voice provider unavailable")
+        self.provider_closing = True
+        try:
+            if not await self._close_resources(keep_media=True) or self.failed.is_set():
+                raise RuntimeError("voice provider cleanup unconfirmed")
+        finally:
+            self.provider_closing = False
+        async def resume():
+            if self.terminal or epoch != self.epoch or self.microphones is not media or media.closed:
+                raise RuntimeError("voice provider fenced")
+            await self.start_provider(epoch)
+        return resume
+
+    async def _close_resources(self, keep_media=False):
         # Keep every handle until closure is confirmed. A timeout is uncertainty,
         # never evidence that capacity can safely be released.
-        self.fence()
+        if keep_media:
+            if isinstance(self.model, ProviderModel):
+                self._attempt("provider_fence", self.model.fence)
+            if self.session:
+                self._attempt("input_disable", lambda: self.session.input.set_audio_enabled(False))
+                self._attempt("output_disable", lambda: self.session.output.set_audio_enabled(False))
+        else:
+            self.fence()
         session, model, microphones, http = self.session, self.model, self.microphones, self.http
         transport = []
         def launch(name, action, target):
@@ -246,14 +274,6 @@ class Voice:
                     self.failed.set()
                     logging.getLogger("macro.voice").error("voice provider failure confirmed after transport closure")
         cleanup = []
-        # RoomIO closes its AudioSource but leaves local publications behind.
-        # These are this job's bot output tracks, never remote human tracks.
-        if self.room and getattr(self.room, "isconnected", lambda: False)():
-            participant = self.room.local_participant
-            for sid, publication in list(participant.track_publications.items()):
-                if publication.kind == rtc.TrackKind.KIND_AUDIO:
-                    self.output_publications[sid] = publication
-                    launch("output_unpublish", lambda sid=sid: participant.unpublish_track(sid), cleanup)
         if session:
             # interrupt() is documented to raise before startup completes;
             # aclose() and the synchronous media fence still apply in that state.
@@ -262,7 +282,7 @@ class Voice:
             launch("session_close", session.aclose, cleanup)
         if model:
             launch("model_close", model.aclose, cleanup)
-        if microphones:
+        if microphones and not keep_media:
             launch("microphone_close", microphones.aclose, cleanup)
         cleanup_ok = await bounded(cleanup, 1.0)
         for task in transport + cleanup:
@@ -270,7 +290,9 @@ class Voice:
                 self.failures.add(task.get_name())
         success = transport_ok and cleanup_ok and not self.failures
         if success:
-            self.session = self.model = self.microphones = self.http = None
+            self.session = self.model = self.http = None
+            if not keep_media:
+                self.microphones = None
             self.session_started = False
             self.cleanup_tasks.clear()
             self.output_publications.clear()
@@ -310,7 +332,8 @@ async def on_request(req: JobRequest):
     except (ValueError, KeyError, TypeError):
         await req.reject(terminate=True)
         return
-    await req.accept(name="KI", identity=f"bot|{generation}", attributes={"macro.program": "bot", "macro.voice.role": "speaking", "macro.voice.generation": generation})
+    # Accept scheduling only. JobContext.connect is intentionally never called.
+    await req.accept(name="Voice-Bot")
 
 
 server = AgentServer(num_idle_processes=0, port=0, load_fnc=lambda _: 0.0, max_retry=1,
@@ -354,7 +377,7 @@ async def run_voice(ctx: JobContext):
     config = Config.from_env()
     call_id, generation = metadata(ctx.job.metadata)
     controller = Controller(config, call_id, generation, str(uuid.uuid4()), ctx.job.dispatch_id)
-    voice = Voice(ctx.room, config)
+    voice = Voice(None, config, controller.grant)
     stopped = asyncio.Event()
     lease_changed = asyncio.Event()
     changed = asyncio.Event()
@@ -387,12 +410,12 @@ async def run_voice(ctx: JobContext):
             updated = await controller.request("heartbeat", voice.observed)
             now = time.monotonic()
             if (terminal or updated.generation != generation or updated.room != ctx.job.room.name
-                    or updated.identity != f"bot|{generation}" or updated.desired == "removed"
+                    or updated.identity != control.identity or updated.desired == "removed"
                     or not updated.humans or updated.version < control.version
                     or now >= min(lease_deadline, started + updated.lease_seconds, deadline,
                                started + updated.expires_in_seconds) - CLEANUP_MARGIN):
                 if (updated.generation == generation and updated.room == ctx.job.room.name
-                        and updated.identity == f"bot|{generation}" and updated.version >= control.version):
+                        and updated.identity == control.identity and updated.version >= control.version):
                     control = updated
                 stop()
                 raise RuntimeError("voice generation inactive")
@@ -453,7 +476,7 @@ async def run_voice(ctx: JobContext):
         deadline = started + min(config.max_seconds, control.expires_in_seconds)
         lease_deadline = started + control.lease_seconds
         if (control.generation != generation or control.room != ctx.job.room.name
-                or control.identity != f"bot|{generation}" or control.desired == "removed"
+                or not control.identity.startswith("vcd-") or control.desired == "removed"
                 or not control.humans or time.monotonic() >= min(deadline, lease_deadline) - CLEANUP_MARGIN):
             raise RuntimeError("voice generation inactive")
         claimed = True
@@ -480,18 +503,8 @@ async def run_voice(ctx: JobContext):
                     pass
 
         async def connect():
-            await ctx.connect(auto_subscribe=AutoSubscribe.SUBSCRIBE_NONE)
-            if terminal:
-                return
+            # The dispatch owns control only; vcd alone connects to the SFU.
             await refresh()
-            @ctx.room.on("participant_disconnected")
-            def departed(participant):
-                if not any(p.identity in control.humans and p.kind == rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
-                           for p in ctx.room.remote_participants.values()):
-                    stop()
-            @ctx.room.on("disconnected")
-            def disconnected(*args):
-                stop()
             connected.set()
             changed.set()
             await stopped.wait()
@@ -519,10 +532,6 @@ async def run_voice(ctx: JobContext):
                         latest = await refresh()
                         if terminal or expected != revision:
                             raise asyncio.CancelledError
-                        if not any(p.identity in latest.humans and p.kind == rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD
-                                   for p in ctx.room.remote_participants.values()):
-                            stop()
-                            raise RuntimeError("voice humans absent")
                         return latest
                     if terminal or expected != revision:
                         return
@@ -536,7 +545,21 @@ async def run_voice(ctx: JobContext):
                         stop()
                 current.add_done_callback(completed)
 
-        tasks.update(asyncio.create_task(fn()) for fn in (watchdog, poll, connect, applications, stopped.wait, voice.failed.wait))
+        async def renew_media():
+            while not terminal:
+                try:
+                    await asyncio.wait_for(stopped.wait(), 1.0)
+                except asyncio.TimeoutError:
+                    pass
+                media = voice.microphones
+                selected = control
+                if media and not media.closed and voice.session_started:
+                    grant = await controller.grant(selected)
+                    if terminal or selected is not control or media is not voice.microphones:
+                        continue
+                    await media.renew(selected, grant)
+
+        tasks.update(asyncio.create_task(fn()) for fn in (watchdog, poll, connect, applications, renew_media, stopped.wait, voice.failed.wait))
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
             if not task.cancelled():

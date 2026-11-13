@@ -1,5 +1,6 @@
 """Authenticated, bounded worker admission. A failed renewal always stops audio."""
 from dataclasses import dataclass
+from vccli_media import owner_proof
 from datetime import datetime
 import math
 import aiohttp
@@ -43,6 +44,8 @@ class Controller:
     def __init__(self, config, call_id, generation, worker_id, dispatch_id):
         self.url = f"{config.control_url}/call/record/{call_id}/voice/worker"
         self.version = None
+        self.config = config
+        self.owner_token = None
         self.body = {"generation": generation, "workerId": worker_id, "dispatchId": dispatch_id}
         self.http = aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=3),
@@ -58,7 +61,7 @@ class Controller:
             span.set_attribute("voice.control.operation", operation)
             headers = {}
             TraceContextTextMapPropagator().inject(headers)
-            async with self.http.post(f"{self.url}/{operation}", json=body, headers=headers) as response:
+            async with self.http.post(f"{self.url}/{operation}", json=body, headers=headers, allow_redirects=False) as response:
                 span.set_attribute("http.response.status_code", response.status)
                 if response.status != 200:
                     span.set_status(trace.Status(trace.StatusCode.ERROR))
@@ -68,5 +71,17 @@ class Controller:
                     return None
                 return Control.parse(value)
 
+    async def grant(self, control):
+        if self.owner_token is None:
+            self.owner_token = await owner_proof(self.config.vcd_owner_fd)
+        body = {**self.body, "observedStatus": "connecting", "controlVersion": control.version}
+        async with self.http.post(f"{self.url}/room-grant", json=body,
+                                  headers={"X-Vcd-Authorization": "Bearer " + self.owner_token},
+                                  allow_redirects=False) as response:
+            if response.status != 200:
+                raise RuntimeError("voice room grant denied")
+            return await response.json()
+
     async def aclose(self):
+        self.owner_token = None
         await self.http.close()

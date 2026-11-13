@@ -795,6 +795,16 @@ impl<
         self.voice_worker(call_id, request, operation).await
     }
 
+    #[tracing::instrument(skip_all, err)]
+    async fn voice_room_grant(
+        &self,
+        call_id: Uuid,
+        request: super::voice_participant::VoiceWorkerRequest,
+        owner_token: &str,
+    ) -> Result<super::voice_bridge::VoiceRoomGrant, CallError> {
+        self.voice_grant(call_id, request, owner_token).await
+    }
+
     async fn programmatic_calls_enabled(&self, caller: MacroUserIdStr<'_>) -> bool {
         match &self.programmatic_call_gate {
             Some(gate) => gate.enabled_for(caller).await,

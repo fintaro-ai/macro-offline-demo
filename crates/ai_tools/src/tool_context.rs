@@ -935,6 +935,21 @@ impl ConnectionService for NoOpConnectionService {
 pub struct NoOpCallRtcClient;
 
 impl CallRtcClient for NoOpCallRtcClient {
+    async fn generate_voice_room_token(
+        &self,
+        _room_name: &str,
+        _identity: &str,
+        _ttl_seconds: u64,
+        _metadata: &str,
+        _generation: uuid::Uuid,
+    ) -> anyhow::Result<String> {
+        anyhow::bail!("call RTC client not configured")
+    }
+
+    async fn remove_voice_identity(&self, _room_name: &str, _identity: &str) -> anyhow::Result<()> {
+        anyhow::bail!("call RTC client not configured")
+    }
+
     async fn voice_human_identities(&self, _room_name: &str) -> anyhow::Result<Vec<String>> {
         anyhow::bail!("call RTC client not configured")
     }

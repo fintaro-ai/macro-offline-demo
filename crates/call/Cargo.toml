@@ -18,7 +18,9 @@ inbound = [
   "item_filters/schema",
   "ports",
 ]
+voice_backend = ["ports", "dep:sqlx", "dep:jsonwebtoken"]
 outbound = [
+  "voice_backend",
   "dep:agent",
   "dep:ai_usage",
   "dep:aws-sdk-s3",
@@ -33,7 +35,6 @@ outbound = [
   "dep:opentelemetry",
   "dep:tracing-opentelemetry",
   "dep:share_permission_db_utils",
-  "dep:sqlx",
   "dep:urlencoding",
   "ports",
 ]
@@ -103,6 +104,8 @@ urlencoding = { workspace = true, optional = true }
 uuid = { workspace = true }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 subtle = { workspace = true }
+sha2 = { workspace = true }
+jsonwebtoken = { workspace = true, optional = true }
 
 [dev-dependencies]
 base64 = { workspace = true }

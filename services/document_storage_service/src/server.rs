@@ -932,7 +932,13 @@ async fn run_server() -> anyhow::Result<()> {
     if let Some(secret) = voice_worker_secret {
         anyhow::ensure!(secret.len() >= 32, "voice worker credential is too short");
     }
-    let voice_provider_available = config.call_voice_gateway_quota_approved
+    let vcd_bridge = config
+        .call_voice_vcd_binding
+        .value()
+        .map(call::outbound::voice_owner::VcdOwnerBinding::parse)
+        .transpose()?;
+    let voice_provider_available = vcd_bridge.is_some()
+        && config.call_voice_gateway_quota_approved
         && voice_agent_name.is_some()
         && voice_worker_secret.is_some();
     // Compose the status API even without provider admission so the UI can
@@ -945,6 +951,11 @@ async fn run_server() -> anyhow::Result<()> {
         voice_provider_available,
         i64::from(config.call_voice_max_sessions),
     );
+    let call_service_builder = if let Some(binding) = vcd_bridge {
+        call_service_builder.with_voice_bridge(binding.into_bridge())
+    } else {
+        call_service_builder
+    };
     let call_public_rate_limiter = RateLimitServiceImpl {
         repo: RedisRateLimitAdapter {
             redis: redis_client.clone(),

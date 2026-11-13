@@ -14,6 +14,8 @@ class Config:
     max_seconds: int
     agent_name: str = "macro-voice"
     test_only: bool = False
+    vccli_bin: str = "vccli"
+    vcd_owner_fd: int = -1
 
     @classmethod
     def from_env(cls):
@@ -41,7 +43,16 @@ class Config:
                 raise ValueError("test provider must be loopback")
         elif parsed.scheme != "https" or os.environ.get("VOICE_GATEWAY_QUOTA_APPROVED") != "1":
             raise ValueError("real provider requires explicit HTTPS and gateway quota approval")
-        if urlparse(control).scheme not in ("http", "https"):
-            raise ValueError("invalid control URL")
+        try:
+            control_url = urlparse(control)
+            if (not control_url.hostname or control_url.port == 0
+                    or control_url.username or control_url.password or control_url.query or control_url.fragment
+                    or any(c.isspace() or ord(c) < 32 for c in control)
+                    or control_url.scheme not in ("http", "https")
+                    or (control_url.scheme != "https" and control_url.hostname not in ("localhost", "127.0.0.1", "::1"))):
+                raise ValueError
+        except ValueError:
+            raise ValueError("invalid control URL") from None
         return cls(base, key, model, control.rstrip("/"), secret, limit,
-                   "macro-voice", test)
+                   "macro-voice", test, os.environ.get("VOICE_VCCLI_BIN", "vccli"),
+                   int(os.environ.get("VOICE_VCD_OWNER_TOKEN_FD", "-1")))

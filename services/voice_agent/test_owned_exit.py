@@ -6,15 +6,23 @@ from types import SimpleNamespace
 from worker import JobExecutorType, terminate_uncertain_job
 
 
-def uncertain_child():
+def uncertain_child(ready):
     context = SimpleNamespace(proc=SimpleNamespace(executor_type=JobExecutorType.PROCESS, pid=os.getpid()))
+    ready.set()
     terminate_uncertain_job(context)
     raise AssertionError("owned uncertain job survived")
 
 
 def test_uncertain_job_forces_only_its_isolated_subprocess():
-    process = mp.get_context("spawn").Process(target=uncertain_child)
+    context = mp.get_context("spawn")
+    ready = context.Event()
+    process = context.Process(target=uncertain_child, args=(ready,))
     process.start()
+    # Module/native SDK import time is not the owned-job exit bound.
+    if not ready.wait(60):
+        process.kill()
+        process.join()
+        raise AssertionError("owned job failed to initialize")
     process.join(10)
     if process.is_alive():
         process.kill()

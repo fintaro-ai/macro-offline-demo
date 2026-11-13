@@ -4028,6 +4028,7 @@ dependencies = [
  "invite_email",
  "ip_extractor",
  "item_filters",
+ "jsonwebtoken 10.3.0",
  "livekit-api",
  "livekit-protocol",
  "macro_authorization",

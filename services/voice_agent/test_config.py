@@ -85,3 +85,11 @@ def test_real_provider_keeps_explicit_https_and_approval_requirement(voice_envir
     voice_environment.pop("VOICE_GATEWAY_QUOTA_APPROVED")
     with pytest.raises(ValueError, match="explicit HTTPS and gateway quota approval"):
         Config.from_env()
+
+
+@pytest.mark.parametrize("url", ["http://backend.invalid", "https://user:secret@backend.invalid",
+                                  "https://backend.invalid?credential=synthetic"])
+def test_owner_proof_never_uses_remote_plaintext_or_embedded_credentials(voice_environment, url):
+    voice_environment["VOICE_CONTROL_URL"] = url
+    with pytest.raises(ValueError, match="invalid control URL"):
+        Config.from_env()

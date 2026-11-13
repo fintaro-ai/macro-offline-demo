@@ -131,6 +131,62 @@ fn build_room_composite_egress_request(
 }
 
 impl CallRtcClient for LivekitRtcClient {
+    async fn generate_voice_room_token(
+        &self,
+        room_name: &str,
+        identity: &str,
+        ttl_seconds: u64,
+        metadata: &str,
+        generation: Uuid,
+    ) -> anyhow::Result<String> {
+        let generation = generation.to_string();
+        let token = AccessToken::with_api_key(&self.api_key, &self.api_secret)
+            .with_identity(identity)
+            .with_name("Voice-Bot")
+            .with_metadata(metadata)
+            .with_attributes([
+                ("macro.program", "bot"),
+                ("macro.voice.role", "speaking"),
+                ("macro.voice.generation", generation.as_str()),
+            ])
+            .with_ttl(std::time::Duration::from_secs(ttl_seconds.clamp(1, 300)))
+            .with_grants(VideoGrants {
+                room_join: true,
+                room: room_name.to_owned(),
+                can_publish: true,
+                can_subscribe: true,
+                can_publish_data: false,
+                can_publish_sources: vec!["microphone".to_owned()],
+                ..Default::default()
+            })
+            .to_jwt()?;
+        // The SDK serializes an empty SIP grant by default. vcd deliberately
+        // rejects any SIP claim, so omit it and sign with the same server key.
+        let mut claims = serde_json::to_value(self.token_verifier.verify(&token)?)?;
+        claims
+            .as_object_mut()
+            .ok_or_else(|| anyhow::anyhow!("invalid room claims"))?
+            .remove("sip");
+        jsonwebtoken::encode(
+            &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
+            &claims,
+            &jsonwebtoken::EncodingKey::from_secret(self.api_secret.as_bytes()),
+        )
+        .map_err(Into::into)
+    }
+
+    async fn remove_voice_identity(&self, room_name: &str, identity: &str) -> anyhow::Result<()> {
+        match self
+            .room_client
+            .remove_participant(room_name, identity)
+            .await
+        {
+            Ok(_) => Ok(()),
+            Err(error) if is_not_found(&error) => Ok(()),
+            Err(_) => Err(anyhow::anyhow!("voice participant removal unavailable")),
+        }
+    }
+
     #[tracing::instrument(skip_all, err)]
     async fn voice_human_identities(&self, room_name: &str) -> anyhow::Result<Vec<String>> {
         let participants = match tokio::time::timeout(

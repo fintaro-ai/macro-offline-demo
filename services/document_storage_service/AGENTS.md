@@ -49,6 +49,7 @@ threads, pins, recents, notifications, folders, activity.
   supplies shared storage, default-off new-admission gates and the dedicated worker
   credential. Existing status/removal retains current-human authorization when
   rollout evaluation is off or unavailable.
+  Optional public `CALL_VOICE_VCD_BINDING` pins the approved regular vcd owner, OIDC/JWKS and configured target; absent binding disables admission. Room-grants stay on the dedicated internal worker route and never expose JWTs through browser status.
   See `docs/runbooks/call-voice.md`; never forward worker credentials to browsers.
 - `src/service/entity_mutation.rs`: generic entity-mutation plumbing used
   across item types. Folder duplication runs on its own task and copies

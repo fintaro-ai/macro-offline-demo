@@ -817,6 +817,23 @@ pub trait CallRtcClient: Send + Sync + 'static {
         dispatch_id: &str,
     ) -> impl Future<Output = anyhow::Result<()>> + Send;
 
+    /// Sign a dedicated, short-lived microphone-only vcd room grant.
+    fn generate_voice_room_token(
+        &self,
+        room_name: &str,
+        identity: &str,
+        ttl_seconds: u64,
+        metadata: &str,
+        generation: Uuid,
+    ) -> impl Future<Output = anyhow::Result<String>> + Send;
+
+    /// Evict only this bridge identity; never delete the human room.
+    fn remove_voice_identity(
+        &self,
+        room_name: &str,
+        identity: &str,
+    ) -> impl Future<Output = anyhow::Result<()>> + Send;
+
     /// Generate an access token for a participant to join a room.
     fn generate_token<'a>(
         &self,
@@ -960,6 +977,14 @@ pub trait CallService: Send + Sync + 'static {
         request: super::voice_participant::VoiceWorkerRequest,
         operation: super::voice_participant::VoiceWorkerOperation,
     ) -> impl Future<Output = Result<super::voice_participant::VoiceWorkerControl, CallError>> + Send;
+
+    /// Mint a room grant after separate owner verification and worker CAS validation.
+    fn voice_room_grant(
+        &self,
+        call_id: Uuid,
+        request: super::voice_participant::VoiceWorkerRequest,
+        owner_token: &str,
+    ) -> impl Future<Output = Result<super::voice_bridge::VoiceRoomGrant, CallError>> + Send;
 
     /// Whether explicit programmatic call routes are enabled for this caller.
     fn programmatic_calls_enabled<'a>(

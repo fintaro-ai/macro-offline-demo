@@ -65,14 +65,15 @@ async def test_lease_watchdog_cancels_stalled_startup(monkeypatch, stall):
         async def request(self,op,*args):
             if op == "heartbeat" and entered.is_set():
                 await blocked.wait()
-            return Control(generation,1,"running",False,f"bot|{generation}","room",time.time()+10,0.05,frozenset({"human"}),10)
+            return Control(generation,1,"running",False,"vcd-" + "0" * 64 + "-00000000-0000-4000-8000-000000000002","room",time.time()+10,0.05,frozenset({"human"}),10)
+        async def grant(self, control): return {}
         async def aclose(self): pass
 
     class FakeVoice(worker.Voice):
         async def apply(self,control,authorize=None,epoch=None):
             if authorize:
                 await authorize()
-            if stall=="provider":
+            if stall in ("provider", "connect"):
                 entered.set()
                 try: await blocked.wait()
                 finally: cancelled.set()
@@ -107,6 +108,7 @@ async def test_admission_failure_never_connects_or_opens_provider(monkeypatch):
     class Denied:
         def __init__(self,*args): pass
         async def request(self,*args): raise RuntimeError("denied")
+        async def grant(self, control): return {}
         async def aclose(self): events.append("closed")
     class Voice(worker.Voice):
         async def apply(self,*args): events.append("provider")

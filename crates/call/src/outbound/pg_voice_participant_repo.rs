@@ -160,7 +160,7 @@ impl VoiceParticipantRepository for PgVoiceParticipantRepo {
             return Err(CallError::Conflict("voice capacity reached".to_string()));
         }
         let generation = macro_uuid::generate_uuid_v7();
-        let bot_id = generation;
+        let bot_id = Uuid::new_v4();
         let expires_at = now + Duration::seconds(MAX_SESSION_SECONDS);
         sqlx::query!(
             "INSERT INTO call_voice_sessions (call_id, generation, desired_status, bot_id, expires_at, control_version, prune_after) VALUES ($1,$2,'running',$3,$4,$5,$4::timestamptz + interval '6 hours') ON CONFLICT (call_id) DO UPDATE SET generation = EXCLUDED.generation, desired_status = 'running', muted = false, bot_id = EXCLUDED.bot_id, dispatch_id = NULL, worker_id = NULL, lease_until = NULL, expires_at = EXCLUDED.expires_at, prune_after = EXCLUDED.prune_after, started_at = now(), control_version = EXCLUDED.control_version, observed_version = 0, observed_status = 'connecting', failure = NULL, updated_at = now()",

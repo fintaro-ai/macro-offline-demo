@@ -1,182 +1,145 @@
-# Speaking call participant
+# Voice worker through vccli/vcd
 
-One named `macro-voice` LiveKit Agents worker serves one current call generation.
-It subscribes with `SUBSCRIBE_NONE`, then admits only server-authorized STANDARD
-microphone AUDIO publications. Subscription callbacks and each decoded frame
-recheck the same predicate. The SDK `rtc.AudioMixer` combines authorized streams
-into one realtime session, including late joins, replacements and reconnects.
-The mixed stream does not provide named speaker attribution.
+The named LiveKit AgentDispatch schedules one fenced worker. It is not a room
+grant. The worker never calls `JobContext.connect`, subscribes to room tracks,
+or publishes an RTC output. Call media goes through one owner-scoped vcd
+participant, using `vccli join`, raw `listen` PCM and `say` stdin.
 
-The worker claims the durable generation before joining or opening a provider.
-An independent authenticated poll runs while RTC connect, provider start or resume
-is blocked. Controls are refreshed after RTC connect and directly before opening
-provider resources; a terminal removal/failure latch prevents late activation.
-Only applied controls are acknowledged with `controlVersion`. Polls normally start
-250 ms after the preceding response; the HTTP timeout is three seconds, so this
-is not an instantaneous control-delivery guarantee. A separate monotonic watchdog
-retains the old lease while HTTP is pending and rejects late renewal responses.
-It reserves three seconds before each lease/hard deadline. The mandatory
-`expiresInSeconds` and remaining `leaseSeconds` come from the backend's DB-time
-response and are added to the monotonic HTTP-request start. `expiresAt` is parsed
-for the wire contract but never compared with worker wall time. A later response
-may shorten the original generation hard deadline, never extend it; pause/resume
-keeps that same deadline. A response received beyond the old lease fence is
-rejected before it can renew admission.
+The exact backend, CLI/vcd and owner contract is
+[call-voice-vcd-contract.md](../../docs/design/call-voice-vcd-contract.md).
+The adapter targets the reviewed, open vccli PR 5 and vcd PRs 4/5 (protocol
+1.3), not main or a release. The worker checks SID/address, capabilities and all
+five `joined.voicePolicy` fields before opening any provider resource; stale or
+incompatible binaries stop fail closed. No live call is accepted by
+these offline checks. The previous direct-RTC SFU receipts are historical.
 
-Shutdown synchronously fences custom input, disables output and clears playout
-before waiting for application cancellation. Public provider realtime-session handles and connector/HTTP close stages are
-independently attempted with a combined 0.5-second wait budget. Interrupt, model,
-session, owned bot output-publication unpublishes and microphone closes are independently attempted with a combined
-one-second wait budget. Provider session handles are retained via the plugin's
-public session factory and explicitly closed; the plugin model close alone does
-not close those sessions when HTTP is supplied by the caller. RoomIO also closes
-its output source without unpublishing the local track, so every owned local bot
-AUDIO publication is independently unpublished through the public API before
-closure can be acknowledged. Remote human publications and the room are never
-unpublished/deleted. With no transcription configured, the SDK final-transcript
-close timeout is explicitly zero. Interrupt is skipped before successful startup,
-where the SDK documents that it raises; session close still runs. Joins use `asyncio.wait`, which does not wait for a
-cancellation-resistant coroutine to acknowledge cancellation. Application joins
-then receive 0.2 seconds, release 0.4 seconds and control HTTP close 0.2 seconds.
-The outer close join reserves 1.6 seconds for the 1.5-second stage budgets:
-shutdown waits at most 2.4 seconds, subject to event-loop scheduling and synchronous
-SDK calls returning. Concurrent shutdown callers join one shielded cleanup task.
-The job shutdown callback is invoked unconditionally; the human room is never
-deleted. The server explicitly uses isolated PROCESS executors. If resource
-closure or application settlement remains uncertain, cleanup calls job shutdown
-then exits only its own dedicated child process, closing its OS transports. The
-exit guard requires the public job process PID to equal the current PID, a
-PROCESS executor and a multiprocessing parent; it never signals another PID or
-exits a shared/thread executor. A real synthetic child-process regression verifies
-this boundary. A blocking synchronous SDK function or a non-running event loop cannot
-be bounded by an asyncio timeout.
+## Configuration and authorization
 
-Successful release requires all close stages and application settlement to be
-confirmed. Errors are retained as sanitized stage labels; handles and pending
-close tasks remain owned until resolved. Uncertain closure sends no release and
-forces owned job termination, retaining the existing backend lease until expiry.
-The current API frees capacity on both stopped and error release, so it cannot
-report an uncertain terminal failure without also freeing capacity. A future
-backend distinction would be needed for that status; no protocol change is made
-here. A public realtime-session close can re-raise an already-terminated provider
-APIError. It is treated as confirmed terminal failure only after every session
-task settles, independent HTTP/connector closure succeeds and all SDK/media close
-stages succeed. That error remains sanitized and releases `error`; pending
-closure, unknown exceptions or unclosed transport still retain the lease and
-force owned-job exit. No retry provider or automatic
-room join exists. Expiry is independent of SDK connection recycling. Backend
-admission owns capacity and rate limits across processes.
+Existing explicit `VOICE_NEWAPI_BASE_URL`, `VOICE_NEWAPI_KEY`,
+`VOICE_NEWAPI_MODEL`, `VOICE_CONTROL_URL`, `VOICE_CONTROL_SECRET` and
+`VOICE_MAX_SECONDS` remain required. Ambient provider defaults are not used.
+Remote control transport requires HTTPS; HTTP is allowed only on loopback.
+Real configuration still requires the quota approval flag; it does not establish
+an enforced monetary hard cap. No provider invocation is part of this change.
 
-Pause and global output mute close provider, input and output, discard buffered
-microphones and reset ephemeral conversation context. The custom mixer input has
-an explicit attach/detach/closed fence checked after the final awaited cleanup; authoritative
-revocation replaces the SDK mixed queue and closes revoked decoded sources
-through public SDK APIs. Still-authorized native streams retain their handles
-with fresh iterators; full detach replaces all decoded queues. This preserves
-remaining-human audio through another human's departure. Ordinary RTC
-unsubscription drops only its SID; departure drops only that participant's
-streams, retaining other native streams, wrappers, mixer and attached input.
-RTC departure leaves the authoritative identity grant intact for reconnect.
-Subscription deduplication compares the actual RemoteAudioTrack object as well
-as the SID: a new object replaces the old native decoder even when the SID is
-reused, and a stale unsubscribe cannot remove that replacement. Cleanup unsubscribes
-every owned publication independently. Resume starts a fresh
-session. This avoids generating speech nobody can hear. Mute therefore also stops
-listening. Last authorized human departure, room disconnect and invalidated
-control stop the worker. It never deletes the human room.
+`VOICE_VCCLI_BIN` defaults to `vccli`. Use a trusted installed binary and the
+regular approved user's existing Zitadel CLI login. The worker never invokes
+login, creates an account, forwards `VCCLI_TOKEN` fixture authentication or sends
+its provider/control credentials to the CLI. CLI auto-update is disabled for
+owned media processes. The existing CLI runtime/config directories must be
+available to the per-job launcher; the agent's temporary home is not a login.
 
-## Dependencies and local proof
+`VOICE_VCD_OWNER_TOKEN_FD` is only a pipe descriptor number >=3. The per-job
+launcher must inherit a pipe containing the same approved regular owner's
+Zitadel access token, followed by EOF. The worker verifies pipe type and bounds
+input to 16 KiB / 3 seconds, retains the token only in memory, and sends it only
+as the separate `X-Vcd-Authorization` proof to the authorized backend grant
+route. Worker Bearer, Macro credentials, owner access token and room JWT remain
+separate. No owner-ID request field, owner-token export command or automatic
+login is invented. Launcher FD inheritance and the regular-owner handoff are
+still integration gates; the AgentServer subprocess does not by itself prove
+that such a descriptor is delivered to each job.
 
-Python 3.13; frozen `uv.lock` pins `livekit-agents==1.8.11`, matching
-`livekit-plugins-openai==1.8.11`, `livekit==1.2.0` and transitive dependencies.
-This environment is independent of the legacy transcriber.
+DSS `CALL_VOICE_VCD_BINDING` is optional public JSON configuration, absent by
+default: `issuer`, `audience`, `projectId`, `ownerSub`, `target`, `jwks`. It pins
+public RS256 keys, vcd issuer/audience/project and the approved regular owner.
+The target alias must map to DSS's existing SFU in vcd configuration. Missing
+binding disables new voice admission. Wrong owner/signature/issuer/audience,
+expired/not-yet-valid tokens or missing `vc.user` are rejected. Unknown rotated
+keys require a public configuration refresh. No real binding is provisioned
+here; the regular-owner handoff must establish its values and human provenance.
+
+## Media and lifecycle
+
+vcd PCM is 48 kHz mono s16le / 960 samples / 20 ms. The pinned SDK streaming
+resampler converts to 24 kHz mono provider input and back to 48 kHz output.
+There is no direct room mixer or RTC publication in the worker. vcd must
+explicitly acknowledge filtering to the backend's STANDARD human microphones;
+raw mixed PCM is not trusted without that policy. Input queues contain at most
+five exact 20-ms frames, including after resampling; a full queue wait beyond
+100 ms is terminal. Output uses bounded pipe buffering and a 100 ms drain
+timeout; sustained backpressure ends the session.
+
+Independent 250 ms control polling, monotonic generation/lease watchdogs and
+CAS remain. Grants renew through `vccli renew` with inherited token pipe, SID
+and fence once per second, only for unchanged controlVersion and humanIdentities. The
+anchor and provider remain; listener/say processes and resamplers restart fresh.
+The CLI tokenlessly checks the existing session and relies on the same-version
+retired replay fence, never a higher-policy in-place renew. Source/version
+changes fence and close the old provider and pipes
+before applying a fresh grant. Pause/mute close media/provider and discard
+context; resume starts fresh without extending the generation deadline.
+
+Remove/revoke/expiry/EOF/process failure fence media and cancel owned tasks.
+Listen/say processes stop first; the join control anchor stays attached until
+the fenced leave receipt, including after an unaccepted join acknowledgement.
+Media stays fenced throughout cleanup. In-flight process creation is tracked;
+cancelled close calls finish the shared teardown before propagating cancellation.
+Finally SIGTERM then SIGKILL reap only owned CLI processes. Unconfirmed
+cleanup does not release the worker lease and forces only the dedicated owned
+job subprocess to exit. Backend removal targets the exact vcd identity and keeps
+the human call. Leave requires the exact correlated `leave-ok` SID/fence
+receipt; closed,
+not_found, EOF or detach do not confirm cleanup. Interrupt closes the provider
+transport/context and old writers, then requires `output-cleared` with saved
+SID/fence, native-source scope and 100 ms maxWaitMs before fresh say/provider
+streams. This native clear does not prove receiver silence. Terminal transport
+loss never reattaches a successor. See the contract for the precise boundary.
+
+Privacy controls remain: no console/record mode, no audio/transcripts/provider
+raw events persisted, content capture and provider tracing disabled, redacted
+SDK diagnostics. Tokens never enter argv/env/files/logs; the room token enters
+vccli only via `--livekit-token-fd` with stdin reserved for PCM.
+
+## Offline checks
+
+From a fresh checkout, install `uv` and use Python 3.13. Prepare the isolated
+service environment from the repository root:
 
 ```sh
 uv sync --project services/voice_agent --frozen --group dev
-services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py services/voice_agent/test_config.py services/voice_agent/test_provider_contract.py
-services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py
 ```
 
-The gate starts only its uniquely named internal Docker network and digest-pinned
-`livekit/livekit-server` v1.13.11. A local WebSocket mock exercises the actual
-OpenAI realtime protocol plugin, driven by decoded microphone PCM. Synthetic human
-RTC clients publish distinct sine signals and separately subscribe to real SFU
-tracks. Scalar frequency energy, interruption timing and lifecycle receipts are
-written under `e2e/receipts/`. Synthetic PCM and raw SDK diagnostics remain in
-memory and are discarded. No Egress, cloud model, production credential, saved
-audio or recording/transcription dispatch is used. Cleanup touches only resources
-created by that invocation.
+This preparation may download Python and the locked dependencies; it does not
+start the worker or contact a provider. Do not source a service environment or
+provide credentials. For an already cached, strictly network-disabled setup,
+follow the [offline gateway checklist](../../docs/runbooks/call-voice-newapi-offline.md).
+The checks require Linux user/network namespace support. Hosts with disabled
+unprivileged user namespaces can use the checklist's existing-operator launcher;
+it retains network isolation and runs tests as the invoking user. If neither
+documented launcher is available, stop and report the missing prerequisite.
 
-A passing synthetic transport receipt does not establish language intelligence,
-semantic turn quality, two-real-human acceptance, or production UI behavior.
-Both RTC microphone/subscriber clients are connected before the barge-in
-measurement. The event barrier waits for four seconds of active response streaming
-to exclude the SDK's initial three-second AEC warmup (production defaults remain
-unchanged). Cancellation must match the active 20-second response; actual
-subscriber playout must clear within two seconds and more than five seconds
-before its natural end. The receipt separately reports decoded-second-input to
-playout-clear latency. Excluded-source tests wait for allowlist-version
-acknowledgement. Pause/mute are exercised during actual audible output, and
-remaining-human input is checked across another microphone's mute, unpublish and
-departure. Duplicate dispatch and late release assertions exercise real
-SDK dispatch against the synthetic control contract, not backend route security. Provider access remains blocked
-until separately authorized and gateway quotas/cost/privacy limits are approved.
-
-## Explicit configuration
-
-Normal mode requires all of:
-
-- `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`: authorized self-hosted SFU.
-- `VOICE_NEWAPI_BASE_URL`: explicit HTTPS NewAPI-compatible realtime base URL.
-- `VOICE_NEWAPI_KEY`, `VOICE_NEWAPI_MODEL`: explicit gateway credential/model.
-- `VOICE_GATEWAY_QUOTA_APPROVED=1`: operator assertion of an approved gateway gate.
-- `VOICE_CONTROL_URL`, `VOICE_CONTROL_SECRET`: dedicated internal DSS admission API. Set `VOICE_CONTROL_SECRET` to the same dedicated value as
-  DSS `CALL_VOICE_WORKER_SECRET`.
-- `VOICE_MAX_SECONDS`: hard duration, defaults to 600 and cannot exceed 600.
-
-The explicit fixed dispatch name is `macro-voice`; dispatch metadata contains
-`callId` and `generation` UUIDs and an optional W3C `traceparent`. The worker
-adopts that parent and injects it on internal control requests. Content capture
-is explicitly disabled in the SDK GenAI instrumentation. The SDK exporter is
-configured with `allow_pii=False`, including redaction of provider exception
-details; worker spans suppress automatic exception messages/stacks. Collector delivery
-remains a separate integration check. The bot identity is `bot|<generation>` with
-server attributes `macro.program=bot`, `macro.voice.role=speaking` and
-`macro.voice.generation=<generation>`. Ordinary client metadata/data packets never
-authorize microphone intake or controls.
-
-Provider URLs reject missing hosts, invalid ports, unsupported schemes and
-embedded credentials/query/fragment. Real mode accepts HTTPS bases; the pinned
-SDK derives WSS. Its GA session dialect, semantic VAD, PCM audio and unlimited
-default response-token setting must match the gateway's actual capabilities.
-See the [offline gateway checklist](../../docs/runbooks/call-voice-newapi-offline.md)
-for exact path rules, a credential-free network-disabled dry-run, later secret
-injection and the evidence required for a hard Euro cap. Quota approval booleans
-do not implement a monetary limit.
-
-Only the local harness sets `VOICE_LOCAL_TEST_ONLY=1`; this accepts a loopback
-provider base and does not weaken admission. It is never a product fallback.
-No default OpenAI/LiveKit Cloud provider is configured. No console mode, SDK
-recording, session host, transcript output, transcription model or tracing of
-provider content is enabled. SDK diagnostics discard raw events and exception
-payloads. Worker instrumentation records only opaque generation/outcome fields.
+Run the complete worker suite, including the CLI adapter, without inherited
+credentials or external network access:
 
 ```sh
-services/voice_agent/.venv/bin/python services/voice_agent/worker.py start
+env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
+  services/voice_agent/.venv/bin/python -m pytest \
+  services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
+  services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
+  services/voice_agent/test_contract.py services/voice_agent/test_config.py \
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py -q
 ```
 
-The internal API is `POST /call/record/{call_id}/voice/worker/{claim,heartbeat,release}`
-using a dedicated Bearer credential. Requests contain generation, workerId,
-dispatchId, observedStatus. Responses contain generation, controlVersion,
-desiredStatus, muted, botIdentity, roomName, expiresAt, expiresInSeconds, leaseSeconds and
-humanIdentities. Admission must atomically fence one worker before provider work.
-Release is terminal. Paused/muted sessions keep their lease but close the provider.
+Tests use in-memory provider transports, a local synthetic
+CLI child, and native resampling; they perform no provider/SFU call.
+`test_provider_contract.py` still locks the pinned GA 24 kHz/session wire format.
+The UI trust test binds the STANDARD vcd identity to the authoritative generation.
+Rust owner-verification tests use the existing repository's synthetic signing
+fixture and public JWKS. Tests are separate from real owner login, cross-repo
+protocol, provider/privacy/hard-cap and human acceptance.
 
-## Service registration
+For the existing backend voice domain, RS256 owner-verification and PostgreSQL
+CAS/lease tests, use Rust 1.94 with a fully prepared, disposable local MacroDB
+and `SQLX_OFFLINE` unset:
 
-This Python worker follows the existing transcription worker packaging pattern,
-not the Rust HTTP-service crate template. It has no public port, browser API,
-Kafka topic or independent database. DSS owns the authenticated internal API.
-The reproducible local harness is its opt-in local stack. Infrastructure inventory,
-Doppler creation, image publication and deployment remain separate explicit
-operator steps; no production configuration or runtime is modified here.
+```sh
+cargo test -p call --no-default-features --features voice_backend voice --lib
+```
+
+The `voice_backend` feature selects the actual owner and lifecycle adapters
+without pulling the unrelated summarizer, recording, RTC or broad HTTP adapters.
+The default `outbound` feature includes it; no substitute test implementation is
+used. This focused check is not the full default-feature Call suite. Local vcd
+operation spans carry the worker trace and generation, never grants or content;
+the CLI wire protocol has no trace-context field. Live tracing remains separate.

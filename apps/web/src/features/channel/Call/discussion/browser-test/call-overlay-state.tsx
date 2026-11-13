@@ -143,9 +143,9 @@ function voiceTrack() {
 }
 let syntheticVoiceTrack: ReturnType<typeof voiceTrack> | undefined;
 const voiceParticipant = {
-  identity: `bot|${voiceGeneration}`,
-  name: 'AI participant',
-  isAgent: true,
+  identity: `vcd-${'a'.repeat(64)}-${voiceGeneration}`,
+  name: 'Voice-Bot',
+  isAgent: false,
   attributes: {
     'macro.program': 'bot',
     'macro.voice.role': 'speaking',
@@ -177,7 +177,7 @@ window.addEventListener(
 const staleGeneration = '00000000-0000-4000-8000-00000000b071';
 const staleVoiceParticipant = {
   ...voiceParticipant,
-  identity: `bot|${staleGeneration}`,
+  identity: `vcd-${'a'.repeat(64)}-${staleGeneration}`,
   name: 'Stale AI participant',
   attributes: {
     ...voiceParticipant.attributes,
@@ -187,6 +187,7 @@ const staleVoiceParticipant = {
 const hiddenTranscriber = {
   ...voiceParticipant,
   identity: 'fixture-transcriber',
+  isAgent: true,
   name: 'Hidden transcriber',
   attributes: {
     'macro.program': 'bot',

@@ -16,6 +16,16 @@ export default defineConfig(async (env) => {
   const base = await createAppViteConfig()(env);
   const config: UserConfig = {
     ...base,
+    optimizeDeps: {
+      ...base.optimizeDeps,
+      exclude: [
+        ...(base.optimizeDeps?.exclude ?? []),
+        'virtual:baseline-call-overlay',
+      ],
+      entries: [
+        'src/features/channel/Call/discussion/browser-test/call-overlay.html',
+      ],
+    },
     plugins: [
       {
         name: 'call-fixture-boundaries',
