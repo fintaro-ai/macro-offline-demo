@@ -195,11 +195,14 @@ class VccliMedia:
         self.input = PipeInput(self)
         self.output = PipeOutput(self)
         self.processes = []
+        self.spawning = set()
+        self.closing_task = None
         self.tasks = set()
         self.media_tasks = set()
         self.expected_exit = set()
         self.closed = False
         self.address = self.sid = self.control = self.say = None
+        self.anchor = None
         self.owns_session = False
         self.media_epoch = 0
         self.transition = asyncio.Lock()
@@ -235,7 +238,11 @@ class VccliMedia:
         self.discard()
         self.frames.put_nowait(None)
         for process in self.processes:
-            self.terminate(process)
+            # The final Macro detach closes its session immediately. Keep the
+            # control anchor until fenced leave confirms teardown, even when
+            # admission failed before its join acknowledgement was accepted.
+            if process is not self.anchor or not self.owns_session:
+                self.terminate(process)
 
     def terminate(self, process):
         self.expected_exit.add(process)
@@ -263,7 +270,23 @@ class VccliMedia:
         return ("--voice-generation", self.control.generation,
                 "--voice-identity", self.control.identity)
 
-    async def spawn(self, *args, **kwargs):
+    async def spawn(self, *args, allow_closed=False, **kwargs):
+        if self.closed and not allow_closed:
+            raise RuntimeError("voice media fenced")
+        creation = asyncio.create_task(self._spawn(*args, allow_closed=allow_closed, **kwargs))
+        self.spawning.add(creation)
+        def finished(task):
+            self.spawning.discard(task)
+            if not task.cancelled():
+                task.exception()
+        creation.add_done_callback(finished)
+        # Cancellation cannot abandon a process while the OS is creating it.
+        # Cleanup waits for these tasks before taking the final child snapshot.
+        return await asyncio.shield(creation)
+
+    async def _spawn(self, *args, allow_closed=False, **kwargs):
+        if self.closed and not allow_closed:
+            raise RuntimeError("voice media fenced")
         allowed = ("PATH", "HOME", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
                    "VCCLI_SERVER", "VCCLI_ISSUER", "VCCLI_CLIENT_ID", "VCCLI_PROJECT_ID")
         env = {key: os.environ[key] for key in allowed if key in os.environ}
@@ -274,8 +297,11 @@ class VccliMedia:
             stdout=asyncio.subprocess.PIPE,
             stderr=kwargs.pop("stderr", asyncio.subprocess.DEVNULL), limit=16384, **kwargs)
         self.processes.append(process)
-        if self.closed:
-            await self.reap(process)
+        if args[0] == "join":
+            self.anchor = process
+        if self.closed and not allow_closed:
+            if process is not self.anchor or not self.owns_session:
+                await self.reap(process)
             raise RuntimeError("voice media fenced")
         return process
 
@@ -286,6 +312,8 @@ class VccliMedia:
             await process.wait()
         if process.returncode != 0 or len(raw) > 16384:
             raise RuntimeError("regular vccli login unavailable")
+        if self.closed:
+            raise RuntimeError("voice media fenced")
         owner = json.loads(raw)
         if "vc.user" not in owner.get("roles", []):
             raise RuntimeError("vccli role unavailable")
@@ -342,7 +370,7 @@ class VccliMedia:
                             self.sid = event["sid"]
                     return join
                 except BaseException:
-                    if join is not None:
+                    if join is not None and renew:
                         await self.reap(join)
                     raise
                 finally:
@@ -421,7 +449,8 @@ class VccliMedia:
             span.set_attribute("voice.generation", self.control.generation)
             try:
                 process = await self.spawn(command, self.address, *self.flags(), "--json",
-                                           *(["--sid", self.sid] if command == "output-clear" else []))
+                                           *(["--sid", self.sid] if command == "output-clear" else []),
+                                           allow_closed=command == "leave")
                 try:
                     async with asyncio.timeout(.5):
                         raw = await process.stdout.read(16385)
@@ -513,19 +542,37 @@ class VccliMedia:
             raise RuntimeError("voice output backpressure") from None
 
     async def aclose(self):
+        if self.closing_task is None:
+            self.closing_task = asyncio.create_task(self._close())
+        cancelled = False
+        while not self.closing_task.done():
+            try:
+                await asyncio.shield(self.closing_task)
+            except asyncio.CancelledError:
+                cancelled = True
+            except Exception:
+                break
+        if cancelled:
+            if not self.closing_task.cancelled():
+                self.closing_task.exception()
+            raise asyncio.CancelledError
+        return self.closing_task.result()
+
+    async def _close(self):
         self.fence()
         tasks = list(self.tasks)
         for task in tasks:
             task.cancel()
-        await asyncio.gather(*(self.reap(p) for p in self.processes))
-        await asyncio.gather(*tasks, return_exceptions=True)
-        if self.address and self.owns_session:
-            # Keep the original fence even without a join ack. An absent or
-            # successor session never permits an unscoped leave fallback.
-            self.closed = False
-            try:
+        try:
+            await asyncio.gather(*list(self.spawning), return_exceptions=True)
+            await asyncio.gather(*(self.reap(p) for p in self.processes if p is not self.anchor))
+            await asyncio.gather(*tasks, return_exceptions=True)
+            if self.address and self.owns_session:
+                # Keep the original fence even without a join ack. An absent or
+                # successor session never permits an unscoped leave fallback.
                 await self.receipt("leave", "leave-ok")
                 self.owns_session = False
-            finally:
-                self.fence()
-                await asyncio.gather(*(self.reap(p) for p in self.processes))
+        finally:
+            self.fence()
+            await asyncio.gather(*(self.reap(p) for p in self.processes))
+            await asyncio.gather(*tasks, return_exceptions=True)

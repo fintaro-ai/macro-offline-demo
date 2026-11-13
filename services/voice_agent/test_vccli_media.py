@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from dataclasses import replace
@@ -113,18 +114,25 @@ async def test_owner_proof_requires_pipe_and_eof(tmp_path):
 
 @pytest.fixture
 def cli_fixture(tmp_path, monkeypatch):
-    def create(mode='ok'):
+    def create(mode='ok', require_anchor=False):
         cli = tmp_path / 'vccli'
         log = tmp_path / 'commands.jsonl'
         # Actual inherited FD and PCM pipes; JSON shapes match the reviewed CLI.
         # The log only holds nonsecret command/fence arguments, never grant data.
         cli.write_text('#!/usr/bin/env python3\n' +
             'MODE=' + repr(mode) + '\nLOG=' + repr(str(log)) + '\n' +
+            'REQUIRE_ANCHOR=' + repr(require_anchor) + '\n' +
             'ACK=' + repr(joined()) + '\nCLEAR=' + repr(receipt('output-cleared')) + '\n' +
             'LEAVE=' + repr(receipt('leave-ok')) + '\n' + '''
 import json,os,sys,signal
 cmd=sys.argv[1]
 with open(LOG,'a') as log: log.write(json.dumps(sys.argv[1:])+'\\n')
+if cmd=='join' and REQUIRE_ANCHOR:
+    def stopped(*_):
+        with open(LOG,'a') as log: log.write(json.dumps(['anchor-stopped'])+'\\n')
+        sys.exit(0)
+    signal.signal(signal.SIGTERM,stopped)
+    if MODE=='spawn-fence': print('spawn-ready',flush=True)
 assert all('synthetic.' not in arg for arg in sys.argv)
 assert 'VOICE_NEWAPI_KEY' not in os.environ and 'VCCLI_TOKEN' not in os.environ
 if cmd != 'whoami':
@@ -163,6 +171,9 @@ elif cmd=='say':
     print('ready',flush=True)
     while os.read(0,1920): pass
 elif cmd in ('leave','output-clear'):
+    if cmd=='leave' and REQUIRE_ANCHOR:
+        with open(LOG) as log:
+            assert all(json.loads(line)[0]!='anchor-stopped' for line in log)
     event=LEAVE if cmd=='leave' else CLEAR
     if MODE==cmd+'-eof': sys.exit(0)
     if MODE==cmd+'-timeout': signal.pause()
@@ -201,6 +212,98 @@ async def test_cli_policy_admission_pcm_and_explicit_cleanup(cli_fixture):
     await media.aclose()
     assert media.closed and not media.owns_session
     assert all(p.returncode is not None for p in media.processes)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('mode,pre_fenced', [('ok', False), ('ok', True), ('no-policy', False)])
+async def test_cleanup_keeps_anchor_until_fenced_leave(cli_fixture, mode, pre_fenced):
+    media, log = cli_fixture(mode, require_anchor=True)
+    if mode == 'no-policy':
+        with pytest.raises(RuntimeError):
+            await media.start(CONTROL, grant())
+    else:
+        await media.start(CONTROL, grant())
+    if pre_fenced:
+        media.fence()
+    original = media.receipt
+    async def fenced_receipt(command, op):
+        assert media.closed
+        await original(command, op)
+        assert media.closed
+    media.receipt = fenced_receipt
+    await media.aclose()
+    assert media.closed and not media.owns_session
+    assert all(p.returncode is not None for p in media.processes)
+    commands = [json.loads(line)[0] for line in log.read_text().splitlines()]
+    assert commands.index('leave') < commands.index('anchor-stopped')
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('close_during_spawn', [False, True])
+async def test_fence_during_join_spawn_preserves_control_anchor(cli_fixture, monkeypatch, close_during_spawn):
+    media, log = cli_fixture('spawn-fence', require_anchor=True)
+    original = asyncio.create_subprocess_exec
+    created, release, closing = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    async def spawn(*args, **kwargs):
+        process = await original(*args, **kwargs)
+        if args[1] == 'join':
+            assert await process.stdout.readline() == b'spawn-ready\n'
+            created.set()
+            await release.wait()
+        return process
+    monkeypatch.setattr(asyncio, 'create_subprocess_exec', spawn)
+    original_close = media._close
+    async def close():
+        closing.set()
+        await original_close()
+    media._close = close
+    startup = asyncio.create_task(media.start(CONTROL, grant()))
+    await asyncio.wait_for(created.wait(), 2)
+    media.fence()
+    cleanup = None
+    if close_during_spawn:
+        cleanup = asyncio.create_task(media.aclose())
+        await asyncio.wait_for(closing.wait(), 2)
+    release.set()
+    with pytest.raises(RuntimeError, match='fenced'):
+        await startup
+    if cleanup is None:
+        cleanup = asyncio.create_task(media.aclose())
+    await cleanup
+    assert media.anchor is not None and not media.owns_session
+    assert media.closed and all(p.returncode is not None for p in media.processes)
+    commands = [json.loads(line)[0] for line in log.read_text().splitlines()]
+    assert commands.index('join') < commands.index('leave')
+    assert 'anchor-stopped' not in commands[:commands.index('leave')]
+
+
+@pytest.mark.asyncio
+async def test_cancelled_close_waits_for_sigkill_and_reaping():
+    media = VccliMedia(None, asyncio.Event())
+    child = await asyncio.create_subprocess_exec(
+        sys.executable, '-c',
+        'import signal; signal.signal(signal.SIGTERM,signal.SIG_IGN); print("ready",flush=True); signal.pause()',
+        stdout=asyncio.subprocess.PIPE)
+    assert await child.stdout.readline() == b'ready\n'
+    media.processes.append(child)
+    entered = asyncio.Event()
+    original = media.reap
+    async def reap(process):
+        entered.set()
+        await original(process)
+    media.reap = reap
+    closing = asyncio.create_task(media.aclose())
+    try:
+        await asyncio.wait_for(entered.wait(), 2)
+        closing.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await closing
+        assert child.returncode is not None
+        assert media.closing_task.done()
+    finally:
+        if child.returncode is None:
+            child.kill()
+        await child.wait()
 
 
 @pytest.mark.asyncio
