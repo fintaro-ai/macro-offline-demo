@@ -1,7 +1,10 @@
 # Voice worker through vccli/vcd
 
-The named LiveKit AgentDispatch schedules one fenced worker. It is not a room
-grant. The worker never calls `JobContext.connect`, subscribes to room tracks,
+The named LiveKit AgentDispatch schedules a signing backend bridge. It hands
+one identity to an independently launched, keyless one-shot executor over an
+authenticated Unix socket. See the [installation contract](../../docs/INSTALL.md)
+and [handoff protocol](../../docs/design/call-voice-keyless-handoff.md). A dispatch
+is not a room grant. The worker never calls `JobContext.connect`, subscribes to room tracks,
 or publishes an RTC output. Call media goes through one owner-scoped vcd
 participant, using `vccli join`, raw `listen` PCM and `say` stdin.
 
@@ -36,9 +39,10 @@ input to 16 KiB / 3 seconds, retains the token only in memory, and sends it only
 as the separate `X-Vcd-Authorization` proof to the authorized backend grant
 route. Worker Bearer, Macro credentials, owner access token and room JWT remain
 separate. No owner-ID request field, owner-token export command or automatic
-login is invented. Launcher FD inheritance and the regular-owner handoff are
-still integration gates; the AgentServer subprocess does not by itself prove
-that such a descriptor is delivered to each job.
+login is invented. The independent executor consumes that fresh owner pipe directly. Public
+`build_server(setup_fnc=...)` / `JobProcess.userdata` transfers only separate
+bridge-auth FDs into SDK jobs; `BridgeSetup` uses explicit `DupFd`. Actual launcher
+FD admission and owner provenance remain integration gates.
 
 DSS `CALL_VOICE_VCD_BINDING` is optional public JSON configuration, absent by
 default: `issuer`, `audience`, `projectId`, `ownerSub`, `target`, `jwks`. It pins
@@ -77,7 +81,7 @@ Media stays fenced throughout cleanup. In-flight process creation is tracked;
 cancelled close calls finish the shared teardown before propagating cancellation.
 Finally SIGTERM then SIGKILL reap only owned CLI processes. Unconfirmed
 cleanup does not release the worker lease and forces only the dedicated owned
-job subprocess to exit. Backend removal targets the exact vcd identity and keeps
+executor to exit. The one-shot slot remains permanently unavailable. Backend removal targets the exact vcd identity and keeps
 the human call. Leave requires the exact correlated `leave-ok` SID/fence
 receipt; closed,
 not_found, EOF or detach do not confirm cleanup. Interrupt closes the provider
@@ -118,7 +122,8 @@ env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
-  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py -q
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
+  services/voice_agent/test_handoff.py -q
 ```
 
 Tests use in-memory provider transports, a local synthetic

@@ -7,12 +7,17 @@ import os
 import time
 import uuid
 
+from handoff import reject_signing_environment, trace_headers
+from privacy import PrivateSDKLogs, install_private_logging
+
+reject_signing_environment()
+
 # Enforce the SDK's documented privacy controls before it adopts any exporter.
 os.environ["LIVEKIT_TELEMETRY_ALLOW_PII"] = "false"
 os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = "false"
 
 import aiohttp
-from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobRequest, JobExecutorType, cli
+from livekit.agents import Agent, AgentSession, JobExecutorType
 from livekit.agents import APIConnectOptions, APIError
 from livekit.agents.telemetry import gen_ai, set_tracer_provider
 from livekit.plugins.openai import realtime
@@ -28,31 +33,6 @@ CLEANUP_MARGIN = 3.0
 # SDK defaults permit message capture even with no exporter configured.
 gen_ai.set_capture_content(False)
 set_tracer_provider(trace.get_tracer_provider(), allow_pii=False)
-
-
-class PrivateSDKLogs(logging.Filter):
-    """Provider exceptions may contain complete raw events, including audio/text."""
-    def filter(self, record):
-        source = record.pathname.replace("\\", "/")
-        if (record.name.startswith(("livekit", "openai", "aiohttp", "httpx", "httpcore", "asyncio"))
-                or any(part in source for part in ("/livekit/", "/openai/", "/aiohttp/", "/httpx/", "/httpcore/"))):
-            record.msg = "voice SDK diagnostic suppressed"
-            record.args = ()
-            record.exc_info = None
-            record.exc_text = None
-            record.stack_info = None
-            for key in list(record.__dict__):
-                if key not in logging.LogRecord("", 0, "", 0, "", (), None).__dict__:
-                    del record.__dict__[key]
-        return True
-
-
-def install_private_logging():
-    # Filter at each output handler, including CLI handlers installed after import.
-    for handler in logging.getLogger().handlers:
-        handler.addFilter(PrivateSDKLogs())
-    logging.getLogger("livekit").setLevel(logging.ERROR)
-    logging.getLogger("openai").setLevel(logging.CRITICAL)
 
 
 class ProviderModel(realtime.RealtimeModel):
@@ -323,31 +303,11 @@ def metadata(raw):
     return call_id, generation
 
 
-async def on_request(req: JobRequest):
-    try:
-        config = Config.from_env()
-        _, generation = metadata(req.job.metadata)
-        if req.agent_name != config.agent_name or not req.job.dispatch_id:
-            raise ValueError("explicit dispatch required")
-    except (ValueError, KeyError, TypeError):
-        await req.reject(terminate=True)
-        return
-    # Accept scheduling only. JobContext.connect is intentionally never called.
-    await req.accept(name="Voice-Bot")
-
-
-server = AgentServer(num_idle_processes=0, port=0, load_fnc=lambda _: 0.0, max_retry=1,
-                     job_executor_type=JobExecutorType.PROCESS)
-
-
-@server.rtc_session(agent_name="macro-voice", on_request=on_request)
-async def entrypoint(ctx: JobContext):
+async def entrypoint(ctx):
     install_private_logging()
     value = json.loads(ctx.job.metadata)
-    carrier = {}
-    if isinstance(value.get("traceparent"), str):
-        carrier["traceparent"] = value["traceparent"]
-    parent = TraceContextTextMapPropagator().extract(carrier)
+    carrier = trace_headers({"traceparent": value.get("traceparent", "")})
+    parent = TraceContextTextMapPropagator().extract(carrier) if carrier else None
     with trace.get_tracer("macro.voice").start_as_current_span("voice.worker", context=parent, record_exception=False, set_status_on_exception=False) as span:
         _, generation = metadata(ctx.job.metadata)
         span.set_attribute("voice.generation", generation)
@@ -360,8 +320,10 @@ async def entrypoint(ctx: JobContext):
 
 
 def terminate_uncertain_job(ctx):
-    # Never signal another process or terminate a shared/thread executor. The
-    # server explicitly uses a dedicated SDK subprocess for every owned job.
+    # The public executor is a dedicated independently launched process. Legacy
+    # SDK fixture contexts can only terminate their own multiprocessing child.
+    if getattr(ctx, "isolated_executor", False):
+        os._exit(1)
     proc = getattr(ctx, "proc", None)
     if (proc is not None and proc.executor_type == JobExecutorType.PROCESS
             and proc.pid == os.getpid() and mp.parent_process() is not None):
@@ -372,7 +334,7 @@ def terminate_uncertain_job(ctx):
 POLL_INTERVAL = 0.25
 
 
-async def run_voice(ctx: JobContext):
+async def run_voice(ctx):
     install_private_logging()
     config = Config.from_env()
     call_id, generation = metadata(ctx.job.metadata)
@@ -398,18 +360,22 @@ async def run_voice(ctx: JobContext):
         stopped.set()
         changed.set()
 
+    if hasattr(ctx, "add_revoke_callback"):
+        ctx.add_revoke_callback(stop)
+
     def signature(value):
         return (value.version, value.desired, value.muted, value.humans)
 
     async def refresh():
         nonlocal control, lease_deadline, deadline, revision
         async with requests:
-            if terminal:
+            if terminal or (hasattr(ctx, "bridge_lost") and ctx.bridge_lost.is_set()):
                 raise RuntimeError("voice generation inactive")
             started = time.monotonic()
             updated = await controller.request("heartbeat", voice.observed)
             now = time.monotonic()
-            if (terminal or updated.generation != generation or updated.room != ctx.job.room.name
+            if (terminal or (hasattr(ctx, "bridge_lost") and ctx.bridge_lost.is_set())
+                    or updated.generation != generation or updated.room != ctx.job.room.name
                     or updated.identity != control.identity or updated.desired == "removed"
                     or not updated.humans or updated.version < control.version
                     or now >= min(lease_deadline, started + updated.lease_seconds, deadline,
@@ -458,6 +424,7 @@ async def run_voice(ctx: JobContext):
             finally:
                 # Only this job/participant is terminated; never delete the room.
                 try:
+                    ctx.cleanup_confirmed = safe and joined
                     ctx.shutdown(reason="voice session stopped" if safe and joined else "voice cleanup uncertain")
                 finally:
                     if not safe or not joined:
@@ -471,11 +438,14 @@ async def run_voice(ctx: JobContext):
 
     ctx.add_shutdown_callback(shutdown)
     try:
+        if hasattr(ctx, "bridge_lost") and ctx.bridge_lost.is_set():
+            raise RuntimeError("voice generation inactive")
         started = time.monotonic()
         control = await controller.request("claim")
         deadline = started + min(config.max_seconds, control.expires_in_seconds)
         lease_deadline = started + control.lease_seconds
-        if (control.generation != generation or control.room != ctx.job.room.name
+        if ((hasattr(ctx, "bridge_lost") and ctx.bridge_lost.is_set())
+                or control.generation != generation or control.room != ctx.job.room.name
                 or not control.identity.startswith("vcd-") or control.desired == "removed"
                 or not control.humans or time.monotonic() >= min(deadline, lease_deadline) - CLEANUP_MARGIN):
             raise RuntimeError("voice generation inactive")
@@ -559,6 +529,12 @@ async def run_voice(ctx: JobContext):
                         continue
                     await media.renew(selected, grant)
 
+        async def bridge_loss():
+            await ctx.bridge_lost.wait()
+            stop()
+
+        if hasattr(ctx, "bridge_lost"):
+            tasks.add(asyncio.create_task(bridge_loss()))
         tasks.update(asyncio.create_task(fn()) for fn in (watchdog, poll, connect, applications, renew_media, stopped.wait, voice.failed.wait))
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
@@ -569,9 +545,4 @@ async def run_voice(ctx: JobContext):
 
 
 if __name__ == "__main__":
-    # No console mode: that mode can record audio and bypass room admission.
-    import sys
-    if "console" in sys.argv or "--record" in sys.argv:
-        raise SystemExit("voice console recording is disabled")
-    Config.from_env()
-    cli.run_app(server)
+    raise SystemExit("choose backend_registrar.py or executor.py explicitly")

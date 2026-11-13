@@ -1,5 +1,9 @@
 # Voice gateway readiness without provider access
 
+Registration/execution now use the [keyless one-shot handoff](../design/call-voice-keyless-handoff.md)
+and [separate-role installation contract](../INSTALL.md). Offline checks do not
+prove launcher credential/process/mount isolation or live registration.
+
 Current media integration: [vccli/vcd contract](../design/call-voice-vcd-contract.md).
 The product worker now uses vccli pipes and requires signed source/lease policy
 acknowledgement. Previous direct-RTC mixing, output and SFU receipts below are
@@ -64,7 +68,8 @@ env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
-  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py -q
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
+  services/voice_agent/test_handoff.py -q
 git diff --check
 git diff --stat
 git status --short
@@ -92,7 +97,8 @@ sudo -n unshare --net -- setpriv --reuid="$voice_test_uid" --regid="$voice_test_
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
-  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py -q
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
+  services/voice_agent/test_handoff.py -q
 ```
 
 The isolated namespace has no external network interface. These tests use
@@ -101,7 +107,8 @@ SFU credentials or a real gateway key. Provider contract tests inspect the actua
 pinned client's outgoing transport request/session event. Passing does not prove
 TLS, real WebSocket availability, model entitlement, VAD quality or billing.
 
-Do not run `worker.py start`, console mode, `/v1/models`, curl, a catalog check or
+Do not run `backend_registrar.py ... start`, `executor.py` against live services,
+`worker.py start`, console mode, `/v1/models`, curl, a catalog check or
 the Docker SFU harness as part of this dry-run. Existing SFU/mock receipts remain
 historical; the Docker harness can pull images and uses a separate daemon/network
 boundary. This procedure does not rebuild the image or renew those receipts.
@@ -121,8 +128,11 @@ no account or secret changes during the offline run.
   consumes `VOICE_NEWAPI_KEY` from its process environment; it does not read key
   files itself. Use the service manager's environment-file/secret injection,
   with restrictive ownership/permissions, rather than adding a new config path.
-- Provision `VOICE_CONTROL_SECRET` to match DSS `CALL_VOICE_WORKER_SECRET`, plus
-  the separate approved LiveKit credentials, through the same protected process.
+- Provision `VOICE_CONTROL_SECRET` to match DSS `CALL_VOICE_WORKER_SECRET`
+  through the executor-only protected process. Provision approved LiveKit
+  registration credentials only to the independent backend registrar, and
+  slot-specific handoff authentication only through anonymous pipe FDs as
+  specified in the installation contract.
   Do not repurpose a personal/admin gateway key. Never put secrets in shell
   arguments/history, source examples, Git, browser metadata or dry-run fixtures.
 - Disable shell tracing, environment dumps and raw SDK/header/event logging.
