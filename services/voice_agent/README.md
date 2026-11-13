@@ -89,8 +89,35 @@ vccli only via `--livekit-token-fd` with stdin reserved for PCM.
 
 ## Offline checks
 
-Use the existing frozen Python environment and pytest suite, including
-`test_vccli_media.py`. Tests use in-memory provider transports, a local synthetic
+From a fresh checkout, install `uv` and use Python 3.13. Prepare the isolated
+service environment from the repository root:
+
+```sh
+uv sync --project services/voice_agent --frozen --group dev
+```
+
+This preparation may download Python and the locked dependencies; it does not
+start the worker or contact a provider. Do not source a service environment or
+provide credentials. For an already cached, strictly network-disabled setup,
+follow the [offline gateway checklist](../../docs/runbooks/call-voice-newapi-offline.md).
+The checks require Linux user/network namespace support. Hosts with disabled
+unprivileged user namespaces can use the checklist's existing-operator launcher;
+it retains network isolation and runs tests as the invoking user. If neither
+documented launcher is available, stop and report the missing prerequisite.
+
+Run the complete worker suite, including the CLI adapter, without inherited
+credentials or external network access:
+
+```sh
+env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
+  services/voice_agent/.venv/bin/python -m pytest \
+  services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
+  services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
+  services/voice_agent/test_contract.py services/voice_agent/test_config.py \
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py -q
+```
+
+Tests use in-memory provider transports, a local synthetic
 CLI child, and native resampling; they perform no provider/SFU call.
 `test_provider_contract.py` still locks the pinned GA 24 kHz/session wire format.
 The UI trust test binds the STANDARD vcd identity to the authoritative generation.
