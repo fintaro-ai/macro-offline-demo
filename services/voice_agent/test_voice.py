@@ -171,7 +171,8 @@ async def test_automatic_dispatch_is_rejected(monkeypatch):
         async def reject(self,**kwargs): result.append(kwargs)
         async def accept(self,**kwargs): raise AssertionError("must not accept automatic dispatch")
     monkeypatch.setattr(worker.Config,"from_env",lambda:SimpleNamespace(agent_name="macro-voice"))
-    await worker.on_request(Request())
+    from backend_registrar import on_request
+    await on_request(Request())
     assert result==[{"terminate":True}]
 
 

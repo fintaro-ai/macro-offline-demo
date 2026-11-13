@@ -2,7 +2,9 @@
 
 Stacked on PR 2, unchanged snapshot base `production/voice-baseline-20261112`.
 This is the integration contract, not a transport or provider acceptance receipt.
-The named AgentDispatch schedules a worker; it is **not** a vcd room grant.
+The named AgentDispatch schedules the backend registration bridge; its authenticated
+[keyless handoff](call-voice-keyless-handoff.md) reaches an independently launched
+one-shot executor. It is **not** a vcd room grant. See [installation](../INSTALL.md).
 
 ## Reviewed upstream boundary (protocol 1.3)
 

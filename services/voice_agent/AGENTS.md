@@ -4,14 +4,17 @@ Explicitly dispatched speaking call participant. Owns vccli pipe media, realtime
 provider transport and worker admission/control; call authorization and durable
 lifecycle belong to `crates/call`.
 
-Read `README.md` before running it. Never run console mode or record audio. Never
+Read `README.md`, `../../docs/INSTALL.md` and the keyless handoff contract before running it. Registrar and executor must have independent credential/process/mount boundaries; no signing parent launches the executor. Never run console mode or record audio. Never
 use ambient OpenAI credentials or inference defaults. The synthetic gate uses
 only its own internal Docker network, SFU, loopback mock and ephemeral credentials.
 Do not modify the separate transcription service or its Python environment.
 
 ## Map
 
-- `worker.py`: independent control polling, named dispatch, lease watchdog, fenced teardown.
+- `backend_registrar.py`: signing registration-only AgentServer; public setup_fnc / DupFd bridge handoff.
+- `executor.py`, `handoff.py`: independent keyless, authenticated one-shot Unix socket and monotonic bridge lease.
+- `privacy.py`: shared SDK diagnostic redaction.
+- `worker.py`: no registering server; independent control polling, named dispatch, lease watchdog, fenced teardown.
 - `lifecycle.py`: bounded joins that never await cancellation acknowledgement.
 - `vccli_media.py`: sole product media path; inherited grants, policy acknowledgement, PCM and owned CLI cleanup.
 - `audio.py`: historical direct-RTC fixture helper; never import it into the product worker.
@@ -23,7 +26,7 @@ Do not modify the separate transcription service or its Python environment.
 ## Checks
 
 - `uv sync --project services/voice_agent --frozen --group dev`
-- `services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py services/voice_agent/test_config.py services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py`
+- `services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py services/voice_agent/test_config.py services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py services/voice_agent/test_handoff.py`
 - `e2e/gate.py` is historical direct-RTC transport evidence; do not run it as proof of the vccli adapter.
 - For a strict no-network run, use [the offline gateway checklist](../../docs/runbooks/call-voice-newapi-offline.md); do not run the Docker gate or online dependency sync.
 - Never persist audio, transcripts, provider events, credentials or raw SDK logs.
