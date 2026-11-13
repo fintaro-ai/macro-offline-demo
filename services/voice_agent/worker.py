@@ -93,6 +93,7 @@ class Voice:
         self.close_errors = set()
         self.epoch = 0
         self.terminal = False
+        self.provider_closing = False
 
     def _attempt(self, name, action):
         try:
@@ -137,64 +138,92 @@ class Voice:
             if self.terminal or epoch != self.epoch or control.desired != "running" or control.muted:
                 return
             try:
-                self.microphones = VccliMedia(self.config, self.failed)
+                self.microphones = VccliMedia(self.config, self.failed, self.interrupt_provider)
                 await self.microphones.start(control, await self.grant(control))
                 if self.terminal or epoch != self.epoch:
                     self.microphones.fence()
                     return
-                self.http = aiohttp.ClientSession(trust_env=False)
-                self.model = ProviderModel(
-                    base_url=self.config.base_url, api_key=self.config.key, model=self.config.model,
-                    input_audio_transcription=None, tracing=None,
-                    http_session=self.http, max_session_duration=None,
-                    conn_options=APIConnectOptions(max_retry=0, timeout=5, liveness_timeout=5),
-                )
-                self.session = AgentSession(llm=self.model, turn_detection="realtime_llm", user_away_timeout=None, session_close_transcript_timeout=0)
-                current_session = self.session
-
-                @current_session.on("error")
-                def error(event):
-                    if self.session is current_session and self.closing_task is None and not event.error.recoverable:
-                        self.failed.set()
-
-                @current_session.on("close")
-                def session_closed(event):
-                    if self.session is current_session and self.closing_task is None:
-                        self.failed.set()
-
-                current_session.input.audio = self.microphones.input
-                current_session.output.audio = self.microphones.output
-
-                @current_session.on("agent_state_changed")
-                def state(event):
-                    if self.session is current_session and epoch == self.epoch and not self.terminal:
-                        self.observed = "speaking" if event.new_state == "speaking" else "listening"
-
-                try:
-                    await current_session.start(
-                        Agent(instructions="You are the call's AI participant. Reply briefly when addressed. Do not claim named speaker attribution."),
-                        record=False, session_host=False,
-                    )
-                finally:
-                    # SDK startup may suppress cancellation and return after teardown.
-                    # Never publish a successful state or retain its re-enabled media.
-                    if self.terminal or epoch != self.epoch:
-                        self._attempt("late_input_disable", lambda: current_session.input.set_audio_enabled(False))
-                        self._attempt("late_output_disable", lambda: current_session.output.set_audio_enabled(False))
-                        self._attempt("late_output_clear", lambda: current_session.output.audio and current_session.output.audio.clear_buffer())
-                if not self.terminal and epoch == self.epoch:
-                    self.session_started = True
-                    self.observed = "listening"
+                await self.start_provider(epoch)
             except Exception:
                 # Admission/authorizer failures happen above this provider-only
                 # section and must not be mislabeled as provider errors.
                 self.failed.set()
                 raise
 
-    async def _close_resources(self):
+    async def start_provider(self, epoch):
+        self.http = aiohttp.ClientSession(trust_env=False)
+        self.model = ProviderModel(
+            base_url=self.config.base_url, api_key=self.config.key, model=self.config.model,
+            input_audio_transcription=None, tracing=None,
+            http_session=self.http, max_session_duration=None,
+            conn_options=APIConnectOptions(max_retry=0, timeout=5, liveness_timeout=5),
+        )
+        self.session = AgentSession(llm=self.model, turn_detection="realtime_llm", user_away_timeout=None, session_close_transcript_timeout=0)
+        current_session = self.session
+
+        @current_session.on("error")
+        def error(event):
+            if self.session is current_session and self.closing_task is None and not self.provider_closing and not event.error.recoverable:
+                self.failed.set()
+
+        @current_session.on("close")
+        def session_closed(event):
+            if self.session is current_session and self.closing_task is None and not self.provider_closing:
+                self.failed.set()
+
+        current_session.input.audio = self.microphones.input
+        current_session.output.audio = self.microphones.output
+
+        @current_session.on("agent_state_changed")
+        def state(event):
+            if self.session is current_session and epoch == self.epoch and not self.terminal:
+                self.observed = "speaking" if event.new_state == "speaking" else "listening"
+
+        try:
+            await current_session.start(
+                Agent(instructions="You are the call's AI participant. Reply briefly when addressed. Do not claim named speaker attribution."),
+                record=False, session_host=False,
+            )
+        finally:
+            # SDK startup may suppress cancellation and return after teardown.
+            # Never publish a successful state or retain its re-enabled media.
+            if self.terminal or epoch != self.epoch:
+                self._attempt("late_input_disable", lambda: current_session.input.set_audio_enabled(False))
+                self._attempt("late_output_disable", lambda: current_session.output.set_audio_enabled(False))
+                self._attempt("late_output_clear", lambda: current_session.output.audio and current_session.output.audio.clear_buffer())
+        if not self.terminal and epoch == self.epoch:
+            self.session_started = True
+            self.observed = "listening"
+
+    async def interrupt_provider(self):
+        # Close transport and SDK context before native clear. Only the anchor
+        # survives; no second provider or SFU session overlaps the old one.
+        epoch, media = self.epoch, self.microphones
+        if self.model is None or self.terminal or self.closing_task is not None:
+            raise RuntimeError("voice provider unavailable")
+        self.provider_closing = True
+        try:
+            if not await self._close_resources(keep_media=True) or self.failed.is_set():
+                raise RuntimeError("voice provider cleanup unconfirmed")
+        finally:
+            self.provider_closing = False
+        async def resume():
+            if self.terminal or epoch != self.epoch or self.microphones is not media or media.closed:
+                raise RuntimeError("voice provider fenced")
+            await self.start_provider(epoch)
+        return resume
+
+    async def _close_resources(self, keep_media=False):
         # Keep every handle until closure is confirmed. A timeout is uncertainty,
         # never evidence that capacity can safely be released.
-        self.fence()
+        if keep_media:
+            if isinstance(self.model, ProviderModel):
+                self._attempt("provider_fence", self.model.fence)
+            if self.session:
+                self._attempt("input_disable", lambda: self.session.input.set_audio_enabled(False))
+                self._attempt("output_disable", lambda: self.session.output.set_audio_enabled(False))
+        else:
+            self.fence()
         session, model, microphones, http = self.session, self.model, self.microphones, self.http
         transport = []
         def launch(name, action, target):
@@ -253,7 +282,7 @@ class Voice:
             launch("session_close", session.aclose, cleanup)
         if model:
             launch("model_close", model.aclose, cleanup)
-        if microphones:
+        if microphones and not keep_media:
             launch("microphone_close", microphones.aclose, cleanup)
         cleanup_ok = await bounded(cleanup, 1.0)
         for task in transport + cleanup:
@@ -261,7 +290,9 @@ class Voice:
                 self.failures.add(task.get_name())
         success = transport_ok and cleanup_ok and not self.failures
         if success:
-            self.session = self.model = self.microphones = self.http = None
+            self.session = self.model = self.http = None
+            if not keep_media:
+                self.microphones = None
             self.session_started = False
             self.cleanup_tasks.clear()
             self.output_publications.clear()

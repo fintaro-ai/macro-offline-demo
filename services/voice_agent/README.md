@@ -7,9 +7,10 @@ participant, using `vccli join`, raw `listen` PCM and `say` stdin.
 
 The exact backend, CLI/vcd and owner contract is
 [call-voice-vcd-contract.md](../../docs/design/call-voice-vcd-contract.md).
-**Current merged vccli/vcd do not implement the signed source/lease policy.**
-The worker requires a matching `joined.voicePolicy` before opening any provider
-resource, so current binaries stop fail closed. No live call is accepted by
+The adapter targets the reviewed, open vccli PR 5 and vcd PRs 4/5 (protocol
+1.3), not main or a release. The worker checks SID/address, capabilities and all
+five `joined.voicePolicy` fields before opening any provider resource; stale or
+incompatible binaries stop fail closed. No live call is accepted by
 these offline checks. The previous direct-RTC SFU receipts are historical.
 
 ## Configuration and authorization
@@ -55,23 +56,35 @@ resampler converts to 24 kHz mono provider input and back to 48 kHz output.
 There is no direct room mixer or RTC publication in the worker. vcd must
 explicitly acknowledge filtering to the backend's STANDARD human microphones;
 raw mixed PCM is not trusted without that policy. Input queues contain at most
-five frames, dropping oldest on overload. Output uses bounded pipe buffering
-and a 100 ms drain timeout; sustained backpressure ends the session.
+five exact 20-ms frames, including after resampling; a full queue wait beyond
+100 ms is terminal. Output uses bounded pipe buffering and a 100 ms drain
+timeout; sustained backpressure ends the session.
 
 Independent 250 ms control polling, monotonic generation/lease watchdogs and
-CAS remain. Grants renew through inherited-token-pipe joins once per second;
-the required vcd atomic same-identity policy renewal is an outstanding protocol
-extension. Source/version changes fence and close the old provider and pipes
+CAS remain. Grants renew through `vccli renew` with inherited token pipe, SID
+and fence once per second, only for unchanged controlVersion and humanIdentities. The
+anchor and provider remain; listener/say processes and resamplers restart fresh.
+The CLI tokenlessly checks the existing session and relies on the same-version
+retired replay fence, never a higher-policy in-place renew. Source/version
+changes fence and close the old provider and pipes
 before applying a fresh grant. Pause/mute close media/provider and discard
 context; resume starts fresh without extending the generation deadline.
 
-Remove/revoke/expiry/EOF/process failure cancel owned tasks, SIGTERM then SIGKILL
-only owned CLI processes, and explicitly leave the owner session. Unconfirmed
+Remove/revoke/expiry/EOF/process failure fence media and cancel owned tasks.
+Listen/say processes stop first; the join control anchor stays attached until
+the fenced leave receipt, including after an unaccepted join acknowledgement.
+Media stays fenced throughout cleanup. In-flight process creation is tracked;
+cancelled close calls finish the shared teardown before propagating cancellation.
+Finally SIGTERM then SIGKILL reap only owned CLI processes. Unconfirmed
 cleanup does not release the worker lease and forces only the dedicated owned
 job subprocess to exit. Backend removal targets the exact vcd identity and keeps
-the human call. Generation-scoped CLI leave and acknowledged output clear are
-still missing upstream: current interruption stops fail closed, not a claim of
-continuing barge-in support. See the contract for these concrete handoff gaps.
+the human call. Leave requires the exact correlated `leave-ok` SID/fence
+receipt; closed,
+not_found, EOF or detach do not confirm cleanup. Interrupt closes the provider
+transport/context and old writers, then requires `output-cleared` with saved
+SID/fence, native-source scope and 100 ms maxWaitMs before fresh say/provider
+streams. This native clear does not prove receiver silence. Terminal transport
+loss never reattaches a successor. See the contract for the precise boundary.
 
 Privacy controls remain: no console/record mode, no audio/transcripts/provider
 raw events persisted, content capture and provider tracing disabled, redacted
@@ -80,11 +93,53 @@ vccli only via `--livekit-token-fd` with stdin reserved for PCM.
 
 ## Offline checks
 
-Use the existing frozen Python environment and pytest suite, including
-`test_vccli_media.py`. Tests use in-memory provider transports, a local synthetic
+From a fresh checkout, install `uv` and use Python 3.13. Prepare the isolated
+service environment from the repository root:
+
+```sh
+uv sync --project services/voice_agent --frozen --group dev
+```
+
+This preparation may download Python and the locked dependencies; it does not
+start the worker or contact a provider. Do not source a service environment or
+provide credentials. For an already cached, strictly network-disabled setup,
+follow the [offline gateway checklist](../../docs/runbooks/call-voice-newapi-offline.md).
+The checks require Linux user/network namespace support. Hosts with disabled
+unprivileged user namespaces can use the checklist's existing-operator launcher;
+it retains network isolation and runs tests as the invoking user. If neither
+documented launcher is available, stop and report the missing prerequisite.
+
+Run the complete worker suite, including the CLI adapter, without inherited
+credentials or external network access:
+
+```sh
+env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
+  services/voice_agent/.venv/bin/python -m pytest \
+  services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
+  services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
+  services/voice_agent/test_contract.py services/voice_agent/test_config.py \
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py -q
+```
+
+Tests use in-memory provider transports, a local synthetic
 CLI child, and native resampling; they perform no provider/SFU call.
 `test_provider_contract.py` still locks the pinned GA 24 kHz/session wire format.
 The UI trust test binds the STANDARD vcd identity to the authoritative generation.
 Rust owner-verification tests use the existing repository's synthetic signing
 fixture and public JWKS. Tests are separate from real owner login, cross-repo
 protocol, provider/privacy/hard-cap and human acceptance.
+
+For the existing backend voice domain, RS256 owner-verification and PostgreSQL
+CAS/lease tests, use Rust 1.94 with a fully prepared, disposable local MacroDB
+and `SQLX_OFFLINE` unset:
+
+```sh
+cargo test -p call --no-default-features --features voice_backend voice --lib
+```
+
+The `voice_backend` feature selects the actual owner and lifecycle adapters
+without pulling the unrelated summarizer, recording, RTC or broad HTTP adapters.
+The default `outbound` feature includes it; no substitute test implementation is
+used. This focused check is not the full default-feature Call suite. Local vcd
+operation spans carry the worker trace and generation, never grants or content;
+the CLI wire protocol has no trace-context field. Live tracing remains separate.

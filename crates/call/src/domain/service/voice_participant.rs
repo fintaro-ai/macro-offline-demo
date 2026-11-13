@@ -40,10 +40,10 @@ where
 
     /// Bind all generations to the approved regular vcd owner and target.
     pub fn with_voice_bridge(mut self, bridge: super::super::voice_bridge::VoiceBridge) -> Self {
-        if let Some(dependencies) = self.speaking_participant.as_mut() {
-            if let Some(dependencies) = Arc::get_mut(dependencies) {
-                dependencies.bridge = Some(Arc::new(bridge));
-            }
+        if let Some(dependencies) = self.speaking_participant.as_mut()
+            && let Some(dependencies) = Arc::get_mut(dependencies)
+        {
+            dependencies.bridge = Some(Arc::new(bridge));
         }
         self
     }

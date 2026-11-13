@@ -46,8 +46,10 @@ this client actually sends.
 ## Network-disabled dry-run
 
 Prerequisites: Linux user/network namespaces, cached Python 3.13 and the frozen
-uv dependencies. Missing prerequisites must stop this procedure; do not download
-packages, pull images or relax the network boundary to make it pass. No secret
+uv dependencies. For a fresh environment, first use the credential-free
+[dependency preparation](../../services/voice_agent/README.md#offline-checks),
+then return here. Missing prerequisites must stop this procedure; do not download
+packages, pull images or relax the network boundary during the isolated run. No secret
 file or service environment is sourced. `env -i` removes inherited credentials
 and telemetry configuration from child processes.
 
@@ -62,10 +64,35 @@ env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
-  services/voice_agent/test_provider_contract.py -q
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py -q
 git diff --check
 git diff --stat
 git status --short
+```
+
+### Hosts with an existing operator namespace launcher
+
+If unprivileged user namespaces are disabled, an operator who already has
+permission to create a local network namespace can use the following variant.
+It creates only a process-scoped namespace, drops to the invoking user's UID/GID
+before running any project code, clears supplementary groups and inherited
+environment, and does not change host configuration or grant new permissions.
+Without that existing permission, stop and report the missing prerequisite.
+
+```sh
+voice_test_uid=$(id -u)
+voice_test_gid=$(id -g)
+sudo -n unshare --net -- setpriv --reuid="$voice_test_uid" --regid="$voice_test_gid" \
+  --clear-groups env -i PATH=/usr/bin:/bin \
+  services/voice_agent/.venv/bin/python -c \
+  'import socket; assert socket.if_nameindex() == [(1, "lo")]'
+sudo -n unshare --net -- setpriv --reuid="$voice_test_uid" --regid="$voice_test_gid" \
+  --clear-groups env -i PATH=/usr/bin:/bin \
+  services/voice_agent/.venv/bin/python -m pytest \
+  services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
+  services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
+  services/voice_agent/test_contract.py services/voice_agent/test_config.py \
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py -q
 ```
 
 The isolated namespace has no external network interface. These tests use
@@ -102,7 +129,7 @@ no account or secret changes during the offline run.
   Do not print key contents, prefixes, passwords or secret-file hashes. Verify
   only presence, access permissions and categorized validation outcomes. Keep
   content capture, provider tracing and recordings disabled.
-- Configure only existing variables from the [worker guide](../../services/voice_agent/README.md#explicit-configuration).
+- Configure only existing variables from the [worker guide](../../services/voice_agent/README.md#configuration-and-authorization).
   Keep `VOICE_LOCAL_TEST_ONLY` unset in service mode. Leave both worker/backend
   quota approval flags false until financial, privacy/region and compatibility
   gates have signed-off evidence. They are not connected to the gateway ledger.

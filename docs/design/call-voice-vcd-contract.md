@@ -1,21 +1,25 @@
-# Macro voice bridge contract (version 1)
+# Macro voice bridge contract (adapter revision 2)
 
 Stacked on PR 2, unchanged snapshot base `production/voice-baseline-20261112`.
 This is the integration contract, not a transport or provider acceptance receipt.
 The named AgentDispatch schedules a worker; it is **not** a vcd room grant.
 
-## Checked upstream boundary
+## Reviewed upstream boundary (protocol 1.3)
 
-Read-only comparison on 2026-11-12: vcd main
-`2a401cd22023ad5900cf6226fa079e4d6ea17a96`, vccli main
-`9fcfdece6ef9c289af28360c203091b02831a1ac`, protocol 1.2.
-Available: owner-scoped LiveKit session reuse, `join/listen/say/leave`, inherited
-pipe `--livekit-token-fd N`, 48 kHz mono s16le, `listen --frames` with binary
-stdout and JSON control stderr, or raw mixed PCM from `listen`. No Macro owner verification, source policy,
-generation fencing, lease enforcement or grant renewal is implemented there.
-vcd currently subscribes to audio without checking microphone source or STANDARD
-kind; participant IDs alone cannot prove the permitted source. Detach has a
-30-second grace. JWT expiry does not disconnect an already joined participant.
+The adapter targets **open, unmerged** deliveries, not main or a release:
+
+- [vccli PR 5](https://github.com/servas-ai/vccli/pull/5),
+  head `28fabcb55c0f121ee169c767c47ef64333a355c1`,
+  tree `489f07270a19ea472e182b9426acdf436e487c61`.
+- [vcd PR 4](https://github.com/servas-ai/vcd/pull/4) plus
+  [fix PR 5](https://github.com/servas-ai/vcd/pull/5),
+  head `f1285971139729c2792048f31121634123c26482`,
+  tree `fb7f030b304ef594322f99bbd5c88aa04cc53ea3`.
+
+The authoritative launcher interface is `docs/MACRO-ADAPTER.md` at that vccli
+head. Its `proto/PROTOCOL.md` is byte-identical to vcd's protocol 1.3. Admission
+checks capabilities and policy, never a binary version string. Older binaries
+fail closed. These pins are offline interface evidence, not live acceptance.
 
 ## Separate authorization and binding
 
@@ -52,53 +56,114 @@ callId, generation, workerId, controlVersion, humanIdentities and lease expiry.
 The response is no-store, excluded from tracing and never logged. The token is
 only in memory and inherited pipe FD >=3; never argv/env/files/logs.
 
-## Worker and required CLI/vcd extension
+## Worker admission and media
 
-Worker accepts the dispatch without connecting its JobContext room. It obtains
-control and room grant, checks `vccli whoami --json` equals the approved owner,
-then starts `vccli join ADDRESS --livekit-token-fd 3 --json`. Token travels on
-FD 3, with stdin reserved for PCM on `say`. `listen ADDRESS` (raw policy-filtered PCM) and
-`say ADDRESS` attach to that owner's single session. No worker RTC subscription,
-mixer track or output publication exists in the product path. Local buffers
-hold at most five 20-ms frames; output backpressure beyond 100 ms is terminal.
-Provider input/output is 24 kHz mono s16le, converted with the pinned SDK's
-streaming resampler to/from vcd's 48 kHz frames. No recording or transcript.
+The dispatch accepts scheduling without connecting its JobContext room. After
+fresh authorization/grant and `vccli whoami --json` owner verification, launch:
 
-Required extension, deliberately **not claimed as shipped**:
+```text
+vccli join ADDRESS --livekit-token-fd FD --json --voice-generation GENERATION --voice-identity IDENTITY
+vccli listen ADDRESS --voice-generation GENERATION --voice-identity IDENTITY
+vccli say ADDRESS --voice-generation GENERATION --voice-identity IDENTITY
+```
 
-- vcd must verify the signed `macroVoice` policy, enforce exact owner/identity,
-  room/call/generation/worker binding, STANDARD human microphone tracks only,
-  exclude bots/transcriber/own audio, and bound media by the signed lease.
-- `joined` must contain `voicePolicy` equal to `{version:1, generation,
-  controlVersion, identity, humanIdentities}` from the verified policy; vccli
-  must preserve it in join stdout and listen stderr. Absence/mismatch is fatal
-  before provider allocation. Do not add an unsupported command flag.
-- Renewal uses existing `join.livekit.token` with the same identity/generation
-  and a higher/equal control version, atomically validates the fresh lease and
-  replaces sources, flushes queued audio, without a second SFU participant.
-  vccli must preserve this acknowledgement through its existing pipe path.
-- A changed source list or desired version closes provider and all media pipes,
-  flushes buffers/context, explicitly leaves, then resumes only after fresh
-  authorization and policy acknowledgement. No stale frames cross that fence.
-- Pause/mute close provider/input/output and leave immediately. Resume creates
-  fresh provider context within the original hard generation deadline. Revoke,
-  expiry, last-human departure, EOF, malformed protocol or subprocess failure
-  stop everything. Explicit owner-scoped `leave` is mandatory; grace detach is
-  not cleanup. SIGTERM, bounded wait, then SIGKILL apply only to owned children.
-- Current CLI `leave` is owner/address scoped, not generation scoped. Before
-  enabling this adapter, CLI/vcd must fence cleanup to the acknowledged generation
-  and identity; an old worker must never leave a successor's session.
-- Current CLI has no acknowledged output clear. On interruption this adapter
-  stops fail closed rather than claiming native playout was flushed. A bounded,
-  generation-fenced output-clear acknowledgement is required for continuing
-  barge-in dialogue. This is an additional CLI/vcd handoff gap.
-- Renew/leave must not reattach another generation or an older identity. vcd
-  must revoke queued media at lease expiry even if the worker is partitioned.
+FD is an inherited anonymous pipe >=3, closed after its bounded token write.
+Stdin remains exclusively PCM for say. The long-lived join process is the
+anchor. Before allocating a provider or media streams, compare join's nonempty
+SID, req, exact address, caps `macroVoice:1`, `fencedLeave:1`,
+`outputClear:"native-source-v1"` and all five `voicePolicy` fields with the fresh
+grant/control: version 1, generation, controlVersion, identity, humanIdentities.
+Safe unknown policy/capability fields may remain. Listen must acknowledge the
+same SID/address/caps/policy on **stderr** before any PCM is read from stdout.
+stdout is exclusively raw 48 kHz mono s16le PCM (960 samples/20 ms).
 
-Manager handoff: separate vccli/vcd changes must implement the above policy
-acknowledgement, source enforcement, renewal and expiry fence before real use.
-The Macro worker fails closed against current merged binaries. Owner handoff,
-provider GA compatibility/privacy, a verified hard EUR cap with reserve, and
-human duplex/interrupt/pause/mute/revoke/leave plus ICE/latency acceptance remain
-separate gates. No deployment, provider call, migration or infrastructure is
-part of this change.
+Only vcd owns the SFU connection. It verifies the signed metadata and filters to
+STANDARD authorized human microphones, excluding bots/transcriber/own audio.
+The worker uses the pinned SDK streaming resampler for 24 kHz mono provider
+input/output. Queues hold at most five frames; queue/PCM write waits beyond
+100 ms are terminal. No direct competing worker RTC pipeline exists.
+
+## Existing-session renewal and policy transitions
+
+For unchanged generation, identity, controlVersion and humanIdentities:
+
+```text
+vccli renew ADDRESS --livekit-token-fd FD --sid SID --voice-generation GENERATION --voice-identity IDENTITY --json
+```
+
+Stop/reap old listen/say processes and discard local PCM/resampler queues first.
+The CLI tokenlessly verifies the existing SID/fence/policy before sending the
+fresh pipe grant to that same session. Validate the single renewed joined ack,
+same SID/address/caps/all policy fields and successful one-shot exit. Keep the
+original anchor and provider; restart listen/say with fresh stream IDs. No old
+client frames, second SFU identity or additional provider session is admitted.
+
+Protocol 1.3 has no atomic expected-SID join field. Its same-version retired
+replay fence prevents a closed generation reopening during renewal. A changed
+controlVersion/roster cannot use in-place renew; no unsupported wire field is
+sent. The control loop first fences and closes provider/media/context, performs
+fenced leave, then freshly authorizes and joins. Pause/mute also close and leave;
+resume creates fresh provider/media context inside the original generation
+deadline. Revoke/remove/owner or lease expiry/last human/transport loss/EOF,
+malformed JSON, process failure, timeout and sustained backpressure fail closed.
+A terminal transport loss never reattaches a successor or retries unscoped.
+
+## Interrupt and cleanup receipts
+
+On interrupt, synchronously fence the old writer and discard PCM/resampler
+buffers. Close provider transport and SDK context, then:
+
+```text
+vccli output-clear ADDRESS --sid SID --voice-generation GENERATION --voice-identity IDENTITY --json
+```
+
+The CLI correlates the wire request before emitting its receipt. The adapter
+requires a nonempty req, exact saved SID and voiceFence, `op:"output-cleared"`,
+`scope:"native-source"` and `maxWaitMs:100`, plus successful exit. Only then start
+a fresh say stream and provider context. The anchor remains attached. Native
+source clear cannot recall RTP/SFU/receiver jitter audio and proves **no receiver
+silence**. Missing/mismatched receipts, EOF or timeout are fatal.
+
+Every teardown explicitly runs:
+
+```text
+vccli leave ADDRESS --voice-generation GENERATION --voice-identity IDENTITY --json
+```
+
+Fence media and stop/reap listen/say first, but keep the original join control
+anchor attached until this leave completes. The final Macro client detach
+closes the vcd session immediately, so killing the anchor first loses the
+correlated receipt. Keep the anchor even after an unaccepted join
+acknowledgement; do not reopen the terminal media fence to run cleanup.
+After the leave attempt, reap all owned processes even when its receipt fails.
+Track process creation until its handle is registered before taking the cleanup
+snapshot. A cancelled close waits for its single bounded teardown to finish
+reaping before propagating cancellation; repeated close calls share that result.
+
+Require successful exit and the single correlated `leave-ok` receipt with exact
+original SID and voiceFence. If the original join ack was lost, the fresh-grant
+fence is retained and the receipt must provide a nonempty SID. Closed/not_found,
+EOF, detach or exit 0 without the receipt are never cleanup confirmation. No
+unscoped fallback and no successor lookup is permitted. Cancellation runs owned
+process cleanup; SIGTERM and bounded wait precede SIGKILL of owned children
+only. Uncertain cleanup retains the lease and exits only the dedicated worker
+job process; the human call is preserved. Adapter control receipts are bounded
+at 500 ms, join/renew at 3 s, owned process reaping at 200 ms per escalation.
+
+## Verification and remaining gates
+
+Worker/adapter tests use exact protocol-shaped CLI JSON, inherited anonymous
+FDs, raw-PCM subprocess pipes and synthetic providers. Backend domain mocks,
+owner signature and PostgreSQL CAS tests are distinct checks: record which
+actually ran; do not treat static inspection or a partial Rust build as a pass.
+No browser behavior changes in this adapter; the existing UI screenshot remains
+applicable. Offline fixtures do not prove live native/SFU playout, receiver
+silence, owner handoff, provider compatibility, real participant count or human
+acceptance.
+
+The per-job regular-owner FD handoff, provider GA/model compatibility,
+privacy/region/retention approval, hard total EUR cap <=10 with reserve and no
+auto top-up, explicit human test go and two-human German/overlap/interrupt/
+pause/mute/revoke/leave plus UDP/ICE-TCP and question-end to response-audio
+p95 <=2 s acceptance remain separate gates. No deployment, provider call,
+account, migration, image/publish or infrastructure is part of this change.
