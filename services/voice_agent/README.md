@@ -7,9 +7,10 @@ participant, using `vccli join`, raw `listen` PCM and `say` stdin.
 
 The exact backend, CLI/vcd and owner contract is
 [call-voice-vcd-contract.md](../../docs/design/call-voice-vcd-contract.md).
-**Current merged vccli/vcd do not implement the signed source/lease policy.**
-The worker requires a matching `joined.voicePolicy` before opening any provider
-resource, so current binaries stop fail closed. No live call is accepted by
+The adapter targets the reviewed, open vccli PR 5 and vcd PRs 4/5 (protocol
+1.3), not main or a release. The worker checks SID/address, capabilities and all
+five `joined.voicePolicy` fields before opening any provider resource; stale or
+incompatible binaries stop fail closed. No live call is accepted by
 these offline checks. The previous direct-RTC SFU receipts are historical.
 
 ## Configuration and authorization
@@ -55,13 +56,17 @@ resampler converts to 24 kHz mono provider input and back to 48 kHz output.
 There is no direct room mixer or RTC publication in the worker. vcd must
 explicitly acknowledge filtering to the backend's STANDARD human microphones;
 raw mixed PCM is not trusted without that policy. Input queues contain at most
-five frames, dropping oldest on overload. Output uses bounded pipe buffering
-and a 100 ms drain timeout; sustained backpressure ends the session.
+five exact 20-ms frames, including after resampling; a full queue wait beyond
+100 ms is terminal. Output uses bounded pipe buffering and a 100 ms drain
+timeout; sustained backpressure ends the session.
 
 Independent 250 ms control polling, monotonic generation/lease watchdogs and
-CAS remain. Grants renew through inherited-token-pipe joins once per second;
-the required vcd atomic same-identity policy renewal is an outstanding protocol
-extension. Source/version changes fence and close the old provider and pipes
+CAS remain. Grants renew through `vccli renew` with inherited token pipe, SID
+and fence once per second, only for unchanged controlVersion and humanIdentities. The
+anchor and provider remain; listener/say processes and resamplers restart fresh.
+The CLI tokenlessly checks the existing session and relies on the same-version
+retired replay fence, never a higher-policy in-place renew. Source/version
+changes fence and close the old provider and pipes
 before applying a fresh grant. Pause/mute close media/provider and discard
 context; resume starts fresh without extending the generation deadline.
 
@@ -69,9 +74,13 @@ Remove/revoke/expiry/EOF/process failure cancel owned tasks, SIGTERM then SIGKIL
 only owned CLI processes, and explicitly leave the owner session. Unconfirmed
 cleanup does not release the worker lease and forces only the dedicated owned
 job subprocess to exit. Backend removal targets the exact vcd identity and keeps
-the human call. Generation-scoped CLI leave and acknowledged output clear are
-still missing upstream: current interruption stops fail closed, not a claim of
-continuing barge-in support. See the contract for these concrete handoff gaps.
+the human call. Leave requires the exact correlated `leave-ok` SID/fence
+receipt; closed,
+not_found, EOF or detach do not confirm cleanup. Interrupt closes the provider
+transport/context and old writers, then requires `output-cleared` with saved
+SID/fence, native-source scope and 100 ms maxWaitMs before fresh say/provider
+streams. This native clear does not prove receiver silence. Terminal transport
+loss never reattaches a successor. See the contract for the precise boundary.
 
 Privacy controls remain: no console/record mode, no audio/transcripts/provider
 raw events persisted, content capture and provider tracing disabled, redacted
@@ -88,3 +97,18 @@ The UI trust test binds the STANDARD vcd identity to the authoritative generatio
 Rust owner-verification tests use the existing repository's synthetic signing
 fixture and public JWKS. Tests are separate from real owner login, cross-repo
 protocol, provider/privacy/hard-cap and human acceptance.
+
+For the existing backend voice domain, RS256 owner-verification and PostgreSQL
+CAS/lease tests, use Rust 1.94 with a fully prepared, disposable local MacroDB
+and `SQLX_OFFLINE` unset:
+
+```sh
+cargo test -p call --no-default-features --features voice_backend voice --lib
+```
+
+The `voice_backend` feature selects the actual owner and lifecycle adapters
+without pulling the unrelated summarizer, recording, RTC or broad HTTP adapters.
+The default `outbound` feature includes it; no substitute test implementation is
+used. This focused check is not the full default-feature Call suite. Local vcd
+operation spans carry the worker trace and generation, never grants or content;
+the CLI wire protocol has no trace-context field. Live tracing remains separate.

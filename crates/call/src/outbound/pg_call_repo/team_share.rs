@@ -25,14 +25,6 @@ use uuid::Uuid;
 
 use crate::domain::models::CallError;
 
-// Repository operations that carry domain outcomes (conflicts, forbidden team
-// levels) return `CallError`; plain database failures fold into `Internal`.
-impl From<sqlx::Error> for CallError {
-    fn from(error: sqlx::Error) -> Self {
-        Self::Internal(error.into())
-    }
-}
-
 /// Map a canonical team-share failure onto the call domain error.
 ///
 /// Stale or unexplained state surfaces as a conflict so the creator can reload

@@ -10,6 +10,7 @@ import time
 
 from livekit import rtc
 from livekit.agents.voice import io
+from opentelemetry import trace
 
 
 async def owner_proof(fd):
@@ -61,7 +62,8 @@ def validate_grant(value, control, owner, now=None):
         payload = token.split(".")[1]
         claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
         video = claims["video"]
-        if (claims["sub"] != identity or not now < claims["exp"] <= now + 300
+        if (claims["sub"] != identity or not now < claims["exp"] < now + 300
+                or claims["exp"] > now + min(float(value["leaseSeconds"]), float(value["expiresInSeconds"]))
                 or claims.get("nbf", 0) > now or video.get("room") != control.room
                 or any(video.get(k) is not True for k in ("roomJoin", "canPublish", "canSubscribe"))
                 or any(video.get(k) for k in ("roomAdmin", "roomCreate", "roomList", "roomRecord", "canPublishData"))
@@ -72,16 +74,43 @@ def validate_grant(value, control, owner, now=None):
     return token
 
 
-def check_policy(event, control):
+def check_policy(event, control, address=None, sid=None):
     expected = {"version": 1, "generation": control.generation,
                 "controlVersion": control.version, "identity": control.identity,
                 "humanIdentities": sorted(control.humans)}
-    policy = event.get("voicePolicy")
+    policy, caps = event.get("voicePolicy"), event.get("caps", {})
     if not isinstance(policy, dict):
         raise RuntimeError("vcd source and lease policy unavailable")
-    policy = {**policy, "humanIdentities": sorted(policy.get("humanIdentities", []))}
-    if event.get("op") != "joined" or policy != expected:
+    # Unknown fields are allowed; all five defined fields and capability values
+    # are checked. A binary version is never evidence of feature support.
+    if (event.get("op") != "joined"
+            or not isinstance(event.get("req"), str) or not event["req"]
+            or not isinstance(event.get("sid"), str) or not event["sid"]
+            or not isinstance(caps, dict)
+            or type(policy.get("version")) is not int
+            or type(policy.get("controlVersion")) is not int
+            or (sid is not None and event["sid"] != sid)
+            or (address is not None and event.get("addr") != address)
+            or type(caps.get("macroVoice")) is not int or caps["macroVoice"] != 1
+            or type(caps.get("fencedLeave")) is not int or caps["fencedLeave"] != 1
+            or caps.get("outputClear") != "native-source-v1"
+            or any(policy.get(k) != v for k, v in expected.items() if k != "humanIdentities")
+            or not isinstance(policy.get("humanIdentities"), list)
+            or sorted(policy["humanIdentities"]) != expected["humanIdentities"]):
         raise RuntimeError("vcd source and lease policy mismatch")
+
+
+def check_receipt(event, op, sid, fence):
+    # The trusted CLI correlates its wire request before emitting this single
+    # receipt. Keep that correlation and the original SID/fence at this boundary.
+    if (event.get("op") != op
+            or not isinstance(event.get("req"), str) or not event["req"]
+            or not isinstance(event.get("sid"), str) or not event["sid"]
+            or (sid is not None and event.get("sid") != sid)
+            or event.get("voiceFence") != fence
+            or (op == "output-cleared" and
+                (event.get("scope") != "native-source" or event.get("maxWaitMs") != 100))):
+        raise RuntimeError("vcd cleanup unconfirmed")
 
 
 class PipeInput(io.AudioInput):
@@ -95,7 +124,8 @@ class PipeInput(io.AudioInput):
 
     def on_detached(self):
         self.attached = False
-        self.media.fence()
+        if not self.media.restarting_provider:
+            self.media.fence()
 
     async def __anext__(self):
         while self.attached and not self.media.closed:
@@ -118,6 +148,10 @@ class PipeOutput(io.AudioOutput):
     async def capture_frame(self, frame):
         if self.media.closed:
             return
+        epoch = self.media.media_epoch
+        await self.media.ready.wait()
+        if self.media.closed or epoch != self.media.media_epoch:
+            return
         await super().capture_frame(frame)
         if frame.sample_rate != 24000 or frame.num_channels != 1 or frame.samples_per_channel > 2400:
             self.media.fail()
@@ -127,7 +161,7 @@ class PipeOutput(io.AudioOutput):
         while len(self.pending) >= 1920:
             packet = bytes(self.pending[:1920])
             del self.pending[:1920]
-            await self.media.write(packet)
+            await self.media.write(packet, epoch=epoch)
             self.duration += .02
 
     def flush(self):
@@ -138,49 +172,98 @@ class PipeOutput(io.AudioOutput):
         self.on_playback_finished(playback_position=self.duration, interrupted=False)
         self.duration = 0.0
 
-    def clear_buffer(self):
+    def reset(self):
         self.pending.clear()
-        # Current CLI has no acknowledged output flush. Stop the bridge instead
-        # of claiming that bytes already in vcd's native queue were revoked.
-        if not self.media.closed:
-            self.media.fail()
-        self.on_playback_finished(playback_position=self.duration, interrupted=True)
+        self.resampler = rtc.AudioResampler(24000, 48000, num_channels=1)
         self.duration = 0.0
+
+    def clear_buffer(self):
+        duration = self.duration
+        self.reset()
+        if not self.media.closed:
+            self.media.interrupt()
+        self.on_playback_finished(playback_position=duration, interrupted=True)
 
 
 class VccliMedia:
-    def __init__(self, config, failed):
+    def __init__(self, config, failed, interrupt_provider=None):
         self.config = config
         self.failed = failed
+        self.interrupt_provider = interrupt_provider
         self.frames = asyncio.Queue(maxsize=5)
+        self.ready = asyncio.Event()
         self.input = PipeInput(self)
         self.output = PipeOutput(self)
         self.processes = []
         self.tasks = set()
+        self.media_tasks = set()
+        self.expected_exit = set()
         self.closed = False
-        self.address = None
-        self.say = None
+        self.address = self.sid = self.control = self.say = None
         self.owns_session = False
+        self.media_epoch = 0
+        self.transition = asyncio.Lock()
+        self.clearing = None
+        self.restarting_provider = False
+
+    def task(self, coro, media=False):
+        task = asyncio.create_task(coro)
+        self.tasks.add(task)
+        if media:
+            self.media_tasks.add(task)
+        def finished(task):
+            self.tasks.discard(task)
+            self.media_tasks.discard(task)
+            if not task.cancelled() and task.exception() is not None and not self.closed:
+                self.fail()
+        task.add_done_callback(finished)
+        return task
 
     def fail(self):
         self.failed.set()
         self.fence()
 
-    def fence(self):
-        self.closed = True
+    def discard(self):
+        self.media_epoch += 1
         while not self.frames.empty():
             self.frames.get_nowait()
+        self.output.reset()
+
+    def fence(self):
+        self.closed = True
+        self.ready.set()  # Wake blocked writers, which then see the terminal fence.
+        self.discard()
         self.frames.put_nowait(None)
         for process in self.processes:
+            self.terminate(process)
+
+    def terminate(self, process):
+        self.expected_exit.add(process)
+        if process.returncode is None:
+            try:
+                process.send_signal(signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+
+    async def reap(self, process):
+        self.terminate(process)
+        try:
+            async with asyncio.timeout(.2):
+                await process.wait()
+        except asyncio.TimeoutError:
             if process.returncode is None:
                 try:
-                    process.send_signal(signal.SIGTERM)
+                    process.kill()
                 except ProcessLookupError:
                     pass
+            async with asyncio.timeout(.2):
+                await process.wait()
+
+    def flags(self):
+        return ("--voice-generation", self.control.generation,
+                "--voice-identity", self.control.identity)
 
     async def spawn(self, *args, **kwargs):
-        # Only inherit the regular CLI login environment. Never forward worker,
-        # provider or room credentials, nor fixture VCCLI_TOKEN auth.
         allowed = ("PATH", "HOME", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
                    "VCCLI_SERVER", "VCCLI_ISSUER", "VCCLI_CLIENT_ID", "VCCLI_PROJECT_ID")
         env = {key: os.environ[key] for key in allowed if key in os.environ}
@@ -188,11 +271,11 @@ class VccliMedia:
         process = await asyncio.create_subprocess_exec(
             self.config.vccli_bin, *args, env=env,
             stdin=kwargs.pop("stdin", asyncio.subprocess.DEVNULL),
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
-            limit=16384, **kwargs)
+            stdout=asyncio.subprocess.PIPE,
+            stderr=kwargs.pop("stderr", asyncio.subprocess.DEVNULL), limit=16384, **kwargs)
         self.processes.append(process)
         if self.closed:
-            process.terminate()
+            await self.reap(process)
             raise RuntimeError("voice media fenced")
         return process
 
@@ -207,80 +290,192 @@ class VccliMedia:
         if "vc.user" not in owner.get("roles", []):
             raise RuntimeError("vccli role unavailable")
         self.owner = owner["sub"]
-        await self.join_grant(control, grant)
-        listen = await self.spawn("listen", self.address)
-        self.say = await self.spawn("say", self.address, stdin=asyncio.subprocess.PIPE)
-        self.say.stdin.transport.set_write_buffer_limits(high=1920 * 5, low=1920)
-        self.tasks.add(asyncio.create_task(self.receive(listen)))
-        for child in (listen, self.say):
-            self.tasks.add(asyncio.create_task(self.watch(child)))
+        self.control = control
+        # Remember the grant fence even if the join acknowledgement is lost.
+        validate_grant(grant, control, self.owner)
+        self.address = grant["address"]
+        self.owns_session = True
+        join = await self.join_grant(control, grant)
+        self.task(self.events(join, join.stdout))
+        await self.start_media()
 
     async def join_grant(self, control, grant, renew=False):
-        token = validate_grant(grant, control, self.owner)
-        if self.address is not None and self.address != grant["address"]:
-            raise RuntimeError("voice target changed")
-        self.address = grant["address"]
-        read_fd, write_fd = os.pipe()
-        writer = None
-        try:
-            args = ["join", self.address, "--json", "--livekit-token-fd", str(read_fd)]
-            if renew:
-                args += ["--seconds", "1"]
-            join = await self.spawn(*args, pass_fds=(read_fd,))
-            self.owns_session = True
-            os.close(read_fd)
-            read_fd = -1
-            async with asyncio.timeout(3):
-                transport, protocol = await asyncio.get_running_loop().connect_write_pipe(
-                    asyncio.streams.FlowControlMixin, os.fdopen(write_fd, "wb", buffering=0))
-                write_fd = -1
-                writer = asyncio.StreamWriter(transport, protocol, None, asyncio.get_running_loop())
-                writer.write(token.encode("ascii") + b"\n")
-                await writer.drain()
-                writer.close()
-                event = json.loads(await join.stdout.readline())
-                check_policy(event, control)
-            if not renew:
-                self.tasks.add(asyncio.create_task(self.events(join)))
-            else:
-                # Bound the temporary renewal attachment; the original join
-                # remains the session keeper. No new SFU identity is allocated.
-                join.terminate()
-                async with asyncio.timeout(.5):
-                    await join.wait()
-        finally:
-            if writer is not None:
-                writer.close()
-            if read_fd >= 0:
-                os.close(read_fd)
-            if write_fd >= 0:
-                os.close(write_fd)
+        with trace.get_tracer("macro.voice").start_as_current_span(
+                "voice.vcd.control", record_exception=False, set_status_on_exception=False) as span:
+            span.set_attribute("voice.vcd.operation", "renew" if renew else "join")
+            span.set_attribute("voice.generation", self.control.generation)
+            try:
+                token = validate_grant(grant, control, self.owner)
+                if self.address != grant["address"]:
+                    raise RuntimeError("voice target changed")
+                read_fd, write_fd = os.pipe()
+                writer = None
+                join = None
+                try:
+                    args = ["renew" if renew else "join", self.address, "--json",
+                            "--livekit-token-fd", str(read_fd), *self.flags()]
+                    if renew:
+                        args += ["--sid", self.sid]
+                    join = await self.spawn(*args, pass_fds=(read_fd,))
+                    os.close(read_fd)
+                    read_fd = -1
+                    async with asyncio.timeout(3):
+                        pipe = os.fdopen(write_fd, "wb", buffering=0)
+                        write_fd = -1  # connect_write_pipe owns/closes it even on cancellation.
+                        transport, protocol = await asyncio.get_running_loop().connect_write_pipe(
+                            asyncio.streams.FlowControlMixin, pipe)
+                        writer = asyncio.StreamWriter(transport, protocol, None, asyncio.get_running_loop())
+                        writer.write(token.encode("ascii") + b"\n")
+                        await writer.drain()
+                        writer.close()
+                        event = json.loads(await join.stdout.readline())
+                        check_policy(event, control, self.address, self.sid)
+                        if renew:
+                            # Reject trailing objects and require the one-shot command to
+                            # finish successfully; the original anchor stays attached.
+                            if await join.stdout.read(1):
+                                raise RuntimeError("invalid renew receipt")
+                            await join.wait()
+                            if join.returncode != 0:
+                                raise RuntimeError("vcd renewal failed")
+                        else:
+                            self.sid = event["sid"]
+                    return join
+                except BaseException:
+                    if join is not None:
+                        await self.reap(join)
+                    raise
+                finally:
+                    if writer is not None:
+                        writer.close()
+                    if read_fd >= 0:
+                        os.close(read_fd)
+                    if write_fd >= 0:
+                        os.close(write_fd)
+            except BaseException:
+                span.set_status(trace.Status(trace.StatusCode.ERROR))
+                raise
 
-    async def renew(self, control, grant):
+    async def start_media(self):
         if self.closed:
             raise RuntimeError("voice media fenced")
-        await self.join_grant(control, grant, renew=True)
+        self.listen = await self.spawn("listen", self.address, *self.flags(), stderr=asyncio.subprocess.PIPE)
+        async with asyncio.timeout(3):
+            event = json.loads(await self.listen.stderr.readline())
+            check_policy(event, self.control, self.address, self.sid)
+        self.say = await self.spawn("say", self.address, *self.flags(), stdin=asyncio.subprocess.PIPE)
+        self.say.stdin.transport.set_write_buffer_limits(high=1920 * 5, low=1920)
+        self.task(self.events(self.listen, self.listen.stderr), media=True)
+        self.task(self.receive(self.listen), media=True)
+        for child in (self.listen, self.say):
+            self.task(self.watch(child), media=True)
+        self.ready.set()
 
-    async def events(self, process):
+    async def stop_media(self):
+        self.ready.clear()
+        self.discard()
+        children = [p for p in (getattr(self, "listen", None), self.say) if p is not None]
+        for p in children:
+            self.terminate(p)
+        tasks = list(self.media_tasks)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*(self.reap(p) for p in children))
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self.say = self.listen = None
+
+    async def renew(self, control, grant):
+        try:
+            async with self.transition:
+                if self.closed:
+                    raise RuntimeError("voice media fenced")
+                # Never send a higher-version/changed-roster token. The caller
+                # must close the provider, fenced-leave and authorize a new join.
+                if (control.generation != self.control.generation or control.identity != self.control.identity
+                        or control.version != self.control.version or control.humans != self.control.humans):
+                    raise RuntimeError("voice renewal requires unchanged policy")
+                validate_grant(grant, control, self.owner)
+                await self.stop_media()
+                await self.join_grant(control, grant, renew=True)
+                await self.start_media()
+        except BaseException:
+            self.fail()
+            raise
+
+    def interrupt(self):
+        if self.clearing is not None and not self.clearing.done():
+            return
+        self.ready.clear()
+        self.discard()
+        if self.say is not None:
+            self.terminate(self.say)
+        if self.interrupt_provider is None:
+            self.fail()
+            return
+        self.clearing = self.task(self.clear_output())
+
+    async def receipt(self, command, op):
+        with trace.get_tracer("macro.voice").start_as_current_span(
+                "voice.vcd.control", record_exception=False, set_status_on_exception=False) as span:
+            span.set_attribute("voice.vcd.operation", command)
+            span.set_attribute("voice.generation", self.control.generation)
+            try:
+                process = await self.spawn(command, self.address, *self.flags(), "--json",
+                                           *(["--sid", self.sid] if command == "output-clear" else []))
+                try:
+                    async with asyncio.timeout(.5):
+                        raw = await process.stdout.read(16385)
+                        await process.wait()
+                        if process.returncode != 0 or len(raw) > 16384:
+                            raise RuntimeError("vcd cleanup unconfirmed")
+                        event = json.loads(raw)
+                        check_receipt(event, op, self.sid, {
+                            "generation": self.control.generation, "identity": self.control.identity})
+                finally:
+                    await self.reap(process)
+            except BaseException:
+                span.set_status(trace.Status(trace.StatusCode.ERROR))
+                raise
+
+    async def clear_output(self):
+        async with self.transition:
+            if self.closed:
+                return
+            # Kill/reap old writers and discard every local PCM/resampler queue
+            # before the native-source receipt, then obtain a new say stream.
+            await self.stop_media()
+            self.restarting_provider = True
+            try:
+                resume = await self.interrupt_provider()
+                await self.receipt("output-clear", "output-cleared")
+                await self.start_media()
+                await resume()
+            finally:
+                self.restarting_provider = False
+
+    async def events(self, process, reader):
         try:
             while not self.closed:
-                raw = await process.stdout.readline()
+                raw = await reader.readline()
                 if not raw:
                     raise RuntimeError("vcd control EOF")
                 event = json.loads(raw)
-                if event.get("op") in ("closed", "error"):
+                if event.get("op") in ("closed", "error") or "error" in event:
                     raise RuntimeError("vcd media closed")
+                if event.get("op") == "joined":
+                    check_policy(event, self.control, self.address, self.sid)
         except Exception:
-            if not self.closed:
+            if not self.closed and process not in self.expected_exit:
                 self.fail()
 
     async def watch(self, process):
         await process.wait()
-        if not self.closed:
+        if not self.closed and process not in self.expected_exit:
             self.fail()
 
     async def receive(self, process):
         resampler = rtc.AudioResampler(48000, 24000, num_channels=1)
+        pending = bytearray()
         try:
             while not self.closed:
                 pcm = await process.stdout.readexactly(1920)
@@ -288,17 +483,28 @@ class VccliMedia:
                 for converted in resampler.push(frame):
                     if self.closed:
                         return
-                    if self.frames.full():
-                        self.frames.get_nowait()
-                    self.frames.put_nowait(converted)
+                    # Native resampler blocks are not necessarily 20 ms. Split
+                    # them so the five-frame queue really represents 100 ms.
+                    pending.extend(converted.data.cast("B"))
+                    while len(pending) >= 960:
+                        packet = bytes(pending[:960])
+                        del pending[:960]
+                        async with asyncio.timeout(.1):
+                            await self.frames.put(rtc.AudioFrame(packet, 24000, 1, 480))
         except Exception:
-            if not self.closed:
+            if not self.closed and process not in self.expected_exit:
                 self.fail()
 
-    async def write(self, pcm):
-        if self.closed or self.say is None:
+    async def write(self, pcm, epoch=None):
+        if self.closed:
             raise RuntimeError("voice output fenced")
+        epoch = self.media_epoch if epoch is None else epoch
         try:
+            await self.ready.wait()
+            if epoch != self.media_epoch:
+                return
+            if self.closed or self.say is None:
+                raise RuntimeError("voice output fenced")
             async with asyncio.timeout(.1):
                 self.say.stdin.write(pcm)
                 await self.say.stdin.drain()
@@ -308,31 +514,18 @@ class VccliMedia:
 
     async def aclose(self):
         self.fence()
-        for task in self.tasks:
+        tasks = list(self.tasks)
+        for task in tasks:
             task.cancel()
-        async def reap(process):
-            try:
-                async with asyncio.timeout(.2):
-                    await process.wait()
-            except asyncio.TimeoutError:
-                if process.returncode is None:
-                    try:
-                        process.kill()
-                    except ProcessLookupError:
-                        pass
-                await process.wait()
-        await asyncio.gather(*(reap(p) for p in self.processes))
-        await asyncio.gather(*self.tasks, return_exceptions=True)
+        await asyncio.gather(*(self.reap(p) for p in self.processes))
+        await asyncio.gather(*tasks, return_exceptions=True)
         if self.address and self.owns_session:
-            # Explicit leave also closes the vcd pending join; detach's grace is insufficient.
+            # Keep the original fence even without a join ack. An absent or
+            # successor session never permits an unscoped leave fallback.
             self.closed = False
             try:
-                leave = await self.spawn("leave", self.address, "--json")
-                async with asyncio.timeout(.5):
-                    await leave.wait()
-                if leave.returncode != 0:
-                    raise RuntimeError("vcd leave unconfirmed")
+                await self.receipt("leave", "leave-ok")
                 self.owns_session = False
             finally:
                 self.fence()
-                await asyncio.gather(*(reap(p) for p in self.processes))
+                await asyncio.gather(*(self.reap(p) for p in self.processes))
