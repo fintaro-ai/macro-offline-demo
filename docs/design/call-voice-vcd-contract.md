@@ -130,6 +130,13 @@ Every teardown explicitly runs:
 vccli leave ADDRESS --voice-generation GENERATION --voice-identity IDENTITY --json
 ```
 
+Fence media and stop/reap listen/say first, but keep the original join control
+anchor attached until this leave completes. The final Macro client detach
+closes the vcd session immediately, so killing the anchor first loses the
+correlated receipt. Keep the anchor even after an unaccepted join
+acknowledgement; do not reopen the terminal media fence to run cleanup.
+After the leave attempt, reap all owned processes even when its receipt fails.
+
 Require successful exit and the single correlated `leave-ok` receipt with exact
 original SID and voiceFence. If the original join ack was lost, the fresh-grant
 fence is retained and the receipt must provide a nonempty SID. Closed/not_found,

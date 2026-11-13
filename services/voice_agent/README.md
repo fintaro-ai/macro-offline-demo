@@ -70,8 +70,11 @@ changes fence and close the old provider and pipes
 before applying a fresh grant. Pause/mute close media/provider and discard
 context; resume starts fresh without extending the generation deadline.
 
-Remove/revoke/expiry/EOF/process failure cancel owned tasks, SIGTERM then SIGKILL
-only owned CLI processes, and explicitly leave the owner session. Unconfirmed
+Remove/revoke/expiry/EOF/process failure fence media and cancel owned tasks.
+Listen/say processes stop first; the join control anchor stays attached until
+the fenced leave receipt, including after an unaccepted join acknowledgement.
+Media stays fenced throughout cleanup. Finally SIGTERM then SIGKILL reap only
+owned CLI processes. Unconfirmed
 cleanup does not release the worker lease and forces only the dedicated owned
 job subprocess to exit. Backend removal targets the exact vcd identity and keeps
 the human call. Leave requires the exact correlated `leave-ok` SID/fence
