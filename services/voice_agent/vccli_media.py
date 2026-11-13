@@ -195,6 +195,8 @@ class VccliMedia:
         self.input = PipeInput(self)
         self.output = PipeOutput(self)
         self.processes = []
+        self.spawning = set()
+        self.closing_task = None
         self.tasks = set()
         self.media_tasks = set()
         self.expected_exit = set()
@@ -269,6 +271,22 @@ class VccliMedia:
                 "--voice-identity", self.control.identity)
 
     async def spawn(self, *args, allow_closed=False, **kwargs):
+        if self.closed and not allow_closed:
+            raise RuntimeError("voice media fenced")
+        creation = asyncio.create_task(self._spawn(*args, allow_closed=allow_closed, **kwargs))
+        self.spawning.add(creation)
+        def finished(task):
+            self.spawning.discard(task)
+            if not task.cancelled():
+                task.exception()
+        creation.add_done_callback(finished)
+        # Cancellation cannot abandon a process while the OS is creating it.
+        # Cleanup waits for these tasks before taking the final child snapshot.
+        return await asyncio.shield(creation)
+
+    async def _spawn(self, *args, allow_closed=False, **kwargs):
+        if self.closed and not allow_closed:
+            raise RuntimeError("voice media fenced")
         allowed = ("PATH", "HOME", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
                    "VCCLI_SERVER", "VCCLI_ISSUER", "VCCLI_CLIENT_ID", "VCCLI_PROJECT_ID")
         env = {key: os.environ[key] for key in allowed if key in os.environ}
@@ -279,8 +297,11 @@ class VccliMedia:
             stdout=asyncio.subprocess.PIPE,
             stderr=kwargs.pop("stderr", asyncio.subprocess.DEVNULL), limit=16384, **kwargs)
         self.processes.append(process)
+        if args[0] == "join":
+            self.anchor = process
         if self.closed and not allow_closed:
-            await self.reap(process)
+            if process is not self.anchor or not self.owns_session:
+                await self.reap(process)
             raise RuntimeError("voice media fenced")
         return process
 
@@ -291,6 +312,8 @@ class VccliMedia:
             await process.wait()
         if process.returncode != 0 or len(raw) > 16384:
             raise RuntimeError("regular vccli login unavailable")
+        if self.closed:
+            raise RuntimeError("voice media fenced")
         owner = json.loads(raw)
         if "vc.user" not in owner.get("roles", []):
             raise RuntimeError("vccli role unavailable")
@@ -322,8 +345,6 @@ class VccliMedia:
                     if renew:
                         args += ["--sid", self.sid]
                     join = await self.spawn(*args, pass_fds=(read_fd,))
-                    if not renew:
-                        self.anchor = join
                     os.close(read_fd)
                     read_fd = -1
                     async with asyncio.timeout(3):
@@ -521,11 +542,29 @@ class VccliMedia:
             raise RuntimeError("voice output backpressure") from None
 
     async def aclose(self):
+        if self.closing_task is None:
+            self.closing_task = asyncio.create_task(self._close())
+        cancelled = False
+        while not self.closing_task.done():
+            try:
+                await asyncio.shield(self.closing_task)
+            except asyncio.CancelledError:
+                cancelled = True
+            except Exception:
+                break
+        if cancelled:
+            if not self.closing_task.cancelled():
+                self.closing_task.exception()
+            raise asyncio.CancelledError
+        return self.closing_task.result()
+
+    async def _close(self):
         self.fence()
         tasks = list(self.tasks)
         for task in tasks:
             task.cancel()
         try:
+            await asyncio.gather(*list(self.spawning), return_exceptions=True)
             await asyncio.gather(*(self.reap(p) for p in self.processes if p is not self.anchor))
             await asyncio.gather(*tasks, return_exceptions=True)
             if self.address and self.owns_session:

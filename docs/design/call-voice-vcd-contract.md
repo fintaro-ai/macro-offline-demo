@@ -136,6 +136,9 @@ closes the vcd session immediately, so killing the anchor first loses the
 correlated receipt. Keep the anchor even after an unaccepted join
 acknowledgement; do not reopen the terminal media fence to run cleanup.
 After the leave attempt, reap all owned processes even when its receipt fails.
+Track process creation until its handle is registered before taking the cleanup
+snapshot. A cancelled close waits for its single bounded teardown to finish
+reaping before propagating cancellation; repeated close calls share that result.
 
 Require successful exit and the single correlated `leave-ok` receipt with exact
 original SID and voiceFence. If the original join ack was lost, the fresh-grant

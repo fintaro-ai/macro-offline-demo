@@ -73,8 +73,9 @@ context; resume starts fresh without extending the generation deadline.
 Remove/revoke/expiry/EOF/process failure fence media and cancel owned tasks.
 Listen/say processes stop first; the join control anchor stays attached until
 the fenced leave receipt, including after an unaccepted join acknowledgement.
-Media stays fenced throughout cleanup. Finally SIGTERM then SIGKILL reap only
-owned CLI processes. Unconfirmed
+Media stays fenced throughout cleanup. In-flight process creation is tracked;
+cancelled close calls finish the shared teardown before propagating cancellation.
+Finally SIGTERM then SIGKILL reap only owned CLI processes. Unconfirmed
 cleanup does not release the worker lease and forces only the dedicated owned
 job subprocess to exit. Backend removal targets the exact vcd identity and keeps
 the human call. Leave requires the exact correlated `leave-ok` SID/fence
