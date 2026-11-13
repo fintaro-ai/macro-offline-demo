@@ -32,6 +32,7 @@ vi.mock('@queries/notification/notification-soup', () => ({
   updateSoupForNotification: vi.fn(),
 }));
 vi.mock('@service-storage/graphql-soup', () => ({
+  subscribeGraphqlSoupReconnected: () => () => {},
   mapGraphqlNotification: vi.fn(),
 }));
 vi.mock('@service-storage/graphql-soup-websocket', () => ({

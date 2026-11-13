@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   graphqlCacheEnabled: true,
   graphqlEnabled: false,
   documentMentionsEnabled: true,
+  reconnectCallback: undefined as (() => void) | undefined,
   graphqlPatchCallback: undefined as
     | ((patch: Record<string, unknown>) => void)
     | undefined,
@@ -49,6 +50,7 @@ vi.mock('@core/constant/featureFlags', () => ({
 }));
 
 vi.mock('@macro-inc/collaboration/websocket', () => ({
+  WebsocketEvent: { Open: 'open' },
   createSocketEffect: vi.fn(
     (
       _ws: unknown,
@@ -89,6 +91,12 @@ vi.mock('@queries/notification/unsubscribes', () => ({
 vi.mock('@service-storage/graphql-soup', () => ({
   graphqlCacheEnabled: () => mocks.graphqlCacheEnabled,
   mapGraphqlNotification: (notification: UnifiedNotification) => notification,
+  subscribeGraphqlSoupReconnected: vi.fn((listener: () => void) => {
+    mocks.reconnectCallback = listener;
+    return () => {
+      mocks.reconnectCallback = undefined;
+    };
+  }),
 }));
 
 vi.mock('@service-storage/graphql-soup-websocket', () => ({
@@ -132,6 +140,7 @@ describe('createNotificationSource', () => {
     mocks.documentMentionsEnabled = true;
     mocks.graphqlPatchCallback = undefined;
     mocks.socketCallback = undefined;
+    mocks.reconnectCallback = undefined;
     mocks.optimisticInsertNotification.mockReset();
     mocks.updateSoupForNotification.mockReset();
     mocks.seenMutation.mutateAsync.mockReset().mockResolvedValue(undefined);
@@ -990,7 +999,8 @@ describe('createNotificationSource', () => {
       expect(source.withLocalOverrides).toBeTypeOf('function');
       expect(fetchNextPage).toHaveBeenCalledOnce();
       mocks.socketCallback?.(restEvent);
-      expect(receive).toHaveBeenCalledOnce();
+      expect(receive).toHaveBeenCalledTimes(2);
+      // Same id via the subscription is deduped against the websocket delivery.
       mocks.graphqlPatchCallback?.(graphqlEvent);
       expect(receive).toHaveBeenCalledTimes(2);
       await Promise.resolve();
@@ -1004,7 +1014,7 @@ describe('createNotificationSource', () => {
     }
   });
 
-  it('coalesces uncached GraphQL patches and ignores connection gateway notifications when enabled', async () => {
+  it('coalesces uncached GraphQL patches and dedupes connection gateway notifications when enabled', async () => {
     const incoming = notification('new-notification', 'channel', 'channel-1');
     const refetch = vi.fn().mockResolvedValue(undefined);
     mocks.graphqlCacheEnabled = false;
@@ -1032,17 +1042,6 @@ describe('createNotificationSource', () => {
     });
 
     try {
-      mocks.socketCallback?.({
-        type: 'notification',
-        data: JSON.stringify({
-          ...incoming,
-          notification_id: incoming.id,
-          notification_metadata: incoming.notification_metadata,
-        }),
-      });
-      expect(onNotification).not.toHaveBeenCalled();
-      expect(subscriber).not.toHaveBeenCalled();
-
       mocks.graphqlPatchCallback?.({
         __typename: 'GraphqlUpdatedNotification',
         notification: incoming,
@@ -1057,7 +1056,6 @@ describe('createNotificationSource', () => {
       expect(onNotification).toHaveBeenCalledOnce();
       expect(onNotification).toHaveBeenCalledWith(incoming);
       expect(subscriber).toHaveBeenCalledOnce();
-      expect(subscriber).toHaveBeenCalledWith(incoming);
       expect(mocks.updateSoupForNotification).toHaveBeenCalledExactlyOnceWith(
         incoming
       );
@@ -1067,9 +1065,95 @@ describe('createNotificationSource', () => {
       expect(refetch).not.toHaveBeenCalled();
       await Promise.resolve();
       expect(refetch).toHaveBeenCalledOnce();
+
+      // The websocket copy of the same notification does not fire callbacks twice.
+      mocks.socketCallback?.({
+        type: 'notification',
+        data: JSON.stringify({
+          ...incoming,
+          notification_id: incoming.id,
+          notification_metadata: incoming.notification_metadata,
+        }),
+      });
+      expect(onNotification).toHaveBeenCalledOnce();
       expect(mocks.optimisticInsertNotification).not.toHaveBeenCalled();
     } finally {
       dispose();
+    }
+  });
+
+  it('uses a websocket notification as a live trigger when the GraphQL subscription is silent', async () => {
+    const incoming = notification('ws-only', 'channel', 'channel-1');
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mocks.graphqlEnabled = true;
+    mocks.notificationsQuery = {
+      data: [],
+      fetchNextPage: vi.fn(),
+      refetch,
+      hasNextPage: false,
+      isFetching: false,
+      isLoading: false,
+      transport: 'graphql',
+    };
+    const onNotification = vi.fn();
+    let dispose = () => {};
+    createRoot((rootDispose) => {
+      dispose = rootDispose;
+      createNotificationSource(
+        {} as ConnectionGatewayWebsocket,
+        onNotification
+      );
+    });
+    try {
+      mocks.socketCallback?.({
+        type: 'notification',
+        data: JSON.stringify({ ...incoming, notification_id: incoming.id }),
+      });
+      expect(onNotification).toHaveBeenCalledOnce();
+      expect(mocks.updateSoupForNotification).toHaveBeenCalledOnce();
+      await Promise.resolve();
+      expect(refetch).toHaveBeenCalledOnce();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('refetches notifications when either websocket reconnects', async () => {
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mocks.graphqlEnabled = true;
+    mocks.notificationsQuery = {
+      data: [],
+      fetchNextPage: vi.fn(),
+      refetch,
+      hasNextPage: false,
+      isFetching: false,
+      isLoading: false,
+      transport: 'graphql',
+    };
+    const listeners = new Map<string, () => void>();
+    const ws = {
+      addEventListener: vi.fn((type: string, cb: () => void) => {
+        listeners.set(type, cb);
+      }),
+      removeEventListener: vi.fn(),
+    } as unknown as ConnectionGatewayWebsocket;
+    let dispose = () => {};
+    createRoot((rootDispose) => {
+      dispose = rootDispose;
+      createNotificationSource(ws);
+    });
+    try {
+      listeners.get('open')?.();
+      await Promise.resolve();
+      expect(refetch).toHaveBeenCalledTimes(1);
+      await Promise.resolve();
+      mocks.reconnectCallback?.();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(refetch).toHaveBeenCalledTimes(2);
+    } finally {
+      dispose();
+      expect(mocks.reconnectCallback).toBeUndefined();
     }
   });
 

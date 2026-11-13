@@ -2,7 +2,10 @@ import { ENABLE_DOCUMENT_MENTION_NOTIFICATIONS } from '@core/constant/featureFla
 import type { Entity } from '@core/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { muteItemForRef } from '@entity/utils/notification';
-import { createSocketEffect } from '@macro-inc/collaboration/websocket';
+import {
+  createSocketEffect,
+  WebsocketEvent,
+} from '@macro-inc/collaboration/websocket';
 import { updateSoupForNotification } from '@queries/notification/notification-soup';
 import {
   useMuteItemMutation,
@@ -21,7 +24,10 @@ import type {
   NotifEvent,
   UserUnsubscribe,
 } from '@service-notification/generated/schemas';
-import { mapGraphqlNotification } from '@service-storage/graphql-soup';
+import {
+  mapGraphqlNotification,
+  subscribeGraphqlSoupReconnected,
+} from '@service-storage/graphql-soup';
 import { subscribeToGraphqlNotificationPatches } from '@service-storage/graphql-soup-websocket';
 import { createLazyMemo } from '@solid-primitives/memo';
 import type { UseQueryResult } from '@tanstack/solid-query';
@@ -427,19 +433,50 @@ export function createNotificationSource(
     });
   };
 
+  // The GraphQL subscription and the connection-gateway websocket can both
+  // deliver the same notification; only the first may fire callbacks (popups).
+  const deliveredGraphqlIds = new Set<string>();
+  const markDelivered = (id: string): boolean => {
+    if (deliveredGraphqlIds.has(id)) return false;
+    deliveredGraphqlIds.add(id);
+    if (deliveredGraphqlIds.size > 200) {
+      const oldest = deliveredGraphqlIds.values().next().value;
+      if (oldest !== undefined) deliveredGraphqlIds.delete(oldest);
+    }
+    return true;
+  };
+
   const unsubscribeFromGraphql = subscribeToGraphqlNotificationPatches(
     (patch) => {
       if (!enabled() || !usesGraphql()) return;
       scheduleGraphqlNotificationRefetch();
       if (patch.__typename !== 'GraphqlNewNotification') return;
       const notification = mapGraphqlNotification(patch.notification);
+      if (!markDelivered(notification.id)) return;
       updateSoupForNotification(notification);
       dispatchIncomingNotification(notification);
     }
   );
+
+  // Anything published while a socket was down never reaches its listeners, so
+  // refetch whenever either socket (re)connects.
+  const refreshAfterReconnect = () => {
+    if (!enabled() || !notificationsQuery.isStarted) return;
+    if (usesGraphql()) {
+      scheduleGraphqlNotificationRefetch();
+    } else {
+      fireAndForget(notificationsQuery.refetch(), 'notifications');
+    }
+  };
+  ws.addEventListener?.(WebsocketEvent.Open, refreshAfterReconnect);
+  const unsubscribeFromReconnect = subscribeGraphqlSoupReconnected(
+    refreshAfterReconnect
+  );
   onCleanup(() => {
     graphqlSubscriptionDisposed = true;
     unsubscribeFromGraphql();
+    unsubscribeFromReconnect();
+    ws.removeEventListener?.(WebsocketEvent.Open, refreshAfterReconnect);
   });
 
   const mapWebsocketNotification = (
@@ -453,13 +490,7 @@ export function createNotificationSource(
   };
 
   createSocketEffect(ws, (wsData) => {
-    if (
-      !enabled() ||
-      wsData.type !== NOTIFICATION_EVENT_TYPE ||
-      usesGraphql()
-    ) {
-      return;
-    }
+    if (!enabled() || wsData.type !== NOTIFICATION_EVENT_TYPE) return;
     let parsedNotification: UnifiedNotification;
     try {
       const raw = JSON.parse(wsData.data) as ConnGatewayNotificationPayload;
@@ -485,7 +516,13 @@ export function createNotificationSource(
     }
     // Apply optimistic Soup writes before callbacks start list revalidation;
     // otherwise those writes cancel the refetch triggered by this delivery.
-    if (notificationsQuery.transport === 'rest') {
+    if (usesGraphql()) {
+      // The websocket doubles as a live trigger when the GraphQL subscription
+      // is dead: refetch the feed and dedupe against the subscription by id.
+      scheduleGraphqlNotificationRefetch();
+      if (!markDelivered(parsedNotification.id)) return;
+      updateSoupForNotification(parsedNotification);
+    } else {
       optimisticInsertNotification(parsedNotification);
     }
     dispatchIncomingNotification(parsedNotification);

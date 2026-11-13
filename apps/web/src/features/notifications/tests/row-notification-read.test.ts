@@ -58,6 +58,7 @@ vi.mock('@queries/notification/entity-mutations', () => ({
   updateNotificationsForEntities: mocks.entitySeen,
 }));
 vi.mock('@service-storage/graphql-soup', () => ({
+  subscribeGraphqlSoupReconnected: () => () => {},
   mapGraphqlNotification: (value: unknown) => value,
 }));
 vi.mock('@service-storage/graphql-soup-websocket', () => ({
