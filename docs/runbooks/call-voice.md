@@ -1,5 +1,6 @@
 # Call voice participant
 
+Current installation: [separate registrar/executor roles](../INSTALL.md).
 Current media integration: [vccli/vcd contract](../design/call-voice-vcd-contract.md).
 The product worker now uses vccli pipes and requires signed source/lease policy
 acknowledgement. Previous direct-RTC mixing, output and SFU receipts below are
@@ -19,15 +20,14 @@ include dependency/image setup and are not the strict no-network procedure.
 
 ## Isolated validation
 
-Run from this checkout with Docker and uv available:
+Use the current credential-free, network-isolated commands in the
+[offline gateway checklist](call-voice-newapi-offline.md), including
+`test_handoff.py`. No registrar, SFU or provider is started by that procedure.
+The old `e2e/gate.py` launches the retired combined `worker.py start` entry and
+is retained only as historical direct-RTC fixture evidence; do not run it as
+validation of the separate roles or the vccli adapter.
 
-```sh
-uv sync --project services/voice_agent --frozen --group dev
-services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py -q
-services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py
-```
-
-The harness creates unique local Docker resources with a digest-pinned LiveKit
+The historical harness created unique local Docker resources with a digest-pinned LiveKit
 server, the actual worker SDK and Realtime plugin, synthetic RTC microphones and
 a loopback WebSocket mock. Credentials are generated in memory. It persists
 metadata receipts under `services/voice_agent/e2e/receipts/`; synthetic PCM is not
@@ -70,10 +70,14 @@ for an existing generation. These operations still require a personal session,
 current call membership, join eligibility and exact STANDARD human RTC presence.
 Flags never replace these authorization checks.
 
-The worker separately requires `LIVEKIT_URL`, `LIVEKIT_API_KEY`,
-`LIVEKIT_API_SECRET`, `VOICE_NEWAPI_BASE_URL`, `VOICE_NEWAPI_KEY`,
+Only the backend registrar receives `LIVEKIT_URL`, `LIVEKIT_API_KEY` and
+`LIVEKIT_API_SECRET`. The independently launched executor rejects signing
+configuration and receives `VOICE_NEWAPI_BASE_URL`, `VOICE_NEWAPI_KEY`,
 `VOICE_NEWAPI_MODEL`, `VOICE_CONTROL_URL`, `VOICE_CONTROL_SECRET` and
-`VOICE_GATEWAY_QUOTA_APPROVED=1`. The shared control secret must match DSS's
+`VOICE_GATEWAY_QUOTA_APPROVED=1`, plus its distinct bridge-auth and regular-owner
+pipes. Follow [INSTALL](../INSTALL.md) for the public entrypoints, explicit SDK
+`setup_fnc`/`DupFd`, one-shot slot routing and required runtime isolation.
+The executor's shared control secret must match DSS's
 dedicated worker secret. Provider URLs require HTTPS in real mode. Ambient
 OpenAI credentials, LiveKit inference, alternative providers and automatic
 dispatch are not supported. `VOICE_MAX_SECONDS` defaults to the hard session
@@ -152,6 +156,10 @@ application deadline nor self-hosted `RemoveParticipant` revokes that JWT; see
 Generation fencing, worker/provider shutdown and exact bot cleanup remain
 necessary. Review the residual credential/rejoin risk before production use;
 this MVP does not fork the SFU or patch SDK internals.
+In the separate-role source, that SDK job JWT remains in the backend registrar's
+SDK boundary and is never serialized to the executor. The executor's vcd room
+grant remains separately owner-, generation- and lease-bound. Runtime isolation
+and terminal cleanup still require independent operator acceptance.
 
 ## Source publication
 
