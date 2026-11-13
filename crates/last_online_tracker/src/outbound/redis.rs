@@ -4,7 +4,7 @@ use crate::domain::ports::LastOnlineRepo;
 use chrono::{DateTime, Utc};
 use macro_user_id::user_id::MacroUserIdStr;
 use redis::AsyncCommands;
-use redis::aio::MultiplexedConnection;
+use redis::aio::ConnectionManager;
 use rootcause::Report;
 
 /// TTL for last_online keys: 30 days
@@ -12,12 +12,12 @@ const TTL_SECONDS: u64 = 30 * 24 * 60 * 60;
 
 /// Redis-backed implementation of [LastOnlineRepo]
 pub struct RedisLastOnlineRepo {
-    conn: MultiplexedConnection,
+    conn: ConnectionManager,
 }
 
 impl RedisLastOnlineRepo {
     /// Create a new [RedisLastOnlineRepo] with the given Redis connection
-    pub fn new(conn: MultiplexedConnection) -> Self {
+    pub fn new(conn: ConnectionManager) -> Self {
         Self { conn }
     }
 

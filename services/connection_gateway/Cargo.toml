@@ -71,6 +71,7 @@ redis = { workspace = true, features = [
   "aio",
   "tokio-comp",
   "tokio-rustls-comp",
+  "connection-manager",
 ] }
 secretsmanager_client = { path = "../../crates/secretsmanager_client" }
 serde = { workspace = true }
