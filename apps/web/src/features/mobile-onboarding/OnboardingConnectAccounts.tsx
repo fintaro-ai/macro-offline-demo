@@ -9,6 +9,7 @@ import {
   useGithubLinkStatusQuery,
   useInitGithubLinkMutation,
 } from '@queries/auth';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { useEmailLinksQuery } from '@queries/email/link';
 import { Button } from '@ui';
 import { createSignal, For, type JSX, Show } from 'solid-js';
@@ -30,6 +31,7 @@ export function OnboardingConnectAccounts() {
 
   const linksQuery = useEmailLinksQuery();
   const addInbox = useAddInboxFlow();
+  const providers = useEmailProviderAvailability();
 
   const githubLink = useGithubLinkStatusQuery();
   const initGithubLink = useInitGithubLinkMutation();
@@ -76,23 +78,27 @@ export function OnboardingConnectAccounts() {
         Connect More Accounts
       </h1>
       <div>
-        <div class="flex flex-col gap-2">
-          <Button
-            variant="secondary"
-            size="xl"
-            class="border border-edge-muted"
-            disabled={!isAuthenticated()}
-            onClick={() => fireAndForget(addInbox(), 'add-inbox')}
-          >
-            <IconGoogle class="size-5" />
-            Connect Another Gmail
-          </Button>
-          <p class="text-sm/relaxed text-ink-muted">
-            Connect multiple accounts to see all your emails in one inbox.
-          </p>
-        </div>
+        {/* Gmail mailboxes are off for some deployments; this step has no
+            Google path then. */}
+        <Show when={providers.gmailMailbox() !== false}>
+          <div class="flex flex-col gap-2">
+            <Button
+              variant="secondary"
+              size="xl"
+              class="border border-edge-muted"
+              disabled={!isAuthenticated()}
+              onClick={() => fireAndForget(addInbox(), 'add-inbox')}
+            >
+              <IconGoogle class="size-5" />
+              Connect Another Gmail
+            </Button>
+            <p class="text-sm/relaxed text-ink-muted">
+              Connect multiple accounts to see all your emails in one inbox.
+            </p>
+          </div>
 
-        <div class="h-8" />
+          <div class="h-8" />
+        </Show>
 
         <div class="flex flex-col gap-2">
           <Button

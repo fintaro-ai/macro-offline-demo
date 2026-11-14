@@ -5,6 +5,7 @@ import EmptyStateEmailGraphic from '@design/empty-state-email.svg';
 import EmptyStateInboxTrayGraphic from '@design/empty-state-inbox-tray.svg';
 import EmptyStateNoFilterMatchGraphic from '@design/empty-state-no-filter-match.svg';
 import EmptyStateNoSearchMatchGraphic from '@design/empty-state-no-search-match.svg';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { FOCUS_WINDOW_DAYS } from '@queries/email/focus';
 import { EmptyStatePanel, FilteredHiddenBanner } from '@ui';
 import { Match, Switch } from 'solid-js';
@@ -73,6 +74,7 @@ export function EmailEmptyState() {
   const { state, setFacets, setInboxIds } = useEmailView();
   const emailActive = useEmailLinksStatus();
   const startAddInbox = useAddInboxFlow();
+  const providers = useEmailProviderAvailability();
   // Scheduled has no search or filters; text typed on another tab stays behind.
   const searchText = () =>
     state.tab === 'scheduled' || state.tab === 'reminders'
@@ -84,6 +86,15 @@ export function EmailEmptyState() {
 
   return (
     <Switch>
+      <Match when={!emailActive() && providers.mailboxUnavailable()}>
+        <EmptyStatePanel
+          graphic={EmptyStateEmailGraphic}
+          title="Email isn't available"
+          description="Connecting an email account isn't available right now."
+          documentationUrl={EMAIL_DOCS_URL}
+        />
+      </Match>
+
       <Match when={!emailActive()}>
         <EmptyStatePanel
           graphic={EmptyStateEmailGraphic}

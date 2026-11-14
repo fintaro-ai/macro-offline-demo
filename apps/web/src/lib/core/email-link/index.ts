@@ -11,11 +11,15 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { isPlatform } from '@core/util/platform';
 import { Telemetry } from '@macro-inc/observability';
 import { useInitGmailLink } from '@queries/auth';
-import { useInitOutlookLink } from '@queries/auth/outlook-link';
+import {
+  fetchEmailConnectionProviders,
+  useInitOutlookLink,
+} from '@queries/auth/outlook-link';
 import { invalidateUserInfo } from '@queries/auth/user-info';
 import { invalidateEmailLinks, useEmailLinksQuery } from '@queries/email/link';
 import { queryReadyGate } from '@queries/gate';
 import type { ConsentScopes } from '@service-auth/client';
+import type { EmailConnectionProviders } from '@service-auth/generated/schemas';
 import {
   ALREADY_INITIALIZED_CODE,
   emailClient,
@@ -28,7 +32,13 @@ import type {
 } from '@service-email/generated/schemas';
 import type { UseQueryResult } from '@tanstack/solid-query';
 import { err, okAsync, ResultAsync } from 'neverthrow';
-import { createMemo, createSignal, getOwner } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  getOwner,
+  onCleanup,
+  runWithOwner,
+} from 'solid-js';
 import { inboxAuthorizationUrl } from './consent';
 import {
   announceAlreadyConnected,
@@ -36,6 +46,12 @@ import {
   announceLinkedInbox,
   type InboxAddition,
 } from './link-outcome';
+import {
+  connectableProviders,
+  connectIntent,
+  googleConsentScopes,
+  useIsMailboxLink,
+} from './mailbox';
 import { selectEmailProvider } from './ProviderDialog';
 import { rememberInboxLinkReturn } from './return-layout';
 import { requestShareInboxConfirmation } from './share-conflict';
@@ -51,10 +67,13 @@ function hasEmailLinks(query: UseQueryResult<ListLinksResponse, Error>) {
   return query.data.links.length > 0;
 }
 
+/** Whether a mailbox is connected. Calendar-only Google links don't count. */
 export function useEmailLinksStatus() {
   const query = useEmailLinksQuery();
+  const isMailbox = useIsMailboxLink();
   return createMemo(() => {
-    return hasEmailLinks(query);
+    if (!queryReadyGate(query)) return false;
+    return query.data.links.some(isMailbox);
   });
 }
 
@@ -384,9 +403,46 @@ export function useAddInboxFlow() {
   };
 
   return async (options?: AddInboxOptions) => {
-    const scopes = options?.scopes ?? 'gmail';
-    const provider = options?.provider ?? (await selectEmailProvider(owner));
-    if (!provider) return;
+    const requestedScopes = options?.scopes ?? 'gmail';
+    const intent = connectIntent(requestedScopes);
+    // What this deployment offers decides the provider and, for Google, the
+    // scopes: with Gmail mailboxes off a Google account connects for its
+    // calendar alone, and a plain mailbox connect has no Google path.
+    // Registered before the read: a caller gone by the time it answers must
+    // not be sent to a consent screen.
+    let disposed = false;
+    if (owner)
+      runWithOwner(owner, () =>
+        onCleanup(() => {
+          disposed = true;
+        })
+      );
+    let providers: EmailConnectionProviders;
+    try {
+      providers = await fetchEmailConnectionProviders();
+    } catch {
+      toast.failure('Failed to start inbox connection');
+      return;
+    }
+    if (disposed) return;
+    const connectable = connectableProviders(providers, intent);
+    const provider =
+      options?.provider ??
+      (await selectEmailProvider(owner, intent, providers));
+    if (!provider) {
+      if (!options?.provider && connectable.length === 0) {
+        toast.failure('Connecting an account is not available right now.');
+      }
+      return;
+    }
+    if (provider === 'GMAIL' && !connectable.includes('GMAIL')) {
+      toast.failure('Connecting a Google account is not available right now.');
+      return;
+    }
+    const scopes =
+      provider === 'GMAIL'
+        ? googleConsentScopes(requestedScopes, providers.gmail)
+        : requestedScopes;
     const addition = await plainAddition(provider, scopes, options);
     if (isNativeMobilePlatform()) {
       await startNativeFlow(

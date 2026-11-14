@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 const [connected, setConnected] = createSignal(false);
 const [multiInbox, setMultiInbox] = createSignal(false);
 const [outlookOffered, setOutlookOffered] = createSignal(true);
+const [gmailOffered, setGmailOffered] = createSignal(true);
 
 vi.mock('@core/email-link', () => ({
   useEmailLinks: () => ({
@@ -23,7 +24,16 @@ vi.mock('@core/email-link', () => ({
 }));
 vi.mock('@queries/auth/outlook-link', () => ({
   fetchEmailConnectionProviders: mocks.providers,
-  useOutlookAvailable: () => outlookOffered,
+  useEmailProviderAvailability: () => ({
+    gmail: gmailOffered,
+    googleCalendar: () => true,
+    outlook: outlookOffered,
+    mailbox: () => gmailOffered() || outlookOffered(),
+    gmailMailbox: gmailOffered,
+  }),
+}));
+vi.mock('@core/email-link/mailbox', () => ({
+  useIsMailboxLink: () => () => true,
 }));
 vi.mock('@app/lib/analytics/posthog', () => ({
   useFeatureFlag: () => () => ({ enabled: multiInbox() }),
@@ -58,6 +68,7 @@ beforeEach(() => {
   setConnected(false);
   setMultiInbox(false);
   setOutlookOffered(true);
+  setGmailOffered(true);
   mocks.providers.mockResolvedValue({ outlook: true });
 });
 afterEach(() => {
@@ -98,6 +109,17 @@ it('offers another account only with multiple inboxes enabled', () => {
     screen.queryByRole('button', { name: 'Connect an Outlook account' })
   ).toBeNull();
   setMultiInbox(true);
+  expect(
+    screen.getByRole('button', { name: 'Connect an Outlook account' })
+  ).toBeTruthy();
+});
+
+it('offers no Google mailbox connect row when Gmail mailboxes are off', () => {
+  setGmailOffered(false);
+  render(() => <EmailCard />);
+  expect(
+    screen.queryByRole('button', { name: 'Connect a Google Workspace account' })
+  ).toBeNull();
   expect(
     screen.getByRole('button', { name: 'Connect an Outlook account' })
   ).toBeTruthy();

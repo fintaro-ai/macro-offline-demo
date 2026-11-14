@@ -99,6 +99,7 @@ export function response(ids: readonly number[]): SoupQuery {
           photoUrl: null,
           isPrimary: true,
           needsReauth: false,
+          hasMailbox: true,
           draftIsSignal: false,
           settings: { signature: null, signatureOnRepliesForwards: false },
         },

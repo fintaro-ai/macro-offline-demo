@@ -4,6 +4,7 @@ import { enableMultiInbox } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
 import { calendarConsentScopes } from '@core/email-link/consent';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useEmailLinksQuery } from '@queries/email/link';
 import { createSignal, Suspense } from 'solid-js';
@@ -28,6 +29,7 @@ function CalendarSettingsContent() {
   const userId = useUserId();
   const multiInbox = useFeatureFlag(enableMultiInbox);
   const startAddInbox = useAddInboxFlow();
+  const isMailbox = useIsMailboxLink();
   const [preferences, setPreferences] = useCalendarPreferences();
   const [connecting, setConnecting] = createSignal(false);
   const [disconnect, setDisconnect] =
@@ -81,7 +83,7 @@ function CalendarSettingsContent() {
     if (!link) return;
     fireAndForget(
       connect({
-        scopes: calendarConsentScopes(link),
+        scopes: calendarConsentScopes(link, isMailbox(link)),
         provider: link.provider,
         reconnectLinkId: link.id,
         emailAddress: link.email_address,

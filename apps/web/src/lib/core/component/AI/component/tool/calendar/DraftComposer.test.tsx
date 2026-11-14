@@ -18,6 +18,13 @@ const mocks = vi.hoisted(() => ({
   quickCalls: () => ({ loading: false, enabled: true }),
   guestInvites: (): boolean => true,
 }));
+vi.mock('@core/email-link/mailbox', () => ({
+  isMailboxLink: () => true,
+  useIsMailboxLink: () => () => true,
+}));
+vi.mock('@queries/auth/outlook-link', () => ({
+  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
+}));
 vi.mock('@app/features/meetings/use-quick-calls-flag', () => ({
   useQuickCallsFlag: () => () => mocks.quickCalls(),
 }));

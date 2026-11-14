@@ -8,6 +8,7 @@ import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import TrayIcon from '@icon/system/regular/tray.svg';
 import { Combobox } from '@kobalte/core/combobox';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { Button, cn } from '@ui';
 import { Show } from 'solid-js';
 import { useInboxPicker } from './inbox-picker';
@@ -30,6 +31,10 @@ export function InboxSelector() {
   });
   const multiInboxFlag = useFeatureFlag(enableMultiInbox);
   const addInbox = useAddInboxFlow();
+  const providers = useEmailProviderAvailability();
+  // No mailbox can be connected: only already connected inboxes remain.
+  const canConnect = () =>
+    multiInboxFlag().enabled && !providers.mailboxUnavailable();
 
   const label = () => {
     const ids = inboxFilter();
@@ -52,7 +57,7 @@ export function InboxSelector() {
       placeholder={t('viewMenus.searchInboxes')}
       preserveOrder
       action={
-        multiInboxFlag().enabled
+        canConnect()
           ? {
               get label() {
                 return t('viewMenus.connectAnotherAccount');
@@ -102,11 +107,10 @@ export function InboxSelector() {
     </Button>
   );
 
-  const showConnectButton = () =>
-    multiInboxFlag().enabled && picker.options().length === 1;
+  const showConnectButton = () => canConnect() && picker.options().length === 1;
 
   return (
-    <Show when={multiInboxFlag().enabled || picker.hasMultiple()}>
+    <Show when={canConnect() || picker.hasMultiple()}>
       <CollapsibleHeaderItem
         id="inbox-selector"
         priority={3}

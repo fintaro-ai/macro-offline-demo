@@ -14,7 +14,7 @@ import ClaudeIcon from '@icon/claude-color.svg';
 import GmailIcon from '@icon/gmail-color.svg';
 import OutlookIcon from '@icon/outlook-color.svg';
 import DesktopIcon from '@icon/system/regular/desktop.svg';
-import { useOutlookAvailable } from '@queries/auth/outlook-link';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { useUserTeamsQuery } from '@queries/team/teams';
 import type { Team as TeamSummary } from '@service-auth/generated/schemas/team';
 import type { Link as EmailLink } from '@service-email/generated/schemas';
@@ -69,12 +69,17 @@ function agentToolStatus(
 function emailItem(
   provider: EmailLink['provider'],
   links: Accessor<EmailLink[]>,
-  actions: IntegrationItem['Actions']
+  actions: IntegrationItem['Actions'],
+  /** Google without mailboxes: the row connects a calendar, not an inbox. */
+  googleCalendarOnly: Accessor<boolean> = () => false
 ): IntegrationItem {
   const outlook = provider === 'OUTLOOK';
   return {
     id: outlook ? 'outlook' : 'gmail',
-    name: outlook ? 'Outlook' : 'Gmail',
+    get name() {
+      if (outlook) return 'Outlook';
+      return googleCalendarOnly() ? 'Google Calendar' : 'Gmail';
+    },
     badge: outlook ? <OutlookBetaBadge /> : undefined,
     kind: 'native',
     icon: outlook ? <OutlookIcon /> : <GmailIcon />,
@@ -83,11 +88,15 @@ function emailItem(
         return links()
           .map((link) => link.email_address)
           .join(', ');
-      return outlook
-        ? 'Sync Outlook.com or Microsoft 365 inboxes into Email and Calendar.'
+      if (outlook)
+        return 'Sync Outlook.com or Microsoft 365 inboxes into Email and Calendar.';
+      return googleCalendarOnly()
+        ? 'Sync Google accounts into Calendar.'
         : 'Sync Gmail or Google Workspace inboxes into Email and Calendar.';
     },
-    categories: ['Email', 'Calendar'],
+    get categories() {
+      return googleCalendarOnly() ? ['Calendar'] : ['Email', 'Calendar'];
+    },
     get status() {
       if (links().some((link) => link.needs_reauth)) return 'attention';
       return links().length > 0 ? 'connected' : 'available';
@@ -110,7 +119,7 @@ export function useEmailItems(
   const { query } = useEmailLinks();
   const connectInbox = useConnectInbox();
   const multiInbox = useFeatureFlag(enableMultiInbox);
-  const outlookOffered = useOutlookAvailable();
+  const providers = useEmailProviderAvailability();
   const links = () => (query.isSuccess ? query.data.links : []);
   const linksFor = (provider: EmailLink['provider']) =>
     links().filter((link) =>
@@ -120,18 +129,32 @@ export function useEmailItems(
     );
   // Further inboxes are behind multi-inbox; the first is always offered.
   const canAdd = () => links().length === 0 || multiInbox().enabled;
+  // With Gmail mailboxes off, Google connects for its calendar alone.
+  const googleCalendarOnly = () => providers.gmailMailbox() === false;
+  const canConnect = (provider: EmailLink['provider']) => {
+    if (provider === 'OUTLOOK') return canAdd() && providers.outlook();
+    return googleCalendarOnly()
+      ? providers.googleCalendar()
+      : canAdd() && providers.gmail();
+  };
 
   const actionsFor = (provider: EmailLink['provider']) => () => (
     <>
-      <Show when={canAdd() && (provider !== 'OUTLOOK' || outlookOffered())}>
+      <Show when={canConnect(provider)}>
         <ConnectAction
           label={linksFor(provider).length > 0 ? 'Add account' : 'Connect'}
           ariaLabel={
             provider === 'OUTLOOK'
               ? 'Connect an Outlook account'
-              : 'Connect a Google Workspace account'
+              : googleCalendarOnly()
+                ? 'Connect Google Calendar'
+                : 'Connect a Google Workspace account'
           }
-          onClick={() => connectInbox(provider)}
+          onClick={() =>
+            provider === 'GMAIL' && googleCalendarOnly()
+              ? connectInbox(provider, 'calendar')
+              : connectInbox(provider)
+          }
         />
       </Show>
       <Show when={linksFor(provider).length > 0}>
@@ -147,17 +170,22 @@ export function useEmailItems(
   const gmail = emailItem(
     'GMAIL',
     () => linksFor('GMAIL'),
-    actionsFor('GMAIL')
+    actionsFor('GMAIL'),
+    googleCalendarOnly
   );
   const outlook = emailItem(
     'OUTLOOK',
     () => linksFor('OUTLOOK'),
     actionsFor('OUTLOOK')
   );
-  return () =>
-    outlookOffered() || linksFor('OUTLOOK').length > 0
-      ? [gmail, outlook]
-      : [gmail];
+  const showGoogle = () =>
+    !googleCalendarOnly() ||
+    providers.googleCalendar() ||
+    linksFor('GMAIL').length > 0;
+  return () => [
+    ...(showGoogle() ? [gmail] : []),
+    ...(providers.outlook() || linksFor('OUTLOOK').length > 0 ? [outlook] : []),
+  ];
 }
 
 /**

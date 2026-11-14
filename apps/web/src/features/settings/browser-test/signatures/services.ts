@@ -20,6 +20,7 @@ export const link: Link = {
   fusionauth_user_id: 'fixture-user',
   calendar_disabled: false,
   has_calendar_data: false,
+  has_mailbox: true,
   is_primary: true,
   is_sync_active: false,
   needs_calendar_permission: false,

@@ -113,7 +113,12 @@ export function useSsoLogin(opts?: { signupMode?: boolean }) {
         await initEmailLink().match(
           () => {},
           (err) => {
-            if (err.tag !== 'AlreadyInitialized') {
+            // Expected outcomes: already set up, or no Gmail grant to
+            // provision (Gmail mailboxes off; the grant is calendar-only).
+            if (
+              err.tag !== 'AlreadyInitialized' &&
+              err.tag !== 'NoGmailGrant'
+            ) {
               console.error('Failed to init email link on login', err);
             }
           }
