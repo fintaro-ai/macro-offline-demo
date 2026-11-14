@@ -32,17 +32,12 @@ its provider/control credentials to the CLI. CLI auto-update is disabled for
 owned media processes. The existing CLI runtime/config directories must be
 available to the per-job launcher; the agent's temporary home is not a login.
 
-`VOICE_VCD_OWNER_TOKEN_FD` is only a pipe descriptor number >=3. The per-job
-launcher must inherit a pipe containing the same approved regular owner's
-Zitadel access token, followed by EOF. The worker verifies pipe type and bounds
-input to 16 KiB / 3 seconds, retains the token only in memory, and sends it only
-as the separate `X-Vcd-Authorization` proof to the authorized backend grant
-route. Worker Bearer, Macro credentials, owner access token and room JWT remain
-separate. No owner-ID request field, owner-token export command or automatic
-login is invented. The independent executor consumes that fresh owner pipe directly. Public
-`build_server(setup_fnc=...)` / `JobProcess.userdata` transfers only separate
-bridge-auth FDs into SDK jobs; `BridgeSetup` uses explicit `DupFd`. Actual launcher
-FD admission and owner provenance remain integration gates.
+The independent executor receives its fresh owner pipe directly from the
+regular `vccli owner-handoff` session provider via pinned local socket/peer,
+not an environment-only FD and not the SDK. It requires the immutable public
+`--owner-binding`, exact sender PID/UID and one anonymous read pipe, 16 KiB,
+3 seconds and EOF. Every child CLI uses the same binding and explicit OIDC
+configuration. See [the complete owner contract](../../docs/design/call-voice-owner-session.md).
 
 DSS `CALL_VOICE_VCD_BINDING` is optional public JSON configuration, absent by
 default: `issuer`, `audience`, `projectId`, `ownerSub`, `target`, `jwks`. It pins
@@ -113,17 +108,21 @@ unprivileged user namespaces can use the checklist's existing-operator launcher;
 it retains network isolation and runs tests as the invoking user. If neither
 documented launcher is available, stop and report the missing prerequisite.
 
+First [build the mandatory companion Go test helper](../../docs/runbooks/call-voice-newapi-offline.md#prepare-the-mandatory-cross-language-owner-helper)
+and retain its absolute path in `voice_owner_sender_test_bin`.
 Run the complete worker suite, including the CLI adapter, without inherited
-credentials or external network access:
+credentials or external network access; a skipped cross-language test is incomplete acceptance:
 
 ```sh
-env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
+env -i PATH=/usr/bin:/bin \
+  VOICE_OWNER_SENDER_TEST_BIN="${voice_owner_sender_test_bin:?prepare the companion helper first}" \
+  unshare --user --map-current-user --net \
   services/voice_agent/.venv/bin/python -m pytest \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
   services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
-  services/voice_agent/test_handoff.py -q
+  services/voice_agent/test_handoff.py services/voice_agent/test_owner_session.py -q
 ```
 
 Tests use in-memory provider transports, a local synthetic

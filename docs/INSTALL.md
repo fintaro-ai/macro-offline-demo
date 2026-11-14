@@ -1,9 +1,10 @@
 # Voice bridge installation contract
 
-This describes the implemented DKS-481 source interfaces for the voice service.
+This describes the implemented source interfaces for the voice service.
 It does not authorize deployment or certify a launcher/image. See the detailed
 [handoff protocol](design/call-voice-keyless-handoff.md) and
-[vccli/vcd contract](design/call-voice-vcd-contract.md).
+[vccli/vcd contract](design/call-voice-vcd-contract.md) and the
+[regular owner-session provider](design/call-voice-owner-session.md).
 
 Install the frozen Python 3.13 environment in `services/voice_agent`. The image
 has no automatic worker start: explicitly choose one of the separate roles.
@@ -11,12 +12,16 @@ Public CLI shape (FDs contain secrets already injected by the launcher):
 
 ```text
 python backend_registrar.py --socket /run/voice-slot/job.sock --auth-fd 3 start
-python executor.py --socket /run/voice-slot/job.sock --auth-fd 3
+python executor.py --socket /run/voice-slot/job.sock --auth-fd 3 --owner-binding /run/voice/public-binding.json --owner-socket /run/owner-slot/proof.sock --owner-sender-pid <trusted-pid> --owner-sender-uid <trusted-uid>
 ```
 
-These are two independently supervised processes in separate security domains;
+Registrar, session provider and executor are independently supervised processes
+in separate security domains;
 the registrar must never start or be the signing parent of the executor.
-Provision the executor first; its scalar `voice executor ready` stdout line
+The independent supervisor pins both provider/executor process identities and
+permits executor connection after `voice owner provider ready`; neither provider
+nor registrar launches the executor. Before starting registration, provision the
+executor socket; its scalar `voice executor ready` stdout line
 signals socket availability. `voice executor terminal stopped|unsafe` reports
 only categorized lifecycle completion. A terminal socket remains available for
 receipts until supervisor termination; it cannot accept a successor generation.
@@ -33,15 +38,18 @@ The one-shot DupFd/registrar slot cannot be reused across SDK jobs.
 
 The executor receives existing explicit provider/control configuration from the
 [service guide](../services/voice_agent/README.md#configuration-and-authorization),
-a separate fresh owner pipe via `VOICE_VCD_OWNER_TOKEN_FD`, and its dedicated
-bridge-auth pipe via `--auth-fd`. Owner and bridge pipes must have different
-underlying inodes. The bridge-auth value is independently generated for this
+a separate fresh anonymous owner pipe directly from the independently started
+`vccli owner-handoff` via the pinned local socket/peer and public binding, and its
+dedicated bridge-auth pipe via `--auth-fd`. The old environment-only
+`VOICE_VCD_OWNER_TOKEN_FD` entry is rejected. The unchanged internal consumer
+requires at most 16 KiB, EOF and 3 seconds. Owner and bridge pipes must have
+different underlying inodes. No owner pipe traverses SDK setup/userdata. The bridge-auth value is independently generated for this
 slot and shared only between these two roles through their respective pipes;
 it must not reuse worker Bearer, owner login or signing material. All secrets
 remain in memory/anonymous pipes. The executor rejects presence of
 `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` or `LIVEKIT_WORKER_TOKEN` before importing
-the SDK and closes inherited descriptors >=3 except its explicit auth/owner
-pipes before creating an event loop. Owner proof is consumed only by the
+the SDK and closes inherited descriptors >=3 except its explicit bridge-auth pipe before creating an event loop; the owner
+read pipe is subsequently received directly, consumed and closed. Owner proof is consumed only by the
 existing grant path. Stdio must be a sanitized logging/control channel, never
 an alternate secret source.
 
@@ -61,9 +69,13 @@ The K8s administrator owns and must verify these runtime requirements:
 - Strict FD admission: only sanitized stdio, the per-role bridge-auth pipe and
   executor owner pipe. No leaked signing/backend/provider/owner descriptors
   across roles. The executor also closes unlisted inherited FDs defensively.
-- A fresh owner proof from the approved regular owner and trusted vccli config
-  mounted only to the executor; no automatic login, secret export or fixture
-  identities. No registrar signing mount may appear there.
+- The same approved existing regular owner session/configuration is made
+  directly available to provider and executor, with the same serialized refresh
+  lock; no credential-file copy/export, automatic login or fixture identity.
+  Every executor CLI invocation uses the same public binding and explicit OIDC
+  flags. No registrar signing mount may appear there. Pin both provider/executor
+  kernel PID/UID views and trusted read-only binding, dedicated socket ACLs and
+  fresh one-shot slot. See the complete owner-session contract.
 - Capacity one per role/slot, no restart into the same job/socket/auth identity,
   and no new generation after terminal. Stop/reap both old roles and all owned
   CLI descendants before reprovision. Unsafe cleanup blocks capacity release;
@@ -78,3 +90,15 @@ role against an SFU/provider as an offline validation. Use the credential-free,
 network-isolated [runbook](runbooks/call-voice-newapi-offline.md). Real owner,
 provider compatibility/privacy, the hard funded total EUR limit and explicit
 human acceptance remain separate gates.
+
+Offline owner-source checks additionally include `services/voice_agent/test_owner_session.py`.
+Build the companion vccli feature source with `go build ./cmd/vccli`, run its
+focused `go test ./internal/owner ./internal/auth ./cmd/vccli`, and follow
+`docs/OWNER_HANDOFF.md` there for the synthetic cross-language test helper.
+No real login, SFU, provider or worker start is part of offline installation.
+
+For complete source acceptance, [prepare the companion Go helper and connect it](runbooks/call-voice-newapi-offline.md#prepare-the-mandatory-cross-language-owner-helper)
+using the explicit public `VOICE_OWNER_SENDER_TEST_BIN` assignment inside
+`env -i`. An exported variable alone is discarded. The complete Python run must
+include `test_real_go_sender_python_consumer_and_bound_executor` with **no skip**;
+otherwise cross-language acceptance is incomplete. No real worker is started.

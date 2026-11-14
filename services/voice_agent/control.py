@@ -69,10 +69,15 @@ class Controller:
                 value = await response.json()
                 if operation == "release":
                     return None
-                return Control.parse(value)
+                control = Control.parse(value)
+                if self.config.owner_binding is not None:
+                    self.config.owner_binding.check_control(control)
+                return control
 
     async def grant(self, control):
         if self.owner_token is None:
+            if self.config.owner_binding is not None:
+                raise ValueError("fresh bound owner proof unavailable")
             self.owner_token = await owner_proof(self.config.vcd_owner_fd)
         body = {**self.body, "observedStatus": "connecting", "controlVersion": control.version}
         async with self.http.post(f"{self.url}/room-grant", json=body,
@@ -80,7 +85,10 @@ class Controller:
                                   allow_redirects=False) as response:
             if response.status != 200:
                 raise RuntimeError("voice room grant denied")
-            return await response.json()
+            grant = await response.json()
+            if self.config.owner_binding is not None:
+                self.config.owner_binding.check_grant(control, grant)
+            return grant
 
     async def aclose(self):
         self.owner_token = None

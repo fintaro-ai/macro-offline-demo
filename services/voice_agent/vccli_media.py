@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 import signal
-import stat
 import time
 
 from livekit import rtc
@@ -13,27 +12,7 @@ from livekit.agents.voice import io
 from opentelemetry import trace
 
 
-async def owner_proof(fd):
-    """Read a launcher's regular-owner access token from a bounded inherited pipe."""
-    if fd < 3 or not stat.S_ISFIFO(os.fstat(fd).st_mode):
-        raise ValueError("vcd owner proof requires an inherited pipe")
-    reader = asyncio.StreamReader(limit=16384)
-    transport, _ = await asyncio.get_running_loop().connect_read_pipe(
-        lambda: asyncio.StreamReaderProtocol(reader), os.fdopen(os.dup(fd), "rb", buffering=0))
-    try:
-        async with asyncio.timeout(3):
-            value = b""
-            while len(value) <= 16384:
-                chunk = await reader.read(min(4096, 16385 - len(value)))
-                if not chunk:
-                    break
-                value += chunk
-        if not value or len(value) > 16384:
-            raise ValueError("invalid vcd owner proof")
-        return value.decode("ascii").strip()
-    finally:
-        transport.close()
-
+from owner_session import owner_proof
 
 def validate_grant(value, control, owner, now=None):
     """Defense in depth only: backend and SFU verify signatures, not this decode."""
@@ -288,9 +267,15 @@ class VccliMedia:
         if self.closed and not allow_closed:
             raise RuntimeError("voice media fenced")
         allowed = ("PATH", "HOME", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
-                   "VCCLI_SERVER", "VCCLI_ISSUER", "VCCLI_CLIENT_ID", "VCCLI_PROJECT_ID")
+                   "VCCLI_SERVER")
         env = {key: os.environ[key] for key in allowed if key in os.environ}
         env["VCCLI_NO_AUTO_UPDATE"] = "1"
+        binding = getattr(self.config, "owner_binding", None)
+        if binding is not None:
+            from owner_session import OwnerBinding
+            if OwnerBinding.load(binding.path).digest != binding.digest:
+                raise ValueError("public owner binding changed")
+            args = (*args, *binding.cli_flags())
         process = await asyncio.create_subprocess_exec(
             self.config.vccli_bin, *args, env=env,
             stdin=kwargs.pop("stdin", asyncio.subprocess.DEVNULL),
@@ -318,6 +303,11 @@ class VccliMedia:
         if "vc.user" not in owner.get("roles", []):
             raise RuntimeError("vccli role unavailable")
         self.owner = owner["sub"]
+        binding = getattr(self.config, "owner_binding", None)
+        if binding is not None:
+            if self.owner != binding.owner:
+                raise ValueError("regular CLI owner mismatch")
+            binding.check_grant(control, grant)
         self.control = control
         # Remember the grant fence even if the join acknowledgement is lost.
         validate_grant(grant, control, self.owner)

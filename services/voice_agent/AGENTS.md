@@ -12,6 +12,7 @@ Do not modify the separate transcription service or its Python environment.
 ## Map
 
 - `backend_registrar.py`: signing registration-only AgentServer; public setup_fnc / DupFd bridge handoff.
+- `owner_session.py`: strict public owner/call/participant binding and direct pinned-peer anonymous pipe receipt; no login or process launch.
 - `executor.py`, `handoff.py`: independent keyless, authenticated one-shot Unix socket and monotonic bridge lease.
 - `privacy.py`: shared SDK diagnostic redaction.
 - `worker.py`: no registering server; independent control polling, named dispatch, lease watchdog, fenced teardown.
@@ -26,7 +27,7 @@ Do not modify the separate transcription service or its Python environment.
 ## Checks
 
 - `uv sync --project services/voice_agent --frozen --group dev`
-- `services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py services/voice_agent/test_config.py services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py services/voice_agent/test_handoff.py`
+- `services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_voice.py services/voice_agent/test_audio.py services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py services/voice_agent/test_contract.py services/voice_agent/test_config.py services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py services/voice_agent/test_handoff.py services/voice_agent/test_owner_session.py`
 - `e2e/gate.py` is historical direct-RTC transport evidence; do not run it as proof of the vccli adapter.
 - For a strict no-network run, use [the offline gateway checklist](../../docs/runbooks/call-voice-newapi-offline.md); do not run the Docker gate or online dependency sync.
 - Never persist audio, transcripts, provider events, credentials or raw SDK logs.
