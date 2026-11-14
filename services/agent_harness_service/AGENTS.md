@@ -33,6 +33,8 @@ Pulumi stacks; they do not host extra agent processes.
   (`agent_session::domain::work_registration`).
 - `src/internal_mcp.rs`: the internal MCP server exposed to running sessions.
 - `src/public_mcp.rs` + `src/public_mcp/`: public workspace MCP and OAuth;
+  passes public URL bases to `McpResources` without appending `/mcp`, preserving
+  path-prefixed self-hosted OAuth identities and their canonical resources;
   reuses the harness tool context and retains bearer authentication. Wherever
   the harness can run code, every client but ChatGPT gets only
   `ExecuteCode`/`DescribeCodeTools`/`ReadCodeDocs` on `tools/list`

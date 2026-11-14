@@ -111,7 +111,9 @@ pub fn supports_images(id: &str) -> Option<bool> {
 #[must_use]
 pub fn context_window(id: &str) -> Option<u64> {
     Some(match resolve(id) {
-        "anthropic/claude-sonnet-5-5" | "anthropic/claude-opus-5-5" => 1_000_000,
+        "anthropic/claude-sonnet-5-5"
+        | "anthropic/claude-opus-5-5"
+        | "anthropic/claude-haiku-5-5" => 1_000_000,
         "anthropic/claude-haiku-4-5" => 200_000,
         "openai/gpt-6-astra" | "openai/gpt-6.1-sol" | "openai/gpt-5.6" | "openai/gpt-5.5" => {
             1_050_000

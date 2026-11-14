@@ -64,6 +64,34 @@ maybe_env_vars! {
     /// Optional `anthropic/<model>` id that serves every `google/*` id, for
     /// deployments without a Gemini key.
     struct GoogleModelFallback;
+    /// Optional origin for the native Anthropic client (default
+    /// `https://api.anthropic.com`), for deployments that reach Anthropic
+    /// through an Anthropic-compatible gateway.
+    struct AnthropicBaseUrl;
+    /// Optional base URL for the native OpenAI client including the version
+    /// segment (default `https://api.openai.com/v1`), for deployments that
+    /// reach OpenAI through an OpenAI-compatible gateway.
+    struct OpenaiBaseUrl;
+}
+
+/// Native Anthropic client builder, pointed at `ANTHROPIC_BASE_URL` when set.
+fn anthropic_builder<H>(api_key: &str, http: H) -> anthropic::ClientBuilder<H> {
+    let builder = anthropic::Client::builder()
+        .api_key(api_key)
+        .http_client(http);
+    match AnthropicBaseUrl::new() {
+        Some(base_url) => builder.base_url(base_url.as_ref()),
+        None => builder,
+    }
+}
+
+/// Native OpenAI client builder, pointed at `OPENAI_BASE_URL` when set.
+fn openai_builder<H>(api_key: &str, http: H) -> openai::ClientBuilder<H> {
+    let builder = openai::Client::builder().api_key(api_key).http_client(http);
+    match OpenaiBaseUrl::new() {
+        Some(base_url) => builder.base_url(base_url.as_ref()),
+        None => builder,
+    }
 }
 
 /// Provider segment for native Anthropic.
@@ -429,24 +457,22 @@ impl ModelRouter {
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(|error| rig_core::http_client::Error::Instance(Box::new(error)))?;
-        let anthropic = anthropic::Client::builder()
-            .api_key(env.anthropic_api_key.to_string())
-            .http_client(AnthropicPromptLayout::new(MeteredHttpClient::new(
+        let anthropic = anthropic_builder(
+            &env.anthropic_api_key,
+            AnthropicPromptLayout::new(MeteredHttpClient::new(
                 http.clone(),
                 ANTHROPIC_PROVIDER,
                 WireProtocol::Anthropic,
-            )))
-            .build()?;
-        // Default base URL is api.openai.com; OpenAI's GPT models use
+            )),
+        )
+        .build()?;
+        // Default base URL is api.openai.com (OPENAI_BASE_URL overrides); GPT models use
         // Responses API so reasoning models get max_output_tokens.
-        let openai = openai::Client::builder()
-            .api_key(env.openai_api_key.to_string())
-            .http_client(MeteredHttpClient::new(
-                http.clone(),
-                OPENAI_PROVIDER,
-                WireProtocol::Responses,
-            ))
-            .build()?;
+        let openai = openai_builder(
+            &env.openai_api_key,
+            MeteredHttpClient::new(http.clone(), OPENAI_PROVIDER, WireProtocol::Responses),
+        )
+        .build()?;
         // Cerebras and Fireworks speak the OpenAI Chat Completions API, so they
         // ride the compatible-provider registry: a `<provider>/` segment routes
         // to the client registered under that name. Gemini uses GenerateContent
@@ -542,26 +568,24 @@ impl ModelRouter<MeteredHttpClient> {
         match provider {
             ANTHROPIC_PROVIDER => {
                 router.anthropic = Arc::new(
-                    anthropic::Client::builder()
-                        .api_key(api_key)
-                        .http_client(AnthropicPromptLayout::new(MeteredHttpClient::new(
+                    anthropic_builder(
+                        api_key,
+                        AnthropicPromptLayout::new(MeteredHttpClient::new(
                             http,
                             ANTHROPIC_PROVIDER,
                             WireProtocol::Anthropic,
-                        )))
-                        .build()?,
+                        )),
+                    )
+                    .build()?,
                 );
             }
             OPENAI_PROVIDER => {
                 router.openai = Arc::new(
-                    openai::Client::builder()
-                        .api_key(api_key)
-                        .http_client(MeteredHttpClient::new(
-                            http,
-                            OPENAI_PROVIDER,
-                            WireProtocol::Responses,
-                        ))
-                        .build()?,
+                    openai_builder(
+                        api_key,
+                        MeteredHttpClient::new(http, OPENAI_PROVIDER, WireProtocol::Responses),
+                    )
+                    .build()?,
                 );
             }
             other => return Err(AgentError::UnknownModel(other.to_owned())),

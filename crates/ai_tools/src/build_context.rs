@@ -787,7 +787,7 @@ pub fn build_anthropic_tool_context() -> AnthropicToolContext {
         anthropic::prelude::CODE_EXECUTION_TOOL_HEADER.1.clone(),
     );
     let client = anthropic::client::Client::with_config(config);
-    AnthropicToolContext::new(client, "claude-haiku-4-5".into())
+    AnthropicToolContext::new(client, "claude-haiku-5-5".into())
 }
 
 /// Dummy [`AnthropicToolContext`] that does not require an API key.

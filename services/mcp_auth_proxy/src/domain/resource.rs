@@ -25,10 +25,14 @@ pub struct McpResources {
 }
 
 impl McpResources {
-    /// `harness` is the harness's public MCP transport URL, which its
-    /// metadata advertises; `chatgpt` is the ChatGPT MCP server's.
+    /// Public bases for the harness and ChatGPT MCP servers. A base may
+    /// already end in `/mcp`; append the transport path only when missing.
+    /// The harness's protected-resource metadata advertises its transport URL.
     pub fn new(harness: String, chatgpt: String) -> Self {
-        Self { harness, chatgpt }
+        Self {
+            harness: mcp_resource_url(&harness),
+            chatgpt: mcp_resource_url(&chatgpt),
+        }
     }
 
     /// The `resource` the harness's protected-resource metadata advertises.
@@ -51,5 +55,14 @@ impl McpResources {
         } else {
             McpResource::Harness
         }
+    }
+}
+
+fn mcp_resource_url(public_url: &str) -> String {
+    let base = public_url.trim_end_matches('/');
+    if base.ends_with("/mcp") {
+        base.to_owned()
+    } else {
+        format!("{base}/mcp")
     }
 }

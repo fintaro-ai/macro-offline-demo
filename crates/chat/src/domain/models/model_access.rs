@@ -5,12 +5,12 @@
 
 /// The chat models offered to users, best-first.
 ///
-/// The current Anthropic generation is Sonnet 5.5 and Opus 5.5. Haiku 4.5
-/// stays as the fast model; older Sonnet, Opus, and Fable ids are absent.
+/// The current Anthropic generation is Sonnet 5.5, Opus 5.5 and Haiku 5.5;
+/// older Sonnet, Opus, Haiku, and Fable ids are absent.
 pub const CHAT_MODELS: &[&str] = &[
     "anthropic/claude-sonnet-5-5",
     "anthropic/claude-opus-5-5",
-    "anthropic/claude-haiku-4-5",
+    "anthropic/claude-haiku-5-5",
     "openai/gpt-6-astra",
     "openai/gpt-6.1-sol",
     "openai/gpt-5.6",

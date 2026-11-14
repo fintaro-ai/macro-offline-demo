@@ -97,9 +97,10 @@ impl<'a, H: HttpClientExt + Clone + Default + 'static> AnthropicModel<'a, H> {
     /// Best-effort extended-thinking config for the configured model, flattened
     /// into the request body by rig, or `None` if the model doesn't support it.
     ///
-    /// - Opus / Fable / Mythos / Sonnet: `adaptive` (the model chooses when to
-    ///   think; avoids the `budget_tokens < max_tokens` constraint).
-    /// - Haiku: no adaptive support, so `enabled` + `budget_tokens`.
+    /// - Opus / Fable / Mythos / Sonnet / Haiku 5+: `adaptive` (the model
+    ///   chooses when to think; avoids the `budget_tokens < max_tokens`
+    ///   constraint). Haiku 5.5 rejects `budget_tokens` with a 400.
+    /// - Haiku 4.x: no adaptive support, so `enabled` + `budget_tokens`.
     ///
     /// `temperature` is never set: it is rejected on Opus 4.7+ and constrained
     /// to 1 with extended thinking elsewhere, so we let the API default apply.
@@ -113,6 +114,7 @@ impl<'a, H: HttpClientExt + Clone + Default + 'static> AnthropicModel<'a, H> {
             || model.contains("fable")
             || model.contains("mythos")
             || model.contains("sonnet")
+            || (model.contains("haiku") && !model.contains("haiku-4"))
         {
             serde_json::json!({
                 "thinking": { "type": "adaptive", "display": "summarized" }

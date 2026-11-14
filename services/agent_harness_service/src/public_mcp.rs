@@ -257,9 +257,9 @@ async fn build_auth_proxy(
     );
 
     // The ChatGPT MCP server is its own Worker that the broker signs in for.
-    let resources = McpResources::new(
-        format!("{mcp_public_url}/mcp"),
-        format!("{}/mcp", macro_service_urls::McpChatgptServiceUrl::new()?),
+    let resources = build_mcp_resources(
+        &mcp_public_url,
+        &macro_service_urls::McpChatgptServiceUrl::new()?.to_string(),
     );
     let auth_proxy = McpAuthProxyServiceImpl::new(McpAuthProxyServiceDeps {
         public_url: mcp_public_url,
@@ -273,6 +273,11 @@ async fn build_auth_proxy(
         macro_api_tokens: Arc::new(macro_api_tokens),
     });
     Ok((auth_proxy, backfill))
+}
+
+/// Resolve public bases at the same boundary used to wire the OAuth broker.
+fn build_mcp_resources(harness_public_url: &str, chatgpt_public_url: &str) -> McpResources {
+    McpResources::new(harness_public_url.to_owned(), chatgpt_public_url.to_owned())
 }
 
 /// PostHog MCP analytics when `POSTHOG_API_KEY` is set; otherwise disabled.
