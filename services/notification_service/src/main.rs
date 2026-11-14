@@ -312,7 +312,7 @@ pub async fn main() -> anyhow::Result<()> {
 
     let last_online_redis_conn = redis::Client::open(config.last_online_redis_uri.as_ref())
         .expect("failed to create redis client for last online checker")
-        .get_multiplexed_async_connection()
+        .get_connection_manager()
         .await
         .context("failed to get redis connection for last online checker")?;
 
