@@ -162,6 +162,34 @@ def test_missing_or_wrong_binding_closed(tmp_path, field, value):
         OwnerBinding.load(binding.path)
 
 
+def test_public_key_metadata_preserves_same_binding_key_without_fetch(tmp_path, monkeypatch):
+    binding = synthetic_binding(tmp_path)
+    raw = json.loads(Path(binding.path).read_text())
+    raw["jwks"]["keys"][0].update({"key_ops": ["verify"], "x5c": ["c3ludGhldGljLWNlcnQ="],
+        "x5t": "synthetic-public-thumbprint", "x5t#S256": "synthetic-public-thumbprint-256",
+        "x5u": "https://example.invalid/synthetic-public-cert"})
+    def never_fetch(*args, **kwargs):
+        pytest.fail("public key metadata must never trigger network access")
+    monkeypatch.setattr(socket, "socket", never_fetch)
+    Path(binding.path).write_text(json.dumps(raw))
+    updated = OwnerBinding.load(binding.path)
+    assert updated.owner == binding.owner and updated.identity == binding.identity
+    assert updated.digest != binding.digest
+
+
+@pytest.mark.parametrize("field,value", [("key_ops", ["sign"]), ("key_ops", []),
+    ("key_ops", ["verify", "sign"]), ("key_ops", None), ("x5c", "not-a-list"),
+    ("x5c", [1]), ("x5u", 1), ("x5t", []), ("x5t#S256", False),
+    ("d", "synthetic-private-parameter-not-permitted"), ("unknown", "not-public-schema")])
+def test_private_or_conflicting_key_metadata_rejected(tmp_path, field, value):
+    binding = synthetic_binding(tmp_path)
+    raw = json.loads(Path(binding.path).read_text())
+    raw["jwks"]["keys"][0][field] = value
+    Path(binding.path).write_text(json.dumps(raw))
+    with pytest.raises(ValueError):
+        OwnerBinding.load(binding.path)
+
+
 def test_exact_call_room_humans_and_target(tmp_path):
     binding = synthetic_binding(tmp_path)
     control = SimpleNamespace(generation=binding.identity.generation, room=binding.identity.roomName,

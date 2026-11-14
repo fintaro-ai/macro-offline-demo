@@ -124,14 +124,26 @@ class OwnerBinding:
         for key in jwks["keys"]:
             if (not isinstance(key, dict) or key.get("kty") != "RSA"
                     or not all(isinstance(key.get(k), str) and key[k] for k in ("kid", "n", "e"))
-                    or set(key) - {"kty", "kid", "n", "e", "use", "alg"}
+                    or set(key) - {"kty", "kid", "n", "e", "use", "alg", "key_ops",
+                                   "x5c", "x5t", "x5t#S256", "x5u"}
                     or key.get("alg", "RS256") != "RS256" or key.get("use", "sig") != "sig"):
                 raise ValueError("public RSA owner JWKS required")
+            # Public certificate metadata is inert: n/e plus the pinned kid
+            # remain the only verification key source; never dereference x5u.
+            if ("key_ops" in key and key["key_ops"] != ["verify"]
+                    or any(name in key and not isinstance(key[name], str)
+                           for name in ("x5t", "x5t#S256", "x5u"))
+                    or "x5c" in key and (not isinstance(key["x5c"], list)
+                        or any(not isinstance(cert, str) for cert in key["x5c"]))):
+                raise ValueError("invalid public owner key metadata")
             try:
+                if any(not re.fullmatch(r"[A-Za-z0-9_-]+", key[name]) for name in ("n", "e")):
+                    raise ValueError
                 n = base64.b64decode(key["n"] + "=" * (-len(key["n"]) % 4), altchars=b"-_", validate=True)
                 e = base64.b64decode(key["e"] + "=" * (-len(key["e"]) % 4), altchars=b"-_", validate=True)
                 exponent = int.from_bytes(e)
-                if (not 256 <= len(n) <= 512 or n[0] < 128 or not 1 <= len(e) <= 4
+                if (not 256 <= len(n) <= 512 or n[0] == 0 or int.from_bytes(n).bit_length() < 2048
+                        or not 1 <= len(e) <= 4
                         or e[0] == 0 or not 3 <= exponent <= 2147483647 or exponent % 2 == 0):
                     raise ValueError
             except (ValueError, IndexError):

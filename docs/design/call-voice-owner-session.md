@@ -32,7 +32,13 @@ signing mounts or process inspection access to the registrar may be admitted.
 The provider refreshes through HTTPS at the fixed issuer, with redirects and
 foreign token endpoints denied. Only a pinned public RSA JWKS can verify the
 RS256 access token: exact issuer, audience and project, owner subject, scoped
-`vc.user`, expiry/not-before and fresh issued-at are mandatory. No decoded claim,
+`vc.user` and expiry are mandatory. The configured project role claim takes
+precedence; only its absence permits the existing generic project-role claim,
+always together with the verified vcd project audience. Another project-named
+role claim never substitutes for this role. Existing `nbf`/`iat`, when supplied, must be
+valid and cannot be in the future; neither optional claim nor an arbitrary
+issued-at age limit becomes a new login prerequisite. Fresh proof retrieval is
+enforced by the regular refresh on every provider handoff. No decoded claim,
 historical role or fixture value establishes an owner. A regular refresh-token
 rotation uses only the existing normal credential store and shared lock; the
 access proof remains in process memory and its anonymous pipe. There is no
@@ -43,7 +49,10 @@ access proof remains in process memory and its anonymous pipe. There is no
 Both roles and every vccli invocation consume the same **byte-identical public**
 JSON file, in a trusted read-only mount with no group/world write permission;
 use a regular file, not a symlink. It contains no credentials or private JWK
-fields. Unknown and duplicate JSON fields fail closed.
+fields. Unknown and duplicate JSON fields fail closed. Standard public
+`key_ops=["verify"]`, `x5c`, `x5t`, `x5t#S256` and `x5u` metadata may accompany
+the pinned RSA key; certificate metadata is inert and never fetched or used as
+another trust root. Private parameters and contradictory key use remain denied.
 
 Required fields:
 
