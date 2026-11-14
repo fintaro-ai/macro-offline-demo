@@ -26,6 +26,13 @@ pub async fn webhook_handler(
         validate_google_token(&ctx, &headers).await?;
     }
 
+    // Without the Gmail mailbox no inbox syncs mail. A watch opened before
+    // the switch was turned off keeps pushing until it expires; acknowledge
+    // those pushes so Pub/Sub stops redelivering them.
+    if !ctx.config.gmail_mailbox_enabled {
+        return Ok(Json(StatusCode::ACCEPTED).into_response());
+    }
+
     let email_address = &req.message.data.email_address;
 
     let link = email_db_client::links::get::fetch_link_by_email(

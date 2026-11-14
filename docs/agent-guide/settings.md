@@ -83,7 +83,11 @@ survive switching settings pages. On phones, the signature preview, replies/forw
 toggle, and clear action are available; editing and import remain desktop-only.
 Accounts list each inbox as its own row, followed by **Connect another Google
 Workspace account** and **Connect an Outlook account**; Integrations shows the
-same rows. Outlook appears only once `/link/email/providers` offers it to the
+same rows. With Gmail mailboxes off for the deployment (`gmail: false` from
+`/link/email/providers`) the Google row becomes **Connect Google Calendar** (when
+`google_calendar` is true), a Google account connected that way is listed as
+`Calendar only` with no sync status, force sync or signature, and an older Gmail
+inbox is listed as `Mailbox disconnected` while its calendar keeps working. Outlook appears only once `/link/email/providers` offers it to the
 account (the `enable-outlook` flag); Integrations keeps an Outlook row with
 Manage alone for an account that already has an Outlook inbox. Its **Email settings**
 gear opens the dedicated page, and Email links to Notifications and Calendar.
@@ -637,8 +641,9 @@ dot sits beside the name.
 
 - **Gmail** and **Outlook**: one row each; connected accounts appear as the
   description. **Connect** (or **Add account** with multi-inbox) starts that
-  provider's flow; Outlook checks availability first. **Manage** opens Email
-  settings, where each inbox is managed.
+  provider's flow; Outlook checks availability first. With Gmail mailboxes off,
+  the Gmail row reads **Google Calendar** and connects calendar access alone.
+  **Manage** opens Email settings, where each inbox is managed.
 - **GitHub**: one row for the account link (pull request reviews and status)
   and agent tools. Its menu has **Configure GitHub App**, **Agent tools** (the
   GitHub provider page) and **Disconnect**.

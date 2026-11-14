@@ -57,3 +57,15 @@ describe('Google reconnect consent', () => {
     expect(inboxAuthorizationUrl(initial)).toBe(initial);
   });
 });
+
+describe('consent for a link that is not a mailbox', () => {
+  it('repairs the calendar alone on reconnect', () => {
+    expect(reconnectScopes(connectedCalendar, false)).toBe('calendar');
+  });
+
+  it('enables the calendar alone, even after the grant died', () => {
+    expect(calendarConsentScopes({ needs_reauth: true }, false)).toBe(
+      'calendar'
+    );
+  });
+});

@@ -1,12 +1,12 @@
 import type { AnalyticsProvider } from '@app/lib/analytics';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { LOGIN_IDP, LOGIN_IDP_ID } from '@core/auth/login-idp';
 import {
   createNativeAuthSession,
   DESKTOP_AUTH_CALLBACK_URL,
   openDesktopAuthSession,
 } from '@core/auth/native-auth';
 import { toast } from '@core/component/Toast/Toast';
-import { LOGIN_IDP, LOGIN_IDP_ID } from '@core/auth/login-idp';
 import { SERVER_HOSTS, usesLocalStackProxy } from '@core/constant/servers';
 import { useEmailLinks } from '@core/email-link';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
@@ -108,7 +108,9 @@ async function nativeSsoLogin(
   await initEmailLink().match(
     () => {},
     (err) => {
-      if (err.tag !== 'AlreadyInitialized') {
+      // Expected outcomes: already set up, or no Gmail grant to provision
+      // (Gmail mailboxes off; the grant is calendar-only).
+      if (err.tag !== 'AlreadyInitialized' && err.tag !== 'NoGmailGrant') {
         console.error('Failed to init email link on login', err);
       }
     }

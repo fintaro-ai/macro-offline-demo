@@ -4,6 +4,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import EmptyStateInboxTrayGraphic from '@design/empty-state-inbox-tray.svg';
 import EmptyStateNoFilterMatchGraphic from '@design/empty-state-no-filter-match.svg';
 import EmptyStateNoSearchMatchGraphic from '@design/empty-state-no-search-match.svg';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { EmptyStatePanel, FilteredHiddenBanner } from '@ui';
 import { Match, Switch } from 'solid-js';
 import { useHomeView } from '../home-view-context';
@@ -12,6 +13,7 @@ export function HomeEmptyState() {
   const { state, setFacets } = useHomeView();
   const emailActive = useEmailLinksStatus();
   const startAddInbox = useAddInboxFlow();
+  const providers = useEmailProviderAvailability();
   const searchText = () => state.search.trim();
   const hasActiveFilters = () =>
     Object.values(state.facets).some((optionIds) => optionIds.length > 0);
@@ -44,7 +46,7 @@ export function HomeEmptyState() {
         </EmptyStatePanel>
       </Match>
 
-      <Match when={!emailActive()}>
+      <Match when={!emailActive() && !providers.mailboxUnavailable()}>
         <EmptyStatePanel
           graphic={EmptyStateInboxTrayGraphic}
           title="Welcome home"

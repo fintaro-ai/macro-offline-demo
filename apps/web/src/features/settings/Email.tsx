@@ -20,6 +20,7 @@ import {
   calendarConsentScopes,
   reconnectScopes,
 } from '@core/email-link/consent';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { OutlookBetaBadge } from '@core/email-link/OutlookBetaBadge';
 import type { EmailProvider } from '@core/email-link/ProviderDialog';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -30,7 +31,7 @@ import CalendarSlashIcon from '@icon/system/regular/calendar-slash.svg?component
 import { Telemetry } from '@macro-inc/observability';
 import {
   fetchEmailConnectionProviders,
-  useOutlookAvailable,
+  useEmailProviderAvailability,
 } from '@queries/auth/outlook-link';
 import {
   type BackfillProgress,
@@ -38,6 +39,7 @@ import {
   getBackfillProgress,
 } from '@queries/email/backfill';
 import { useRemoveInboxMutation } from '@queries/email/link';
+import type { ConsentScopes } from '@service-auth/client';
 import {
   type Link as EmailLink,
   SyncStatus,
@@ -59,12 +61,15 @@ import { clearSignatureState } from './SignatureSection';
  * Outlook checks that new connections are open first. Repeated clicks while a
  * connection is starting are ignored.
  */
-export function useConnectInbox(): (provider?: EmailProvider) => void {
+export function useConnectInbox(): (
+  provider?: EmailProvider,
+  scopes?: ConsentScopes
+) => void {
   const startAddInbox = useAddInboxFlow();
   // Not a disabled state: disabling the opener drops focus to <body>, which
   // is where closing the provider chooser would then return it.
   let addingInbox = false;
-  const connectEmail = (provider?: EmailProvider) =>
+  const connectEmail = (provider?: EmailProvider, scopes?: ConsentScopes) =>
     Telemetry.span('email.link.connect', async (span) => {
       span.setAttr('email.link.provider', provider ?? 'choose');
       try {
@@ -73,16 +78,18 @@ export function useConnectInbox(): (provider?: EmailProvider) => void {
           toast.failure('New Outlook connections are temporarily unavailable.');
           return;
         }
-        await span.run(() => startAddInbox({ provider }));
+        await span.run(() =>
+          startAddInbox(scopes ? { provider, scopes } : { provider })
+        );
         span.setAttr('email.link.outcome', 'started');
       } finally {
         addingInbox = false;
       }
     });
-  return (provider) => {
+  return (provider, scopes) => {
     if (addingInbox) return;
     addingInbox = true;
-    fireAndForget(connectEmail(provider), 'add-inbox');
+    fireAndForget(connectEmail(provider, scopes), 'add-inbox');
   };
 }
 
@@ -110,6 +117,7 @@ export function EmailCard(props: { class?: string } = {}) {
     id: string;
     email: string;
     isOwn: boolean;
+    isMailbox: boolean;
   } | null>(null);
   const [turnOffCalendarTarget, setTurnOffCalendarTarget] =
     createSignal<TurnOffCalendarTarget | null>(null);
@@ -130,11 +138,17 @@ export function EmailCard(props: { class?: string } = {}) {
   });
 
   const onConnectEmail = useConnectInbox();
-  const outlookOffered = useOutlookAvailable();
+  const onConnectGoogleCalendar = () => onConnectEmail('GMAIL', 'calendar');
+  const providers = useEmailProviderAvailability();
+  const isMailbox = useIsMailboxLink();
+  const calendarUiEnabled = useCalendarUiFlag();
   const hasInbox = () =>
     Boolean(inboxes().primary) || inboxes().others.length > 0;
   // Further inboxes are behind multi-inbox; the first is always offered.
   const canAddInbox = () => !emailActive() || multiInboxFlag().enabled;
+  // With Gmail mailboxes off, Google connects for its calendar alone.
+  const offerGoogleCalendar = () =>
+    calendarUiEnabled() && !providers.gmail() && providers.googleCalendar();
 
   const handleResyncInbox = async (linkId: string) => {
     setResyncingIds((prev) => new Set(prev).add(linkId));
@@ -165,19 +179,20 @@ export function EmailCard(props: { class?: string } = {}) {
   return (
     <>
       <div class={cn('flex flex-col gap-2', props.class)}>
-        <Show when={emailActive()}>
+        <Show when={hasInbox()}>
           <Show when={inboxes().primary}>
             {(primary) => (
               <InboxRow
                 link={primary()}
                 isPrimary
                 isOwn={primary().macro_id === userId()}
+                mailbox={isMailbox(primary())}
                 resyncing={resyncingIds().has(primary().id)}
                 onResync={() => handleResyncInbox(primary().id)}
                 onReconnect={() =>
                   fireAndForget(
                     startAddInbox({
-                      scopes: reconnectScopes(primary()),
+                      scopes: reconnectScopes(primary(), isMailbox(primary())),
                       provider: primary().provider,
                       reconnectLinkId: primary().id,
                       emailAddress: primary().email_address,
@@ -188,7 +203,10 @@ export function EmailCard(props: { class?: string } = {}) {
                 onEnableCalendar={() =>
                   fireAndForget(
                     startAddInbox({
-                      scopes: calendarConsentScopes(primary()),
+                      scopes: calendarConsentScopes(
+                        primary(),
+                        isMailbox(primary())
+                      ),
                       provider: primary().provider,
                       reconnectLinkId: primary().id,
                       emailAddress: primary().email_address,
@@ -201,6 +219,7 @@ export function EmailCard(props: { class?: string } = {}) {
                     id: primary().id,
                     email: primary().email_address,
                     isOwn: primary().macro_id === userId(),
+                    isMailbox: isMailbox(primary()),
                   })
                 }
                 onTurnOffCalendar={() =>
@@ -212,7 +231,7 @@ export function EmailCard(props: { class?: string } = {}) {
               />
             )}
           </Show>
-          <Show when={!inboxes().primary && email()}>
+          <Show when={!inboxes().primary && email() && providers.mailbox()}>
             <DisabledPrimaryRow
               email={email() ?? ''}
               onEnable={() => onConnectEmail()}
@@ -224,12 +243,13 @@ export function EmailCard(props: { class?: string } = {}) {
                 link={link}
                 isPrimary={false}
                 isOwn={link.macro_id === userId()}
+                mailbox={isMailbox(link)}
                 resyncing={resyncingIds().has(link.id)}
                 onResync={() => handleResyncInbox(link.id)}
                 onReconnect={() =>
                   fireAndForget(
                     startAddInbox({
-                      scopes: reconnectScopes(link),
+                      scopes: reconnectScopes(link, isMailbox(link)),
                       provider: link.provider,
                       reconnectLinkId: link.id,
                       emailAddress: link.email_address,
@@ -240,7 +260,7 @@ export function EmailCard(props: { class?: string } = {}) {
                 onEnableCalendar={() =>
                   fireAndForget(
                     startAddInbox({
-                      scopes: calendarConsentScopes(link),
+                      scopes: calendarConsentScopes(link, isMailbox(link)),
                       provider: link.provider,
                       reconnectLinkId: link.id,
                       emailAddress: link.email_address,
@@ -253,6 +273,7 @@ export function EmailCard(props: { class?: string } = {}) {
                     id: link.id,
                     email: link.email_address,
                     isOwn: link.macro_id === userId(),
+                    isMailbox: isMailbox(link),
                   })
                 }
                 onTurnOffCalendar={() =>
@@ -265,7 +286,22 @@ export function EmailCard(props: { class?: string } = {}) {
             )}
           </For>
         </Show>
-        <Show when={canAddInbox()}>
+        <Show when={offerGoogleCalendar()}>
+          <SettingsSurface>
+            <IntegrationRow
+              icon={<GmailIcon />}
+              title="Connect Google Calendar"
+              description="Sync a Google account's calendar into Macro Calendar."
+            >
+              <ConnectAction
+                label="Connect"
+                ariaLabel="Connect Google Calendar"
+                onClick={() => onConnectGoogleCalendar()}
+              />
+            </IntegrationRow>
+          </SettingsSurface>
+        </Show>
+        <Show when={canAddInbox() && providers.gmail()}>
           <SettingsSurface>
             <IntegrationRow
               icon={<GmailIcon />}
@@ -283,22 +319,22 @@ export function EmailCard(props: { class?: string } = {}) {
               />
             </IntegrationRow>
           </SettingsSurface>
-          <Show when={outlookOffered()}>
-            <SettingsSurface>
-              <IntegrationRow
-                icon={<OutlookIcon />}
-                title="Connect an Outlook account"
-                badge={<OutlookBetaBadge />}
-                description="Sync an Outlook.com or Microsoft 365 inbox into Macro Email."
-              >
-                <ConnectAction
-                  label="Connect"
-                  ariaLabel="Connect an Outlook account"
-                  onClick={() => onConnectEmail('OUTLOOK')}
-                />
-              </IntegrationRow>
-            </SettingsSurface>
-          </Show>
+        </Show>
+        <Show when={canAddInbox() && providers.outlook()}>
+          <SettingsSurface>
+            <IntegrationRow
+              icon={<OutlookIcon />}
+              title="Connect an Outlook account"
+              badge={<OutlookBetaBadge />}
+              description="Sync an Outlook.com or Microsoft 365 inbox into Macro Email."
+            >
+              <ConnectAction
+                label="Connect"
+                ariaLabel="Connect an Outlook account"
+                onClick={() => onConnectEmail('OUTLOOK')}
+              />
+            </IntegrationRow>
+          </SettingsSurface>
         </Show>
       </div>
 
@@ -334,8 +370,9 @@ export function EmailCard(props: { class?: string } = {}) {
                 }
               >
                 Remove <span class="text-ink">{removeTarget()?.email}</span>?
-                This clears all of its email data from Macro and cannot be
-                undone.
+                This clears all of its{' '}
+                {removeTarget()?.isMailbox ? 'email' : 'calendar'} data from
+                Macro and cannot be undone.
               </Show>
             </Dialog.Description>
             <div class="pt-3 justify-end items-center gap-3 inline-flex">
@@ -473,6 +510,8 @@ function InboxRow(props: {
   link: EmailLink;
   isPrimary: boolean;
   isOwn: boolean;
+  /** False for a Google account kept for its calendar alone. */
+  mailbox: boolean;
   resyncing: boolean;
   onResync: () => void;
   onReconnect: () => void;
@@ -499,14 +538,25 @@ function InboxRow(props: {
           </div>
           <Show
             when={props.link.provider === 'OUTLOOK'}
-            fallback={<span class="text-xs text-ink-muted">Gmail</span>}
+            fallback={
+              <span class="text-xs text-ink-muted">
+                {props.mailbox ? 'Gmail' : 'Google Calendar'}
+              </span>
+            }
           >
             <span class="flex items-center gap-2 text-xs text-ink-muted">
               Outlook / Microsoft 365
               <OutlookBetaBadge />
             </span>
           </Show>
-          <Show when={ENABLE_INBOX_SYNC_STATUS}>
+          <Show when={!props.mailbox}>
+            <span class="text-xs text-ink-muted">
+              {props.link.has_mailbox
+                ? 'Mailbox disconnected'
+                : 'Calendar only'}
+            </span>
+          </Show>
+          <Show when={props.mailbox && ENABLE_INBOX_SYNC_STATUS}>
             <Switch
               fallback={
                 <Show when={props.link.sync_status !== SyncStatus.UP_TO_DATE}>
@@ -538,14 +588,21 @@ function InboxRow(props: {
           </Show>
         </div>
         <div class="flex max-w-full flex-wrap items-center gap-2 shrink-0">
-          <Show when={props.link.needs_reauth}>
+          {/* Without a mailbox only the calendar can be repaired, and only if
+              it is on. */}
+          <Show
+            when={
+              props.link.needs_reauth &&
+              (props.mailbox || !props.link.calendar_disabled)
+            }
+          >
             <Button
               variant="primary"
               size="md"
               onClick={props.onReconnect}
               aria-label={`Reconnect ${props.link.email_address}`}
             >
-              Reconnect
+              {props.mailbox ? 'Reconnect' : 'Reconnect calendar'}
             </Button>
           </Show>
           {/* Explicitly enabling calendar also restores mailbox access when
@@ -586,7 +643,7 @@ function InboxRow(props: {
               </Button>
             </Tooltip>
           </Show>
-          <Show when={ENABLE_INBOX_RESYNC}>
+          <Show when={props.mailbox && ENABLE_INBOX_RESYNC}>
             <Tooltip label="Force sync">
               <Button
                 variant="secondary"
@@ -615,7 +672,9 @@ function InboxRow(props: {
           </Tooltip>
         </div>
       </div>
-      <InboxSettingsOperations linkId={props.link.id} />
+      <Show when={props.mailbox}>
+        <InboxSettingsOperations linkId={props.link.id} />
+      </Show>
     </SettingsSurface>
   );
 }

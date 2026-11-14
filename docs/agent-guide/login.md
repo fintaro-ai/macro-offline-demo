@@ -83,8 +83,16 @@ quietly, `admin_consent_required` shows the Microsoft approval dialog,
 screen, so nothing was connected and the auth service tried, best effort, to
 revoke the partial grant at Google unless an inbox for that address still
 works on it) shows a persistent `Email access required`
-prompt whose `Try again` reopens `Connect email`, and anything else shows a
-failure toast.
+prompt whose `Try again` reopens `Connect email`, `calendar_not_granted` (the
+calendar permissions were left unchecked on a calendar-only consent) shows a
+persistent `Calendar access required` prompt whose `Try again` restarts the
+calendar consent, and anything else shows a failure toast.
+
+With Gmail mailboxes off for the deployment (`GMAIL_MAILBOX_ENABLED`, default
+off) Google asks for login and calendar only. Signing in with Google then
+provisions no mailbox: the post-login `/email/init` answers `NO_GMAIL_GRANT`,
+which stays silent (no toast), and the connect chooser offers Google as
+`Google Calendar` while Gmail is not offered at all.
 
 ## Signup in Develop
 
@@ -276,7 +284,8 @@ Where the work step offers Microsoft, its Read more adds Continuing with
 Microsoft: sign-in shares only name, email, and account ID, and Outlook mail and
 calendar access is a separate consent that follows.
 
-Work and personal account buttons use the existing Gmail linking flow. Skipping
+Work and personal account buttons use the existing Gmail linking flow (with
+Gmail mailboxes off they have nothing to connect; skip them). Skipping
 work email skips the secondary-account prompt. Verify that a Google return
 restores the correct step, shows the connected address, and allows continuation.
 

@@ -797,7 +797,10 @@ async fn run_server() -> anyhow::Result<()> {
             signup_policy,
             rate_limit_service: rate_limit,
             event_broker: macro_event_broker.clone(),
-            calendar_scope_enabled: config.calendar_scope_enabled,
+            consent_scopes: crate::api::context::ConsentScopePolicy {
+                calendar_enabled: config.calendar_scope_enabled,
+                gmail_mailbox_enabled: config.gmail_mailbox_enabled,
+            },
             account_link_state_key,
             jwt_args,
             authorization_state,

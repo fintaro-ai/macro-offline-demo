@@ -181,8 +181,17 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
   `email_link_error=gmail_not_granted`. Google's revocation drops the account's
   whole grant to Macro, so it is skipped when an inbox for that address still
   works (`needs_reauth` false); the refusal stands either way. Mirrors
-  Outlook's required-scope check in `src/domain/microsoft.rs`; Macro has no
-  mailbox-less link for either provider.
+  Outlook's required-scope check in `src/domain/microsoft.rs`. A consent that
+  asked for the calendar alone and came back without it is refused the same
+  way, with `email_link_error=calendar_not_granted`.
+- `GMAIL_MAILBOX_ENABLED` (default off) decides whether Google consent may ask
+  for the restricted Gmail mailbox scopes (`gmail.modify`, contacts, Gmail
+  settings). Off, `/link/gmail` asks every consent for `openid email profile`
+  plus the two calendar scopes, whatever `scopes` says, and answers 403 when
+  `CALENDAR_SCOPE_ENABLED` is off too; `/link/email/providers` answers
+  `gmail: false`. The Google account then connects for its calendar alone
+  (`email_service` provisions no mailbox). Keep it equal to `email_service`'s
+  switch and the FusionAuth stack's `enable-gmail-mailbox`.
 - `/oauth/redirect` without a code logs `auth_handoff_failure=missing_code`
   with FusionAuth's error. When the state names an allowed `original_url`, it
   sends the browser back there with `sso_error` (`admin_consent_required`,

@@ -62,6 +62,16 @@ the gateway `/email` prefix.
 - `models_email`'s `Link` `Debug` prints only opaque fields. Keep addresses,
   `macro_id`, contact emails and whole messages out of span fields: skip them
   in `#[tracing::instrument]` and record `link_id` or provider ids instead.
+- A Google link is a mailbox only when it has an `email_gmail_histories`
+  cursor. `/email/init` provisions a calendar-only link (no Gmail watch,
+  history, backfill, contacts or `link_connected` event) when the completed
+  grant lacks `gmail.modify` or `GMAIL_MAILBOX_ENABLED` is off; the same row
+  becomes a mailbox when a later consent grants it with the switch on. With
+  the switch off, sign-in provisions no inbox (`NO_GMAIL_GRANT`), Gmail push
+  notifications are acknowledged and dropped, and the link manager's refresh
+  renews no Gmail watch and syncs no contacts. Calendar sync is unaffected.
+  The links list reports `has_mailbox`; `email_refresh_handler` never deletes
+  a calendar-only link as unused.
 
 - Provider-sync deletions deferred by active sends publish no deletion event; scheduled recovery reconciles the retained marker before trying to claim delivery.
 

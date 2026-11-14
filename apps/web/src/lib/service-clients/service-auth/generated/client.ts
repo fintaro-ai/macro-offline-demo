@@ -2995,6 +2995,11 @@ export type initGmailLinkResponse402 = {
   status: 402;
 };
 
+export type initGmailLinkResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
 export type initGmailLinkResponse429 = {
   data: ErrorResponse;
   status: 429;
@@ -3012,6 +3017,7 @@ export type initGmailLinkResponseError = (
   | initGmailLinkResponse400
   | initGmailLinkResponse401
   | initGmailLinkResponse402
+  | initGmailLinkResponse403
   | initGmailLinkResponse429
   | initGmailLinkResponse500
 ) & {

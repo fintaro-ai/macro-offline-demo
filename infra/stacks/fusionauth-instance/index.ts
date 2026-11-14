@@ -450,26 +450,32 @@ new FusionAuthIdpOpenIdConnect(
 const enableGoogleCalendarIntegration = config.requireBoolean(
   'enable-google-calendar'
 );
+// The Gmail mailbox scopes are restricted Google scopes: requesting them
+// requires the OAuth client to pass an annual security assessment. Off (the
+// default), Google sign-in asks for identity and calendar alone, and Google
+// accounts connect for their calendar only. Must match the services'
+// `GMAIL_MAILBOX_ENABLED`.
+const enableGmailMailbox = config.getBoolean('enable-gmail-mailbox') ?? false;
+
+const GOOGLE_IDENTITY_SCOPES = ['openid', 'profile', 'email'];
+
 const GOOGLE_CALENDAR_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
 ];
 
-const GOOGLE_GMAIL_OAUTH_SCOPES = [
-  'openid',
-  'profile',
-  'email',
+const GOOGLE_GMAIL_MAILBOX_SCOPES = [
   'https://www.googleapis.com/auth/gmail.modify',
   'https://www.googleapis.com/auth/contacts.readonly',
   'https://www.googleapis.com/auth/contacts.other.readonly',
   'https://www.googleapis.com/auth/gmail.settings.basic',
 ];
 
-let googleOauth2Scope = GOOGLE_GMAIL_OAUTH_SCOPES.join(' ');
-
-if (enableGoogleCalendarIntegration) {
-  googleOauth2Scope = `${googleOauth2Scope} ${GOOGLE_CALENDAR_SCOPES.join(' ')}`;
-}
+const googleOauth2Scope = [
+  ...GOOGLE_IDENTITY_SCOPES,
+  ...(enableGmailMailbox ? GOOGLE_GMAIL_MAILBOX_SCOPES : []),
+  ...(enableGoogleCalendarIntegration ? GOOGLE_CALENDAR_SCOPES : []),
+].join(' ');
 
 // The google gmail identity provider
 new FusionAuthIdpOpenIdConnect(

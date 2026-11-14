@@ -31,6 +31,11 @@ pub const GOOGLE_CALENDAR_SCOPES: [&str; 2] =
 /// prompt (or drops it entirely by removing Macro's access at Google).
 pub const GOOGLE_CALENDAR_FULL_SCOPE: &str = "https://www.googleapis.com/auth/calendar";
 
+/// The Gmail scope that makes a Google account a mailbox Macro can read and
+/// send from. A grant without it can still carry the calendar capability: the
+/// account then connects for its calendar alone.
+pub const GOOGLE_GMAIL_MAILBOX_SCOPE: &str = "https://www.googleapis.com/auth/gmail.modify";
+
 /// Build the space-delimited calendar scope fragment for an OAuth authorization URL.
 pub fn google_calendar_scope_parameter() -> String {
     GOOGLE_CALENDAR_SCOPES.join(" ")
@@ -71,6 +76,11 @@ impl GoogleScopeSet {
         GOOGLE_CALENDAR_SCOPES
             .iter()
             .all(|scope| self.contains(scope))
+    }
+
+    /// Return whether the Gmail mailbox capability is present.
+    pub fn has_mailbox_capability(&self) -> bool {
+        self.contains(GOOGLE_GMAIL_MAILBOX_SCOPE)
     }
 
     /// Return the same grant without any Google Calendar scope, leaving the

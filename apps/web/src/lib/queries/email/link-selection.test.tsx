@@ -30,6 +30,9 @@ vi.mock('@queries/client', () => ({
     return activeClient;
   },
 }));
+vi.mock('@queries/auth/outlook-link', () => ({
+  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
+}));
 
 const link = (id: string, owner: string, primary: boolean): Link => ({
   id,
@@ -41,6 +44,7 @@ const link = (id: string, owner: string, primary: boolean): Link => ({
   updated_at: '2026-01-01T00:00:00Z',
   fusionauth_user_id: owner,
   has_calendar_data: false,
+  has_mailbox: true,
   is_sync_active: true,
   needs_calendar_permission: false,
   needs_reauth: false,
@@ -116,5 +120,45 @@ describe('non-suspending inbox metadata', () => {
     expect(screen.getByTestId('signature').textContent).toBe(
       '<p>shared signature</p>'
     );
+  });
+
+  it('does not take a calendar-only link for the primary inbox', async () => {
+    mocks.getLinks.mockResolvedValue(
+      ok({
+        links: [
+          { ...link('calendar-only', 'macro|self', true), has_mailbox: false },
+          link('mailbox', 'macro|self', false),
+        ],
+      })
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    activeClient = client;
+    client.setQueryData(authKeys.userInfo.queryKey, {
+      id: 'macro|self',
+      authenticated: true,
+    });
+    clients.push(client);
+    function View() {
+      const primary = usePrimaryEmailLinkId();
+      const header = useNonPrimaryEmailLinkIdHeader();
+      return (
+        <div>
+          <span data-testid="primary">{primary() ?? 'none'}</span>
+          <span data-testid="header">{header('mailbox') ?? 'default'}</span>
+        </div>
+      );
+    }
+    render(() => (
+      <QueryClientProvider client={client}>
+        <View />
+      </QueryClientProvider>
+    ));
+    await waitFor(() => expect(mocks.getLinks).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByTestId('header').textContent).toBe('mailbox')
+    );
+    expect(screen.getByTestId('primary').textContent).toBe('none');
   });
 });

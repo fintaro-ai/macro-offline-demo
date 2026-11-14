@@ -108,8 +108,14 @@ function EmailSignupCallback(props: Pick<EmailAuthParams, 'successPath'>) {
         navigateToSuccess();
       };
 
-      await initEmailLink().match(onSuccess, (err) => {
+      await initEmailLink().match(onSuccess, async (err) => {
         if (err.tag === 'AlreadyInitialized') {
+          onSuccess();
+          return;
+        }
+        // Signing in with Gmail mailboxes off grants login and calendar only,
+        // so there is no mailbox to set up and nothing went wrong.
+        if (err.tag === 'NoGmailGrant' && (await gmailMailboxesOff())) {
           onSuccess();
           return;
         }
@@ -151,6 +157,8 @@ const ADMIN_CONSENT_REQUIRED_ERROR = 'admin_consent_required';
 const CONSENT_CANCELLED_ERROR = 'cancelled';
 /** Google's consent came back without the email permissions; nothing was connected. */
 const GMAIL_NOT_GRANTED_ERROR = 'gmail_not_granted';
+/** Google's calendar consent came back without the calendar permissions; nothing was connected. */
+const CALENDAR_NOT_GRANTED_ERROR = 'calendar_not_granted';
 
 const stringParam = (value: string | string[] | undefined) =>
   typeof value === 'string' ? value : null;
@@ -190,6 +198,47 @@ function promptForEmailAccess(scopes: ConsentScopes | undefined) {
 }
 
 /**
+ * Google's calendar consent left the calendar permissions unchecked, so
+ * nothing was connected. Like the email prompt it stays until dismissed or
+ * retried, and the retry asks for the calendar alone.
+ */
+function promptForCalendarAccess() {
+  const toastId = toast.custom(
+    {
+      title: 'Calendar access required',
+      content: () =>
+        'Macro needs access to your Google Calendar to connect this account, so keep the calendar permissions checked. The account was not connected.',
+      actions: [
+        {
+          label: 'Try again',
+          onClick: () => {
+            toast.dismiss(toastId);
+            openAddInboxDialog({ scopes: 'calendar' });
+          },
+        },
+      ],
+    },
+    {
+      persistent: true,
+      region: isMobile() ? 'mobile-prompt-region' : 'prompt-region',
+    }
+  );
+}
+
+/**
+ * Whether the deployment has Gmail mailboxes off, where a first sign-in has no
+ * mailbox grant to provision. A failed read counts as on, which keeps the
+ * warning for a grant that really was declined.
+ */
+async function gmailMailboxesOff(): Promise<boolean> {
+  try {
+    return !(await fetchEmailConnectionProviders()).gmail;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Handles the OAuth callback after an already-authenticated user adds another
  * inbox via /link/gmail or /link/outlook. Reads `link_id` from the query string
  * and invokes init to provision the second `email_links` row. Every outcome is
@@ -199,8 +248,9 @@ function promptForEmailAccess(scopes: ConsentScopes | undefined) {
  * A consent screen that ended without a usable grant arrives with
  * `email_link_error` instead: a cancel says nothing was connected, a tenant
  * that needs admin approval gets the dialog with the approval link, a Google
- * consent that left out the email permissions gets a prompt that stays until
- * dismissed and retries the same request, and anything else gets a toast.
+ * consent that left out the email or calendar permissions gets a prompt that
+ * stays until dismissed and retries (the calendar alone for a calendar
+ * consent), and anything else gets a toast.
  * An administrator who approved the tenant arrives with `email_link_notice`.
  *
  * Web consent navigates the page; desktop returns from the system browser via
@@ -350,6 +400,12 @@ function EmailLinkCallback(props: Pick<EmailAuthParams, 'successPath'>) {
       // The retry asks for what this flow asked for: a calendar entry point
       // wants email and calendar together, not email alone.
       promptForEmailAccess(stashed?.scopes);
+      navigateAfterLink();
+      return;
+    }
+    if (error === CALENDAR_NOT_GRANTED_ERROR) {
+      trackOutcome('calendar_not_granted');
+      promptForCalendarAccess();
       navigateAfterLink();
       return;
     }

@@ -25,6 +25,13 @@ const mocks = vi.hoisted(() => ({
   scheduledEnabled: undefined as (() => boolean) | undefined,
 }));
 
+vi.mock('@core/email-link/mailbox', () => ({
+  isMailboxLink: () => true,
+  useIsMailboxLink: () => () => true,
+}));
+vi.mock('@queries/auth/outlook-link', () => ({
+  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
+}));
 vi.mock('@app/features/soup', async () => ({
   ...(await import('@app/features/soup/collection/rows')),
 }));

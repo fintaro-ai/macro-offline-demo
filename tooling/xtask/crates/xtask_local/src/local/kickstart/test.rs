@@ -95,11 +95,28 @@ fn kickstart_with_google_adds_lambda_and_both_idps_after_the_application() {
         gmail["oauth2"]["client_id"],
         "abc.apps.googleusercontent.com"
     );
+    let scopes: std::collections::BTreeSet<&str> = gmail["oauth2"]["scope"]
+        .as_str()
+        .unwrap()
+        .split_ascii_whitespace()
+        .collect();
+    assert_eq!(
+        scopes,
+        [
+            "openid",
+            "profile",
+            "email",
+            "https://www.googleapis.com/auth/calendar.events",
+            "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+        ]
+        .into(),
+        "sign-in asks for no restricted Gmail scope"
+    );
     assert!(
-        gmail["oauth2"]["scope"]
+        gmail["oauth2"]["authorization_endpoint"]
             .as_str()
             .unwrap()
-            .contains("gmail.modify")
+            .contains("include_granted_scopes=true")
     );
     assert_eq!(
         gmail["applicationConfiguration"][identity::APPLICATION_ID]["createRegistration"],

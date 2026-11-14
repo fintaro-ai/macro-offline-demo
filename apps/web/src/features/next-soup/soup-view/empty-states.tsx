@@ -21,6 +21,7 @@ import EmptyStateNoSearchMatchGraphic from '@design/empty-state-no-search-match.
 import EmptyStateRoutinesGraphic from '@design/empty-state-routines.svg';
 import EmptyStateTasksGraphic from '@design/empty-state-tasks.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { EmptyStatePanel, FilteredHiddenBanner } from '@ui';
 import { type Component, type JSXElement, Match, Switch } from 'solid-js';
 import { FolderDropZone } from './FolderDropZone';
@@ -84,6 +85,7 @@ export function EmptyState(props: {
   const runCreateAction = useCreateAction();
   const emailActive = useEmailLinksStatus();
   const startAddInbox = useAddInboxFlow();
+  const providers = useEmailProviderAvailability();
   const soup = useSoupView();
   const isCreatableEnabled = useCreatableEnabled();
 
@@ -129,7 +131,13 @@ export function EmptyState(props: {
           connect-email gate — its empty copy is the same with or without a
           linked inbox. */}
 
-      <Match when={props.listView === 'home' && !emailActive()}>
+      <Match
+        when={
+          props.listView === 'home' &&
+          !emailActive() &&
+          !providers.mailboxUnavailable()
+        }
+      >
         <EmptyStatePanel
           graphic={EmptyStateInboxTrayGraphic}
           title="Your inbox is empty"
@@ -139,6 +147,21 @@ export function EmptyState(props: {
             onClick: onConnectEmail,
           }}
           documentationUrl={`${DOCS_BASE}/product/home`}
+        />
+      </Match>
+
+      <Match
+        when={
+          props.listView === 'mail' &&
+          !emailActive() &&
+          providers.mailboxUnavailable()
+        }
+      >
+        <EmptyStatePanel
+          graphic={EmptyStateEmailGraphic}
+          title="Email isn't available"
+          description="Connecting an email account isn't available right now."
+          documentationUrl={`${DOCS_BASE}/product/email`}
         />
       </Match>
 

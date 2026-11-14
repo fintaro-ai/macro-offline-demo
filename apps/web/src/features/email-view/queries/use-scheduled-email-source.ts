@@ -2,6 +2,7 @@ import { buildFlatSoupRows } from '@app/features/soup';
 import { withEntityNotifications } from '@app/features/soup/entity-notifications';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import { useUserId } from '@core/context/user';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import type { EmailEntity } from '@entity';
 import { useEmailLinksQuery } from '@queries/email/link';
 import { useScheduledMessagesQuery } from '@queries/email/scheduled';
@@ -50,9 +51,10 @@ export function useScheduledEmailSource(
   const notificationSource = useGlobalNotificationSource();
   const userId = useUserId();
   const links = useEmailLinksQuery();
+  const isMailbox = useIsMailboxLink();
   const linkIds = createMemo(() => {
     if (!links.isSuccess) return [];
-    const available = links.data.links.map((link) => link.id);
+    const available = links.data.links.filter(isMailbox).map((link) => link.id);
     if (state.inboxIds === undefined) return available;
     const selected = new Set(state.inboxIds);
     return available.filter((id) => selected.has(id));

@@ -904,6 +904,9 @@ displayed recipients.
 If email has no connected account or Event has no writable calendar, **Connect
 Google** opens Google's consent flow for Gmail and calendar access together.
 Complete consent in the Google browser page, then reopen Command K to compose.
+When the deployment has Gmail mailboxes off (`GMAIL_MAILBOX_ENABLED`, off by
+default), the same button asks for Google Calendar access alone and connects a
+calendar-only account; email still needs a mailbox from another provider.
 
 ## List-row dragging
 

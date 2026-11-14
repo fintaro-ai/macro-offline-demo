@@ -2,6 +2,7 @@ import { t } from '@app/lib/i18n';
 import { useKeyedPersistentToasts } from '@core/component/Toast/useKeyedPersistentToasts';
 import { useAddInboxFlow } from '@core/email-link';
 import { reconnectScopes } from '@core/email-link/consent';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowCounterClockwise from '@icon/system/regular/arrow-counter-clockwise.svg?component-solid';
 import CalendarIcon from '@icon/system/regular/calendar.svg';
@@ -21,6 +22,7 @@ import {
 export function GmailReauthenticationPrompt() {
   const linksQuery = useEmailLinksQuery();
   const startAddInbox = useAddInboxFlow();
+  const isMailbox = useIsMailboxLink();
 
   // Probe inbox grants on mount and on window focus so a grant that died while the
   // user was away surfaces here instead of only after the daily refresh.
@@ -29,45 +31,58 @@ export function GmailReauthenticationPrompt() {
   useKeyedPersistentToasts({
     items: () =>
       (linksQuery.isSuccess ? linksQuery.data.links : []).filter(
-        (link) => link.needs_reauth
+        // Without a mailbox only the calendar can be reconnected, and only
+        // while it is on.
+        (link) =>
+          link.needs_reauth && (isMailbox(link) || !link.calendar_disabled)
       ),
     key: (link) => link.id,
-    toast: (link, dismiss) => ({
-      title:
-        reconnectScopes(link) === 'gmail_and_calendar'
-          ? 'Reconnect email and calendar'
-          : 'Reconnect inbox',
-      icon:
-        reconnectScopes(link) === 'gmail_and_calendar'
-          ? CalendarIcon
-          : EnvelopeIcon,
-      color: 'var(--color-failure)',
-      titleColor: 'var(--color-failure)',
-      dismissLabel: t('common.maybeLater'),
-      content(): string {
-        return `Sync stopped for ${link.email_address}. Reconnect to restore ${reconnectScopes(link) === 'gmail_and_calendar' ? 'email and calendar' : 'email'} sync.`;
-      },
-      actions: [
-        {
-          label: 'Reconnect',
-          icon: ArrowCounterClockwise,
-          onClick: () => {
-            // Suppress re-prompting until the inbox recovers; on native the page
-            // stays mounted while the OAuth flow runs.
-            dismiss();
-            fireAndForget(
-              startAddInbox({
-                scopes: reconnectScopes(link),
-                provider: link.provider,
-                reconnectLinkId: link.id,
-                emailAddress: link.email_address,
-              }),
-              'add-inbox'
-            );
-          },
+    toast: (link, dismiss) => {
+      const mailbox = isMailbox(link);
+      const scopes = reconnectScopes(link, mailbox);
+      return {
+        title: !mailbox
+          ? 'Reconnect calendar'
+          : scopes === 'gmail_and_calendar'
+            ? 'Reconnect email and calendar'
+            : 'Reconnect inbox',
+        icon:
+          !mailbox || scopes === 'gmail_and_calendar'
+            ? CalendarIcon
+            : EnvelopeIcon,
+        color: 'var(--color-failure)',
+        titleColor: 'var(--color-failure)',
+        dismissLabel: t('common.maybeLater'),
+        content(): string {
+          const restored = !mailbox
+            ? 'calendar'
+            : scopes === 'gmail_and_calendar'
+              ? 'email and calendar'
+              : 'email';
+          return `Sync stopped for ${link.email_address}. Reconnect to restore ${restored} sync.`;
         },
-      ],
-    }),
+        actions: [
+          {
+            label: 'Reconnect',
+            icon: ArrowCounterClockwise,
+            onClick: () => {
+              // Suppress re-prompting until the inbox recovers; on native the page
+              // stays mounted while the OAuth flow runs.
+              dismiss();
+              fireAndForget(
+                startAddInbox({
+                  scopes,
+                  provider: link.provider,
+                  reconnectLinkId: link.id,
+                  emailAddress: link.email_address,
+                }),
+                'add-inbox'
+              );
+            },
+          },
+        ],
+      };
+    },
   });
 
   return null;

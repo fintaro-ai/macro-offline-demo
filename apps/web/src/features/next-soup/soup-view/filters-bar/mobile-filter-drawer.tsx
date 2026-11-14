@@ -35,6 +35,7 @@ import { useSelectedFirst } from '@core/util/useSelectedFirst';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { Accordion } from '@kobalte/core/accordion';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { ConsolidatedFilterChip } from './consolidated-filter-chip';
 import { useInboxPicker } from './inbox-picker';
@@ -112,6 +113,9 @@ export const MobileFilterDrawer = (props: {
   });
   const multiInboxFlag = useFeatureFlag(enableMultiInbox);
   const addInbox = useAddInboxFlow();
+  const providers = useEmailProviderAvailability();
+  const canConnectInbox = () =>
+    multiInboxFlag().enabled && !providers.mailboxUnavailable();
 
   // Mirrors the desktop InboxSelector's visibility rule so the "Connect
   // another account" action stays discoverable with zero or one inbox
@@ -120,9 +124,7 @@ export const MobileFilterDrawer = (props: {
   // inboxes drop to one.
   const showInboxSection = () =>
     currentView() === 'mail' &&
-    (multiInboxFlag().enabled ||
-      picker.hasMultiple() ||
-      inboxFilter() !== undefined);
+    (canConnectInbox() || picker.hasMultiple() || inboxFilter() !== undefined);
 
   const toggleInbox = (id: string) => {
     const current = picker.activeIds();
@@ -363,7 +365,7 @@ export const MobileFilterDrawer = (props: {
                   );
                 }}
               </For>
-              <Show when={multiInboxFlag().enabled}>
+              <Show when={canConnectInbox()}>
                 <MobileDrawer.Item
                   type="button"
                   onClick={() => fireAndForget(addInbox(), 'add-inbox')}

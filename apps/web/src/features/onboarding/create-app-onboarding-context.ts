@@ -5,6 +5,7 @@ import { toast } from '@core/component/Toast/Toast';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { deriveIsAuthenticated } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { idToDisplayName } from '@core/user/util';
 import { getDefaultTimezone } from '@core/util/cron';
 import { writeClipboardData } from '@core/util/dataTransfer';
@@ -215,10 +216,12 @@ export function createAppOnboardingContext(): OnboardingContext {
 
     createEmailAccounts: () => {
       const query = useEmailLinksQuery();
+      // Onboarding connects mailboxes; a calendar-only Google link is not one.
+      const isMailbox = useIsMailboxLink();
       return {
         accounts: () =>
           loadableQuery(query, (data) =>
-            data.links.map((link) => ({
+            data.links.filter(isMailbox).map((link) => ({
               address: link.email_address,
               isPrimary: link.is_primary,
               ownerId: link.macro_id,

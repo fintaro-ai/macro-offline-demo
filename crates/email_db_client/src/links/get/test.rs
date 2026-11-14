@@ -821,3 +821,26 @@ async fn readable_owned_inboxes_skip_delegated_inactive_and_reauth_links(pool: P
     );
     assert_eq!(inboxes[1].provider, UserProvider::Gmail);
 }
+
+/// A Google account connected for its calendar alone has no Gmail history
+/// cursor; mail surfaces must leave it out, so the details say it is no mailbox.
+#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+async fn fetch_inbox_details_reports_a_mailbox_only_with_a_gmail_history(
+    pool: Pool<Postgres>,
+) -> anyhow::Result<()> {
+    insert_user(&pool, CHILD, "sharedbox@corp.test").await;
+    let (link_id, _, _) =
+        insert_inbox_with_thread_and_message(&pool, CHILD, "sharedbox@corp.test").await;
+
+    let details = fetch_inbox_details_for_macro_id(&pool, &macro_id(CHILD)).await?;
+    assert!(!details[0].has_mailbox);
+    assert!(!crate::histories::link_has_gmail_history(&pool, link_id).await?);
+
+    crate::histories::upsert_gmail_history(&pool, link_id, "100").await?;
+
+    let details = fetch_inbox_details_for_macro_id(&pool, &macro_id(CHILD)).await?;
+    assert!(details[0].has_mailbox);
+    assert!(crate::histories::link_has_gmail_history(&pool, link_id).await?);
+
+    Ok(())
+}

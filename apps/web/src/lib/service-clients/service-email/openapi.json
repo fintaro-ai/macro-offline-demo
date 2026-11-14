@@ -6524,6 +6524,7 @@
           "needs_calendar_permission",
           "calendar_disabled",
           "has_calendar_data",
+          "has_mailbox",
           "settings",
           "is_primary",
           "created_at",
@@ -6547,6 +6548,10 @@
           "has_calendar_data": {
             "type": "boolean",
             "description": "Whether Macro holds calendar data for this inbox. Drives the turn-off\ncontrol on its own, so removing that data never depends on the recorded\nscopes still matching the set Macro requests today — a set that changes\nas the integration narrows, stranding data behind a capability check\nthat no longer recognizes an older grant."
+          },
+          "has_mailbox": {
+            "type": "boolean",
+            "description": "Whether the inbox syncs mail. False for a Google account connected for\nits calendar alone: it has no Gmail sync, so mail surfaces leave it out."
           },
           "id": {
             "type": "string",

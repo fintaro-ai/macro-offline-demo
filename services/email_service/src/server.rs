@@ -332,6 +332,7 @@ async fn run_server() -> anyhow::Result<()> {
                     macro_queues::ContactsQueue::new().to_string(),
                 ),
             }),
+            config.gmail_mailbox_enabled,
         )),
         recent_inbox: Arc::new(email::domain::recent_inbox::RecentInboxService::new(
             crate::outbound::recent_inbox::PgRecentInboxes(db.clone()),

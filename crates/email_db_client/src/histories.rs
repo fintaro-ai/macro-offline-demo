@@ -70,3 +70,21 @@ where
 
     Ok(())
 }
+
+/// Whether the link has a Gmail history cursor, which is what makes a Google
+/// link a mailbox: `/email/init` records one when it starts the Gmail watch. A
+/// Google account connected for its calendar alone has none.
+#[tracing::instrument(skip(executor), err)]
+pub async fn link_has_gmail_history<'e, E>(executor: E, link_id: Uuid) -> anyhow::Result<bool>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
+    let exists = sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM email_gmail_histories WHERE link_id = $1) AS "exists!""#,
+        link_id
+    )
+    .fetch_one(executor)
+    .await?;
+
+    Ok(exists)
+}
