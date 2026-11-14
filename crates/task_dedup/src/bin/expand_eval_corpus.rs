@@ -45,7 +45,7 @@ use task_dedup::eval::{CorpusTask, EvalCorpus, LabeledPair, PairCase, TaskSource
 const ORACLE: PredefinedModel = PredefinedModel::Smart;
 /// The model that verifies labels. Different from the oracle (independent) and
 /// from the Haiku judge under test.
-const VERIFIER: PredefinedModel = PredefinedModel::Sonnet4_6;
+const VERIFIER: PredefinedModel = PredefinedModel::Sonnet5_5;
 
 /// One duplicate-detection scenario the corpus must cover.
 struct Scenario {

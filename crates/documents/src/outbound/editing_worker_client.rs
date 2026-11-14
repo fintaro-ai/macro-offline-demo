@@ -539,13 +539,13 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
             },
             "models": {
                 "supervisor": [
-                    { "provider": "anthropic", "model": "claude-opus-4-8" },
-                    { "provider": "anthropic", "model": "claude-sonnet-4-6" },
+                    { "provider": "anthropic", "model": "claude-opus-5-5" },
+                    { "provider": "anthropic", "model": "claude-sonnet-5-5" },
                     { "provider": "openai", "model": "gpt-5.5" },
                 ],
                 "interpret": [
                     { "provider": "cerebras", "model": "zai-glm-4.7" },
-                    { "provider": "anthropic", "model": "claude-sonnet-4-6" },
+                    { "provider": "anthropic", "model": "claude-sonnet-5-5" },
                 ],
                 // gpt-5.5 leads the coding chain on testbench evidence: replaying
                 // the same 16 prod sessions in the animated (production)
@@ -560,7 +560,7 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
                 // timed out on 24 of 40 cases where a serial run had none.
                 "coding": [
                     { "provider": "openai", "model": "gpt-5.5" },
-                    { "provider": "anthropic", "model": "claude-haiku-4-5" },
+                    { "provider": "anthropic", "model": "claude-haiku-5-5" },
                 ],
                 // The fast path's single model; mirrors the web client's chain
                 // (apps/web ai-editing-worker/client.ts). Gemini 3.8 Flash ran
@@ -568,7 +568,7 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
                 // 3.7 Flash took 3.8-5.4 s; Haiku is the provider-error fallback.
                 "fast": [
                     { "provider": "google", "model": "gemini-3.8-flash" },
-                    { "provider": "anthropic", "model": "claude-haiku-4-5" },
+                    { "provider": "anthropic", "model": "claude-haiku-5-5" },
                 ],
             },
             "interpret": false,

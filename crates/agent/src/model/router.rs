@@ -76,7 +76,9 @@ maybe_env_vars! {
 
 /// Native Anthropic client builder, pointed at `ANTHROPIC_BASE_URL` when set.
 fn anthropic_builder<H>(api_key: &str, http: H) -> anthropic::ClientBuilder<H> {
-    let builder = anthropic::Client::builder().api_key(api_key).http_client(http);
+    let builder = anthropic::Client::builder()
+        .api_key(api_key)
+        .http_client(http);
     match AnthropicBaseUrl::new() {
         Some(base_url) => builder.base_url(base_url.as_ref()),
         None => builder,

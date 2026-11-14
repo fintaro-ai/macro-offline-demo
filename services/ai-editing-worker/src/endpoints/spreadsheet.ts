@@ -151,7 +151,7 @@ app.post(
             {
               fast: [
                 { provider: 'anthropic', model: 'claude-sonnet-5-5' },
-                { provider: 'anthropic', model: 'claude-haiku-4-5' },
+                { provider: 'anthropic', model: 'claude-haiku-5-5' },
               ],
             },
             'fast'
