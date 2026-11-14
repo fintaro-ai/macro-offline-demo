@@ -47,6 +47,36 @@ a beta header, change model defaults or replace semantic VAD by guesswork. Obtai
 version-specific compatibility evidence first; the offline tests lock down what
 this client actually sends.
 
+## Prepare the mandatory cross-language owner helper
+
+Complete owner-handoff acceptance requires the **reviewed companion vccli source**,
+not just the released CLI. From the Macro repository root, set the absolute
+companion checkout path and build its test-only helper from cached Go dependencies:
+
+```sh
+voice_vccli_source=/absolute/path/to/reviewed-vccli
+voice_owner_sender_test_bin="$voice_vccli_source/owner-sender.test"
+GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off go -C "$voice_vccli_source" test -c \
+  -o "$voice_owner_sender_test_bin" ./internal/owner
+test -x "$voice_owner_sender_test_bin"
+```
+
+Use the network-disabled launcher below for that build as well if installation
+must be technically isolated; no download, real auth store or provider is needed.
+The absolute binary path is **public test configuration**, never a credential.
+Keep `voice_owner_sender_test_bin` as a shell variable and pass it explicitly as
+`VOICE_OWNER_SENDER_TEST_BIN` **inside each `env -i` invocation** below. An external
+export alone is removed by `env -i` and does not connect the helper.
+
+The owner suite must report no skips; `test_real_go_sender_python_consumer_and_bound_executor`
+must pass. A missing helper normally makes that test skip for standalone unit
+use: such a skip is **incomplete cross-language acceptance**, not a PASS. If the
+helper cannot be built, stop and report the missing offline prerequisite.
+All socket paths, including test temporary paths, must fit the 100-byte receiver
+limit. Use a short owned test path; if a durable working directory is longer,
+its own temporary directory may be mapped to a short alias only in a private
+mount namespace. Never remount a host path or relax a security boundary.
+
 ## Network-disabled dry-run
 
 Prerequisites: Linux user/network namespaces, cached Python 3.13 and the frozen
@@ -63,7 +93,9 @@ From the repository root:
 git status --short
 env -i PATH="$PATH" unshare --user --map-current-user --net \
   uv sync --offline --no-python-downloads --project services/voice_agent --frozen --group dev
-env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
+env -i PATH=/usr/bin:/bin \
+  VOICE_OWNER_SENDER_TEST_BIN="${voice_owner_sender_test_bin:?prepare the companion helper first}" \
+  unshare --user --map-current-user --net \
   services/voice_agent/.venv/bin/python -m pytest \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
@@ -93,6 +125,7 @@ sudo -n unshare --net -- setpriv --reuid="$voice_test_uid" --regid="$voice_test_
   'import socket; assert socket.if_nameindex() == [(1, "lo")]'
 sudo -n unshare --net -- setpriv --reuid="$voice_test_uid" --regid="$voice_test_gid" \
   --clear-groups env -i PATH=/usr/bin:/bin \
+  VOICE_OWNER_SENDER_TEST_BIN="${voice_owner_sender_test_bin:?prepare the companion helper first}" \
   services/voice_agent/.venv/bin/python -m pytest \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \

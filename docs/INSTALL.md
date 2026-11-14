@@ -18,7 +18,10 @@ python executor.py --socket /run/voice-slot/job.sock --auth-fd 3 --owner-binding
 Registrar, session provider and executor are independently supervised processes
 in separate security domains;
 the registrar must never start or be the signing parent of the executor.
-Provision the executor first; its scalar `voice executor ready` stdout line
+The independent supervisor pins both provider/executor process identities and
+permits executor connection after `voice owner provider ready`; neither provider
+nor registrar launches the executor. Before starting registration, provision the
+executor socket; its scalar `voice executor ready` stdout line
 signals socket availability. `voice executor terminal stopped|unsafe` reports
 only categorized lifecycle completion. A terminal socket remains available for
 receipts until supervisor termination; it cannot accept a successor generation.
@@ -93,3 +96,9 @@ Build the companion vccli feature source with `go build ./cmd/vccli`, run its
 focused `go test ./internal/owner ./internal/auth ./cmd/vccli`, and follow
 `docs/OWNER_HANDOFF.md` there for the synthetic cross-language test helper.
 No real login, SFU, provider or worker start is part of offline installation.
+
+For complete source acceptance, [prepare the companion Go helper and connect it](runbooks/call-voice-newapi-offline.md#prepare-the-mandatory-cross-language-owner-helper)
+using the explicit public `VOICE_OWNER_SENDER_TEST_BIN` assignment inside
+`env -i`. An exported variable alone is discarded. The complete Python run must
+include `test_real_go_sender_python_consumer_and_bound_executor` with **no skip**;
+otherwise cross-language acceptance is incomplete. No real worker is started.

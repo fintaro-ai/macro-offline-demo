@@ -108,11 +108,15 @@ unprivileged user namespaces can use the checklist's existing-operator launcher;
 it retains network isolation and runs tests as the invoking user. If neither
 documented launcher is available, stop and report the missing prerequisite.
 
+First [build the mandatory companion Go test helper](../../docs/runbooks/call-voice-newapi-offline.md#prepare-the-mandatory-cross-language-owner-helper)
+and retain its absolute path in `voice_owner_sender_test_bin`.
 Run the complete worker suite, including the CLI adapter, without inherited
-credentials or external network access:
+credentials or external network access; a skipped cross-language test is incomplete acceptance:
 
 ```sh
-env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
+env -i PATH=/usr/bin:/bin \
+  VOICE_OWNER_SENDER_TEST_BIN="${voice_owner_sender_test_bin:?prepare the companion helper first}" \
+  unshare --user --map-current-user --net \
   services/voice_agent/.venv/bin/python -m pytest \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
