@@ -111,14 +111,41 @@ async fn providers_offer_outlook_only_when_the_switch_and_the_users_flag_allow()
         )
         .with_connections_enabled(switch)
         .with_feature_flags(configured.then_some(flags));
-        let providers = connection_providers(Some(&service), &user, None, false).await;
+        let providers = connection_providers(Some(&service), &user, None, GMAIL_MAILBOX_ON).await;
         assert!(providers.gmail);
         assert_eq!(
             providers.outlook, offered,
             "switch {switch}, configured {configured}, load {load:?}"
         );
     }
-    assert!(!connection_providers(None, &user, None, false).await.outlook);
+    assert!(
+        !connection_providers(None, &user, None, GMAIL_MAILBOX_ON)
+            .await
+            .outlook
+    );
+}
+
+const GMAIL_MAILBOX_ON: ConsentScopePolicy = ConsentScopePolicy {
+    gmail_mailbox_enabled: true,
+    calendar_enabled: false,
+};
+
+#[tokio::test]
+async fn google_offers_follow_the_deployment_scopes() {
+    let user = MacroUserIdStr::parse_from_str("macro|person@example.com").unwrap();
+    let calendar_only = connection_providers(
+        None,
+        &user,
+        None,
+        ConsentScopePolicy {
+            gmail_mailbox_enabled: false,
+            calendar_enabled: true,
+        },
+    )
+    .await;
+
+    assert!(!calendar_only.gmail);
+    assert!(calendar_only.google_calendar);
 }
 
 #[tokio::test]

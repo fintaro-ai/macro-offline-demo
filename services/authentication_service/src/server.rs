@@ -781,7 +781,10 @@ pub async fn run() -> anyhow::Result<()> {
             environment: config.environment,
             signup_policy,
             rate_limit_service: rate_limit,
-            calendar_scope_enabled: config.calendar_scope_enabled,
+            consent_scopes: crate::api::context::ConsentScopePolicy {
+                calendar_enabled: config.calendar_scope_enabled,
+                gmail_mailbox_enabled: config.gmail_mailbox_enabled,
+            },
             account_link_state_key,
             jwt_args,
             authorization_state,

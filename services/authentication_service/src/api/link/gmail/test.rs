@@ -16,24 +16,36 @@ fn has_mailbox(scopes: &str) -> bool {
         .all(|scope| contains_scope(scopes, scope))
 }
 
+/// A deployment with the Gmail mailbox and, as asked, the calendar scopes.
+fn with_mailbox(calendar_enabled: bool) -> ConsentScopePolicy {
+    ConsentScopePolicy {
+        gmail_mailbox_enabled: true,
+        calendar_enabled,
+    }
+}
+
+fn requested(policy: ConsentScopePolicy, asking: ConsentScopes) -> String {
+    gmail_authorization_scopes(policy, asking).unwrap()
+}
+
 #[test]
 fn calendar_scopes_require_both_the_kill_switch_and_an_asking_caller() {
-    assert!(has_calendar(&gmail_authorization_scopes(
-        true,
+    assert!(has_calendar(&requested(
+        with_mailbox(true),
         ConsentScopes::Calendar
     )));
-    assert!(has_calendar(&gmail_authorization_scopes(
-        true,
+    assert!(has_calendar(&requested(
+        with_mailbox(true),
         ConsentScopes::GmailAndCalendar
     )));
-    assert!(!has_calendar(&gmail_authorization_scopes(
-        true,
+    assert!(!has_calendar(&requested(
+        with_mailbox(true),
         ConsentScopes::Gmail
     )));
 
     for asking in [ConsentScopes::Calendar, ConsentScopes::GmailAndCalendar] {
         assert!(
-            !has_calendar(&gmail_authorization_scopes(false, asking)),
+            !has_calendar(&requested(with_mailbox(false), asking)),
             "the kill switch must veto calendar for {asking:?}"
         );
     }
@@ -41,7 +53,7 @@ fn calendar_scopes_require_both_the_kill_switch_and_an_asking_caller() {
 
 #[test]
 fn a_calendar_upgrade_asks_for_calendar_alone() {
-    let scopes = gmail_authorization_scopes(true, ConsentScopes::Calendar);
+    let scopes = requested(with_mailbox(true), ConsentScopes::Calendar);
 
     assert!(
         !has_mailbox(&scopes),
@@ -66,7 +78,7 @@ fn every_other_consent_keeps_the_mailbox_scopes() {
         (false, ConsentScopes::Calendar),
     ] {
         assert!(
-            has_mailbox(&gmail_authorization_scopes(calendar_scope_enabled, asking)),
+            has_mailbox(&requested(with_mailbox(calendar_scope_enabled), asking)),
             "mailbox scopes must be requested for {asking:?} (calendar enabled: {calendar_scope_enabled})"
         );
     }
@@ -74,7 +86,7 @@ fn every_other_consent_keeps_the_mailbox_scopes() {
 
 #[test]
 fn authorization_url_requests_incremental_calendar_access() {
-    let scopes = gmail_authorization_scopes(true, ConsentScopes::Calendar);
+    let scopes = requested(with_mailbox(true), ConsentScopes::Calendar);
     let url = google_authorization_url(
         "client-id",
         "https://auth.example.com/oauth2/callback",
@@ -107,5 +119,47 @@ fn authorization_url_requests_incremental_calendar_access() {
                 .split_ascii_whitespace()
                 .any(|scope| scope == calendar_scope)
         );
+    }
+}
+
+#[test]
+fn without_the_mailbox_every_consent_asks_for_login_and_calendar_exactly() {
+    let policy = ConsentScopePolicy {
+        gmail_mailbox_enabled: false,
+        calendar_enabled: true,
+    };
+    let expected: std::collections::BTreeSet<&str> = [
+        "openid",
+        "email",
+        "profile",
+        "https://www.googleapis.com/auth/calendar.events",
+        "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+    ]
+    .into();
+
+    for asking in [
+        ConsentScopes::Gmail,
+        ConsentScopes::GmailAndCalendar,
+        ConsentScopes::Calendar,
+    ] {
+        let scopes = requested(policy, asking);
+        let scopes: std::collections::BTreeSet<&str> = scopes.split_ascii_whitespace().collect();
+        assert_eq!(scopes, expected, "consent for {asking:?}");
+    }
+}
+
+#[test]
+fn without_the_mailbox_or_calendar_no_consent_can_start() {
+    let policy = ConsentScopePolicy {
+        gmail_mailbox_enabled: false,
+        calendar_enabled: false,
+    };
+
+    for asking in [
+        ConsentScopes::Gmail,
+        ConsentScopes::GmailAndCalendar,
+        ConsentScopes::Calendar,
+    ] {
+        assert_eq!(gmail_authorization_scopes(policy, asking), None);
     }
 }
