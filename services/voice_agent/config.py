@@ -16,6 +16,7 @@ class Config:
     test_only: bool = False
     vccli_bin: str = "vccli"
     vcd_owner_fd: int = -1
+    owner_binding: object = None
 
     @classmethod
     def from_env(cls):

@@ -336,9 +336,17 @@ POLL_INTERVAL = 0.25
 
 async def run_voice(ctx):
     install_private_logging()
-    config = Config.from_env()
+    config = getattr(ctx, "voice_config", None) or Config.from_env()
     call_id, generation = metadata(ctx.job.metadata)
+    binding = getattr(config, "owner_binding", None)
+    if binding is not None:
+        from handoff import Identity
+        if Identity.from_job(ctx.job, config.agent_name) != binding.identity:
+            raise ValueError("bound owner job mismatch")
     controller = Controller(config, call_id, generation, str(uuid.uuid4()), ctx.job.dispatch_id)
+    if binding is not None:
+        controller.owner_token = ctx.owner_token
+        ctx.owner_token = None
     voice = Voice(None, config, controller.grant)
     stopped = asyncio.Event()
     lease_changed = asyncio.Event()

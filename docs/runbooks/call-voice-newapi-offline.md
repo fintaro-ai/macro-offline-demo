@@ -69,7 +69,7 @@ env -i PATH=/usr/bin:/bin unshare --user --map-current-user --net \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
   services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
-  services/voice_agent/test_handoff.py -q
+  services/voice_agent/test_handoff.py services/voice_agent/test_owner_session.py -q
 git diff --check
 git diff --stat
 git status --short
@@ -98,7 +98,7 @@ sudo -n unshare --net -- setpriv --reuid="$voice_test_uid" --regid="$voice_test_
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
   services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
-  services/voice_agent/test_handoff.py -q
+  services/voice_agent/test_handoff.py services/voice_agent/test_owner_session.py -q
 ```
 
 The isolated namespace has no external network interface. These tests use
@@ -178,3 +178,8 @@ Offline review can inspect sanitized policies, source, configuration exports
 without secrets and synthetic accounting tests supplied by the gateway owner.
 It cannot certify the live account's limits. Session duration, concurrency,
 response token bounds and quota approval booleans cannot replace that evidence.
+
+The [owner-session contract](../design/call-voice-owner-session.md) describes the
+companion vccli offline tests and direct Go→Python transport fixture. All its
+identities, binding values and proof bytes are synthetic; it cannot establish
+a real own session, authorized call, launcher isolation or runtime PASS.

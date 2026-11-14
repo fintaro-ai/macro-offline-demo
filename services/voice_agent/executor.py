@@ -5,6 +5,7 @@ import hmac
 import json
 import os
 import signal
+from dataclasses import replace
 from types import SimpleNamespace
 
 from handoff import reject_signing_environment
@@ -48,10 +49,13 @@ class ExecutionContext:
 
 
 class Executor:
-    def __init__(self, auth, run):
+    def __init__(self, auth, run, binding=None, owner_token=None, config=None):
         reject_signing_environment()
         self.auth = auth
         self.run = run
+        self.binding = binding
+        self.owner_token = owner_token
+        self.config = config
         self.identity = None
         self.context = None
         self.state = None
@@ -79,6 +83,8 @@ class Executor:
             # Diagnostics must not serialize provider errors, headers or tokens.
             pass
         finally:
+            self.owner_token = None
+            self.context.owner_token = None
             self.state = "stopped" if self.context.cleanup_confirmed else "unsafe"
             self.terminal.set()
             self.changed.set()
@@ -105,6 +111,8 @@ class Executor:
             async with asyncio.timeout(REQUEST_SECONDS):
                 raw = await request.read()
             identity = Identity.parse(json.loads(raw))
+            if self.binding is not None and identity != self.binding.identity:
+                raise ValueError("bound owner job mismatch")
             sequence_text = request.headers.get("X-Voice-Sequence", "")
             if not sequence_text.isdecimal() or len(sequence_text) > 10:
                 raise ValueError
@@ -122,6 +130,8 @@ class Executor:
             # No await between reservation and launch: concurrent jobs cannot win.
             self.identity = identity
             self.context = ExecutionContext(identity)
+            self.context.voice_config = self.config
+            self.context.owner_token, self.owner_token = self.owner_token, None
             self.state = "running"
             self.deadline = asyncio.get_running_loop().time() + LEASE_SECONDS
             self.sequence = sequence
@@ -159,6 +169,7 @@ class Executor:
         return app
 
     async def close(self):
+        self.owner_token = None
         self.revoke()
         if self.execution:
             try:
@@ -182,19 +193,15 @@ def close_unlisted_fds(allowed):
                 pass
 
 
-async def serve(path, auth_fd):
+async def serve(path, auth_fd, binding, owner_token):
     reject_signing_environment()
     from config import Config
     from worker import entrypoint
-    config = Config.from_env()
-    # Fresh owner proof and handoff authentication must be separate pipes.
-    import stat
-    if (config.vcd_owner_fd < 3 or config.vcd_owner_fd == auth_fd
-            or not stat.S_ISFIFO(os.fstat(config.vcd_owner_fd).st_mode)
-            or (os.fstat(config.vcd_owner_fd).st_dev, os.fstat(config.vcd_owner_fd).st_ino)
-            == (os.fstat(auth_fd).st_dev, os.fstat(auth_fd).st_ino)):
-        raise ValueError("fresh independent owner pipe required")
-    executor = Executor(await read_auth(auth_fd), entrypoint)
+    config = replace(Config.from_env(), owner_binding=binding)
+    if config.vcd_owner_fd != -1:
+        raise ValueError("owner pipe comes only from the bound sender")
+    executor = Executor(await read_auth(auth_fd), entrypoint, binding, owner_token, config)
+    owner_token = None
     runner = web.AppRunner(executor.application(), access_log=None, shutdown_timeout=REQUEST_SECONDS,
                            keepalive_timeout=REQUEST_SECONDS)
     await runner.setup()
@@ -226,12 +233,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", required=True)
     parser.add_argument("--auth-fd", type=int, required=True)
+    parser.add_argument("--owner-binding", required=True)
+    parser.add_argument("--owner-socket", required=True)
+    parser.add_argument("--owner-sender-pid", required=True, type=int)
+    parser.add_argument("--owner-sender-uid", required=True, type=int)
     args = parser.parse_args()
     try:
         reject_signing_environment()
-        owner_fd = int(os.environ.get("VOICE_VCD_OWNER_TOKEN_FD", "-1"))
-        close_unlisted_fds({args.auth_fd, owner_fd})
-        asyncio.run(serve(args.socket, args.auth_fd))
+        close_unlisted_fds({args.auth_fd})
+        from owner_session import OwnerBinding, receive_owner_pipe
+        binding = OwnerBinding.load(args.owner_binding)
+        async def start():
+            await serve(args.socket, args.auth_fd, binding,
+                        await receive_owner_pipe(args.owner_socket, args.owner_sender_pid,
+                                                 args.owner_sender_uid, binding,
+                                                 forbidden_fds=(args.auth_fd,)))
+        asyncio.run(start())
     except (Exception, KeyboardInterrupt):
         raise SystemExit("voice executor stopped") from None
 

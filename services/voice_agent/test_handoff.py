@@ -212,6 +212,14 @@ async def test_auth_pipe_is_distinct_bounded_and_not_a_file(tmp_path):
 
 @pytest.mark.asyncio
 async def test_actual_public_keyless_process_closes_unlisted_fds_and_never_registers(tmp_path):
+    import socket
+    from test_owner_session import synthetic_binding, send_synthetic
+    binding = synthetic_binding(tmp_path, IDENTITY)
+    owner_path = str(tmp_path / "owner.sock")
+    owner_listener = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    owner_listener.bind(owner_path)
+    owner_listener.listen(1)
+    owner_listener.setblocking(False)
     # This parent has no signing credentials, and does not launch an SDK worker.
     assert not any(name in os.environ for name in ("LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"))
     auth_read, auth_write = os.pipe()
@@ -226,18 +234,24 @@ async def test_actual_public_keyless_process_closes_unlisted_fds_and_never_regis
     env = {"PATH": "/usr/bin:/bin", "VOICE_LOCAL_TEST_ONLY": "1",
            "VOICE_NEWAPI_BASE_URL": "http://127.0.0.1:1/v1", "VOICE_NEWAPI_KEY": "synthetic",
            "VOICE_NEWAPI_MODEL": "synthetic", "VOICE_CONTROL_URL": "http://127.0.0.1:1",
-           "VOICE_CONTROL_SECRET": "synthetic", "VOICE_VCD_OWNER_TOKEN_FD": str(owner_read)}
+           "VOICE_CONTROL_SECRET": "synthetic"}
     # Public CLI runs real Config/Controller/Voice lifecycle; backend is absent,
     # so claim fails before media/provider allocation. No successful job is claimed.
     process = await asyncio.create_subprocess_exec(
         sys.executable, str(Path(__file__).with_name("executor.py")),
-        "--socket", path, "--auth-fd", str(auth_read), env=env,
-        pass_fds=(auth_read, owner_read, other_read),
+        "--socket", path, "--auth-fd", str(auth_read),
+        "--owner-socket", owner_path, "--owner-binding", binding.path,
+        "--owner-sender-pid", str(os.getpid()), "--owner-sender-uid", str(os.getuid()), env=env,
+        pass_fds=(auth_read, other_read),
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
-    for fd in (auth_read, owner_read, other_read, other_write):
+    sender = asyncio.create_task(send_synthetic(owner_listener, binding.digest, [owner_read]))
+    for fd in (auth_read, other_read, other_write):
         os.close(fd)
     try:
         assert await asyncio.wait_for(process.stdout.readline(), 30) == b"voice executor ready\n"
+        await sender
+        os.close(owner_read)
+        owner_read = -1
         for fd in Path(f"/proc/{process.pid}/fd").iterdir():
             try:
                 assert fd.stat().st_ino != other_inode
@@ -254,6 +268,11 @@ async def test_actual_public_keyless_process_closes_unlisted_fds_and_never_regis
         finally:
             await client.aclose()
     finally:
+        owner_listener.close()
+        if owner_read >= 0:
+            os.close(owner_read)
+        sender.cancel()
+        await asyncio.gather(sender, return_exceptions=True)
         process.terminate()
         stdout, stderr = await asyncio.wait_for(process.communicate(), 10)
         assert b"synthetic-owner-proof" not in stdout + stderr

@@ -23,7 +23,10 @@ variable with an FD number into an SDK subprocess is insufficient.
 
 The CLI `backend_registrar.py --socket PATH --auth-fd FD start` builds that setup
 hook. CLI `executor.py --socket PATH --auth-fd FD` consumes its independently
-injected authentication pipe and fresh `VOICE_VCD_OWNER_TOKEN_FD` owner pipe.
+injected authentication pipe and a fresh owner pipe received directly from the
+independent regular-session provider. The [owner-session contract](call-voice-owner-session.md)
+supersedes the former environment-only owner-FD provisioning path; no owner
+credential crosses SDK setup/userdata.
 Only descriptor numbers and the local socket path appear in argv. Secret bytes
 must arrive by anonymous pipe and EOF; authentication accepts 32–256 URL-safe
 ASCII bytes with a 500 ms read bound. The two pipes must be distinct, including
