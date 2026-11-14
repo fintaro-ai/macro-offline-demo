@@ -321,6 +321,11 @@ async fn init_user(
     let macro_user_id = authorization.authorization.user.macro_user_id.clone();
     let user_context = authorization.authorization.user.user_context.clone();
     let mut completed_google_grant: Option<CompletedGoogleGrant> = None;
+    // Whether the link this init provisions syncs Gmail. False for a Google
+    // account connected for its calendar alone: its grant lacks the mailbox
+    // scope, or this deployment does not request it (`GMAIL_MAILBOX_ENABLED`).
+    // Such a link gets no Gmail watch, history cursor, backfill or contacts.
+    let mut syncs_mailbox = true;
     tracing::info!(user_id = %user_context.user_id, ?link_id, "Init called");
 
     let pg_repo = EmailPgRepo::new(ctx.db.clone());
@@ -337,6 +342,7 @@ async fn init_user(
         }
         let completed_grant = CompletedGoogleGrant::from_in_progress(&in_progress);
         completed_google_grant = Some(completed_grant.clone());
+        syncs_mailbox = ctx.config.gmail_mailbox_enabled && completed_grant.grants_mailbox();
 
         if in_progress.macro_user_id.to_string() != user_context.fusion_user_id {
             return Err(InitError::BadRequest(
@@ -447,11 +453,7 @@ async fn init_user(
 
             let provisional_link =
                 new_gmail_link(child_fusion_id, child_macro_id_owned, linked_email.clone())?;
-            let subscription = ctx
-                .email_api
-                .register_subscription_without_cache(&provisional_link)
-                .await
-                .map_err(classify_provider_init_error)?;
+            let history_cursor = start_mailbox_sync(&ctx, &provisional_link, syncs_mailbox).await?;
 
             // The link and delegation edge commit atomically. The in-progress grant is
             // consumed only after the calendar grant and outbox work are durable.
@@ -469,8 +471,7 @@ async fn init_user(
             .map_err(InitError::MailboxInitialization)?;
 
             let link =
-                enable_gmail_sync_for(tx.as_mut(), provisional_link, subscription.cursor.as_str())
-                    .await?;
+                record_link(tx.as_mut(), provisional_link, history_cursor.as_deref()).await?;
 
             macro_db_client::macro_user_links::insert_edge(
                 &mut *tx,
@@ -490,15 +491,26 @@ async fn init_user(
             (link, linked_email)
         } else {
             // Data-source path (same-user re-link or brand-new email with no prior signup).
-            if let Some(existing_link) = pg_repo
+            let existing_link = pg_repo
                 .link_by_fusionauth_email_provider(
                     &user_context.fusion_user_id,
                     &linked_email,
                     UserProvider::Gmail,
                 )
                 .await
-                .context("Failed to check existing link by email")?
-            {
+                .context("Failed to check existing link by email")?;
+            // A calendar-only link whose new grant brings the mailbox continues
+            // below, where the mailbox is provisioned on the same row: the link
+            // upsert keys on account, address and provider.
+            let gains_mailbox = match &existing_link {
+                Some(link) if syncs_mailbox => {
+                    !email_db_client::histories::link_has_gmail_history(&ctx.db, link.id)
+                        .await
+                        .context("Failed to check whether the link syncs Gmail")?
+                }
+                _ => false,
+            };
+            if let Some(existing_link) = existing_link.filter(|_| !gains_mailbox) {
                 let applied = apply_and_consume_calendar_grant(
                     &ctx,
                     existing_link.id,
@@ -650,11 +662,7 @@ async fn init_user(
                 macro_user_id.clone(),
                 linked_email.clone(),
             )?;
-            let subscription = ctx
-                .email_api
-                .register_subscription_without_cache(&provisional_link)
-                .await
-                .map_err(classify_provider_init_error)?;
+            let history_cursor = start_mailbox_sync(&ctx, &provisional_link, syncs_mailbox).await?;
 
             let mut tx = ctx
                 .db
@@ -670,8 +678,7 @@ async fn init_user(
             .map_err(InitError::MailboxInitialization)?;
 
             let link =
-                enable_gmail_sync_for(tx.as_mut(), provisional_link, subscription.cursor.as_str())
-                    .await?;
+                record_link(tx.as_mut(), provisional_link, history_cursor.as_deref()).await?;
 
             tx.commit()
                 .await
@@ -693,6 +700,12 @@ async fn init_user(
             return Err(InitError::AlreadyInitialized);
         }
 
+        // Signing in provisions the account's own address as a Gmail inbox. A
+        // deployment without the Gmail mailbox has no grant to provision from.
+        if !ctx.config.gmail_mailbox_enabled {
+            return Err(InitError::NoGmailGrant);
+        }
+
         let email = extract_email_with_response(&user_context.user_id)
             .map_err(|_| InitError::BadRequest("Failed to extract email".to_string()))?;
 
@@ -701,11 +714,7 @@ async fn init_user(
             macro_user_id.clone(),
             email,
         )?;
-        let subscription = ctx
-            .email_api
-            .register_subscription_without_cache(&provisional_link)
-            .await
-            .map_err(classify_provider_init_error)?;
+        let history_cursor = start_mailbox_sync(&ctx, &provisional_link, true).await?;
 
         let mut tx = ctx
             .db
@@ -720,9 +729,7 @@ async fn init_user(
         .await
         .map_err(InitError::MailboxInitialization)?;
 
-        let link =
-            enable_gmail_sync_for(tx.as_mut(), provisional_link, subscription.cursor.as_str())
-                .await?;
+        let link = record_link(tx.as_mut(), provisional_link, history_cursor.as_deref()).await?;
         let email = link.email_address.0.as_ref().to_string();
 
         tx.commit()
@@ -736,6 +743,20 @@ async fn init_user(
         apply_and_consume_calendar_grant(&ctx, link.id, link_id, grant).await?;
     } else if completed_google_grant.is_none() {
         apply_grant_discovered_from_token(&ctx, &link).await;
+    }
+
+    // A calendar-only link is complete once its grant is applied: the
+    // calendar service syncs it from there, and there is no mail to backfill.
+    if !syncs_mailbox {
+        tracing::info!(link_id = %link.id, "Connected a Google account for its calendar alone");
+        return Ok((
+            StatusCode::OK,
+            Json(InitResponse {
+                link_id: link.id,
+                backfill_job_id: None,
+            }),
+        )
+            .into_response());
     }
 
     // Concurrent /email/init calls for the same inbox upsert the same link (ON CONFLICT)
@@ -945,6 +966,11 @@ struct CompletedGoogleGrant {
 }
 
 impl CompletedGoogleGrant {
+    /// Whether Google granted the Gmail mailbox scope.
+    fn grants_mailbox(&self) -> bool {
+        GoogleScopeSet::from_scopes(self.granted_scopes.iter().cloned()).has_mailbox_capability()
+    }
+
     /// Only a consent request that asked for calendar counts as the user
     /// enabling it. Requests carry `include_granted_scopes=true`, so a plain
     /// Gmail reconnect hands calendar scopes back from an earlier grant, and
@@ -1051,20 +1077,43 @@ fn new_gmail_link(
     })
 }
 
-/// Persists a provisionally registered link and its initial provider cursor atomically.
+/// Starts the Gmail watch for a link that becomes a mailbox and returns the
+/// history cursor its sync starts from. A calendar-only link gets none: its
+/// grant cannot read mail.
+async fn start_mailbox_sync(
+    ctx: &ApiContext,
+    link: &Link,
+    syncs_mailbox: bool,
+) -> Result<Option<String>, InitError> {
+    if !syncs_mailbox {
+        return Ok(None);
+    }
+
+    let subscription = ctx
+        .email_api
+        .register_subscription_without_cache(link)
+        .await
+        .map_err(classify_provider_init_error)?;
+    Ok(Some(subscription.cursor.as_str().to_owned()))
+}
+
+/// Records the link, and for a mailbox the Gmail history cursor its sync
+/// starts from. The cursor is what makes a Google link a mailbox.
 #[tracing::instrument(skip(conn), err)]
-async fn enable_gmail_sync_for(
+async fn record_link(
     conn: &mut sqlx::PgConnection,
     link: Link,
-    history_id: &str,
+    history_id: Option<&str>,
 ) -> Result<Link, InitError> {
     let link = email_db_client::links::insert::upsert_link(&mut *conn, link)
         .await
         .context("Failed to upsert link")?;
 
-    email_db_client::histories::upsert_gmail_history(&mut *conn, link.id, history_id)
-        .await
-        .context("Failed to upsert gmail history")?;
+    if let Some(history_id) = history_id {
+        email_db_client::histories::upsert_gmail_history(&mut *conn, link.id, history_id)
+            .await
+            .context("Failed to upsert gmail history")?;
+    }
 
     Ok(link)
 }

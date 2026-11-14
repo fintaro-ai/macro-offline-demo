@@ -77,6 +77,8 @@ impl InboxHealthRepository for PgInboxHealth {
 
 pub struct ProviderInboxHealth<T, B, C> {
     pub gmail: crate::outbound::email_api::GmailApi,
+    /// `GMAIL_MAILBOX_ENABLED`: whether Gmail links sync mail at all.
+    pub gmail_mailbox_enabled: bool,
     pub outlook: T,
     pub db: sqlx::PgPool,
     pub queue: sqs_client::SQS,
@@ -117,6 +119,20 @@ impl<T: MailboxTokenSource, B: MacroEventBroker, C: ContactsIngress> InboxHealth
         }
     }
     async fn refresh_gmail(&self, link: &Link) -> Result<(), MailboxError> {
+        // A link that syncs no mail has no watch to renew and no contacts its
+        // grant can read: a calendar-only account, or every Gmail link while
+        // the deployment has the Gmail mailbox off. Its calendar refreshes on
+        // its own schedule in the calendar service.
+        if !self.gmail_mailbox_enabled {
+            return Ok(());
+        }
+        let syncs_mail = email_db_client::histories::link_has_gmail_history(&self.db, link.id)
+            .await
+            .map_err(|_| MailboxError::Persistence)?;
+        if !syncs_mail {
+            return Ok(());
+        }
+
         // Preserve contact refresh when a permanent watch configuration error
         // prevents renewal. Transient failures retain the durable retry.
         match self.gmail.register_subscription(link.id).await {

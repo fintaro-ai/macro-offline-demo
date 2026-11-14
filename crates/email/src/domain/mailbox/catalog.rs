@@ -16,6 +16,8 @@ pub struct InboxCatalogFacts {
     pub granted_scopes: Vec<String>,
     pub calendar_disabled: bool,
     pub has_calendar_data: bool,
+    /// Whether the inbox syncs mail; false for a calendar-only Google account.
+    pub has_mailbox: bool,
 }
 pub struct InboxCatalogEntry {
     pub facts: InboxCatalogFacts,

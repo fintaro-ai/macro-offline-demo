@@ -80,3 +80,20 @@ VALUES ('00000000-0000-0000-0000-000000000005', 'internal@macro.com', '00000000-
 INSERT INTO email_threads (id, link_id, inbox_visible, is_read, created_at, updated_at)
 VALUES ('00000000-0000-0000-0000-0000000b0005', '00000000-0000-0000-0000-000000000005',
         true, false, NOW() - INTERVAL '200 days', NOW() - INTERVAL '200 days');
+-- Every link above is a Gmail mailbox: /email/init records a history cursor
+-- when it starts the Gmail watch.
+INSERT INTO email_gmail_histories (link_id, history_id)
+VALUES ('00000000-0000-0000-0000-000000000001', '100'),
+       ('00000000-0000-0000-0000-000000000002', '100'),
+       ('00000000-0000-0000-0000-000000000003', '100'),
+       ('00000000-0000-0000-0000-000000000004', '100'),
+       ('00000000-0000-0000-0000-000000000005', '100');
+
+------------------------------------------------------------
+-- Link 6: Google account connected for its calendar alone (should NOT be deleted)
+-- Old, no history, and no Gmail history cursor: it has no threads to view
+------------------------------------------------------------
+
+INSERT INTO email_links (id, macro_id, fusionauth_user_id, email_address, provider, is_sync_active, created_at, updated_at)
+VALUES ('00000000-0000-0000-0000-000000000006', 'macro|calendar_user@example.com', '00000000-0000-0000-0000-0000000a0006',
+        'calendar_user@example.com', 'GMAIL', true, NOW() - INTERVAL '200 days', NOW() - INTERVAL '200 days');

@@ -37,6 +37,14 @@ pub struct Config {
     /// its own `ModifyMessageLabels`.
     #[macro_config_default(false)]
     pub gmail_label_write_batches_enabled: bool,
+    /// Sync Gmail mailboxes through the Google API. Off, Google accounts
+    /// connect for their calendar alone: `/email/init` provisions no Gmail
+    /// watch, history or backfill, sign-in provisions no inbox, and Gmail
+    /// watch renewal, contact sync and push notifications stop for every
+    /// Gmail link. Calendar sync is unaffected. Must match the authentication
+    /// service's `GMAIL_MAILBOX_ENABLED`, which decides what consent asks for.
+    #[macro_config_default(false)]
+    pub gmail_mailbox_enabled: bool,
     /// The connection URL for the macrodb instance this application should use.
     /// For deployed applications, this is a secret stored in AWS Secrets Manager.
     pub macro_db_url: MacroDbUrl,

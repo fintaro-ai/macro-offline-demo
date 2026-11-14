@@ -110,6 +110,7 @@ fn link() -> UserEmailLink {
         needs_calendar_permission: true,
         calendar_disabled: false,
         has_calendar_data: true,
+        has_mailbox: true,
         created_at: Utc.with_ymd_and_hms(2025, 1, 2, 3, 4, 5).unwrap(),
         updated_at: Utc.with_ymd_and_hms(2025, 2, 3, 4, 5, 6).unwrap(),
     }

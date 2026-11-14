@@ -187,6 +187,9 @@ pub struct GraphqlEmailLink<S: EmailUserService> {
     calendar_disabled: bool,
     /// Whether a calendar account has been provisioned for the inbox.
     has_calendar_data: bool,
+    /// Whether the inbox syncs mail. False for a Google account connected for
+    /// its calendar alone.
+    has_mailbox: bool,
     /// Link creation timestamp in RFC 3339 format.
     created_at: String,
     /// Link last-updated timestamp in RFC 3339 format.
@@ -214,6 +217,7 @@ impl<S: EmailUserService> GraphqlEmailLink<S> {
             needs_calendar_permission: link.needs_calendar_permission,
             calendar_disabled: link.calendar_disabled,
             has_calendar_data: link.has_calendar_data,
+            has_mailbox: link.has_mailbox,
             created_at: link.created_at.to_rfc3339(),
             updated_at: link.updated_at.to_rfc3339(),
         }
