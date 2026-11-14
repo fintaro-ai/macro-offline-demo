@@ -12,6 +12,9 @@ export function LoginPicker(props: {
   onMicrosoft: () => void;
   onApple: () => void;
   onEmail: () => void;
+  /** Self-hosted sign-in provider: shown in place of Microsoft when set. */
+  idpLabel?: string;
+  onIdp?: () => void;
   /**
    * Self-hosted single sign-on: one button for the configured identity
    * provider replaces every other option. It reuses `onGoogle`, which the
@@ -41,11 +44,25 @@ export function LoginPicker(props: {
           />
           Continue with Google
         </AuthButton>
-        <Show when={props.showMicrosoft}>
-          <AuthButton variant="secondary" onClick={props.onMicrosoft}>
-            <IconMicrosoft class="size-[18px] shrink-0" aria-hidden="true" />
-            Continue with Microsoft
-          </AuthButton>
+        <Show
+          when={props.idpLabel}
+          fallback={
+            <Show when={props.showMicrosoft}>
+              <AuthButton variant="secondary" onClick={props.onMicrosoft}>
+                <IconMicrosoft
+                  class="size-[18px] shrink-0"
+                  aria-hidden="true"
+                />
+                Continue with Microsoft
+              </AuthButton>
+            </Show>
+          }
+        >
+          {(label) => (
+            <AuthButton variant="secondary" onClick={() => props.onIdp?.()}>
+              {label()}
+            </AuthButton>
+          )}
         </Show>
         <Show when={props.showApple}>
           <AuthButton variant="secondary" onClick={props.onApple}>

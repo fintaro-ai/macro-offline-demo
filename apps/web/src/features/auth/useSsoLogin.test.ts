@@ -68,6 +68,10 @@ vi.mock('@core/util/reloadForNewerBuild', () => ({
 vi.mock('@queries/auth/user-info', () => ({
   invalidateAllAfterLogin: mocks.invalidateAllAfterLogin,
 }));
+vi.mock('@core/auth/login-idp', () => ({
+  LOGIN_IDP: 'login-idp',
+  LOGIN_IDP_ID: 'idp-0001',
+}));
 vi.mock('@service-auth/client', () => ({
   authServiceClient: { sessionLogin: mocks.sessionLogin },
 }));
@@ -104,6 +108,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('useSsoLogin', () => {
+  it('names the self-hosted sign-in provider by id', async () => {
+    await useSsoLogin()('login-idp');
+
+    const redirect = new URL(window.location.href);
+    expect(redirect.searchParams.get('idp_id')).toBe('idp-0001');
+    expect(redirect.searchParams.get('idp_name')).toBeNull();
+  });
+
   // A local stack's callback runs on the auth service's own port, whose
   // cookies its proxy ignores, so it redeems a session code instead.
   it.each([

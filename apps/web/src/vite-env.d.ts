@@ -36,6 +36,13 @@ interface ImportMetaEnv {
   readonly VITE_SSO_IDP_NAME?: string;
   /** Label of the single sign-in button; defaults to the provider name. */
   readonly VITE_SSO_LOGIN_LABEL?: string;
+  /**
+   * Self-hosted builds: FusionAuth id of an extra sign-in identity provider.
+   * Sign-in (not sign-up) then offers it in place of Microsoft.
+   */
+  readonly VITE_LOGIN_IDP_ID?: string;
+  /** Label of that sign-in button. */
+  readonly VITE_LOGIN_IDP_LABEL?: string;
 }
 
 interface ImportMeta {

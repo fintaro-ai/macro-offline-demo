@@ -6,6 +6,7 @@ import {
   openDesktopAuthSession,
 } from '@core/auth/native-auth';
 import { toast } from '@core/component/Toast/Toast';
+import { LOGIN_IDP, LOGIN_IDP_ID } from '@core/auth/login-idp';
 import { SERVER_HOSTS, usesLocalStackProxy } from '@core/constant/servers';
 import { useEmailLinks } from '@core/email-link';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
@@ -147,7 +148,11 @@ export function useSsoLogin(opts?: {
     const analyticsProviders: AnalyticsProvider[] = ['posthog'];
 
     const authUrl = new URL(`${SERVER_HOSTS['auth-service']}/login/sso`);
-    authUrl.searchParams.set('idp_name', idp_name);
+    if (idp_name === LOGIN_IDP && LOGIN_IDP_ID) {
+      authUrl.searchParams.set('idp_id', LOGIN_IDP_ID);
+    } else {
+      authUrl.searchParams.set('idp_name', idp_name);
+    }
 
     const referral_code =
       new URL(window.location.href).searchParams.get('referral_code') ??

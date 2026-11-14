@@ -1,3 +1,4 @@
+import { LOGIN_IDP_LABEL } from '@core/auth/login-idp';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Stepper } from '@ui/components/Stepper';
 import {
@@ -78,6 +79,11 @@ export function AuthView(props: {
   redeemSessionToken(context, () => props.token);
   onMount(() => context.pageView(props.intent));
 
+  // The self-hosted sign-in provider is offered on sign-in only; sign-up
+  // keeps its own options.
+  const idpLabel = () =>
+    props.intent === 'login' ? LOGIN_IDP_LABEL : undefined;
+
   const user = () => {
     const session = context.session();
     return session.t === 'signed-in' ? session.user : undefined;
@@ -126,7 +132,8 @@ export function AuthView(props: {
             <Stepper.Step>
               <LoginPicker
                 showApple={props.showApple}
-                ssoLabel={props.ssoLabel}
+                ssoLabel={idpLabel() ? undefined : props.ssoLabel}
+                idpLabel={idpLabel()}
                 showMicrosoft={props.showMicrosoft === true}
                 onGoogle={() =>
                   fireAndForget(
@@ -142,6 +149,12 @@ export function AuthView(props: {
                 }
                 onApple={() =>
                   fireAndForget(context.startSso('apple', props.intent), 'auth')
+                }
+                onIdp={() =>
+                  fireAndForget(
+                    context.startSso('login-idp', props.intent),
+                    'auth'
+                  )
                 }
                 onEmail={login.chooseEmail}
               />
