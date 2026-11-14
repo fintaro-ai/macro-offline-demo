@@ -30,7 +30,7 @@ describe('modelsForPlan / defaultModelForPlan', () => {
     const free = modelsForPlan(false);
     expect(free).toEqual([FREE_DEFAULT_MODEL]);
     expect(FREE_DEFAULT_MODEL).toBe(Model.gemini38Flash);
-    expect(free).not.toContain(Model.haiku45);
+    expect(free).not.toContain(Model.haiku55);
     expect(defaultModelForPlan(false)).toBe(FREE_DEFAULT_MODEL);
     // The premium models are *not* in a free user's selectable set.
     expect(free).not.toContain(Model.sonnet55);
@@ -43,7 +43,7 @@ describe('modelsForPlan / defaultModelForPlan', () => {
     const anthropic = Object.values(Model).filter(
       (id) => MODEL_PROVIDER[id] === 'anthropic'
     );
-    expect(anthropic).toEqual([Model.sonnet55, Model.opus55, Model.haiku45]);
+    expect(anthropic).toEqual([Model.sonnet55, Model.opus55, Model.haiku55]);
     expect(MODEL_PRETTYNAME[Model.sonnet55]).toBe('Sonnet 5.5');
     expect(MODEL_PRETTYNAME[Model.opus55]).toBe('Opus 5.5');
   });

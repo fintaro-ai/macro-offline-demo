@@ -67,6 +67,9 @@ impl AppEnvironment {
     }
 
     fn auth_service_url(self) -> &'static str {
+        if let Some(url) = SELF_HOSTED_AUTH_URL.as_deref() {
+            return url;
+        }
         match self {
             Self::Development => "https://dev-gateway.macro.com/auth/",
             Self::Production => "https://gateway.macro.com/auth/",
@@ -80,12 +83,34 @@ impl AppEnvironment {
     }
 
     fn web_origin(self) -> &'static str {
+        if let Some(origin) = self_hosted_origin() {
+            return origin;
+        }
         match self {
             Self::Development => "https://dev.macro.com",
             Self::Production => "https://macro.com",
         }
     }
 }
+
+/// Web origin of a self-hosted deployment, baked in at build time with
+/// `MACRO_APP_ORIGIN` (e.g. `https://app.example.com`). Unset for Macro builds.
+fn self_hosted_origin() -> Option<&'static str> {
+    option_env!("MACRO_APP_ORIGIN")
+        .map(|origin| origin.trim().trim_end_matches('/'))
+        .filter(|origin| !origin.is_empty())
+}
+
+/// Host of [`self_hosted_origin`].
+static SELF_HOSTED_HOST: std::sync::LazyLock<Option<String>> = std::sync::LazyLock::new(|| {
+    let origin = self_hosted_origin()?;
+    let url = Url::parse(origin).expect("MACRO_APP_ORIGIN must be an absolute URL");
+    url.host_str().map(str::to_owned)
+});
+
+/// Auth service of a self-hosted deployment, served under `/auth/` on its origin.
+static SELF_HOSTED_AUTH_URL: std::sync::LazyLock<Option<String>> =
+    std::sync::LazyLock::new(|| self_hosted_origin().map(|origin| format!("{origin}/auth/")));
 
 fn embedded_bundle_build() -> u64 {
     env!("MACRO_EMBEDDED_BUNDLE_BUILD")
@@ -125,7 +150,14 @@ static EMBEDDED_DOCUMENTS: &[&str] = &["https://pipedream.com/_static/connect.ht
 /// these are routed through the SPA router instead of loading the remote
 /// site in the webview. Keep in parity with the deep-link hosts in
 /// tauri.conf.json.
-static APP_LINK_HOSTS: &[&str] = &["macro.com", "dev.macro.com", "staging.macro.com"];
+/// A self-hosted build adds its own host.
+static APP_LINK_HOSTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
+    let mut hosts = vec!["macro.com", "dev.macro.com", "staging.macro.com"];
+    if let Some(host) = SELF_HOSTED_HOST.as_deref() {
+        hosts.push(host);
+    }
+    hosts
+});
 
 type Type = std::sync::OnceLock<
     Box<dyn Fn(&str, http::Request<Vec<u8>>, tauri::UriSchemeResponder) + Send + Sync + 'static>,
@@ -138,8 +170,8 @@ pub fn run() {
 
 /// The startup window as configured, for runtimes without extra window options.
 fn configured_window<'a>(
-    window: tauri::WebviewWindowBuilder<'a, AppRuntime, tauri::App<AppRuntime>>,
-) -> tauri::WebviewWindowBuilder<'a, AppRuntime, tauri::App<AppRuntime>> {
+    window: tauri::WebviewWindowBuilder<'a, AppRuntime, AppHandle<AppRuntime>>,
+) -> tauri::WebviewWindowBuilder<'a, AppRuntime, AppHandle<AppRuntime>> {
     window
 }
 
@@ -153,8 +185,8 @@ pub type AppRuntime = tauri::DynRuntime;
 /// Applies runtime-specific options to each startup window before it is built.
 pub type ConfigureWindow =
     for<'a> fn(
-        tauri::WebviewWindowBuilder<'a, AppRuntime, tauri::App<AppRuntime>>,
-    ) -> tauri::WebviewWindowBuilder<'a, AppRuntime, tauri::App<AppRuntime>>;
+        tauri::WebviewWindowBuilder<'a, AppRuntime, AppHandle<AppRuntime>>,
+    ) -> tauri::WebviewWindowBuilder<'a, AppRuntime, AppHandle<AppRuntime>>;
 
 /// Runs the app on a builder whose webview runtime is already selected.
 /// `desktop-cef` passes a Chromium builder and its window options; every other
@@ -213,7 +245,7 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
     };
     let navigation = MacroNavigationPlugin::new(ALLOWED_DOMAINS)
         .expect("Domains must be valid urls")
-        .with_app_link_hosts(APP_LINK_HOSTS)
+        .with_app_link_hosts(APP_LINK_HOSTS.as_slice())
         .with_embedded_documents(EMBEDDED_DOCUMENTS)
         .expect("Embedded documents must be valid urls");
     let mut builder = builder;
@@ -249,8 +281,9 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
         // single instance plugin should always be the first registered
         tracing::debug!("register single instance plugin");
         builder = builder
-            .plugin(tauri_plugin_single_instance::init(|_app, argv, _cwd| {
+            .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
                 tracing::debug!("single instance callback with argv: {argv:?}");
+                desktop::main_window::reveal(app);
             }))
             .plugin(window_state::plugin());
     }
@@ -259,7 +292,9 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
     {
         builder = builder
             .manage(linux_notification::LinuxNotifications::default())
+            .manage(desktop::file_drop::DroppedFiles::default())
             .on_window_event(|window, event| {
+                desktop::file_drop::on_window_event(window, event);
                 if matches!(event, tauri::WindowEvent::Destroyed) {
                     window
                         .state::<linux_notification::LinuxNotifications>()
@@ -395,6 +430,8 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             linux_notification::send_linux_notification,
             #[cfg(target_os = "linux")]
             linux_notification::close_linux_notification,
+            #[cfg(target_os = "linux")]
+            desktop::file_drop::read_dropped_file,
             #[cfg(target_os = "macos")]
             macos_notification_permission::get_macos_notification_permission,
             #[cfg(target_os = "macos")]
@@ -415,12 +452,20 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             graphql_cache_plugin::commands::graphql_cache_watch,
             graphql_cache_plugin::commands::graphql_cache_read_records_by_keys,
             graphql_cache_plugin::commands::graphql_cache_search,
+            graphql_cache_plugin::commands::graphql_cache_people_context,
+            graphql_cache_plugin::commands::graphql_cache_people_update,
+            graphql_cache_plugin::commands::graphql_cache_people_search,
+            graphql_cache_plugin::commands::graphql_cache_people_resolve_references,
+            graphql_cache_plugin::commands::graphql_cache_people_read_sql,
+            graphql_cache_plugin::commands::graphql_cache_contact_snapshot,
+            graphql_cache_plugin::commands::graphql_cache_contact_reconcile,
             graphql_cache_plugin::commands::graphql_cache_entity_filter,
             graphql_cache_plugin::commands::graphql_cache_entity_filter_resume,
             graphql_cache_plugin::commands::graphql_cache_calendar_range,
             graphql_cache_plugin::commands::graphql_cache_calendar_commit,
             graphql_cache_plugin::commands::graphql_cache_write,
             graphql_cache_plugin::commands::graphql_cache_hydrate,
+            graphql_cache_plugin::commands::graphql_cache_hydrate_scoped,
             graphql_cache_plugin::commands::graphql_cache_enqueue_optimistic_mutation,
             graphql_cache_plugin::commands::graphql_cache_inspect_mutations,
             graphql_cache_plugin::commands::graphql_cache_inspect_query_variants,
@@ -436,6 +481,7 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             macro_bundle_updater_plugin::inbound::plugin::grant_bundle_update,
             macro_bundle_updater_plugin::inbound::plugin::perform_update,
             macro_bundle_updater_plugin::inbound::plugin::ack_bundle_update_reload,
+            macro_bundle_updater_plugin::inbound::plugin::set_bundle_reload_hold,
             macro_bundle_updater_plugin::inbound::plugin::check_for_update,
             macro_bundle_updater_plugin::inbound::plugin::get_bundle_debug_info,
             macro_bundle_updater_plugin::inbound::plugin::get_bundle_update_status,
@@ -459,15 +505,20 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             desktop::macrod::macrod_stop,
             #[cfg(desktop)]
             desktop::macrod::macrod_status,
+            #[cfg(desktop)]
+            desktop::pasteboard::stage_desktop_pasteboard_files,
         ])
         .setup(move |app| {
+            add_self_hosted_http_capability(app)?;
             #[cfg(desktop)]
-            for config in &startup_windows {
-                let navigation = navigation.clone();
-                let handle = app.handle().clone();
-                let window = tauri::WebviewWindowBuilder::from_config(app, config)?
-                    .on_new_window(move |url, _features| navigation.on_new_window(&handle, &url));
-                configure_window(window).build()?;
+            {
+                let windows = desktop::main_window::StartupWindows::new(
+                    startup_windows,
+                    navigation.clone(),
+                    configure_window,
+                );
+                desktop::main_window::create_all(app.handle(), &windows)?;
+                app.manage(windows);
             }
             #[cfg(desktop)]
             desktop_update::setup(app, recording)?;
@@ -587,6 +638,29 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
     });
 }
 
+/// Lets the HTTP plugin reach a self-hosted deployment's origin. The static
+/// capability files only list Macro's own hosts.
+fn add_self_hosted_http_capability<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
+    let Some(origin) = self_hosted_origin() else {
+        return Ok(());
+    };
+    #[derive(serde::Serialize)]
+    struct UrlScope {
+        url: String,
+    }
+    app.add_capability(
+        tauri::ipc::CapabilityBuilder::new("self-hosted-http")
+            .window("main")
+            .permission_scoped(
+                "http:default",
+                vec![UrlScope {
+                    url: format!("{origin}/*"),
+                }],
+                Vec::<UrlScope>::new(),
+            ),
+    )
+}
+
 /// fn to merge the headers from the http cookie store into the initial
 /// GET request to open a websocket
 fn merge_header_callback<R: Runtime>(url: String, headers: &mut HeaderMap, handle: &AppHandle<R>) {
@@ -597,10 +671,18 @@ fn merge_header_callback<R: Runtime>(url: String, headers: &mut HeaderMap, handl
     // These services (including the macroverse.workers.dev sync service) validate
     // Origin for auth, so set it to our web origin unconditionally — independent of
     // whether cookie state is available.
+    let is_self_hosted =
+        parsed_url.host_str().is_some() && parsed_url.host_str() == SELF_HOSTED_HOST.as_deref();
     match parsed_url.host_str() {
         Some("services.macro.com")
         | Some("services-dev.macro.com")
         | Some("macroverse.workers.dev") => {
+            headers.insert(
+                ORIGIN,
+                HeaderValue::from_static(AppEnvironment::current().web_origin()),
+            );
+        }
+        _ if is_self_hosted => {
             headers.insert(
                 ORIGIN,
                 HeaderValue::from_static(AppEnvironment::current().web_origin()),
@@ -672,7 +754,7 @@ fn emit_navigate_for_deep_link(url: Url, handle: &AppHandle) -> Result<(), Repor
     // Universal/App links come in as https:// URLs, custom scheme links come in as macro://
     let macro_scheme = match url.scheme() {
         s if s == APP_SCHEME => MacroScheme::new(url)?,
-        "http" | "https" if navigation_plugin::is_app_link(APP_LINK_HOSTS, &url) => {
+        "http" | "https" if navigation_plugin::is_app_link(&APP_LINK_HOSTS, &url) => {
             MacroScheme::from_url(&url)?
         }
         scheme => {
@@ -683,6 +765,7 @@ fn emit_navigate_for_deep_link(url: Url, handle: &AppHandle) -> Result<(), Repor
     let payload = NavigatePayload {
         path: macro_scheme.0.path(),
         query: macro_scheme.0.query().unwrap_or_default(),
+        fragment: macro_scheme.0.fragment(),
     };
     // we send a navigate event instead of calling navigate directly
     // because navigate performs a full browser navigation

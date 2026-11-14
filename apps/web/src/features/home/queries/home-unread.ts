@@ -68,6 +68,8 @@ export function hasHomeUnreadWitness(
       .with(
         { __typename: 'GraphqlSoupChannel' },
         { __typename: 'GraphqlSoupChannelMessage' },
+        // Agent sessions carry no recency or capability gate on the REST path.
+        { __typename: 'GraphqlSoupAgentSession' },
         (entity) => unread(entity.unreadNotifications)
       )
       .otherwise(() => false)

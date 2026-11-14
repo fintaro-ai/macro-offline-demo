@@ -17,7 +17,7 @@ use crate::domain::models::{
 use crate::domain::ports::CallSummarizer;
 
 /// Default model used when summarizing a call transcript.
-const SUMMARIZATION_MODEL: PredefinedModel = PredefinedModel::Sonnet4_6;
+const SUMMARIZATION_MODEL: PredefinedModel = PredefinedModel::Sonnet5_5;
 
 /// System prompt framing the LLM's task: produce a concise, factual call summary.
 const SUMMARIZATION_SYSTEM_PROMPT: &str = "\

@@ -87,13 +87,19 @@ const proxyOrigin: string | undefined =
 const wsProxyOrigin = proxyOrigin?.replace(/^http/, 'ws');
 
 // Follow the page's hostname (keeping the proxy's port) so the app works from
-// any `*.localhost` alias. Hostnames get separate cookie jars while ports
-// share them, so opening tabs like alice.localhost:3000 / carol.localhost:3000
-// gives each seeded persona an isolated login session against the one backend.
+// any `*.localhost` alias. Hostnames get separate cookie jars, so opening tabs
+// like alice.localhost:8090 / carol.localhost:8090 gives each seeded persona an
+// isolated login session against the one backend. Separate stacks don't need
+// this: their proxies keep each stack's cookies apart on any hostname.
+// Only a localhost proxy is rewritten: a desktop build pointed at a hosted
+// proxy runs on `tauri.localhost` and must keep the configured host.
 function resolveProxyOrigin(configured: string | undefined) {
   if (!configured || typeof window === 'undefined') return configured;
   try {
     const url = new URL(configured);
+    if (url.hostname !== 'localhost' && !url.hostname.endsWith('.localhost')) {
+      return url.origin;
+    }
     url.hostname = window.location.hostname;
     return url.origin;
   } catch {
@@ -106,15 +112,26 @@ export const SERVER_HOSTS: Servers =
     ? selectLocalServers()
     : serverHostRemote;
 
+/**
+ * The app talks to a self-contained local stack (`run_local`, `just stack`)
+ * through its single-origin proxy, which keeps each instance's cookies apart.
+ * `run_dev` uses the same proxy origin but not those cookie rules.
+ */
+export function usesLocalStackProxy(): boolean {
+  return (
+    import.meta.env.VITE_LOCAL_STACK === 'true' &&
+    SERVER_HOSTS['auth-service'] === proxyServers()?.['auth-service']
+  );
+}
+
 function proxyServers(): Servers | undefined {
   if (!proxyOrigin || !wsProxyOrigin) return undefined;
   return {
     'auth-service': `${proxyOrigin}/auth`,
-    // The app origin: the auth service already ended the Macro session, and
-    // `localhost:3000` is unreachable from any other host (self-hosted
-    // deployments). The proxy has no identity-provider route to end the
-    // provider session through.
-    'auth-logout': `${proxyOrigin}/`,
+    // The proxy's identity-provider logout route; the proxy supplies the
+    // client and tenant, so the provider session ends and the provider
+    // redirects back to the app.
+    'auth-logout': `${proxyOrigin}/oauth2/logout`,
     'mcp-server': `${proxyOrigin}/mcp`,
     'pdf-service': serverHostLocal['pdf-service'], // no local container
     'document-storage-service': `${proxyOrigin}/dss`,

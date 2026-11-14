@@ -1,0 +1,17 @@
+segments posted to Macro endpoint: 6
+  macro|alice@example.test: 6 segments, 129 words
+live transcript (alice) WER vs 6 reference sentences: 0.8% (1/130 words)
+noise-only participant (bob) segments: 0  (expected 0)
+segment fields: ['content', 'diarizedSpeakerId', 'embedding', 'endedAt', 'isFinal', 'segmentId', 'speakerId', 'startedAt', 'streamStartedAt']
+timestamps ordered: True | streamStartedAt set: True
+embedding present: 6 of 6
+distinct diarizedSpeakerId (alice): 4
+stored recording re-transcribed: WER 6.9% (9/130); speech 50.384s of 86.796s
+
+readable transcript (alice):
+  [22:13:52] Für die besten Aussichten auf Hongkong sollten Sie die Insel verlassen und zum gegenüberliegenden Ufer von Kowloon fahren.
+  [22:14:10] Er griff auch alles an, was ins Wasser kam. Selbst ein großer Dinosaurier wie der T-Rex war ihm nicht gewachsen.
+  [22:14:22] Wenn Sie den Film Das Vermächtnis der Tempelritter gesehen haben, denken Sie vielleicht, dass auf der Rückseite der Unabhängigkeitserklärung eine Schatzkarte gezeichnet wurde.
+  [22:14:35] Es leben noch viele Männer und Frauen, die ihre Zeit hier überlebt haben und viele weitere mit Angehörigen, die dort ermordet wurden oder sich zu Tode arbeiteten, Juden und Nichtjuden gleichermaßen.
+  [22:14:48] Die Höhle befindet sich auf der Spitze eines der Berge nördlich von Mekka und ist vom Rest der Welt völlig isoliert.
+  [22:14:59] Dieses Sediment war nötig, um Sandbänke und Strände zu bilden, die als Lebensräume für Wildtiere dienten.

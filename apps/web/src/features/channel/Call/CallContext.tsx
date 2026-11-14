@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { makePersistedState } from '@app/lib/persistence';
 import { useChannelsContext } from '@core/context/channels';
 import { useUserId } from '@core/context/user';
 import {
@@ -44,6 +45,21 @@ import {
 import { type CallLifecycleState, createCallLifecycle } from './call-lifecycle';
 import { traceCallMedia } from './call-media-telemetry';
 import { publishCallResolution } from './call-resolution';
+import {
+  applyShareMode,
+  applyViewQuality,
+  CAMERA_CAPTURE,
+  isShareMode,
+  isShareQuality,
+  isViewQuality,
+  type ShareMode,
+  type ShareQuality,
+  screenSharePublishOptions,
+  screenShareResolution,
+  shareContentHint,
+  type ViewQuality,
+} from './call-video-quality';
+import { CallVolumeProvider } from './context/call-volume';
 import { createLatestAsyncRequestQueue } from './latest-async-request-queue';
 import {
   getKrisp,
@@ -55,17 +71,21 @@ import {
   loadKrisp,
   loadLivekit,
 } from './livekit-loader';
+import { isMicrophoneAccessError } from './microphone-access';
+import { showMicrophoneBlockedToast } from './microphone-blocked-toast';
 import { bindNativeCallLifecycle } from './native-call-lifecycle';
 import {
   type NativeCallConnectionState,
   useMaybeNativeCallState,
 } from './native-call-state';
+import { createCallMediaPermissions } from './primitives/call-media-permissions';
 import { ScreenShareError } from './screen-share-error';
 import {
   isNativeCallEnabled,
   prepareNativeCallJoin,
   registerCallKitCallEndedHandler,
 } from './use-callkit';
+import { CallFullscreenProvider } from './views/call-fullscreen-host';
 
 type LivekitJsCallController = ReturnType<
   typeof import('./LivekitJsCallController')['createLivekitJsCallController']
@@ -195,15 +215,26 @@ function microphoneCaptureOptions(
 }
 
 function screenShareCaptureOptions(
-  includeAudio: boolean
+  includeAudio: boolean,
+  quality: ShareQuality,
+  mode: ShareMode
 ): ScreenShareCaptureOptions {
-  if (!includeAudio) return { audio: false };
+  const resolution = screenShareResolution(quality, mode);
+  const sized = {
+    contentHint: shareContentHint(mode),
+    ...(resolution ? { resolution } : {}),
+  };
+  if (!includeAudio) return { audio: false, ...sized };
   return {
+    ...sized,
     // Shared audio is usually music or video, which voice processing mangles.
     audio: {
       echoCancellation: false,
       noiseSuppression: false,
       autoGainControl: false,
+      // System audio otherwise includes the call itself, so everyone hears
+      // themselves echoed back through the share.
+      restrictOwnAudio: true,
     },
     // Chromium offers system audio only when asked (Windows, ChromeOS); other
     // platforms and browsers capture tab audio or none.
@@ -385,6 +416,47 @@ const [persistedShareScreenAudio, setPersistedShareScreenAudio] = makePersisted(
   { name: 'call.shareScreenAudio' }
 );
 
+// Per device, like the device choices. Full HD and the best layer by default.
+const SHARE_QUALITY_KEY = 'call.shareQuality';
+const VIEW_QUALITY_KEY = 'call.viewQuality';
+const SHARE_MODE_KEY = 'call.shareMode';
+const [persistedShareMode, setPersistedShareMode] = makePersistedState(
+  createSignal<ShareMode>('motion'),
+  {
+    storages: {
+      restore: () => {
+        const stored = localStorage.getItem(SHARE_MODE_KEY);
+        return isShareMode(stored) ? stored : undefined;
+      },
+      write: (value) => localStorage.setItem(SHARE_MODE_KEY, value),
+    },
+  }
+);
+const [persistedShareQuality, setPersistedShareQuality] = makePersistedState(
+  createSignal<ShareQuality>('1080p60'),
+  {
+    storages: {
+      restore: () => {
+        const stored = localStorage.getItem(SHARE_QUALITY_KEY);
+        return isShareQuality(stored) ? stored : undefined;
+      },
+      write: (value) => localStorage.setItem(SHARE_QUALITY_KEY, value),
+    },
+  }
+);
+const [persistedViewQuality, setPersistedViewQuality] = makePersistedState(
+  createSignal<ViewQuality>('auto'),
+  {
+    storages: {
+      restore: () => {
+        const stored = localStorage.getItem(VIEW_QUALITY_KEY);
+        return isViewQuality(stored) ? stored : undefined;
+      },
+      write: (value) => localStorage.setItem(VIEW_QUALITY_KEY, value),
+    },
+  }
+);
+
 export type CallState = {
   /** Media connection owned by the meeting session; channel calls use callLifecycle. */
   meetingSession: Pick<
@@ -415,6 +487,9 @@ export type CallState = {
   isAudioMuted: () => boolean;
   /** Whether local video is muted */
   isVideoMuted: () => boolean;
+  microphonePermission: () => PermissionState;
+  cameraPermission: () => PermissionState;
+  cancelMediaPermissionRecovery: (device: 'microphone' | 'camera') => void;
   /** Whether local screen share is active */
   isScreenSharing: () => boolean;
   /** Available audio input devices (microphones) */
@@ -439,6 +514,18 @@ export type CallState = {
   shareScreenAudio: () => boolean;
   /** Choose whether the next screen share captures tab or system audio */
   setShareScreenAudio: (value: boolean) => void;
+  /** Resolution and frame rate the next screen share sends at */
+  shareQuality: () => ShareQuality;
+  /** Choose the next screen share's quality tier */
+  setShareQuality: (value: ShareQuality) => void;
+  /** Whether screen shares favour frame rate or sharp text */
+  shareMode: () => ShareMode;
+  /** Choose motion or text; applies to a running share at once */
+  setShareMode: (value: ShareMode) => Promise<void>;
+  /** Which layer this viewer receives of other people's video */
+  viewQuality: () => ViewQuality;
+  /** Choose the received layer; applies to the current call at once */
+  setViewQuality: (value: ViewQuality) => void;
   /** Switch active audio input device */
   switchAudioInput: (deviceId: string) => Promise<void>;
   /** Switch active audio output device */
@@ -501,6 +588,10 @@ function createCallState() {
   const userId = useUserId();
   const leaveMutation = useLeaveCallMutation();
   const nativeCall = useMaybeNativeCallState();
+  const mediaPermissions = createCallMediaPermissions({
+    onGranted: (device) =>
+      device === 'microphone' ? toggleAudio(true) : toggleVideo(true),
+  });
   const [room, setRoom] = createSignal<Room | null>(null);
   const [store, setStore] = createStore<CallStoreState>({
     ...initialState,
@@ -1217,7 +1308,10 @@ function createCallState() {
     }
     const livekit = getLivekit();
     if (!livekit) throw new Error('LiveKit is not loaded');
-    const track = await livekit.createLocalVideoTrack(capture);
+    const track = await livekit.createLocalVideoTrack({
+      ...CAMERA_CAPTURE,
+      ...capture,
+    });
     track.source = LK_TRACK_SOURCE.Camera;
     await publishPreparedTrack(targetRoom, track);
   }
@@ -1230,34 +1324,40 @@ function createCallState() {
     enableDevice: () => Promise<unknown>,
     mediaSpan?: Span
   ) {
-    const callId = store.activeCallId;
-    if (prejoinTrack?.readyState === 'live') {
-      try {
+    return mediaPermissions.capture(
+      source,
+      async () => {
+        const callId = store.activeCallId;
+        if (prejoinTrack?.readyState === 'live') {
+          try {
+            await traceCallMedia(
+              'publish_prejoin',
+              {
+                'call.id': callId ?? undefined,
+                'call.media.device': source,
+              },
+              () => publishPrejoinTrack(targetRoom, source, prejoinTrack),
+              mediaSpan
+            );
+            return;
+          } catch (e) {
+            console.error(`failed to publish prejoin ${source} track`, e);
+            if (source === 'camera' && store.backgroundEffect.type !== 'none')
+              throw e;
+          }
+        }
+        prejoinTrack?.stop();
         await traceCallMedia(
-          'publish_prejoin',
+          'enable',
           {
             'call.id': callId ?? undefined,
             'call.media.device': source,
           },
-          () => publishPrejoinTrack(targetRoom, source, prejoinTrack),
+          enableDevice,
           mediaSpan
         );
-        return;
-      } catch (e) {
-        console.error(`failed to publish prejoin ${source} track`, e);
-        if (source === 'camera' && store.backgroundEffect.type !== 'none')
-          throw e;
-      }
-    }
-    prejoinTrack?.stop();
-    await traceCallMedia(
-      'enable',
-      {
-        'call.id': callId ?? undefined,
-        'call.media.device': source,
       },
-      enableDevice,
-      mediaSpan
+      () => room() === targetRoom
     );
   }
 
@@ -1308,8 +1408,10 @@ function createCallState() {
       }
     } catch (e) {
       console.error('failed to enable microphone', e);
-      if (isCurrentMediaSetup(targetRoom, setupVersion))
+      if (isCurrentMediaSetup(targetRoom, setupVersion)) {
         setStore('isAudioMuted', true);
+        if (isMicrophoneAccessError(e)) showMicrophoneBlockedToast('join');
+      }
     }
     if (!isCurrentMediaSetup(targetRoom, setupVersion)) return;
     if (store.isAudioMuted) {
@@ -1393,6 +1495,7 @@ function createCallState() {
       connectionState: store.connectionState,
     }),
     currentMicrophoneCaptureOptions,
+    viewQuality: persistedViewQuality,
     isActiveConnectionState: isActiveCallConnectionState,
     cancelPendingMediaSetup,
     nextMediaSetupVersion,
@@ -1473,12 +1576,15 @@ function createCallState() {
     },
   });
 
-  async function toggleAudio() {
+  async function toggleAudio(enabled?: boolean) {
     const r = room();
     if (!r) return;
-    const newMuted = !store.isAudioMuted;
+    let newMuted = !store.isAudioMuted;
+    if (enabled !== undefined) newMuted = !enabled;
+    else if (mediaPermissions.microphone() === 'denied') newMuted = false;
     try {
       if (newMuted) {
+        mediaPermissions.cancelRecovery('microphone');
         await traceCallMedia(
           'toggle',
           {
@@ -1502,21 +1608,32 @@ function createCallState() {
             'call.media.enabled': true,
           },
           () =>
-            r.localParticipant.setMicrophoneEnabled(
-              true,
-              currentMicrophoneCaptureOptions(deviceId)
+            mediaPermissions.capture(
+              'microphone',
+              () =>
+                r.localParticipant.setMicrophoneEnabled(
+                  true,
+                  currentMicrophoneCaptureOptions(deviceId)
+                ),
+              () => room() === r,
+              async () => {
+                await r.localParticipant.setMicrophoneEnabled(false);
+                newMuted = true;
+              }
             )
         );
         // The mic track may have changed — re-apply the selected audio processing.
         await ensureNoiseSuppressionOnMicTrack(r);
       }
-      setStore('isAudioMuted', newMuted);
+      if (room() === r) setStore('isAudioMuted', newMuted);
     } catch (e) {
       console.error('failed to toggle audio', e);
+      if (isMicrophoneAccessError(e)) showMicrophoneBlockedToast('unmute');
+      throw e;
     }
   }
 
-  async function toggleVideo() {
+  async function toggleVideo(enabled?: boolean) {
     if (currentNativeCallSnapshot()) {
       console.info(
         '[callkit] ignoring JS video toggle; native drawer controls camera'
@@ -1526,9 +1643,12 @@ function createCallState() {
 
     const r = room();
     if (!r) return;
-    const newMuted = !store.isVideoMuted;
+    let newMuted = !store.isVideoMuted;
+    if (enabled !== undefined) newMuted = !enabled;
+    else if (mediaPermissions.camera() === 'denied') newMuted = false;
     try {
       if (newMuted) {
+        mediaPermissions.cancelRecovery('camera');
         await traceCallMedia(
           'toggle',
           {
@@ -1550,9 +1670,18 @@ function createCallState() {
             'call.media.enabled': true,
           },
           () =>
-            r.localParticipant.setCameraEnabled(
-              true,
-              deviceId ? { deviceId: { exact: deviceId } } : undefined
+            mediaPermissions.capture(
+              'camera',
+              () =>
+                r.localParticipant.setCameraEnabled(
+                  true,
+                  deviceId ? { deviceId: { exact: deviceId } } : undefined
+                ),
+              () => room() === r,
+              async () => {
+                await r.localParticipant.setCameraEnabled(false);
+                newMuted = true;
+              }
             )
         );
         // Read the actual device the browser chose so the dropdown is accurate
@@ -1570,9 +1699,10 @@ function createCallState() {
         // New camera track was created — attach background effect processor if preference is on.
         await ensureBackgroundEffectOnCameraTrack(r, true);
       }
-      setStore('isVideoMuted', newMuted);
+      if (room() === r) setStore('isVideoMuted', newMuted);
     } catch (e) {
       console.error('failed to toggle video', e);
+      throw e;
     }
   }
 
@@ -1591,10 +1721,25 @@ function createCallState() {
           if (newSharing) {
             // The picker stays out of the startup bundle CallProvider is in.
             const { startScreenShare } = await import('./screen-share');
+            const quality = persistedShareQuality();
+            const mode = persistedShareMode();
+            span.setAttr('call.media.screen_share.quality', quality);
+            span.setAttr('call.media.screen_share.mode', mode);
             return startScreenShare(
               r,
               span,
-              screenShareCaptureOptions(persistedShareScreenAudio())
+              screenShareCaptureOptions(
+                persistedShareScreenAudio(),
+                quality,
+                mode
+              ),
+              screenSharePublishOptions(
+                quality,
+                Math.round(
+                  Math.min(window.screen.width, window.screen.height) *
+                    window.devicePixelRatio
+                )
+              )
             );
           }
           await r.localParticipant.setScreenShareEnabled(false);
@@ -1714,6 +1859,7 @@ function createCallState() {
     beginJoin: beginOptimisticJoin,
     rollbackJoin: rollbackOptimisticJoin,
     setError: setJoinError,
+    microphoneBlocked: () => showMicrophoneBlockedToast('join'),
     watch: (_call, disconnected, nativeEnded) => {
       // Capture the room: its own disconnect handler resets the store first.
       const currentRoom = room();
@@ -1828,17 +1974,19 @@ function createCallState() {
     remoteParticipants: () => store.remoteParticipants,
     trackVersion: () => store.trackVersion,
     isLocalSpeaking: () => {
-      // Intentionally read store.speakerVersion to make this reactive so room()?.localParticipant.isSpeaking updates on speakerVersion changes.
       store.speakerVersion;
-      return room()?.localParticipant.isSpeaking ?? false;
+      const identity = room()?.localParticipant.identity;
+      return identity !== undefined && livekitJs?.isSpeaking(identity) === true;
     },
     isParticipantSpeaking: (participant: RemoteParticipant) => {
-      // Intentionally read store.speakerVersion to make this reactive so participant.isSpeaking updates on speakerVersion changes.
       store.speakerVersion;
-      return participant.isSpeaking;
+      return livekitJs?.isSpeaking(participant.identity) === true;
     },
     isAudioMuted: currentIsAudioMuted,
     isVideoMuted: currentIsVideoMuted,
+    microphonePermission: mediaPermissions.microphone,
+    cameraPermission: mediaPermissions.camera,
+    cancelMediaPermissionRecovery: mediaPermissions.cancelRecovery,
     isScreenSharing: () => store.isScreenSharing,
     audioInputDevices: () => store.audioInputDevices,
     audioOutputDevices: () => store.audioOutputDevices,
@@ -1854,6 +2002,22 @@ function createCallState() {
     toggleScreenShare,
     shareScreenAudio: persistedShareScreenAudio,
     setShareScreenAudio: (value) => setPersistedShareScreenAudio(value),
+    shareQuality: persistedShareQuality,
+    setShareQuality: (value) => setPersistedShareQuality(value),
+    shareMode: persistedShareMode,
+    setShareMode: async (value) => {
+      setPersistedShareMode(value);
+      const r = room();
+      if (r && store.isScreenSharing) {
+        await applyShareMode(r, persistedShareQuality(), value);
+      }
+    },
+    viewQuality: persistedViewQuality,
+    setViewQuality: (value) => {
+      setPersistedViewQuality(value);
+      const r = room();
+      if (r) applyViewQuality(r, value);
+    },
     switchAudioInput,
     switchAudioOutput,
     switchVideoInput,
@@ -1885,7 +2049,11 @@ export function CallProvider(props: ParentProps) {
 
   return (
     <CallContext.Provider value={state}>
-      {props.children}
+      <CallVolumeProvider>
+        <CallFullscreenProvider callId={state.activeCallId}>
+          {props.children}
+        </CallFullscreenProvider>
+      </CallVolumeProvider>
       <CallAudioSink />
     </CallContext.Provider>
   );

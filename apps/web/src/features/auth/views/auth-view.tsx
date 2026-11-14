@@ -1,3 +1,4 @@
+import { LOGIN_IDP_LABEL } from '@core/auth/login-idp';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Stepper } from '@ui/components/Stepper';
 import {
@@ -26,8 +27,11 @@ import {
 /** What desktop sign-up hands onboarding's opening slides. */
 export type SignupJourneySlots = {
   onGoogle: () => Promise<void>;
+  /** Absent while Microsoft sign-up is off. */
+  onMicrosoft?: () => Promise<void>;
   onBackFromEmail: () => void;
   onSignIn: () => void;
+  onAgentSignup: () => void;
   emailForm: JSX.Element;
   showingEmail: boolean;
 };
@@ -36,10 +40,16 @@ export type SignupJourneySlots = {
 export function AuthView(props: {
   intent: AuthIntent;
   showApple: boolean;
+  /** Self-hosted single sign-on: the only option on the picker. */
+  ssoLabel?: string;
+  /** Continue with Microsoft, behind `enable-microsoft-signup`. */
+  showMicrosoft?: boolean;
   /** The header yields to the on-screen keyboard on phones. */
   compact: boolean;
   initialEmail?: string;
   autoStart?: boolean;
+  /** Why a provider sign-in just failed; the email step opens instead. */
+  ssoFallbackNotice?: string;
   /** The session code an SSO return put on the URL. */
   token?: string;
   onVerified?: () => void;
@@ -47,6 +57,8 @@ export function AuthView(props: {
   signupJourney?: (slots: SignupJourneySlots) => JSX.Element;
   /** Switches a returning visitor from sign-up to sign-in. */
   onSignIn?: () => void;
+  /** Switches an agent from sign-up to the agent signup page. */
+  onAgentSignup?: () => void;
   /**
    * Shown while the session is still resolving on a cold load, instead of the
    * signed-out screens a returning visitor would otherwise see flash by.
@@ -61,10 +73,16 @@ export function AuthView(props: {
     initialEmail: props.initialEmail,
     autoStart: props.autoStart,
     onVerified: props.onVerified,
+    fallbackNotice: props.ssoFallbackNotice,
   });
   createSessionIdentity(context);
   redeemSessionToken(context, () => props.token);
   onMount(() => context.pageView(props.intent));
+
+  // The self-hosted sign-in provider is offered on sign-in only; sign-up
+  // keeps its own options.
+  const idpLabel = () =>
+    props.intent === 'login' ? LOGIN_IDP_LABEL : undefined;
 
   const user = () => {
     const session = context.session();
@@ -77,8 +95,12 @@ export function AuthView(props: {
         {(journey) =>
           journey()({
             onGoogle: () => context.startSso('google', 'signup'),
+            onMicrosoft: props.showMicrosoft
+              ? () => context.startSso('microsoft', 'signup')
+              : undefined,
             onBackFromEmail: login.back,
             onSignIn: () => props.onSignIn?.(),
+            onAgentSignup: () => props.onAgentSignup?.(),
             showingEmail: login.step() !== 'choose',
             emailForm: (
               <Show when={login.step() !== 'choose'}>
@@ -99,7 +121,10 @@ export function AuthView(props: {
         }
       </Match>
       <Match when={true}>
-        <LoginCard compact={props.compact}>
+        <LoginCard
+          compact={props.compact}
+          agentSignup={props.intent === 'agent-signup'}
+        >
           <Stepper
             step={STEP_INDEX[login.step()]}
             transition={Stepper.transitions.scale}
@@ -107,14 +132,29 @@ export function AuthView(props: {
             <Stepper.Step>
               <LoginPicker
                 showApple={props.showApple}
+                ssoLabel={idpLabel() ? undefined : props.ssoLabel}
+                idpLabel={idpLabel()}
+                showMicrosoft={props.showMicrosoft === true}
                 onGoogle={() =>
                   fireAndForget(
                     context.startSso('google', props.intent),
                     'auth'
                   )
                 }
+                onMicrosoft={() =>
+                  fireAndForget(
+                    context.startSso('microsoft', props.intent),
+                    'auth'
+                  )
+                }
                 onApple={() =>
                   fireAndForget(context.startSso('apple', props.intent), 'auth')
+                }
+                onIdp={() =>
+                  fireAndForget(
+                    context.startSso('login-idp', props.intent),
+                    'auth'
+                  )
                 }
                 onEmail={login.chooseEmail}
               />

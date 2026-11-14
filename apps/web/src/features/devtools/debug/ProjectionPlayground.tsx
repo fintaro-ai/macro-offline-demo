@@ -23,7 +23,7 @@ type ModelChoice = 'default' | 'fast' | 'cerebras' | 'custom';
 
 const MODEL_IDS: Record<Exclude<ModelChoice, 'custom'>, string | undefined> = {
   default: undefined,
-  fast: 'anthropic/claude-haiku-4-5',
+  fast: 'anthropic/claude-haiku-5-5',
   cerebras: 'cerebras/llama-3.3-70b',
 };
 

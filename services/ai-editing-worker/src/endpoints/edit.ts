@@ -9,7 +9,7 @@ import { createFallback } from 'ai-fallback';
 import { Hono } from 'hono';
 import * as z from 'zod';
 import { withClaude5Compat } from '../claude-5-compat';
-import { type Bindings, getEnv } from '../env';
+import { type Bindings, type Env, getEnv } from '../env';
 import {
   type EditMode,
   type Model,
@@ -41,7 +41,7 @@ const PROVIDERS = {
   // exactly when it is needed.
   openai: {
     key: 'OPENAI_API_KEY',
-    create: (opts: { apiKey: string }) => {
+    create: (opts: { apiKey: string; baseURL?: string }) => {
       const provider = createOpenAI(opts);
       return (modelId: string) => provider.chat(modelId);
     },
@@ -50,9 +50,25 @@ const PROVIDERS = {
   Provider,
   {
     key: keyof Bindings;
-    create: (opts: { apiKey: string }) => (modelId: string) => LanguageModel;
+    create: (opts: {
+      apiKey: string;
+      baseURL?: string;
+    }) => (modelId: string) => LanguageModel;
   }
 >;
+
+/** Gateway endpoint for `provider` when the deployment sets one; undefined
+ * keeps the SDK default. `ANTHROPIC_BASE_URL` is an origin like the agent
+ * harness's, so `/v1` is appended for the AI SDK. */
+function providerBaseUrl(env: Env, provider: Provider): string | undefined {
+  if (provider === 'anthropic' && env.ANTHROPIC_BASE_URL) {
+    return `${env.ANTHROPIC_BASE_URL.replace(/\/+$/, '')}/v1`;
+  }
+  if (provider === 'openai' && env.OPENAI_BASE_URL) {
+    return env.OPENAI_BASE_URL;
+  }
+  return undefined;
+}
 
 const ModelSchema: z.ZodType<Model> = z.object({
   provider: z.enum(['anthropic', 'cerebras', 'openai', 'google']),
@@ -102,8 +118,8 @@ const EditBody = z
     mode: z.enum(['supervised', 'fast']).default('supervised'),
     /**
      * The agent or persona the edit runs as. Its name labels every cursor the
-     * edit draws, so readers see who is editing; omitted, cursors draw pooled
-     * names.
+     * edit draws, so readers see who is editing; omitted, cursors read
+     * `Macro (AI)`.
      */
     editor: z.object({ name: z.string().trim().min(1) }).optional(),
     typingAnimations: z.boolean().optional(),
@@ -151,7 +167,9 @@ export function buildModels(
     if (!apiKey) {
       throw new Error(`provider "${provider}" requested but ${key} is not set`);
     }
-    const resolved = create({ apiKey })(model);
+    const resolved = create({ apiKey, baseURL: providerBaseUrl(env, provider) })(
+      model
+    );
     return provider === 'anthropic' ? withClaude5Compat(resolved) : resolved;
   };
   const resolveModel = (specs: Model[]): LanguageModel => {
@@ -226,9 +244,8 @@ edit.post('/', zValidator('json', EditBody), async (c) => {
         setTimeout(resolve, ms / presence.multiplier())
       );
 
-    const { usage, ops, session, clarification } = await Telemetry.span(
-      'edit.session',
-      async (span) => {
+    const { usage, ops, session, clarification, revision } =
+      await Telemetry.span('edit.session', async (span) => {
         span.setAttr('document.id', documentId);
         span.setAttr('edit.mode', mode);
         span.setAttr('edit.interpret', interpret);
@@ -270,8 +287,7 @@ edit.post('/', zValidator('json', EditBody), async (c) => {
         } finally {
           span.setAttr('model.fallbacks', modelFallbacks);
         }
-      }
-    );
+      });
 
     const db = c.env.TRACES_DB;
     if (db) {
@@ -293,6 +309,7 @@ edit.post('/', zValidator('json', EditBody), async (c) => {
       ops,
       trace: debug ? renderTraceMarkdown(session) : undefined,
       clarification,
+      revision,
     });
   } catch (err) {
     if (!(err instanceof Error)) throw new Error(String(err));

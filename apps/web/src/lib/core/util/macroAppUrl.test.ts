@@ -8,6 +8,7 @@ vi.mock('@core/util/platform', () => ({
 
 afterEach(() => {
   vi.mocked(isTauri).mockReturnValue(false);
+  vi.unstubAllEnvs();
 });
 
 // jsdom's window.location.hostname is 'localhost', which
@@ -17,6 +18,12 @@ describe('parseInternalAppLink', () => {
     expect(
       parseInternalAppLink('https://dev.macro.com/app/component/abc?foo=bar')
     ).toEqual({ path: '/component/abc', query: 'foo=bar' });
+  });
+
+  it('keeps the fragment of a booking receipt link', () => {
+    expect(
+      parseInternalAppLink('https://dev.macro.com/app/booking/abc#token')
+    ).toEqual({ path: '/booking/abc', query: '', fragment: 'token' });
   });
 
   it('maps a bare /app path to the router root', () => {
@@ -105,6 +112,17 @@ describe('parseInternalAppLink', () => {
         value: original,
       });
     }
+  });
+
+  it('accepts the configured self-hosted origin under Tauri', () => {
+    vi.mocked(isTauri).mockReturnValue(true);
+    vi.stubEnv('VITE_APP_ORIGIN', 'https://app.example.test');
+    expect(parseInternalAppLink('https://app.example.test/app/md/abc')).toEqual(
+      { path: '/md/abc', query: '' }
+    );
+    expect(parseInternalAppLink('https://other.example.test/app/md/abc')).toBe(
+      null
+    );
   });
 
   it('rejects invalid urls', () => {

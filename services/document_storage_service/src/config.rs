@@ -6,12 +6,17 @@ pub use macro_env::Environment;
 use macro_env_var::{env_vars, maybe_env_vars};
 use secretsmanager_client::LocalOrRemoteSecret;
 
+#[cfg(test)]
+mod test;
+
 pub const DEFAULT_PRESIGNED_URL_EXPIRY_SECONDS: u64 = 900; // 15 minutes
 /// Allow long recordings to play and seek without the signed URL expiring mid-session.
 pub const CALL_RECORDING_PRESIGNED_URL_EXPIRY_SECONDS: u64 = 6 * 60 * 60;
 pub const DEFAULT_PRESIGNED_URL_BROWSER_CACHE_EXPIRY_SECONDS: u64 = 840; // remember that this is just a suggestion to the client browser 
 
 env_vars! {
+    /// PostHog project key for backend feature flags.
+    pub struct PosthogApiKey;
     pub struct DatabaseUrl;
     pub struct DatabaseUrlReadonly;
     pub struct DocumentStorageBucket;
@@ -80,15 +85,26 @@ maybe_env_vars! {
     pub struct CallRecordingS3AccessKey;
     /// AWS secret key for call recording S3 uploads.
     pub struct CallRecordingS3Secret;
+    /// Optional S3-compatible endpoint URL (for example a self-hosted gateway)
+    /// that LiveKit Egress uploads recordings to. It must be reachable from the
+    /// egress workers. When set, buckets are addressed path-style
+    /// (`endpoint/bucket/key`). Unset uploads to AWS S3.
+    pub struct CallRecordingS3Endpoint;
     /// Optional Meta test event code — routes events to Meta's test events
     /// view instead of production tracking.
     pub struct MetaTestEventCode;
+    /// PostHog host; defaults to the project's US region.
+    pub struct PosthogHost;
 }
 
 /// The configuration parameters for the application.
 #[derive(macro_config::MacroConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
+    /// Required PostHog project key for backend feature flags.
+    pub posthog_api_key: PosthogApiKey,
+    /// PostHog host (optional)
+    pub posthog_host: PosthogHost,
     /// Default-off quota admission and prospective usage counting.
     #[macro_config_default(ai_usage::AiUsageEnforcement::Disabled)]
     pub enable_ai_usage_enforcement: ai_usage::AiUsageEnforcement,
@@ -224,6 +240,7 @@ pub struct Config {
     pub call_recording_s3_region: CallRecordingS3Region,
     pub call_recording_s3_access_key: CallRecordingS3AccessKey,
     pub call_recording_s3_secret: CallRecordingS3Secret,
+    pub call_recording_s3_endpoint: CallRecordingS3Endpoint,
     pub meta_test_event_code: MetaTestEventCode,
 }
 

@@ -28,17 +28,17 @@ const AI_EDITING_WORKER_HOST =
  */
 const MODELS = {
   supervisor: [
-    { provider: 'anthropic', model: 'claude-opus-4-8' },
-    { provider: 'anthropic', model: 'claude-sonnet-4-6' },
+    { provider: 'anthropic', model: 'claude-opus-5-5' },
+    { provider: 'anthropic', model: 'claude-sonnet-5-5' },
     { provider: 'openai', model: 'gpt-5.5' },
   ],
   interpret: [
     { provider: 'cerebras', model: 'zai-glm-4.7' },
-    { provider: 'anthropic', model: 'claude-sonnet-4-6' },
+    { provider: 'anthropic', model: 'claude-sonnet-5-5' },
   ],
   coding: [
     { provider: 'cerebras', model: 'gpt-oss-120b' },
-    { provider: 'anthropic', model: 'claude-haiku-4-5' },
+    { provider: 'anthropic', model: 'claude-haiku-5-5' },
   ],
   // The fast path's single model: whole doc in, `runCode` out, no supervisor.
   // Mirrors the chain the backend EditDocument tool sends for `fast: true`.
@@ -49,7 +49,7 @@ const MODELS = {
   // the provider-error fallback.
   fast: [
     { provider: 'google', model: 'gemini-3.8-flash' },
-    { provider: 'anthropic', model: 'claude-haiku-4-5' },
+    { provider: 'anthropic', model: 'claude-haiku-5-5' },
   ],
 } as const;
 

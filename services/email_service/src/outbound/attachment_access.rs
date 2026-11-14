@@ -99,7 +99,17 @@ impl MailAttachmentFiles {
             record.attachment.filename.as_deref().unwrap_or_default()
         )
     }
-    fn url(&self, key: &str) -> Result<String, AttachmentError> {
+    async fn url(&self, key: &str) -> Result<String, AttachmentError> {
+        // S3-compatible object storage has no CloudFront distribution; it
+        // serves only signed requests.
+        if macro_aws_config::is_local_aws() {
+            let presigned = self
+                .s3
+                .get_presigned_url(&self.bucket, key, self.url_ttl_seconds)
+                .await
+                .map_err(failed)?;
+            return Ok(macro_aws_config::transform_aws_url(presigned.uri()));
+        }
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|_| AttachmentError::Infrastructure)?
@@ -128,7 +138,7 @@ impl AttachmentFiles for MailAttachmentFiles {
     ) -> Result<Option<String>, AttachmentError> {
         let key = Self::key(record);
         if self.s3.exists(&self.bucket, &key).await.map_err(failed)? {
-            Ok(Some(self.url(&key)?))
+            Ok(Some(self.url(&key).await?))
         } else {
             Ok(None)
         }
@@ -143,7 +153,7 @@ impl AttachmentFiles for MailAttachmentFiles {
             .put(&self.bucket, &key, &bytes)
             .await
             .map_err(failed)?;
-        self.url(&key)
+        self.url(&key).await
     }
     async fn store_document(
         &self,
@@ -184,6 +194,11 @@ impl AttachmentFiles for MailAttachmentFiles {
             bytes,
         )
         .await
-        .map_err(failed)
+        .map_err(|error| match error {
+            crate::util::upload_attachment::UploadAttachmentError::AttachmentDeleted => {
+                AttachmentError::NotFound
+            }
+            error => failed(error),
+        })
     }
 }

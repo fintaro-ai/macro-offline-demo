@@ -78,6 +78,22 @@ impl S3Client {
         .await
     }
 
+    /// Presigned GET URL for a document in the document storage bucket, for
+    /// deployments without CloudFront (see `service::cloudfront`).
+    pub async fn get_document_storage_presigned_url(
+        &self,
+        key: &str,
+        expires_in: std::time::Duration,
+    ) -> anyhow::Result<String> {
+        internal_presigned_helpers::get_document_presigned_url(
+            &self.inner,
+            &self.document_storage_bucket,
+            key,
+            expires_in,
+        )
+        .await
+    }
+
     pub async fn put_snapshot_presigned_url(&self, key: &str) -> anyhow::Result<String> {
         internal_presigned_helpers::put_internal_presigned_url(
             &self.inner,

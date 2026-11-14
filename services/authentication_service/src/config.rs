@@ -17,6 +17,20 @@ pub static BASE_URL: LazyLock<String> = LazyLock::new(|| {
         .to_string()
 });
 
+maybe_env_vars! {
+    /// Mail domain for auth emails; self-hosted deployments set their own.
+    struct SenderBaseAddress;
+}
+
+/// From address for verification, merge and welcome emails.
+pub static AUTH_EMAIL_SENDER: LazyLock<String> = LazyLock::new(|| {
+    let domain = SenderBaseAddress::new();
+    format!(
+        "auth@{}",
+        domain.as_ref().map_or("macro.com", |d| d.as_ref())
+    )
+});
+
 env_vars! {
     pub struct BaseUrl;
     pub struct FusionAuthApiSecretKey;
@@ -324,13 +338,9 @@ impl Config {
         &self,
         environment: Environment,
     ) -> anyhow::Result<SignupPolicy> {
-        // Temporarily open Develop signups even when Doppler disables the bypass.
-        // Remove this override to restore the configured allowlist policy.
-        let bypass_allowlist =
-            self.development_bypass_signup_allowlist || matches!(environment, Environment::Develop);
         resolve_signup_policy(
             environment,
-            bypass_allowlist,
+            self.development_bypass_signup_allowlist,
             &self.development_signup_allowlist_json,
         )
     }

@@ -87,7 +87,7 @@ impl<C: Clone + Send + Sync + 'static> MemoryGenerator for AgentMemoryGenerator<
         let instructions = include_str!("generator/judge.md");
         let system = prompt::compose(&[&prompt::privacy::PROMPT, &instructions]);
         let response = agent::complete(
-            PredefinedModel::Sonnet4_6,
+            PredefinedModel::Sonnet5_5,
             &system,
             content,
             self.recorder.as_ref(),

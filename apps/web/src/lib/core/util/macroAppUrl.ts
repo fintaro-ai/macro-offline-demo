@@ -18,6 +18,17 @@ function cleanHostname(hostname: string): string {
   return hostname.toLowerCase().replace(/^www\./, '');
 }
 
+// The web origin a self-hosted desktop build points at (VITE_APP_ORIGIN).
+function configuredAppHostname(): string | undefined {
+  const configured = import.meta.env.VITE_APP_ORIGIN;
+  if (!configured) return undefined;
+  try {
+    return cleanHostname(new URL(configured).hostname);
+  } catch {
+    return undefined;
+  }
+}
+
 export function isValidMacroAppHostname(hostname: string): boolean {
   const current = cleanHostname(window.location.hostname);
   const target = cleanHostname(hostname);
@@ -40,7 +51,10 @@ export function isValidMacroAppHostname(hostname: string): boolean {
     (current === Hosts.Localhost || current === Hosts.TauriLocalhost)
   ) {
     return (
-      target === Hosts.Prod || target === Hosts.Dev || target === Hosts.Staging
+      target === Hosts.Prod ||
+      target === Hosts.Dev ||
+      target === Hosts.Staging ||
+      target === configuredAppHostname()
     );
   }
   return false;
@@ -49,12 +63,14 @@ export function isValidMacroAppHostname(hostname: string): boolean {
 type InternalAppLink = {
   path: string;
   query: string;
+  fragment?: string;
 };
 
 /**
  * Parses an absolute URL pointing at the Macro web app (e.g.
- * `https://macro.com/app/channel/<id>?message=<id>`) into a router path and
- * query. Returns null for anything that is not a Macro `/app` URL.
+ * `https://macro.com/app/channel/<id>?message=<id>`) into a router path, query
+ * and fragment; a booking receipt link keeps its private token in the fragment.
+ * Returns null for anything that is not a Macro `/app` URL.
  *
  * The `/app` prefix is stripped because the Tauri router uses `/` as its
  * base (mirrors `MacroScheme::from_url` on the Rust side).
@@ -76,5 +92,6 @@ export function parseInternalAppLink(url: string): InternalAppLink | null {
   return {
     path: pathname.slice('/app'.length) || '/',
     query: parsed.search.slice(1),
+    fragment: parsed.hash.slice(1) || undefined,
   };
 }

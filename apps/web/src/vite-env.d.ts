@@ -8,6 +8,14 @@ interface ImportMetaEnv {
   readonly VITE_SEGMENT_WRITE_KEY: string;
   readonly VITE_POSTHOG_API_KEY: string;
 
+  /** `true` in bundles `just stack` builds, which count as local (`LOCAL_ONLY`). */
+  readonly VITE_LOCAL_ONLY?: string;
+  /**
+   * `true` when `run_local` / `just stack` serves the app: the backend is a
+   * self-contained local stack whose proxy keeps each instance's cookies apart.
+   * Unset for `run_dev`, whose proxy shares cookies with the dev gateway.
+   */
+  readonly VITE_LOCAL_STACK?: string;
   readonly VITE_OTEL_EXPORTER_URL?: string;
   readonly VITE_OTEL_ENV?: string;
   readonly VITE_ENABLE_BROWSER_OTEL?: string;
@@ -15,9 +23,26 @@ interface ImportMetaEnv {
   readonly VITE_PERF_LOG?: string;
   readonly VITE_ENABLE_REMINDERS?: string;
   readonly VITE_ENABLE_ROUTINE_SHARING?: string;
+  readonly VITE_ENABLE_ROUTINE_STARTER_TEMPLATES?: string;
+  readonly VITE_ENABLE_ROUTINE_CODE_STEPS?: string;
+  readonly VITE_ENABLE_ROUTINE_SUGGESTIONS?: string;
   readonly VITE_ENABLE_CHAT_SIDEBAR_SECTIONS?: string;
   readonly VITE_DISABLE_BROWSER_TURSO_CACHE?: string;
+  readonly VITE_DISABLE_CRM_CONTACT_SEARCH?: string;
   readonly VITE_ENABLE_WHATSAPP_LINKED?: string;
+  /** Desktop builds only: the self-hosted web origin, e.g. `https://app.example.com`. */
+  readonly VITE_APP_ORIGIN?: string;
+  /** Self-hosted builds: the identity-provider name every SSO login uses. */
+  readonly VITE_SSO_IDP_NAME?: string;
+  /** Label of the single sign-in button; defaults to the provider name. */
+  readonly VITE_SSO_LOGIN_LABEL?: string;
+  /**
+   * Self-hosted builds: FusionAuth id of an extra sign-in identity provider.
+   * Sign-in (not sign-up) then offers it in place of Microsoft.
+   */
+  readonly VITE_LOGIN_IDP_ID?: string;
+  /** Label of that sign-in button. */
+  readonly VITE_LOGIN_IDP_LABEL?: string;
 }
 
 interface ImportMeta {

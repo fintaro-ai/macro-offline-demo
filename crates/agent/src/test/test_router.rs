@@ -150,6 +150,24 @@ fn unsupported_anthropic_models_do_not_receive_effort() {
 }
 
 #[test]
+fn haiku_5_uses_adaptive_thinking_and_haiku_4_keeps_a_budget() {
+    let router = test_router();
+    let RoutedModel::Anthropic(haiku5) = router.route("anthropic/claude-haiku-5-5").unwrap() else {
+        panic!("haiku 5.5 should use the native Anthropic client");
+    };
+    let params = haiku5.thinking_params(None).expect("haiku 5.5 thinks");
+    assert_eq!(params["thinking"]["type"], "adaptive");
+    assert!(params["thinking"].get("budget_tokens").is_none());
+
+    let RoutedModel::Anthropic(haiku4) = router.route("anthropic/claude-haiku-4-5").unwrap() else {
+        panic!("haiku 4.5 should use the native Anthropic client");
+    };
+    let params = haiku4.thinking_params(None).expect("haiku 4.5 thinks");
+    assert_eq!(params["thinking"]["type"], "enabled");
+    assert_eq!(params["thinking"]["budget_tokens"], 10_000);
+}
+
+#[test]
 fn native_effort_profiles_preserve_defaults_and_provider_boundaries() {
     let router = test_router();
     let RoutedModel::OpenAiResponses(mini) = router.route("openai/gpt-5-mini").unwrap() else {
@@ -197,4 +215,53 @@ fn native_effort_profiles_preserve_defaults_and_provider_boundaries() {
             }
         }
     }
+}
+
+#[test]
+fn google_fallback_serves_google_ids_with_anthropic() {
+    let router = test_router()
+        .with_google_fallback("anthropic/claude-haiku-5-5")
+        .unwrap();
+
+    let RoutedModel::Anthropic(model) = router.route("google/gemini-3.8-flash").unwrap() else {
+        panic!("google id should route to Anthropic when a fallback is set");
+    };
+    assert_eq!(model.completion().model, "claude-haiku-5-5");
+}
+
+#[test]
+fn google_fallback_rejects_non_anthropic_ids() {
+    assert!(
+        test_router()
+            .with_google_fallback("google/gemini-3.8-flash")
+            .is_err()
+    );
+    assert!(test_router().with_google_fallback("haiku").is_err());
+}
+
+#[test]
+fn brief_structured_answers_lower_only_gemini_thinking() {
+    use crate::structured_output::CompletionThinking;
+    let gemini = gemini::Client::builder()
+        .api_key("test-gemini-key")
+        .build()
+        .unwrap();
+    let router = test_router().with_gemini_client(gemini);
+    let params = |model: &str, thinking: CompletionThinking| {
+        thinking.params_for(&router.route_or_default(model))
+    };
+    assert_eq!(
+        params("google/gemini-3.8-flash", CompletionThinking::Low),
+        Some(serde_json::json!({
+            "generationConfig": { "thinkingConfig": { "thinkingLevel": "low" } }
+        }))
+    );
+    assert_eq!(
+        params("google/gemini-3.8-flash", CompletionThinking::Default),
+        None
+    );
+    assert_eq!(
+        params("anthropic/claude-sonnet-5-5", CompletionThinking::Low),
+        None
+    );
 }
