@@ -10,14 +10,14 @@ import { FreeTierModel } from '@service-cognition/generated/schemas/freeTierMode
  * exposed to the frontend. Reference these constants instead of hardcoding
  * strings.
  *
- * Sonnet 5.5 and Opus 5.5 are the current Anthropic generation. Haiku 4.5
- * stays as the fast model; older Sonnet, Opus, and Fable ids are absent, so a
- * persisted chat on one falls back to the default.
+ * Sonnet 5.5, Opus 5.5 and Haiku 5.5 are the current Anthropic generation;
+ * older Sonnet, Opus, Haiku, and Fable ids are absent, so a persisted chat on
+ * one falls back to the default.
  */
 export const Model = {
   sonnet55: 'anthropic/claude-sonnet-5-5',
   opus55: 'anthropic/claude-opus-5-5',
-  haiku45: 'anthropic/claude-haiku-4-5',
+  haiku55: 'anthropic/claude-haiku-5-5',
   gpt6Astra: 'openai/gpt-6-astra',
   gpt61Sol: 'openai/gpt-6.1-sol',
   gpt56: 'openai/gpt-5.6',
@@ -37,7 +37,7 @@ type ExhaustiveMap = {
 export const MODEL_PRETTYNAME: ExhaustiveMap = {
   'anthropic/claude-sonnet-5-5': 'Sonnet 5.5',
   'anthropic/claude-opus-5-5': 'Opus 5.5',
-  'anthropic/claude-haiku-4-5': 'Haiku 4.5',
+  'anthropic/claude-haiku-5-5': 'Haiku 5.5',
   'openai/gpt-6-astra': 'GPT-6 Astra',
   'openai/gpt-6.1-sol': 'GPT-6.1 Sol',
   'openai/gpt-5.6': 'GPT-5.6',
@@ -48,7 +48,7 @@ export const MODEL_PRETTYNAME: ExhaustiveMap = {
 export const MODEL_PROVIDER_ICON: ExhaustiveMap = {
   'anthropic/claude-sonnet-5-5': ClaudeIcon,
   'anthropic/claude-opus-5-5': ClaudeIcon,
-  'anthropic/claude-haiku-4-5': ClaudeIcon,
+  'anthropic/claude-haiku-5-5': ClaudeIcon,
   'openai/gpt-6-astra': OpenAiIcon,
   'openai/gpt-6.1-sol': OpenAiIcon,
   'openai/gpt-5.6': OpenAiIcon,
@@ -103,7 +103,7 @@ export function databaseModelForPlan(hasPaidAccess: boolean): TModel {
 export const MODEL_PROVIDER: ExhaustiveMap = {
   'anthropic/claude-sonnet-5-5': 'anthropic',
   'anthropic/claude-opus-5-5': 'anthropic',
-  'anthropic/claude-haiku-4-5': 'anthropic',
+  'anthropic/claude-haiku-5-5': 'anthropic',
   'openai/gpt-6-astra': 'openai',
   'openai/gpt-6.1-sol': 'openai',
   'openai/gpt-5.6': 'openai',
