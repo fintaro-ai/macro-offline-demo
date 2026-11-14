@@ -1,5 +1,6 @@
 use super::*;
 use hmac::Mac;
+use macro_service_urls::NotificationServiceUrl;
 use sha2::Sha256;
 
 #[test]
