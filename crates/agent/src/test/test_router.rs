@@ -150,6 +150,24 @@ fn unsupported_anthropic_models_do_not_receive_effort() {
 }
 
 #[test]
+fn haiku_5_uses_adaptive_thinking_and_haiku_4_keeps_a_budget() {
+    let router = test_router();
+    let RoutedModel::Anthropic(haiku5) = router.route("anthropic/claude-haiku-5-5").unwrap() else {
+        panic!("haiku 5.5 should use the native Anthropic client");
+    };
+    let params = haiku5.thinking_params(None).expect("haiku 5.5 thinks");
+    assert_eq!(params["thinking"]["type"], "adaptive");
+    assert!(params["thinking"].get("budget_tokens").is_none());
+
+    let RoutedModel::Anthropic(haiku4) = router.route("anthropic/claude-haiku-4-5").unwrap() else {
+        panic!("haiku 4.5 should use the native Anthropic client");
+    };
+    let params = haiku4.thinking_params(None).expect("haiku 4.5 thinks");
+    assert_eq!(params["thinking"]["type"], "enabled");
+    assert_eq!(params["thinking"]["budget_tokens"], 10_000);
+}
+
+#[test]
 fn native_effort_profiles_preserve_defaults_and_provider_boundaries() {
     let router = test_router();
     let RoutedModel::OpenAiResponses(mini) = router.route("openai/gpt-5-mini").unwrap() else {
