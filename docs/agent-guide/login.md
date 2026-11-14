@@ -53,8 +53,16 @@ quietly, `admin_consent_required` shows the Microsoft approval dialog,
 screen, so nothing was connected and the auth service tried, best effort, to
 revoke the partial grant at Google unless an inbox for that address still
 works on it) shows a persistent `Email access required`
-prompt whose `Try again` reopens `Connect email`, and anything else shows a
-failure toast.
+prompt whose `Try again` reopens `Connect email`, `calendar_not_granted` (the
+calendar permissions were left unchecked on a calendar-only consent) shows a
+persistent `Calendar access required` prompt whose `Try again` restarts the
+calendar consent, and anything else shows a failure toast.
+
+With Gmail mailboxes off for the deployment (`GMAIL_MAILBOX_ENABLED`, default
+off) Google asks for login and calendar only. Signing in with Google then
+provisions no mailbox: the post-login `/email/init` answers `NO_GMAIL_GRANT`,
+which stays silent (no toast), and the connect chooser offers Google as
+`Google Calendar` while Gmail is not offered at all.
 
 ## Temporary open signup in Develop
 
@@ -219,7 +227,8 @@ when entering cream mode; Pearl stays available in dark mode. Cream slab heading
 (15 above dark mode) with the same sizing and line breaks. Interests are visual
 preferences only. Security and Google steps have a Read more section below the fold.
 
-Work and personal account buttons use the existing Gmail linking flow. Skipping
+Work and personal account buttons use the existing Gmail linking flow (with
+Gmail mailboxes off they have nothing to connect; skip them). Skipping
 work email skips the secondary-account prompt. Verify that a Google return
 restores the correct step, shows the connected address, and allows continuation.
 

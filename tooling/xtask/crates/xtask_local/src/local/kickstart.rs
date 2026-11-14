@@ -18,6 +18,10 @@ use super::identity;
 #[cfg(test)]
 mod test;
 
+/// What signing in through the `google_gmail` identity provider asks Google
+/// for: identity plus the two calendar scopes Macro syncs with.
+const GOOGLE_GMAIL_IDP_SCOPES: &str = "openid profile email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+
 /// The Google OAuth web client the local `google`/`google_gmail` OIDC identity
 /// providers authenticate against (the Internal client in the
 /// `macro-email-testing` GCP project — see the macro-2634 proposal). Optional:
@@ -380,6 +384,15 @@ pub fn build(
                 "applicationConfiguration": app_config.clone(),
             }}
         }));
+        // Sign-in asks for identity and the calendar alone, matching a
+        // deployment without the restricted Gmail mailbox scopes
+        // (`GMAIL_MAILBOX_ENABLED` off). `include_granted_scopes` keeps scopes
+        // granted earlier through `/link/gmail` on the refresh token each
+        // sign-in stores on this link.
+        let mut gmail_oauth2 = oauth2_base(GOOGLE_GMAIL_IDP_SCOPES);
+        gmail_oauth2["authorization_endpoint"] = json!(
+            "https://accounts.google.com/o/oauth2/v2/auth?prompt=consent&access_type=offline&include_granted_scopes=true"
+        );
         requests.push(json!({
             "method": "POST",
             "url": format!("/api/identity-provider/{}", identity::GOOGLE_GMAIL_IDP_ID),
@@ -391,7 +404,7 @@ pub fn build(
                 "buttonText": "GoogleGmail",
                 "linkingStrategy": "LinkByEmail",
                 "lambdaConfiguration": { "reconcileId": identity::RECONCILE_LAMBDA_ID },
-                "oauth2": oauth2_base("openid profile email https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly https://www.googleapis.com/auth/gmail.settings.basic https://www.googleapis.com/auth/calendar"),
+                "oauth2": gmail_oauth2,
                 "applicationConfiguration": app_config,
             }}
         }));

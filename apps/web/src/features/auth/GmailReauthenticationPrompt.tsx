@@ -1,6 +1,7 @@
 import { useKeyedPersistentToasts } from '@core/component/Toast/useKeyedPersistentToasts';
 import { useAddInboxFlow } from '@core/email-link';
 import { reconnectScopes } from '@core/email-link/consent';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
   useEmailLinksQuery,
@@ -8,7 +9,7 @@ import {
 } from '@queries/email/link';
 
 /**
- * Surfaces a per-inbox "Reconnect Gmail" prompt for every linked inbox whose grant
+ * Surfaces a per-inbox "Reconnect" prompt for every linked inbox whose grant
  * has died, driven by `needs_reauth` from the (already polled) links list. Because
  * the links list includes delegated/shared inboxes, a shared inbox's prompt fans
  * out to every sharer automatically. Replaces the old mount-once, primary-only
@@ -17,6 +18,7 @@ import {
 export function GmailReauthenticationPrompt() {
   const linksQuery = useEmailLinksQuery();
   const startAddInbox = useAddInboxFlow();
+  const isMailbox = useIsMailboxLink();
 
   // Probe inbox grants on mount and on window focus so a grant that died while the
   // user was away surfaces here instead of only after the daily refresh.
@@ -25,37 +27,50 @@ export function GmailReauthenticationPrompt() {
   useKeyedPersistentToasts({
     items: () =>
       (linksQuery.isSuccess ? linksQuery.data.links : []).filter(
-        (link) => link.needs_reauth
+        // Without a mailbox only the calendar can be reconnected, and only
+        // while it is on.
+        (link) =>
+          link.needs_reauth && (isMailbox(link) || !link.calendar_disabled)
       ),
     key: (link) => link.id,
-    toast: (link, dismiss) => ({
-      title:
-        reconnectScopes(link) === 'gmail_and_calendar'
-          ? 'Reconnect email and calendar'
-          : 'Reconnect inbox',
-      content(): string {
-        return `Sync stopped for ${link.email_address}. Reconnect to restore ${reconnectScopes(link) === 'gmail_and_calendar' ? 'email and calendar' : 'email'} sync.`;
-      },
-      actions: [
-        {
-          label: 'Reconnect',
-          onClick: () => {
-            // Suppress re-prompting until the inbox recovers; on native the page
-            // stays mounted while the OAuth flow runs.
-            dismiss();
-            fireAndForget(
-              startAddInbox({
-                scopes: reconnectScopes(link),
-                provider: link.provider,
-                reconnectLinkId: link.id,
-                emailAddress: link.email_address,
-              }),
-              'add-inbox'
-            );
-          },
+    toast: (link, dismiss) => {
+      const mailbox = isMailbox(link);
+      const scopes = reconnectScopes(link, mailbox);
+      return {
+        title: !mailbox
+          ? 'Reconnect calendar'
+          : scopes === 'gmail_and_calendar'
+            ? 'Reconnect email and calendar'
+            : 'Reconnect inbox',
+        content(): string {
+          const restored = !mailbox
+            ? 'calendar'
+            : scopes === 'gmail_and_calendar'
+              ? 'email and calendar'
+              : 'email';
+          return `Sync stopped for ${link.email_address}. Reconnect to restore ${restored} sync.`;
         },
-      ],
-    }),
+        actions: [
+          {
+            label: 'Reconnect',
+            onClick: () => {
+              // Suppress re-prompting until the inbox recovers; on native the page
+              // stays mounted while the OAuth flow runs.
+              dismiss();
+              fireAndForget(
+                startAddInbox({
+                  scopes,
+                  provider: link.provider,
+                  reconnectLinkId: link.id,
+                  emailAddress: link.email_address,
+                }),
+                'add-inbox'
+              );
+            },
+          },
+        ],
+      };
+    },
   });
 
   return null;

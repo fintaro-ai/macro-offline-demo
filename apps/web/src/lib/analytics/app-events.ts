@@ -245,6 +245,7 @@ export type AppEvents = {
       | 'payment_required'
       | 'no_gmail_grant'
       | 'gmail_not_granted'
+      | 'calendar_not_granted'
       | 'failed'
       | 'exception'
       | 'missing_link_id';

@@ -41,6 +41,7 @@ pub async fn run_worker(
     notification_ingress_service: Arc<NotificationIngressType>,
     macro_event_broker: PubSubEventBroker,
     contacts_ingress: Arc<SqsContactsIngress<SqsContactsQueue>>,
+    gmail_mailbox_enabled: bool,
 ) {
     run_worker_with_cancellation(
         worker,
@@ -54,6 +55,7 @@ pub async fn run_worker(
         notification_ingress_service,
         macro_event_broker,
         contacts_ingress,
+        gmail_mailbox_enabled,
         CancellationToken::new(),
     )
     .await;
@@ -75,6 +77,7 @@ pub async fn run_worker_with_cancellation(
     notification_ingress_service: Arc<NotificationIngressType>,
     macro_event_broker: PubSubEventBroker,
     contacts_ingress: Arc<SqsContactsIngress<SqsContactsQueue>>,
+    gmail_mailbox_enabled: bool,
     cancellation_token: CancellationToken,
 ) {
     let outlook = loop {
@@ -123,6 +126,7 @@ pub async fn run_worker_with_cancellation(
             sqs_client.clone(),
             macro_event_broker.clone(),
             contacts_ingress,
+            gmail_mailbox_enabled,
         )),
         db,
         sqs_worker: worker.clone(),

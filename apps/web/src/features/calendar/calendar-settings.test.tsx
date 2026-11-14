@@ -6,6 +6,13 @@ const mocks = vi.hoisted(() => ({
   links: [] as unknown[],
 }));
 
+vi.mock('@core/email-link/mailbox', () => ({
+  isMailboxLink: () => true,
+  useIsMailboxLink: () => () => true,
+}));
+vi.mock('@queries/auth/outlook-link', () => ({
+  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
+}));
 vi.mock('@core/email-link', () => ({
   useAddInboxFlow: () => mocks.startAddInbox,
 }));

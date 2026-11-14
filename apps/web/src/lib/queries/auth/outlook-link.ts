@@ -1,6 +1,7 @@
 import { throwOnErr } from '@core/util/result';
 import { getWebOrigin } from '@core/util/webOrigin';
 import { authServiceClient } from '@service-auth/client';
+import type { EmailConnectionProviders } from '@service-auth/generated/schemas';
 import { queryOptions, useMutation, useQuery } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
 import { queryClient } from '../client';
@@ -55,4 +56,42 @@ export function useOutlookAvailable(
   }));
   // Gate the read: a pending query's data suspends the caller's boundary.
   return () => queryReadyGate(query) && query.data.outlook;
+}
+
+/** Provider availability changes with a deployment, not within a session. */
+const PROVIDER_AVAILABILITY_STALE_TIME = 5 * 60 * 1000;
+
+/**
+ * What this deployment lets the user connect: Gmail as a mailbox, Google for
+ * its calendar alone, Outlook. Every flag is false until the server answers,
+ * so no connect option shows while loading or after a failed read.
+ * `gmailMailbox` is `undefined` until known, for callers that must not hide
+ * existing mail before they can tell (see `isMailboxLink`).
+ */
+export function useEmailProviderAvailability(
+  enabled: Accessor<boolean> = () => true
+) {
+  const query = useQuery(() => ({
+    ...emailConnectionProvidersQuery(),
+    staleTime: PROVIDER_AVAILABILITY_STALE_TIME,
+    enabled: enabled(),
+  }));
+  const read = (pick: (data: EmailConnectionProviders) => boolean) =>
+    queryReadyGate(query) && pick(query.data);
+  return {
+    gmail: () => read((data) => data.gmail),
+    googleCalendar: () => read((data) => data.google_calendar),
+    outlook: () => read((data) => data.outlook),
+    /** A new mailbox can be connected: Gmail, or Outlook. */
+    mailbox: () => read((data) => data.gmail || data.outlook),
+    /**
+     * The server answered that no mailbox can be connected. False while
+     * unknown, so connect prompts for mail do not flash away on load.
+     */
+    mailboxUnavailable: () =>
+      queryReadyGate(query) && !query.data.gmail && !query.data.outlook,
+    /** Whether Gmail mailboxes are enabled; `undefined` while unknown. */
+    gmailMailbox: (): boolean | undefined =>
+      queryReadyGate(query) ? query.data.gmail : undefined,
+  };
 }

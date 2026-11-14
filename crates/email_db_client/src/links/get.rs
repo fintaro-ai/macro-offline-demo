@@ -185,6 +185,9 @@ pub struct InboxDetails {
     /// stop satisfying the capability check whenever Macro changes the scope
     /// set it requests.
     pub has_calendar_data: bool,
+    /// Whether the inbox syncs mail. A Google account connected for its
+    /// calendar alone has no Gmail history cursor and is no mailbox.
+    pub has_mailbox: bool,
 }
 
 struct DbInboxDetailsRow {
@@ -206,6 +209,7 @@ struct DbInboxDetailsRow {
     provider_granted_scopes: Vec<String>,
     calendar_disabled: bool,
     has_calendar_data: bool,
+    has_mailbox: bool,
     photo_url: Option<String>,
 }
 
@@ -249,7 +253,10 @@ pub async fn fetch_inbox_details_for_macro_id(
                (CASE WHEN l.provider = 'OUTLOOK' THEN ms.calendar_disabled_at ELSE g.calendar_disabled_at END IS NOT NULL) AS "calendar_disabled!",
                EXISTS (
                    SELECT 1 FROM calendar_accounts ca WHERE ca.email_link_id = l.id
-               ) AS "has_calendar_data!"
+               ) AS "has_calendar_data!",
+               (l.provider = 'OUTLOOK' OR EXISTS (
+                   SELECT 1 FROM email_gmail_histories gh WHERE gh.link_id = l.id
+               )) AS "has_mailbox!"
         FROM (
             SELECT el.id, el.macro_id, el.fusionauth_user_id, el.email_address,
                    el.provider, el.is_sync_active, el.is_primary, el.needs_reauth,
@@ -312,6 +319,7 @@ pub async fn fetch_inbox_details_for_macro_id(
                 provider_granted_scopes: row.provider_granted_scopes,
                 calendar_disabled: row.calendar_disabled,
                 has_calendar_data: row.has_calendar_data,
+                has_mailbox: row.has_mailbox,
             })
         })
         .collect()

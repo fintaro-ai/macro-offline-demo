@@ -8,6 +8,7 @@ import { useSettingsState } from '@core/constant/SettingsState';
 import { useSettingsTabAvailable } from '@core/constant/settingsTabsConfig';
 import { useUserId } from '@core/context/user';
 import { useEmailLinks } from '@core/email-link';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useUpdateEmailSettingsMutation } from '@queries/email/settings';
 import type { Link as EmailLink } from '@service-email/generated/schemas';
@@ -100,7 +101,7 @@ export function EmailSettings() {
               <SettingsRow
                 stackOnNarrow
                 label="Calendars"
-                description="Manage the calendars connected to your email accounts."
+                description="Manage the calendars connected to your accounts."
               >
                 <Button
                   variant="ghost"
@@ -121,9 +122,12 @@ export function EmailSettings() {
 function EmailSignatures() {
   const userId = useUserId();
   const { query } = useEmailLinks();
+  const isMailbox = useIsMailboxLink();
   const links = () =>
     query.isSuccess
-      ? query.data.links.filter((link) => link.macro_id === userId())
+      ? query.data.links.filter(
+          (link) => link.macro_id === userId() && isMailbox(link)
+        )
       : [];
   return (
     <Show
@@ -177,8 +181,11 @@ function EmailSignatures() {
 function EmailReadReceipts() {
   const userId = useUserId();
   const { query } = useEmailLinks();
+  const isMailbox = useIsMailboxLink();
   const links = () =>
-    (query.data?.links ?? []).filter((link) => link.macro_id === userId());
+    (query.data?.links ?? []).filter(
+      (link) => link.macro_id === userId() && isMailbox(link)
+    );
   return (
     <Show
       when={!query.isPending}

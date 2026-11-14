@@ -517,7 +517,17 @@ export type DenyReason = 'allowance_exhausted' | 'free_allowance_exhausted' | 'o
  * What the provider selector offers the requesting user.
  */
 export type EmailConnectionProviders = {
+    /**
+     * Whether a Google account can be connected as a mailbox: the deployment
+     * requests the Gmail mailbox scopes (`GMAIL_MAILBOX_ENABLED`).
+     */
     gmail: boolean;
+    /**
+     * Whether a Google account can be connected for its calendar
+     * (`CALENDAR_SCOPE_ENABLED`). Without `gmail`, that is the only way a
+     * Google account connects, and it brings no mailbox.
+     */
+    google_calendar: boolean;
     /**
      * Whether this user may start a new Outlook connection: the deployment
      * switch and their `enable-outlook` flag.
@@ -3308,7 +3318,7 @@ export type InitGmailLinkData = {
          */
         reconnect_link_id?: string;
         /**
-         * **OPTIONAL**. Which capabilities to request consent for: `gmail` (default), `gmail_and_calendar`, or `calendar`. The calendar variants are only honored when the deployment allows calendar scope requests.
+         * **OPTIONAL**. Which capabilities to request consent for: `gmail` (default), `gmail_and_calendar`, or `calendar`. The calendar variants are only honored when the deployment allows calendar scope requests. A deployment without the Gmail mailbox requests `calendar` whatever is asked.
          */
         scopes?: string;
     };
@@ -3319,6 +3329,7 @@ export type InitGmailLinkErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
     402: ErrorResponse;
+    403: ErrorResponse;
     429: ErrorResponse;
     500: ErrorResponse;
 };

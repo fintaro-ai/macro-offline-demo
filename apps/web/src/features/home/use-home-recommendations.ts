@@ -4,6 +4,7 @@ import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import { useChatInputContext } from '@core/component/AI/context';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import { useSettingsState } from '@core/constant/SettingsState';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import type { Entity } from '@core/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
@@ -37,6 +38,7 @@ export function useHomeRecommendations() {
   const navigate = useNavigate();
 
   const emailLinks = useEmailLinksQuery();
+  const isMailbox = useIsMailboxLink();
   const recommendations = createHomeRecommendations();
 
   const view = () =>
@@ -48,7 +50,8 @@ export function useHomeRecommendations() {
       retryable: recommendations.canRetry(),
       items: recommendations.items(),
       emailLinked:
-        emailLinks.isSuccess && (emailLinks.data?.links.length ?? 0) > 0,
+        emailLinks.isSuccess &&
+        (emailLinks.data?.links.filter(isMailbox).length ?? 0) > 0,
     });
   const items = () => {
     const current = view();

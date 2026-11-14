@@ -736,6 +736,7 @@ async fn main() -> anyhow::Result<()> {
     let notification_ingress_service_link_manager = notification_ingress_service.clone();
     let macro_event_broker_link_manager = macro_event_broker.clone();
     let contacts_ingress_link_manager = contacts_ingress.clone();
+    let gmail_mailbox_enabled = config.gmail_mailbox_enabled;
     let cancellation_token = worker_cancellation_token.clone();
     // daily link_manager operations for user contacts and inbox subscriptions
     worker_tracker.spawn(async move {
@@ -751,6 +752,7 @@ async fn main() -> anyhow::Result<()> {
             notification_ingress_service_link_manager,
             macro_event_broker_link_manager,
             contacts_ingress_link_manager,
+            gmail_mailbox_enabled,
             cancellation_token,
         )
         .await;

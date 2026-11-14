@@ -11,6 +11,7 @@ import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import TrayIcon from '@icon/system/regular/tray.svg';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { useMailAccountsQuery } from '@queries/email/mail-accounts';
 import {
   AvatarGroup,
@@ -48,6 +49,10 @@ function useInboxSelection() {
   const linksQuery = useMailAccountsQuery();
   const multiInboxFlag = useFeatureFlag(enableMultiInbox);
   const addInbox = useAddInboxFlow();
+  const providers = useEmailProviderAvailability();
+  // No mailbox can be connected: only already connected inboxes remain.
+  const canConnect = () =>
+    multiInboxFlag().enabled && !providers.mailboxUnavailable();
 
   const options = createMemo((): InboxOption[] => {
     const links = linksQuery.isSuccess ? (linksQuery.data?.links ?? []) : [];
@@ -94,9 +99,9 @@ function useInboxSelection() {
     options,
     soleInbox,
     /** Keep the connected account visible even when there is no choice to make. */
-    visible: () => multiInboxFlag().enabled || options().length > 0,
+    visible: () => canConnect() || options().length > 0,
     hasMultipleInboxes,
-    canAddInbox: () => multiInboxFlag().enabled,
+    canAddInbox: canConnect,
     addInbox: () => fireAndForget(addInbox(), 'add-inbox'),
     isAll,
     isSelected,

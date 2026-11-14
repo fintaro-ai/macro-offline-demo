@@ -52,6 +52,7 @@ pub fn inbox_health(
     queue: sqs_client::SQS,
     broker: MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
     contacts: std::sync::Arc<SqsContactsIngress<SqsContactsQueue>>,
+    gmail_mailbox_enabled: bool,
 ) -> InboxHealth {
     InboxHealthService::new(
         PgInboxHealth {
@@ -61,6 +62,7 @@ pub fn inbox_health(
         },
         ProviderInboxHealth {
             gmail,
+            gmail_mailbox_enabled,
             outlook: MicrosoftTokens::new(
                 PgMailboxSync::new(db.clone()),
                 MicrosoftCredentialsClient(auth),

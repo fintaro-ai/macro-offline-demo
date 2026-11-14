@@ -213,6 +213,13 @@ pub struct Config {
     /// calendar feature isn't using yet.
     #[macro_config_default(false)]
     pub calendar_scope_enabled: bool,
+    /// Whether Google consent may request the Gmail mailbox scopes
+    /// (`gmail.modify`, contacts, Gmail settings). Those are restricted Google
+    /// scopes that require the OAuth client to pass an annual security
+    /// assessment, so a deployment whose client is not verified for them
+    /// leaves this off and connects Google accounts for calendar alone.
+    #[macro_config_default(false)]
+    pub gmail_mailbox_enabled: bool,
 }
 
 /// Complete Microsoft OAuth credentials used to enable Outlook account linking.

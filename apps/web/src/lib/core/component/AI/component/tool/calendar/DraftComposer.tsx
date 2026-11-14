@@ -21,6 +21,7 @@ import { useQuickCallsFlag } from '@app/features/meetings/use-quick-calls-flag';
 import { useUserId } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
 import { calendarConsentScopes } from '@core/email-link/consent';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { recipientEntityMapper, useContacts } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useVisibleCalendarsQuery } from '@queries/calendar/calendars';
@@ -102,6 +103,7 @@ function CalendarDraftComposerContent(props: CalendarDraftComposerProps) {
   const linksQuery = useEmailLinksQuery();
   const userId = useUserId();
   const startAddInbox = useAddInboxFlow();
+  const isMailbox = useIsMailboxLink();
   const calendars = () => (calendarsQuery.isSuccess ? calendarsQuery.data : []);
   const links = () => (linksQuery.isSuccess ? linksQuery.data.links : []);
   const loadingCalendars = () =>
@@ -293,7 +295,10 @@ function CalendarDraftComposerContent(props: CalendarDraftComposerProps) {
                         onClick={() =>
                           fireAndForget(
                             startAddInbox({
-                              scopes: calendarConsentScopes(link()),
+                              scopes: calendarConsentScopes(
+                                link(),
+                                isMailbox(link())
+                              ),
                               emailAddress: link().email_address,
                             }),
                             'add-inbox'

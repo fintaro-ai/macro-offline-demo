@@ -24,6 +24,7 @@ import {
 } from '@components/app/split-layout/layoutUtils';
 import { createAssertedContextProvider } from '@core/context/createContext';
 import { useUserId } from '@core/context/user';
+import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { listTagOptions } from '@property/tags/list-tag-options';
@@ -394,10 +395,13 @@ export const [EmailViewProvider, useEmailView] = createAssertedContextProvider<
 
   // This belongs to the view lifecycle, even while every inbox picker is unmounted.
   const linksQuery = useEmailLinksQuery();
+  const isMailbox = useIsMailboxLink();
   createInboxSelectionReconciliation({
     selectedIds: () => state.inboxIds,
     loadedLinks: () =>
-      linksQuery.isSuccess ? linksQuery.data.links : undefined,
+      linksQuery.isSuccess
+        ? linksQuery.data.links.filter(isMailbox)
+        : undefined,
     // Widening stale scope to all inboxes should preserve the current thread.
     clearSelection: () =>
       setState({ inboxIds: undefined, aliasFilter: undefined }),

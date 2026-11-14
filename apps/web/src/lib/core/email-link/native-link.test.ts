@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   choose: vi.fn(),
+  providers: vi.fn(),
   start: vi.fn(),
   startOutlook: vi.fn(),
   authenticate: vi.fn(),
@@ -48,6 +49,8 @@ vi.mock('@queries/auth', () => ({
   useInitGmailLink: () => ({ mutateAsync: mocks.start }),
 }));
 vi.mock('@queries/auth/outlook-link', () => ({
+  fetchEmailConnectionProviders: mocks.providers,
+  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
   useInitOutlookLink: () => ({ mutateAsync: mocks.startOutlook }),
 }));
 vi.mock('@queries/auth/user-info', () => ({ invalidateUserInfo: vi.fn() }));
@@ -101,6 +104,11 @@ beforeEach(() => {
   }));
   mocks.links = [];
   mocks.linksLoaded = true;
+  mocks.providers.mockResolvedValue({
+    gmail: true,
+    google_calendar: true,
+    outlook: true,
+  });
 });
 
 afterEach(() => {
@@ -390,4 +398,59 @@ it('does not create an OAuth attempt when provider selection is canceled', async
   expect(mocks.start).not.toHaveBeenCalled();
   expect(mocks.startOutlook).not.toHaveBeenCalled();
   expect(mocks.authenticate).not.toHaveBeenCalled();
+});
+
+describe('with Gmail mailboxes off for the deployment', () => {
+  beforeEach(() => {
+    mocks.providers.mockResolvedValue({
+      gmail: false,
+      google_calendar: true,
+      outlook: false,
+    });
+  });
+
+  it.each(['calendar', 'gmail_and_calendar'] as const)(
+    'connects Google for its calendar alone when %s is requested',
+    async (scopes) => {
+      await useAddInboxFlow()({ scopes, provider: 'GMAIL' });
+      expect(mocks.start).toHaveBeenCalledWith({
+        originalUrl: 'macro://android-auth/test-attempt',
+        scopes: 'calendar',
+      });
+      expect(mocks.provision).toHaveBeenCalledWith({
+        linkId: 'pending-link',
+        forceShare: false,
+      });
+    }
+  );
+
+  it('never starts a Google consent for a plain mailbox connect', async () => {
+    await useAddInboxFlow()({ provider: 'GMAIL' });
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.authenticate).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it('starts nothing when no provider is left to choose', async () => {
+    mocks.choose.mockResolvedValue(undefined);
+    await useAddInboxFlow()();
+    expect(mocks.choose.mock.calls[0]?.[1]).toBe('mailbox');
+    expect(mocks.choose.mock.calls[0]?.[2]).toMatchObject({ gmail: false });
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.failure).toHaveBeenCalledOnce();
+  });
+
+  it('leaves Outlook untouched', async () => {
+    mocks.startOutlook.mockResolvedValue(
+      ok({
+        link_id: 'outlook-link',
+        authorization_url: 'https://login.microsoftonline.com/common/authorize',
+      })
+    );
+    await useAddInboxFlow()({ scopes: 'gmail', provider: 'OUTLOOK' });
+    expect(mocks.startOutlook).toHaveBeenCalledWith({
+      originalUrl: 'macro://android-auth/test-attempt',
+      calendar: false,
+    });
+  });
 });

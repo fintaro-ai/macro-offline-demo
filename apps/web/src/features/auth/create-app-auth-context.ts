@@ -59,7 +59,9 @@ export function createAppAuthContext(): AuthContext {
     await initEmailLink().match(
       () => {},
       (error) => {
-        if (error.tag !== 'AlreadyInitialized')
+        // No mailbox to provision is expected: already set up, or Gmail
+        // mailboxes are off and the grant is calendar-only.
+        if (error.tag !== 'AlreadyInitialized' && error.tag !== 'NoGmailGrant')
           console.error('Failed to init email link on login', error);
       }
     );

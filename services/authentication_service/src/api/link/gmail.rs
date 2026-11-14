@@ -17,7 +17,7 @@ use url::Url;
 use crate::{
     account_link_state::{AccountLinkState, LinkProvider, sign_account_link_state},
     api::{
-        context::{ApiContext, AuthorizationService},
+        context::{ApiContext, AuthorizationService, ConsentScopePolicy},
         link::github::REAUTHENTICATION_REQUIRED_MESSAGE,
         permissions_extractor::DbPermissionsExtractor,
     },
@@ -31,7 +31,8 @@ const GMAIL_IDENTITY_PROVIDER_NAME: &str = "google_gmail";
 /// The scope that makes a Google account a mailbox Macro can read and send
 /// from. A consent that leaves it out cannot provision an inbox, so the
 /// callback refuses it (`api::oauth2::google`).
-pub(crate) const GMAIL_MAILBOX_SCOPE: &str = "https://www.googleapis.com/auth/gmail.modify";
+pub(crate) const GMAIL_MAILBOX_SCOPE: &str =
+    calendar_events::domain::models::GOOGLE_GMAIL_MAILBOX_SCOPE;
 const GMAIL_SCOPES: [&str; 7] = [
     "openid",
     "profile",
@@ -43,13 +44,16 @@ const GMAIL_SCOPES: [&str; 7] = [
 ];
 /// The identity scopes every consent needs: the callback resolves the account
 /// that consented from the `sub` and `email` claims on Google's id_token, and
-/// Google only mints one when `openid` is requested.
-const IDENTITY_SCOPES: &str = "openid email";
+/// Google only mints one when `openid` is requested. `profile` matches what
+/// sign-in asks for, so a calendar consent adds no identity scope of its own.
+const IDENTITY_SCOPES: &str = "openid email profile";
 
 /// Which capabilities a consent request covers. Calendar surfaces ask for
 /// [`ConsentScopes::Calendar`] when the mailbox is already connected, so the
 /// consent screen lists the calendar permissions alone; Google's incremental
-/// authorization carries the mailbox grant forward untouched.
+/// authorization carries the mailbox grant forward untouched. A deployment
+/// without the Gmail mailbox ([`ConsentScopePolicy::gmail_mailbox_enabled`]) also
+/// connects new Google accounts with it, as calendar-only accounts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum ConsentScopes {
@@ -85,6 +89,10 @@ pub enum InitGmailLinkError {
     /// The identity provider was not found
     #[error("identity provider not found")]
     IdentityProviderNotFound,
+    /// This deployment requests neither the Gmail mailbox nor the calendar
+    /// scopes, so a Google account has nothing to connect.
+    #[error("Google account connections are not available")]
+    GoogleConnectionsUnavailable,
 }
 
 impl IntoResponse for InitGmailLinkError {
@@ -93,6 +101,7 @@ impl IntoResponse for InitGmailLinkError {
         let status_code: StatusCode = match &self {
             InitGmailLinkError::TooManyInProgressLinks => StatusCode::TOO_MANY_REQUESTS,
             InitGmailLinkError::PaymentRequired => StatusCode::PAYMENT_REQUIRED,
+            InitGmailLinkError::GoogleConnectionsUnavailable => StatusCode::FORBIDDEN,
             InitGmailLinkError::InternalError(_) | InitGmailLinkError::IdentityProviderNotFound => {
                 tracing::error!(error = ?self, "gmail link initiation failed");
                 StatusCode::INTERNAL_SERVER_ERROR
@@ -127,12 +136,13 @@ pub(crate) struct InitGmailLinkQueryParams {
         params(
             ("original_url" = String, Query, description = "**OPTIONAL**. The original url to redirect to."),
             ("reconnect_link_id" = Option<uuid::Uuid>, Query, description = "Existing accessible Gmail inbox being reconnected; does not consume an additional inbox slot."),
-            ("scopes" = Option<String>, Query, description = "**OPTIONAL**. Which capabilities to request consent for: `gmail` (default), `gmail_and_calendar`, or `calendar`. The calendar variants are only honored when the deployment allows calendar scope requests.")
+            ("scopes" = Option<String>, Query, description = "**OPTIONAL**. Which capabilities to request consent for: `gmail` (default), `gmail_and_calendar`, or `calendar`. The calendar variants are only honored when the deployment allows calendar scope requests. A deployment without the Gmail mailbox requests `calendar` whatever is asked.")
         ),
         responses(
             (status = 200, body=InitGmailLinkResponse),
             (status = 400, body=ErrorResponse),
             (status = 402, body=ErrorResponse),
+            (status = 403, body=ErrorResponse),
             (status = 429, body=ErrorResponse),
             (status = 401, body=ErrorResponse),
             (status = 500, body=ErrorResponse),
@@ -154,6 +164,9 @@ pub async fn init_gmail_link_handler(
     let fusion_user_id = &authorization.authorization.user.user_context.fusion_user_id;
     let initiator =
         macro_uuid::string_to_uuid(fusion_user_id).context("fusion user id must be a uuid")?;
+
+    let authorization_scopes = gmail_authorization_scopes(ctx.consent_scopes, scopes)
+        .ok_or(InitGmailLinkError::GoogleConnectionsUnavailable)?;
 
     if !ctx
         .inbox_connections
@@ -182,7 +195,6 @@ pub async fn init_gmail_link_handler(
         return Err(InitGmailLinkError::TooManyInProgressLinks);
     }
 
-    let authorization_scopes = gmail_authorization_scopes(ctx.calendar_scope_enabled, scopes);
     let requested_google_scopes: Vec<String> = authorization_scopes
         .split_ascii_whitespace()
         .map(ToOwned::to_owned)
@@ -233,18 +245,26 @@ pub async fn init_gmail_link_handler(
 /// deployment-level `CALENDAR_SCOPE_ENABLED` kill switch is off. A caller whose
 /// calendar request is vetoed by the kill switch falls back to the mailbox
 /// consent, which is what it would have gotten before calendar existed.
-fn gmail_authorization_scopes(calendar_scope_enabled: bool, scopes: ConsentScopes) -> String {
-    let calendar = google_calendar_scope_parameter();
+///
+/// Without the Gmail mailbox every consent is the calendar consent: a Google
+/// account connects for its calendar alone, and no Gmail or contacts scope
+/// appears in any authorization URL. `None` when the deployment allows
+/// neither.
+fn gmail_authorization_scopes(policy: ConsentScopePolicy, scopes: ConsentScopes) -> Option<String> {
+    let calendar = format!("{IDENTITY_SCOPES} {}", google_calendar_scope_parameter());
+    if !policy.gmail_mailbox_enabled {
+        return policy.calendar_enabled.then_some(calendar);
+    }
+
     let mailbox = GMAIL_SCOPES.join(" ");
-    match scopes {
-        ConsentScopes::Calendar if calendar_scope_enabled => {
-            format!("{IDENTITY_SCOPES} {calendar}")
-        }
-        ConsentScopes::GmailAndCalendar if calendar_scope_enabled => {
-            format!("{mailbox} {calendar}")
+    let scopes = match scopes {
+        ConsentScopes::Calendar if policy.calendar_enabled => calendar,
+        ConsentScopes::GmailAndCalendar if policy.calendar_enabled => {
+            format!("{mailbox} {}", google_calendar_scope_parameter())
         }
         _ => mailbox,
-    }
+    };
+    Some(scopes)
 }
 
 fn google_authorization_url(

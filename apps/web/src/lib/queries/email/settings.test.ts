@@ -34,6 +34,9 @@ vi.mock('../client', () => ({
     return queryClient;
   },
 }));
+vi.mock('@queries/auth/outlook-link', () => ({
+  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
+}));
 vi.mock('./link', async () => {
   const { useQuery } = await import('@tanstack/solid-query');
   return {
@@ -56,6 +59,7 @@ function accounts(signature: string, replySignature = true): MailAccountsQuery {
           photoUrl: null,
           isPrimary: true,
           needsReauth: false,
+          hasMailbox: true,
           draftIsSignal: true,
           sendAs: [],
           settings: {

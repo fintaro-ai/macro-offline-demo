@@ -265,8 +265,8 @@ pub(crate) struct ApiContext {
     /// AI allowances, credits, and overage
     pub ai_billing_service: Arc<AiBillingServiceType>,
     pub ai_payment_gateway: Arc<ai_billing::outbound::StripePaymentGateway>,
-    /// Whether Gmail link consent requests the Google Calendar scope.
-    pub calendar_scope_enabled: bool,
+    /// Which provider scopes account-link consent may request.
+    pub consent_scopes: ConsentScopePolicy,
     /// Signs and verifies the `state` on account-link OAuth round trips.
     pub account_link_state_key: AccountLinkStateKey,
 }
@@ -306,4 +306,16 @@ pub struct TokenContext {
     pub access_token: String,
     /// The refresh token
     pub refresh_token: String,
+}
+
+/// Which provider scopes this deployment lets account-link consent request.
+#[derive(Clone, Copy, Debug)]
+pub struct ConsentScopePolicy {
+    /// `CALENDAR_SCOPE_ENABLED`: whether Google and Outlook consent may
+    /// request the calendar scopes.
+    pub calendar_enabled: bool,
+    /// `GMAIL_MAILBOX_ENABLED`: whether Google consent may request the
+    /// restricted Gmail mailbox scopes. Off, Google accounts connect for their
+    /// calendar alone.
+    pub gmail_mailbox_enabled: bool,
 }

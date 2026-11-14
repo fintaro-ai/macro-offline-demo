@@ -327,6 +327,7 @@ pub async fn run() -> anyhow::Result<()> {
                     macro_queues::ContactsQueue::new().to_string(),
                 ),
             }),
+            config.gmail_mailbox_enabled,
         )),
         message_sources: Arc::new(email::domain::message_source::MessageSourceService {
             repository: EmailPgRepo::new(db.clone()),

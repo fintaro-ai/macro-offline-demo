@@ -1,5 +1,7 @@
 import { useUserId } from '@core/context/user';
 import { calendarConsentScopes } from '@core/email-link/consent';
+import { isMailboxLink } from '@core/email-link/mailbox';
+import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { useEmailLinksQuery } from '@queries/email/link';
 import type { ConsentScopes } from '@service-auth/client';
 import type { Link as EmailLink } from '@service-email/generated/schemas';
@@ -29,10 +31,15 @@ export interface CalendarAccount {
  * Delegated inboxes are dropped: the viewer reads the owner's calendar but must
  * not enable or delete the owner's calendar from here. The viewer's primary
  * inbox sorts first; the rest keep the links list's order.
+ *
+ * A link that is not a mailbox (Google with Gmail mailboxes off) only ever asks
+ * for calendar consent. `gmailMailbox` is the providers answer, `undefined`
+ * while unknown.
  */
 export function toCalendarAccounts(
   links: readonly EmailLink[],
-  userId: string | undefined
+  userId: string | undefined,
+  gmailMailbox?: boolean
 ): CalendarAccount[] {
   return links
     .filter((link) => link.macro_id === userId)
@@ -41,7 +48,10 @@ export function toCalendarAccounts(
       linkId: link.id,
       provider: link.provider,
       emailAddress: link.email_address,
-      consentScopes: calendarConsentScopes(link),
+      consentScopes: calendarConsentScopes(
+        link,
+        isMailboxLink(link, gmailMailbox)
+      ),
       action: link.needs_calendar_permission
         ? 'enable'
         : link.needs_reauth
@@ -54,10 +64,12 @@ export function toCalendarAccounts(
 export function useCalendarAccounts() {
   const linksQuery = useEmailLinksQuery();
   const userId = useUserId();
+  const providers = useEmailProviderAvailability();
   return createMemo<CalendarAccount[]>(() =>
     toCalendarAccounts(
       linksQuery.isSuccess ? linksQuery.data.links : [],
-      userId()
+      userId(),
+      providers.gmailMailbox()
     )
   );
 }
@@ -69,9 +81,14 @@ export function useCalendarAccounts() {
 export function useLoadedCalendarAccounts() {
   const linksQuery = useEmailLinksQuery();
   const userId = useUserId();
+  const providers = useEmailProviderAvailability();
   return createMemo<CalendarAccount[] | undefined>(() =>
     linksQuery.isPending || !linksQuery.data
       ? undefined
-      : toCalendarAccounts(linksQuery.data.links, userId())
+      : toCalendarAccounts(
+          linksQuery.data.links,
+          userId(),
+          providers.gmailMailbox()
+        )
   );
 }

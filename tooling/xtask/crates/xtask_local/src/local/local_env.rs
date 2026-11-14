@@ -165,6 +165,10 @@ impl LocalEnv {
         // deployed envs); local stacks keep it on for development.
         env.insert("CALENDAR_SYNC_ENABLED".into(), "true".into());
         env.insert("CALENDAR_SCOPE_ENABLED".into(), "true".into());
+        // Google accounts connect for their calendar alone unless a stack opts
+        // into the restricted Gmail mailbox scopes; the local FusionAuth
+        // `google_gmail` sign-in asks for no Gmail scope either.
+        env.insert("GMAIL_MAILBOX_ENABLED".into(), "false".into());
         // Calendar search ships dark too: off in deployed envs until each has
         // its calendar index created and backfilled.
         env.insert("CALENDAR_SEARCH_ENABLED".into(), "true".into());
