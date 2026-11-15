@@ -83,7 +83,7 @@ describe('Home recommendation loading', () => {
       expect(recommendations.hasError()).toBe(true);
 
       await recommendations.retry();
-      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(refresh).toHaveBeenCalledTimes(1);
       expect(recommendations.isLoading()).toBe(true);
       expect(recommendations.hasError()).toBe(false);
       await vi.advanceTimersByTimeAsync(45_000);
@@ -113,6 +113,29 @@ describe('Home recommendation loading', () => {
 });
 
 describe('Home recommendation entitlement', () => {
+  it('requests only the fast pass, even for a premium user', () => {
+    vi.mocked(createAIProjection).mockReturnValue({
+      data: () => undefined,
+      isGenerating: () => true,
+      error: () => undefined,
+      isForbidden: () => false,
+      refresh: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ReturnType<typeof createAIProjection>);
+
+    createRoot((dispose) => {
+      createHomeRecommendations();
+      dispose();
+    });
+
+    const requests = vi
+      .mocked(createAIProjection)
+      .mock.calls.map(([options]) => options())
+      .filter((options) => options.enabled);
+    expect(requests.map((options) => options.id)).toEqual([
+      'home/recommended-fast',
+    ]);
+  });
+
   it('requests only backend free-tier models for a free user', () => {
     plan.premium = false;
     vi.mocked(createAIProjection).mockReturnValue({

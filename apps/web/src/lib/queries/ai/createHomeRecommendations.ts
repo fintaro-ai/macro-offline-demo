@@ -1,6 +1,4 @@
 import { FREE_DEFAULT_MODEL } from '@core/component/AI/constant';
-import { PERMISSION_IDS } from '@core/constant/permissions';
-import { useHasPermission } from '@core/context/user';
 import {
   type Accessor,
   createEffect,
@@ -35,8 +33,10 @@ export function createHomeRecommendations(
 ) {
   const enabled = () => args.enabled?.() ?? true;
 
-  const isPremium = useHasPermission(PERMISSION_IDS.READ_PROFESSIONAL_FEATURES);
-  const smartEnabled = () => enabled() && isPremium();
+  // Self-host: the smart pass runs on the server default model (the most
+  // expensive tier) and costs far more than the fast pass for the same list,
+  // so it is disabled; Home shows the fast pass only.
+  const smartEnabled = () => false;
 
   const fast = createAIProjection(() => ({
     id: 'home/recommended-fast',
