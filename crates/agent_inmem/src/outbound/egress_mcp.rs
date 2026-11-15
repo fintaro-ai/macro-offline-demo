@@ -72,6 +72,7 @@ pub type InternalMcpHandler =
 pub struct EgressMcpClient<Egress> {
     egress: Arc<Egress>,
     base_url: String,
+    external_base_url: Option<String>,
     internal_mcp: Option<InternalMcpHandler>,
 }
 
@@ -87,8 +88,20 @@ impl<Egress> EgressMcpClient<Egress> {
         Self {
             egress,
             base_url: base_url.trim_end_matches('/').to_owned(),
+            external_base_url: None,
             internal_mcp: None,
         }
+    }
+
+    /// Also accept URLs built from the proxy's external base.
+    ///
+    /// A deployment can advertise the proxy under a second, external address
+    /// (the provisioner's `with_external_base_url`), and the server list this
+    /// runtime is handed is built from that one. Both name the same proxy, so
+    /// either prefix comes off.
+    pub fn with_external_base_url(mut self, url: Option<String>) -> Self {
+        self.external_base_url = url.map(|url| url.trim_end_matches('/').to_owned());
+        self
     }
 
     /// Route the internal endpoint through its authenticated HTTP handler.
@@ -105,8 +118,21 @@ impl<Egress> Clone for EgressMcpClient<Egress> {
         Self {
             egress: Arc::clone(&self.egress),
             base_url: self.base_url.clone(),
+            external_base_url: self.external_base_url.clone(),
             internal_mcp: self.internal_mcp.clone(),
         }
+    }
+}
+
+impl<Egress> EgressMcpClient<Egress> {
+    /// The route of an advertised URL: the URL with whichever base it was
+    /// built from taken off the front.
+    fn route<'a>(&self, uri: &'a str) -> Option<&'a str> {
+        uri.strip_prefix(self.base_url.as_str()).or_else(|| {
+            self.external_base_url
+                .as_deref()
+                .and_then(|base| uri.strip_prefix(base))
+        })
     }
 }
 
@@ -117,7 +143,8 @@ impl<Egress: EgressService + 'static> EgressMcpClient<Egress> {
         auth_header: Option<String>,
         mut request: ProxyRequest,
     ) -> Result<ProxyResponse, CallError> {
-        if uri.strip_prefix(&self.base_url) == Some("/mcp/internal") {
+        let route = self.route(uri).ok_or_else(|| not_an_egress_url(uri))?;
+        if route == "/mcp/internal" {
             let handler = self
                 .internal_mcp
                 .as_ref()
@@ -136,7 +163,7 @@ impl<Egress: EgressService + 'static> EgressMcpClient<Egress> {
             *request.uri_mut() = http::Uri::from_static("/mcp/internal");
             return Ok(handler(request).await);
         }
-        let Addressed { token, target } = address(&self.base_url, uri, auth_header)?;
+        let Addressed { token, target } = address(route, uri, auth_header)?;
         self.egress
             .proxy(&token, target, request)
             .await
@@ -163,10 +190,7 @@ struct Addressed {
 /// whole and the gateway strips the prefix, so the router only ever reads
 /// `/mcp/{slug}`. Nothing strips anything on the way here, so the base comes
 /// off first and what is left is read the way the router reads it.
-fn address(base_url: &str, uri: &str, auth_header: Option<String>) -> Result<Addressed, CallError> {
-    let route = uri
-        .strip_prefix(base_url)
-        .ok_or_else(|| not_an_egress_url(uri))?;
+fn address(route: &str, uri: &str, auth_header: Option<String>) -> Result<Addressed, CallError> {
     let destination = McpDestination::from_path(route).ok_or_else(|| not_an_egress_url(uri))?;
     let token = auth_header
         .map(SessionToken::new)

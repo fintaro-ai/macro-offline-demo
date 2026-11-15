@@ -309,3 +309,21 @@ async fn a_url_that_is_not_under_the_proxys_base_is_refused() {
     );
     assert!(egress.seen().is_empty());
 }
+
+#[tokio::test]
+async fn a_url_built_from_the_external_base_reads_the_same_routes() {
+    let egress = Arc::new(StubEgress::default());
+
+    EgressMcpClient::new(Arc::clone(&egress), "http://agent-harness-service:8102")
+        .with_external_base_url(Some("https://app.example/agent-harness-egress/".to_owned()))
+        .delete_session(
+            Arc::from("https://app.example/agent-harness-egress/mcp/hubspot"),
+            Arc::from("stub-session"),
+            Some("session-token".to_owned()),
+            HashMap::new(),
+        )
+        .await
+        .expect("405 is fine");
+
+    assert_eq!(egress.seen(), vec![("session-token".to_owned(), hubspot())]);
+}

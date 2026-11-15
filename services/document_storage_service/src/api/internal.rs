@@ -26,6 +26,7 @@ use crate::api::threads::get_thread_access_level;
 use crate::api::{documents::get_documents_metadata, items::validate_item_ids};
 use axum::{
     Router,
+    extract::DefaultBodyLimit,
     routing::{delete, get, post, put},
 };
 use macro_authorization::{InternalOnly, MacroAuthorizationExtractor};
@@ -147,7 +148,12 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
                     EntityAccessService,
                     AuthorizationService,
                 >,
-            ),
+            )
+            // A large document's snapshot passes axum's 2 MiB default; take the
+            // same limit as a simple save of the document.
+            .layer(DefaultBodyLimit::max(
+                super::documents::simple_save::MAX_BODY_BYTES,
+            )),
         )
         .route(
             "/documents/{document_id}/sync-content-updated",
