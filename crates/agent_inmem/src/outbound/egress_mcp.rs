@@ -153,9 +153,10 @@ impl<Egress: EgressService + 'static> EgressMcpClient<Egress> {
                 auth_header.ok_or(StreamableHttpError::Client(EgressCallError::NoSessionToken))?;
             let authorization = HeaderValue::from_str(&format!("Bearer {token}"))
                 .map_err(|_| StreamableHttpError::Client(EgressCallError::NoSessionToken))?;
-            let host = request
-                .uri()
-                .authority()
+            // The internal router admits only the proxy's own host; a URL
+            // built from the external base carries another one.
+            let host = internal_host(&self.base_url)
+                .or_else(|| request.uri().authority().cloned())
                 .and_then(|authority| HeaderValue::from_str(authority.as_str()).ok())
                 .ok_or_else(|| not_an_egress_url(uri))?;
             request.headers_mut().insert(AUTHORIZATION, authorization);
@@ -169,6 +170,14 @@ impl<Egress: EgressService + 'static> EgressMcpClient<Egress> {
             .await
             .map_err(|error| StreamableHttpError::Client(EgressCallError::Egress(error)))
     }
+}
+
+/// The host of the proxy's own base URL, which its internal router admits.
+fn internal_host(base_url: &str) -> Option<http::uri::Authority> {
+    base_url
+        .parse::<http::Uri>()
+        .ok()
+        .and_then(|uri| uri.authority().cloned())
 }
 
 /// The refusal for a URL this proxy does not serve.
