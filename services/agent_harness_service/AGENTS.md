@@ -232,7 +232,10 @@ listener failure shuts down the process so ECS can replace the task.
   `agent_via`. The OAuth broker signs the same Macro bot attribution into the
   tokens it issues for the ChatGPT MCP Worker's resource
   (`McpChatgptServiceUrl`; `public_mcp/macro_api_tokens.rs`). Never read a bot
-  id or client name from the request itself.
+  id or client name from the request itself, with one exception: a user
+  credential may name one of the user's own agents (`?agent=` or
+  `x-macro-agent`), which the middleware checks against the bots repository
+  (`public_mcp/own_agents.rs`, owner-only) before it becomes `Agent`.
 - The public MCP server is stateless, so tool calls carry no `clientInfo`; the
   client is identified per call by its `User-Agent` / `x-anthropic-client`
   headers and per session by `$mcp_initialize`.

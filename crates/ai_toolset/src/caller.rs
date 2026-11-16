@@ -7,8 +7,10 @@ use bot_id::BotId;
 /// default, so a write never falls back to a bot without saying why.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ToolCaller {
-    /// An agent session's call, carrying the agent its credential was signed
-    /// for. Writes are attributed to that agent on the user's behalf.
+    /// An agent's call: an agent session's, carrying the agent its credential
+    /// was signed for, or a user's client that named one of the user's own
+    /// agents (`?agent=` on the public MCP). Writes are attributed to that
+    /// agent on the user's behalf.
     Agent(BotId),
     /// An OAuth MCP client acting for the user. `name` is the name the client
     /// registered under: self-reported, so a display label only, never an

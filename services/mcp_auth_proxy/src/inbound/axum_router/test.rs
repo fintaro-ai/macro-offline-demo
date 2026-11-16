@@ -1499,6 +1499,7 @@ fn built_router() -> Router {
     mcp_router(
         Harness::new().service,
         JwtValidationArgs::new_testing(),
+        std::sync::Arc::new(crate::test_support::FakeOwnAgents),
         Router::new().route("/", get(ok)),
     )
 }
@@ -1585,6 +1586,7 @@ async fn mounted_mcp_preserves_process_readiness_and_bearer_protection() {
     let app = super::mounted_mcp_router(
         Harness::new().service,
         JwtValidationArgs::new_testing(),
+        std::sync::Arc::new(crate::test_support::FakeOwnAgents),
         Router::new().route("/", get(ok)),
     )
     .merge(Router::new().route("/health", get(|| async { StatusCode::SERVICE_UNAVAILABLE })));

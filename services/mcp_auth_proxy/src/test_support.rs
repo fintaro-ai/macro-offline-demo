@@ -634,3 +634,45 @@ mod fake_kms {
         }
     }
 }
+
+/// The user every agent [`FakeOwnAgents`] knows belongs to.
+pub const AGENT_OWNER: &str = "macro|owner@example.com";
+
+/// The one agent [`FakeOwnAgents`] finds for [`AGENT_OWNER`], by its id or
+/// the handle `assistant`.
+pub const OWN_AGENT_ID: uuid::Uuid =
+    uuid::Uuid::from_u128(0x01a1_d650_0d2e_79b7_934f_ba58_4f64_4fa8);
+
+/// The agents of one user: `assistant` is theirs, `twin` names two of their
+/// agents, `unreachable` fails the lookup, and nothing else is theirs.
+pub struct FakeOwnAgents;
+
+impl crate::domain::ports::OwnAgents for FakeOwnAgents {
+    fn find<'a>(
+        &'a self,
+        user_id: &'a str,
+        selector: &'a crate::domain::agent_selector::AgentSelector,
+    ) -> crate::domain::ports::OwnAgentFuture<'a> {
+        use crate::domain::agent_selector::{AgentSelector, OwnAgent};
+
+        Box::pin(async move {
+            if *selector == AgentSelector::Handle("unreachable".to_owned()) {
+                anyhow::bail!("bots repository unavailable");
+            }
+
+            if user_id != AGENT_OWNER {
+                return Ok(OwnAgent::NotFound);
+            }
+
+            if selector.names(uuid::Uuid::nil(), "twin") {
+                return Ok(OwnAgent::Ambiguous);
+            }
+
+            if selector.names(OWN_AGENT_ID, "assistant") {
+                return Ok(OwnAgent::Found(OWN_AGENT_ID));
+            }
+
+            Ok(OwnAgent::NotFound)
+        })
+    }
+}

@@ -2,6 +2,7 @@
 mod analytics;
 mod macro_api_tokens;
 mod markdown_images;
+mod own_agents;
 #[cfg(test)]
 mod test;
 mod tool_response;
@@ -75,6 +76,9 @@ pub async fn router(
         jwt_args.clone(),
     )
     .await?;
+    let own_agents = Arc::new(own_agents::RepoOwnAgents::new(
+        bots::outbound::pg_bots_repo::PgBotsRepo::new(db.clone()),
+    ));
     let analytics = build_analytics(config, db);
     let item_base_url = macro_service_urls::AppServiceUrl::new()?.to_string();
     let static_file_base_url =
@@ -143,19 +147,22 @@ pub async fn router(
     // Serves the ChatGPT Apps Directory domain verification token.
     let openai_domain_verification_token =
         config.openai_domain_verification_token.as_ref().to_string();
-    Ok(
-        mcp_auth_proxy::inbound::axum_router::mounted_mcp_router(auth_proxy, jwt_args, mcp_service)
-            .route(
-                "/.well-known/openai-apps-challenge",
-                axum::routing::get(move || async move { openai_domain_verification_token }),
-            )
-            .layer(
-                macro_tower_layers::MacroRequestIdAndTracingLayer::new(
-                    std::time::Duration::from_millis(200),
-                )
-                .into_inner(),
-            ),
+    Ok(mcp_auth_proxy::inbound::axum_router::mounted_mcp_router(
+        auth_proxy,
+        jwt_args,
+        own_agents,
+        mcp_service,
     )
+    .route(
+        "/.well-known/openai-apps-challenge",
+        axum::routing::get(move || async move { openai_domain_verification_token }),
+    )
+    .layer(
+        macro_tower_layers::MacroRequestIdAndTracingLayer::new(std::time::Duration::from_millis(
+            200,
+        ))
+        .into_inner(),
+    ))
 }
 
 /// The broker, and the one-off copy of its Redis state into Postgres to run

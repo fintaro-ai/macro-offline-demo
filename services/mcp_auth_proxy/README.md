@@ -184,6 +184,31 @@ holding them authorize once more. Rate limiting of `/register` belongs at the
 edge; the broker bounds each registration's size but not how many a caller may
 create.
 
+## Acting as one of the user's agents
+
+A user can have a client they signed in write as one of their own agents
+instead of as the Macro bot via the client: they name the agent in the MCP URL
+(`https://<host>/mcp?agent=<handle or bot id>`) or, for a client whose URL
+cannot carry a query, in the `x-macro-agent` header. The bearer middleware then
+attaches `ToolCaller::Agent` for that agent, the attribution an agent session's
+calls get, so writes show as the agent on the user's behalf.
+
+- Only a credential that acts as the user (an OAuth access token or a pasted
+  key) may pick an agent. A Macro API token already signed for an agent keeps
+  that agent; naming another is refused (403), never ignored.
+- The selector is looked up through the `OwnAgents` port (the harness reads the
+  bots repository): only a live agent the user owns personally counts. A team
+  agent, another user's, or one shared through a channel is refused (403), so a
+  typo or a foreign handle never writes as the user or as someone else's agent.
+  A handle that names several of the user's agents is a 409; the bot id is
+  unique.
+- The agent is chosen per request and grants nothing: every tool still runs with
+  the user's own access, and what the client is offered (ChatGPT's tool
+  restrictions) still follows the signed-in client (`SignedInCaller`). Nothing is stored with the grant, so changing the URL
+  switches the identity without signing in again.
+- The `resource` a client derives from a URL with `?agent=` still resolves to
+  the harness's public MCP (next section).
+
 ## Which MCP server a token is for
 
 The broker signs clients in for two MCP servers, which a client names with the

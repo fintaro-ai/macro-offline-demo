@@ -907,6 +907,7 @@ fn oauth_routes<I: InflightAuthStore + 'static>(auth_proxy: McpAuthProxyServiceI
 pub fn mcp_router<I, S>(
     auth_proxy: McpAuthProxyServiceImpl<I>,
     jwt_args: JwtValidationArgs,
+    agents: std::sync::Arc<dyn crate::domain::ports::OwnAgents>,
     mcp_service: S,
 ) -> Router
 where
@@ -923,7 +924,11 @@ where
         let clients = auth_proxy.access_token_clients();
         mcp_router_with_oauth(
             oauth_router(auth_proxy),
-            super::middleware::BearerAuth { jwt_args, clients },
+            super::middleware::BearerAuth {
+                jwt_args,
+                clients,
+                agents,
+            },
             mcp_service,
         )
     }
@@ -933,6 +938,7 @@ where
 pub fn mounted_mcp_router<I, S>(
     auth_proxy: McpAuthProxyServiceImpl<I>,
     jwt_args: JwtValidationArgs,
+    agents: std::sync::Arc<dyn crate::domain::ports::OwnAgents>,
     mcp_service: S,
 ) -> Router
 where
@@ -949,7 +955,11 @@ where
         let clients = auth_proxy.access_token_clients();
         mcp_router_with_oauth(
             oauth_routes(auth_proxy),
-            super::middleware::BearerAuth { jwt_args, clients },
+            super::middleware::BearerAuth {
+                jwt_args,
+                clients,
+                agents,
+            },
             mcp_service,
         )
     }
@@ -1002,6 +1012,7 @@ fn mcp_cors_layer() -> CorsLayer {
             header::AUTHORIZATION,
             HeaderName::from_static("mcp-protocol-version"),
             HeaderName::from_static("mcp-session-id"),
+            HeaderName::from_static(super::middleware::AGENT_HEADER),
         ])
         .expose_headers([
             HeaderName::from_static("mcp-session-id"),
