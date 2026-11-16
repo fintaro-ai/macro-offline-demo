@@ -4,11 +4,18 @@ import type { Project } from '../projects/project';
 import type { SearchOpts } from '../search/options';
 import type { Team } from '../teams/team';
 import type { User } from '../users/user';
-import { type SimilarTask, Task, type TaskSummary } from './task';
+import {
+  type SimilarTask,
+  Task,
+  type TaskPriority,
+  type TaskStatus,
+  type TaskSummary,
+} from './task';
 
 /**
- * Tasks: one `create` call sets initiative, assignees and due date; one
- * `summaries` call reads many names (`name()` loads each whole document).
+ * Tasks: one `create` call sets initiative, assignees, due date, priority and
+ * status, and `task.update` changes them later; one `summaries` call reads
+ * many names (`name()` loads each whole document).
  * Creating a task needs only what the request states; don't research what it
  * describes unless asked.
  *
@@ -26,8 +33,9 @@ export class TaskNamespace {
   }
 
   /**
-   * Create a task, with its initiative, assignees and due date in the same
-   * request. The task starts Not started.
+   * Create a task, with its initiative, assignees, due date, priority and
+   * status in the same request. The task starts Not Started unless `status`
+   * says otherwise.
    *
    * @write
    */
@@ -41,6 +49,9 @@ export class TaskNamespace {
     /** Assignees; defaults to the creator. Pass `[]` to leave it unassigned. */
     assignees?: User[];
     dueDate?: Date;
+    priority?: TaskPriority;
+    /** Defaults to Not Started. */
+    status?: TaskStatus;
     /** Scopes the team task number; may be omitted when the creator belongs to exactly one team. */
     team?: Team;
     /** Defaults to true. */

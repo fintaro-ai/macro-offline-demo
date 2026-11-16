@@ -1,3 +1,4 @@
+import type { SetPropertyValue } from '../../../generated/properties/types.gen';
 import type { PropertyInput } from '../../../generated/storage/types.gen';
 import { unwrap } from '../../utils';
 import type { MacroClient } from '../../utils/client';
@@ -15,10 +16,58 @@ import { User } from '../users/user';
  */
 const ASSIGNEES_PROPERTY_ID = '00000001-0000-0000-0000-000000000001';
 const STATUS_PROPERTY_ID = '00000001-0000-0000-0000-000000000002';
+const PRIORITY_PROPERTY_ID = '00000001-0000-0000-0000-000000000003';
 const DUE_DATE_PROPERTY_ID = '00000001-0000-0000-0000-000000000004';
 const PROJECT_PROPERTY_ID = '00000001-0000-0000-0000-000000000014';
-const NOT_STARTED_STATUS_OPTION_ID = '00000001-0000-0000-0002-000000000001';
 const COMPLETED_STATUS_OPTION_ID = '00000001-0000-0000-0002-000000000004';
+
+/** A task's Status, named as the app shows it. */
+export type TaskStatus =
+  | 'Not Started'
+  | 'In Progress'
+  | 'In Review'
+  | 'Completed'
+  | 'Canceled';
+
+/** A task's Priority, named as the app shows it. */
+export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
+
+const STATUS_OPTION_IDS: Record<TaskStatus, string> = {
+  'Not Started': '00000001-0000-0000-0002-000000000001',
+  'In Progress': '00000001-0000-0000-0002-000000000002',
+  'In Review': '00000001-0000-0000-0002-000000000003',
+  Completed: COMPLETED_STATUS_OPTION_ID,
+  Canceled: '00000001-0000-0000-0002-000000000005',
+};
+
+const PRIORITY_OPTION_IDS: Record<TaskPriority, string> = {
+  Low: '00000001-0000-0000-0003-000000000001',
+  Medium: '00000001-0000-0000-0003-000000000002',
+  High: '00000001-0000-0000-0003-000000000003',
+  Urgent: '00000001-0000-0000-0003-000000000004',
+};
+
+/**
+ * Changes to a task's properties for {@link Task.update}. A key left out keeps
+ * its current value; `null` clears it.
+ */
+export interface TaskUpdate {
+  status?: TaskStatus;
+  priority?: TaskPriority | null;
+  dueDate?: Date | null;
+  /** Replaces the assignees; `[]` leaves the task unassigned. */
+  assignees?: User[];
+  /** The initiative (shown as the task's Project in the app); `null` removes it. */
+  initiative?: Initiative | null;
+}
+
+const TASK_UPDATE_KEYS = [
+  'status',
+  'priority',
+  'dueDate',
+  'assignees',
+  'initiative',
+] as const;
 
 /** A task's name and state from one batched read, without its content. */
 export interface TaskSummary {
@@ -65,8 +114,9 @@ export class Task extends Document {
   }
 
   /**
-   * Create a task, with its initiative, assignees and due date in the same
-   * request. The task starts Not started.
+   * Create a task, with its initiative, assignees, due date, priority and
+   * status in the same request. The task starts Not Started unless `status`
+   * says otherwise.
    */
   static async create(
     client: MacroClient,
@@ -80,6 +130,9 @@ export class Task extends Document {
       /** Assignees; defaults to the creator. Pass `[]` to leave it unassigned. */
       assignees?: User[];
       dueDate?: Date;
+      priority?: TaskPriority;
+      /** Defaults to Not Started. */
+      status?: TaskStatus;
       /** Scopes the team task number; may be omitted when the creator belongs to exactly one team. */
       team?: Team;
       /** Defaults to true. */
@@ -176,6 +229,39 @@ export class Task extends Document {
   }
 
   /**
+   * Change the task's status, priority, due date, assignees or initiative in
+   * place. A key left out keeps its current value; `null` clears it. Change
+   * the name with `rename` and the body with `edit`.
+   *
+   * @write
+   * @idempotent
+   */
+  async update(changes: TaskUpdate): Promise<void> {
+    const unknown = Object.keys(changes).filter(
+      (key) => !(TASK_UPDATE_KEYS as readonly string[]).includes(key),
+    );
+    if (unknown.length > 0) {
+      throw new Error(
+        `Unknown task update ${unknown.join(', ')}; expected ${TASK_UPDATE_KEYS.join(', ')}`,
+      );
+    }
+    const values = propertyValues(changes);
+    if (values.length === 0) {
+      throw new Error(
+        `Task.update needs at least one of ${TASK_UPDATE_KEYS.join(', ')}`,
+      );
+    }
+    for (const { propertyId, value } of values) {
+      unwrap(
+        await this.client.properties.setEntityProperty({
+          path: { ...this.propertyReference(), property_id: propertyId },
+          body: { value },
+        }),
+      );
+    }
+  }
+
+  /**
    * Whether the task is completed (its Status property is "Completed");
    * `undefined` if the document is not a task.
    *
@@ -213,46 +299,108 @@ export class Task extends Document {
 
 /**
  * Property values for a new task, or `null` to keep the service's defaults
- * (creator assigned, Not started). Sending any value replaces those defaults,
+ * (creator assigned, Not Started). Sending any value replaces those defaults,
  * so the defaults are spelled out here.
  */
 async function initialProperties(
   client: MacroClient,
   opts: Parameters<typeof Task.create>[1],
 ): Promise<PropertyInput[] | null> {
-  if (!opts.initiative && !opts.assignees && !opts.dueDate) return null;
+  if (
+    !opts.initiative &&
+    !opts.assignees &&
+    !opts.dueDate &&
+    !opts.priority &&
+    !opts.status
+  )
+    return null;
   const assignees = opts.assignees ?? [await User.me(client)];
-  const values: PropertyInput[] = [
-    {
+  const values = propertyValues({
+    status: opts.status ?? 'Not Started',
+    assignees,
+    initiative: opts.initiative,
+    dueDate: opts.dueDate,
+    priority: opts.priority,
+  });
+  // Leaving the assignee value out is how a new task stays unassigned.
+  return values.filter(
+    (input) =>
+      input.propertyId !== ASSIGNEES_PROPERTY_ID || assignees.length > 0,
+  ) as PropertyInput[];
+}
+
+/** The option id for a named choice, refusing names the property doesn't have. */
+function optionId<K extends string>(
+  ids: Record<K, string>,
+  name: K,
+  property: string,
+): string {
+  const id = Object.hasOwn(ids, name) ? ids[name] : undefined;
+  if (!id) {
+    throw new Error(
+      `Unknown task ${property} "${name}"; expected one of ${Object.keys(ids).join(', ')}`,
+    );
+  }
+  return id;
+}
+
+/**
+ * Property values for the keys present in `changes`, in a stable order.
+ * `null` becomes a cleared value.
+ */
+function propertyValues(
+  changes: TaskUpdate,
+): { propertyId: string; value: SetPropertyValue | null }[] {
+  const values: { propertyId: string; value: SetPropertyValue | null }[] = [];
+  if (changes.status !== undefined) {
+    values.push({
       propertyId: STATUS_PROPERTY_ID,
-      value: { type: 'select_option', option_id: NOT_STARTED_STATUS_OPTION_ID },
-    },
-  ];
-  if (assignees.length > 0) {
+      value: {
+        type: 'select_option',
+        option_id: optionId(STATUS_OPTION_IDS, changes.status, 'status'),
+      },
+    });
+  }
+  if (changes.assignees !== undefined) {
     values.push({
       propertyId: ASSIGNEES_PROPERTY_ID,
       value: {
         type: 'multi_entity_reference',
-        references: assignees.map((user) => ({
+        references: changes.assignees.map((user) => ({
           entity_id: user.id,
           entity_type: 'USER',
         })),
       },
     });
   }
-  if (opts.initiative) {
+  if (changes.initiative !== undefined) {
     values.push({
       propertyId: PROJECT_PROPERTY_ID,
-      value: {
+      value: changes.initiative && {
         type: 'entity_reference',
-        reference: { entity_id: opts.initiative.id, entity_type: 'INITIATIVE' },
+        reference: {
+          entity_id: changes.initiative.id,
+          entity_type: 'INITIATIVE',
+        },
       },
     });
   }
-  if (opts.dueDate) {
+  if (changes.dueDate !== undefined) {
     values.push({
       propertyId: DUE_DATE_PROPERTY_ID,
-      value: { type: 'date', value: opts.dueDate.toISOString() },
+      value: changes.dueDate && {
+        type: 'date',
+        value: changes.dueDate.toISOString(),
+      },
+    });
+  }
+  if (changes.priority !== undefined) {
+    values.push({
+      propertyId: PRIORITY_PROPERTY_ID,
+      value: changes.priority && {
+        type: 'select_option',
+        option_id: optionId(PRIORITY_OPTION_IDS, changes.priority, 'priority'),
+      },
     });
   }
   return values;
