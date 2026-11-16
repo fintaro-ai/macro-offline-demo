@@ -7,6 +7,8 @@ import {
   useNotificationSounds,
 } from '@app/features/notification-sounds/use-notification-sounds';
 import { usePendingNotificationNavigationEffect } from '@app/features/notifications/PendingNotificationNavigationEffect';
+import { setWebPushUserId } from '@app/features/notifications/web-push-browser';
+import { consumeWebPushQuery } from '@app/features/notifications/web-push-open';
 import { SearchProvider } from '@app/features/soup/search/context';
 import { useInterfaceLanguageSync } from '@app/lib/i18n/use-interface-language-sync';
 import { useCalendarCache } from '@app/lib/queries/calendar/graphql/use-calendar-cache';
@@ -40,7 +42,7 @@ import {
 } from '@service-connection/client';
 import { ws as connectionGatewayWebsocket } from '@service-connection/websocket';
 import { ImperativeDialogHost } from '@ui';
-import type { ParentProps } from 'solid-js';
+import { createEffect, type ParentProps } from 'solid-js';
 
 function ConfiguredGlobalAppStateProvider(props: ParentProps) {
   const authenticated = useIsAuthenticated();
@@ -55,6 +57,11 @@ function ConfiguredGlobalAppStateProvider(props: ParentProps) {
   }
 
   const userId = useUserId();
+  setWebPushUserId(userId);
+  createEffect(() => {
+    if (authenticated() !== true) return;
+    consumeWebPushQuery();
+  });
   let notificationUpdatePrompted = false;
   async function deliverNotification(notification: UnifiedNotification) {
     const id = userId();

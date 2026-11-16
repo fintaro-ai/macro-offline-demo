@@ -29,9 +29,10 @@ alwaysApply: false
 - Read a supported iOS notification launch intent before mounting the router;
   keep startup payload validators in the generated compact push-schema entry
   rather than importing the full service schema bundle.
-- Do not register an asset-caching service worker. Keep `public/sw.js` at its
-  deployed URL so existing workers can update, clear their shell and asset
-  caches, and unregister; it must not intercept requests.
+- Do not register an asset-caching service worker. A push worker at
+  `public/web-push-sw.js` is allowed when it has no fetch handler and no cache.
+  Keep `public/sw.js` at its deployed URL so existing workers can update, clear
+  their shell and asset caches, and unregister; it must not intercept requests.
 - The build fails if any emitted file exceeds CloudFront's 10 MB compression
   limit; split it rather than raising the limit.
 - The build also fails if a chunk has no source map or a map exceeds PostHog's

@@ -21,6 +21,7 @@ import {
 } from './notification-resolvers';
 import { getNotificationSenderAvatarUrl } from './notification-sender';
 import type { UnifiedNotification } from './types';
+import { browserPushWorkerIsActive } from './web-push-registration';
 
 /// the interface for a singular notification on this device
 export interface PlatformNotificationHandle {
@@ -171,6 +172,14 @@ export async function maybeHandlePlatformNotification(
     (GITHUB_EVENT_TYPES as readonly string[]).includes(
       notification.notification_metadata.tag
     )
+  ) {
+    return;
+  }
+
+  // A hidden tab would duplicate the generic push. A visible tab stays rich.
+  if (
+    document.visibilityState === 'hidden' &&
+    (await browserPushWorkerIsActive())
   ) {
     return;
   }

@@ -3,6 +3,7 @@ import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { toast } from '@core/component/Toast/Toast';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { isTauri } from '@core/util/platform';
 import {
   EMAIL_DIGEST_NOTIFICATION_TYPE,
   NOTIFICATION_EVENT_GROUPS,
@@ -96,7 +97,9 @@ export function Notifications() {
     : 'Desktop notifications';
   const pushDescription = isNativeMobilePlatform()
     ? 'Receive push notifications on this device'
-    : 'Receive notifications on this browser or desktop app';
+    : isTauri()
+      ? 'Receive notifications on this browser or desktop app'
+      : 'Also when this tab is closed';
 
   return (
     <SettingsPage
