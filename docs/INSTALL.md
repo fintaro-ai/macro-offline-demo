@@ -102,3 +102,14 @@ using the explicit public `VOICE_OWNER_SENDER_TEST_BIN` assignment inside
 `env -i`. An exported variable alone is discarded. The complete Python run must
 include `test_real_go_sender_python_consumer_and_bound_executor` with **no skip**;
 otherwise cross-language acceptance is incomplete. No real worker is started.
+
+
+### Focused provider-output regression
+
+After the frozen voice-agent dependency installation above, run
+`services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_vccli_media.py -k provider_transport_chunk -q`
+through the credential-free network-disabled launcher in
+[the offline checklist](runbooks/call-voice-newapi-offline.md). These regressions
+exercise valid provider deltas longer than100ms, exact20ms CLI packets and an
+epoch change during output; they start no provider, SFU or account session.
+The complete adapter module remains the focused compatibility check.

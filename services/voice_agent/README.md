@@ -59,6 +59,12 @@ five exact 20-ms frames, including after resampling; a full queue wait beyond
 100 ms is terminal. Output uses bounded pipe buffering and a 100 ms drain
 timeout; sustained backpressure ends the session.
 
+Provider output deltas may contain more than 100 ms of valid 24 kHz mono PCM.
+The adapter processes them in at most 100 ms resampler inputs, draining exact
+20 ms vccli packets between slices. A large transport chunk is not an invalid
+audio format. Fencing or an epoch change stops the remaining slices immediately;
+the existing pipe buffering and drain timeout still apply.
+
 Independent 250 ms control polling, monotonic generation/lease watchdogs and
 CAS remain. Grants renew through `vccli renew` with inherited token pipe, SID
 and fence once per second, only for unchanged controlVersion and humanIdentities. The
