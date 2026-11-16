@@ -215,6 +215,28 @@ the same user and client is returned, so `/token` decides from its own
 `resource`, which MCP clients send on both grants. A ChatGPT refresh that omits
 it gets a FusionAuth token, which Macro's APIs accept without the client label.
 
+## Self-hosted transport aliases
+
+An explicitly configured transport alias can have its own protected-resource
+metadata while sharing the existing OAuth broker. In the harness,
+`MCP_EXTRA_ALLOWED_HOSTS` supplies the exact HTTPS authorities; aliases retain
+the canonical public MCP path. The request authority selects only one of these
+configured resource URLs. It never selects an authorization server or rewrites
+an OAuth endpoint. Keep `McpPublicUrl` on the registered broker: the
+`authorization_servers` field points there, and its metadata, callback and
+host-only browser-binding cookie stay there. Clients must follow the advertised
+authorization endpoints; the old broker must remain reachable.
+
+With transport aliases configured, authorize and both token grants accept only
+the canonical resource, an exact alias, the configured ChatGPT resource, or an
+omitted resource. Unknown explicit targets receive `400 invalid_target` before
+any pending flow, code consumption, or upstream refresh. Bare origins and other
+gateway URLs are not implicit aliases. This strict mode does not rotate keys,
+change token kind or discard existing client registrations/refresh bindings, but
+a client explicitly naming a different historical resource must update its
+configured URL. Without aliases the permissive deployed-client behavior above
+is unchanged.
+
 ## Token endpoint errors
 
 `/token` answers errors in the RFC 6749 section 5.2 JSON shape
@@ -222,6 +244,7 @@ it gets a FusionAuth token, which Macro's APIs accept without the client label.
 who has to act:
 
 - `400 invalid_request` or `unsupported_grant_type`: the request is malformed.
+- `400 invalid_target`: an explicit resource is outside the configured alias set.
 - `400 invalid_grant`: the code or refresh token is unusable, whether the
   broker refused it (unbound, another client's, revoked grant) or FusionAuth
   did (for example `refresh_token_not_found`). Retrying cannot help; the client

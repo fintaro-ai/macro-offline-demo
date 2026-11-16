@@ -78,11 +78,32 @@ Use `mounted_mcp_router` in the harness so MCP does not override process
 readiness at `/health`. The standalone `mcp_router` remains available to tests
 and other library consumers. Both retain OAuth metadata, CORS, and bearer auth.
 
+## Transport aliases and stable OAuth identity
+
+`McpResources::with_harness_aliases` adds explicit transport resources without
+changing the broker's `public_url`. Protected-resource discovery selects only
+those fixed resources from the request authority; authorization-server metadata,
+endpoint URLs and the upstream callback remain on the registered broker. Keep
+that broker reachable at its original origin and path so its host-only browser
+binding cookie and existing OAuth client configuration remain usable. The
+harness derives aliases from validated `MCP_EXTRA_ALLOWED_HOSTS`, preserving the
+canonical transport path.
+
+Configuring aliases also enables strict explicit-resource checks on authorize
+and both token grants (`400 invalid_target`), before state consumption. Existing
+registrations, refresh bindings, token signatures and token kinds remain
+unchanged. Old clients that explicitly send a different bare origin or gateway
+resource need to use the configured transport URL; there is no wildcard or
+implicit bare-origin exception. Omitted resource remains compatible. The default
+without aliases keeps the old permissive contract.
+
 ## Gotchas
 
-- Never refuse an unrecognized `resource`: deployed clients send whatever they
-  derive from their configured URL, and refusing it breaks live grants on
-  refresh.
+- Without explicit harness resource aliases, retain the legacy unrecognized
+  `resource` fallback: deployed clients derive it from their configured URL.
+  With aliases configured, accept only the canonical resource, exact aliases,
+  the ChatGPT resource, or no resource. Reject unknown explicit targets before
+  consuming a code or refreshing a grant.
 - Don't add an MCP client's host to FusionAuth's authorized origins
   (`infra/stacks/fusionauth-instance/origins.ts`). `/authorize` withholds the
   client's Referer from FusionAuth, so a new client needs no origin entry.

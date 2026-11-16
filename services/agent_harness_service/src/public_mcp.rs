@@ -3,6 +3,7 @@ mod analytics;
 mod host_validation;
 mod macro_api_tokens;
 mod markdown_images;
+mod resources;
 #[cfg(test)]
 mod test;
 mod tool_response;
@@ -17,7 +18,6 @@ use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use mcp_auth_proxy::{
     domain::{
         redirect_uri::RedirectUriPolicy,
-        resource::McpResources,
         service::{McpAuthProxyService, McpAuthProxyServiceDeps, McpAuthProxyServiceImpl},
     },
     outbound::{
@@ -28,6 +28,7 @@ use mcp_auth_proxy::{
         redis_cutover::{RedisCutoverAuthStore, backfill_from_redis},
     },
 };
+use resources::build_mcp_resources;
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
 };
@@ -73,6 +74,7 @@ pub async fn router(
         config,
         secrets,
         &public_url,
+        &extra_hosts,
         db.clone(),
         kms,
         jwt_args.clone(),
@@ -170,6 +172,7 @@ async fn build_auth_proxy(
     config: &Config,
     secretsmanager_client: &secretsmanager_client::SecretsManager,
     public_url: &macro_service_urls::McpPublicUrl,
+    extra_hosts: &[String],
     db: sqlx::PgPool,
     kms: aws_sdk_kms::Client,
     jwt_args: JwtValidationArgs,
@@ -266,7 +269,8 @@ async fn build_auth_proxy(
     let resources = build_mcp_resources(
         &mcp_public_url,
         &macro_service_urls::McpChatgptServiceUrl::new()?.to_string(),
-    );
+        extra_hosts,
+    )?;
     let auth_proxy = McpAuthProxyServiceImpl::new(McpAuthProxyServiceDeps {
         public_url: mcp_public_url,
         redirect_uri_policy,
@@ -279,11 +283,6 @@ async fn build_auth_proxy(
         macro_api_tokens: Arc::new(macro_api_tokens),
     });
     Ok((auth_proxy, backfill))
-}
-
-/// Resolve public bases at the same boundary used to wire the OAuth broker.
-fn build_mcp_resources(harness_public_url: &str, chatgpt_public_url: &str) -> McpResources {
-    McpResources::new(harness_public_url.to_owned(), chatgpt_public_url.to_owned())
 }
 
 /// PostHog MCP analytics when `POSTHOG_API_KEY` is set; otherwise disabled.

@@ -219,8 +219,14 @@ name the same host and HTTPS port; duplicate Host headers are rejected. Existing
 default/loopback hosts retain their policy.
 For an additive domain migration, list both authorities and keep the gateway's
 ingress and CORS configuration aligned. This changes ingress acceptance only;
-`McpPublicUrl`, canonical resources, OAuth callback identity, and token issuers
-remain unchanged. The list defaults to absent. Hosted Doppler and local
+`McpPublicUrl`, OAuth callback identity, and token issuers remain unchanged.
+Protected-resource metadata advertises the exact configured alias requested,
+with the same canonical path and the stable broker in `authorization_servers`.
+A nonempty alias list enables exact `resource` checks at authorize and token
+exchange: canonical/alias/ChatGPT URLs and an omitted resource work; unknown
+explicit resources receive `400 invalid_target` before grant consumption.
+Existing client registrations and refresh bindings survive, but clients naming
+an unlisted historical bare-origin/gateway resource must update their URL. The list defaults to absent. Hosted Doppler and local
 boot-stub provisioning are separate operator steps; an empty JSON list adds no
 hosts.
 
