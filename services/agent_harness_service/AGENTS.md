@@ -214,7 +214,9 @@ MCP ingress authorities (hostnames, optionally with ports), loaded through
 URL schemes, credentials, paths, queries, fragments, or wildcards. Portless
 aliases allow the HTTPS default 443 only; explicitly configured ports stay
 exact. A guard checks both Host and HTTP/2 authority before rmcp's otherwise
-port-permissive host check. Existing default/loopback hosts retain their policy.
+port-permissive host check. When both Host and URI authority exist, they must
+name the same host and HTTPS port; duplicate Host headers are rejected. Existing
+default/loopback hosts retain their policy.
 For an additive domain migration, list both authorities and keep the gateway's
 ingress and CORS configuration aligned. This changes ingress acceptance only;
 `McpPublicUrl`, canonical resources, OAuth callback identity, and token issuers

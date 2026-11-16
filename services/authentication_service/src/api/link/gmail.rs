@@ -77,6 +77,9 @@ pub struct InitGmailLinkResponse {
 /// Error type for init Gmail operations
 #[derive(thiserror::Error, Debug)]
 pub enum InitGmailLinkError {
+    /// The requested browser return URL is outside this deployment's policy.
+    #[error("invalid return URL")]
+    InvalidReturnUrl,
     /// Too many in-progress links
     #[error("too many in progress links")]
     TooManyInProgressLinks,
@@ -99,6 +102,7 @@ impl IntoResponse for InitGmailLinkError {
     fn into_response(self) -> Response {
         let message = self.to_string();
         let status_code: StatusCode = match &self {
+            InitGmailLinkError::InvalidReturnUrl => StatusCode::BAD_REQUEST,
             InitGmailLinkError::TooManyInProgressLinks => StatusCode::TOO_MANY_REQUESTS,
             InitGmailLinkError::PaymentRequired => StatusCode::PAYMENT_REQUIRED,
             InitGmailLinkError::GoogleConnectionsUnavailable => StatusCode::FORBIDDEN,
@@ -160,6 +164,13 @@ pub async fn init_gmail_link_handler(
         scopes,
         reconnect_link_id,
     }) = query;
+    if original_url
+        .as_ref()
+        .is_some_and(|url| !ctx.original_url_policy.is_allowed(&url.0))
+    {
+        return Err(InitGmailLinkError::InvalidReturnUrl);
+    }
+
     let authorization = &db_permissions.authorization;
     let fusion_user_id = &authorization.authorization.user.user_context.fusion_user_id;
     let initiator =

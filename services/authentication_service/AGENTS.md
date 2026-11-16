@@ -57,8 +57,10 @@ loaded through `Config` and validated at startup and by the Doppler validator.
 Entries cannot contain credentials, non-root paths, queries, fragments, or
 wildcards. Scheme and port must match on every return; a missing HTTPS port
 means 443. Both SSO entry and success/failure callbacks, OAuth2 callbacks, and
-Outlook connection entry points share the startup policy. Callback state is
-still revalidated before issuing a session code or returning to the browser.
+Gmail, GitHub, and Outlook connection entry points share the startup policy.
+Account-link entries reject invalid return URLs with 400 before querying or
+creating pending links or signing state. Callback state is still revalidated
+before issuing a session code or returning to the browser.
 
 For an additive domain migration, list both origins and set `FRONTEND_ORIGIN`
 to the preferred one. Keep CORS `ALLOWED_ORIGINS` (a separate comma-separated
