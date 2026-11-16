@@ -47,6 +47,7 @@ mod webhooks;
 mod middleware;
 pub(crate) mod swagger;
 mod utils;
+pub(crate) use utils::default_redirect_url;
 
 #[cfg(test)]
 mod test;

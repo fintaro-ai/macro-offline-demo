@@ -252,8 +252,8 @@ impl Config {
     pub(crate) fn original_url_policy(
         &self,
     ) -> anyhow::Result<crate::original_url::OriginalUrlPolicy> {
-        let local_origin = matches!(self.environment, Environment::Local)
-            .then(crate::api::utils::default_redirect_url);
+        let local_origin =
+            matches!(self.environment, Environment::Local).then(crate::api::default_redirect_url);
         crate::original_url::OriginalUrlPolicy::new(local_origin, self.frontend_origins.value())
     }
 
