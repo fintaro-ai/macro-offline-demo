@@ -120,7 +120,7 @@ impl CapturedLogs {
         String::from_utf8_lossy(&bytes).into_owned()
     }
 
-    fn subscriber(&self) -> impl tracing::Subscriber + Send + Sync {
+    pub(crate) fn subscriber(&self) -> impl tracing::Subscriber + Send + Sync {
         tracing_subscriber::fmt()
             .without_time()
             .with_ansi(false)

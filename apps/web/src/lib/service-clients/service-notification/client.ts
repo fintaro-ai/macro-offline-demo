@@ -249,6 +249,30 @@ export const notificationServiceClient = {
       body: JSON.stringify(args),
     });
   },
+  async getVapidPublicKey() {
+    return notificationFetch<{ publicKey: string }>(
+      '/web_push/vapid_public_key',
+      {
+        method: 'GET',
+      }
+    );
+  },
+  async putWebPushSubscription(args: {
+    endpoint: string;
+    p256dh: string;
+    auth: string;
+  }) {
+    return notificationFetch<{}>('/web_push/subscriptions', {
+      method: 'PUT',
+      body: JSON.stringify(args),
+    });
+  },
+  async deleteWebPushSubscription(args: { endpoint: string }) {
+    return notificationFetch<{}>('/web_push/subscriptions', {
+      method: 'DELETE',
+      body: JSON.stringify(args),
+    });
+  },
   async getNotificationTypePreferences() {
     return notificationFetch<GetNotificationTypePreferencesResponse>(
       '/user_notifications/preferences',

@@ -116,7 +116,7 @@ through the same service.
   Do not store their endpoints in `notification_user_device_registration`;
   that table's endpoint is an SNS ARN and mobile delivery would send it to SNS.
   Log `endpoint_host` only. The endpoint, `p256dh`, and `auth_secret` stay off
-  tracing spans.
+  tracing spans. The HTTP routes are `UserOnly`. An internal key is rejected.
 
 ## Related
 

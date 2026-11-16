@@ -290,6 +290,35 @@ pub trait NotificationRepository: Send + Sync + 'static {
         user_id: MacroUserIdStr<'_>,
         notification_event_type: &str,
     ) -> impl Future<Output = Result<(), Report>> + Send;
+
+    /// Insert a browser push subscription, or move an existing endpoint to `user_id`.
+    ///
+    /// The default keeps mocks compiling. The database adapter overrides it.
+    fn upsert_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+        endpoint_host: &str,
+        p256dh: &str,
+        auth_secret: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send {
+        let _ = (user_id, endpoint, endpoint_host, p256dh, auth_secret);
+        std::future::ready(Err(rootcause::report!(
+            "web push subscriptions are not stored here"
+        )))
+    }
+
+    /// Delete one browser push subscription owned by `user_id`.
+    ///
+    /// Returns whether a row was removed. The default removes nothing.
+    fn delete_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<bool, Report>> + Send {
+        let _ = (user_id, endpoint);
+        std::future::ready(Ok(false))
+    }
 }
 
 /// Port for receiving realtime notification database events.

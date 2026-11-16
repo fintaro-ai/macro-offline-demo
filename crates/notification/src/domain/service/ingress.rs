@@ -170,6 +170,40 @@ pub trait NotificationReader: Send + Sync + 'static {
         user_id: MacroUserIdStr<'_>,
         type_name: &str,
     ) -> impl Future<Output = Result<(), Report>> + Send;
+
+    /// Public VAPID key for `pushManager.subscribe`.
+    ///
+    /// `None` means the channel is off. The HTTP handler answers 503.
+    fn web_push_vapid_public_key(&self) -> Option<String> {
+        None
+    }
+
+    /// Store a browser push subscription for `user_id`.
+    ///
+    /// `endpoint_host` is the allowlisted host. The endpoint and keys are not logged.
+    fn upsert_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+        endpoint_host: &str,
+        p256dh: &str,
+        auth_secret: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send {
+        let _ = (user_id, endpoint, endpoint_host, p256dh, auth_secret);
+        std::future::ready(Err(rootcause::report!("unable to store subscription")))
+    }
+
+    /// Delete the browser push subscription owned by `user_id`.
+    ///
+    /// Returns whether a row was removed.
+    fn delete_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<bool, Report>> + Send {
+        let _ = (user_id, endpoint);
+        std::future::ready(Ok(false))
+    }
 }
 
 /// Service for sending notifications (ingress side).
@@ -994,6 +1028,29 @@ where
     ) -> Result<(), Report> {
         self.repository
             .enable_notification_type(user_id, type_name)
+            .await
+    }
+
+    async fn upsert_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+        endpoint_host: &str,
+        p256dh: &str,
+        auth_secret: &str,
+    ) -> Result<(), Report> {
+        self.repository
+            .upsert_web_push_subscription(user_id, endpoint, endpoint_host, p256dh, auth_secret)
+            .await
+    }
+
+    async fn delete_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+    ) -> Result<bool, Report> {
+        self.repository
+            .delete_web_push_subscription(user_id, endpoint)
             .await
     }
 }

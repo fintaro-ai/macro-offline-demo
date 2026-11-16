@@ -3,3 +3,4 @@ pub mod models;
 pub mod ports;
 pub mod retention;
 pub mod service;
+pub mod web_push;

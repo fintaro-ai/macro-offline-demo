@@ -13,6 +13,7 @@ use crate::domain::models::{
 };
 use crate::domain::ports::NotificationRepository;
 use crate::outbound::device_registration::DeviceRegistrationDbOps;
+use crate::outbound::web_push_subscription::WebPushSubscriptionDbOps;
 use chrono::{DateTime, Utc};
 use macro_user_id::cowlike::CowLike;
 use macro_user_id::user_id::MacroUserIdStr;
@@ -1493,7 +1494,10 @@ impl NotificationDbOps for PgPool {
     }
 }
 
-impl<D: NotificationDbOps + Send + Sync> NotificationRepository for DbNotificationRepository<D> {
+impl<D> NotificationRepository for DbNotificationRepository<D>
+where
+    D: NotificationDbOps + WebPushSubscriptionDbOps + Send + Sync,
+{
     async fn get_muted_users<'a>(
         &self,
         user_ids: &[MacroUserIdStr<'a>],
@@ -1761,6 +1765,29 @@ impl<D: NotificationDbOps + Send + Sync> NotificationRepository for DbNotificati
     ) -> Result<(), Report> {
         self.db
             .enable_notification_type(user_id, notification_event_type)
+            .await
+    }
+
+    async fn upsert_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+        endpoint_host: &str,
+        p256dh: &str,
+        auth_secret: &str,
+    ) -> Result<(), Report> {
+        self.db
+            .upsert_web_push_subscription(user_id, endpoint, endpoint_host, p256dh, auth_secret)
+            .await
+    }
+
+    async fn delete_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+    ) -> Result<bool, Report> {
+        self.db
+            .delete_web_push_subscription(user_id, endpoint)
             .await
     }
 }
