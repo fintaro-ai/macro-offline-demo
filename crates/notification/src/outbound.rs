@@ -37,6 +37,8 @@ pub mod user_existence_checker;
 /// Local push-service stand-in. Test-only; it never dials an external host.
 #[cfg(test)]
 pub(crate) mod web_push_fake;
+/// Browser push subscriptions stored apart from SNS device registrations.
+pub mod web_push_subscription;
 pub mod websocket;
 /// Durable suppression of superseded notification delivery.
 pub mod withdrawal;

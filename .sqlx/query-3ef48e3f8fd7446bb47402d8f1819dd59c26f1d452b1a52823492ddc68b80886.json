@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO notification_web_push_subscription (\n                id, user_id, endpoint, endpoint_host, p256dh, auth_secret\n            )\n            VALUES ($1, $2, $3, $4, $5, $6)\n            ON CONFLICT (endpoint) DO UPDATE\n            SET user_id = EXCLUDED.user_id,\n                endpoint_host = EXCLUDED.endpoint_host,\n                p256dh = EXCLUDED.p256dh,\n                auth_secret = EXCLUDED.auth_secret,\n                updated_at = NOW(),\n                failure_count = 0\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3ef48e3f8fd7446bb47402d8f1819dd59c26f1d452b1a52823492ddc68b80886"
+}
