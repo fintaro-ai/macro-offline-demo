@@ -32,6 +32,8 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_WHATSAPP_LINKED?: string;
   /** Desktop builds only: the self-hosted web origin, e.g. `https://app.example.com`. */
   readonly VITE_APP_ORIGIN?: string;
+  /** Product label in browser titles and sign-in screens; defaults to Macro. */
+  readonly VITE_APP_NAME?: string;
   /** Self-hosted builds: the identity-provider name every SSO login uses. */
   readonly VITE_SSO_IDP_NAME?: string;
   /** Label of the single sign-in button; defaults to the provider name. */

@@ -10,6 +10,7 @@ import wasm from 'vite-plugin-wasm';
 import tsconfigpaths from 'vite-tsconfig-paths';
 // @ts-ignore
 import { browserslist, version } from './package.json';
+import { appBranding } from './scripts/app-branding';
 import { devCompression } from './scripts/dev-compression';
 import { devHttps } from './scripts/dev-https';
 import { devExternalSourcemaps } from './scripts/dev-sourcemaps';
@@ -350,6 +351,7 @@ export const createAppViteConfig = (): UserConfigFn => {
         wasm(),
         loroAsyncWasm(),
         htmlPreloads(),
+        appBranding(),
         tailwind(),
         solidSvg({ defaultAsComponent: true }),
         tsconfigpaths({

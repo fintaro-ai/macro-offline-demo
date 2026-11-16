@@ -41,38 +41,6 @@ pub(crate) struct LoginQueryParams {
     is_agent: bool,
 }
 
-pub(crate) fn is_allowed_original_url(url: &Url) -> bool {
-    let local_origin = match macro_env::Environment::new_or_prod() {
-        macro_env::Environment::Local => Some(crate::api::utils::default_redirect_url()),
-        _ => None,
-    };
-    is_allowed_original_url_with_local_origin(url, local_origin.as_ref())
-}
-
-fn is_allowed_original_url_with_local_origin(url: &Url, local_origin: Option<&Url>) -> bool {
-    // Local stacks can run behind a remote HTTPS proxy. Trust only the exact
-    // configured frontend origin, including its scheme and port.
-    if url.scheme() == "https"
-        && url.username().is_empty()
-        && url.password().is_none()
-        && local_origin.is_some_and(|origin| origin.origin() == url.origin())
-    {
-        return true;
-    }
-
-    match url.scheme() {
-        // The app owns the custom scheme and handles all macro URI routes itself.
-        "macro" => true,
-        "tauri" => url.host_str() == Some("localhost"),
-        "http" => matches!(url.host_str(), Some("localhost" | "tauri.localhost")),
-        "https" => matches!(
-            url.host_str(),
-            Some("localhost" | "tauri.localhost" | "dev.macro.com" | "macro.com" | "www.macro.com")
-        ),
-        _ => false,
-    }
-}
-
 /// Strips the userinfo, query, and fragment from an `original_url` so it is
 /// safe to log — all are client-controlled and may carry credentials, tokens,
 /// or PII. The path is kept because it distinguishes e.g. macro://login from
@@ -139,7 +107,7 @@ pub async fn handler(
     let original_url = original_url.map(|url| url.0);
     if let Some(url) = original_url
         .as_ref()
-        .filter(|url| !is_allowed_original_url(url))
+        .filter(|url| !ctx.original_url_policy.is_allowed(url))
     {
         let redacted_url = redact_original_url_for_logging(url);
         tracing::error!(

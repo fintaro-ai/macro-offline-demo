@@ -122,6 +122,7 @@ async fn run_server() -> anyhow::Result<()> {
 
     // Parse our configuration from the environment.
     let config = Config::from_env().context("expected to be able to generate config")?;
+    let original_url_policy = config.original_url_policy()?;
     let account_link_state_key = config.account_link_state_key()?;
     let signup_policy = Arc::new(
         config
@@ -769,6 +770,7 @@ async fn run_server() -> anyhow::Result<()> {
 
     let server_result = api::setup_and_serve(
         ApiContext {
+            original_url_policy,
             inbox_connections: Arc::new(email::domain::inbox_entitlement::InboxConnectionService(
                 email::outbound::EmailPgRepo::new(db.clone()),
             )),

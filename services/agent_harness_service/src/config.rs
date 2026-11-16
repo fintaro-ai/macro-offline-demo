@@ -13,6 +13,7 @@ use macro_uuid::Uuid;
 
 use secretsmanager_client::LocalOrRemoteSecret;
 
+pub(crate) mod mcp_hosts;
 #[cfg(test)]
 mod test;
 
@@ -56,6 +57,8 @@ macro_env_var::maybe_env_vars!(
     /// PostHog project token for feature flags and public MCP analytics. When
     /// unset, both are off.
     pub struct PosthogApiKey;
+    /// JSON array of exact additional HTTP Host authorities for public MCP.
+    pub struct McpExtraAllowedHosts;
     /// Regional PostHog ingestion origin; defaults to the US origin.
     pub struct PosthogHost;
     /// Macro's customer key for the Macro Connect API. When unset, Connect
@@ -84,6 +87,8 @@ fn default_pipedream_environment() -> String {
 #[derive(macro_config::MacroConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
+    /// Additional self-hosted ingress hosts; OAuth resource identities stay unchanged.
+    pub mcp_extra_allowed_hosts: McpExtraAllowedHosts,
     /// Optional TypeSafe key for Command K classification and for routing
     /// unmentioned thread replies to agents.
     pub typesafe_api_key: jev::outbound::TypesafeApiKey,
@@ -290,6 +295,11 @@ pub struct Config {
 }
 
 impl Config {
+    /// Validate exact additional public MCP hosts at startup and in config checks.
+    pub fn mcp_extra_allowed_hosts(&self) -> anyhow::Result<Vec<String>> {
+        mcp_hosts::parse(self.mcp_extra_allowed_hosts.value())
+    }
+
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {

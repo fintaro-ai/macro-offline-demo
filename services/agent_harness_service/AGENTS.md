@@ -208,6 +208,20 @@ address, avoiding an ALB/self-startup race. Shutdown stops scheduling intake and
 projection workers before draining sessions and pending publishes. Preview
 listener failure shuts down the process so ECS can replace the task.
 
+Optional `MCP_EXTRA_ALLOWED_HOSTS` is a JSON array of exact additional public
+MCP ingress authorities (hostnames, optionally with ports), loaded through
+`Config` and validated at startup and by the Doppler validator. It accepts no
+URL schemes, credentials, paths, queries, fragments, or wildcards. Portless
+aliases allow the HTTPS default 443 only; explicitly configured ports stay
+exact. A guard checks both Host and HTTP/2 authority before rmcp's otherwise
+port-permissive host check. Existing default/loopback hosts retain their policy.
+For an additive domain migration, list both authorities and keep the gateway's
+ingress and CORS configuration aligned. This changes ingress acceptance only;
+`McpPublicUrl`, canonical resources, OAuth callback identity, and token issuers
+remain unchanged. The list defaults to absent. Hosted Doppler and local
+boot-stub provisioning are separate operator steps; an empty JSON list adds no
+hosts.
+
 ## Gotchas
 
 - Keep two tasks and rolling replacements in both environments. Preview

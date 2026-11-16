@@ -95,7 +95,10 @@ impl DummyCb {
 #[tokio::test]
 async fn no_state_is_default_url() {
     let mut dummy = DummyCb::default();
-    let res = get_redirect_url(&None, async |x| dummy.cb(x).await).await;
+    let res = get_redirect_url(&OriginalUrlPolicy::default(), &None, async |x| {
+        dummy.cb(x).await
+    })
+    .await;
     assert_eq!(dummy.called, 0);
     assert_eq!(res.unwrap(), default_redirect_url());
 }
@@ -104,6 +107,7 @@ async fn no_state_is_default_url() {
 async fn it_writes_session_code_to_db() {
     let mut dummy = DummyCb::default();
     let res = get_redirect_url(
+        &OriginalUrlPolicy::default(),
         &Some(SsoState {
             original_url: Some("https://macro.com".parse().unwrap()),
             is_mobile: true,
@@ -130,6 +134,7 @@ async fn it_writes_session_code_to_db() {
 async fn it_rejects_disallowed_original_url_without_side_effects() {
     let mut dummy = DummyCb::default();
     let res = get_redirect_url(
+        &OriginalUrlPolicy::default(),
         &Some(SsoState {
             original_url: Some("https://evil.example.com/phish".parse().unwrap()),
             is_mobile: true,
@@ -147,6 +152,7 @@ async fn it_rejects_disallowed_original_url_without_side_effects() {
 async fn it_allows_macro_scheme_original_url() {
     let mut dummy = DummyCb::default();
     let res = get_redirect_url(
+        &OriginalUrlPolicy::default(),
         &Some(SsoState {
             original_url: Some("macro://login".parse().unwrap()),
             is_mobile: false,
@@ -207,13 +213,17 @@ async fn redirect_telemetry_carries_no_session_code() {
     });
     let (traces, _guard) = crate::api::trace_capture::capture_traces();
     let mut dummy = DummyCb::default();
-    get_redirect_url(&state, async |x| dummy.cb(x).await)
-        .await
-        .unwrap();
+    get_redirect_url(&OriginalUrlPolicy::default(), &state, async |x| {
+        dummy.cb(x).await
+    })
+    .await
+    .unwrap();
     traces.rearm();
-    let url = get_redirect_url(&state, async |x| dummy.cb(x).await)
-        .await
-        .unwrap();
+    let url = get_redirect_url(&OriginalUrlPolicy::default(), &state, async |x| {
+        dummy.cb(x).await
+    })
+    .await
+    .unwrap();
     let code = url
         .query_pairs()
         .find(|(k, _)| k == "token")
@@ -247,7 +257,12 @@ fn sso_state(original_url: Option<&str>) -> SsoState {
 #[test]
 fn sign_in_failure_returns_to_the_starting_page_with_the_reason() {
     let state = sso_state(Some("https://macro.com/app/signup?referral_code=abc"));
-    let url = sign_in_failure_url(Some(&state), ConsentFailure::AdminConsentRequired).unwrap();
+    let url = sign_in_failure_url(
+        &OriginalUrlPolicy::default(),
+        Some(&state),
+        ConsentFailure::AdminConsentRequired,
+    )
+    .unwrap();
     assert_eq!(
         url.as_str(),
         "https://macro.com/app/signup?referral_code=abc&sso_error=admin_consent_required"
@@ -257,7 +272,12 @@ fn sign_in_failure_returns_to_the_starting_page_with_the_reason() {
 #[test]
 fn sign_in_failure_replaces_an_earlier_reason() {
     let state = sso_state(Some("https://macro.com/app/signup?sso_error=failed"));
-    let url = sign_in_failure_url(Some(&state), ConsentFailure::Cancelled).unwrap();
+    let url = sign_in_failure_url(
+        &OriginalUrlPolicy::default(),
+        Some(&state),
+        ConsentFailure::Cancelled,
+    )
+    .unwrap();
     assert_eq!(
         url.as_str(),
         "https://macro.com/app/signup?sso_error=cancelled"
@@ -266,8 +286,24 @@ fn sign_in_failure_replaces_an_earlier_reason() {
 
 #[test]
 fn sign_in_failure_needs_an_allowed_page_to_return_to() {
-    assert!(sign_in_failure_url(None, ConsentFailure::Failed).is_none());
-    assert!(sign_in_failure_url(Some(&sso_state(None)), ConsentFailure::Failed).is_none());
+    assert!(
+        sign_in_failure_url(&OriginalUrlPolicy::default(), None, ConsentFailure::Failed).is_none()
+    );
+    assert!(
+        sign_in_failure_url(
+            &OriginalUrlPolicy::default(),
+            Some(&sso_state(None)),
+            ConsentFailure::Failed
+        )
+        .is_none()
+    );
     let forged = sso_state(Some("https://evil.example.com/phish"));
-    assert!(sign_in_failure_url(Some(&forged), ConsentFailure::Failed).is_none());
+    assert!(
+        sign_in_failure_url(
+            &OriginalUrlPolicy::default(),
+            Some(&forged),
+            ConsentFailure::Failed
+        )
+        .is_none()
+    );
 }

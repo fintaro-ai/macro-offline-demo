@@ -49,6 +49,25 @@ key issuance, and account merge/link flows.
   test-only queries need a live `DATABASE_URL`) and
   `cargo run -p authentication_service --bin authentication_service_doppler_config`.
 
+## Browser return origins
+
+`FRONTEND_ORIGIN` remains the single default redirect URL for Local stacks.
+Optional `FRONTEND_ORIGINS` is a JSON array of additional exact HTTPS origins,
+loaded through `Config` and validated at startup and by the Doppler validator.
+Entries cannot contain credentials, non-root paths, queries, fragments, or
+wildcards. Scheme and port must match on every return; a missing HTTPS port
+means 443. Both SSO entry and success/failure callbacks, OAuth2 callbacks, and
+Outlook connection entry points share the startup policy. Callback state is
+still revalidated before issuing a session code or returning to the browser.
+
+For an additive domain migration, list both origins and set `FRONTEND_ORIGIN`
+to the preferred one. Keep CORS `ALLOWED_ORIGINS` (a separate comma-separated
+process value), gateway ingress, and the identity provider's registered redirect
+URIs aligned. These settings do not rotate token issuers or change IdP names.
+The list defaults to absent, preserving existing hosted/dev/local behavior.
+Hosted Doppler and local boot-stub provisioning are separate operator steps;
+set an empty JSON list when no additional origins are needed.
+
 ## Profile pictures
 
 - `PUT /user/profile_picture` and `PUT /user/profile_picture/file` share

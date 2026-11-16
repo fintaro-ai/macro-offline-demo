@@ -1,5 +1,6 @@
 //! Public workspace MCP and OAuth, hosted on the harness's public listener.
 mod analytics;
+mod host_validation;
 mod macro_api_tokens;
 mod markdown_images;
 #[cfg(test)]
@@ -65,6 +66,8 @@ pub async fn router(
     cancellation: tokio_util::sync::CancellationToken,
     code_mode: Option<PublicCodeMode>,
 ) -> anyhow::Result<axum::Router> {
+    let extra_hosts = config.mcp_extra_allowed_hosts()?;
+    let mut allowed_hosts = extra_hosts.clone();
     let public_url = macro_service_urls::McpPublicUrl::new()?;
     let (auth_proxy, backfill) = build_auth_proxy(
         config,
@@ -84,6 +87,13 @@ pub async fn router(
         .host_str()
         .context("public MCP URL has no host")?
         .to_owned();
+    allowed_hosts.extend([
+        mcp_public_host,
+        "localhost".into(),
+        "127.0.0.1".into(),
+        "gateway.macro.com".into(),
+        "dev-gateway.macro.com".into(),
+    ]);
     // Built once: the factory runs per request in stateless mode.
     let tools = ai_tools::tools_for(ai_tools::AiHost::Mcp).toolset;
     let code_mode = code_mode.map(|code_mode| {
@@ -110,13 +120,8 @@ pub async fn router(
         },
         Arc::new(LocalSessionManager::default()),
         {
-            let mut config = StreamableHttpServerConfig::default().with_allowed_hosts([
-                mcp_public_host.clone(),
-                "localhost".into(),
-                "127.0.0.1".into(),
-                "gateway.macro.com".into(),
-                "dev-gateway.macro.com".into(),
-            ]);
+            let mut config =
+                StreamableHttpServerConfig::default().with_allowed_hosts(allowed_hosts);
             config.legacy_session_mode = false;
             config.json_response = true;
             config
@@ -143,19 +148,20 @@ pub async fn router(
     // Serves the ChatGPT Apps Directory domain verification token.
     let openai_domain_verification_token =
         config.openai_domain_verification_token.as_ref().to_string();
-    Ok(
-        mcp_auth_proxy::inbound::axum_router::mounted_mcp_router(auth_proxy, jwt_args, mcp_service)
-            .route(
-                "/.well-known/openai-apps-challenge",
-                axum::routing::get(move || async move { openai_domain_verification_token }),
-            )
-            .layer(
-                macro_tower_layers::MacroRequestIdAndTracingLayer::new(
-                    std::time::Duration::from_millis(200),
-                )
-                .into_inner(),
-            ),
+    Ok(host_validation::layer(
+        mcp_auth_proxy::inbound::axum_router::mounted_mcp_router(auth_proxy, jwt_args, mcp_service),
+        extra_hosts,
     )
+    .route(
+        "/.well-known/openai-apps-challenge",
+        axum::routing::get(move || async move { openai_domain_verification_token }),
+    )
+    .layer(
+        macro_tower_layers::MacroRequestIdAndTracingLayer::new(std::time::Duration::from_millis(
+            200,
+        ))
+        .into_inner(),
+    ))
 }
 
 /// The broker, and the one-off copy of its Redis state into Postgres to run

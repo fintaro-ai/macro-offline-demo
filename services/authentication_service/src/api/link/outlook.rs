@@ -125,7 +125,7 @@ pub async fn init_outlook_link_handler(
     let original_url = original_url.map(|url| url.0);
     if original_url
         .as_ref()
-        .is_some_and(|url| !crate::api::login::sso::is_allowed_original_url(url))
+        .is_some_and(|url| !ctx.original_url_policy.is_allowed(url))
     {
         return Err(InitOutlookLinkError::InvalidReturnUrl);
     }
@@ -231,7 +231,7 @@ pub async fn email_connection_providers(
 ) -> Result<Json<EmailConnectionProviders>, InitOutlookLinkError> {
     if original_url
         .as_ref()
-        .is_some_and(|url| !crate::api::login::sso::is_allowed_original_url(url))
+        .is_some_and(|url| !ctx.original_url_policy.is_allowed(url))
     {
         return Err(InitOutlookLinkError::InvalidReturnUrl);
     }

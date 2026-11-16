@@ -196,6 +196,7 @@ pub(crate) type BotsServiceType = bots::domain::service::BotServiceImpl<
 
 #[derive(Clone, FromRef)]
 pub(crate) struct ApiContext {
+    pub original_url_policy: crate::original_url::OriginalUrlPolicy,
     pub db: PgPool,
     pub inbox_connections:
         Arc<email::domain::inbox_entitlement::InboxConnectionService<email::outbound::EmailPgRepo>>,

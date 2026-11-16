@@ -3,7 +3,7 @@ use crate::api::webhooks::user::create_user_webhook::{
 };
 use crate::api::{
     context::ApiContext,
-    login::sso::{SsoState, is_allowed_original_url, redact_original_url_for_logging},
+    login::sso::{SsoState, redact_original_url_for_logging},
     oauth2::ConsentFailure,
     utils::{
         append_signed_up_param_if_new_user, create_access_token_cookie,
@@ -11,6 +11,7 @@ use crate::api::{
         spawn_first_inbox_provision,
     },
 };
+use crate::original_url::OriginalUrlPolicy;
 use axum::{
     Json,
     extract::{self, State},
@@ -79,7 +80,9 @@ pub async fn handler(
                 "oauth redirect received without code",
             );
             let state = params.state.and_then(|state| state.decode().ok());
-            if let Some(url) = sign_in_failure_url(state.as_ref(), failure) {
+            if let Some(url) =
+                sign_in_failure_url(&ctx.original_url_policy, state.as_ref(), failure)
+            {
                 return Ok(html_redirect(&url).into_response());
             }
             return Err((
@@ -149,7 +152,7 @@ pub async fn handler(
         None
     };
 
-    let mut redirect_url = get_redirect_url(&state, write_db)
+    let mut redirect_url = get_redirect_url(&ctx.original_url_policy, &state, write_db)
         .await
         .map_err(IntoResponse::into_response)?;
 
@@ -272,6 +275,7 @@ impl std::fmt::Debug for SessionCode {
     )
 )]
 async fn get_redirect_url(
+    policy: &OriginalUrlPolicy,
     state: &Option<SsoState>,
     write_db: impl AsyncFnOnce(&SessionCode) -> Result<(), InnerErr>,
 ) -> Result<Url, InnerErr> {
@@ -292,7 +296,7 @@ async fn get_redirect_url(
     if let Some(url) = state
         .original_url
         .as_ref()
-        .filter(|url| !is_allowed_original_url(url))
+        .filter(|url| !policy.is_allowed(url))
     {
         let redacted_url = redact_original_url_for_logging(url);
         tracing::error!(
@@ -324,10 +328,14 @@ const SSO_ERROR_PARAM: &str = "sso_error";
 
 /// Sends a sign-in that came back without a code to the page that started it,
 /// with the reason. `None` when there is no allowed page to return to.
-fn sign_in_failure_url(state: Option<&SsoState>, failure: ConsentFailure) -> Option<Url> {
+fn sign_in_failure_url(
+    policy: &OriginalUrlPolicy,
+    state: Option<&SsoState>,
+    failure: ConsentFailure,
+) -> Option<Url> {
     let mut url = state?.original_url.clone()?;
     // Re-validate: the state is client-visible and may be forged.
-    if !is_allowed_original_url(&url) {
+    if !policy.is_allowed(&url) {
         return None;
     }
     let kept: Vec<(String, String)> = url

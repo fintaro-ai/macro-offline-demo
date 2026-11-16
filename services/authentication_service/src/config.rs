@@ -56,6 +56,8 @@ env_vars! {
 maybe_env_vars! {
     /// Browser-reachable FusionAuth origin used for OAuth authorization redirects.
     pub struct FusionAuthPublicUrl;
+    /// JSON array of exact HTTPS browser origins accepted on auth returns.
+    pub struct FrontendOrigins;
     pub struct MicrosoftClientId;
     pub struct MicrosoftClientSecret;
     pub struct MicrosoftTenantId;
@@ -105,6 +107,8 @@ maybe_env_vars! {
 // #[macro_config::from_ref_all]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
+    /// Additional self-hosted browser origins; does not change the default redirect.
+    pub frontend_origins: FrontendOrigins,
     /// Admit new Outlook accounts only after the deployment is ready. Reconnect is separate.
     #[macro_config_default(false)]
     pub outlook_connections_enabled: bool,
@@ -245,6 +249,20 @@ pub(crate) struct MicrosoftCredentials {
 }
 
 impl Config {
+    pub(crate) fn original_url_policy(
+        &self,
+    ) -> anyhow::Result<crate::original_url::OriginalUrlPolicy> {
+        let local_origin = matches!(self.environment, Environment::Local)
+            .then(crate::api::utils::default_redirect_url);
+        crate::original_url::OriginalUrlPolicy::new(local_origin, self.frontend_origins.value())
+    }
+
+    /// Validate additional auth return origins without starting the service.
+    pub fn validate_frontend_origins(&self) -> anyhow::Result<()> {
+        crate::original_url::OriginalUrlPolicy::new(None, self.frontend_origins.value())?;
+        Ok(())
+    }
+
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {

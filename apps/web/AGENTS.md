@@ -25,6 +25,16 @@
   [web-app delivery](../../infra/stacks/web-app/README.md); its publisher tests
   are backend-free, and its Pulumi tests must not run real staging/cloud commands.
 
+## Self-hosted product label
+
+Set build-time `VITE_APP_NAME` to the deployment's visible product name, such as
+`Fintaro Macro`. It defaults to `Macro` and changes the initial HTML title and
+description, runtime tab titles, and desktop/mobile sign-in headings. Keep the
+shared `APP_NAME` constant for these labels and HTML escaping in the Vite
+`appBranding` plugin. This setting leaves registered SSO provider names, native
+identifiers/deep links, and built-in agent identities intact. Existing icons
+and remaining product copy are unchanged.
+
 ## Account-scoped source queries
 
 Shared display names and `useUserNames` participant labels use the same account/session-
