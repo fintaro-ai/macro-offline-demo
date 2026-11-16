@@ -14,6 +14,39 @@ from livekit import rtc
 from control import Control
 from vccli_media import VccliMedia, check_policy, check_receipt, owner_proof, validate_grant
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('samples', [2401, 9600, 25017])
+async def test_provider_transport_chunks_stream_without_fencing(samples):
+    import array
+    media = VccliMedia(SimpleNamespace(), asyncio.Event())
+    media.ready.set()
+    packets = []
+    async def write(pcm, epoch=None):
+        packets.append(pcm)
+    media.write = write
+    pcm = array.array('h', (6000 if n % 48 < 24 else -6000 for n in range(samples)))
+    await media.output.capture_frame(rtc.AudioFrame(pcm.tobytes(), 24000, 1, samples))
+    assert not media.closed and not media.failed.is_set()
+    assert max(1, samples // 480 - 2) <= len(packets) <= samples // 480
+    assert all(len(packet) == 1920 for packet in packets)
+    assert any(any(packet) for packet in packets)
+    assert media.output.duration == pytest.approx(len(packets) * .02)
+
+
+@pytest.mark.asyncio
+async def test_provider_transport_chunk_stops_after_epoch_change():
+    media = VccliMedia(SimpleNamespace(), asyncio.Event())
+    media.ready.set()
+    packets = []
+    async def write(pcm, epoch=None):
+        packets.append(pcm)
+        media.discard()
+    media.write = write
+    await media.output.capture_frame(rtc.AudioFrame(bytes(19200), 24000, 1, 9600))
+    assert len(packets) == 1
+    assert media.media_epoch == 1 and not media.failed.is_set()
+    assert not media.output.pending and media.output.duration == 0
+
 GENERATION = '00000000-0000-4000-8000-000000000001'
 IDENTITY = 'vcd-' + hashlib.sha256(b'owner').hexdigest() + '-' + GENERATION
 CONTROL = Control(GENERATION, 3, 'running', False, IDENTITY, 'room', 1100, 10, frozenset({'human'}), 100)

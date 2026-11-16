@@ -131,17 +131,30 @@ class PipeOutput(io.AudioOutput):
         await self.media.ready.wait()
         if self.media.closed or epoch != self.media.media_epoch:
             return
-        await super().capture_frame(frame)
-        if frame.sample_rate != 24000 or frame.num_channels != 1 or frame.samples_per_channel > 2400:
+        if frame.sample_rate != 24000 or frame.num_channels != 1 or frame.samples_per_channel <= 0:
             self.media.fail()
             raise RuntimeError("invalid provider PCM")
-        for converted in self.resampler.push(frame):
-            self.pending.extend(converted.data.cast("B"))
-        while len(self.pending) >= 1920:
-            packet = bytes(self.pending[:1920])
-            del self.pending[:1920]
-            await self.media.write(packet, epoch=epoch)
-            self.duration += .02
+        await super().capture_frame(frame)
+        # Provider deltas are transport chunks, not fixed-duration audio frames.
+        # Feed at most 100 ms into the resampler at once and drain exact 20 ms
+        # packets before advancing, without buffering a second full-sized delta.
+        data = frame.data.cast("B")
+        for start in range(0, len(data), 4800):
+            if self.media.closed or epoch != self.media.media_epoch:
+                return
+            chunk = data[start:start + 4800]
+            bounded = rtc.AudioFrame(chunk, 24000, 1, len(chunk) // 2)
+            for converted in self.resampler.push(bounded):
+                self.pending.extend(converted.data.cast("B"))
+            while len(self.pending) >= 1920:
+                if self.media.closed or epoch != self.media.media_epoch:
+                    return
+                packet = bytes(self.pending[:1920])
+                del self.pending[:1920]
+                await self.media.write(packet, epoch=epoch)
+                if self.media.closed or epoch != self.media.media_epoch:
+                    return
+                self.duration += .02
 
     def flush(self):
         # The final partial 20 ms is discarded rather than retained across turns.
