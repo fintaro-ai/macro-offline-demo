@@ -34,6 +34,9 @@ pub mod repository;
 pub mod retention;
 pub mod sns_endpoint;
 pub mod user_existence_checker;
+/// Local push-service stand-in. Test-only; it never dials an external host.
+#[cfg(test)]
+pub(crate) mod web_push_fake;
 pub mod websocket;
 /// Durable suppression of superseded notification delivery.
 pub mod withdrawal;
