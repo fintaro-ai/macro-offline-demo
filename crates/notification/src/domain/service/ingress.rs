@@ -10,7 +10,7 @@ use crate::domain::models::mobile::{MessageAttributes, PushType};
 use crate::domain::models::queue_message::IngressQueueMessage;
 use crate::domain::models::queue_message::{
     APNSTargets, ClearPushIdentifier, ConnGatewayNotification, QueueMessage,
-    QueueMessageNeedsStateMachine, UserApnsEndpoints,
+    QueueMessageNeedsStateMachine, UserApnsEndpoints, WebPushNotification,
 };
 use crate::domain::models::request::{
     BuildApnsOutput, GetNotificationsByEventItemIdsRequest, NotificationListFilters,
@@ -446,6 +446,30 @@ where
                     typename,
                 ));
             }
+        }
+
+        // Browser push: one message per subscription of a recipient who passed
+        // the same filter as the inbox. No row means the channel stays quiet.
+        let recipients: Vec<_> = notification
+            .req
+            .recipient_ids
+            .iter()
+            .map(CowLike::copied)
+            .collect();
+        let subscriptions = self
+            .repository
+            .list_web_push_subscriptions(&recipients)
+            .await
+            .context(SendNotificationError::Other)?;
+        for subscription in subscriptions {
+            messages.push(QueueMessage::new_from_web_push(
+                WebPushNotification {
+                    notification_id,
+                    subscription_id: subscription.id,
+                    user_id: subscription.user_id,
+                },
+                typename,
+            ));
         }
 
         Ok((

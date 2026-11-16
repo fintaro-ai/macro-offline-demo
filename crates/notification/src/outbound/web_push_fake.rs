@@ -49,6 +49,8 @@ struct Shared {
     counts: Mutex<StatusCounts>,
     logs: Mutex<Option<CapturedLogs>>,
     headers: Mutex<Vec<PushRequestHeaders>>,
+    /// Ciphertext kept for tests. It is not written to a tracing event.
+    bodies: Mutex<Vec<Vec<u8>>>,
 }
 
 /// Push service bound to localhost. Dropping it stops the accept loop.
@@ -69,6 +71,7 @@ impl FakePushServer {
             counts: Mutex::new(StatusCounts::default()),
             logs: Mutex::new(None),
             headers: Mutex::new(Vec::new()),
+            bodies: Mutex::new(Vec::new()),
         });
         let background = Arc::clone(&shared);
         let join = thread::Builder::new()
@@ -108,6 +111,11 @@ impl FakePushServer {
             .lock()
             .expect("push fake headers")
             .clone()
+    }
+
+    /// Ciphertext of each accepted POST, in order. Not for logs.
+    pub(crate) fn bodies(&self) -> Vec<Vec<u8>> {
+        self.shared.bodies.lock().expect("push fake bodies").clone()
     }
 }
 
@@ -232,7 +240,8 @@ fn handle_connection(stream: TcpStream, shared: &Shared) -> std::io::Result<()> 
             has_authorization,
         });
 
-    // The body is the encrypted payload. Read it so the client can finish, then drop it.
+    // The body is the encrypted payload. Keep it for the test that decrypts it.
+    // Do not trace it.
     let capped = content_length.min(64 * 1024);
     let mut body = vec![0u8; capped];
     if capped > 0 {
@@ -245,7 +254,7 @@ fn handle_connection(stream: TcpStream, shared: &Shared) -> std::io::Result<()> 
             &mut std::io::sink(),
         )?;
     }
-    drop(body);
+    shared.bodies.lock().expect("push fake bodies").push(body);
     drop(request_line);
 
     let status = next_status(shared);

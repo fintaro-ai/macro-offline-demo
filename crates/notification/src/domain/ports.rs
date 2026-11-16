@@ -28,6 +28,7 @@ use crate::domain::models::{
     android::FCMMessage,
     apple::{APNSPushNotification, VoipPushPayload},
     mobile::MessageAttributes,
+    queue_message::{WebPushStoredSubscription, WebPushSubscriptionRef},
 };
 
 /// Port for sending mobile push notifications (iOS/Android via SNS).
@@ -318,6 +319,52 @@ pub trait NotificationRepository: Send + Sync + 'static {
     ) -> impl Future<Output = Result<bool, Report>> + Send {
         let _ = (user_id, endpoint);
         std::future::ready(Ok(false))
+    }
+
+    /// Subscriptions for these users. The default is none, so a channel stays quiet.
+    fn list_web_push_subscriptions<'a>(
+        &self,
+        user_ids: &[MacroUserIdStr<'a>],
+    ) -> impl Future<Output = Result<Vec<WebPushSubscriptionRef>, Report>> + Send {
+        let _ = user_ids;
+        std::future::ready(Ok(Vec::new()))
+    }
+
+    /// One subscription, only when `user_id` still owns it.
+    fn load_web_push_subscription(
+        &self,
+        subscription_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+    ) -> impl Future<Output = Result<Option<WebPushStoredSubscription>, Report>> + Send {
+        let _ = (subscription_id, user_id);
+        std::future::ready(Ok(None))
+    }
+
+    /// Mark one endpoint delivered. The default does not touch storage.
+    fn record_web_push_success(
+        &self,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send {
+        let _ = endpoint;
+        std::future::ready(Ok(()))
+    }
+
+    /// Count one HTTP 429. The default does not touch storage.
+    fn record_web_push_rate_limit(
+        &self,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send {
+        let _ = endpoint;
+        std::future::ready(Ok(()))
+    }
+
+    /// Remove a subscription the push service rejected. The default does nothing.
+    fn delete_web_push_subscription_by_endpoint(
+        &self,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send {
+        let _ = endpoint;
+        std::future::ready(Ok(()))
     }
 }
 

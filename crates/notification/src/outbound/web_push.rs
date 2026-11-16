@@ -22,6 +22,48 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
 /// Encrypted body limit. The queue payload is an id and a type name.
 const MAX_PAYLOAD_BYTES: usize = 128;
 
+/// How a delivery updates the subscription row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WebPushRowWrite {
+    /// HTTP 201 or 204.
+    Success,
+    /// HTTP 404 or 410.
+    Delete,
+    /// HTTP 429. The caller also retries.
+    RateLimit,
+    /// Retry without changing `failure_count`.
+    Retry,
+    /// Keep the row and do not retry.
+    None,
+}
+
+/// The row write for this delivery. Callers apply it and then decide the queue.
+pub fn web_push_row_write(delivery: WebPushDelivery) -> WebPushRowWrite {
+    match delivery {
+        WebPushDelivery::Delivered => WebPushRowWrite::Success,
+        WebPushDelivery::Gone => WebPushRowWrite::Delete,
+        WebPushDelivery::Retry { status: 429 } => WebPushRowWrite::RateLimit,
+        WebPushDelivery::Retry { .. } => WebPushRowWrite::Retry,
+        WebPushDelivery::Failed { .. } => WebPushRowWrite::None,
+    }
+}
+
+/// Encrypted body. Exactly `notificationId` and `type`. No message text.
+pub fn web_push_payload(
+    notification_id: uuid::Uuid,
+    notification_type: &str,
+) -> Result<Vec<u8>, Report> {
+    let bytes = serde_json::to_vec(&serde_json::json!({
+        "notificationId": notification_id,
+        "type": notification_type,
+    }))
+    .map_err(|_| rootcause::report!("web push payload"))?;
+    if bytes.len() > MAX_PAYLOAD_BYTES {
+        return Err(rootcause::report!("web push payload exceeds 128 bytes"));
+    }
+    Ok(bytes)
+}
+
 /// What one attempt did to the subscription row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WebPushDelivery {
@@ -93,11 +135,21 @@ pub async fn deliver_web_push<D: WebPushSubscriptionDbOps>(
     target: WebPushTarget<'_>,
     payload: &[u8],
 ) -> Result<WebPushDelivery, Report> {
+    let endpoint = target.endpoint;
+    let delivery = attempt_web_push(vapid_private_key, target, payload).await?;
+    apply_delivery(db, endpoint, delivery).await
+}
+
+/// Send `payload` without writing the subscription row.
+pub async fn attempt_web_push(
+    vapid_private_key: &str,
+    target: WebPushTarget<'_>,
+    payload: &[u8],
+) -> Result<WebPushDelivery, Report> {
     if payload.len() > MAX_PAYLOAD_BYTES {
         return Err(rootcause::report!("web push payload exceeds 128 bytes"));
     }
-    let delivery = post_web_push(vapid_private_key, &target, payload).await?;
-    apply_delivery(db, target.endpoint, delivery).await
+    post_web_push(vapid_private_key, &target, payload).await
 }
 
 async fn apply_delivery<D: WebPushSubscriptionDbOps>(
@@ -105,14 +157,14 @@ async fn apply_delivery<D: WebPushSubscriptionDbOps>(
     endpoint: &str,
     delivery: WebPushDelivery,
 ) -> Result<WebPushDelivery, Report> {
-    match delivery {
-        WebPushDelivery::Delivered => db.record_web_push_success(endpoint).await?,
-        WebPushDelivery::Gone => {
+    match web_push_row_write(delivery) {
+        WebPushRowWrite::Success => db.record_web_push_success(endpoint).await?,
+        WebPushRowWrite::Delete => {
             db.delete_web_push_subscription_by_endpoint(endpoint)
                 .await?;
         }
-        WebPushDelivery::Retry { status: 429 } => db.record_web_push_rate_limit(endpoint).await?,
-        WebPushDelivery::Failed { .. } | WebPushDelivery::Retry { .. } => {}
+        WebPushRowWrite::RateLimit => db.record_web_push_rate_limit(endpoint).await?,
+        WebPushRowWrite::Retry | WebPushRowWrite::None => {}
     }
     Ok(delivery)
 }
@@ -376,7 +428,7 @@ mod tests {
             .expect("authorization ascii");
         assert_eq!(jwt_subject(authorization), VAPID_CONTACT);
 
-        let decrypted = decrypt_as_subscriber(request.body(), &keys.ua_secret, AUTH_RAW);
+        let decrypted = super::decrypt_web_push_for_test(request.body(), &keys.ua_secret, AUTH_RAW);
         assert_eq!(decrypted, payload);
     }
 
@@ -592,31 +644,35 @@ mod tests {
         let json: serde_json::Value = serde_json::from_slice(&bytes).expect("jwt json");
         json["sub"].as_str().expect("sub").to_string()
     }
+}
 
-    fn decrypt_as_subscriber(
-        ciphertext: &[u8],
-        ua_secret: &web_push_native::p256::SecretKey,
-        auth: &[u8],
-    ) -> Vec<u8> {
-        assert!(ciphertext.len() >= 21, "aes128gcm header");
-        let idlen = usize::from(ciphertext[20]);
-        let as_public_bytes = &ciphertext[21..21 + idlen];
-        let as_public = web_push_native::p256::PublicKey::from_sec1_bytes(as_public_bytes)
-            .expect("ephemeral public key");
-        let ua_public = ua_secret.public_key();
-        let shared = web_push_native::p256::ecdh::diffie_hellman(
-            ua_secret.to_nonzero_scalar(),
-            as_public.as_affine(),
-        );
-        let mut info = Vec::new();
-        info.extend_from_slice(b"WebPush: info");
-        info.push(0);
-        info.extend_from_slice(ua_public.to_encoded_point(false).as_bytes());
-        info.extend_from_slice(as_public.to_encoded_point(false).as_bytes());
-        let mut ikm = [0u8; 32];
-        hkdf::Hkdf::<sha2::Sha256>::new(Some(auth), shared.raw_secret_bytes())
-            .expand(&info, &mut ikm)
-            .expect("ikm");
-        ece_native::decrypt(ikm, ciphertext.to_vec()).expect("ece decrypt")
-    }
+/// Decrypt a push the way the browser does. Test-only.
+#[cfg(test)]
+pub(crate) fn decrypt_web_push_for_test(
+    ciphertext: &[u8],
+    ua_secret: &web_push_native::p256::SecretKey,
+    auth: &[u8],
+) -> Vec<u8> {
+    use web_push_native::p256::elliptic_curve::sec1::ToEncodedPoint;
+
+    assert!(ciphertext.len() >= 21, "aes128gcm header");
+    let idlen = usize::from(ciphertext[20]);
+    let as_public_bytes = &ciphertext[21..21 + idlen];
+    let as_public = web_push_native::p256::PublicKey::from_sec1_bytes(as_public_bytes)
+        .expect("ephemeral public key");
+    let ua_public = ua_secret.public_key();
+    let shared = web_push_native::p256::ecdh::diffie_hellman(
+        ua_secret.to_nonzero_scalar(),
+        as_public.as_affine(),
+    );
+    let mut info = Vec::new();
+    info.extend_from_slice(b"WebPush: info");
+    info.push(0);
+    info.extend_from_slice(ua_public.to_encoded_point(false).as_bytes());
+    info.extend_from_slice(as_public.to_encoded_point(false).as_bytes());
+    let mut ikm = [0u8; 32];
+    hkdf::Hkdf::<sha2::Sha256>::new(Some(auth), shared.raw_secret_bytes())
+        .expand(&info, &mut ikm)
+        .expect("ikm");
+    ece_native::decrypt(ikm, ciphertext.to_vec()).expect("ece decrypt")
 }

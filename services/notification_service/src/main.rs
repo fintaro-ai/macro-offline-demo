@@ -282,6 +282,10 @@ pub async fn main() -> anyhow::Result<()> {
         rate_limiter: rate_limit_adapter,
         state_machine: egress_state_machine,
         digest_batcher: egress_digest_batcher,
+        vapid_private_key: config
+            .web_push_enabled
+            .then(|| config.vapid_private_key.value().unwrap_or("").to_owned())
+            .filter(|key| !key.is_empty()),
     };
 
     let worker = Arc::new(NotificationWorker::new(egress_service));

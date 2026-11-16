@@ -5,9 +5,13 @@
 
 use std::future::Future;
 
+use macro_user_id::cowlike::CowLike;
 use macro_user_id::user_id::MacroUserIdStr;
 use rootcause::Report;
 use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::domain::models::queue_message::{WebPushStoredSubscription, WebPushSubscriptionRef};
 
 /// Database operations for `notification_web_push_subscription`.
 pub trait WebPushSubscriptionDbOps: Send + Sync {
@@ -48,6 +52,19 @@ pub trait WebPushSubscriptionDbOps: Send + Sync {
         &self,
         endpoint: &str,
     ) -> impl Future<Output = Result<(), Report>> + Send;
+
+    /// Ids for the given users. One notification's recipients, not the whole table.
+    fn list_web_push_subscriptions<'a>(
+        &self,
+        user_ids: &[MacroUserIdStr<'a>],
+    ) -> impl Future<Output = Result<Vec<WebPushSubscriptionRef>, Report>> + Send;
+
+    /// Keys for one row, only when `user_id` still owns it.
+    fn load_web_push_subscription(
+        &self,
+        subscription_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+    ) -> impl Future<Output = Result<Option<WebPushStoredSubscription>, Report>> + Send;
 }
 
 impl WebPushSubscriptionDbOps for PgPool {
@@ -152,6 +169,61 @@ impl WebPushSubscriptionDbOps for PgPool {
         .execute(self)
         .await?;
         Ok(())
+    }
+
+    async fn list_web_push_subscriptions<'a>(
+        &self,
+        user_ids: &[MacroUserIdStr<'a>],
+    ) -> Result<Vec<WebPushSubscriptionRef>, Report> {
+        // The caller passes one notification's remaining recipients. The index
+        // on user_id narrows to those accounts. A user has a handful of browsers.
+        let ids: Vec<String> = user_ids.iter().map(|id| id.to_string()).collect();
+        let rows = sqlx::query!(
+            r#"
+            SELECT id, user_id
+            FROM notification_web_push_subscription
+            WHERE user_id = ANY($1)
+            "#,
+            &ids,
+        )
+        .fetch_all(self)
+        .await?;
+        rows.into_iter()
+            .map(|row| {
+                let user_id = MacroUserIdStr::parse_from_str(&row.user_id)
+                    .map_err(|_| rootcause::report!("stored web push user id"))?;
+                let user_id = CowLike::into_owned(user_id).into_owned();
+                Ok(WebPushSubscriptionRef {
+                    id: row.id,
+                    user_id,
+                })
+            })
+            .collect()
+    }
+
+    async fn load_web_push_subscription(
+        &self,
+        subscription_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+    ) -> Result<Option<WebPushStoredSubscription>, Report> {
+        // Primary key, then the owner. One row. A deleted or moved row is absent.
+        let row = sqlx::query!(
+            r#"
+            SELECT endpoint, endpoint_host, p256dh, auth_secret
+            FROM notification_web_push_subscription
+            WHERE id = $1 AND user_id = $2
+            "#,
+            subscription_id,
+            user_id.as_ref(),
+        )
+        .fetch_optional(self)
+        .await?;
+        Ok(row.map(|row| WebPushStoredSubscription {
+            endpoint: row.endpoint,
+            endpoint_host: row.endpoint_host,
+            p256dh: row.p256dh,
+            auth_secret: row.auth_secret,
+        }))
     }
 }
 

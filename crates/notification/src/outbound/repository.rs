@@ -4,6 +4,7 @@
 mod test;
 
 use crate::domain::models::device::DeviceType;
+use crate::domain::models::queue_message::{WebPushStoredSubscription, WebPushSubscriptionRef};
 use crate::domain::models::request::{
     NotificationCategory, NotificationListFilters, NotificationStatus,
 };
@@ -1788,6 +1789,37 @@ where
     ) -> Result<bool, Report> {
         self.db
             .delete_web_push_subscription(user_id, endpoint)
+            .await
+    }
+
+    async fn list_web_push_subscriptions<'a>(
+        &self,
+        user_ids: &[MacroUserIdStr<'a>],
+    ) -> Result<Vec<WebPushSubscriptionRef>, Report> {
+        self.db.list_web_push_subscriptions(user_ids).await
+    }
+
+    async fn load_web_push_subscription(
+        &self,
+        subscription_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+    ) -> Result<Option<WebPushStoredSubscription>, Report> {
+        self.db
+            .load_web_push_subscription(subscription_id, user_id)
+            .await
+    }
+
+    async fn record_web_push_success(&self, endpoint: &str) -> Result<(), Report> {
+        self.db.record_web_push_success(endpoint).await
+    }
+
+    async fn record_web_push_rate_limit(&self, endpoint: &str) -> Result<(), Report> {
+        self.db.record_web_push_rate_limit(endpoint).await
+    }
+
+    async fn delete_web_push_subscription_by_endpoint(&self, endpoint: &str) -> Result<(), Report> {
+        self.db
+            .delete_web_push_subscription_by_endpoint(endpoint)
             .await
     }
 }

@@ -265,6 +265,40 @@ impl<'a, T: Notification> ConnGatewayNotification<'a, T> {
     }
 }
 
+/// One browser subscription to deliver. The encrypted body is built at send
+/// time from the notification id and the queue message type.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct WebPushNotification {
+    /// Inbox row. The encrypted body carries this id and nothing else about the text.
+    pub notification_id: Uuid,
+    /// Subscription row. Delivery loads it again and skips a deleted row.
+    pub subscription_id: Uuid,
+    /// Owner checked together with `subscription_id`.
+    pub user_id: MacroUserIdStr<'static>,
+}
+
+/// Id of a stored browser subscription, without the endpoint or the keys.
+#[derive(Debug, Clone)]
+pub struct WebPushSubscriptionRef {
+    /// Primary key.
+    pub id: Uuid,
+    /// Owner of the row.
+    pub user_id: MacroUserIdStr<'static>,
+}
+
+/// Browser keys loaded at delivery. Callers do not log these fields.
+#[derive(Debug, Clone)]
+pub struct WebPushStoredSubscription {
+    /// Push-service URL.
+    pub endpoint: String,
+    /// Host column. Safe to log.
+    pub endpoint_host: String,
+    /// Browser P-256 key, base64url.
+    pub p256dh: String,
+    /// Browser auth secret, base64url.
+    pub auth_secret: String,
+}
+
 /// The delivery channel variants.
 #[derive(Debug, Serialize, Deserialize)]
 pub(crate) enum NotificationChannel<'a, T, U> {
@@ -274,6 +308,8 @@ pub(crate) enum NotificationChannel<'a, T, U> {
     Email(EmailNotification<'a>),
     /// Delivering a foreground notification via connection gateway.
     ConnGateway(ConnGatewayNotification<'a, T>),
+    /// Browser push. Old queue messages do not contain this variant.
+    WebPush(WebPushNotification),
 }
 
 impl<'a, T, U> NotificationChannel<'a, T, U> {
@@ -283,6 +319,7 @@ impl<'a, T, U> NotificationChannel<'a, T, U> {
             NotificationChannel::Email(email_notification) => {
                 NotificationChannel::Email(email_notification)
             }
+            NotificationChannel::WebPush(push) => NotificationChannel::WebPush(push),
             NotificationChannel::ConnGateway(ConnGatewayNotification {
                 notif:
                     RealtimeNotif {
@@ -352,6 +389,16 @@ impl<'a, T, U> QueueMessage<'a, T, U> {
         Self {
             message_type: typename.as_ref().to_string(),
             content: NotificationChannel::Ios(Box::new(content)),
+        }
+    }
+
+    pub(crate) fn new_from_web_push(
+        content: WebPushNotification,
+        typename: &NotificationTypeName,
+    ) -> Self {
+        Self {
+            message_type: typename.as_ref().to_string(),
+            content: NotificationChannel::WebPush(content),
         }
     }
 
@@ -486,6 +533,8 @@ pub enum DeliverySuccess {
     ConnGateway,
     /// Delivered via email.
     Email,
+    /// Browser push finished without asking the queue to retry.
+    WebPush,
 }
 
 /// Failure during notification delivery.
@@ -500,6 +549,12 @@ pub enum DeliveryFailure {
     /// A mobile push delivery error occurred with APNS or FCM.
     #[error("A mobile push delivery error occurred")]
     Mobile,
+    /// The push service asked for another attempt. The queue keeps the message.
+    ///
+    /// This is not [`Self::Mobile`]: a mobile failure deletes the queue message,
+    /// and a browser retry must not.
+    #[error("browser push delivery should be retried")]
+    WebPushRetry,
     /// A delivery error occurred.
     #[error("A delivery error occured")]
     Other,

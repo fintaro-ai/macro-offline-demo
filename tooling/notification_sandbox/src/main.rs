@@ -167,6 +167,7 @@ async fn main() -> Result<(), Report> {
             digest_window: config.digest_window,
         },
         digest_batcher: RedisDigestBatcher::new(redis_conn.clone()),
+        vapid_private_key: None,
     });
 
     // Shared log buffer so background egress output doesn't corrupt inquire prompts

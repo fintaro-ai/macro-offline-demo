@@ -42,6 +42,7 @@ async fn one_queued_push_gets_the_correct_account_for_each_ios_recipient() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        vapid_private_key: None,
     };
     let message = serde_json::from_value(json!({
         "message_type": "channel_message_send",

@@ -123,6 +123,19 @@ struct MockRepository {
     mark_seen_calls: Mutex<Vec<(String, Vec<Uuid>)>>,
     mark_done_calls: Mutex<Vec<(String, Vec<Uuid>, bool)>>,
     deleted_device_endpoints: Mutex<Vec<String>>,
+    web_push: Vec<MockWebPushSub>,
+    web_push_success: Mutex<u32>,
+    web_push_rate_limit: Mutex<u32>,
+    web_push_delete: Mutex<u32>,
+}
+
+struct MockWebPushSub {
+    id: Uuid,
+    user_id: MacroUserIdStr<'static>,
+    endpoint: String,
+    endpoint_host: String,
+    p256dh: String,
+    auth_secret: String,
 }
 
 impl MockRepository {
@@ -146,7 +159,16 @@ impl MockRepository {
             mark_seen_calls: Mutex::new(Vec::new()),
             mark_done_calls: Mutex::new(Vec::new()),
             deleted_device_endpoints: Mutex::new(Vec::new()),
+            web_push: Vec::new(),
+            web_push_success: Mutex::new(0),
+            web_push_rate_limit: Mutex::new(0),
+            web_push_delete: Mutex::new(0),
         }
+    }
+
+    fn with_web_push(mut self, subscription: MockWebPushSub) -> Self {
+        self.web_push.push(subscription);
+        self
     }
 
     fn with_basic_notification(mut self, id: Uuid, collapse_key: String) -> Self {
@@ -577,6 +599,61 @@ impl NotificationRepository for MockRepository {
     ) -> Result<(), Report> {
         Ok(())
     }
+
+    async fn list_web_push_subscriptions<'a>(
+        &self,
+        user_ids: &[MacroUserIdStr<'a>],
+    ) -> Result<Vec<crate::domain::models::queue_message::WebPushSubscriptionRef>, Report> {
+        let refs = self
+            .web_push
+            .iter()
+            .filter(|subscription| user_ids.iter().any(|id| id == &subscription.user_id))
+            .map(
+                |subscription| crate::domain::models::queue_message::WebPushSubscriptionRef {
+                    id: subscription.id,
+                    user_id: subscription.user_id.clone(),
+                },
+            )
+            .collect();
+        Ok(refs)
+    }
+
+    async fn load_web_push_subscription(
+        &self,
+        subscription_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+    ) -> Result<Option<crate::domain::models::queue_message::WebPushStoredSubscription>, Report>
+    {
+        let stored = self.web_push.iter().find(|subscription| {
+            subscription.id == subscription_id && subscription.user_id == user_id
+        });
+        Ok(stored.map(|subscription| {
+            crate::domain::models::queue_message::WebPushStoredSubscription {
+                endpoint: subscription.endpoint.clone(),
+                endpoint_host: subscription.endpoint_host.clone(),
+                p256dh: subscription.p256dh.clone(),
+                auth_secret: subscription.auth_secret.clone(),
+            }
+        }))
+    }
+
+    async fn record_web_push_success(&self, _endpoint: &str) -> Result<(), Report> {
+        *self.web_push_success.lock().unwrap() += 1;
+        Ok(())
+    }
+
+    async fn record_web_push_rate_limit(&self, _endpoint: &str) -> Result<(), Report> {
+        *self.web_push_rate_limit.lock().unwrap() += 1;
+        Ok(())
+    }
+
+    async fn delete_web_push_subscription_by_endpoint(
+        &self,
+        _endpoint: &str,
+    ) -> Result<(), Report> {
+        *self.web_push_delete.lock().unwrap() += 1;
+        Ok(())
+    }
 }
 
 impl NotificationRepository for std::sync::Arc<MockRepository> {
@@ -849,6 +926,38 @@ impl NotificationRepository for std::sync::Arc<MockRepository> {
     ) -> Result<(), Report> {
         (**self)
             .enable_notification_type(user_id, notification_event_type)
+            .await
+    }
+
+    async fn list_web_push_subscriptions<'a>(
+        &self,
+        user_ids: &[MacroUserIdStr<'a>],
+    ) -> Result<Vec<crate::domain::models::queue_message::WebPushSubscriptionRef>, Report> {
+        (**self).list_web_push_subscriptions(user_ids).await
+    }
+
+    async fn load_web_push_subscription(
+        &self,
+        subscription_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+    ) -> Result<Option<crate::domain::models::queue_message::WebPushStoredSubscription>, Report>
+    {
+        (**self)
+            .load_web_push_subscription(subscription_id, user_id)
+            .await
+    }
+
+    async fn record_web_push_success(&self, endpoint: &str) -> Result<(), Report> {
+        (**self).record_web_push_success(endpoint).await
+    }
+
+    async fn record_web_push_rate_limit(&self, endpoint: &str) -> Result<(), Report> {
+        (**self).record_web_push_rate_limit(endpoint).await
+    }
+
+    async fn delete_web_push_subscription_by_endpoint(&self, endpoint: &str) -> Result<(), Report> {
+        (**self)
+            .delete_web_push_subscription_by_endpoint(endpoint)
             .await
     }
 }
@@ -1549,6 +1658,7 @@ fn create_egress_service<R: rate_limit::RateLimitService>(
         rate_limiter,
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        vapid_private_key: None,
     }
 }
 
@@ -2310,6 +2420,7 @@ async fn test_egress_ios_attempts_all_endpoints_even_if_some_fail() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        vapid_private_key: None,
     };
 
     let user1 = test_user_id("alice@example.com");
@@ -2407,6 +2518,7 @@ async fn test_egress_removes_unavailable_push_endpoints() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        vapid_private_key: None,
     };
 
     let message = QueueMessage::new_test(
@@ -2517,6 +2629,7 @@ async fn test_poll_email_digests_sends_email_for_ready_batch() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        vapid_private_key: None,
     };
 
     fn digest_to_notif(batch: DigestBatch) -> Result<TestNotification, Report> {
@@ -2572,6 +2685,7 @@ async fn test_poll_email_digests_skips_when_all_notifications_ineligible() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        vapid_private_key: None,
     };
 
     let digest_to_notif = |_batch: DigestBatch| -> Result<TestNotification, Report> {
@@ -2640,6 +2754,7 @@ async fn test_poll_email_digests_filters_ineligible_notifications_before_renderi
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        vapid_private_key: None,
     };
 
     service.poll_email_digests(&digest_to_notif).await.unwrap();
@@ -2767,6 +2882,7 @@ async fn test_poll_and_deliver_deletes_rate_limited_message() {
         rate_limiter: exceeding_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        vapid_private_key: None,
     };
 
     let results = service.poll_and_deliver().await;
@@ -2812,6 +2928,7 @@ async fn test_poll_and_deliver_times_out_slow_delivery() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        vapid_private_key: None,
     };
 
     let results = service.poll_and_deliver().await;
@@ -2881,6 +2998,7 @@ async fn test_poll_and_deliver_deletes_message_when_all_ios_failures() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: MockDigestBatcher,
+        vapid_private_key: None,
     };
 
     let results = service.poll_and_deliver().await;
@@ -3099,6 +3217,7 @@ async fn test_poll_email_digests_skips_publish_when_user_disabled_type() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        vapid_private_key: None,
     };
 
     fn digest_to_notif(batch: DigestBatch) -> Result<TestNotification, Report> {
@@ -3161,6 +3280,7 @@ async fn test_poll_email_digests_publishes_when_user_has_not_disabled_type() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: MockEgressStateMachine,
         digest_batcher: batcher,
+        vapid_private_key: None,
     };
 
     fn digest_to_notif(batch: DigestBatch) -> Result<TestNotification, Report> {
@@ -3231,4 +3351,191 @@ fn email_destination_cannot_redirect_multiple_or_unrelated_recipients() {
                 .is_err()
         );
     }
+}
+
+const WEB_PUSH_MESSAGE_TEXT: &str = "Hello from the document";
+
+fn mock_web_push(
+    user_id: MacroUserIdStr<'static>,
+    id: Uuid,
+    endpoint: &str,
+    p256dh: &str,
+    auth: &str,
+) -> MockWebPushSub {
+    MockWebPushSub {
+        id,
+        user_id,
+        endpoint: endpoint.to_string(),
+        endpoint_host: "updates.push.services.mozilla.com".to_string(),
+        p256dh: p256dh.to_string(),
+        auth_secret: auth.to_string(),
+    }
+}
+
+fn browser_fixture_keys() -> (String, String, String, web_push_native::p256::SecretKey) {
+    use base64::Engine as _;
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use web_push_native::p256::elliptic_curve::rand_core::OsRng;
+    use web_push_native::p256::elliptic_curve::sec1::ToEncodedPoint;
+
+    let vapid = web_push_native::p256::SecretKey::random(&mut OsRng);
+    let ua = web_push_native::p256::SecretKey::random(&mut OsRng);
+    let p256dh = URL_SAFE_NO_PAD.encode(ua.public_key().to_encoded_point(false).as_bytes());
+    let auth = URL_SAFE_NO_PAD.encode(b"0123456789abcdef");
+    let private_key = URL_SAFE_NO_PAD.encode(vapid.to_bytes());
+    (private_key, p256dh, auth, ua)
+}
+
+#[tokio::test]
+async fn deliver_notification_skips_web_push_when_the_type_is_disabled() {
+    use std::sync::Arc;
+
+    let (private_key, p256dh, auth, _) = browser_fixture_keys();
+    let _ = private_key;
+    let disabled = test_user_id("disabled@example.com");
+    let allowed = test_user_id("allowed@example.com");
+    let queue = Arc::new(MockQueue::new());
+    let repository = MockRepository::new()
+        .with_type_disabled_user(disabled.clone())
+        .with_web_push(mock_web_push(
+            disabled.clone(),
+            Uuid::now_v7(),
+            "https://updates.push.services.mozilla.com/wpush/v2/disabled",
+            &p256dh,
+            &auth,
+        ))
+        .with_web_push(mock_web_push(
+            allowed.clone(),
+            Uuid::now_v7(),
+            "https://updates.push.services.mozilla.com/wpush/v2/allowed",
+            &p256dh,
+            &auth,
+        ));
+    let service = NotificationIngressService::new(repository, queue.clone(), MockStateMachine);
+    let request = SendNotificationRequestBuilder {
+        notification_entity: EntityType::Document.with_entity_str("entity_1"),
+        secondary_notification_entity: None,
+        notification: TestNotification {
+            message: WEB_PUSH_MESSAGE_TEXT.to_string(),
+        },
+        sender_id: None,
+        recipient_ids: HashSet::from([disabled, allowed.clone()]),
+    }
+    .into_request();
+
+    service.send_notification(request).await.unwrap();
+
+    let published = queue.get_published();
+    let web_push: Vec<_> = published
+        .iter()
+        .filter(|message| message["content"].get("WebPush").is_some())
+        .collect();
+    assert_eq!(web_push.len(), 1);
+    assert_eq!(
+        web_push[0]["content"]["WebPush"]["user_id"],
+        allowed.as_ref()
+    );
+    let encoded = serde_json::to_string(&published).unwrap();
+    assert!(
+        !encoded.contains(WEB_PUSH_MESSAGE_TEXT),
+        "queue payload contains message text"
+    );
+}
+
+#[tokio::test]
+async fn deliver_notification_web_push_payload_has_no_message_text() {
+    use std::sync::Arc;
+
+    use crate::domain::models::queue_message::{
+        DeliveryFailure, DeliverySuccess, NotificationChannel, QueueMessage, WebPushNotification,
+    };
+    use crate::outbound::web_push::{decrypt_web_push_for_test, web_push_payload};
+    use crate::outbound::web_push_fake::FakePushServer;
+
+    let server = FakePushServer::spawn().expect("fake push server");
+    server.script([201, 401, 429, 410]);
+    let (private_key, p256dh, auth, ua_secret) = browser_fixture_keys();
+    let user = test_user_id("push@example.com");
+    let subscription_id = Uuid::now_v7();
+    let notification_id = Uuid::now_v7();
+    let endpoint = format!("http://{}/wpush/v2/fixture", server.addr());
+    let repository = Arc::new(MockRepository::new().with_web_push(mock_web_push(
+        user.clone(),
+        subscription_id,
+        &endpoint,
+        &p256dh,
+        &auth,
+    )));
+    let mut service = NotificationEgressService {
+        queue: MockQueue::new(),
+        repository: repository.clone(),
+        realtime: MockRealtimeSender,
+        mobile: MockMobileSender,
+        email: MockEmailSender,
+        rate_limiter: allowing_rate_limiter(),
+        state_machine: MockEgressStateMachine,
+        digest_batcher: MockDigestBatcher,
+        vapid_private_key: None,
+    };
+    let message = || {
+        QueueMessage::new_test(
+            "test_notification".to_string(),
+            NotificationChannel::WebPush(WebPushNotification {
+                notification_id,
+                subscription_id,
+                user_id: user.clone(),
+            }),
+        )
+    };
+
+    let skipped = service.deliver_notification(message()).await;
+    assert!(matches!(skipped.as_slice(), [Ok(DeliverySuccess::WebPush)]));
+    assert!(server.bodies().is_empty());
+
+    let payload = web_push_payload(notification_id, "test_notification").expect("payload");
+    let parsed: serde_json::Value = serde_json::from_slice(&payload).expect("json");
+    let keys: Vec<_> = parsed
+        .as_object()
+        .expect("object")
+        .keys()
+        .cloned()
+        .collect();
+    assert_eq!(keys, ["notificationId", "type"]);
+    assert!(
+        !payload
+            .windows(WEB_PUSH_MESSAGE_TEXT.len())
+            .any(|window| { window == WEB_PUSH_MESSAGE_TEXT.as_bytes() })
+    );
+
+    service.vapid_private_key = Some(private_key);
+    let delivered = service.deliver_notification(message()).await;
+    assert!(matches!(
+        delivered.as_slice(),
+        [Ok(DeliverySuccess::WebPush)]
+    ));
+    let bodies = server.bodies();
+    assert_eq!(bodies.len(), 1);
+    let decrypted = decrypt_web_push_for_test(&bodies[0], &ua_secret, b"0123456789abcdef");
+    assert_eq!(decrypted, payload);
+    assert_eq!(*repository.web_push_success.lock().unwrap(), 1);
+
+    let rejected = service.deliver_notification(message()).await;
+    assert!(matches!(
+        rejected.as_slice(),
+        [Ok(DeliverySuccess::WebPush)]
+    ));
+    assert_eq!(*repository.web_push_rate_limit.lock().unwrap(), 0);
+    assert_eq!(*repository.web_push_delete.lock().unwrap(), 0);
+
+    let retry = service.deliver_notification(message()).await;
+    assert!(matches!(
+        retry.as_slice(),
+        [Err(error)] if matches!(error.current_context(), DeliveryFailure::WebPushRetry)
+    ));
+    assert_eq!(*repository.web_push_rate_limit.lock().unwrap(), 1);
+
+    let gone = service.deliver_notification(message()).await;
+    assert!(matches!(gone.as_slice(), [Ok(DeliverySuccess::WebPush)]));
+    assert_eq!(*repository.web_push_delete.lock().unwrap(), 1);
+    assert_eq!(server.bodies().len(), 4);
 }
