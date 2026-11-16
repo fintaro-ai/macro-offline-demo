@@ -23,7 +23,7 @@ export function appBranding(): Plugin {
             return '&#39;';
         }
       });
-      return html.replaceAll('__APP_NAME__', escapedName);
+      return html.replaceAll('__APP_NAME__', () => escapedName);
     },
   };
 }
