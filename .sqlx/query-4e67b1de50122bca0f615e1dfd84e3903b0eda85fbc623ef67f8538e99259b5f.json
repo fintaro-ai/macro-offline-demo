@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE notification_web_push_subscription\n            SET failure_count = failure_count + 1\n            WHERE endpoint = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4e67b1de50122bca0f615e1dfd84e3903b0eda85fbc623ef67f8538e99259b5f"
+}

@@ -526,6 +526,8 @@ pub struct NotificationReaderService<N, Q, S, R = NoopNotificationRealtimePublis
     pub platform_config: PlatformArnConfig,
     /// Realtime update publisher.
     pub realtime: R,
+    /// Uncompressed VAPID public key, base64url. `None` leaves browser push off.
+    pub vapid_public_key: Option<String>,
 }
 
 impl<N, Q, S, R> NotificationReaderService<N, Q, S, R>
@@ -1029,6 +1031,10 @@ where
         self.repository
             .enable_notification_type(user_id, type_name)
             .await
+    }
+
+    fn web_push_vapid_public_key(&self) -> Option<String> {
+        self.vapid_public_key.clone()
     }
 
     async fn upsert_web_push_subscription(

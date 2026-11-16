@@ -34,6 +34,8 @@ pub mod repository;
 pub mod retention;
 pub mod sns_endpoint;
 pub mod user_existence_checker;
+/// Encrypted delivery to a browser push service.
+pub mod web_push;
 /// Local push-service stand-in. Test-only; it never dials an external host.
 #[cfg(test)]
 pub(crate) mod web_push_fake;

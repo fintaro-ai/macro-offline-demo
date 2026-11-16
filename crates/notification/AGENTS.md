@@ -117,6 +117,9 @@ through the same service.
   that table's endpoint is an SNS ARN and mobile delivery would send it to SNS.
   Log `endpoint_host` only. The endpoint, `p256dh`, and `auth_secret` stay off
   tracing spans. The HTTP routes are `UserOnly`. An internal key is rejected.
+  Delivery uses that same host plus the HTTP status. `WEB_PUSH_ENABLED=true`
+  without a parseable `VAPID_PRIVATE_KEY` refuses startup; otherwise the channel
+  stays off and GET answers 503.
 
 ## Related
 

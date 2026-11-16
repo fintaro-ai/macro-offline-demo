@@ -298,6 +298,7 @@ pub async fn test_api_context(pool: sqlx::Pool<sqlx::Postgres>) -> std::sync::Ar
             apns_voip_platform_arn: String::new(),
         },
         realtime: notification::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
     let notification_tool_context =
         notification::inbound::ai_tool::NotificationToolContext::new(notification_reader_service);

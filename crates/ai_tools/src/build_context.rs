@@ -488,6 +488,7 @@ pub async fn build_tool_service_context_from_env(
             apns_voip_platform_arn: String::new(),
         },
         realtime: notification::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
     let notification_tool_context =
         notification::inbound::ai_tool::NotificationToolContext::new(notification_reader_service);

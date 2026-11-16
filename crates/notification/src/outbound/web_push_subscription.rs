@@ -30,6 +30,24 @@ pub trait WebPushSubscriptionDbOps: Send + Sync {
         user_id: MacroUserIdStr<'_>,
         endpoint: &str,
     ) -> impl Future<Output = Result<bool, Report>> + Send;
+
+    /// Mark one endpoint delivered. Looks up the unique endpoint, not a user.
+    fn record_web_push_success(
+        &self,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send;
+
+    /// Count one HTTP 429 against the unique endpoint. Other failures do not.
+    fn record_web_push_rate_limit(
+        &self,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send;
+
+    /// Remove a subscription the push service has rejected, whoever owns it.
+    fn delete_web_push_subscription_by_endpoint(
+        &self,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send;
 }
 
 impl WebPushSubscriptionDbOps for PgPool {
@@ -91,6 +109,49 @@ impl WebPushSubscriptionDbOps for PgPool {
         .await?;
 
         Ok(result.rows_affected() > 0)
+    }
+
+    async fn record_web_push_success(&self, endpoint: &str) -> Result<(), Report> {
+        // One row by the unique endpoint. No user predicate: the push service
+        // answered for this URL, and the queue must not keep retrying it.
+        sqlx::query!(
+            r#"
+            UPDATE notification_web_push_subscription
+            SET last_success_at = NOW(), failure_count = 0
+            WHERE endpoint = $1
+            "#,
+            endpoint,
+        )
+        .execute(self)
+        .await?;
+        Ok(())
+    }
+
+    async fn record_web_push_rate_limit(&self, endpoint: &str) -> Result<(), Report> {
+        sqlx::query!(
+            r#"
+            UPDATE notification_web_push_subscription
+            SET failure_count = failure_count + 1
+            WHERE endpoint = $1
+            "#,
+            endpoint,
+        )
+        .execute(self)
+        .await?;
+        Ok(())
+    }
+
+    async fn delete_web_push_subscription_by_endpoint(&self, endpoint: &str) -> Result<(), Report> {
+        sqlx::query!(
+            r#"
+            DELETE FROM notification_web_push_subscription
+            WHERE endpoint = $1
+            "#,
+            endpoint,
+        )
+        .execute(self)
+        .await?;
+        Ok(())
     }
 }
 

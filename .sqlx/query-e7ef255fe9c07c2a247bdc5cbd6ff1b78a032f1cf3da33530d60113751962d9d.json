@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM notification_web_push_subscription\n            WHERE endpoint = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e7ef255fe9c07c2a247bdc5cbd6ff1b78a032f1cf3da33530d60113751962d9d"
+}

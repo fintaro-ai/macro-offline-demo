@@ -1667,6 +1667,7 @@ async fn test_get_entity_notifications_batch_skips_invalid_tagged_metadata() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let notifications = service
@@ -1706,6 +1707,7 @@ async fn test_get_entity_notifications_batch_deserializes_tagged_metadata() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let notifications = service
@@ -1755,6 +1757,7 @@ async fn test_mark_seen_clears_push_only_when_enabled() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let notification_ids = [notif_id];
@@ -1842,6 +1845,7 @@ async fn test_mark_seen_skips_push_when_no_collapse_key() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let notification_ids = [notif_id];
@@ -1878,6 +1882,7 @@ async fn test_update_notifications_and_return_preserves_requested_order() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
     let notification_ids = [second, first];
 
@@ -1926,6 +1931,7 @@ async fn test_update_notifications_and_return_skips_invalid_tagged_metadata() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let updated = service
@@ -1953,6 +1959,7 @@ async fn test_update_notifications_for_entities_uses_single_batch_lookup() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let updated = service
@@ -2007,6 +2014,7 @@ async fn test_update_notifications_for_entities_supports_done_status() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     service
@@ -2043,6 +2051,7 @@ async fn test_update_notifications_for_entities_noops_when_no_notifications_matc
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let updated = service
@@ -2079,6 +2088,7 @@ async fn test_mark_seen_skips_push_when_no_device_endpoints() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let notification_ids = [notif_id];
@@ -2127,6 +2137,7 @@ async fn test_mark_done_updates_db_and_clears_push_only_when_enabled() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let notification_ids = [notif_id];
@@ -2184,6 +2195,7 @@ async fn test_mark_undone_updates_db_no_push_clear() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let notification_ids = [notif_id];

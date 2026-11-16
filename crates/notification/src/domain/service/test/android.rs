@@ -205,6 +205,7 @@ async fn seen_and_done_deliver_silent_clear_to_android_only_users() {
             sns_endpoint: MockSnsEndpoint,
             platform_config: test_platform_config(),
             realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+            vapid_public_key: None,
         };
         reader
             .update_notifications(UpdateNotificationsRequest {

@@ -491,6 +491,7 @@ async fn run_server() -> anyhow::Result<()> {
                 apns_voip_platform_arn: String::new(),
             },
             realtime: notification::domain::ports::NoopNotificationRealtimePublisher,
+            vapid_public_key: None,
         });
     tracing::trace!("initialized notification ingress service");
 

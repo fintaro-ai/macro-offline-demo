@@ -203,6 +203,7 @@ pub async fn main() -> anyhow::Result<()> {
         sns_endpoint: sns_endpoint_manager,
         platform_config,
         realtime: reader_realtime_adapter,
+        vapid_public_key: config.web_push_public_key().context("web push")?,
     };
     let ingress_state = ::notification::inbound::http::NotificationRouterState::new(
         reader_service,

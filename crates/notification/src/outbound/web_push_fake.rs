@@ -30,11 +30,25 @@ pub(crate) struct StatusCounts {
     pub too_many_requests: u32,
 }
 
+/// Headers of one accepted POST. The authorization value and the path are omitted.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct PushRequestHeaders {
+    /// `TTL` header.
+    pub ttl: String,
+    /// `Urgency` header.
+    pub urgency: String,
+    /// `Content-Encoding` header.
+    pub content_encoding: String,
+    /// Whether an `Authorization` header was present. The value is not kept.
+    pub has_authorization: bool,
+}
+
 struct Shared {
     shutdown: AtomicBool,
     script: Mutex<VecDeque<u16>>,
     counts: Mutex<StatusCounts>,
     logs: Mutex<Option<CapturedLogs>>,
+    headers: Mutex<Vec<PushRequestHeaders>>,
 }
 
 /// Push service bound to localhost. Dropping it stops the accept loop.
@@ -54,6 +68,7 @@ impl FakePushServer {
             script: Mutex::new(VecDeque::new()),
             counts: Mutex::new(StatusCounts::default()),
             logs: Mutex::new(None),
+            headers: Mutex::new(Vec::new()),
         });
         let background = Arc::clone(&shared);
         let join = thread::Builder::new()
@@ -84,6 +99,15 @@ impl FakePushServer {
     /// Status counts since spawn.
     pub(crate) fn counts(&self) -> StatusCounts {
         *self.shared.counts.lock().expect("push fake counts")
+    }
+
+    /// Headers of each accepted POST, in order. No URL and no authorization value.
+    pub(crate) fn request_headers(&self) -> Vec<PushRequestHeaders> {
+        self.shared
+            .headers
+            .lock()
+            .expect("push fake headers")
+            .clone()
     }
 }
 
@@ -172,6 +196,10 @@ fn handle_connection(stream: TcpStream, shared: &Shared) -> std::io::Result<()> 
 
     let mut host = String::from("invalid");
     let mut content_length = 0usize;
+    let mut ttl = String::new();
+    let mut urgency = String::new();
+    let mut content_encoding = String::new();
+    let mut has_authorization = false;
     loop {
         let mut line = String::new();
         reader.read_line(&mut line)?;
@@ -183,8 +211,26 @@ fn handle_connection(stream: TcpStream, shared: &Shared) -> std::io::Result<()> 
             host = hostname_only(value);
         } else if let Some(value) = lower.strip_prefix("content-length:") {
             content_length = value.trim().parse().unwrap_or(0);
+        } else if let Some(value) = lower.strip_prefix("ttl:") {
+            ttl = value.trim().to_string();
+        } else if let Some(value) = lower.strip_prefix("urgency:") {
+            urgency = value.trim().to_string();
+        } else if let Some(value) = lower.strip_prefix("content-encoding:") {
+            content_encoding = value.trim().to_string();
+        } else if lower.starts_with("authorization:") {
+            has_authorization = true;
         }
     }
+    shared
+        .headers
+        .lock()
+        .expect("push fake headers")
+        .push(PushRequestHeaders {
+            ttl,
+            urgency,
+            content_encoding,
+            has_authorization,
+        });
 
     // The body is the encrypted payload. Read it so the client can finish, then drop it.
     let capped = content_length.min(64 * 1024);
