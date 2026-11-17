@@ -14,6 +14,11 @@ consumer talks to.
 - `src/domain/model.rs`: the `AgentSession` entity shape.
 - `src/domain/turn_state.rs` + `src/domain/control.rs`: per-turn state and
   the control-plane commands (used by held tool-call approvals).
+- `src/inbound/routine_sessions.rs`: internal routine commands and bounded
+  request deadlines. Deadline diagnostics record only closed operation, phase and
+  failure classes, HTTP status and configured timeout; never request paths,
+  headers, credentials, commands or bodies. Prompt deadlines remain uncertain
+  and must not be replayed.
 - `src/inbound/axum_router.rs`: the HTTP surface. `GET /{id}/log` serves raw
   frames for the web client's wasm fold; `GET /{id}/log/folded` serves the
   same fold run server-side for the SDK and agents.
