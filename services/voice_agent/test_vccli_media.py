@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import hashlib
+import fcntl
 import json
 import os
 import sys
@@ -157,7 +158,7 @@ def cli_fixture(tmp_path, monkeypatch):
             'REQUIRE_ANCHOR=' + repr(require_anchor) + '\n' +
             'ACK=' + repr(joined()) + '\nCLEAR=' + repr(receipt('output-cleared')) + '\n' +
             'LEAVE=' + repr(receipt('leave-ok')) + '\n' + '''
-import json,os,sys,signal
+import json,os,sys,signal,time
 cmd=sys.argv[1]
 with open(LOG,'a') as log: log.write(json.dumps(sys.argv[1:])+'\\n')
 if cmd=='join' and REQUIRE_ANCHOR:
@@ -202,7 +203,17 @@ elif cmd=='listen':
 elif cmd=='say':
     # Readiness acknowledgement is test-only stdout, never mixed into raw listen.
     print('ready',flush=True)
-    while os.read(0,1920): pass
+    if MODE=='say-no-read': signal.pause()
+    tick=time.monotonic()+.02
+    while True:
+        frame=bytearray()
+        while len(frame)<1920:
+            chunk=os.read(0,1920-len(frame))
+            if not chunk: sys.exit(0)
+            frame.extend(chunk)
+        if MODE=='say-paced':
+            time.sleep(max(0,tick-time.monotonic()))
+            tick+=.02
 elif cmd in ('leave','output-clear'):
     if cmd=='leave' and REQUIRE_ANCHOR:
         with open(LOG) as log:
@@ -367,6 +378,82 @@ async def test_renew_keeps_anchor_sid_and_replaces_both_media_streams(cli_fixtur
     commands = [json.loads(line)[0] for line in log.read_text().splitlines()]
     assert commands.count('join') == commands.count('renew') == commands.count('leave') == 1
     assert commands.count('listen') == commands.count('say') == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('replacement', ['renew', 'output-clear'])
+async def test_replacing_media_during_real_pipe_drain_preserves_successor(cli_fixture, replacement):
+    media, _ = cli_fixture('say-no-read')
+    writing = None
+    try:
+        await media.start(CONTROL, grant())
+        old = media.say
+        await old.stdout.readline()
+        draining = asyncio.Event()
+        original_drain = old.stdin.drain
+        async def drain():
+            if old.stdin.transport.get_write_buffer_size() > old.stdin.transport.get_write_buffer_limits()[1]:
+                draining.set()
+            await original_drain()
+        old.stdin.drain = drain
+        old_epoch = media.media_epoch
+        # A real nonreading child fills the OS pipe and pauses the StreamWriter.
+        # No mocked drain exception: stop_media itself closes the old pipe.
+        writing = asyncio.create_task(media.output.capture_frame(
+            rtc.AudioFrame(bytes(25017 * 2), 24000, 1, 25017)))
+        await asyncio.wait_for(draining.wait(), 2)
+        if replacement == 'renew':
+            await media.renew(CONTROL, grant())
+        else:
+            media.output.clear_buffer()
+            await media.clearing
+        await asyncio.wait_for(writing, 2)
+        await media.say.stdout.readline()
+        assert media.media_epoch > old_epoch
+        assert old.returncode is not None and media.say is not old
+        assert not media.closed and not media.failed.is_set()
+        assert not media.output.pending and media.output.duration == 0
+        await media.write(bytes(1920))
+    finally:
+        if writing is not None:
+            await asyncio.gather(writing, return_exceptions=True)
+        await media.aclose()
+        assert all(p.returncode is not None for p in media.processes)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('pipe_bytes', [None, 4096])
+async def test_healthy_paced_real_pipe_accepts_provider_burst(cli_fixture, pipe_bytes):
+    media, _ = cli_fixture('say-paced')
+    try:
+        await media.start(CONTROL, grant())
+        await media.say.stdout.readline()
+        if pipe_bytes is not None:
+            fcntl.fcntl(media.say.stdin.transport.get_extra_info('pipe').fileno(),
+                        fcntl.F_SETPIPE_SZ, pipe_bytes)
+        # Valid 24 kHz transport deltas arrive as a burst. The actual pipe
+        # reader consumes exactly 1920 bytes every 20 ms, like vccli say.
+        for samples in [9600, 9600, 9600, 9600, 6000]:
+            await media.output.capture_frame(rtc.AudioFrame(bytes(samples * 2), 24000, 1, samples))
+        assert media.output.duration >= 1.8
+        assert not media.closed and not media.failed.is_set()
+    finally:
+        await media.aclose()
+        assert all(p.returncode is not None for p in media.processes)
+
+
+@pytest.mark.asyncio
+async def test_stable_epoch_real_pipe_backpressure_remains_terminal(cli_fixture):
+    media, _ = cli_fixture('say-no-read')
+    try:
+        await media.start(CONTROL, grant())
+        await media.say.stdout.readline()
+        with pytest.raises(RuntimeError, match='backpressure'):
+            await media.output.capture_frame(rtc.AudioFrame(bytes(25017 * 2), 24000, 1, 25017))
+        assert media.closed and media.failed.is_set()
+    finally:
+        await media.aclose()
+        assert all(p.returncode is not None for p in media.processes)
 
 
 @pytest.mark.asyncio

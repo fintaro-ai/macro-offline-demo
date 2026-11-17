@@ -395,7 +395,10 @@ class VccliMedia:
             event = json.loads(await self.listen.stderr.readline())
             check_policy(event, self.control, self.address, self.sid)
         self.say = await self.spawn("say", self.address, *self.flags(), stdin=asyncio.subprocess.PIPE)
-        self.say.stdin.transport.set_write_buffer_limits(high=1920 * 5, low=1920)
+        # Pause after at most two 20 ms packets. A larger pipe backlog can
+        # need the entire 100 ms drain deadline even with a healthy paced CLI
+        # reader, including the OS pipe's write-readiness granularity.
+        self.say.stdin.transport.set_write_buffer_limits(high=1920, low=1920)
         self.task(self.events(self.listen, self.listen.stderr), media=True)
         self.task(self.receive(self.listen), media=True)
         for child in (self.listen, self.say):
@@ -541,6 +544,11 @@ class VccliMedia:
                 self.say.stdin.write(pcm)
                 await self.say.stdin.drain()
         except Exception:
+            # Renew/clear discard the epoch before closing its say pipe. A
+            # pending drain may then fail on that intentionally retired pipe;
+            # it must not fence the replacement. Same-epoch failures stay fatal.
+            if epoch != self.media_epoch:
+                return
             self.fail()
             raise RuntimeError("voice output backpressure") from None
 
