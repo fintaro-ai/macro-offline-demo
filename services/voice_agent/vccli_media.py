@@ -429,9 +429,13 @@ class VccliMedia:
                         or control.version != self.control.version or control.humans != self.control.humans):
                     raise RuntimeError("voice renewal requires unchanged policy")
                 validate_grant(grant, control, self.owner)
-                await self.stop_media()
+                # The current signed lease remains enforced by vcd while its
+                # same-SID renewal is checked. Preserve the live pipes and
+                # resamplers: restarting them discards an in-flight response.
+                # Never reopen ready or revive an epoch fenced during the await.
                 await self.join_grant(control, grant, renew=True)
-                await self.start_media()
+                if self.closed:
+                    raise RuntimeError("voice media fenced")
         except BaseException:
             self.fail()
             raise
@@ -544,7 +548,7 @@ class VccliMedia:
                 self.say.stdin.write(pcm)
                 await self.say.stdin.drain()
         except Exception:
-            # Renew/clear discard the epoch before closing its say pipe. A
+            # Interrupt/clear discard the epoch before closing its say pipe. A
             # pending drain may then fail on that intentionally retired pipe;
             # it must not fence the replacement. Same-epoch failures stay fatal.
             if epoch != self.media_epoch:

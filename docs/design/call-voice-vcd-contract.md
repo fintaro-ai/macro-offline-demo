@@ -93,12 +93,15 @@ For unchanged generation, identity, controlVersion and humanIdentities:
 vccli renew ADDRESS --livekit-token-fd FD --sid SID --voice-generation GENERATION --voice-identity IDENTITY --json
 ```
 
-Stop/reap old listen/say processes and discard local PCM/resampler queues first.
 The CLI tokenlessly verifies the existing SID/fence/policy before sending the
 fresh pipe grant to that same session. Validate the single renewed joined ack,
-same SID/address/caps/all policy fields and successful one-shot exit. Keep the
-original anchor and provider; restart listen/say with fresh stream IDs. No old
-client frames, second SFU identity or additional provider session is admitted.
+same SID/address/caps/all policy fields and successful one-shot exit. Preserve
+the original anchor, provider, listen/say streams, media epoch and PCM/resampler
+state. vcd replaces only the still-live signed lease for this identical policy;
+it does not clear native output, invalidate say streams or cancel input readers.
+The previous signed lease and independent watchdog remain enforced while renewal
+is pending. Renewal never reopens ready or revives a concurrently fenced epoch;
+any failure is terminal. No second SFU identity or provider session is admitted.
 
 Protocol 1.3 has no atomic expected-SID join field. Its same-version retired
 replay fence prevents a closed generation reopening during renewal. A changed
@@ -109,6 +112,15 @@ resume creates fresh provider/media context inside the original generation
 deadline. Revoke/remove/owner or lease expiry/last human/transport loss/EOF,
 malformed JSON, process failure, timeout and sustained backpressure fail closed.
 A terminal transport loss never reattaches a successor or retries unscoped.
+
+Output turn completion has a separate existing boundary: synchronous SDK
+`AudioOutput.flush` discards the partial packet and resets the resampler without
+calling its native `flush`. For 49,200 input samples, the pinned native resampler
+produces 193,984 bytes before flush; 193,920 bytes reach exact 20 ms packets,
+64 pending bytes and 2,816 native tail bytes are discarded (2,880 bytes / 30 ms).
+This boundary is identical with and without same-policy renewal. Completing it
+requires bounded asynchronous tail writes, playback-finished ordering and
+interrupt/next-turn fencing; renewal does not change that independent behavior.
 
 ## Interrupt and cleanup receipts
 
