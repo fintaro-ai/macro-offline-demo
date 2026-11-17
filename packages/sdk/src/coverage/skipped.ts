@@ -304,6 +304,12 @@ export const staticFilesBacklog =
   [] as const satisfies readonly (keyof StaticFilesSdk)[];
 
 export const storageExcluded = [
+  // Voice controls and status require a signed-in human currently in the room;
+  // programmatic call credentials cannot operate this app-only surface.
+  'addVoiceParticipant',
+  'getVoiceParticipant',
+  'removeVoiceParticipant',
+  'updateVoiceParticipant',
   // Opening a host to a team takes its owner's own session: an agent can ask for
   // access but never grant it.
   'setHarnessTeamAccess',

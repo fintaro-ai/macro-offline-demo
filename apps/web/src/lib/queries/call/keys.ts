@@ -6,6 +6,9 @@ const link = [...root, 'link'] as const;
 
 export const callKeys = {
   _def: root,
+  voice: (callId: string, userId: string, session: number) => ({
+    queryKey: [...root, 'voice', userId, session, callId] as const,
+  }),
   meetings: { queryKey: [...root, 'meetings'] as const },
   activeMeetings: { queryKey: [...active, 'meetings'] as const },
   meeting: Object.assign(

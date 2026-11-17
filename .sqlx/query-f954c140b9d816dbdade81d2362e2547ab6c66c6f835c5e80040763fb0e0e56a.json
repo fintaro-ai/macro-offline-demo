@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE call_voice_sessions SET dispatch_id = $3, updated_at = now() WHERE call_id = $1 AND generation = $2 AND desired_status <> 'removed' AND expires_at > now() AND (dispatch_id IS NULL OR dispatch_id = $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f954c140b9d816dbdade81d2362e2547ab6c66c6f835c5e80040763fb0e0e56a"
+}

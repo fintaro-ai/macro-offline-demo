@@ -6,12 +6,14 @@ import {
   partialMatchKey,
 } from '@tanstack/solid-query';
 import { createSignal } from 'solid-js';
+import { callKeys } from '../call/keys';
 import { channelKeys } from '../channel/keys';
 import { queryClient } from '../client';
 import { emailKeys } from '../email/keys';
 import { authKeys } from './keys';
 
 const ACCOUNT_SOURCE_PREFIXES = [
+  [...callKeys._def, 'voice'],
   channelKeys.listChannels._def,
   channelKeys.activity._def,
   channelKeys.quickAccessGraphql._def,

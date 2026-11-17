@@ -17,6 +17,7 @@ import {
   requestCallToken,
   useLeaveCallMutation,
 } from '@queries/call/call';
+import { useVoiceParticipant } from '@queries/call/voice';
 import { makePersisted } from '@solid-primitives/storage';
 import type {
   AudioCaptureOptions,
@@ -458,6 +459,8 @@ const [persistedViewQuality, setPersistedViewQuality] = makePersistedState(
 );
 
 export type CallState = {
+  /** One account/call-scoped lifecycle query owns controls and media trust. */
+  voice: ReturnType<typeof useVoiceParticipant>;
   /** Media connection owned by the meeting session; channel calls use callLifecycle. */
   meetingSession: Pick<
     CallSessionController,
@@ -1226,6 +1229,8 @@ function createCallState() {
     (currentNativeCallSnapshot() === null &&
       store.optimisticJoinChannelId !== null);
 
+  const voice = useVoiceParticipant(currentActiveCallId, currentIsInCall);
+
   const currentIsConnecting = () =>
     (currentNativeCallSnapshot() === null &&
       (nativeCall?.bootstrapChannelId() ?? null) !== null) ||
@@ -1487,6 +1492,7 @@ function createCallState() {
   }
 
   const livekitJsOptions: LivekitJsCallControllerOptions = {
+    expectedVoiceParticipant: voice.expectedParticipant,
     room,
     setRoom,
     state: () => ({
@@ -1954,6 +1960,7 @@ function createCallState() {
   // --- public API ---
 
   const state: CallState = {
+    voice,
     meetingSession: {
       connectWithToken: callSession.connectWithToken,
       disconnect: callSession.disconnect,

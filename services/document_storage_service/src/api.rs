@@ -138,7 +138,8 @@ fn api_router(state: ApiContext) -> Router {
             cal::inbound::cal_webhook_router::cal_webhook_router(state.cal_webhook_state.clone()),
         );
 
-    // Internal call router — agent-authenticated via x-macro-internal-call header.
+    // Internal call routes authenticate transcription and voice workers with
+    // separate credentials; they never use browser account authentication.
     let internal_call_router = Router::new().nest(
         "/call",
         call::inbound::axum_router::internal_call_router(state.call_internal_state.clone()),

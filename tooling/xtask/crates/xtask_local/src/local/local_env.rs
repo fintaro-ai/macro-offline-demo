@@ -880,6 +880,11 @@ impl BootStubEnv {
         env.insert("LIVEKIT_SERVER_URL".into(), "http://localhost:7880".into());
         env.insert("LIVEKIT_API_KEY".into(), "local-livekit-key".into());
         env.insert("LIVEKIT_API_SECRET".into(), "local-livekit-secret".into());
+        env.insert("CALL_RECORDING_ENABLED".into(), "false".into());
+        env.insert("CALL_VOICE_GATEWAY_QUOTA_APPROVED".into(), "false".into());
+        env.insert("CALL_VOICE_MAX_SESSIONS".into(), "2".into());
+        // Voice worker/provider credentials are deliberately absent. Local
+        // synthetic transport tests supply their own isolated mock credentials.
         env.insert("OPENAI_API_KEY".into(), "local-openai-key".into());
         // Required by the agent router. Present so it builds on a stack with no
         // Doppler; real provider calls still fail on the dummy keys.

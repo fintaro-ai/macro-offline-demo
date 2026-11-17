@@ -4038,6 +4038,348 @@ export const editCallTranscriptBody = zod
   );
 
 /**
+ * @summary Read current generation and observed controls.
+ */
+export const getVoiceParticipantParams = zod.object({
+  call_id: zod.uuid(),
+});
+
+export const getVoiceParticipantResponse = zod
+  .object({
+    botIdentity: zod
+      .string()
+      .nullish()
+      .describe(
+        "Server-selected bot identity, never an inviting human's identity."
+      ),
+    controlVersion: zod
+      .number()
+      .describe(
+        'Monotonically increasing command version, including across re-add.'
+      ),
+    expiresAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('Absolute hard stop for this generation.'),
+    failure: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'startup_timeout',
+            'worker_lost',
+            'provider_error',
+            'expired',
+            'no_humans',
+            'dispatch_error',
+          ])
+          .describe(
+            'Allowlisted operational failure categories; never provider error payloads.'
+          ),
+      ])
+      .optional(),
+    generation: zod
+      .uuid()
+      .nullish()
+      .describe('Current fencing generation; absent before the first add.'),
+    muted: zod
+      .boolean()
+      .describe(
+        'Global output mute closes provider and media; resume starts fresh context.'
+      ),
+    paused: zod
+      .boolean()
+      .describe(
+        'Whether provider work is paused; resume starts fresh context.'
+      ),
+    providerAvailable: zod
+      .boolean()
+      .describe(
+        'Operational gateway admission has been explicitly configured.'
+      ),
+    status: zod
+      .enum([
+        'unavailable',
+        'absent',
+        'connecting',
+        'listening',
+        'speaking',
+        'paused',
+        'stopping',
+        'stopped',
+        'error',
+      ])
+      .describe('Content-free worker observation and public lifecycle status.'),
+  })
+  .describe('Public projection of the durable lifecycle.');
+
+/**
+ * @summary Add one explicit named participant.
+ */
+export const addVoiceParticipantParams = zod.object({
+  call_id: zod.uuid(),
+});
+
+export const addVoiceParticipantBody = zod
+  .object({
+    generation: zod
+      .uuid()
+      .nullish()
+      .describe(
+        'Required when re-adding a stopped generation; omitted only for first add.'
+      ),
+  })
+  .describe('Add or idempotently return the current participant.');
+
+export const addVoiceParticipantResponse = zod
+  .object({
+    botIdentity: zod
+      .string()
+      .nullish()
+      .describe(
+        "Server-selected bot identity, never an inviting human's identity."
+      ),
+    controlVersion: zod
+      .number()
+      .describe(
+        'Monotonically increasing command version, including across re-add.'
+      ),
+    expiresAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('Absolute hard stop for this generation.'),
+    failure: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'startup_timeout',
+            'worker_lost',
+            'provider_error',
+            'expired',
+            'no_humans',
+            'dispatch_error',
+          ])
+          .describe(
+            'Allowlisted operational failure categories; never provider error payloads.'
+          ),
+      ])
+      .optional(),
+    generation: zod
+      .uuid()
+      .nullish()
+      .describe('Current fencing generation; absent before the first add.'),
+    muted: zod
+      .boolean()
+      .describe(
+        'Global output mute closes provider and media; resume starts fresh context.'
+      ),
+    paused: zod
+      .boolean()
+      .describe(
+        'Whether provider work is paused; resume starts fresh context.'
+      ),
+    providerAvailable: zod
+      .boolean()
+      .describe(
+        'Operational gateway admission has been explicitly configured.'
+      ),
+    status: zod
+      .enum([
+        'unavailable',
+        'absent',
+        'connecting',
+        'listening',
+        'speaking',
+        'paused',
+        'stopping',
+        'stopped',
+        'error',
+      ])
+      .describe('Content-free worker observation and public lifecycle status.'),
+  })
+  .describe('Public projection of the durable lifecycle.');
+
+/**
+ * @summary Invalidate the generation before deleting its dispatch and participant.
+ */
+export const removeVoiceParticipantParams = zod.object({
+  call_id: zod.uuid(),
+});
+
+export const removeVoiceParticipantBody = zod
+  .object({
+    generation: zod.uuid().describe('Generation shown by the client.'),
+  })
+  .describe('Remove only the specified generation.');
+
+export const removeVoiceParticipantResponse = zod
+  .object({
+    botIdentity: zod
+      .string()
+      .nullish()
+      .describe(
+        "Server-selected bot identity, never an inviting human's identity."
+      ),
+    controlVersion: zod
+      .number()
+      .describe(
+        'Monotonically increasing command version, including across re-add.'
+      ),
+    expiresAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('Absolute hard stop for this generation.'),
+    failure: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'startup_timeout',
+            'worker_lost',
+            'provider_error',
+            'expired',
+            'no_humans',
+            'dispatch_error',
+          ])
+          .describe(
+            'Allowlisted operational failure categories; never provider error payloads.'
+          ),
+      ])
+      .optional(),
+    generation: zod
+      .uuid()
+      .nullish()
+      .describe('Current fencing generation; absent before the first add.'),
+    muted: zod
+      .boolean()
+      .describe(
+        'Global output mute closes provider and media; resume starts fresh context.'
+      ),
+    paused: zod
+      .boolean()
+      .describe(
+        'Whether provider work is paused; resume starts fresh context.'
+      ),
+    providerAvailable: zod
+      .boolean()
+      .describe(
+        'Operational gateway admission has been explicitly configured.'
+      ),
+    status: zod
+      .enum([
+        'unavailable',
+        'absent',
+        'connecting',
+        'listening',
+        'speaking',
+        'paused',
+        'stopping',
+        'stopped',
+        'error',
+      ])
+      .describe('Content-free worker observation and public lifecycle status.'),
+  })
+  .describe('Public projection of the durable lifecycle.');
+
+/**
+ * @summary Apply fenced pause and global output controls.
+ */
+export const updateVoiceParticipantParams = zod.object({
+  call_id: zod.uuid(),
+});
+
+export const updateVoiceParticipantBody = zod
+  .object({
+    expectedControlVersion: zod
+      .number()
+      .describe(
+        'Control snapshot version shown by the client; stale snapshots are rejected.'
+      ),
+    generation: zod.uuid().describe('Generation shown by the client.'),
+    muted: zod
+      .boolean()
+      .describe(
+        'Cancel the current response and close provider and media while globally muted.'
+      ),
+    paused: zod
+      .boolean()
+      .describe(
+        'Close provider work and stop both media directions while paused.'
+      ),
+  })
+  .describe('Explicit global desired controls, fenced against stale tabs.');
+
+export const updateVoiceParticipantResponse = zod
+  .object({
+    botIdentity: zod
+      .string()
+      .nullish()
+      .describe(
+        "Server-selected bot identity, never an inviting human's identity."
+      ),
+    controlVersion: zod
+      .number()
+      .describe(
+        'Monotonically increasing command version, including across re-add.'
+      ),
+    expiresAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('Absolute hard stop for this generation.'),
+    failure: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'startup_timeout',
+            'worker_lost',
+            'provider_error',
+            'expired',
+            'no_humans',
+            'dispatch_error',
+          ])
+          .describe(
+            'Allowlisted operational failure categories; never provider error payloads.'
+          ),
+      ])
+      .optional(),
+    generation: zod
+      .uuid()
+      .nullish()
+      .describe('Current fencing generation; absent before the first add.'),
+    muted: zod
+      .boolean()
+      .describe(
+        'Global output mute closes provider and media; resume starts fresh context.'
+      ),
+    paused: zod
+      .boolean()
+      .describe(
+        'Whether provider work is paused; resume starts fresh context.'
+      ),
+    providerAvailable: zod
+      .boolean()
+      .describe(
+        'Operational gateway admission has been explicitly configured.'
+      ),
+    status: zod
+      .enum([
+        'unavailable',
+        'absent',
+        'connecting',
+        'listening',
+        'speaking',
+        'paused',
+        'stopping',
+        'stopped',
+        'error',
+      ])
+      .describe('Content-free worker observation and public lifecycle status.'),
+  })
+  .describe('Public projection of the durable lifecycle.');
+
+/**
  * Reports whether the authenticated user should keep ringing for the call.
 Polled by native clients while the CallKit incoming-call UI is showing, so
 a ring can be cancelled when the user answers on another device

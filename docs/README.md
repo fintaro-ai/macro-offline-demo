@@ -27,4 +27,8 @@ MCP servers: [public MCP and the ChatGPT server](architecture/mcp-surfaces.md).
 Bots: [building a bot](guides/bots.md) (set one up in the app, then search and
 post from the TypeScript SDK).
 
+Call voice: [architecture decision](design/call-voice-adr.md) and
+[isolated validation and operations](runbooks/call-voice.md), with
+[source proof and acceptance limits](design/call-voice-source-proof.md).
+
 Agent session activity: [correlation and visibility](architecture/agent-activity-correlation.md).

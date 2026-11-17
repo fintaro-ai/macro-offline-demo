@@ -51,6 +51,7 @@ import { CallReactionLayer } from './components/CallReactionLayer';
 import { CallReactionMenu } from './components/CallReactionMenu';
 import { CallWaveform } from './components/CallWaveform';
 import { callStageGridStyle } from './core/call-layout';
+import { isVisibleCallParticipant } from './core/voice-participant';
 import { createControlsVisibility } from './create-controls-visibility';
 import type { CallPanelState } from './discussion/CallDiscussionContent';
 import { isProgramParticipant } from './is-program-participant';
@@ -67,6 +68,7 @@ import {
   ParticipantTile,
   ScreenShareTile,
 } from './views/CallParticipantTiles';
+import { CallVoiceDisclosure } from './views/CallVoiceParticipant';
 import {
   CallFullscreenPortal,
   useCallFullscreenOptional,
@@ -209,7 +211,9 @@ export function CallOverlay(props: {
   );
 
   const participants = () =>
-    Array.from(callCtx.remoteParticipants().values()).filter((p) => !p.isAgent);
+    Array.from(callCtx.remoteParticipants().values()).filter((p) =>
+      isVisibleCallParticipant(p, callCtx.voice?.expectedParticipant())
+    );
 
   const callWork = createCallWork({
     accountIds: () =>
@@ -851,6 +855,7 @@ export function CallOverlay(props: {
                       <PanelToggle />
                     </div>
                   </div>
+                  <CallVoiceDisclosure />
                 </div>
               </div>
             </Resize.Panel>

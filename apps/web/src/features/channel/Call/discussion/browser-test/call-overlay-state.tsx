@@ -1,5 +1,6 @@
 import type { BackgroundEffect } from '@core/media/background-effect';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { useVoiceParticipant } from '@queries/call/voice';
 import { createClient, fetchExchange } from '@urql/core';
 import { createSignal, type ParentProps } from 'solid-js';
 import { createCallMediaPermissions } from '../../primitives/call-media-permissions';
@@ -102,6 +103,98 @@ const participants = Array.from(
     };
   }
 );
+// Synthetic voice media stays inside this fixture; no microphone or provider is used.
+const [voicePresent, setVoicePresent] = createSignal(
+  params.get('voice') === 'present'
+);
+const [voiceVersion, setVoiceVersion] = createSignal(0);
+const voiceGeneration = '00000000-0000-4000-8000-00000000b070';
+let voiceContext: AudioContext | undefined;
+let voiceDestination: MediaStreamAudioDestinationNode | undefined;
+const voiceElements = new Set<HTMLAudioElement>();
+function voiceTrack() {
+  voiceContext ??= new AudioContext();
+  if (!voiceDestination) {
+    voiceDestination = voiceContext.createMediaStreamDestination();
+    const oscillator = voiceContext.createOscillator();
+    oscillator.frequency.value = 880;
+    const gain = voiceContext.createGain();
+    gain.gain.value = 0.15;
+    oscillator.connect(gain).connect(voiceDestination);
+    oscillator.start();
+  }
+  return {
+    kind: 'audio',
+    attach() {
+      const element = document.createElement('audio');
+      element.srcObject = voiceDestination?.stream ?? null;
+      element.autoplay = true;
+      element.dataset.fixtureVoiceAudio = 'true';
+      voiceElements.add(element);
+      return element;
+    },
+    detach(element: HTMLAudioElement) {
+      element.pause();
+      element.srcObject = null;
+      voiceElements.delete(element);
+      return [element];
+    },
+  };
+}
+let syntheticVoiceTrack: ReturnType<typeof voiceTrack> | undefined;
+const voiceParticipant = {
+  identity: `vcd-${'a'.repeat(64)}-${voiceGeneration}`,
+  name: 'Voice-Bot',
+  isAgent: false,
+  attributes: {
+    'macro.program': 'bot',
+    'macro.voice.role': 'speaking',
+    'macro.voice.generation': voiceGeneration,
+  },
+  getTrackPublication(source: string) {
+    if (source !== 'microphone') return undefined;
+    syntheticVoiceTrack ??= voiceTrack();
+    return { track: syntheticVoiceTrack, isSubscribed: true, isMuted: false };
+  },
+  getVolume: () => 1,
+  setVolume: () => {},
+};
+window.addEventListener('fixture-voice', (event) => {
+  if (!(event instanceof CustomEvent)) return;
+  setVoicePresent(Boolean(event.detail));
+  setVoiceVersion((value) => value + 1);
+});
+window.addEventListener(
+  'pointerdown',
+  () => {
+    if (voiceContext) fireAndForget(voiceContext.resume(), 'voice-fixture');
+    for (const element of voiceElements)
+      fireAndForget(element.play(), 'voice-fixture');
+  },
+  { capture: true }
+);
+
+const staleGeneration = '00000000-0000-4000-8000-00000000b071';
+const staleVoiceParticipant = {
+  ...voiceParticipant,
+  identity: `vcd-${'a'.repeat(64)}-${staleGeneration}`,
+  name: 'Stale AI participant',
+  attributes: {
+    ...voiceParticipant.attributes,
+    'macro.voice.generation': staleGeneration,
+  },
+};
+const hiddenTranscriber = {
+  ...voiceParticipant,
+  identity: 'fixture-transcriber',
+  isAgent: true,
+  name: 'Hidden transcriber',
+  attributes: {
+    'macro.program': 'bot',
+    'macro.voice.role': 'transcribing',
+    'macro.voice.generation': voiceGeneration,
+  },
+};
 const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
 const localCamera = videoTrack('You');
 const [previewCapture, setPreviewCapture] = createSignal<MediaStream>();
@@ -200,7 +293,11 @@ async function captureMedia(
     }
   );
 }
+let fixtureVoice: ReturnType<typeof useVoiceParticipant>;
 const call = {
+  get voice() {
+    return fixtureVoice;
+  },
   activeCallId: () => callId,
   callLifecycle: {
     getState: () => ({ t: 'active', call: { channelId, callId } }),
@@ -210,12 +307,18 @@ const call = {
   joinError: () => null,
   activeChannelId: () => channelId,
   isInCall: () => true,
-  trackVersion: () => 0,
+  trackVersion: voiceVersion,
   connectionState: () => 'connected',
   room: () => room,
   remoteParticipants: () =>
     new Map(
-      participants.map((participant) => [participant.identity, participant])
+      [
+        ...participants,
+        ...(voicePresent() ? [voiceParticipant] : []),
+        ...(params.has('voice')
+          ? [hiddenTranscriber, staleVoiceParticipant]
+          : []),
+      ].map((participant) => [participant.identity, participant])
     ),
   isLocalSpeaking: () => false,
   isParticipantSpeaking: (participant: { identity: string }) =>
@@ -261,7 +364,10 @@ const call = {
   },
   isSharedWithTeam: () => false,
 };
-export const CallProvider = (props: ParentProps) => props.children;
+export const CallProvider = (props: ParentProps) => {
+  fixtureVoice = useVoiceParticipant(call.activeCallId, call.isInCall);
+  return props.children;
+};
 export const useCallContext = () => {
   permissions ??= createCallMediaPermissions({
     onGranted: (device) => captureMedia(device, true),
@@ -270,9 +376,18 @@ export const useCallContext = () => {
 };
 export const useCallContextOptional = () => call;
 
-// Only transport and the feature flag are substituted; the Work controller stays real.
-export const useFeatureFlag = () => () => ({
-  enabled: params.get('work') !== 'off',
+// Only transport and feature flags are substituted; product controllers stay real.
+const [voiceFlag, setVoiceFlag] = createSignal(
+  params.get('voiceFlag') !== 'off'
+);
+window.addEventListener('fixture-voice-flag', (event) => {
+  if (event instanceof CustomEvent) setVoiceFlag(Boolean(event.detail));
+});
+export const useFeatureFlag = (flag?: { key: string }) => () => ({
+  enabled:
+    flag?.key === 'enable-speaking-call-participant'
+      ? voiceFlag()
+      : params.get('work') !== 'off',
   loading: false,
 });
 const client = createClient({

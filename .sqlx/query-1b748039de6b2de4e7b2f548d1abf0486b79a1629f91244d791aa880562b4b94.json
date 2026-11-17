@@ -1,0 +1,106 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT clock_timestamp() AS \"as_of!\", call_id, generation, desired_status, muted, bot_id, dispatch_id, worker_id, lease_until, expires_at, started_at, control_version, observed_version, observed_status, failure FROM call_voice_sessions WHERE call_id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "as_of!",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 1,
+        "name": "call_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 2,
+        "name": "generation",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 3,
+        "name": "desired_status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
+        "name": "muted",
+        "type_info": "Bool"
+      },
+      {
+        "ordinal": 5,
+        "name": "bot_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 6,
+        "name": "dispatch_id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 7,
+        "name": "worker_id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 8,
+        "name": "lease_until",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 9,
+        "name": "expires_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 10,
+        "name": "started_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 11,
+        "name": "control_version",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 12,
+        "name": "observed_version",
+        "type_info": "Int8"
+      },
+      {
+        "ordinal": 13,
+        "name": "observed_status",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 14,
+        "name": "failure",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "1b748039de6b2de4e7b2f548d1abf0486b79a1629f91244d791aa880562b4b94"
+}

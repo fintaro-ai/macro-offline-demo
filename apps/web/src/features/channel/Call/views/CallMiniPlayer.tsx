@@ -19,6 +19,7 @@ import { CallReactionLayer } from '../components/CallReactionLayer';
 import { MutedForYouBadge } from '../components/MutedForYouBadge';
 import { useCallVolumeOptional } from '../context/call-volume';
 import type { CallPlayerResizeEdge } from '../core/call-mini-player';
+import { isVisibleCallParticipant } from '../core/voice-participant';
 import { LK_TRACK_SOURCE } from '../livekit-loader';
 import { MutedMicrophoneBadge } from '../MutedMicrophoneBadge';
 import { createHeldCallPreview } from '../primitives/call-mini-player-selection';
@@ -73,7 +74,12 @@ export function CallMiniPlayer(props: {
     };
     return [
       ...Array.from(call.remoteParticipants().values())
-        .filter((participant) => !participant.isAgent)
+        .filter((participant) =>
+          isVisibleCallParticipant(
+            participant,
+            call.voice?.expectedParticipant()
+          )
+        )
         .map((participant) =>
           preview(participant, false, call.isParticipantSpeaking(participant))
         ),

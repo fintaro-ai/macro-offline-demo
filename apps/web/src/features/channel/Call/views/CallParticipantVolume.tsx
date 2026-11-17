@@ -9,10 +9,12 @@ import { Popover } from '@kobalte/core/popover';
 import { Avatar, Button, Slider, Tooltip } from '@ui';
 import type { RemoteParticipant } from 'livekit-client';
 import { Show } from 'solid-js';
+import { useCallContextOptional } from '../CallContext';
 import {
   createCallVolumeState,
   useCallVolumeOptional,
 } from '../context/call-volume';
+import { isVisibleCallParticipant } from '../core/voice-participant';
 
 /** iOS Safari exposes volume but ignores writes; native mobile owns its audio. */
 export function supportsParticipantVolume() {
@@ -31,6 +33,7 @@ export function CallParticipantVolume(props: {
   participant: RemoteParticipant;
   name: string;
 }) {
+  const call = useCallContextOptional();
   const supported = supportsParticipantVolume();
   const viewerId = useUserId();
   const localLabel = () => t('calls.volumeForYou', { name: props.name });
@@ -40,7 +43,16 @@ export function CallParticipantVolume(props: {
     volumes.set(props.participant, Math.max(0, Math.min(100, value)) / 100);
   let button: HTMLButtonElement | undefined;
   return (
-    <Show when={supported && !isMobile() && !props.participant.isAgent}>
+    <Show
+      when={
+        supported &&
+        !isMobile() &&
+        isVisibleCallParticipant(
+          props.participant,
+          call?.voice?.expectedParticipant()
+        )
+      }
+    >
       <Popover placement="bottom-end" gutter={8}>
         <Popover.Trigger
           as={Button}

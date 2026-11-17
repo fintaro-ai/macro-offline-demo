@@ -3,6 +3,7 @@
 //! link this library, so the service compiles once and caches as one rlib.
 
 mod api;
+mod call_media;
 mod config;
 mod external_chat;
 pub mod model;

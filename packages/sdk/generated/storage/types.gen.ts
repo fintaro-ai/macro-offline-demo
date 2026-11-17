@@ -22252,6 +22252,102 @@ export type ViewsResponse = {
 };
 
 /**
+ * Desired provider lifecycle; scalar wire format is shared with the worker protocol.
+ */
+export type VoiceDesiredStatus = 'running' | 'paused' | 'removed';
+
+/**
+ * Allowlisted operational failure categories; never provider error payloads.
+ */
+export type VoiceFailure = 'startup_timeout' | 'worker_lost' | 'provider_error' | 'expired' | 'no_humans' | 'dispatch_error';
+
+/**
+ * Add or idempotently return the current participant.
+ */
+export type VoiceParticipantAddRequest = {
+    /**
+     * Required when re-adding a stopped generation; omitted only for first add.
+     */
+    generation?: string | null;
+};
+
+/**
+ * Content-free worker observation and public lifecycle status.
+ */
+export type VoiceParticipantPhase = 'unavailable' | 'absent' | 'connecting' | 'listening' | 'speaking' | 'paused' | 'stopping' | 'stopped' | 'error';
+
+/**
+ * Remove only the specified generation.
+ */
+export type VoiceParticipantRemoveRequest = {
+    /**
+     * Generation shown by the client.
+     */
+    generation: string;
+};
+
+/**
+ * Public projection of the durable lifecycle.
+ */
+export type VoiceParticipantStatus = {
+    /**
+     * Server-selected bot identity, never an inviting human's identity.
+     */
+    botIdentity?: string | null;
+    /**
+     * Monotonically increasing command version, including across re-add.
+     */
+    controlVersion: number;
+    /**
+     * Absolute hard stop for this generation.
+     */
+    expiresAt?: string | null;
+    failure?: null | VoiceFailure;
+    /**
+     * Current fencing generation; absent before the first add.
+     */
+    generation?: string | null;
+    /**
+     * Global output mute closes provider and media; resume starts fresh context.
+     */
+    muted: boolean;
+    /**
+     * Whether provider work is paused; resume starts fresh context.
+     */
+    paused: boolean;
+    /**
+     * Operational gateway admission has been explicitly configured.
+     */
+    providerAvailable: boolean;
+    /**
+     * Connecting, listening, speaking, paused, stopping, stopped, error, absent or unavailable.
+     */
+    status: VoiceParticipantPhase;
+};
+
+/**
+ * Explicit global desired controls, fenced against stale tabs.
+ */
+export type VoiceParticipantUpdateRequest = {
+    /**
+     * Control snapshot version shown by the client; stale snapshots are rejected.
+     */
+    expectedControlVersion: number;
+    /**
+     * Generation shown by the client.
+     */
+    generation: string;
+    /**
+     * Cancel the current response and close provider and media while globally muted.
+     */
+    muted: boolean;
+    /**
+     * Close provider work and stop both media directions while paused.
+     */
+    paused: boolean;
+};
+
+/**
  * The agent asked its owner a question and is blocked on the answer.
  */
 export type WaitingForInputMetadata = {
@@ -24567,6 +24663,87 @@ export type EditCallTranscriptResponses = {
 };
 
 export type EditCallTranscriptResponse = EditCallTranscriptResponses[keyof EditCallTranscriptResponses];
+
+export type RemoveVoiceParticipantData = {
+    body: VoiceParticipantRemoveRequest;
+    path: {
+        call_id: string;
+    };
+    query?: never;
+    url: '/call/record/{call_id}/voice';
+};
+
+export type RemoveVoiceParticipantErrors = {
+    403: unknown;
+    409: unknown;
+};
+
+export type RemoveVoiceParticipantResponses = {
+    200: VoiceParticipantStatus;
+};
+
+export type RemoveVoiceParticipantResponse = RemoveVoiceParticipantResponses[keyof RemoveVoiceParticipantResponses];
+
+export type GetVoiceParticipantData = {
+    body?: never;
+    path: {
+        call_id: string;
+    };
+    query?: never;
+    url: '/call/record/{call_id}/voice';
+};
+
+export type GetVoiceParticipantErrors = {
+    403: unknown;
+    404: unknown;
+};
+
+export type GetVoiceParticipantResponses = {
+    200: VoiceParticipantStatus;
+};
+
+export type GetVoiceParticipantResponse = GetVoiceParticipantResponses[keyof GetVoiceParticipantResponses];
+
+export type UpdateVoiceParticipantData = {
+    body: VoiceParticipantUpdateRequest;
+    path: {
+        call_id: string;
+    };
+    query?: never;
+    url: '/call/record/{call_id}/voice';
+};
+
+export type UpdateVoiceParticipantErrors = {
+    403: unknown;
+    409: unknown;
+};
+
+export type UpdateVoiceParticipantResponses = {
+    200: VoiceParticipantStatus;
+};
+
+export type UpdateVoiceParticipantResponse = UpdateVoiceParticipantResponses[keyof UpdateVoiceParticipantResponses];
+
+export type AddVoiceParticipantData = {
+    body: VoiceParticipantAddRequest;
+    path: {
+        call_id: string;
+    };
+    query?: never;
+    url: '/call/record/{call_id}/voice';
+};
+
+export type AddVoiceParticipantErrors = {
+    403: unknown;
+    409: unknown;
+    429: unknown;
+};
+
+export type AddVoiceParticipantResponses = {
+    200: VoiceParticipantStatus;
+};
+
+export type AddVoiceParticipantResponse = AddVoiceParticipantResponses[keyof AddVoiceParticipantResponses];
 
 export type GetRingStatusData = {
     body?: never;

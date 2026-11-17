@@ -1,0 +1,14 @@
+{
+  "generation": "00000000-0000-0000-0000-000000000002",
+  "controlVersion": 7,
+  "desiredStatus": "running",
+  "muted": false,
+  "botIdentity": "bot|00000000-0000-0000-0000-000000000002",
+  "roomName": "3f6f8b0a-6f9f-4a3f-9c3a-2b1e5d4c7a90",
+  "expiresAt": "2020-09-13T12:28:43.500Z",
+  "leaseSeconds": 7.25,
+  "expiresInSeconds": 123.5,
+  "humanIdentities": [
+    "macro|synthetic@example.invalid"
+  ]
+}

@@ -29,3 +29,8 @@ pub mod records;
 /// Authorized ingestion and owner-scoped reads of imported calls.
 #[cfg(feature = "ports")]
 pub mod imports;
+
+/// Owner-bound room-grant policy.
+pub mod voice_bridge;
+/// Fenced lifecycle of the optional speaking call participant.
+pub mod voice_participant;

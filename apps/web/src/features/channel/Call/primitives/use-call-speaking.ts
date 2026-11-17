@@ -1,6 +1,7 @@
 import { useUserId } from '@core/context/user';
 import type { Accessor } from 'solid-js';
 import { type CallState, useCallContextOptional } from '../CallContext';
+import { isVisibleCallParticipant } from '../core/voice-participant';
 
 export type SpeakingCall = { callId?: string; channelId?: string };
 
@@ -26,7 +27,10 @@ export function useCallSpeaking() {
       call.isLocalSpeaking() ||
       Array.from(call.remoteParticipants().values()).some(
         (participant) =>
-          !participant.isAgent && call.isParticipantSpeaking(participant)
+          isVisibleCallParticipant(
+            participant,
+            call.voice?.expectedParticipant()
+          ) && call.isParticipantSpeaking(participant)
       )
     );
   };
@@ -42,7 +46,11 @@ export function useParticipantSpeaking(target: Accessor<SpeakingCall>) {
     const localId = call.room()?.localParticipant.identity || currentUserId();
     if (userId === localId) return call.isLocalSpeaking();
     const participant = Array.from(call.remoteParticipants().values()).find(
-      (participant) => !participant.isAgent && participant.identity === userId
+      (participant) =>
+        isVisibleCallParticipant(
+          participant,
+          call.voice?.expectedParticipant()
+        ) && participant.identity === userId
     );
     return !!participant && call.isParticipantSpeaking(participant);
   };
