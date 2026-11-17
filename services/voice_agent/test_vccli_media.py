@@ -1,5 +1,6 @@
 """Grant and real child-pipe checks; synthetic data, no SFU or provider."""
 import asyncio
+import array
 import base64
 import hashlib
 import fcntl
@@ -158,7 +159,7 @@ def cli_fixture(tmp_path, monkeypatch):
             'REQUIRE_ANCHOR=' + repr(require_anchor) + '\n' +
             'ACK=' + repr(joined()) + '\nCLEAR=' + repr(receipt('output-cleared')) + '\n' +
             'LEAVE=' + repr(receipt('leave-ok')) + '\n' + '''
-import json,os,sys,signal,time
+import hashlib,json,os,sys,signal,time
 cmd=sys.argv[1]
 with open(LOG,'a') as log: log.write(json.dumps(sys.argv[1:])+'\\n')
 if cmd=='join' and REQUIRE_ANCHOR:
@@ -190,7 +191,13 @@ elif cmd in ('join','renew'):
         ACK['req']='r2'
         if MODE=='renew-successor': ACK['sid']='successor'
         if MODE=='renew-timeout': signal.pause()
+        if MODE=='renew-eof': sys.exit(0)
+        if MODE=='renew-stale-policy': ACK['voicePolicy']['controlVersion']-=1
+        if MODE=='renew-bad-req': ACK['req']=''
+        if MODE=='renew-missing-caps': ACK['caps']={}
     print(json.dumps(ACK),flush=True)
+    if cmd=='renew' and MODE=='renew-nonzero': sys.exit(1)
+    if cmd=='renew' and MODE=='renew-trailing': print('{}',flush=True)
     if cmd=='join':
         if MODE=='anchor-eof': sys.exit(0)
         signal.pause()
@@ -211,7 +218,8 @@ elif cmd=='say':
             chunk=os.read(0,1920-len(frame))
             if not chunk: sys.exit(0)
             frame.extend(chunk)
-        if MODE=='say-paced':
+        if MODE=='say-metered-paced': print(hashlib.sha256(frame).hexdigest(),flush=True)
+        if MODE in ('say-paced','say-metered-paced'):
             time.sleep(max(0,tick-time.monotonic()))
             tick+=.02
 elif cmd in ('leave','output-clear'):
@@ -361,28 +369,96 @@ async def test_cli_rejects_admission_before_provider_resources(cli_fixture, mode
 
 
 @pytest.mark.asyncio
-async def test_renew_keeps_anchor_sid_and_replaces_both_media_streams(cli_fixture):
+async def test_renew_keeps_anchor_sid_media_streams_and_resampler(cli_fixture):
     media, log = cli_fixture()
     await media.start(CONTROL, grant())
     await media.say.stdout.readline()
     anchor, listen, say = media.processes[1], media.listen, media.say
     old_epoch = media.media_epoch
     media.output.pending.extend(bytes(100))
+    resampler = media.output.resampler
     await media.renew(CONTROL, grant())
-    await media.say.stdout.readline()
     assert anchor.returncode is None
-    assert listen.returncode is not None and say.returncode is not None
-    assert media.listen is not listen and media.say is not say
-    assert media.media_epoch > old_epoch and not media.output.pending
+    assert listen.returncode is None and say.returncode is None
+    assert media.listen is listen and media.say is say
+    assert media.media_epoch == old_epoch and media.output.pending == bytes(100)
+    assert media.output.resampler is resampler
     await media.aclose()
     commands = [json.loads(line)[0] for line in log.read_text().splitlines()]
     assert commands.count('join') == commands.count('renew') == commands.count('leave') == 1
-    assert commands.count('listen') == commands.count('say') == 2
+    assert commands.count('listen') == commands.count('say') == 1
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('replacement', ['renew', 'output-clear'])
-async def test_replacing_media_during_real_pipe_drain_preserves_successor(cli_fixture, replacement):
+async def test_same_policy_lease_renewal_preserves_ordered_real_pipe_output(cli_fixture, monkeypatch):
+    results = []
+    for mode in ('baseline', 'between-chunks', 'blocked-drain'):
+        media, _ = cli_fixture('say-metered-paced')
+        writing = None
+        packets = []
+        blocked = asyncio.Event()
+        try:
+            await media.start(CONTROL, grant())
+            await media.say.stdout.readline()
+            say, epoch, resampler = media.say, media.media_epoch, media.output.resampler
+            original_write, original_drain = say.stdin.write, say.stdin.drain
+            def write(pcm):
+                packets.append(bytes(pcm))
+                original_write(pcm)
+            async def drain():
+                if say.stdin.transport.get_write_buffer_size() > say.stdin.transport.get_write_buffer_limits()[1]:
+                    blocked.set()
+                await original_drain()
+            say.stdin.write, say.stdin.drain = write, drain
+            async def renew():
+                # A real extension, not replay of the original grant/deadline.
+                monkeypatch.setattr('vccli_media.time.time', lambda: 1001)
+                fresh = grant()
+                claims = json.loads(base64.urlsafe_b64decode(fresh['token'].split('.')[1] + '=='))
+                claims['exp'] = 1011
+                fresh['token'] = 'synthetic.' + base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip('=') + '.synthetic'
+                await media.renew(CONTROL, fresh)
+                assert media.say is say and media.media_epoch == epoch
+                assert media.output.resampler is resampler and media.ready.is_set()
+            async def feed():
+                offset = 0
+                for n, samples in enumerate([9600, 9600, 9600, 9600, 9600, 1200]):
+                    # Nonperiodic synthetic PCM catches reordered/doubled packets.
+                    pcm = array.array('h', (((i + offset) * 7919 % 12001) - 6000 for i in range(samples)))
+                    await media.output.capture_frame(rtc.AudioFrame(pcm.tobytes(), 24000, 1, samples))
+                    offset += samples
+                    if mode == 'between-chunks' and n == 2:
+                        await renew()
+                media.output.flush()
+            writing = asyncio.create_task(feed())
+            if mode == 'blocked-drain':
+                await asyncio.wait_for(blocked.wait(), 2)
+                await renew()
+            await asyncio.wait_for(writing, 5)
+            # The actual CLI child hashes each consumed packet. Compare every
+            # packet, in order, against writes rather than an epoch-after-drain counter.
+            async with asyncio.timeout(3):
+                for packet in packets:
+                    assert (await say.stdout.readline()).strip().decode() == hashlib.sha256(packet).hexdigest()
+            assert len(packets) == 101  # Baseline native resampler/turn-tail boundary.
+            assert not media.failed.is_set() and not media.closed
+            results.append(array.array('h', b''.join(packets)))
+        finally:
+            if writing and not writing.done():
+                writing.cancel()
+            if writing:
+                await asyncio.gather(writing, return_exceptions=True)
+            await media.aclose()
+            assert not media.owns_session and all(p.returncode is not None for p in media.processes)
+    # Separate native instances dither PCM by one unit. Timing, packet sequence
+    # and all samples must otherwise match the uninterrupted native baseline.
+    for renewed in results[1:]:
+        assert len(renewed) == len(results[0])
+        assert max(abs(a - b) for a, b in zip(results[0], renewed)) <= 2
+
+
+@pytest.mark.asyncio
+async def test_output_clear_during_real_pipe_drain_preserves_successor(cli_fixture):
     media, _ = cli_fixture('say-no-read')
     writing = None
     try:
@@ -402,11 +478,8 @@ async def test_replacing_media_during_real_pipe_drain_preserves_successor(cli_fi
         writing = asyncio.create_task(media.output.capture_frame(
             rtc.AudioFrame(bytes(25017 * 2), 24000, 1, 25017)))
         await asyncio.wait_for(draining.wait(), 2)
-        if replacement == 'renew':
-            await media.renew(CONTROL, grant())
-        else:
-            media.output.clear_buffer()
-            await media.clearing
+        media.output.clear_buffer()
+        await media.clearing
         await asyncio.wait_for(writing, 2)
         await media.say.stdout.readline()
         assert media.media_epoch > old_epoch
@@ -469,16 +542,61 @@ async def test_changed_policy_never_sends_a_renew_token(cli_fixture, change):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('mode', ['renew-successor', 'renew-timeout'])
+@pytest.mark.parametrize('mode', ['renew-successor', 'renew-timeout', 'renew-eof',
+    'renew-stale-policy', 'renew-bad-req', 'renew-missing-caps', 'renew-nonzero', 'renew-trailing'])
 async def test_failed_renew_is_terminal_without_successor_attach(cli_fixture, mode):
     media, log = cli_fixture(mode)
     await media.start(CONTROL, grant())
-    with pytest.raises((RuntimeError, TimeoutError)):
+    with pytest.raises((ValueError, RuntimeError, TimeoutError)):
         await media.renew(CONTROL, grant())
     assert media.closed and media.failed.is_set()
     await media.aclose()
     commands = [json.loads(line)[0] for line in log.read_text().splitlines()]
     assert commands.count('join') == commands.count('listen') == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('change', [{'generation': 'stale'}, {'identity': 'other'},
+    {'room': 'other'}, {'desired': 'paused'}, {'muted': True}, {'humans': frozenset()}])
+async def test_inactive_or_changed_binding_cannot_renew(cli_fixture, change):
+    media, log = cli_fixture()
+    await media.start(CONTROL, grant())
+    try:
+        with pytest.raises((ValueError, RuntimeError)):
+            await media.renew(replace(CONTROL, **change), grant())
+        assert media.closed and media.failed.is_set()
+        assert 'renew' not in [json.loads(line)[0] for line in log.read_text().splitlines()]
+    finally:
+        await media.aclose()
+
+
+@pytest.mark.asyncio
+async def test_successful_late_renewal_cannot_reopen_terminal_fence(cli_fixture):
+    media, _ = cli_fixture()
+    await media.start(CONTROL, grant())
+    acknowledged, release = asyncio.Event(), asyncio.Event()
+    original = media.join_grant
+    async def delayed(*args, **kwargs):
+        result = await original(*args, **kwargs)
+        acknowledged.set()
+        await release.wait()
+        return result
+    media.join_grant = delayed
+    renewal = asyncio.create_task(media.renew(CONTROL, grant()))
+    try:
+        await asyncio.wait_for(acknowledged.wait(), 2)
+        media.fence()
+        epoch = media.media_epoch
+        release.set()
+        with pytest.raises(RuntimeError, match='fenced'):
+            await renewal
+        assert media.closed and media.failed.is_set() and media.media_epoch >= epoch
+        with pytest.raises(RuntimeError, match='fenced'):
+            await media.write(bytes(1920))
+    finally:
+        release.set()
+        await asyncio.gather(renewal, return_exceptions=True)
+        await media.aclose()
 
 
 @pytest.mark.asyncio

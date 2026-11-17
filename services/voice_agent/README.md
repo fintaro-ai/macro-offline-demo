@@ -68,7 +68,10 @@ the existing pipe buffering and drain timeout still apply.
 Independent 250 ms control polling, monotonic generation/lease watchdogs and
 CAS remain. Grants renew through `vccli renew` with inherited token pipe, SID
 and fence once per second, only for unchanged controlVersion and humanIdentities. The
-anchor and provider remain; listener/say processes and resamplers restart fresh.
+anchor, provider, listener/say processes, media epoch and resamplers remain
+continuous. vcd updates only the live signed lease for the identical policy,
+preserving native pending audio and input readers. A failed renewal fences all
+media; a renewal never reopens a concurrently fenced epoch.
 The CLI tokenlessly checks the existing session and relies on the same-version
 retired replay fence, never a higher-policy in-place renew. Source/version
 changes fence and close the old provider and pipes
