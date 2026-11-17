@@ -94,10 +94,11 @@ impl HarnessAuthorizer for Credentials {
 struct ServiceSpy {
     seen: Mutex<Vec<(&'static str, Value)>>,
     error: Option<RoutineSessionError>,
+    stall: bool,
 }
 
 impl ServiceSpy {
-    fn record(
+    async fn record(
         &self,
         operation: &'static str,
         command: impl serde::Serialize,
@@ -106,6 +107,9 @@ impl ServiceSpy {
             .lock()
             .unwrap()
             .push((operation, serde_json::to_value(command).unwrap()));
+        if self.stall {
+            std::future::pending::<()>().await;
+        }
         self.error.map_or(Ok(()), Err)
     }
 }
@@ -115,7 +119,7 @@ impl RoutineSessions for ServiceSpy {
         &self,
         command: ValidateRoutineSession,
     ) -> Result<ValidatedRoutineSession, RoutineSessionError> {
-        self.record("validate", command)?;
+        self.record("validate", command).await?;
         Ok(ValidatedRoutineSession { managed: true })
     }
 
@@ -124,7 +128,7 @@ impl RoutineSessions for ServiceSpy {
         command: PrepareRoutineSession,
     ) -> Result<PreparedRoutineSession, RoutineSessionError> {
         let session_id = command.session_id;
-        self.record("prepare", command)?;
+        self.record("prepare", command).await?;
         Ok(PreparedRoutineSession { session_id })
     }
 
@@ -133,7 +137,7 @@ impl RoutineSessions for ServiceSpy {
         command: PromptRoutineSession,
     ) -> Result<RoutinePromptAccepted, RoutineSessionError> {
         let action_id = command.action.action_id;
-        self.record("prompt", command)?;
+        self.record("prompt", command).await?;
         Ok(RoutinePromptAccepted {
             action_id,
             queued: true,
@@ -144,25 +148,25 @@ impl RoutineSessions for ServiceSpy {
         &self,
         command: RoutineSessionAction,
     ) -> Result<RoutineActionStatus, RoutineSessionError> {
-        self.record("status", command)?;
+        self.record("status", command).await?;
         Ok(RoutineActionStatus::Pending(
             RoutinePendingReason::Permission,
         ))
     }
 
     async fn cancel(&self, command: RoutineSessionAction) -> Result<(), RoutineSessionError> {
-        self.record("cancel", command)
+        self.record("cancel", command).await
     }
 
     async fn delete(&self, command: RoutineSessionAction) -> Result<(), RoutineSessionError> {
-        self.record("delete", command)
+        self.record("delete", command).await
     }
 
     async fn activity(
         &self,
         command: RoutineSessionAction,
     ) -> Result<crate::domain::routines::RoutineActivity, RoutineSessionError> {
-        self.record("activity", command)?;
+        self.record("activity", command).await?;
         Ok(crate::domain::routines::RoutineActivity {
             tool_calls: 3,
             turns: 1,
@@ -388,7 +392,7 @@ async fn oversized_prompt_is_rejected_without_dispatch_or_content_in_error() {
 async fn bounded_request_timeout_never_invites_prompt_replay() {
     for operation in OPERATIONS {
         let response = bounded_response(
-            operation == "prompt",
+            Operation::from_path(operation),
             Duration::ZERO,
             std::future::pending::<Response>(),
         )
@@ -400,5 +404,89 @@ async fn bounded_request_timeout_never_invites_prompt_replay() {
             "operation_failed"
         };
         assert_eq!(body(response).await, json!({ "code": code }));
+    }
+}
+
+#[derive(Clone, Default)]
+struct LogWriter(Arc<Mutex<Vec<u8>>>);
+
+impl std::io::Write for LogWriter {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn router_deadlines_are_diagnosed_without_logging_request_data_or_dispatching_twice() {
+    use tracing::instrument::WithSubscriber;
+
+    for operation in OPERATIONS {
+        let service = Arc::new(ServiceSpy {
+            stall: true,
+            ..Default::default()
+        });
+        let mut input = command(operation);
+        if operation == "prompt" {
+            input["prompt"] = json!("PRIVATE_COMMAND");
+        }
+        let mut request = request(
+            operation,
+            input,
+            &[
+                (INTERNAL_API_KEY_HEADER, INTERNAL_KEY),
+                ("x-private", "PRIVATE_HEADER"),
+            ],
+        );
+        *request.uri_mut() = format!("/internal/routine-sessions/{operation}?PRIVATE_QUERY")
+            .parse()
+            .unwrap();
+        let writer = LogWriter::default();
+        let output = writer.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(move || output.clone())
+            .without_time()
+            .with_ansi(false)
+            .with_max_level(tracing::Level::TRACE)
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::NEW)
+            .finish();
+        let response = app(service.clone())
+            .oneshot(request)
+            .with_subscriber(subscriber)
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::GATEWAY_TIMEOUT);
+        let expected = if operation == "prompt" {
+            "prompt_delivery_unknown"
+        } else {
+            "operation_failed"
+        };
+        assert_eq!(body(response).await, json!({"code":expected}));
+        assert_eq!(service.seen.lock().unwrap().len(), 1);
+        let logs = String::from_utf8(writer.0.lock().unwrap().clone()).unwrap();
+        assert!(logs.contains("routine_session.deadline"), "{logs}");
+        assert!(logs.contains(&format!("operation={operation:?}")), "{logs}");
+        assert!(logs.contains("phase=\"request\""), "{logs}");
+        assert!(logs.contains("failure_class=\"deadline\""), "{logs}");
+        assert!(logs.contains("http_status=504"), "{logs}");
+        let timeout_ms = if matches!(operation, "status" | "activity") {
+            5000
+        } else {
+            30000
+        };
+        assert!(logs.contains(&format!("timeout_ms={timeout_ms}")), "{logs}");
+        for private in [
+            "PRIVATE_",
+            INTERNAL_KEY,
+            OWNER,
+            "chosen-model",
+            "private routine instructions",
+        ] {
+            assert!(!logs.contains(private), "{logs}");
+        }
     }
 }
