@@ -423,9 +423,46 @@ impl std::io::Write for LogWriter {
 
 #[tokio::test(start_paused = true)]
 async fn router_deadlines_are_diagnosed_without_logging_request_data_or_dispatching_twice() {
-    use tracing::instrument::WithSubscriber;
+    const CHILD_MARKER: &str = "AGENT_SESSION_ROUTINE_DEADLINE_DIAGNOSTICS_CHILD";
+    const CHILD_SUCCESS: &str = "routine deadline diagnostics checked all seven operations";
+
+    // Isolate tracing's process-wide callsite cache from parallel tests. Only
+    // the child installs a global subscriber and runs the real router checks.
+    if std::env::var_os(CHILD_MARKER) != Some("1".into()) {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "inbound::routine_sessions::test::router_deadlines_are_diagnosed_without_logging_request_data_or_dispatching_twice",
+                "--nocapture",
+            ])
+            .env(CHILD_MARKER, "1")
+            .output()
+            .expect("run isolated routine deadline diagnostics");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success() && stdout.contains(CHILD_SUCCESS),
+            "isolated routine deadline diagnostics failed ({status}):\nstdout:\n{stdout}\nstderr:\n{stderr}",
+            status = output.status,
+        );
+        return;
+    }
+
+    let writer = LogWriter::default();
+    let output = writer.clone();
+    tracing::subscriber::set_global_default(
+        tracing_subscriber::fmt()
+            .with_writer(move || output.clone())
+            .without_time()
+            .with_ansi(false)
+            .with_max_level(tracing::Level::TRACE)
+            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::NEW)
+            .finish(),
+    )
+    .expect("install isolated routine deadline diagnostics subscriber");
 
     for operation in OPERATIONS {
+        writer.0.lock().unwrap().clear();
         let service = Arc::new(ServiceSpy {
             stall: true,
             ..Default::default()
@@ -445,24 +482,7 @@ async fn router_deadlines_are_diagnosed_without_logging_request_data_or_dispatch
         *request.uri_mut() = format!("/internal/routine-sessions/{operation}?PRIVATE_QUERY")
             .parse()
             .unwrap();
-        let writer = LogWriter::default();
-        let output = writer.clone();
-        let subscriber = tracing_subscriber::fmt()
-            .with_writer(move || output.clone())
-            .without_time()
-            .with_ansi(false)
-            .with_max_level(tracing::Level::TRACE)
-            .with_span_events(tracing_subscriber::fmt::format::FmtSpan::NEW)
-            .finish();
-        let response = async {
-            // Router construction also captures tracing context. Register its
-            // callsites while this dispatch is active, including in parallel tests.
-            tracing::callsite::rebuild_interest_cache();
-            app(service.clone()).oneshot(request).await
-        }
-        .with_subscriber(subscriber)
-        .await
-        .unwrap();
+        let response = app(service.clone()).oneshot(request).await.unwrap();
         assert_eq!(response.status(), StatusCode::GATEWAY_TIMEOUT);
         let expected = if operation == "prompt" {
             "prompt_delivery_unknown"
@@ -493,4 +513,6 @@ async fn router_deadlines_are_diagnosed_without_logging_request_data_or_dispatch
             assert!(!logs.contains(private), "{logs}");
         }
     }
+
+    println!("{CHILD_SUCCESS}");
 }
