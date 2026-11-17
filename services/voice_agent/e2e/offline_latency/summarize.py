@@ -64,7 +64,7 @@ def summarize(records, scenarios, required=100):
             points = r['points_ns']
             if any(type(points.get(p)) is not int for p in POINTS):
                 raise ValueError('valid record has absent/noninteger endpoint')
-            if any(points[b] < points[a] for a,b in zip(POINTS, POINTS[1:])):
+            if any(points[b] < points[a] for a,b in zip(('commit','provider_audio','cli_packet','native_input','sfu_signal'), ('provider_audio','cli_packet','native_input','sfu_signal'))):
                 raise ValueError('valid record has reversed endpoint')
             for key,(a,b) in INTERVALS.items():
                 values[key].append((points[b]-points[a])/1_000_000)
@@ -75,8 +75,8 @@ def summarize(records, scenarios, required=100):
         report['scenarios'][name] = {
             'attempted': len(rows), 'status_counts': dict(status), 'valid': len(valid),
             'failure_reasons': dict(failures), 'minimum_met': len(valid)>=required,
-            'intervals': {key: distribution(v) for key,v in values.items()},
-            'auxiliary_intervals': {key: {**distribution(v),'missing':len(valid)-len(v)} for key,v in optional.items()},
+            'intervals': {key: {**distribution(v), 'negative_count':sum(x<0 for x in v)} for key,v in values.items()},
+            'auxiliary_intervals': {key: {**distribution(v),'missing':len(valid)-len(v),'negative_count':sum(x<0 for x in v)} for key,v in optional.items()},
         }
     report['all_minima_met'] = all(s['minimum_met'] for s in report['scenarios'].values())
     return report

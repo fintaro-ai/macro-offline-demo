@@ -58,7 +58,7 @@ class Mock:
 async def main():
  asyncio.get_running_loop().add_signal_handler(signal.SIGTERM,asyncio.current_task().cancel)
  reader=asyncio.StreamReader();transport,_=await asyncio.get_running_loop().connect_read_pipe(lambda:asyncio.StreamReaderProtocol(reader),sys.stdin.buffer)
- emit('boot_ready',clock_ns=ns());initial=json.loads(await reader.readline());bearer=initial['bearer'];secrets=[bearer.encode(),initial['grant']['token'].encode()];trial=None;stopped_pid=None;resume_handle=None
+ emit('boot_ready',clock_ns=ns());initial=json.loads(await reader.readline());bearer=initial['bearer'];secrets=[bearer.encode(),initial['grant']['token'].encode()];trial=None;stopped_pid=None;resume_handle=None;normal_close=False;finish_task=None
  class FixtureMedia(VccliMedia):
   async def _spawn(self,*args,allow_closed=False,**kw):
    if self.closed and not allow_closed:raise RuntimeError('fixture_media_fenced')
@@ -77,7 +77,7 @@ async def main():
        req(len(packet)==1920)
        if 'cli_packet' not in trial['points_ns']:
         trial['points_ns']['cli_packet']=ns()
-        if trial['fixture']['backpressure_ms']:
+        if trial['fixture']['backpressure_ms'] or os.environ.get('LATENCY_TEST_STOP_CLI')=='1':
          fcntl.fcntl(child.stdin.transport.get_extra_info('pipe').fileno(),fcntl.F_SETPIPE_SZ,4096)
          child.stdin.transport.set_write_buffer_limits(high=0,low=0)
          os.kill(child.pid,signal.SIGSTOP);stopped_pid=child.pid;trial['points_ns']['pipe_stop']=ns()
@@ -87,7 +87,12 @@ async def main():
            try:os.kill(stopped_pid,signal.SIGCONT)
            except ProcessLookupError:pass
            stopped_pid=None;trial['points_ns']['pipe_resume']=ns()
-         resume_handle=asyncio.get_running_loop().call_later(trial['fixture']['backpressure_ms']/1000,resume)
+         if os.environ.get('LATENCY_TEST_STOP_CLI')=='1':
+          for _ in range(10):
+           if '\nState:\tT' in Path(f'/proc/{child.pid}/status').read_text():break
+           time.sleep(.001)
+          req('\nState:\tT' in Path(f'/proc/{child.pid}/status').read_text());emit('fixture_cli_stopped',pid=child.pid)
+         else:resume_handle=asyncio.get_running_loop().call_later(trial['fixture']['backpressure_ms']/1000,resume)
        trial['pipe_hash'].update(packet);trial['pipe_packets']+=1;trial['pipe_bytes']+=len(packet)
       write(packet)
      async def observed_drain():
@@ -138,6 +143,30 @@ async def main():
    else:active=False
    session.push_audio(frame)
    if active:trial['points_ns']['queue_end']=ns()
+ async def finish_response(target):
+  status='valid';reason=None
+  try:
+   await asyncio.wait_for(target['done'].wait(),8)
+   if target.get('error'):raise RuntimeError(target['error'])
+   req(not failed.is_set());nominal=target['response_samples']*4;padding=(-nominal)%1920
+   req(target['pipe_bytes']==nominal+padding);req(abs(target['playback_position']-target['response_samples']/24000)<1e-8)
+   req(media.output.total_discarded_samples==target['baseline']['total_discarded_samples']);req(media.output.total_unconfirmed_samples==target['baseline']['total_unconfirmed_samples'])
+   req(media.output.total_payload_samples-target['baseline']['total_payload_samples']==target['response_samples']*2);req(media.output.total_drained_samples-target['baseline']['total_drained_samples']==target['response_samples']*2)
+  except asyncio.TimeoutError:status='timeout';reason='sdk_or_pipe_timeout'
+  except asyncio.CancelledError:raise
+  except BaseException as e:status='failure';reason=type(e).__name__
+  target['finished']=True
+  emit('finished',attempt=target['attempt'],status=status,reason=reason,points_ns=target['points_ns'],integrity={'pipe_bytes':target['pipe_bytes'],'pipe_packets':target['pipe_packets'],'pipe_sha256':target['pipe_hash'].hexdigest(),'max_drain_ns':target['max_drain_ns'],'response_samples':target['response_samples'],'payload_samples':media.output.total_payload_samples-target['baseline']['total_payload_samples'],'drained_samples':media.output.total_drained_samples-target['baseline']['total_drained_samples'],'discarded_samples':media.output.total_discarded_samples-target['baseline']['total_discarded_samples'],'unconfirmed_samples':media.output.total_unconfirmed_samples-target['baseline']['total_unconfirmed_samples'],'provider_connections':mock.connections})
+ async def cancel_finish():
+  nonlocal finish_task
+  if not finish_task:return
+  if not finish_task.done():
+   finish_task.cancel();done,pending=await asyncio.wait({finish_task},timeout=1)
+   if pending:emit('cleanup_failure',category='finish_task_timeout')
+  if finish_task.done() and not finish_task.cancelled():
+   error=finish_task.exception()
+   if error:emit('cleanup_failure',category=type(error).__name__)
+  finish_task=None
  pump=None
  try:
   await media.start(control,grant);pump=asyncio.create_task(input_pump());await asyncio.wait_for(mock.session_ready.wait(),5);emit('ready',clock_ns=ns(),provider_connections=mock.connections)
@@ -145,25 +174,14 @@ async def main():
    cmd=json.loads(await reader.readline());op=cmd['op']
    if op=='clock':emit('clock',clock_ns=ns())
    elif op=='prepare':
-    req(trial is None or trial.get('finished'));trial=dict(cmd,points_ns={},pipe_hash=hashlib.sha256(),pipe_packets=0,pipe_bytes=0,max_drain_ns=0,done=asyncio.Event());trial['baseline']={k:getattr(media.output,k) for k in ['total_payload_samples','total_drained_samples','total_discarded_samples','total_unconfirmed_samples']};mock.trial=trial;emit('prepared',attempt=cmd['attempt'])
+    req((trial is None or trial.get('finished')) and (finish_task is None or finish_task.done()));trial=dict(cmd,points_ns={},pipe_hash=hashlib.sha256(),pipe_packets=0,pipe_bytes=0,max_drain_ns=0,done=asyncio.Event());trial['baseline']={k:getattr(media.output,k) for k in ['total_payload_samples','total_drained_samples','total_discarded_samples','total_unconfirmed_samples']};mock.trial=trial;emit('prepared',attempt=cmd['attempt'])
    elif op=='finish':
-    status='valid';reason=None
-    try:
-     await asyncio.wait_for(trial['done'].wait(),8)
-     if trial.get('error'):raise RuntimeError(trial['error'])
-     req(not failed.is_set());nominal=trial['response_samples']*4;padding=(-nominal)%1920
-     req(trial['pipe_bytes']==nominal+padding);req(abs(trial['playback_position']-trial['response_samples']/24000)<1e-8)
-     req(media.output.total_discarded_samples==trial['baseline']['total_discarded_samples']);req(media.output.total_unconfirmed_samples==trial['baseline']['total_unconfirmed_samples'])
-     req(media.output.total_payload_samples-trial['baseline']['total_payload_samples']==trial['response_samples']*2);req(media.output.total_drained_samples-trial['baseline']['total_drained_samples']==trial['response_samples']*2)
-    except asyncio.TimeoutError:status='timeout';reason='sdk_or_pipe_timeout'
-    except BaseException as e:status='failure';reason=type(e).__name__
-    trial['finished']=True
-    emit('finished',attempt=trial['attempt'],status=status,reason=reason,points_ns=trial['points_ns'],integrity={'pipe_bytes':trial['pipe_bytes'],'pipe_packets':trial['pipe_packets'],'pipe_sha256':trial['pipe_hash'].hexdigest(),'max_drain_ns':trial['max_drain_ns'],'response_samples':trial['response_samples'],'payload_samples':media.output.total_payload_samples-trial['baseline']['total_payload_samples'],'drained_samples':media.output.total_drained_samples-trial['baseline']['total_drained_samples'],'discarded_samples':media.output.total_discarded_samples-trial['baseline']['total_discarded_samples'],'unconfirmed_samples':media.output.total_unconfirmed_samples-trial['baseline']['total_unconfirmed_samples'],'provider_connections':mock.connections})
+    req(trial is not None and (finish_task is None or finish_task.done()));finish_task=asyncio.create_task(finish_response(trial))
    elif op=='renew':
-    old=(media.sid,media.say,media.listen,media.anchor,media.media_epoch);await media.renew(control,cmd['grant']);req(old==(media.sid,media.say,media.listen,media.anchor,media.media_epoch));emit('renewed',same_sid_pipes_epoch=True)
+    target=trial;renew_started=ns();during_response=bool(target and not target.get('finished') and 'pipe_finished' not in target['points_ns']);old=(media.sid,media.say,media.listen,media.anchor,media.media_epoch);await media.renew(control,cmd['grant']);renew_completed=ns();req(trial is target);req(old==(media.sid,media.say,media.listen,media.anchor,media.media_epoch));during_response=during_response and bool(target and not target.get('finished') and 'pipe_finished' not in target['points_ns']);emit('renewed',same_sid_pipes_epoch=True,started_ns=renew_started,completed_ns=renew_completed,during_response=during_response)
    elif op=='clear':await media.receipt('output-clear','output-cleared');emit('cleared',native_receipt_validated=True)
    elif op=='close':
-    media.fence();await media.aclose();req(all(p.returncode is not None for p in media.processes));req(not media.owns_session);emit('closed',all_reaped=True,owned_session=False);break
+    media.fence();await cancel_finish();await media.aclose();req(all(p.returncode is not None for p in media.processes));req(not media.owns_session);emit('closed',all_reaped=True,owned_session=False);normal_close=True;break
  except BaseException as e:emit('failure',category=type(e).__name__,locations=[f'{Path(f.filename).name}:{f.lineno}' for f in traceback.extract_tb(e.__traceback__)][-5:],known_reason=str(e) if str(e) in ['vcd join rejected','vcd admission failed','vcd join failed','vcd policy rejected','vcd grant rejected','vcd admission unconfirmed','vcd cleanup unconfirmed'] else None)
  finally:
   if resume_handle:resume_handle.cancel()
@@ -171,7 +189,21 @@ async def main():
    try:os.kill(stopped_pid,signal.SIGCONT)
    except ProcessLookupError:pass
   if pump:pump.cancel()
+  await cancel_finish()
   for task in tasks:task.cancel()
   await asyncio.gather(*tasks,*([pump] if pump else []),return_exceptions=True)
-  await session.aclose();await model.aclose();await http.close();await runner.cleanup();await media.aclose();transport.close()
-asyncio.run(main())
+  media.fence()
+  try:await media.aclose()
+  except BaseException as e:emit('cleanup_failure',category=type(e).__name__)
+  if normal_close:
+   await session.aclose();await model.aclose();await http.close()
+  else:
+   await http.close()
+   try:await session.aclose()
+   except BaseException as e:emit('cleanup_failure',category=type(e).__name__)
+   await model.aclose()
+  await runner.cleanup();transport.close()
+try:asyncio.run(main())
+except BaseException as e:
+ emit('failure',category=type(e).__name__,locations=[f'{Path(f.filename).name}:{f.lineno}' for f in traceback.extract_tb(e.__traceback__)][-5:],phase='outer_lifecycle')
+ sys.exit(2)

@@ -99,12 +99,13 @@ p95 and no adding component quantiles. Safety abortions are separate evidence.
 All scalar stamps are nanoseconds from Linux CLOCK_MONOTONIC:
 Node `process.hrtime.bigint()` and Python `time.monotonic_ns()`. Every session
 performs a Node-before / Python-stamp / Node-after roundtrip and rejects a stamp
-outside that bracket. The bracket is recorded in `clock.bracket_ns` (usually
+outside that bracket. The complete Node-before/Python-stamp/Node-after triple and its exact difference are recorded in `clock` (the bracket is usually
 20ms owing to the harness poll); no wall clock subtraction or estimated offset
 is used. The nominal OS clock resolution is nanosecond-scale, but source and
 receiver frame boundaries resolve20ms; the actual scheduling delays remain in
 the samples. There is no sub-frame human question-end precision claim.
 
+- `mic_start`: timestamp immediately before submitting the first synthetic question frame. It is a source-submission boundary, not a physical microphone sample.
 - `mic_end`: timestamp immediately after the last20ms synthetic tone frame is
   accepted by the human-side `AudioSource.captureFrame`. This precisely observes
   a synthetic frame submission boundary, **not** a physical microphone's last
@@ -160,3 +161,140 @@ No product code was changed. In particular no VAD policy,100ms write bound,
 500ms bounded flush, clear fence, generation history or lease was shortened.
 A measured slow local component alone does not authorize a product tuning claim;
 first distinguish deliberate safety/media boundaries from unnecessary work.
+
+## Signals and the bounded main deadline
+
+SIGINT, SIGTERM and the unchanged60minute main deadline set one abort flag and
+enter the same idempotent cleanup. The flag rejects waits and prevents new
+sessions. The active warmup/measured trial records status `abort`; a setup abort
+is separately recorded for the planned attempt. Cleanup targets only this
+fixture's current detached Python process group: SIGCONT first so stopped CLI
+children can terminate, then SIGTERM, a bounded5second grace, SIGKILL if needed,
+and bounded driver exit confirmation. Native peers, readers, sources, vcd
+sessions/server and the unique local container are then closed as on normal
+exit. A required SIGKILL fallback is visible as `driver_required_sigkill`; it is
+not confused with a graceful exit. Resource cleanup failures remain failures.
+There is no direct process.exit before cleanup.
+
+`test_shutdown.py` provides three regression cases: SIGTERM, SIGINT and injected
+hard deadline while the fixture's actual owned CLI is SIGSTOPped and its stdin
+pipe is backpressured. The controlled injection is accepted only with
+`LATENCY_TEST_ONLY=1` and `LATENCY_COUNT=1`; it never changes the ordinary60minute
+main deadline or any product safety deadline. A fresh output directory is used
+for each case. Tests verify the specific driver/CLI PIDs are absent, the unique
+container is absent, cleanup categories are empty and the warmup abort is
+journaled. No foreign PID, process pattern or container pattern is killed.
+
+
+## Reproduce shutdown checks and reconcile a batch
+
+Shutdown checks launch real local fixture resources; `--help` prints usage and
+exits without launching them. Supply every dependency explicitly, including the
+fresh Python interpreter, so no predecessor development default is selected:
+
+```sh
+env -i PATH=/usr/local/bin:/usr/bin:/bin RUST_LOG=off \
+ LATENCY_NODE_DEPS=/absolute/path/node_modules \
+ LATENCY_VCCLI_TEST_BIN=/absolute/path/vccli.test \
+ LATENCY_PYTHON=/absolute/path/voice_agent/.venv/bin/python \
+ LATENCY_ADAPTER=/absolute/path/voice_agent \
+ LATENCY_VCD_DIST=/absolute/path/vcd-dist \
+ python3 /absolute/path/offline_latency/test_shutdown.py \
+ --output-root /absolute/path/new-shutdown-receipts
+```
+
+For the measured campaign, run the scalar auditor from this directory:
+
+```sh
+python3 audit_run.py /absolute/path/new-measurement --out /absolute/path/audit.json
+python3 -m unittest -v test_summarize test_audit_run
+```
+
+The audit reconciles starts, measured terminals, warmups in the same session,
+completion/integrity, clock brackets, fixture parameters and scenario outcomes.
+It rejects missing starts, interrupted attempts, unknown or duplicate records,
+invalid warmup receipts and missing outcomes. Failed setup attempts remain in
+the denominator; they cannot be silently replaced. The audit distinguishes `complete_verified` for the declared batch from
+`distribution_verified`, which additionally requires count>=100. A count1 smoke
+is never a 100-sample distribution. Preserve incomplete and failed campaigns separately
+when restarting; do not pool their quantiles into a replacement campaign.
+
+
+## Failed attempts and bounded local recovery
+
+Every measured attempt is journaled before session setup. Setup failures carry
+a scalar phase (`driver_boot`, `media_admission`, `native_reader_start`, `clock`)
+and remain failures in `samples.jsonl`. A failed attempt may force cleanup of
+only the fixture's own detached process group and exactly matched local native
+session before a new session starts. `recoveries.jsonl` records this explicitly
+as `forced_local_cleanup=true`, `adapter_closed_receipt=false`, with scalar
+cleanup failures. This is harness resource recovery, never a successful product
+leave receipt. Unknown sessions, unclosed resources or failed recovery remain
+fatal. The ordinary successful session still requires the scoped leave receipt.
+
+With the same five explicit dependency variables used above, run the separate
+fault-injection regression using `python3 test_recovery.py --output-root <new-dir>`.
+It removes an actual owned reader or kills its own Python driver, requires one
+visible failed setup followed by two valid fresh first turns, and verifies that
+owned child PIDs and resources are gone. Injection is limited to test-only count2
+first-short runs; it is disabled in distribution campaigns. Count<100 reports
+`SMOKE_ONLY`; count>=100 may report the local synthetic distribution result only
+after all declared targets and cleanup complete. Neither label certifies a real
+provider or human latency distribution.
+
+
+The fixture waits up to45s for `boot_ready` before creating any grant. This is
+only interpreter/dependency setup; ordinary admission, lease, pipe, flush and
+media deadlines are unchanged. A12s fixture setup limit previously timed out
+under shared-VM load when an isolated import took18.718s; those attempts remain
+failed in their original campaigns. Setup duration is outside mic_start→SFU;
+first_short is the first media turn of a fresh process/session, not a machine
+cold-start benchmark. Precompiled public dependency bytecode is an ordinary
+installation artifact and is not a product-code modification.
+
+When scenarios run in separate fixture processes, each has its own local SFU,
+peer, manifest and receipt. Declare the entire scenario list before starting,
+retain every original directory, and reconcile them independently before any
+combined report. Quantiles remain separate; do not pool their transport samples.
+
+
+`TIMING-CONTRACT.json` is the machine-readable scalar evidence contract used by
+`audit_run.py`. It defines mandatory markers, their proven partial order, full
+clock brackets, complete payload/digest/renewal/backpressure evidence, session
+isolation, warmup completion before the next question begins, and every start,
+terminal and outcome. It binds analysis to structurally and temporally consistent
+local synthetic evidence; matching scalar values do not authenticate events
+cryptographically. After all checks, any validation error anywhere in that fixture-process report
+withholds every scenario's success quantiles and sets validated_valid=0. The
+previous recordwise count remains separately visible. Ordinary correctly
+recorded failures/timeouts/aborts are not validation errors; their successful
+counterparts can still have conditional quantiles. All raw records and
+denominators remain visible.
+
+Independent asynchronous source and input boundaries have no fabricated total
+ordering. Signed intervals and their `negative_count` remain visible; they are
+not trimmed as outliers. Provider→CLI→native→receiver has its actual proven
+order. The auditor covers one fixture-process manifest at a time; separate
+processes have independent session-number namespaces and must be reconciled
+separately before aggregating scenario reports without pooling observations.
+Legacy campaigns missing the new markers remain readable as incomplete evidence.
+
+
+Active renewal is processed by the Python control reader while a managed finish
+task waits for generation/playback. The actual `media.renew` records started_ns,
+completed_ns and during_response; both timestamps must lie after native input
+and strictly before pipe_finished. A queued Node request alone is not evidence
+of active renewal. Contract V3 rejects missing or late actual renewal receipts.
+Managed finish tasks retain their own trial and are cancelled on close. Renewal
+promises attach rejection handlers immediately; a retired trial cannot mutate a
+successor session. Other unhandled rejections enter bounded failclosed cleanup.
+Only scalar owned-resource IDs are journaled for exact crash cleanup.
+
+`LATENCY_MAX_ATTEMPTS` may explicitly set a predeclared per-scenario attempt cap
+between the valid count and1000. Default remains ceil(1.5*count); the manifest
+records the actual cap. A continuation campaign may declare100valid/max300before
+starting when an earlier case was incomplete. Preserve every earlier failure
+and incomplete batch separately; never pool it into a favorable replacement.
+No media, write, flush or lease deadline changes. The original19/20s,100ms and
+500ms fences remain. `test_renewal_failure.py` exercises early rejection and the
+next valid session; follow its --help for explicit dependency controls.
