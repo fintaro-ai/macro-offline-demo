@@ -28,6 +28,7 @@ mod search_tools;
 mod self_knowledge;
 pub mod serde_utils;
 mod subagent;
+pub mod task_standard;
 mod tool_context;
 pub mod user_tool_review;
 

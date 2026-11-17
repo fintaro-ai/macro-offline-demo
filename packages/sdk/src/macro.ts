@@ -564,6 +564,7 @@ export {
   type SpreadsheetReadOptions,
   type SpreadsheetSheet,
 } from './entities/spreadsheets/spreadsheet';
+export type { TaskStandard } from './entities/tasks/namespace';
 export type {
   TaskPriority,
   TaskStatus,

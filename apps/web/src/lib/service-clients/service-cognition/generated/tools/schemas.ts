@@ -2737,6 +2737,17 @@ export const CreateDocument = z.object({
 
 export const CreateDocumentResponse = z.object({
   documentId: z.string().uuid(),
+  taskStandard: z
+    .union([
+      z.object({
+        instruction: z.string(),
+        documentId: z.string().uuid(),
+        name: z.string(),
+        markdown: z.string(),
+      }),
+      z.null(),
+    ])
+    .optional(),
 });
 
 export const CreateForm = z.object({
@@ -6173,6 +6184,17 @@ export const EditDocument = z.object({
 export const EditDocumentResponse = z.object({
   summary: z.string(),
   clarification: z.union([z.string(), z.null()]).optional(),
+  taskStandard: z
+    .union([
+      z.object({
+        instruction: z.string(),
+        documentId: z.string().uuid(),
+        name: z.string(),
+        markdown: z.string(),
+      }),
+      z.null(),
+    ])
+    .optional(),
 });
 
 export const EditForm = z.object({
@@ -18138,6 +18160,17 @@ export const RenameDocumentResponse = z.object({
   success: z.boolean(),
   documentId: z.string().uuid(),
   message: z.string(),
+  taskStandard: z
+    .union([
+      z.object({
+        instruction: z.string(),
+        documentId: z.string().uuid(),
+        name: z.string(),
+        markdown: z.string(),
+      }),
+      z.null(),
+    ])
+    .optional(),
 });
 
 export const RenameItem = z.object({

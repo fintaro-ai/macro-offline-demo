@@ -19,6 +19,10 @@ execution, display) that don't belong to a single domain.
 - `src/deferred.rs`: tools whose result arrives after the turn (long-running
   work).
 - `src/tool_context.rs` + `src/tool_context/`: per-tool context extraction.
+- `src/task_standard.rs`: `TeamTaskStandard`, the documents crate's
+  `TaskStandardSource` (user → team → task standard skill → `read_skill` with
+  the user's own access). Every failure is logged and reads as no standard.
+  Hosts wire it with `ToolServiceContext::with_team_task_standard`.
 - `src/import_workspace.rs`: `ToolEntityCreator` as the import crate's
   `WorkspaceWriter` (folders, documents, tasks, databases as Macro AI for the
   user), sharing its document/task paths with `EntityCreator`; Notion bodies

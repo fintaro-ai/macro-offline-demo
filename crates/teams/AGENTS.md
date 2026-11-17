@@ -24,6 +24,10 @@ event contract (schema, sanitization, delivery semantics).
   invites, swept hourly in `authentication_service`. The repository claims
   due invites and counts the reminder before sending, so replicas never
   double-send and a failed send drops that reminder rather than retrying.
+- `src/domain/task_standard.rs` + `src/inbound/axum_router/task_standard.rs`:
+  the team's task standard skill (`team_task_settings`). Any member reads it
+  (`GET /team/task-standard`); admins set or clear it (`PATCH`) with an active
+  markdown skill they can view. Agents resolve it through `ai_tools`.
 - `src/domain/invite_rewards.rs`: the `InviteRewarder` port, called when an
   invite is accepted or someone joins through an invite link (rewarding the
   sender or `team_invite_link.created_by`). Billing implements it in

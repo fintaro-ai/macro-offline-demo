@@ -111,6 +111,7 @@ export const authExcluded = [
   'patchTeam',
   'patchTeamCrmSettings',
   'patchTeamMemberPlan',
+  'patchTeamTaskStandard',
   'patchUserGroup',
   'patchUserOnboarding',
   'patchUserTutorial',

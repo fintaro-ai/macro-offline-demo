@@ -57,6 +57,9 @@ A form for a channel is a poll (one required select question, tally visible),
 posted once as `<m-document-card>` with `blockName: "form"`; the card's message
 reference grants the channel View, so no second message or link is needed.
 
+- `src/task_standard.rs` renders the one dynamic line naming the team's task
+  standard skill (name and id, never its text); `agent_inmem` resolves it per
+  turn through `ai_tools` and `AgentLoop::with_task_standard` appends it.
 - `src/privacy.rs` supplies generation/judge privacy policy; `compose` joins runtime memory sections without static lifetimes.
 
 ## Checks

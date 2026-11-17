@@ -19,6 +19,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::DocumentToolContext;
+use super::task_standard::{TaskStandardNote, TaskWrite, task_standard_note};
 
 #[cfg(test)]
 mod test;
@@ -44,13 +45,17 @@ fn failed_to_create_document(error: DocumentError) -> ToolCallError {
 pub struct CreateDocumentResponse {
     /// The id of the document
     pub document_id: uuid::Uuid,
+    /// The team's task standard, when this created a task and the team has
+    /// one: check the task against it and fix the task if it does not comply.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_standard: Option<TaskStandardNote>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 #[schemars(
     title = "CreateDocument",
-    description = "Create a plaintext document or a native Macro spreadsheet or canvas. For a workbook use fileExtension spreadsheet, empty fileContent, and isTask false; then ReadSpreadsheet and EditSpreadsheet to populate cells, formulas and sheets. For a Canvas use fileExtension canvas, empty fileContent, and isTask false; then ReadCanvas and EditCanvas. Native documents are initialized before returning and work without an open editor. Markdown (md) content uses the same Markdown, citation and mention syntax as chat replies; other file types take raw content with no Markdown or mention tags. Images come from GenerateImage, Word documents from DuplicateItem and EditWordDocument, and decks from EditPresentation, not from this tool."
+    description = "Create a plaintext document or a native Macro spreadsheet or canvas. For a workbook use fileExtension spreadsheet, empty fileContent, and isTask false; then ReadSpreadsheet and EditSpreadsheet to populate cells, formulas and sheets. For a Canvas use fileExtension canvas, empty fileContent, and isTask false; then ReadCanvas and EditCanvas. Native documents are initialized before returning and work without an open editor. Markdown (md) content uses the same Markdown, citation and mention syntax as chat replies; other file types take raw content with no Markdown or mention tags. Images come from GenerateImage, Word documents from DuplicateItem and EditWordDocument, and decks from EditPresentation, not from this tool. When it creates a task and the team has a task standard, the result carries it as taskStandard: check the new task against it and fix the task if it does not comply."
 )]
 pub struct CreateDocument {
     #[schemars(description = "The name of the document without the file extension")]
@@ -152,7 +157,7 @@ where
             None
         };
 
-        let principal = service_context.creation_principal(user_id);
+        let principal = service_context.creation_principal(user_id.clone());
         let mut metadata_builder = NewDocumentMetadata::builder(self.document_name.clone());
         if let Some(project_id) = self.project_id {
             metadata_builder = metadata_builder.project_id(project_id);
@@ -194,7 +199,20 @@ where
                 description: format!("invalid document id was output {}", document_id_str),
             })?;
 
-        tracing::info!("got to end");
-        Ok(CreateDocumentResponse { document_id })
+        let task_standard = if self.is_task {
+            task_standard_note(
+                service_context.task_standard.as_ref(),
+                &user_id,
+                TaskWrite::Created,
+            )
+            .await
+        } else {
+            None
+        };
+
+        Ok(CreateDocumentResponse {
+            document_id,
+            task_standard,
+        })
     }
 }

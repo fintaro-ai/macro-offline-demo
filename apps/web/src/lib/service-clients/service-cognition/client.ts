@@ -28,6 +28,7 @@ import type { PipedreamCatalogResponse } from './generated/schemas/pipedreamCata
 import type { PipedreamOverlayResponse } from './generated/schemas/pipedreamOverlayResponse';
 import type { ProjectionStateResponse } from './generated/schemas/projectionStateResponse';
 import type { ServerResponse } from './generated/schemas/serverResponse';
+import type { SkillsResponse } from './generated/schemas/skillsResponse';
 import type { StartAuthRequest } from './generated/schemas/startAuthRequest';
 import type { StartAuthResponse } from './generated/schemas/startAuthResponse';
 import type { StopChatStreamRequest } from './generated/schemas/stopChatStreamRequest';
@@ -110,6 +111,11 @@ export type { PipedreamOverlayResponse } from './generated/schemas/pipedreamOver
 export const PIPEDREAM_DISABLED = 'PIPEDREAM_DISABLED' as const;
 
 export const cognitionApiServiceClient = {
+  /** The caller's most recently updated skills, built-in ones last. */
+  async listSkills() {
+    return await dcsFetch<SkillsResponse>('/skills', { method: 'GET' });
+  },
+
   /** Creates a mapping from source_id to target_id */
   async createIdMapping(args: { source_id: string; target_id: string }) {
     const { source_id, target_id } = args;

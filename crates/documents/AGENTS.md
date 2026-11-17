@@ -40,6 +40,10 @@ word docs, Illustrator/Photoshop files).
   two in step.
 - `src/inbound/toolset.rs`: one submodule per AI document tool (`create_document`,
   `edit_document`, `word_document`, `spreadsheet`, `presentation`, ...).
+  CreateDocument (tasks), EditDocument and RenameDocument on a task attach the
+  team task standard (`toolset/task_standard.rs`) from
+  `DocumentToolContext::task_standard`, a `TaskStandardSource` port
+  (`domain/task_standard.rs`) that `ai_tools` implements; it defaults to none.
 - `src/inbound/axum_router.rs`: the HTTP surface; `axum_router/get_text.rs`
   serves `/text-content` through `src/domain/text.rs`. Native Markdown comes
   from live collaborative storage, not the legacy S3 export.

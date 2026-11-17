@@ -143,6 +143,9 @@ pub struct AgentLoop {
     /// The router this loop's model calls use instead of the shared one, when
     /// a caller-supplied key pays for them (see [`Self::with_provider_api_key`]).
     router: Option<ModelRouter<MeteredHttpClient>>,
+    /// The team task standard skill named in the prompt (see
+    /// [`Self::with_task_standard`]).
+    task_standard: Option<prompt::task_standard::TaskStandardSkill>,
 }
 
 impl AgentLoop {
@@ -169,6 +172,7 @@ impl AgentLoop {
             genai_telemetry: true,
             stream_tool_calls: false,
             router: None,
+            task_standard: None,
         }
     }
 
@@ -282,6 +286,17 @@ impl AgentLoop {
     /// calls run with `RequestContext::genai_telemetry` off.
     pub fn with_genai_telemetry(mut self, enabled: bool) -> Self {
         self.genai_telemetry = enabled;
+        self
+    }
+
+    /// Name the user's team task standard skill in the system prompt, so the
+    /// agent reads it before it creates or changes tasks. `None` adds
+    /// nothing.
+    pub fn with_task_standard(
+        mut self,
+        skill: Option<prompt::task_standard::TaskStandardSkill>,
+    ) -> Self {
+        self.task_standard = skill;
         self
     }
 
@@ -481,6 +496,12 @@ impl AgentLoop {
         if let Some(section) = prompt::connected_toolsets::render(&searchable_toolset_names) {
             system_prompt.push_str("\n\n");
             system_prompt.push_str(&section);
+        }
+        // The team's task standard is per user; only its name and id go in
+        // the prompt, and the agent reads the skill when it writes a task.
+        if let Some(skill) = &self.task_standard {
+            system_prompt.push_str("\n\n");
+            system_prompt.push_str(&prompt::task_standard::render(skill));
         }
 
         // Session-scoped GenAI telemetry: the conversation id ties the spans of

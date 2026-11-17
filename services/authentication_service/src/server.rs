@@ -767,6 +767,11 @@ async fn run_server() -> anyhow::Result<()> {
         macro_event_broker.clone(),
     ));
 
+    let task_standard_service =
+        Arc::new(teams::domain::task_standard::TaskStandardServiceImpl::new(
+            teams::outbound::task_standard_repo::TaskStandardRepositoryImpl::new(db.clone()),
+        ));
+
     let server_result = api::setup_and_serve(
         ApiContext {
             inbox_connections: Arc::new(email::domain::inbox_entitlement::InboxConnectionService(
@@ -817,6 +822,7 @@ async fn run_server() -> anyhow::Result<()> {
             user_roles_and_permissions_service: Arc::new(user_roles_and_permissions_service),
             teams_service,
             domain_notice_service,
+            task_standard_service,
             channel_service: Arc::new(channel_service),
             channel_messages,
             favorites_service: Arc::new(favorites_service),

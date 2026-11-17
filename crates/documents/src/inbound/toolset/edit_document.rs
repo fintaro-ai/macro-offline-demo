@@ -10,6 +10,7 @@ use crate::domain::ports::{
 use ai_toolset::{AsyncTool, RequestContext, ServiceContext, ToolCallError, ToolResult};
 use ai_toolset::{ToolAnnotated, ToolAnnotations};
 use async_trait::async_trait;
+use document_sub_type::DocumentSubType;
 use entity_access::domain::{
     models::{EditAccessLevel, EntityType},
     ports::EntityAccessService,
@@ -20,6 +21,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::DocumentToolContext;
+use super::task_standard::{TaskStandardNote, TaskWrite, task_standard_note};
 
 #[cfg(test)]
 pub(super) mod test;
@@ -84,6 +86,10 @@ pub struct EditDocumentResponse {
     pub summary: String,
     /// If present, invoke this tool again with this information appended to `instructions`.
     pub clarification: Option<String>,
+    /// The team's task standard, when this changed a task and the team has
+    /// one: check the task against it and fix the task if it does not comply.
+    #[serde(rename = "taskStandard", skip_serializing_if = "Option::is_none")]
+    pub task_standard: Option<TaskStandardNote>,
 }
 
 impl ToolAnnotated for EditDocument {
@@ -139,6 +145,7 @@ where
             })?;
 
         ensure_markdown(&document)?;
+        let is_task = document.sub_type == Some(DocumentSubType::Task);
 
         let document_token = encode_permission_token(
             Some(request_context.user_id.to_string()),
@@ -194,10 +201,21 @@ where
         } else {
             format!("Applied {} edit(s) to the document.", result.edits_applied)
         };
+        let task_standard = if is_task && result.clarification.is_none() {
+            task_standard_note(
+                ctx.task_standard.as_ref(),
+                &request_context.user_id,
+                TaskWrite::Changed,
+            )
+            .await
+        } else {
+            None
+        };
 
         Ok(EditDocumentResponse {
             summary,
             clarification: result.clarification,
+            task_standard,
         })
     }
 }

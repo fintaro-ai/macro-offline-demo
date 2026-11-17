@@ -1379,6 +1379,16 @@ export type PasswordlessStartedResponse = {
 };
 
 /**
+ * Request body for `PATCH /team/task-standard`.
+ */
+export type PatchTaskStandardRequest = {
+    /**
+     * The skill document to use, or `null` to clear the task standard.
+     */
+    documentId?: string | null;
+};
+
+/**
  * Request body for `PATCH /team/crm`.
  */
 export type PatchTeamCrmSettingsRequest = {
@@ -1893,6 +1903,27 @@ export type SystemStatusHistory = {
      * The updates.
      */
     updates: Array<StatusUpdate>;
+};
+
+/**
+ * The team's task standard, `null` when it has none.
+ */
+export type TaskStandardResponse = {
+    skill?: null | TaskStandardSkill;
+};
+
+/**
+ * The skill a team picked as its task standard.
+ */
+export type TaskStandardSkill = {
+    /**
+     * The skill document's id.
+     */
+    documentId: string;
+    /**
+     * The skill document's name.
+     */
+    name: string;
 };
 
 /**
@@ -4410,6 +4441,49 @@ export type RemoveUserFromTeamError = RemoveUserFromTeamErrors[keyof RemoveUserF
 export type RemoveUserFromTeamResponses = {
     200: unknown;
 };
+
+export type GetTeamTaskStandardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/team/task-standard';
+};
+
+export type GetTeamTaskStandardErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetTeamTaskStandardError = GetTeamTaskStandardErrors[keyof GetTeamTaskStandardErrors];
+
+export type GetTeamTaskStandardResponses = {
+    200: TaskStandardResponse;
+};
+
+export type GetTeamTaskStandardResponse = GetTeamTaskStandardResponses[keyof GetTeamTaskStandardResponses];
+
+export type PatchTeamTaskStandardData = {
+    body: PatchTaskStandardRequest;
+    path?: never;
+    query?: never;
+    url: '/team/task-standard';
+};
+
+export type PatchTeamTaskStandardErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PatchTeamTaskStandardError = PatchTeamTaskStandardErrors[keyof PatchTeamTaskStandardErrors];
+
+export type PatchTeamTaskStandardResponses = {
+    200: TaskStandardResponse;
+};
+
+export type PatchTeamTaskStandardResponse = PatchTeamTaskStandardResponses[keyof PatchTeamTaskStandardResponses];
 
 export type GetUserTeamsData = {
     body?: never;
