@@ -113,3 +113,16 @@ through the credential-free network-disabled launcher in
 exercise valid provider deltas longer than100ms, exact20ms CLI packets and an
 epoch change during output; they start no provider, SFU or account session.
 The complete adapter module remains the focused compatibility check.
+
+### Focused turn-completion regression
+
+After the same frozen installation, run
+`services/voice_agent/.venv/bin/python -m pytest services/voice_agent/test_turntail.py services/voice_agent/test_vccli_media.py -q`
+through the same credential-free network-disabled launcher. These synthetic
+checks use the real pinned SDK and child pipes to cover short/partial turns,
+ordered tail delivery, padding, repeated flush, early successor capture and
+fence/cancellation races. They contact no provider or SFU. Run the complete
+worker suite and mandatory owner helper separately as described above; the
+focused command does not replace them. A successful `wait_for_playout()` here
+acknowledges CLI pipe drain only. Native SFU/receiver and human playout remain
+separate acceptance boundaries.

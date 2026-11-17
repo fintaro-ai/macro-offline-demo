@@ -23,7 +23,9 @@ async def test_provider_transport_chunks_stream_without_fencing(samples):
     media = VccliMedia(SimpleNamespace(), asyncio.Event())
     media.ready.set()
     packets = []
-    async def write(pcm, epoch=None):
+    async def write(pcm, epoch=None, *, on_accepted=None, authorized=None):
+        if on_accepted is not None:
+            on_accepted()
         packets.append(pcm)
     media.write = write
     pcm = array.array('h', (6000 if n % 48 < 24 else -6000 for n in range(samples)))
@@ -40,7 +42,9 @@ async def test_provider_transport_chunk_stops_after_epoch_change():
     media = VccliMedia(SimpleNamespace(), asyncio.Event())
     media.ready.set()
     packets = []
-    async def write(pcm, epoch=None):
+    async def write(pcm, epoch=None, *, on_accepted=None, authorized=None):
+        if on_accepted is not None:
+            on_accepted()
         packets.append(pcm)
         media.discard()
     media.write = write
@@ -430,6 +434,7 @@ async def test_same_policy_lease_renewal_preserves_ordered_real_pipe_output(cli_
                     if mode == 'between-chunks' and n == 2:
                         await renew()
                 media.output.flush()
+                await media.output.wait_for_playout()
             writing = asyncio.create_task(feed())
             if mode == 'blocked-drain':
                 await asyncio.wait_for(blocked.wait(), 2)
@@ -440,7 +445,7 @@ async def test_same_policy_lease_renewal_preserves_ordered_real_pipe_output(cli_
             async with asyncio.timeout(3):
                 for packet in packets:
                     assert (await say.stdout.readline()).strip().decode() == hashlib.sha256(packet).hexdigest()
-            assert len(packets) == 101  # Baseline native resampler/turn-tail boundary.
+            assert len(packets) == 103  # Complete 49200-sample turn, including padded tail.
             assert not media.failed.is_set() and not media.closed
             results.append(array.array('h', b''.join(packets)))
         finally:
@@ -691,7 +696,9 @@ async def test_backpressure_is_terminal_and_fence_discards_input():
 async def test_pcm_conversion_has_one_mono_media_path():
     media = VccliMedia(None, asyncio.Event())
     packets = []
-    async def write(pcm, **kwargs): packets.append(pcm)
+    async def write(pcm, **kwargs):
+        kwargs['on_accepted']()
+        packets.append(pcm)
     media.write = write
     media.ready.set()
     for _ in range(10):

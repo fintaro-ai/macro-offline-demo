@@ -8,20 +8,26 @@ one-shot executor. It is **not** a vcd room grant. See [installation](../INSTALL
 
 ## Reviewed upstream boundary (protocol 1.3)
 
-The adapter targets **open, unmerged** deliveries, not main or a release:
+The adapter targets these reviewed feature stacks, not main or a release:
 
-- [vccli PR 5](https://github.com/servas-ai/vccli/pull/5),
-  head `28fabcb55c0f121ee169c767c47ef64333a355c1`,
-  tree `489f07270a19ea472e182b9426acdf436e487c61`.
-- [vcd PR 4](https://github.com/servas-ai/vcd/pull/4) plus
-  [fix PR 5](https://github.com/servas-ai/vcd/pull/5),
-  head `f1285971139729c2792048f31121634123c26482`,
-  tree `fb7f030b304ef594322f99bbd5c88aa04cc53ea3`.
+- vccli `dks/DKS-345-voice-policy`, current source head
+  `868bde980bd0b96a7801c7edd2e8fb7a12fa8907`; includes the owner-handoff and renewal contracts.
+- vcd `dks/DKS-359-reconnect-lease`, current source head
+  `fe262392d663f81ab0266855455aa6dc37422529`; includes unchanged-policy renewal preservation.
 
-The authoritative launcher interface is `docs/MACRO-ADAPTER.md` at that vccli
-head. Its `proto/PROTOCOL.md` is byte-identical to vcd's protocol 1.3. Admission
-checks capabilities and policy, never a binary version string. Older binaries
-fail closed. These pins are offline interface evidence, not live acceptance.
+The original [vccli PR 5](https://github.com/servas-ai/vccli/pull/5) and
+[vcd PR 4](https://github.com/servas-ai/vcd/pull/4)/[PR 5](https://github.com/servas-ai/vcd/pull/5)
+remain separate open prerequisite deliveries on their snapshot bases. The newer
+fixes were merged only into the feature stacks above; do not merge or retarget
+those prerequisites as part of installing this adapter.
+
+The authoritative launcher interface is `docs/MACRO-ADAPTER.md` at the current
+vccli source head, complemented by `docs/OWNER_HANDOFF.md`. The historic protocol
+pins in that handoff document identify the unchanged 1.3 wire contract;
+`proto/PROTOCOL.md` remains byte-identical between these vccli/vcd stacks.
+Admission checks capabilities and policy, never a binary version string. Older
+binaries fail closed. These pins are offline interface evidence, not live
+acceptance, a release or a successful fresh full vcd dependency installation.
 
 ## Separate authorization and binding
 
@@ -113,14 +119,38 @@ deadline. Revoke/remove/owner or lease expiry/last human/transport loss/EOF,
 malformed JSON, process failure, timeout and sustained backpressure fail closed.
 A terminal transport loss never reattaches a successor or retries unscoped.
 
-Output turn completion has a separate existing boundary: synchronous SDK
-`AudioOutput.flush` discards the partial packet and resets the resampler without
-calling its native `flush`. For 49,200 input samples, the pinned native resampler
-produces 193,984 bytes before flush; 193,920 bytes reach exact 20 ms packets,
-64 pending bytes and 2,816 native tail bytes are discarded (2,880 bytes / 30 ms).
-This boundary is identical with and without same-policy renewal. Completing it
-requires bounded asynchronous tail writes, playback-finished ordering and
-interrupt/next-turn fencing; renewal does not change that independent behavior.
+Output turn completion uses the pinned SDK's synchronous `AudioOutput.flush`
+to seal the current segment and schedule one bounded asynchronous drain. The
+drain waits for an already accepted capture, flushes the native 24→48 kHz
+resampler, sends all remaining authorized samples in exact 20 ms packets and
+zero-pads only the last partial packet. Payload samples and padding have
+separate counters; playback position excludes padding. `total_payload_samples`
+and `total_padding_samples` count synchronous `stdin.write` acceptance, even when
+clear/failure interrupts the subsequent drain. `total_drained_samples` and
+`total_drained_padding_samples` count completed drains. Reset separates nominal
+samples never submitted (`total_discarded_samples`) from submitted samples whose
+drain was interrupted (`total_unconfirmed_samples` and its padding counterpart).
+Submitted bytes may already have reached the child; they cannot be labeled lost
+or recalled by a clear. Repeated or empty flush
+calls do not duplicate output. A successor capture waits for the sealed segment;
+it cannot overtake its tail or build an unbounded segment/task queue.
+
+The adapter reports `playback_finished` only after that segment's final CLI pipe
+write/drain completes. This is a pipe boundary, not an acknowledgment of native
+SFU, Opus receiver or human playout. Interrupt, clear, expiry, failure and
+cancellation discard/fence the old segment and report interrupted completion;
+no old tail may enter a replacement media epoch. The existing 100 ms per-write
+backpressure remains terminal, and the overall flush drain has a separate
+500 ms bound.
+Concurrent capture calls fail closed rather than accumulating provider deltas.
+Unchanged-policy renewal preserves the in-flight drain without reopening a fence.
+
+Before this repair, 49,200 input samples lost 64 pending bytes and 2,816 native
+flush bytes (2,880 bytes total); 144,000 samples lost 944+976=1,920 bytes. The
+loss was length dependent, and even a short answer could disappear completely.
+The repaired 49,200-sample case has 196,800 payload bytes plus 960 padding bytes;
+the 144,000-sample case has 576,000 payload bytes with no padding. These are
+synthetic sample/pipe assertions, not provider or human acceptance.
 
 ## Interrupt and cleanup receipts
 

@@ -100,7 +100,7 @@ env -i PATH=/usr/bin:/bin \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
-  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_turntail.py services/voice_agent/test_vccli_media.py \
   services/voice_agent/test_handoff.py services/voice_agent/test_owner_session.py -q
 git diff --check
 git diff --stat
@@ -130,7 +130,7 @@ sudo -n unshare --net -- setpriv --reuid="$voice_test_uid" --regid="$voice_test_
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
-  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_turntail.py services/voice_agent/test_vccli_media.py \
   services/voice_agent/test_handoff.py services/voice_agent/test_owner_session.py -q
 ```
 

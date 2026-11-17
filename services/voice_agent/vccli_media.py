@@ -123,58 +123,189 @@ class PipeOutput(io.AudioOutput):
         self.resampler = rtc.AudioResampler(24000, 48000, num_channels=1)
         self.pending = bytearray()
         self.duration = 0.0
+        self.payload_samples = self.padding_samples = self.input_samples = 0
+        self.last_payload_samples = self.last_padding_samples = 0
+        self.total_payload_samples = self.total_padding_samples = 0
+        self.total_input_samples = self.total_discarded_samples = 0
+        self.accepted_samples = self.accepted_padding_samples = 0
+        self.total_drained_samples = self.total_drained_padding_samples = 0
+        self.total_unconfirmed_samples = self.total_unconfirmed_padding_samples = 0
+        self.capturing = False
+        self.capture_lock = asyncio.Lock()
+        self.capture_busy = False
+        self.serial = 0
+        # Capacity one: no successor segment is admitted until this drain ends.
+        # Repeated synchronous flush calls cannot build a task or PCM queue.
+        self.drain_task = None
+
+    def current(self, epoch, serial):
+        return (not self.media.closed and epoch == self.media.media_epoch
+                and serial == self.serial)
 
     async def capture_frame(self, frame):
-        if self.media.closed:
-            return
-        epoch = self.media.media_epoch
-        await self.media.ready.wait()
-        if self.media.closed or epoch != self.media.media_epoch:
-            return
-        if frame.sample_rate != 24000 or frame.num_channels != 1 or frame.samples_per_channel <= 0:
+        epoch, serial = self.media.media_epoch, self.serial
+        # The SDK awaits captures sequentially. Reject concurrent callers rather
+        # than retaining an unbounded set of provider frames behind the lock.
+        if self.capture_busy:
             self.media.fail()
-            raise RuntimeError("invalid provider PCM")
-        await super().capture_frame(frame)
-        # Provider deltas are transport chunks, not fixed-duration audio frames.
-        # Feed at most 100 ms into the resampler at once and drain exact 20 ms
-        # packets before advancing, without buffering a second full-sized delta.
-        data = frame.data.cast("B")
-        for start in range(0, len(data), 4800):
-            if self.media.closed or epoch != self.media.media_epoch:
+            raise RuntimeError("concurrent provider PCM capture")
+        self.capture_busy = True
+        try:
+            await self.media.ready.wait()
+            while self.current(epoch, serial):
+                draining = self.drain_task
+                if draining is not None:
+                    try:
+                        await asyncio.shield(draining)
+                    except asyncio.CancelledError:
+                        # Reset retires the one drain but retains its slot until
+                        # cancellation settles; caller cancellation stays fatal.
+                        if not draining.cancelled() or asyncio.current_task().cancelling():
+                            raise
+                    if draining is self.drain_task and draining.done():
+                        self.drain_task = None
+                async with self.capture_lock:
+                    if not self.current(epoch, serial):
+                        return
+                    # A flush may have sealed the segment while this caller
+                    # waited for the previous capture's pipe drain.
+                    if self.drain_task is not None:
+                        continue
+                    if (frame.sample_rate != 24000 or frame.num_channels != 1
+                            or frame.samples_per_channel <= 0):
+                        raise RuntimeError("invalid provider PCM")
+                    await super().capture_frame(frame)
+                    self.capturing = True
+                    self.input_samples += frame.samples_per_channel
+                    self.total_input_samples += frame.samples_per_channel
+                    # Deltas are not fixed-duration frames. Retain no queued
+                    # delta and feed/drain at most 100 ms of input at a time.
+                    data = frame.data.cast("B")
+                    for start in range(0, len(data), 4800):
+                        if not self.current(epoch, serial):
+                            return
+                        chunk = data[start:start + 4800]
+                        bounded = rtc.AudioFrame(chunk, 24000, 1, len(chunk) // 2)
+                        for converted in self.resampler.push(bounded):
+                            self.pending.extend(converted.data.cast("B"))
+                        await self.drain_packets(epoch, serial)
+                    return
+        except BaseException:
+            # A cancelled capture cannot silently abandon the remainder of its
+            # delta and later report an apparently successful shorter turn.
+            if self.current(epoch, serial):
+                self.media.fail()
+            raise
+
+        finally:
+            self.capture_busy = False
+
+    async def drain_packets(self, epoch, serial, final=False):
+        while self.current(epoch, serial) and (len(self.pending) >= 1920 or (final and self.pending)):
+            size = min(len(self.pending), 1920)
+            padding = (1920 - size) // 2
+            packet = bytes(self.pending[:size]) + bytes(padding * 2)
+            # Submission and drain are separate boundaries. Clear can run after
+            # stdin.write accepted bytes (even after the child consumed them),
+            # while drain is still suspended. Those bytes are not discarded.
+            def accepted():
+                if not self.current(epoch, serial):
+                    return
+                self.accepted_samples += size // 2
+                self.accepted_padding_samples += padding
+                self.total_payload_samples += size // 2
+                self.total_padding_samples += padding
+            await self.media.write(packet, epoch=epoch, on_accepted=accepted,
+                                   authorized=lambda: self.current(epoch, serial))
+            if not self.current(epoch, serial):
                 return
-            chunk = data[start:start + 4800]
-            bounded = rtc.AudioFrame(chunk, 24000, 1, len(chunk) // 2)
-            for converted in self.resampler.push(bounded):
-                self.pending.extend(converted.data.cast("B"))
-            while len(self.pending) >= 1920:
-                if self.media.closed or epoch != self.media.media_epoch:
-                    return
-                packet = bytes(self.pending[:1920])
-                del self.pending[:1920]
-                await self.media.write(packet, epoch=epoch)
-                if self.media.closed or epoch != self.media.media_epoch:
-                    return
-                self.duration += .02
+            del self.pending[:size]
+            self.payload_samples += size // 2
+            self.padding_samples += padding
+            self.total_drained_samples += size // 2
+            self.total_drained_padding_samples += padding
+            self.duration = self.payload_samples / 48000
 
     def flush(self):
-        # The final partial 20 ms is discarded rather than retained across turns.
         super().flush()
+        if not self.capturing or not self.current(self.media.media_epoch, self.serial):
+            return
+        self.capturing = False
+        epoch, serial = self.media.media_epoch, self.serial
+        self.drain_task = self.media.task(self.finish_segment(epoch, serial), media=True)
+        def finished(task):
+            # Includes cancellation before the coroutine's first instruction.
+            if task.cancelled() and self.current(epoch, serial):
+                self.media.fail()
+            if task is self.drain_task:
+                self.drain_task = None
+        self.drain_task.add_done_callback(finished)
+
+    async def finish_segment(self, epoch, serial):
+        with trace.get_tracer("macro.voice").start_as_current_span(
+                "voice.output.flush", record_exception=False, set_status_on_exception=False) as span:
+            span.set_attribute("voice.media.epoch", epoch)
+            span.set_attribute("voice.output.segment", self.captured_playout_segments)
+            try:
+                async with asyncio.timeout(.5), self.capture_lock:
+                    if not self.current(epoch, serial):
+                        span.set_attribute("voice.output.outcome", "discarded")
+                        return
+                    for converted in self.resampler.flush():
+                        self.pending.extend(converted.data.cast("B"))
+                    await self.drain_packets(epoch, serial, final=True)
+                    if not self.current(epoch, serial):
+                        span.set_attribute("voice.output.outcome", "discarded")
+                        return
+                    if self.payload_samples != self.input_samples * 2:
+                        raise RuntimeError("incomplete provider PCM drain")
+                    self.last_payload_samples = self.payload_samples
+                    self.last_padding_samples = self.padding_samples
+                    span.set_attribute("voice.output.payload_samples", self.payload_samples)
+                    span.set_attribute("voice.output.padding_samples", self.padding_samples)
+                    span.set_attribute("voice.output.outcome", "drained")
+                    duration = self.duration
+                    self.empty_segment()
+                    self.drain_task = None
+                    # This reports the CLI pipe drain boundary, not receiver playout.
+                    self.on_playback_finished(playback_position=duration, interrupted=False)
+            except BaseException:
+                span.set_attribute("voice.output.outcome", "cancelled" if not self.current(epoch, serial) else "failed")
+                span.set_status(trace.Status(trace.StatusCode.ERROR))
+                if self.current(epoch, serial):
+                    self.media.fail()
+                    raise
+                # Retired writers may finish with a pipe error after reset.
+                # Do not let the generic task supervisor fence their successor.
+
+    def empty_segment(self):
         self.pending.clear()
         self.resampler = rtc.AudioResampler(24000, 48000, num_channels=1)
-        self.on_playback_finished(playback_position=self.duration, interrupted=False)
         self.duration = 0.0
+        self.payload_samples = self.padding_samples = self.input_samples = 0
+        self.accepted_samples = self.accepted_padding_samples = 0
+        self.capturing = False
 
     def reset(self):
-        self.pending.clear()
-        self.resampler = rtc.AudioResampler(24000, 48000, num_channels=1)
-        self.duration = 0.0
+        self.serial += 1
+        duration = self.duration
+        self.total_discarded_samples += self.input_samples * 2 - self.accepted_samples
+        self.total_unconfirmed_samples += self.accepted_samples - self.payload_samples
+        self.total_unconfirmed_padding_samples += self.accepted_padding_samples - self.padding_samples
+        if self.drain_task is not None:
+            self.drain_task.cancel()
+        self.empty_segment()
+        # clear/fence also ends the SDK's capture state. Otherwise its next
+        # capture is not counted and wait_for_playout can miss that segment.
+        super().flush()
+        while self._pending_playback_count:
+            self.on_playback_finished(playback_position=duration, interrupted=True)
 
     def clear_buffer(self):
-        duration = self.duration
-        self.reset()
         if not self.media.closed:
             self.media.interrupt()
-        self.on_playback_finished(playback_position=duration, interrupted=True)
+        else:
+            self.reset()
 
 
 class VccliMedia:
@@ -534,24 +665,26 @@ class VccliMedia:
             if not self.closed and process not in self.expected_exit:
                 self.fail()
 
-    async def write(self, pcm, epoch=None):
+    async def write(self, pcm, epoch=None, *, on_accepted=None, authorized=None):
         if self.closed:
             raise RuntimeError("voice output fenced")
         epoch = self.media_epoch if epoch is None else epoch
         try:
             await self.ready.wait()
-            if epoch != self.media_epoch:
+            if epoch != self.media_epoch or (authorized is not None and not authorized()):
                 return
             if self.closed or self.say is None:
                 raise RuntimeError("voice output fenced")
             async with asyncio.timeout(.1):
                 self.say.stdin.write(pcm)
+                if on_accepted is not None:
+                    on_accepted()
                 await self.say.stdin.drain()
         except Exception:
             # Interrupt/clear discard the epoch before closing its say pipe. A
             # pending drain may then fail on that intentionally retired pipe;
             # it must not fence the replacement. Same-epoch failures stay fatal.
-            if epoch != self.media_epoch:
+            if epoch != self.media_epoch or (authorized is not None and not authorized()):
                 return
             self.fail()
             raise RuntimeError("voice output backpressure") from None

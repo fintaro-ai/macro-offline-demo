@@ -10,8 +10,11 @@ participant, using `vccli join`, raw `listen` PCM and `say` stdin.
 
 The exact backend, CLI/vcd and owner contract is
 [call-voice-vcd-contract.md](../../docs/design/call-voice-vcd-contract.md).
-The adapter targets the reviewed, open vccli PR 5 and vcd PRs 4/5 (protocol
-1.3), not main or a release. The worker checks SID/address, capabilities and all
+The adapter targets vccli `dks/DKS-345-voice-policy` and vcd
+`dks/DKS-359-reconnect-lease` (protocol 1.3), including their merged fixes.
+Exact reviewed source heads are pinned in that contract. The older prerequisite
+PRs remain separately open on their snapshot bases; these stacks are neither
+main nor a release. The worker checks SID/address, capabilities and all
 five `joined.voicePolicy` fields before opening any provider resource; stale or
 incompatible binaries stop fail closed. No live call is accepted by
 these offline checks. The previous direct-RTC SFU receipts are historical.
@@ -64,6 +67,19 @@ The adapter processes them in at most 100 ms resampler inputs, draining exact
 20 ms vccli packets between slices. A large transport chunk is not an invalid
 audio format. Fencing or an epoch change stops the remaining slices immediately;
 the existing pipe buffering and drain timeout still apply.
+
+At turn end, synchronous SDK `flush()` seals the segment and starts one bounded
+asynchronous drain (500 ms total): native resampler tail, remaining payload,
+then zero padding
+only to complete the final 20 ms packet. Payload/padding counters are separate;
+actual pipe acceptance, completed drains, never-submitted nominal samples and
+accepted-but-unconfirmed samples remain distinct if Clear/Fail interrupts a drain;
+playback position excludes padding. `wait_for_playout()` waits for CLI pipe drain
+completion, which does not prove SFU/receiver playout. Repeat/empty flush is
+idempotent. A new capture cannot overtake the previous tail; concurrent captures
+fail closed to prevent an unbounded frame queue. Clear/fence and
+cancelled output end that segment as interrupted and cannot leak its tail into
+a successor. The existing 100 ms per-write backpressure remains in force.
 
 Independent 250 ms control polling, monotonic generation/lease watchdogs and
 CAS remain. Grants renew through `vccli renew` with inherited token pipe, SID
@@ -130,7 +146,7 @@ env -i PATH=/usr/bin:/bin \
   services/voice_agent/test_voice.py services/voice_agent/test_audio.py \
   services/voice_agent/test_lifecycle.py services/voice_agent/test_owned_exit.py \
   services/voice_agent/test_contract.py services/voice_agent/test_config.py \
-  services/voice_agent/test_provider_contract.py services/voice_agent/test_vccli_media.py \
+  services/voice_agent/test_provider_contract.py services/voice_agent/test_turntail.py services/voice_agent/test_vccli_media.py \
   services/voice_agent/test_handoff.py services/voice_agent/test_owner_session.py -q
 ```
 
