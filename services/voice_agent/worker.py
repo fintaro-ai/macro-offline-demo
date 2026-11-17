@@ -35,6 +35,52 @@ gen_ai.set_capture_content(False)
 set_tracer_provider(trace.get_tracer_provider(), allow_pii=False)
 
 
+class ProviderSocket:
+    """Join the owned public WebSocket close even if an SDK caller is cancelled."""
+    def __init__(self, socket):
+        self.socket = socket
+        self.close_task = None
+
+    def __getattr__(self, name):
+        return getattr(self.socket, name)
+
+    async def close(self, *args, **kwargs):
+        first = self.close_task is None
+        if first:
+            self.close_task = asyncio.create_task(
+                self.socket.close(*args, **kwargs), name="provider_websocket_close")
+        try:
+            result = await asyncio.shield(self.close_task)
+        except asyncio.CancelledError:
+            # The SDK cancels its sender when its receiver sees CLOSING. Keep
+            # the separate close operation alive until ACK or the owner's
+            # existing bounded HTTP/connector shutdown ends the transport.
+            await asyncio.shield(self.close_task)
+            raise
+        return result if first else False
+
+
+class ProviderHTTP:
+    """Public aiohttp transport ownership; no SDK task or socket internals."""
+    def __init__(self):
+        self.http = aiohttp.ClientSession(trust_env=False)
+        self.sockets = set()
+
+    def __getattr__(self, name):
+        return getattr(self.http, name)
+
+    async def ws_connect(self, *args, **kwargs):
+        socket = ProviderSocket(await self.http.ws_connect(*args, **kwargs))
+        self.sockets.add(socket)
+        return socket
+
+    async def close(self):
+        await self.http.close()
+        tasks = [socket.close_task for socket in self.sockets if socket.close_task is not None]
+        if tasks:
+            await asyncio.gather(*tasks)
+
+
 class ProviderModel(realtime.RealtimeModel):
     """Own the public realtime-session handles as well as the HTTP transport."""
     def __init__(self, **kwargs):
@@ -131,7 +177,7 @@ class Voice:
                 raise
 
     async def start_provider(self, epoch):
-        self.http = aiohttp.ClientSession(trust_env=False)
+        self.http = ProviderHTTP()
         self.model = ProviderModel(
             base_url=self.config.base_url, api_key=self.config.key, model=self.config.model,
             input_audio_transcription=None, tracing=None,
