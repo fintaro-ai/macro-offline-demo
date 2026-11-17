@@ -126,3 +126,18 @@ worker suite and mandatory owner helper separately as described above; the
 focused command does not replace them. A successful `wait_for_playout()` here
 acknowledges CLI pipe drain only. Native SFU/receiver and human playout remain
 separate acceptance boundaries.
+
+
+## Synthetic offline latency component probe
+
+The optional [latency fixture](../services/voice_agent/e2e/offline_latency/README.md)
+uses the frozen SDK and real vccli pipes/vcd/loopback SFU with a synthetic Realtime
+WebSocket. Follow its explicit public dependency/build paths and clean-environment
+command; it never reads owner credentials or contacts an external provider.
+It records separate frame-submission, sourcequeue, SDK-inputqueue, mock commit,
+provider-wire, SDK-frame, CLI, native capture and receiver boundaries. Run each
+predeclared scenario with at least100 valid samples, retaining failed attempts
+and separate warmups. Frame timing resolves20ms; mock results do not establish
+real provider/human p95 or the2s target. This is a ProviderModel/media component
+probe, not full AgentSession, Worker, launcher or owner-runtime acceptance.
+The known incomplete fresh vcd offline install remains a separate release gate.
