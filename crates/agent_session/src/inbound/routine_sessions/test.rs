@@ -454,11 +454,15 @@ async fn router_deadlines_are_diagnosed_without_logging_request_data_or_dispatch
             .with_max_level(tracing::Level::TRACE)
             .with_span_events(tracing_subscriber::fmt::format::FmtSpan::NEW)
             .finish();
-        let response = app(service.clone())
-            .oneshot(request)
-            .with_subscriber(subscriber)
-            .await
-            .unwrap();
+        let response = async {
+            // Router construction also captures tracing context. Register its
+            // callsites while this dispatch is active, including in parallel tests.
+            tracing::callsite::rebuild_interest_cache();
+            app(service.clone()).oneshot(request).await
+        }
+        .with_subscriber(subscriber)
+        .await
+        .unwrap();
         assert_eq!(response.status(), StatusCode::GATEWAY_TIMEOUT);
         let expected = if operation == "prompt" {
             "prompt_delivery_unknown"
