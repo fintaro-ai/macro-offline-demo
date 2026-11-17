@@ -15,7 +15,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
-COPY audio.py config.py control.py lifecycle.py vccli_media.py worker.py handoff.py executor.py backend_registrar.py privacy.py owner_session.py ./
+COPY audio.py config.py control.py lifecycle.py vccli_media.py worker.py handoff.py executor.py backend_registrar.py privacy.py owner_session.py pod_worker.py owner_token.py ./
 USER 65532:65532
 ENTRYPOINT ["/app/.venv/bin/python"]
 CMD ["-c", "raise SystemExit('choose backend_registrar.py or executor.py explicitly; see docs/INSTALL.md')"]

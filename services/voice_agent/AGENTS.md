@@ -11,6 +11,7 @@ Do not modify the separate transcription service or its Python environment.
 
 ## Map
 
+- `pod_worker.py`, `owner_token.py`: live Kubernetes pod mode (owner override DKS-210, 2026-11-17): one AgentServer runs `worker.entrypoint` per job (max 2), fresh vcd owner token per job via JWT-profile grant over an anonymous pipe; signing env removed before any job process. Replaces registrar/executor/owner-binding in production.
 - `backend_registrar.py`: signing registration-only AgentServer; public setup_fnc / DupFd bridge handoff.
 - `owner_session.py`: strict public owner/call/participant binding and direct pinned-peer anonymous pipe receipt; no login or process launch.
 - `executor.py`, `handoff.py`: independent keyless, authenticated one-shot Unix socket and monotonic bridge lease.

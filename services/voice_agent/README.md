@@ -172,3 +172,22 @@ The default `outbound` feature includes it; no substitute test implementation is
 used. This focused check is not the full default-feature Call suite. Local vcd
 operation spans carry the worker trace and generation, never grants or content;
 the CLI wire protocol has no trace-context field. Live tracing remains separate.
+
+## Kubernetes pod mode (live Macro, DKS-210)
+
+The owner explicitly replaced the separate registrar/executor/owner-binding
+runtime for the live Macro rollout (2026-11-17). `pod_worker.py start` runs one
+AgentServer (`macro-voice`, at most `VOICE_POD_MAX_JOBS` = 1–2 concurrent jobs)
+and executes the unchanged `worker.entrypoint` per dispatch in a fresh job
+process. Per job it mints a regular vcd owner access token with the approved
+owner's Zitadel machine key (`VOICE_OWNER_KEY_FILE`, `VOICE_OWNER_PROJECT_ID`,
+optional `VOICE_OWNER_ISSUER`; JWT-profile grant with project audience and role
+scopes) and hands it to `control.py` over an anonymous pipe (legacy
+`owner_binding=None` path). At startup it runs `vccli login --key` with the same
+key and requires `vccli whoami` to show `vc.user`. LiveKit signing variables are
+removed from the server environment and scrubbed again in every job process (the
+SDK exports them to job processes) before `worker.py` is imported.
+Unchanged: DSS worker secret and owner verification, vcd policy checks,
+`validate_grant`, privacy logging. `pod_worker.py check-owner` / `check-vccli`
+print only subject, expiry and roles. Deployment manifest: `servas-ai/macro-deploy`
+`k8s/voice.yaml`.
