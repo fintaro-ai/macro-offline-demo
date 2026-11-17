@@ -1,11 +1,17 @@
+import asyncio
 import logging
+import time
+import tempfile
+
+import aiohttp
+from aiohttp import web
 from types import SimpleNamespace
 import pytest
 from livekit import rtc
 from audio import eligible
 from config import Config
 from control import Control
-from worker import PrivateSDKLogs, metadata
+from worker import APIConnectOptions, PrivateSDKLogs, ProviderHTTP, ProviderModel, Voice, metadata
 
 
 def test_config_rejects_ambient_cloud(monkeypatch):
@@ -324,3 +330,173 @@ async def test_abandoned_provider_future_exception_is_redacted_by_real_loop_hand
         loop.set_exception_handler(previous_exception_handler)
         logger.handlers, logger.propagate = previous_handlers, previous_propagate
         handler.close()
+
+
+@pytest.fixture
+async def peer_factory(monkeypatch):
+    peers = []
+    original_session = aiohttp.ClientSession
+
+    async def create(delay=0, blocked=False):
+        peer = SimpleNamespace(ready=asyncio.Event(), close_received=asyncio.Event(),
+                               release=asyncio.Event(), done=asyncio.Event(), code=None)
+        if not blocked:
+            peer.release.set()
+
+        async def handler(request):
+            socket = web.WebSocketResponse(autoclose=False)
+            await socket.prepare(request)
+            await socket.send_json({'type': 'session.created', 'event_id': 'synthetic',
+                                    'session': {'id': 'synthetic', 'object': 'realtime.session',
+                                                'model': 'gpt-realtime-mini'}})
+            try:
+                while True:
+                    message = await socket.receive()
+                    if message.type == aiohttp.WSMsgType.TEXT:
+                        peer.ready.set()
+                    elif message.type == aiohttp.WSMsgType.CLOSE:
+                        peer.code = message.data
+                        peer.close_received.set()
+                        await peer.release.wait()
+                        await asyncio.sleep(delay)
+                        await socket.close(code=1000)
+                        break
+                    elif message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+                        break
+            finally:
+                peer.done.set()
+            return socket
+
+        app = web.Application()
+        app.router.add_get('/v1/realtime', handler)
+        runner = web.AppRunner(app, access_log=None, shutdown_timeout=.1)
+        await runner.setup()
+        # Real WebSocket framing over an owned Unix socket keeps this check
+        # runnable in the documented namespace with every IP interface down.
+        directory = tempfile.TemporaryDirectory(prefix='voice-close-')
+        path = directory.name + '/peer.sock'
+        site = web.UnixSite(runner, path)
+        await site.start()
+        peer.url = 'http://127.0.0.1/v1'
+        def local_session(*args, **kwargs):
+            return original_session(*args, connector=aiohttp.UnixConnector(path=path), **kwargs)
+        monkeypatch.setattr(aiohttp, 'ClientSession', local_session)
+        peers.append((peer, runner, directory))
+        return peer
+
+    yield create
+    for peer, runner, directory in peers:
+        peer.release.set()
+        await runner.cleanup()
+        directory.cleanup()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('delay,expected_code', [(0, 1000), (.02, 1000), (.2, 1006)])
+async def test_public_sdk_voice_close_confirms_fast_ack_and_bounds_slow_peer(peer_factory, delay, expected_code):
+    peer = await peer_factory(delay=delay)
+    http = ProviderHTTP()
+    model = ProviderModel(base_url=peer.url, api_key='synthetic-loopback-only',
+                          model='gpt-realtime-mini', http_session=http,
+                          input_audio_transcription=None, tracing=None,
+                          max_session_duration=None,
+                          conn_options=APIConnectOptions(max_retry=0, timeout=1, liveness_timeout=1))
+    model.session()
+    voice = Voice(None, None)
+    voice.model, voice.http = model, http
+    try:
+        await asyncio.wait_for(peer.ready.wait(), 1)
+        socket, = http.sockets
+        started = time.monotonic()
+        assert await asyncio.wait_for(voice.aclose(), .8)
+        assert time.monotonic() - started < .6
+        assert socket.close_code == expected_code
+        assert peer.code == 1000
+        assert http.closed and (http.connector is None or http.connector.closed)
+        assert socket.close_task.done() and socket.close_task.exception() is None
+        assert voice.model is None and voice.http is None and not voice.cleanup_tasks
+    finally:
+        await http.close()
+        await model.aclose()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_and_concurrent_close_share_one_real_handshake(peer_factory):
+    peer = await peer_factory(blocked=True)
+    http = ProviderHTTP()
+    socket = await http.ws_connect(peer.url + '/realtime')
+    await socket.receive()  # synthetic initial server event
+    receiving = asyncio.create_task(socket.receive())
+    first = second = None
+    raw_close = socket.socket.close
+    calls = 0
+    async def counted_close(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return await raw_close(*args, **kwargs)
+    socket.socket.close = counted_close
+    try:
+        first = asyncio.create_task(socket.close())
+        await asyncio.wait_for(peer.close_received.wait(), 1)
+        first.cancel()
+        second = asyncio.create_task(socket.close())
+        await asyncio.sleep(0)
+        assert not first.done() and not second.done()
+        peer.release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(first, .3)
+        assert await asyncio.wait_for(second, .3) is False
+        assert await socket.close() is False
+        assert calls == 1 and socket.close_code == 1000
+        assert socket.close_task.done() and socket.close_task.exception() is None
+        await receiving
+    finally:
+        peer.release.set()
+        await http.close()
+        await asyncio.gather(*(t for t in (first, second, receiving) if t), return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_repeated_cancellation_keeps_close_owned_until_http_abort(peer_factory):
+    peer = await peer_factory(blocked=True)
+    http = ProviderHTTP()
+    socket = await http.ws_connect(peer.url + '/realtime')
+    await socket.receive()
+    closing = asyncio.create_task(socket.close())
+    try:
+        await asyncio.wait_for(peer.close_received.wait(), 1)
+        closing.cancel()
+        await asyncio.sleep(0)
+        closing.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await closing
+        assert not socket.close_task.done()
+        await asyncio.wait_for(http.close(), .3)
+        assert http.closed and socket.close_task.done()
+        assert socket.close_code == 1006
+    finally:
+        await http.close()
+        await asyncio.gather(closing, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_unresponsive_peer_keeps_existing_hard_transport_deadline(peer_factory):
+    peer = await peer_factory(blocked=True)
+    http = ProviderHTTP()
+    model = ProviderModel(base_url=peer.url, api_key='synthetic-loopback-only',
+                          model='gpt-realtime-mini', http_session=http,
+                          input_audio_transcription=None, tracing=None, max_session_duration=None,
+                          conn_options=APIConnectOptions(max_retry=0, timeout=1, liveness_timeout=1))
+    model.session()
+    voice = Voice(None, None)
+    voice.model, voice.http = model, http
+    try:
+        await asyncio.wait_for(peer.ready.wait(), 1)
+        socket, = http.sockets
+        assert await asyncio.wait_for(voice.aclose(), .7)
+        assert peer.close_received.is_set() and peer.code == 1000
+        assert socket.close_code == 1006
+        assert http.closed and socket.close_task.done()
+    finally:
+        await http.close()
+        await model.aclose()
