@@ -1,5 +1,40 @@
 # Call voice participant
 
+## Corrections after the November 17 live test
+
+The live pod entrypoint is `services/voice_agent/pod_worker.py`. The historical
+separate registrar/executor installation and transport receipts below do not
+describe that deployed entrypoint. Preserve the existing authorized owner,
+provider, quota and rollback configuration when releasing these corrections.
+
+- Barge-in keeps the same provider session, microphone listener and vcd anchor.
+  The SDK cancels/truncates the response; the adapter fences old output, reaps
+  its writer, requires the correlated native clear receipt and starts a new
+  writer. Pause/mute/remove and failed native clear still stop the session.
+- First-turn input is no longer silenced for a second three-second SDK AEC
+  warmup. Macro requests echo cancellation on human browser microphones and
+  vcd excludes bot/self tracks. Acoustic echo quality still needs a real call;
+  synthetic interruption tests are not an echo-quality acceptance.
+- The adapter reports playback start when its first PCM packet enters the CLI
+  pipe. This drives the SDK's speaking state; it does not confirm speaker
+  output. Grant renewals preserve the last observed state and control-version
+  acknowledgement, including for older workers that sent `connecting`.
+- Remove persists its generation fence immediately, then waits at most three
+  seconds, bounded by the original remaining lease, for worker release before
+  dispatch/participant eviction. Missing release remains `stopping` until the
+  lease expires; SFU eviction alone never claims provider cleanup succeeded.
+- Worker logs retain fixed SDK/provider failure categories. The scalar
+  `boundary=cli-pipe first_pcm_ms` measures SDK speech-stop notification to
+  first pipe acceptance, excluding earlier VAD detection delay and later
+  SFU/receiver playout. Compare it with end-to-end call measurements; never
+  report it as the under-1.5-second speaker target.
+
+Release verification must cover first-turn and later-turn interruption plus an
+answered successor, visible speaking/listening transitions, confirmed release
+on Remove, fallback when a worker does not release, and a fresh end-to-end
+latency distribution. No provider/VAD setting was tuned from an offline mock.
+Deployment belongs to K8s-Admin and milestone acceptance to Tooling-Abnahme.
+
 Current installation: [separate registrar/executor roles](../INSTALL.md).
 Current media integration: [vccli/vcd contract](../design/call-voice-vcd-contract.md).
 The product worker now uses vccli pipes and requires signed source/lease policy
@@ -36,9 +71,8 @@ The harness controller is a local mock: this is an RTC/plugin transport test,
 not a Rust HTTP plus SFU end-to-end test. A separate canonical Rust response
 fixture checks the worker control wire contract. Semantic inference, paid
 gateway access and acceptance with two real human participants remain separate
-gates. Keep the SDK default one-shot three-second AEC warmup on the first
-speaking turn; a later-turn interruption measurement does not establish the
-first-turn interruption bound.
+gates. Those historical receipts kept a three-second SDK AEC warmup; they do
+not establish the corrected first-turn interruption behavior described above.
 
 The independent integrated replay passed 63 focused tests and 33 transport checks,
 including RTC eviction. The [source proof](../design/call-voice-source-proof.md#independent-integrated-replay-and-local-packaging)

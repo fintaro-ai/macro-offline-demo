@@ -245,11 +245,7 @@ elif cmd in ('leave','output-clear'):
         monkeypatch.setenv('VOICE_NEWAPI_KEY', 'synthetic-private')
         monkeypatch.setenv('VCCLI_TOKEN', 'must-not-forward-fixture-auth')
         monkeypatch.setattr('vccli_media.time.time', lambda: 1000)
-        async def resume():
-            pass
-        async def interrupt_provider():
-            return resume
-        media = VccliMedia(SimpleNamespace(vccli_bin=str(cli)), asyncio.Event(), interrupt_provider)
+        media = VccliMedia(SimpleNamespace(vccli_bin=str(cli)), asyncio.Event())
         return media, log
     return create
 
@@ -605,31 +601,35 @@ async def test_successful_late_renewal_cannot_reopen_terminal_fence(cli_fixture)
 
 
 @pytest.mark.asyncio
-async def test_interrupt_stops_provider_and_writer_before_clear_and_new_say(cli_fixture):
+async def test_interrupt_keeps_microphones_and_reaps_old_writer_before_native_clear(cli_fixture):
     media, log = cli_fixture()
     await media.start(CONTROL, grant())
     await media.say.stdout.readline()
-    old = media.say
-    sequence = []
-    async def interrupt_provider():
-        sequence.append('provider-closed')
-        async def resume():
-            sequence.append('provider-fresh')
-        return resume
-    media.interrupt_provider = interrupt_provider
+    old, listen, anchor = media.say, media.listen, media.anchor
+    media.input.on_attached()
+    original = media.receipt
+    async def checked(command, op):
+        assert old.returncode is not None and media.say is None
+        assert media.listen is listen and listen.returncode is None
+        await original(command, op)
+    media.receipt = checked
     media.output.pending.extend(bytes(100))
     media.output.clear_buffer()
     assert old in media.expected_exit
     assert not media.ready.is_set() and not media.output.pending
     await media.clearing
-    assert sequence == ['provider-closed', 'provider-fresh']
     await media.say.stdout.readline()
     assert old.returncode is not None and media.say is not old
+    assert media.listen is listen and media.anchor is anchor and media.input.attached
     assert not media.closed and not media.failed.is_set()
+    frame = await asyncio.wait_for(media.input.__anext__(), 1)
+    assert frame.samples_per_channel == 480
     await media.write(bytes(1920))
+    media.receipt = original
     await media.aclose()
     commands = [json.loads(line)[0] for line in log.read_text().splitlines()]
     clear = commands.index('output-clear')
+    assert commands.count('listen') == 1 and commands.count('join') == 1
     assert commands.index('say') < clear < len(commands) - 1 - commands[::-1].index('say')
 
 
@@ -713,50 +713,6 @@ async def test_pcm_conversion_has_one_mono_media_path():
     assert media.closed and media.failed.is_set()
 
 
-@pytest.mark.asyncio
-async def test_interrupt_closes_owned_provider_context_before_native_receipt(cli_fixture):
-    from worker import Voice
-    media, _ = cli_fixture()
-    await media.start(CONTROL, grant())
-    await media.say.stdout.readline()
-    voice = Voice(None, None)
-    voice.microphones = media
-    sequence = []
-    class ProviderSession:
-        async def aclose(self):
-            sequence.append('provider-transport-closed')
-    class Model:
-        sessions = [ProviderSession()]
-        async def aclose(self):
-            sequence.append('model-closed')
-    class Session:
-        input = SimpleNamespace(set_audio_enabled=lambda _: None)
-        output = SimpleNamespace(set_audio_enabled=lambda _: None)
-        async def aclose(self):
-            assert 'provider-transport-closed' in sequence
-            media.input.on_detached()
-            media.output.clear_buffer()  # SDK's close callback must not recurse.
-            sequence.append('context-closed')
-    voice.model, voice.session = Model(), Session()
-    async def fresh(epoch):
-        assert voice.model is None and voice.session is None
-        assert 'native-receipt' in sequence and media.say is not None
-        sequence.append('fresh-provider')
-    voice.start_provider = fresh
-    media.interrupt_provider = voice.interrupt_provider
-    original = media.receipt
-    async def checked(command, op):
-        if command == 'output-clear':
-            assert 'model-closed' in sequence and 'context-closed' in sequence
-            assert media.say is None
-            sequence.append('native-receipt')
-        await original(command, op)
-    media.receipt = checked
-    media.output.clear_buffer()
-    await media.clearing
-    assert sequence[-1] == 'fresh-provider' and not media.closed
-    assert voice.microphones is media and not media.failed.is_set()
-    await media.aclose()
 
 
 @pytest.mark.asyncio
@@ -792,3 +748,19 @@ async def test_full_five_frame_queue_fails_closed_after_100ms():
     await asyncio.wait_for(media.receive(Child()), 1)
     assert media.closed and media.failed.is_set()
     assert media.frames.get_nowait() is None
+
+
+@pytest.mark.asyncio
+async def test_repeated_terminal_fence_does_not_kill_own_leave_receipt(cli_fixture):
+    media, _ = cli_fixture()
+    await media.start(CONTROL, grant())
+    original = media.spawn
+    async def spawn(*args, **kwargs):
+        process = await original(*args, **kwargs)
+        if args[0] == 'leave':
+            # AgentSession input detaches concurrently with owned media cleanup.
+            media.fence()
+        return process
+    media.spawn = spawn
+    await media.aclose()
+    assert not media.owns_session and all(p.returncode is not None for p in media.processes)

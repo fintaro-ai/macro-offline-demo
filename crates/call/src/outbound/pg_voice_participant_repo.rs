@@ -336,9 +336,14 @@ impl VoiceParticipantRepository for PgVoiceParticipantRepo {
         {
             return Err(stale());
         }
-        let observed = request
-            .observed_status
-            .unwrap_or(VoiceParticipantPhase::Connecting);
+        // A room-grant/policy renewal is not an observation or a control
+        // acknowledgment. Preserve both fields until the worker reports them.
+        let version = if request.observed_status.is_some() {
+            version
+        } else {
+            row.observed_version
+        };
+        let observed = request.observed_status.unwrap_or(row.observed_status);
         let desired = if release || row.expires_at <= now {
             VoiceDesiredStatus::Removed
         } else {
