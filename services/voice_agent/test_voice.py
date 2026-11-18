@@ -45,7 +45,9 @@ def test_raw_sdk_events_and_exceptions_are_removed():
     record=logging.LogRecord("livekit.plugins.openai",logging.ERROR,"test",1,"raw private message",(),(ValueError,ValueError("private"),None))
     record.__dict__["lk.pii.event"]={"audio":"private"}
     assert PrivateSDKLogs().filter(record)
-    assert record.msg=="voice SDK diagnostic suppressed"
+    assert record.getMessage()=="voice SDK diagnostic category=sdk cause=invalid_value"
+    assert PrivateSDKLogs().filter(record)
+    assert record.getMessage()=="voice SDK diagnostic category=sdk cause=invalid_value"
     assert record.exc_info is None
     assert "lk.pii.event" not in record.__dict__
 
@@ -289,7 +291,7 @@ def test_sdk_root_logger_callback_diagnostics_are_private():
     record = logging.LogRecord("root", logging.ERROR, "/sdk/livekit/rtc/room.py", 1,
                                "PRIVATE_ROOM_EVENT", (), None, sinfo="PRIVATE_STACK")
     assert PrivateSDKLogs().filter(record)
-    assert record.msg == "voice SDK diagnostic suppressed"
+    assert record.getMessage() == "voice SDK diagnostic category=sdk cause=none"
     assert record.stack_info is None
     assert "PRIVATE" not in str(record.__dict__)
 
@@ -323,7 +325,7 @@ async def test_abandoned_provider_future_exception_is_redacted_by_real_loop_hand
     future.set_exception(error)
     try:
         loop.call_exception_handler({"message": "unretrieved provider future", "exception": error, "future": future})
-        assert "voice SDK diagnostic suppressed" in output.getvalue()
+        assert "voice SDK diagnostic category=sdk cause=runtime" in output.getvalue()
         assert "PRIVATE" not in output.getvalue()
     finally:
         future.exception()

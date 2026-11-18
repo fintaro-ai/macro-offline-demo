@@ -171,7 +171,11 @@ where
                         .map(|dispatch| dispatch.id),
                 );
             }
-            _ => pending = true,
+            _ => {
+                tracing::warn!(call_id = %call.id, generation = %row.generation,
+                    operation = "list_dispatches", "voice cleanup failed or timed out");
+                pending = true;
+            }
         }
         for id in ids {
             if !matches!(
@@ -182,6 +186,8 @@ where
                 .await,
                 Ok(Ok(()))
             ) {
+                tracing::warn!(call_id = %call.id, generation = %row.generation,
+                    operation = "delete_dispatch", "voice cleanup failed or timed out");
                 pending = true;
             }
         }
@@ -194,6 +200,8 @@ where
             .await,
             Ok(Ok(()))
         ) {
+            tracing::warn!(call_id = %call.id, generation = %row.generation,
+                operation = "remove_identity", "voice cleanup failed or timed out");
             pending = true;
         }
         if pending {
@@ -385,13 +393,58 @@ where
     ) -> Result<VoiceParticipantStatus, CallError> {
         let call = self.authorize_voice(call_id, actor, session_human).await?;
         let dependencies = self.voice_dependencies()?;
+        let removal_started = tokio::time::Instant::now();
         let row = dependencies
             .repo
             .remove(call_id, request.generation, None)
             .await?;
         self.voice_changed(&call).await;
+        // The durable fence stops new grants immediately. Keep the dispatch and
+        // its SFU participant alive briefly so control polling can close the
+        // provider/vcd transport and acknowledge release before hard eviction.
+        let row = self
+            .wait_for_voice_release(dependencies.repo.as_ref(), row, removal_started)
+            .await;
         self.remove_voice_media(&call, &row).await?;
         Ok(self.voice_status(&row, dependencies.provider_available))
+    }
+
+    async fn wait_for_voice_release(
+        &self,
+        repo: &dyn VoiceParticipantRepository,
+        mut row: VoiceParticipantSession,
+        removal_started: tokio::time::Instant,
+    ) -> VoiceParticipantSession {
+        let remaining = row
+            .lease_until
+            .map(|until| (until - row.as_of).to_std().unwrap_or_default())
+            .unwrap_or_default();
+        // Anchor at the removal request start, before DB/notification latency,
+        // so a stale relative lease budget can never add more grace.
+        let deadline = removal_started + remaining.min(std::time::Duration::from_secs(3));
+        while row.worker_id.is_some()
+            && row.lease_until.is_some_and(|until| until > row.as_of)
+            && tokio::time::Instant::now() < deadline
+        {
+            let refresh = async {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                repo.get(row.call_id).await
+            };
+            match tokio::time::timeout_at(deadline, refresh).await {
+                Ok(Ok(Some(current))) if current.generation == row.generation => row = current,
+                Ok(Err(_)) => {
+                    tracing::warn!(call_id = %row.call_id, generation = %row.generation,
+                        operation = "observe_release", "voice release observation failed");
+                    break;
+                }
+                _ => break,
+            }
+        }
+        tracing::info!(call_id = %row.call_id, generation = %row.generation,
+            released = row.lease_until.is_none_or(|until| until <= row.as_of),
+            elapsed_ms = removal_started.elapsed().as_secs_f64() * 1000.0,
+            "voice removal grace finished");
+        row
     }
 
     pub(super) async fn voice_worker(
@@ -507,8 +560,12 @@ where
             .ok_or_else(|| CallError::Forbidden("vcd owner binding unavailable".into()))?;
         // Dedicated worker authentication alone never authorizes a vcd owner.
         let owner_until = bridge.verifier.verify(owner_token).await?;
+        // Grant renewal must not overwrite listening/speaking or acknowledge
+        // controls; old workers sent a synthetic `connecting` here every second.
+        let mut renewal = request.clone();
+        renewal.observed_status = None;
         let control = self
-            .voice_worker(call_id, request.clone(), VoiceWorkerOperation::Heartbeat)
+            .voice_worker(call_id, renewal, VoiceWorkerOperation::Heartbeat)
             .await?;
         let row = dependencies
             .repo

@@ -79,7 +79,8 @@ class Controller:
             if self.config.owner_binding is not None:
                 raise ValueError("fresh bound owner proof unavailable")
             self.owner_token = await owner_proof(self.config.vcd_owner_fd)
-        body = {**self.body, "observedStatus": "connecting", "controlVersion": control.version}
+        # Grant renewal is authorization, not an observation of the agent state.
+        body = {**self.body, "controlVersion": control.version}
         async with self.http.post(f"{self.url}/room-grant", json=body,
                                   headers={"X-Vcd-Authorization": "Bearer " + self.owner_token},
                                   allow_redirects=False) as response:
