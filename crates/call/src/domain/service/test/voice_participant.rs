@@ -832,7 +832,8 @@ async fn room_grant_fences_stale_controls_pause_mute_expiry_and_legacy_nonce() {
             worker_id: Uuid::from_u128(3),
             dispatch_id: "dispatch".into(),
             control_version: Some(if case == "stale" { 2 } else { 3 }),
-            observed_status: None,
+            // Deployed workers used Connecting even during speaking renewal.
+            observed_status: Some(VoiceParticipantPhase::Connecting),
         };
         let mut repo = MockCallRepository::new();
         repo.expect_get_call_by_id()
@@ -858,9 +859,10 @@ async fn room_grant_fences_stale_controls_pause_mute_expiry_and_legacy_nonce() {
         }
         let mut lifecycle = MockVoiceParticipantRepository::new();
         let leased = row.clone();
-        lifecycle
-            .expect_worker()
-            .return_once(move |_, _, _| Ok(leased));
+        lifecycle.expect_worker().return_once(move |_, request, _| {
+            assert_eq!(request.observed_status, None);
+            Ok(leased)
+        });
         lifecycle.expect_get().return_once(move |_| Ok(Some(row)));
         let service = voice_service(repo, rtc, lifecycle, true, true).with_voice_bridge(
             crate::domain::voice_bridge::VoiceBridge {
@@ -873,5 +875,85 @@ async fn room_grant_fences_stale_controls_pause_mute_expiry_and_legacy_nonce() {
             .voice_room_grant(STARTED_EVENT_CALL_ID, request, "synthetic-owner-proof")
             .await;
         assert_eq!(result.is_ok(), case == "valid", "{case}");
+    }
+}
+
+#[tokio::test]
+async fn remove_waits_for_release_before_evicting_and_falls_back_on_read_failure() {
+    for released in [true, false] {
+        let mut row = cleanup_row();
+        row.worker_id = Some(Uuid::from_u128(3));
+        row.lease_until = Some(row.as_of + chrono::Duration::seconds(10));
+        row.observed_status = VoiceParticipantPhase::Speaking;
+        row.observed_version = row.control_version - 1;
+        let mut stopped = row.clone();
+        stopped.lease_until = Some(stopped.as_of);
+        stopped.observed_status = VoiceParticipantPhase::Stopped;
+        stopped.observed_version = stopped.control_version;
+        let mut sequence = mockall::Sequence::new();
+        let mut repo = MockCallRepository::new();
+        repo.expect_can_join_call()
+            .returning(|_, _| Box::pin(async { Ok(true) }));
+        repo.expect_is_agent_account()
+            .returning(|_| Box::pin(async { Ok(false) }));
+        repo.expect_get_call_by_id()
+            .returning(|_| Box::pin(async { Ok(Some(started_event_call(STARTED_EVENT_CREATOR))) }));
+        repo.expect_authorized_voice_humans().returning(|_, _| {
+            Box::pin(async { Ok(vec![user("requester@example.com").to_string()]) })
+        });
+        let mut rtc = MockCallRtcClient::new();
+        rtc.expect_voice_human_identities()
+            .returning(|_| Box::pin(async { Ok(vec![user("requester@example.com").to_string()]) }));
+        let mut lifecycle = MockVoiceParticipantRepository::new();
+        lifecycle
+            .expect_remove()
+            .times(1)
+            .in_sequence(&mut sequence)
+            .return_once(move |_, _, _| Ok(row));
+        lifecycle
+            .expect_get()
+            .times(1)
+            .in_sequence(&mut sequence)
+            .return_once(move |_| {
+                if released {
+                    Ok(Some(stopped))
+                } else {
+                    Err(CallError::Conflict("synthetic database failure".into()))
+                }
+            });
+        rtc.expect_voice_dispatches()
+            .times(1)
+            .in_sequence(&mut sequence)
+            .returning(|_, _| Box::pin(async { Ok(Vec::new()) }));
+        rtc.expect_delete_voice_dispatch()
+            .times(1)
+            .in_sequence(&mut sequence)
+            .returning(|_, _| Box::pin(async { Ok(()) }));
+        rtc.expect_remove_voice_identity()
+            .times(1)
+            .in_sequence(&mut sequence)
+            .returning(|_, _| Box::pin(async { Ok(()) }));
+        rtc.expect_delete_room().never();
+        let service = voice_service(repo, rtc, lifecycle, true, true);
+        let result = service
+            .remove_voice_participant(
+                STARTED_EVENT_CALL_ID,
+                user("requester@example.com"),
+                true,
+                VoiceParticipantRemoveRequest {
+                    generation: Uuid::from_u128(2),
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            result.status,
+            if released {
+                VoiceParticipantPhase::Stopped
+            } else {
+                // SFU eviction alone cannot claim the provider acknowledged shutdown.
+                VoiceParticipantPhase::Stopping
+            }
+        );
     }
 }

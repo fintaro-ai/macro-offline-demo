@@ -389,7 +389,8 @@ def test_startup_logging_filters_future_handlers_and_extra_before_first_job():
         except RuntimeError:
             logger.error("PRIVATE_SIGNING_KEY", exc_info=True,
                          extra={"registrationToken": "PRIVATE_REGISTRATION_TOKEN"})
-        assert "voice SDK diagnostic suppressed" in output.getvalue()
+        assert "voice SDK diagnostic category=%s cause=%s" in output.getvalue()
+        assert "runtime" in output.getvalue()
         assert "PRIVATE" not in output.getvalue()
     finally:
         logger.handlers, logger.propagate, logger.level = previous

@@ -488,3 +488,59 @@ async fn provider_error_requires_confirmed_release_then_explicit_fresh_generatio
     assert!(fresh.failure.is_none());
     Ok(())
 }
+
+#[sqlx::test(
+    fixtures(path = "../../../fixtures", scripts("call_repo")),
+    migrator = "MACRO_DB_MIGRATIONS"
+)]
+async fn renewal_without_observation_preserves_speaking_and_does_not_ack_controls(
+    pool: PgPool,
+) -> anyhow::Result<()> {
+    let repo = PgVoiceParticipantRepo::new(pool);
+    let (row, _) = repo.ensure(CALL, None, 2).await?;
+    let mut request = VoiceWorkerRequest {
+        generation: row.generation,
+        worker_id: Uuid::from_u128(11),
+        dispatch_id: "dispatch".into(),
+        observed_status: Some(VoiceParticipantPhase::Speaking),
+        control_version: Some(row.control_version),
+    };
+    let speaking = repo
+        .worker(CALL, &request, VoiceWorkerOperation::Claim)
+        .await?;
+    request.observed_status = None;
+    let renewed = repo
+        .worker(CALL, &request, VoiceWorkerOperation::Heartbeat)
+        .await?;
+    assert_eq!(renewed.status(true).status, VoiceParticipantPhase::Speaking);
+    assert_eq!(renewed.observed_version, speaking.observed_version);
+    let paused = repo
+        .update(
+            CALL,
+            VoiceParticipantUpdateRequest {
+                generation: row.generation,
+                expected_control_version: row.control_version,
+                paused: true,
+                muted: false,
+            },
+        )
+        .await?;
+    request.control_version = Some(paused.control_version);
+    let renewed = repo
+        .worker(CALL, &request, VoiceWorkerOperation::Heartbeat)
+        .await?;
+    assert_eq!(renewed.observed_version, speaking.observed_version);
+    assert_eq!(
+        renewed.status(true).status,
+        VoiceParticipantPhase::Connecting
+    );
+    request.observed_status = Some(VoiceParticipantPhase::Paused);
+    let acknowledged = repo
+        .worker(CALL, &request, VoiceWorkerOperation::Heartbeat)
+        .await?;
+    assert_eq!(
+        acknowledged.status(true).status,
+        VoiceParticipantPhase::Paused
+    );
+    Ok(())
+}

@@ -86,7 +86,9 @@ CAS remain. Grants renew through `vccli renew` with inherited token pipe, SID
 and fence once per second, only for unchanged controlVersion and humanIdentities. The
 anchor, provider, listener/say processes, media epoch and resamplers remain
 continuous. vcd updates only the live signed lease for the identical policy,
-preserving native pending audio and input readers. A failed renewal fences all
+preserving native pending audio and input readers. Room-grant renewals carry no
+observed status; heartbeat observations remain authoritative for speaking/listening.
+A failed renewal fences all
 media; a renewal never reopens a concurrently fenced epoch.
 The CLI tokenlessly checks the existing session and relies on the same-version
 retired replay fence, never a higher-policy in-place renew. Source/version
@@ -104,10 +106,20 @@ cleanup does not release the worker lease and forces only the dedicated owned
 executor to exit. The one-shot slot remains permanently unavailable. Backend removal targets the exact vcd identity and keeps
 the human call. Leave requires the exact correlated `leave-ok` SID/fence
 receipt; closed,
-not_found, EOF or detach do not confirm cleanup. Interrupt closes the provider
-transport/context and old writers, then requires `output-cleared` with saved
-SID/fence, native-source scope and 100 ms maxWaitMs before fresh say/provider
-streams. This native clear does not prove receiver silence. Terminal transport
+not_found, EOF or detach do not confirm cleanup. Interrupt retires only the bot output epoch and writer, then requires
+`output-cleared` with saved SID/fence, native-source scope and 100 ms maxWaitMs
+before a new say writer. The SDK cancels/truncates the current response while
+the existing provider session and authorized microphone listener stay continuous.
+SDK cancellation of a capture with a pending pipe drain retires the output epoch
+through that same bounded native-clear path before the SDK's later clear callback;
+actual backpressure deadlines or unconfirmed clear receipts still fence the session.
+The interrupting question remains available to that same provider. The worker
+explicitly sets the supported SDK option `aec_warmup_duration=0`: browser capture
+already requests echo cancellation and vcd excludes its own/bot tracks. There is
+no worker-local acoustic echo canceller to warm up; discarding the first three
+seconds would lose the interrupting question. The first-turn regression verifies
+non-silent microphone forwarding and interruption within the first second.
+Real speakerphone echo quality remains a live acceptance boundary. This native clear does not prove receiver silence. Terminal transport
 loss never reattaches a successor. See the contract for the precise boundary.
 
 Privacy controls remain: no console/record mode, no audio/transcripts/provider
@@ -191,3 +203,23 @@ Unchanged: DSS worker secret and owner verification, vcd policy checks,
 `validate_grant`, privacy logging. `pod_worker.py check-owner` / `check-vccli`
 print only subject, expiry and roles. Deployment manifest: `servas-ai/macro-deploy`
 `k8s/voice.yaml`.
+
+
+### Focused interruption and status regressions
+
+After frozen installation, run `test_barge_in.py`, `test_control.py`,
+`test_vccli_media.py` and `test_turntail.py` through the credential-free
+network-disabled launcher above. The Barge-in check uses the actual pinned
+AgentSession and an in-memory Realtime WebSocket: an active response is cancelled
+and truncated, one native output clear retires the old writer, and the successor
+response reaches new CLI PCM while the original provider and human listener stay
+open. No provider/SFU invocation or audio/transcript persistence is involved.
+Native receiver silence and real human/provider turn-taking remain live checks.
+
+Worker timing diagnostics report only scalar monotonic SDK user-state speech-end
+(provider speech-stop event arrival) to first accepted CLI PCM milliseconds (`boundary=cli-pipe`). This covers the remaining provider
+response path after that event, excluding earlier VAD detection time, and excludes vcd/SFU/receiver playout and is not an end-to-end
+latency measurement. The current semantic-VAD medium eagerness remains unchanged;
+its end-of-speech detection time should be compared separately before tuning.
+SDK errors retain fixed source/cause categories; raw messages, extras, exception
+text and stack payloads remain redacted.

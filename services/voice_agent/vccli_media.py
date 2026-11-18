@@ -103,8 +103,7 @@ class PipeInput(io.AudioInput):
 
     def on_detached(self):
         self.attached = False
-        if not self.media.restarting_provider:
-            self.media.fence()
+        self.media.fence()
 
     async def __anext__(self):
         while self.attached and not self.media.closed:
@@ -190,9 +189,15 @@ class PipeOutput(io.AudioOutput):
                             self.pending.extend(converted.data.cast("B"))
                         await self.drain_packets(epoch, serial)
                     return
+        except asyncio.CancelledError:
+            # The SDK cancels its forwarding task before its finally block
+            # calls clear_buffer(). Retire this output epoch synchronously so
+            # the partial delta cannot look complete, but preserve the human
+            # input/provider session while the bounded native clear runs.
+            if self.current(epoch, serial):
+                self.media.interrupt()
+            raise
         except BaseException:
-            # A cancelled capture cannot silently abandon the remainder of its
-            # delta and later report an apparently successful shorter turn.
             if self.current(epoch, serial):
                 self.media.fail()
             raise
@@ -211,10 +216,18 @@ class PipeOutput(io.AudioOutput):
             def accepted():
                 if not self.current(epoch, serial):
                     return
+                first = self.accepted_samples == 0
                 self.accepted_samples += size // 2
                 self.accepted_padding_samples += padding
                 self.total_payload_samples += size // 2
                 self.total_padding_samples += padding
+                if first:
+                    # The pinned SDK uses this event to enter speaking and
+                    # drive interruption/AEC state. This is pipe acceptance,
+                    # not proof of receiver playout.
+                    self.on_playback_started(created_at=time.time())
+                    if self.media.on_output_started is not None:
+                        self.media.on_output_started()
             await self.media.write(packet, epoch=epoch, on_accepted=accepted,
                                    authorized=lambda: self.current(epoch, serial))
             if not self.current(epoch, serial):
@@ -309,10 +322,10 @@ class PipeOutput(io.AudioOutput):
 
 
 class VccliMedia:
-    def __init__(self, config, failed, interrupt_provider=None):
+    def __init__(self, config, failed):
         self.config = config
         self.failed = failed
-        self.interrupt_provider = interrupt_provider
+        self.on_output_started = None
         self.frames = asyncio.Queue(maxsize=5)
         self.ready = asyncio.Event()
         self.input = PipeInput(self)
@@ -330,7 +343,6 @@ class VccliMedia:
         self.media_epoch = 0
         self.transition = asyncio.Lock()
         self.clearing = None
-        self.restarting_provider = False
 
     def task(self, coro, media=False):
         task = asyncio.create_task(coro)
@@ -356,6 +368,8 @@ class VccliMedia:
         self.output.reset()
 
     def fence(self):
+        if self.closed:
+            return
         self.closed = True
         self.ready.set()  # Wake blocked writers, which then see the terminal fence.
         self.discard()
@@ -525,16 +539,21 @@ class VccliMedia:
         async with asyncio.timeout(3):
             event = json.loads(await self.listen.stderr.readline())
             check_policy(event, self.control, self.address, self.sid)
+        await self.start_output()
+        self.task(self.events(self.listen, self.listen.stderr), media=True)
+        self.task(self.receive(self.listen), media=True)
+        self.task(self.watch(self.listen), media=True)
+        self.ready.set()
+
+    async def start_output(self):
+        if self.closed:
+            raise RuntimeError("voice media fenced")
         self.say = await self.spawn("say", self.address, *self.flags(), stdin=asyncio.subprocess.PIPE)
         # Pause after at most two 20 ms packets. A larger pipe backlog can
         # need the entire 100 ms drain deadline even with a healthy paced CLI
         # reader, including the OS pipe's write-readiness granularity.
         self.say.stdin.transport.set_write_buffer_limits(high=1920, low=1920)
-        self.task(self.events(self.listen, self.listen.stderr), media=True)
-        self.task(self.receive(self.listen), media=True)
-        for child in (self.listen, self.say):
-            self.task(self.watch(child), media=True)
-        self.ready.set()
+        self.task(self.watch(self.say), media=True)
 
     async def stop_media(self):
         self.ready.clear()
@@ -574,13 +593,18 @@ class VccliMedia:
     def interrupt(self):
         if self.clearing is not None and not self.clearing.done():
             return
-        self.ready.clear()
-        self.discard()
-        if self.say is not None:
-            self.terminate(self.say)
-        if self.interrupt_provider is None:
+        if self.control is None or self.sid is None:
             self.fail()
             return
+        self.ready.clear()
+        # Retire only bot output. Human microphone frames and the provider
+        # session must remain continuous while the SDK cancels/truncates its
+        # response; closing that very AgentSession from its clear callback
+        # interrupts the SDK's own interruption and loses the new question.
+        self.media_epoch += 1
+        self.output.reset()
+        if self.say is not None:
+            self.terminate(self.say)
         self.clearing = self.task(self.clear_output())
 
     async def receipt(self, command, op):
@@ -611,17 +635,18 @@ class VccliMedia:
         async with self.transition:
             if self.closed:
                 return
-            # Kill/reap old writers and discard every local PCM/resampler queue
-            # before the native-source receipt, then obtain a new say stream.
-            await self.stop_media()
-            self.restarting_provider = True
-            try:
-                resume = await self.interrupt_provider()
-                await self.receipt("output-clear", "output-cleared")
-                await self.start_media()
-                await resume()
-            finally:
-                self.restarting_provider = False
+            # No stale writer may enqueue PCM after the native-source receipt.
+            # Keep listen/AgentSession/provider alive: the SDK owns response
+            # cancellation and truncation, and is already performing it here.
+            old = self.say
+            if old is not None:
+                await self.reap(old)
+            self.say = None
+            await self.receipt("output-clear", "output-cleared")
+            await self.start_output()
+            if self.closed:
+                raise RuntimeError("voice media fenced")
+            self.ready.set()
 
     async def events(self, process, reader):
         try:
