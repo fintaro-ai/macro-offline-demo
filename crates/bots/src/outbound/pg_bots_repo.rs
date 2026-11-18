@@ -868,6 +868,42 @@ impl BotRepo for PgBotsRepo {
         Ok((bot, token))
     }
 
+    async fn list_owned_agent_bots(
+        &self,
+        owner: MacroUserIdStr<'static>,
+    ) -> Result<Vec<Bot>, Self::Err> {
+        let rows = sqlx::query_as!(
+            BotRow,
+            r#"
+            SELECT
+                id,
+                kind,
+                owner_user_id,
+                team_id,
+                name,
+                handle,
+                description,
+                avatar_url,
+                created_by,
+                created_at,
+                updated_at,
+                deleted_at,
+                has_agent
+            FROM bots
+            WHERE owner_user_id = $1
+              AND kind = 'owned'
+              AND deleted_at IS NULL
+              AND has_agent
+            ORDER BY created_at ASC, id ASC
+            "#,
+            owner.as_ref(),
+        )
+        .fetch_all(&self.pool)
+        .await
+        .context("failed to list owned agent bots")?;
+        rows.into_iter().map(map_bot_row).collect()
+    }
+
     async fn list_manageable_bots(
         &self,
         caller: MacroUserIdStr<'static>,

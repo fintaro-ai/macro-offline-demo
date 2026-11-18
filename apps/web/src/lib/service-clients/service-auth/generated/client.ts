@@ -71,6 +71,7 @@ import type {
   PasswordlessRequest,
   PasswordlessStartedResponse,
   PasswordRequest,
+  PatchTaskStandardRequest,
   PatchTeamCrmSettingsRequest,
   PatchTeamCrmSettingsResponse,
   PatchTeamMemberPlanRequest,
@@ -107,6 +108,7 @@ import type {
   SubscriptionStatus,
   SystemStatus,
   SystemStatusHistory,
+  TaskStandardResponse,
   Team,
   TeamInviteLinkResponse,
   TeamInviteLinkTeam,
@@ -5833,6 +5835,147 @@ export const removeUserFromTeam = async (
     status: res.status,
     headers: res.headers,
   } as removeUserFromTeamResponse;
+};
+
+/**
+ * @summary The skill AI agents follow when they create or change the caller's team's
+tasks. Any team member may read it; `skill` is `null` when the caller has
+no team, the team has none, or the skill is no longer an active skill.
+ */
+export type getTeamTaskStandardResponse200 = {
+  data: TaskStandardResponse;
+  status: 200;
+};
+
+export type getTeamTaskStandardResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getTeamTaskStandardResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getTeamTaskStandardResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getTeamTaskStandardResponseSuccess =
+  getTeamTaskStandardResponse200 & {
+    headers: Headers;
+  };
+export type getTeamTaskStandardResponseError = (
+  | getTeamTaskStandardResponse401
+  | getTeamTaskStandardResponse403
+  | getTeamTaskStandardResponse500
+) & {
+  headers: Headers;
+};
+
+export type getTeamTaskStandardResponse =
+  | getTeamTaskStandardResponseSuccess
+  | getTeamTaskStandardResponseError;
+
+export const getGetTeamTaskStandardUrl = () => {
+  return `/team/task-standard`;
+};
+
+export const getTeamTaskStandard = async (
+  options?: RequestInit
+): Promise<getTeamTaskStandardResponse> => {
+  const res = await fetch(getGetTeamTaskStandardUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getTeamTaskStandardResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getTeamTaskStandardResponse;
+};
+
+/**
+ * @summary Set the skill AI agents follow when they create or change the team's
+tasks, or clear it with `documentId: null`. The document must be an active
+markdown skill the caller can view; share it with the team so every
+member's agents can read it. Requires the caller to be an Admin or Owner
+of the team.
+ */
+export type patchTeamTaskStandardResponse200 = {
+  data: TaskStandardResponse;
+  status: 200;
+};
+
+export type patchTeamTaskStandardResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type patchTeamTaskStandardResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type patchTeamTaskStandardResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type patchTeamTaskStandardResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type patchTeamTaskStandardResponseSuccess =
+  patchTeamTaskStandardResponse200 & {
+    headers: Headers;
+  };
+export type patchTeamTaskStandardResponseError = (
+  | patchTeamTaskStandardResponse400
+  | patchTeamTaskStandardResponse401
+  | patchTeamTaskStandardResponse403
+  | patchTeamTaskStandardResponse500
+) & {
+  headers: Headers;
+};
+
+export type patchTeamTaskStandardResponse =
+  | patchTeamTaskStandardResponseSuccess
+  | patchTeamTaskStandardResponseError;
+
+export const getPatchTeamTaskStandardUrl = () => {
+  return `/team/task-standard`;
+};
+
+export const patchTeamTaskStandard = async (
+  patchTaskStandardRequest: PatchTaskStandardRequest,
+  options?: RequestInit
+): Promise<patchTeamTaskStandardResponse> => {
+  const res = await fetch(getPatchTeamTaskStandardUrl(), {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(patchTaskStandardRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: patchTeamTaskStandardResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as patchTeamTaskStandardResponse;
 };
 
 /**

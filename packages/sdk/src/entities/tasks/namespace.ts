@@ -1,14 +1,33 @@
+import { MacroApiError, unwrap } from '../../utils';
 import type { MacroClient } from '../../utils/client';
+import { Document } from '../documents/document';
 import type { Initiative } from '../initiatives/initiative';
 import type { Project } from '../projects/project';
 import type { SearchOpts } from '../search/options';
 import type { Team } from '../teams/team';
 import type { User } from '../users/user';
-import { type SimilarTask, Task, type TaskSummary } from './task';
+import {
+  type SimilarTask,
+  Task,
+  type TaskPriority,
+  type TaskStatus,
+  type TaskSummary,
+} from './task';
+
+/** The team task standard returned by {@link TaskNamespace.standard}. */
+export interface TaskStandard {
+  /** The skill document holding the standard; `content()` rereads it. */
+  skill: Document;
+  /** The skill's name. */
+  name: string;
+  /** The skill's complete markdown instructions. */
+  markdown: string;
+}
 
 /**
- * Tasks: one `create` call sets initiative, assignees and due date; one
- * `summaries` call reads many names (`name()` loads each whole document).
+ * Tasks: one `create` call sets initiative, assignees, due date, priority and
+ * status, and `task.update` changes them later; one `summaries` call reads
+ * many names (`name()` loads each whole document).
  * Creating a task needs only what the request states; don't research what it
  * describes unless asked.
  *
@@ -26,8 +45,9 @@ export class TaskNamespace {
   }
 
   /**
-   * Create a task, with its initiative, assignees and due date in the same
-   * request. The task starts Not started.
+   * Create a task, with its initiative, assignees, due date, priority and
+   * status in the same request. The task starts Not Started unless `status`
+   * says otherwise.
    *
    * @write
    */
@@ -41,12 +61,57 @@ export class TaskNamespace {
     /** Assignees; defaults to the creator. Pass `[]` to leave it unassigned. */
     assignees?: User[];
     dueDate?: Date;
+    priority?: TaskPriority;
+    /** Defaults to Not Started. */
+    status?: TaskStatus;
     /** Scopes the team task number; may be omitted when the creator belongs to exactly one team. */
     team?: Team;
     /** Defaults to true. */
     shareWithTeam?: boolean;
   }): Promise<Task> {
     return Task.create(this.client, opts);
+  }
+
+  /**
+   * Your team's task standard: the skill a team admin picked for how tasks
+   * are written, with its instructions. Call it before creating or changing
+   * tasks, and make each task follow the returned `markdown`. `null` when
+   * you have no team, the team has no standard, or you cannot read its skill.
+   *
+   * ```js
+   * const standard = await macro.tasks.standard();
+   * // follow standard.markdown when it is not null
+   * ```
+   *
+   * @readonly
+   */
+  async standard(): Promise<TaskStandard | null> {
+    const { skill } = unwrap(await this.client.auth.getTeamTaskStandard());
+    if (!skill) {
+      return null;
+    }
+    let markdown: string;
+    try {
+      ({ content: markdown } = unwrap(
+        await this.client.cognition.readSkill({
+          path: { id: skill.documentId },
+        }),
+      ));
+    } catch (error) {
+      // The skill is not shared with this user, or is no longer a skill.
+      if (
+        error instanceof MacroApiError &&
+        [400, 403, 404].includes(error.status)
+      ) {
+        return null;
+      }
+      throw error;
+    }
+    return {
+      skill: Document.byId(this.client, skill.documentId),
+      name: skill.name,
+      markdown,
+    };
   }
 
   /**

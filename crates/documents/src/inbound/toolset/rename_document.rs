@@ -7,6 +7,7 @@ use crate::domain::{
 use ai_toolset::{AsyncTool, RequestContext, ServiceContext, ToolCallError, ToolResult};
 use ai_toolset::{ToolAnnotated, ToolAnnotations};
 use async_trait::async_trait;
+use document_sub_type::DocumentSubType;
 use entity_access::domain::{
     models::{BotAccessScope, EntityType},
     ports::EntityAccessService,
@@ -17,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::DocumentToolContext;
+use super::task_standard::{TaskStandardNote, TaskWrite, task_standard_note};
 
 fn rename_document_args(document_name: String) -> EditDocumentServiceArgs {
     EditDocumentServiceArgs {
@@ -46,6 +48,10 @@ pub struct RenameDocumentResponse {
     pub document_id: Uuid,
     /// A human-readable result message.
     pub message: String,
+    /// The team's task standard, when this renamed a task and the team has
+    /// one: check the task against it and fix the task if it does not comply.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task_standard: Option<TaskStandardNote>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema, Clone, Default)]
@@ -112,6 +118,7 @@ where
         if document_context.deleted_at.is_some() {
             return Err(deleted_document_error());
         }
+        let is_task = document_context.sub_type == Some(DocumentSubType::Task);
 
         service_context
             .service
@@ -126,10 +133,22 @@ where
                 internal_error: e.into(),
             })?;
 
+        let task_standard = if is_task {
+            task_standard_note(
+                service_context.task_standard.as_ref(),
+                &request_context.user_id,
+                TaskWrite::Changed,
+            )
+            .await
+        } else {
+            None
+        };
+
         Ok(RenameDocumentResponse {
             success: true,
             document_id: self.document_id,
             message: "Document renamed successfully".to_string(),
+            task_standard,
         })
     }
 }

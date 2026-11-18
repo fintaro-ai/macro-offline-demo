@@ -564,7 +564,13 @@ export {
   type SpreadsheetReadOptions,
   type SpreadsheetSheet,
 } from './entities/spreadsheets/spreadsheet';
-export type { TaskSummary } from './entities/tasks/task';
+export type { TaskStandard } from './entities/tasks/namespace';
+export type {
+  TaskPriority,
+  TaskStatus,
+  TaskSummary,
+  TaskUpdate,
+} from './entities/tasks/task';
 export { TeamInvite } from './entities/teams/invite';
 export {
   ExternalProfilePicture,

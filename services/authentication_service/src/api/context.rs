@@ -120,6 +120,10 @@ pub(crate) type DomainNoticeServiceType = teams::domain::domain_notice::DomainNo
     >,
 >;
 
+pub(crate) type TaskStandardServiceType = teams::domain::task_standard::TaskStandardServiceImpl<
+    teams::outbound::task_standard_repo::TaskStandardRepositoryImpl,
+>;
+
 pub(crate) type TeamsServiceType = teams::domain::team_service::TeamServiceImpl<
     teams::outbound::team_repo::TeamRepositoryImpl,
     teams::outbound::customer_repo::CustomerRepositoryImpl,
@@ -252,6 +256,7 @@ pub(crate) struct ApiContext {
         Arc<UserRolesAndPermissionsServiceImpl<MacroDB, MacroDB>>, // Note: since FromRef doesn't support generics we have to specify the concrete types here
     pub teams_service: Arc<TeamsServiceType>,
     pub domain_notice_service: Arc<DomainNoticeServiceType>,
+    pub task_standard_service: Arc<TaskStandardServiceType>,
     pub channel_service: Arc<ChannelServiceType>,
     pub channel_messages: Arc<dyn messages::domain::api::MessageCommands>,
     pub favorites_service: Arc<FavoritesServiceType>,

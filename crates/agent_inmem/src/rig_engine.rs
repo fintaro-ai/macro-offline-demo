@@ -614,12 +614,13 @@ async fn drive_turn(
     // Chat's tools with the session's prompt: the user tools (`SendEmail`,
     // `CreateCalendarEvent`) defer to the user, and this runtime finishes
     // them in the turn through `reviewer`.
-    let (system_prompt, toolset, deferred, loaded_skills) = if summarizing {
+    let (system_prompt, toolset, deferred, loaded_skills, task_standard) = if summarizing {
         (
             SystemPrompt::from(instructions.unwrap_or_default()),
             Arc::new(AsyncToolCollection::<InMemToolContext>::new()),
             Arc::from(Vec::new()),
             Vec::new(),
+            None,
         )
     } else {
         let user_messages: Vec<String> = messages
@@ -673,8 +674,12 @@ async fn drive_turn(
                 selection.loaded,
             )
         };
-        let (user_memory, sdk_docs, loaded_skills) =
-            tokio::join!(fetch_user_memory(memory, &owner), docs, loaded_skills);
+        let (user_memory, sdk_docs, loaded_skills, task_standard) = tokio::join!(
+            fetch_user_memory(memory, &owner),
+            docs,
+            loaded_skills,
+            base_context.task_standard(&owner)
+        );
         let prompt = system_prompt(
             if routed {
                 &native_tools.routed_prompt
@@ -693,6 +698,10 @@ async fn drive_turn(
             native_tools.for_turn(user_input.is_some()),
             Arc::clone(&native_tools.deferred),
             loaded_skills,
+            task_standard.map(|skill| prompt::task_standard::TaskStandardSkill {
+                document_id: skill.document_id.to_string(),
+                name: skill.name,
+            }),
         )
     };
     // Carry the feature on the context so tool-spawned subagents attribute to it,
@@ -732,7 +741,8 @@ async fn drive_turn(
         .with_speed(speed)?
         .with_genai_telemetry(false)
         .with_streamed_tool_calls()
-        .with_tool_result_limit(tool_results.clone());
+        .with_tool_result_limit(tool_results.clone())
+        .with_task_standard(task_standard);
     // Only the loop's own model calls run on the agent's key, so only they are
     // recorded against it; tools keep `usage_ctx`, since they call models on
     // Macro's keys.

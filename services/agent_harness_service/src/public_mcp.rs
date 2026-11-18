@@ -1,9 +1,8 @@
 //! Public workspace MCP and OAuth, hosted on the harness's public listener.
 mod analytics;
-mod host_validation;
 mod macro_api_tokens;
 mod markdown_images;
-mod resources;
+mod own_agents;
 #[cfg(test)]
 mod test;
 mod tool_response;
@@ -18,6 +17,7 @@ use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use mcp_auth_proxy::{
     domain::{
         redirect_uri::RedirectUriPolicy,
+        resource::McpResources,
         service::{McpAuthProxyService, McpAuthProxyServiceDeps, McpAuthProxyServiceImpl},
     },
     outbound::{
@@ -28,7 +28,6 @@ use mcp_auth_proxy::{
         redis_cutover::{RedisCutoverAuthStore, backfill_from_redis},
     },
 };
-use resources::build_mcp_resources;
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
 };
@@ -67,19 +66,19 @@ pub async fn router(
     cancellation: tokio_util::sync::CancellationToken,
     code_mode: Option<PublicCodeMode>,
 ) -> anyhow::Result<axum::Router> {
-    let extra_hosts = config.mcp_extra_allowed_hosts()?;
-    let mut allowed_hosts = extra_hosts.clone();
     let public_url = macro_service_urls::McpPublicUrl::new()?;
     let (auth_proxy, backfill) = build_auth_proxy(
         config,
         secrets,
         &public_url,
-        &extra_hosts,
         db.clone(),
         kms,
         jwt_args.clone(),
     )
     .await?;
+    let own_agents = Arc::new(own_agents::RepoOwnAgents::new(
+        bots::outbound::pg_bots_repo::PgBotsRepo::new(db.clone()),
+    ));
     let analytics = build_analytics(config, db);
     let item_base_url = macro_service_urls::AppServiceUrl::new()?.to_string();
     let static_file_base_url =
@@ -89,13 +88,6 @@ pub async fn router(
         .host_str()
         .context("public MCP URL has no host")?
         .to_owned();
-    allowed_hosts.extend([
-        mcp_public_host,
-        "localhost".into(),
-        "127.0.0.1".into(),
-        "gateway.macro.com".into(),
-        "dev-gateway.macro.com".into(),
-    ]);
     // Built once: the factory runs per request in stateless mode.
     let tools = ai_tools::tools_for(ai_tools::AiHost::Mcp).toolset;
     let code_mode = code_mode.map(|code_mode| {
@@ -122,8 +114,13 @@ pub async fn router(
         },
         Arc::new(LocalSessionManager::default()),
         {
-            let mut config =
-                StreamableHttpServerConfig::default().with_allowed_hosts(allowed_hosts);
+            let mut config = StreamableHttpServerConfig::default().with_allowed_hosts([
+                mcp_public_host.clone(),
+                "localhost".into(),
+                "127.0.0.1".into(),
+                "gateway.macro.com".into(),
+                "dev-gateway.macro.com".into(),
+            ]);
             config.legacy_session_mode = false;
             config.json_response = true;
             config
@@ -150,9 +147,11 @@ pub async fn router(
     // Serves the ChatGPT Apps Directory domain verification token.
     let openai_domain_verification_token =
         config.openai_domain_verification_token.as_ref().to_string();
-    Ok(host_validation::layer(
-        mcp_auth_proxy::inbound::axum_router::mounted_mcp_router(auth_proxy, jwt_args, mcp_service),
-        extra_hosts,
+    Ok(mcp_auth_proxy::inbound::axum_router::mounted_mcp_router(
+        auth_proxy,
+        jwt_args,
+        own_agents,
+        mcp_service,
     )
     .route(
         "/.well-known/openai-apps-challenge",
@@ -172,7 +171,6 @@ async fn build_auth_proxy(
     config: &Config,
     secretsmanager_client: &secretsmanager_client::SecretsManager,
     public_url: &macro_service_urls::McpPublicUrl,
-    extra_hosts: &[String],
     db: sqlx::PgPool,
     kms: aws_sdk_kms::Client,
     jwt_args: JwtValidationArgs,
@@ -269,8 +267,7 @@ async fn build_auth_proxy(
     let resources = build_mcp_resources(
         &mcp_public_url,
         &macro_service_urls::McpChatgptServiceUrl::new()?.to_string(),
-        extra_hosts,
-    )?;
+    );
     let auth_proxy = McpAuthProxyServiceImpl::new(McpAuthProxyServiceDeps {
         public_url: mcp_public_url,
         redirect_uri_policy,
@@ -283,6 +280,11 @@ async fn build_auth_proxy(
         macro_api_tokens: Arc::new(macro_api_tokens),
     });
     Ok((auth_proxy, backfill))
+}
+
+/// Resolve public bases at the same boundary used to wire the OAuth broker.
+fn build_mcp_resources(harness_public_url: &str, chatgpt_public_url: &str) -> McpResources {
+    McpResources::new(harness_public_url.to_owned(), chatgpt_public_url.to_owned())
 }
 
 /// PostHog MCP analytics when `POSTHOG_API_KEY` is set; otherwise disabled.

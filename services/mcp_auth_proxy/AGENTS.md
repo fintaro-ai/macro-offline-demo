@@ -27,10 +27,16 @@ in front of FusionAuth, which doesn't support DCR itself.
 - `templates/`: the broker's pages (sign-in chooser, consent and its cancellation,
   email sign-in, manual delivery), which share `broker_page.css`.
 - `src/domain/ports.rs`: `ClientRegistrationStore`, `OAuthProvider`,
-  `EmailCodeProvider`, `RefreshTokenBindingStore`, `MacroApiTokenMinter` — the
-  ports the service depends on. The harness implements the minter
-  (`agent_harness_service/src/public_mcp/macro_api_tokens.rs`).
-- `src/inbound/axum_router.rs`: HTTP routes; `src/inbound/middleware.rs`: auth.
+  `EmailCodeProvider`, `RefreshTokenBindingStore`, `MacroApiTokenMinter`,
+  `OwnAgents` — the ports the service and middleware depend on. The harness
+  implements the minter (`agent_harness_service/src/public_mcp/macro_api_tokens.rs`)
+  and `OwnAgents` (`agent_harness_service/src/public_mcp/own_agents.rs`).
+- `src/domain/agent_selector.rs`: the `?agent=` / `x-macro-agent` selector a
+  user's client names one of their own agents with; see README "Acting as one
+  of the user's agents".
+- `src/inbound/axum_router.rs`: HTTP routes; `src/inbound/middleware.rs`: auth,
+  including turning a user credential into `ToolCaller::Agent` for an agent the
+  user owns.
 - `src/outbound/postgres.rs`: the store of record for all broker state
   (registrations, refresh token bindings, pending authorizations, issued
   codes). Issued codes are stored by digest with their upstream tokens
@@ -122,6 +128,9 @@ without aliases keeps the old permissive contract.
   single quotes; see README "Signing in from another machine".
 - Pending flows are consumed only by a callback or a redeemed email code. Email
   steps read them with `find_pending`, so a mistyped code doesn't end the sign-in.
+- An agent selector only picks among the agents the user owns personally
+  (`OwnAgents`); never widen it to team or channel-shared agents, and refuse a
+  selector that matches nothing instead of falling back to the user.
 - `client_id` is not a secret; every endpoint must still check it against a
   live registration — see README "Which client a grant belongs to" before
   changing token/refresh validation.

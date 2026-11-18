@@ -69,6 +69,7 @@ import type { InviteToTeamRequest } from './generated/schemas/inviteToTeamReques
 import type { JoinTeamByInviteLinkResponse } from './generated/schemas/joinTeamByInviteLinkResponse';
 import type { MacroApiTokenResponse } from './generated/schemas/macroApiTokenResponse';
 import type { PasswordRequest } from './generated/schemas/passwordRequest';
+import type { PatchTaskStandardRequest } from './generated/schemas/patchTaskStandardRequest';
 import type { PatchTeamRequest } from './generated/schemas/patchTeamRequest';
 import type { PatchUserGroupRequest } from './generated/schemas/patchUserGroupRequest';
 import type { PatchUserOnboardingRequest } from './generated/schemas/patchUserOnboardingRequest';
@@ -81,6 +82,7 @@ import type { SendDomainNoticeResponse } from './generated/schemas/sendDomainNot
 import type { StatusUpdate } from './generated/schemas/statusUpdate';
 import type { SystemStatus } from './generated/schemas/systemStatus';
 import type { SystemStatusHistory } from './generated/schemas/systemStatusHistory';
+import type { TaskStandardResponse } from './generated/schemas/taskStandardResponse';
 import type { Team } from './generated/schemas/team';
 import type { TeamInviteLinkResponse } from './generated/schemas/teamInviteLinkResponse';
 import type { TeamInviteLinkTeam } from './generated/schemas/teamInviteLinkTeam';
@@ -1407,6 +1409,26 @@ export const authServiceClient = {
         method: 'DELETE',
       })
     ).map(() => undefined);
+  },
+
+  /** The skill AI agents follow for the caller's team's tasks. */
+  async getTeamTaskStandard() {
+    return (
+      await fetchWithAuth<TaskStandardResponse>(
+        `${authHost}/team/task-standard`,
+        { method: 'GET' }
+      )
+    ).map((result) => result);
+  },
+
+  /** Set the team's task standard skill, or clear it with `null` (admins). */
+  async patchTeamTaskStandard(args: PatchTaskStandardRequest) {
+    return (
+      await fetchWithAuth<TaskStandardResponse>(
+        `${authHost}/team/task-standard`,
+        { method: 'PATCH', body: JSON.stringify(args) }
+      )
+    ).map((result) => result);
   },
 
   async patchTeam(args: PatchTeamRequest) {

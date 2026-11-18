@@ -10,4 +10,6 @@ export const teamKeys = createQueryKeys('team', {
   invites: (teamId: string) => [teamId],
   inviteLink: (teamId: string) => [teamId],
   inviteLinkTeam: (token: string) => [token],
+  taskStandard: (teamId: string) => [teamId],
+  skillOptions: null,
 });

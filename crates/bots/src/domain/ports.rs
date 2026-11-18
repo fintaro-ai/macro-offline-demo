@@ -77,6 +77,13 @@ pub trait BotRepo: Send + Sync + 'static {
         req: CreateChannelScopedBotRequest,
     ) -> impl Future<Output = Result<(Bot, BotToken), Self::Err>> + Send;
 
+    /// List the live agents `owner` owns personally (not through a team),
+    /// oldest first.
+    fn list_owned_agent_bots(
+        &self,
+        owner: MacroUserIdStr<'static>,
+    ) -> impl Future<Output = Result<Vec<Bot>, Self::Err>> + Send;
+
     /// List active bots manageable by a caller.
     fn list_manageable_bots(
         &self,

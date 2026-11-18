@@ -766,7 +766,8 @@ pub async fn build_tool_service_context_from_env(
         admission,
         recorder,
         usage_context: ai_usage::UsageContext::system(ai_usage::AiFeature::Chat),
-    })
+    }
+    .with_team_task_standard(pool.clone()))
 }
 
 /// The vendor behind `WebSearch` and `WebFetch`: Tavily, keyed by

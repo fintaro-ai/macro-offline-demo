@@ -21,7 +21,10 @@ MCP client ──OAuth────▶ │ /register /authorize /token   resource
 
 `services/agent_harness_service/src/public_mcp*`. Code mode: programs run the
 SDK in Deno. The harness looks up the access token's OAuth client and labels
-writes "via <client>". Its protected-resource metadata advertises
+writes "via <client>", unless the request names one of the user's own agents
+(`?agent=<handle or id>` or `x-macro-agent`): then it writes as that agent on
+the user's behalf (`mcp_auth_proxy` README, "Acting as one of the user's
+agents"). Its protected-resource metadata advertises
 `McpPublicUrl/mcp`; a token request without a `resource`, or with any value
 other than the ChatGPT server's, gets the FusionAuth token as before.
 

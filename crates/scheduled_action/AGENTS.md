@@ -126,6 +126,12 @@ each run.
   `src/inbound/event_run_worker.rs`: the three inbound adapters.
 - `src/domain/templates.rs` + `src/inbound/template_router.rs`: sharing a
   routine as a template and activating it as someone else's routine.
+- `src/outbound/agent_session_client.rs`: bounded internal HTTP transport for
+  `RoutineSessions`. Diagnostics use closed operation, phase and failure classes,
+  numeric HTTP status and the configured timeout. They separate request timeouts,
+  response-body failures, decode failures and HTTP 504 with a valid error envelope;
+  never record URLs, headers, keys, commands, bodies or upstream error text.
+  Domain error mapping, prompt uncertainty and no-replay behavior stay unchanged.
 - `services/agent_harness_service/src/scheduling.rs`: the sole runtime host;
   this crate has no deployed binary.
 

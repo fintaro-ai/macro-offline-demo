@@ -2285,6 +2285,37 @@ impl FromRef<ToolServiceContext> for ToolDocumentToolContext {
 }
 
 impl ToolServiceContext {
+    /// Hand agents that create or change a task their team's task standard:
+    /// the document tools attach it to their results, and turns can name it
+    /// in their prompt through [`Self::task_standard`].
+    pub fn with_team_task_standard(mut self, pool: sqlx::PgPool) -> Self {
+        let source = crate::task_standard::TeamTaskStandard::new(
+            crate::task_standard::EntityAccessUserTeams(
+                self.document_tool_context.entity_access_service.clone(),
+            ),
+            teams::domain::task_standard::TaskStandardServiceImpl::new(
+                teams::outbound::task_standard_repo::TaskStandardRepositoryImpl::new(pool),
+            ),
+            self.skill_tool_context.service.clone(),
+        );
+        self.document_tool_context = self
+            .document_tool_context
+            .with_task_standard(Arc::new(source));
+        self
+    }
+
+    /// The task standard of `user_id`'s team, or `None` when it has none or
+    /// the user cannot read it.
+    pub async fn task_standard(
+        &self,
+        user_id: &MacroUserIdStr<'_>,
+    ) -> Option<documents::domain::task_standard::TaskStandard> {
+        self.document_tool_context
+            .task_standard
+            .task_standard(user_id)
+            .await
+    }
+
     /// Run the mutating tools as `actor`, delegated for the requesting user,
     /// instead of the default Macro AI bot. Hosts running a specific agent
     /// call this once when they build the context for that agent's session.

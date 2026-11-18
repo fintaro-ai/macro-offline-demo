@@ -160,6 +160,15 @@ fn api_router(state: ApiContext) -> Router<ApiContext> {
                 },
             ),
         )
+        .merge(
+            teams::inbound::axum_router::task_standard::task_standard_router(
+                teams::inbound::axum_router::task_standard::TaskStandardRouterState {
+                    service: state.task_standard_service.clone(),
+                    entity_access_service: state.entity_access_service.clone(),
+                    authorization_state: state.authorization_state.clone(),
+                },
+            ),
+        )
         .nest(
             "/referral",
             referral::inbound::axum_router::referral_router(

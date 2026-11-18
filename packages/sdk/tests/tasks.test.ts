@@ -211,6 +211,142 @@ describe('Task.create', () => {
   });
 });
 
+describe('Task priority and status', () => {
+  test('sends priority and status with the create', async () => {
+    const requests: Request[] = [];
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      requests.push(request.clone());
+      return Response.json({
+        documentId: '0198a4cc-e138-7670-a308-a6b766602723',
+      });
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+
+    await macro.tasks.create({
+      name: 'Review the release notes',
+      assignees: [],
+      priority: 'High',
+      status: 'In Progress',
+    });
+
+    expect(requests).toHaveLength(1);
+    expect((await requests[0].json()).propertyValues).toEqual([
+      {
+        propertyId: '00000001-0000-0000-0000-000000000002',
+        value: {
+          type: 'select_option',
+          option_id: '00000001-0000-0000-0002-000000000002',
+        },
+      },
+      {
+        propertyId: '00000001-0000-0000-0000-000000000003',
+        value: {
+          type: 'select_option',
+          option_id: '00000001-0000-0000-0003-000000000003',
+        },
+      },
+    ]);
+  });
+
+  test('update sets each given property and clears null ones', async () => {
+    const requests: Request[] = [];
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      requests.push(request.clone());
+      return new Response(null, { status: 204 });
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { properties: 'https://properties.example.test' },
+    });
+    const task = macro.tasks.byId('0198a4cc-e138-7670-a308-a6b766602724');
+
+    await task.update({
+      status: 'Completed',
+      priority: 'Urgent',
+      dueDate: null,
+      assignees: [macro.users.byId('macro|someone@example.test')],
+    });
+
+    const sent = await Promise.all(
+      requests.map(async (request) => ({
+        method: request.method,
+        path: new URL(request.url).pathname,
+        body: await request.json(),
+      })),
+    );
+    const base =
+      '/properties/entities/DOCUMENT/0198a4cc-e138-7670-a308-a6b766602724';
+    expect(sent).toEqual([
+      {
+        method: 'PUT',
+        path: `${base}/00000001-0000-0000-0000-000000000002`,
+        body: {
+          value: {
+            type: 'select_option',
+            option_id: '00000001-0000-0000-0002-000000000004',
+          },
+        },
+      },
+      {
+        method: 'PUT',
+        path: `${base}/00000001-0000-0000-0000-000000000001`,
+        body: {
+          value: {
+            type: 'multi_entity_reference',
+            references: [
+              { entity_id: 'macro|someone@example.test', entity_type: 'USER' },
+            ],
+          },
+        },
+      },
+      {
+        method: 'PUT',
+        path: `${base}/00000001-0000-0000-0000-000000000004`,
+        body: { value: null },
+      },
+      {
+        method: 'PUT',
+        path: `${base}/00000001-0000-0000-0000-000000000003`,
+        body: {
+          value: {
+            type: 'select_option',
+            option_id: '00000001-0000-0000-0003-000000000004',
+          },
+        },
+      },
+    ]);
+  });
+
+  test('update refuses unknown keys and names without sending', async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { properties: 'https://properties.example.test' },
+    });
+    const task = macro.tasks.byId('0198a4cc-e138-7670-a308-a6b766602725');
+
+    await expect(
+      task.update({ due: new Date() } as unknown as { dueDate: Date }),
+    ).rejects.toThrow('Unknown task update due');
+    await expect(
+      task.update({ priority: 'Critical' as 'High' }),
+    ).rejects.toThrow('Unknown task priority "Critical"');
+    await expect(task.update({})).rejects.toThrow('needs at least one');
+    expect(calls).toBe(0);
+  });
+});
+
 describe('Task.summaries', () => {
   test('reads many task names in one request, in the order given', async () => {
     const requests: Request[] = [];

@@ -30,6 +30,41 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const STATUS_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_COMMAND_BYTES: usize = 1024 * 1024;
 
+#[derive(Clone, Copy, PartialEq, Eq, strum::AsRefStr)]
+#[strum(serialize_all = "snake_case")]
+enum Operation {
+    Validate,
+    Prepare,
+    Prompt,
+    Status,
+    Cancel,
+    Delete,
+    Activity,
+    Other,
+}
+
+impl Operation {
+    fn from_path(path: &str) -> Self {
+        match path.rsplit('/').next() {
+            Some("validate") => Self::Validate,
+            Some("prepare") => Self::Prepare,
+            Some("prompt") => Self::Prompt,
+            Some("status") => Self::Status,
+            Some("cancel") => Self::Cancel,
+            Some("delete") => Self::Delete,
+            Some("activity") => Self::Activity,
+            _ => Self::Other,
+        }
+    }
+
+    fn timeout(self) -> Duration {
+        match self {
+            Self::Status | Self::Activity => STATUS_TIMEOUT,
+            _ => REQUEST_TIMEOUT,
+        }
+    }
+}
+
 /// Independent state for the scheduler-facing capability; no public control access.
 pub struct RoutineSessionsState<Service, Auth> {
     service: Arc<Service>,
@@ -128,26 +163,29 @@ impl IntoResponse for ApiError {
 }
 
 async fn bound_request(request: Request, next: Next) -> Response {
-    let is_prompt = request.uri().path().ends_with("/prompt");
-    let path = request.uri().path();
-    let timeout = if path.ends_with("/status") || path.ends_with("/activity") {
-        STATUS_TIMEOUT
-    } else {
-        REQUEST_TIMEOUT
-    };
-    bounded_response(is_prompt, timeout, next.run(request)).await
+    let operation = Operation::from_path(request.uri().path());
+    bounded_response(operation, operation.timeout(), next.run(request)).await
 }
 
+#[tracing::instrument(name = "routine_session.deadline", skip_all, fields(operation = operation.as_ref(), timeout_ms = timeout.as_millis() as i64))]
 async fn bounded_response(
-    is_prompt: bool,
+    operation: Operation,
     timeout: Duration,
     response: impl Future<Output = Response>,
 ) -> Response {
     match tokio::time::timeout(timeout, response).await {
         Ok(response) => response,
         Err(_) => {
+            tracing::warn!(
+                operation = operation.as_ref(),
+                phase = "request",
+                failure_class = "deadline",
+                http_status = i64::from(StatusCode::GATEWAY_TIMEOUT.as_u16()),
+                timeout_ms = timeout.as_millis() as i64,
+                "routine session request deadline exceeded"
+            );
             // Cancellation of the HTTP future cannot undo already-admitted work.
-            let code = if is_prompt {
+            let code = if operation == Operation::Prompt {
                 RoutineSessionError::PromptDeliveryUnknown
             } else {
                 RoutineSessionError::OperationFailed
