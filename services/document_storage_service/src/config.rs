@@ -73,6 +73,14 @@ maybe_env_vars! {
     pub struct PasswordsJwtIssuer;
     /// PEM RSA key minting short-lived team-bound OpenBao service JWTs.
     pub struct PasswordsJwtSigningKey;
+    /// OpenAI-compatible API base (e.g. an LLM gateway such as New API, with
+    /// `/v1`) for task-dedup embeddings. Unset uses the public OpenAI API.
+    pub struct OpenaiBaseUrl;
+    /// OpenAI-compatible API base for dictation (Whisper). Unset falls back to
+    /// `OPENAI_BASE_URL`, then to the public OpenAI API.
+    pub struct DictationBaseUrl;
+    /// Cohere-compatible rerank endpoint for task dedup. Unset uses Cohere.
+    pub struct CohereRerankUrl;
     /// Rollout gate for entities owned by bots or teams.
     pub struct EnableNonUserOwners;
     /// Optional name of the LiveKit agent to dispatch for call transcription.
@@ -166,7 +174,15 @@ pub struct Config {
     pub livekit_api_secret: LivekitApiSecret,
     /// Shared server credential for task embeddings and Whisper, supplied by Doppler.
     pub openai_api_key: OpenaiApiKey,
+    pub openai_base_url: OpenaiBaseUrl,
+    pub dictation_base_url: DictationBaseUrl,
     pub cohere_api_key: CohereApiKey,
+    pub cohere_rerank_url: CohereRerankUrl,
+    /// Rerank task-dedup candidates with Cohere. When `false`, candidates keep
+    /// their vector-similarity order and the LLM judge alone confirms
+    /// duplicates; `COHERE_API_KEY` is then not used.
+    #[macro_config_default(true)]
+    pub task_dedup_rerank_enabled: bool,
     pub github_webhook_secret_key: LocalOrRemoteSecret<GithubWebhookSecretKey>,
     pub github_sync_app_pem_secret_key: LocalOrRemoteSecret<GithubSyncAppPemSecretKey>,
     pub cal_webhook_secret_key: CalWebhookSecretKey,

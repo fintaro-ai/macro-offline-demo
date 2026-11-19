@@ -276,7 +276,10 @@ impl Context {
             .map_err(anyhow::Error::from)?;
         let lexical =
             LexicalClient::new(config.internal_api_secret_key, config.lexical_service_url);
-        let embedder = TextEmbedding3Small::new(config.openai_api_key);
+        // Self-hosts route embeddings through an OpenAI-compatible gateway.
+        let api_base = std::env::var("OPENAI_BASE_URL").ok();
+        let embedder =
+            TextEmbedding3Small::with_api_base(config.openai_api_key, api_base.as_deref());
         let vector_db = PgTaskVectorDb::new(pg.clone());
         Ok(Self {
             pg,

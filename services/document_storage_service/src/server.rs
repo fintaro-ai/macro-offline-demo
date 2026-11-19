@@ -1448,14 +1448,32 @@ async fn run_server() -> anyhow::Result<()> {
         !openai_api_key.trim().is_empty(),
         "OpenAI API key is required for task dedup embeddings and dictation",
     );
-    let cohere_api_key = config.cohere_api_key.as_ref().to_owned();
-    anyhow::ensure!(
-        !cohere_api_key.trim().is_empty(),
-        "Cohere API key is required for task dedup reranking",
-    );
+    let openai_base_url = config.openai_base_url.value();
+    let reranker = if config.task_dedup_rerank_enabled {
+        let cohere_api_key = config.cohere_api_key.as_ref().to_owned();
+        anyhow::ensure!(
+            !cohere_api_key.trim().is_empty(),
+            "Cohere API key is required for task dedup reranking",
+        );
+        match config.cohere_rerank_url.value() {
+            Some(url) => CohereReranker::with_url(
+                cohere_api_key,
+                task_dedup::outbound::cohere::DEFAULT_COHERE_RERANK_MODEL,
+                url,
+            ),
+            None => CohereReranker::new(cohere_api_key),
+        }
+    } else {
+        tracing::info!("task dedup reranking disabled; using vector-similarity order");
+        CohereReranker::disabled()
+    };
+    let dictation_base_url = config.dictation_base_url.value().or(openai_base_url);
     let dictation_state = dictation::inbound::axum_router::DictationRouterState::new(
         dictation::domain::DictationServiceImpl::new(
-            dictation::outbound::WhisperTranscriber::new(&config.openai_api_key)?,
+            dictation::outbound::WhisperTranscriber::with_api_base(
+                &config.openai_api_key,
+                dictation_base_url,
+            )?,
             dictation::outbound::SymphoniaRecordingInspector,
             ai_usage::pg_recorder_with_enforcement(db.clone(), config.enable_ai_usage_enforcement),
         ),
@@ -1467,9 +1485,9 @@ async fn run_server() -> anyhow::Result<()> {
         authorization_state.clone(),
     );
     let task_dedup_service = Arc::new(TaskDedupService::new(
-        TextEmbedding3Small::new(openai_api_key),
+        TextEmbedding3Small::with_api_base(openai_api_key, openai_base_url),
         PgTaskVectorDb::new(db.clone()),
-        CohereReranker::new(cohere_api_key),
+        reranker,
         Arc::new(AgentDuplicateJudge::new(
             ai_usage::pg_recorder_with_enforcement(db.clone(), config.enable_ai_usage_enforcement),
         )),
