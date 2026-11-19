@@ -15,8 +15,10 @@ import {
   fetchActiveCall,
   invalidateActiveCallQueries,
   requestCallToken,
+  requestStartCallToken,
   useLeaveCallMutation,
 } from '@queries/call/call';
+import { useVoiceParticipant } from '@queries/call/voice';
 import { makePersisted } from '@solid-primitives/storage';
 import type {
   AudioCaptureOptions,
@@ -59,6 +61,7 @@ import {
   shareContentHint,
   type ViewQuality,
 } from './call-video-quality';
+import { createCallSoundPlayer } from './call-sound-player';
 import { CallVolumeProvider } from './context/call-volume';
 import { createLatestAsyncRequestQueue } from './latest-async-request-queue';
 import {
@@ -79,6 +82,7 @@ import {
   useMaybeNativeCallState,
 } from './native-call-state';
 import { createCallMediaPermissions } from './primitives/call-media-permissions';
+import { createCallPin } from './primitives/create-call-pin';
 import { ScreenShareError } from './screen-share-error';
 import {
   isNativeCallEnabled,
@@ -458,6 +462,8 @@ const [persistedViewQuality, setPersistedViewQuality] = makePersistedState(
 );
 
 export type CallState = {
+  /** One account/call-scoped lifecycle query owns controls and media trust. */
+  voice: ReturnType<typeof useVoiceParticipant>;
   /** Media connection owned by the meeting session; channel calls use callLifecycle. */
   meetingSession: Pick<
     CallSessionController,
@@ -475,6 +481,8 @@ export type CallState = {
   activeChannelId: () => string | null;
   /** Call ID of the active call (from CallTokenResponse) */
   activeCallId: () => string | null;
+  /** Call-owned focus shared by the stage and mini-player. */
+  pin: ReturnType<typeof createCallPin<RemoteParticipant>>;
   /** Remote participants in the call */
   remoteParticipants: () => Map<string, RemoteParticipant>;
   /** Incremented when track subscription/mute state changes */
@@ -598,6 +606,10 @@ function createCallState() {
     backgroundEffect: persistedBackgroundEffect(),
     noiseSuppressionMode: persistedNoiseSuppressionMode(),
   });
+  const playCallSound = createCallSoundPlayer(
+    userId,
+    () => store.activeAudioOutputDeviceId
+  );
   const [krispFilter, setKrispFilter] = createSignal<ReturnType<
     typeof KrispNoiseFilter
   > | null>(null);
@@ -1226,6 +1238,8 @@ function createCallState() {
     (currentNativeCallSnapshot() === null &&
       store.optimisticJoinChannelId !== null);
 
+  const voice = useVoiceParticipant(currentActiveCallId, currentIsInCall);
+
   const currentIsConnecting = () =>
     (currentNativeCallSnapshot() === null &&
       (nativeCall?.bootstrapChannelId() ?? null) !== null) ||
@@ -1487,6 +1501,7 @@ function createCallState() {
   }
 
   const livekitJsOptions: LivekitJsCallControllerOptions = {
+    expectedVoiceParticipant: voice.expectedParticipant,
     room,
     setRoom,
     state: () => ({
@@ -1545,6 +1560,7 @@ function createCallState() {
     bumpTrackVersion,
     bumpSpeakerVersion: () => setStore('speakerVersion', (v) => v + 1),
     setScreenSharing: (value) => setStore('isScreenSharing', value),
+    playSound: playCallSound,
   };
 
   const callSession = createCallSessionController({
@@ -1561,14 +1577,14 @@ function createCallState() {
         if (!handedOff) stopPrejoinTracks(metadata?.localTracks);
       }
     },
-    jsDisconnect: async () => {
+    jsDisconnect: async (disconnectOptions) => {
       // Cancel a connect that is still waiting on its dynamic import. This is
       // also reached by timeout/error recovery in the call lifecycle.
       browserConnectGeneration += 1;
       if (!livekitJsPromise) return;
       const controller = await getLivekitJsController();
       if (disposed) return;
-      return controller.disconnect();
+      return controller.disconnect(disconnectOptions?.endNativeCall !== false);
     },
     clearOptimisticJoin: () => {
       setStore('optimisticJoinChannelId', null);
@@ -1841,11 +1857,13 @@ function createCallState() {
     shouldRequestToken: callSession.shouldRequestToken,
     prepareToken: prepareNativeCallJoin,
     requestToken: requestCallToken,
-    connect: (token) =>
+    startCall: requestStartCallToken,
+    connect: (token, source) =>
       callSession.connectWithToken(token, {
         channelTitle: token.channelId
           ? (channels.channelsById()[token.channelId]?.name ?? null)
           : null,
+        recovery: source === 'auto_rejoin' || source === 'restore',
       }),
     disconnect: callSession.disconnect,
     leave: (id) => leaveMutation.mutateAsync(id),
@@ -1954,6 +1972,7 @@ function createCallState() {
   // --- public API ---
 
   const state: CallState = {
+    voice,
     meetingSession: {
       connectWithToken: callSession.connectWithToken,
       disconnect: callSession.disconnect,
@@ -1971,6 +1990,26 @@ function createCallState() {
     isInCall: currentIsInCall,
     activeChannelId: currentActiveChannelId,
     activeCallId: currentActiveCallId,
+    pin: createCallPin({
+      callId: currentActiveCallId,
+      participants: () =>
+        Array.from(store.remoteParticipants.values()).filter((p) => !p.isAgent),
+      screens: () => {
+        store.trackVersion;
+        return Array.from(store.remoteParticipants.values()).filter((p) => {
+          if (p.isAgent) return false;
+          const publication = p.getTrackPublication(
+            LK_TRACK_SOURCE.ScreenShare
+          );
+          return (
+            !!publication?.track &&
+            publication.isSubscribed &&
+            !publication.isMuted
+          );
+        });
+      },
+      screenSharing: () => store.isScreenSharing,
+    }),
     remoteParticipants: () => store.remoteParticipants,
     trackVersion: () => store.trackVersion,
     isLocalSpeaking: () => {

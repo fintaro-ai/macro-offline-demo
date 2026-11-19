@@ -26,7 +26,6 @@ use crate::{
 #[cfg(test)]
 mod test;
 
-const GOOGLE_AUTHORIZATION_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const GMAIL_IDENTITY_PROVIDER_NAME: &str = "google_gmail";
 /// The scope that makes a Google account a mailbox Macro can read and send
 /// from. A consent that leaves it out cannot provision an inbox, so the
@@ -77,6 +76,9 @@ pub struct InitGmailLinkResponse {
 /// Error type for init Gmail operations
 #[derive(thiserror::Error, Debug)]
 pub enum InitGmailLinkError {
+    /// The requested browser return URL is outside this deployment's policy.
+    #[error("invalid return URL")]
+    InvalidReturnUrl,
     /// Too many in-progress links
     #[error("too many in progress links")]
     TooManyInProgressLinks,
@@ -99,6 +101,7 @@ impl IntoResponse for InitGmailLinkError {
     fn into_response(self) -> Response {
         let message = self.to_string();
         let status_code: StatusCode = match &self {
+            InitGmailLinkError::InvalidReturnUrl => StatusCode::BAD_REQUEST,
             InitGmailLinkError::TooManyInProgressLinks => StatusCode::TOO_MANY_REQUESTS,
             InitGmailLinkError::PaymentRequired => StatusCode::PAYMENT_REQUIRED,
             InitGmailLinkError::GoogleConnectionsUnavailable => StatusCode::FORBIDDEN,
@@ -160,6 +163,13 @@ pub async fn init_gmail_link_handler(
         scopes,
         reconnect_link_id,
     }) = query;
+    if original_url
+        .as_ref()
+        .is_some_and(|url| !ctx.original_url_policy.is_allowed(&url.0))
+    {
+        return Err(InitGmailLinkError::InvalidReturnUrl);
+    }
+
     let authorization = &db_permissions.authorization;
     let fusion_user_id = &authorization.authorization.user.user_context.fusion_user_id;
     let initiator =
@@ -228,11 +238,12 @@ pub async fn init_gmail_link_handler(
         .context("failed to sign OAuth state")?;
 
     let authorization_url = google_authorization_url(
+        &ctx.google_authorization_url,
         ctx.auth_client.google_client_id(),
         &redirect_uri,
         &authorization_scopes,
         &state_str,
-    )?;
+    );
 
     Ok(Json(InitGmailLinkResponse {
         authorization_url: authorization_url.to_string(),
@@ -268,13 +279,13 @@ fn gmail_authorization_scopes(policy: ConsentScopePolicy, scopes: ConsentScopes)
 }
 
 fn google_authorization_url(
+    endpoint: &Url,
     client_id: &str,
     redirect_uri: &str,
     scopes: &str,
     state: &str,
-) -> anyhow::Result<Url> {
-    let mut authorization_url =
-        Url::parse(GOOGLE_AUTHORIZATION_URL).context("invalid Google authorization URL")?;
+) -> Url {
+    let mut authorization_url = endpoint.clone();
     authorization_url
         .query_pairs_mut()
         .append_pair("client_id", client_id)
@@ -285,7 +296,7 @@ fn google_authorization_url(
         .append_pair("access_type", "offline")
         .append_pair("include_granted_scopes", "true")
         .append_pair("prompt", "consent");
-    Ok(authorization_url)
+    authorization_url
 }
 
 #[derive(serde::Deserialize, serde::Serialize, Debug, utoipa::ToSchema)]

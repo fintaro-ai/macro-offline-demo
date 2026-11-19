@@ -16,6 +16,16 @@ export default defineConfig(async (env) => {
   const base = await createAppViteConfig()(env);
   const config: UserConfig = {
     ...base,
+    optimizeDeps: {
+      ...base.optimizeDeps,
+      exclude: [
+        ...(base.optimizeDeps?.exclude ?? []),
+        'virtual:baseline-call-overlay',
+      ],
+      entries: [
+        'src/features/channel/Call/discussion/browser-test/call-overlay.html',
+      ],
+    },
     plugins: [
       {
         name: 'call-fixture-boundaries',
@@ -29,13 +39,19 @@ export default defineConfig(async (env) => {
             return baselinePanel;
           if (!importer) return;
           if (
+            importer.endsWith('/views/CallVoiceParticipant.tsx') &&
+            id === '@app/lib/analytics/posthog'
+          )
+            return mock;
+          if (
             importer.includes('/features/channel/Call/') &&
             /(?:^|\/)CallContext$/.test(id)
           )
             return mock;
           if (
             importer.endsWith('/agent-work/views/call-work.tsx') &&
-            (id === '@app/lib/analytics/posthog' || id === './use-work-client')
+            (id === '@app/lib/analytics/posthog' ||
+              id === '@service-storage/graphql-soup')
           )
             return mock;
         },
@@ -54,6 +70,9 @@ export default defineConfig(async (env) => {
                 `origin/main:apps/web/src/features/channel/Call/${path}`,
               ],
               { encoding: 'utf8' }
+            ).replace(
+              '} = createCallStage({',
+              '} = createCallStage({ pin: callCtx.pin,'
             );
         },
       },

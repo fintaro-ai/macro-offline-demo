@@ -277,3 +277,108 @@ async fn guest_tokens_preserve_names_and_only_grant_the_room() {
     assert_eq!(event.guest_identity, Some(guest_id));
     assert_eq!(event.participant_identity, None);
 }
+
+#[tokio::test]
+async fn voice_room_token_has_only_short_lived_microphone_rights() {
+    let client = client();
+    let generation = Uuid::new_v4();
+    let token = client
+        .generate_voice_room_token(
+            "room",
+            "vcd-synthetic",
+            8,
+            "{\"macroVoice\":{\"version\":1}}",
+            generation,
+        )
+        .await
+        .unwrap();
+    let claims = client.token_verifier.verify(&token).unwrap();
+    let payload = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(token.split('.').nth(1).unwrap())
+        .unwrap();
+    let raw: serde_json::Value = serde_json::from_slice(&payload).unwrap();
+    assert!(raw.get("sip").is_none());
+    assert_eq!(
+        raw["attributes"]["macro.voice.generation"],
+        generation.to_string()
+    );
+    assert_eq!(claims.sub, "vcd-synthetic");
+    assert_eq!(claims.name, "Voice-Bot");
+    assert_eq!(claims.video.room, "room");
+    assert!(claims.video.room_join && claims.video.can_publish && claims.video.can_subscribe);
+    assert!(
+        !claims.video.can_publish_data
+            && !claims.video.room_admin
+            && !claims.video.room_create
+            && !claims.video.room_list
+            && !claims.video.room_record
+    );
+    assert_eq!(claims.video.can_publish_sources, vec!["microphone"]);
+    assert!(claims.exp - claims.nbf <= 8);
+}
+
+fn receive_egress_ended(status: &str, size: &str) -> crate::domain::models::CallWebhookEvent {
+    receive_egress_event("egress_ended", status, size)
+}
+
+fn receive_egress_event(
+    event: &str,
+    status: &str,
+    size: &str,
+) -> crate::domain::models::CallWebhookEvent {
+    let body = serde_json::json!({
+        "event": event,
+        "id": "EV_egress",
+        "createdAt": 1,
+        "egressInfo": {
+            "egressId": "EG_test",
+            "status": status,
+            "fileResults": [{
+                "filename": "calls/call-1/recording.mp4",
+                "size": size,
+                "location": "https://bucket.example/calls/call-1/recording.mp4"
+            }]
+        }
+    })
+    .to_string();
+    let token = sign_webhook(&body);
+    client()
+        .receive_webhook(&body, &token)
+        .expect("egress webhook")
+}
+
+#[test]
+fn receive_webhook_keeps_file_of_completed_egress() {
+    for status in ["EGRESS_COMPLETE", "EGRESS_LIMIT_REACHED"] {
+        let event = receive_egress_ended(status, "1024");
+        assert_eq!(event.egress_id.as_deref(), Some("EG_test"));
+        assert_eq!(
+            event.file_url.as_deref(),
+            Some("https://bucket.example/calls/call-1/recording.mp4"),
+            "{status}"
+        );
+    }
+}
+
+#[test]
+fn receive_webhook_drops_file_egress_never_uploaded() {
+    for (status, size) in [
+        ("EGRESS_FAILED", "0"),
+        ("EGRESS_ABORTED", "0"),
+        ("EGRESS_FAILED", "1024"),
+        ("EGRESS_COMPLETE", "0"),
+    ] {
+        let event = receive_egress_ended(status, size);
+        assert_eq!(event.egress_id.as_deref(), Some("EG_test"));
+        assert_eq!(event.file_url, None, "{status} size {size}");
+    }
+}
+
+#[test]
+fn receive_webhook_ignores_planned_file_before_egress_ends() {
+    for event in ["egress_started", "egress_updated"] {
+        let event = receive_egress_event(event, "EGRESS_ACTIVE", "0");
+        assert_eq!(event.egress_id.as_deref(), Some("EG_test"));
+        assert_eq!(event.file_url, None);
+    }
+}

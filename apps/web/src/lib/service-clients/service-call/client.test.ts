@@ -1,4 +1,4 @@
-import { ok } from 'neverthrow';
+import { err, ok } from 'neverthrow';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const requests = vi.hoisted(() => ({
@@ -22,7 +22,145 @@ beforeEach(() => {
   requests.public.mockResolvedValue(ok({}));
 });
 
+it('keeps voice controls on authenticated call-scoped routes with the observed generation', async () => {
+  const generation = '00000000-0000-4000-8000-00000000b070';
+  const controller = new AbortController();
+  await callServiceClient.getVoiceParticipant('call/id', controller.signal);
+  await callServiceClient.addVoiceParticipant('call/id', { generation: null });
+  await callServiceClient.updateVoiceParticipant('call/id', {
+    generation,
+    expectedControlVersion: 3,
+    paused: true,
+    muted: false,
+  });
+  await callServiceClient.removeVoiceParticipant('call/id', { generation });
+  expect(requests.authenticated.mock.calls).toEqual([
+    [
+      'https://gateway.example/dss/call/record/call%2Fid/voice',
+      { signal: expect.any(AbortSignal) },
+    ],
+    [
+      'https://gateway.example/dss/call/record/call%2Fid/voice',
+      {
+        method: 'PUT',
+        body: JSON.stringify({ generation: null }),
+        signal: expect.any(AbortSignal),
+      },
+    ],
+    [
+      'https://gateway.example/dss/call/record/call%2Fid/voice',
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          generation,
+          expectedControlVersion: 3,
+          paused: true,
+          muted: false,
+        }),
+        signal: expect.any(AbortSignal),
+      },
+    ],
+    [
+      'https://gateway.example/dss/call/record/call%2Fid/voice',
+      {
+        method: 'DELETE',
+        body: JSON.stringify({ generation }),
+        signal: expect.any(AbortSignal),
+      },
+    ],
+  ]);
+  const readSignal = requests.authenticated.mock.calls[0]?.[1]?.signal;
+  if (!(readSignal instanceof AbortSignal))
+    throw new Error('Missing cancellation signal');
+  controller.abort();
+  expect(readSignal.aborted).toBe(true);
+  expect(requests.public).not.toHaveBeenCalled();
+});
+
+it('joins only the selected call and never falls back to creation after it ends', async () => {
+  const ended = err([{ code: 'GONE', message: 'Call ended' }]);
+  requests.authenticated.mockResolvedValue(ended);
+  expect(await callServiceClient.joinCall('ended-call')).toBe(ended);
+  expect(requests.authenticated).toHaveBeenCalledExactlyOnceWith(
+    'https://gateway.example/dss/call/record/ended-call/join',
+    {
+      method: 'POST',
+      body: JSON.stringify({ onOtherCall: 'switch', replace: true }),
+    }
+  );
+});
+
 describe('meeting transport authorization', () => {
+  it('uses only the scoped bearer for every guest thread route', async () => {
+    await callServiceClient.getGuestChatThread('call/id', 'room-token');
+    await callServiceClient.postGuestChatMessage('call/id', 'room-token', {
+      id: 'new-id',
+      content: 'Hello',
+    });
+    await callServiceClient.patchGuestChatMessage(
+      'call/id',
+      'room-token',
+      'message/id',
+      { content: 'Edited' }
+    );
+    await callServiceClient.deleteGuestChatMessage(
+      'call/id',
+      'room-token',
+      'message/id'
+    );
+    await callServiceClient.reactGuestChatMessage(
+      'call/id',
+      'room-token',
+      'message/id',
+      { emoji: '👍', add: true }
+    );
+    const base = 'https://gateway.example/dss/call/guest-chat/call%2Fid';
+    expect(requests.public.mock.calls).toEqual([
+      [
+        `${base}/thread`,
+        {
+          credentials: 'omit',
+          headers: { Authorization: 'Bearer room-token' },
+        },
+      ],
+      [
+        `${base}/messages`,
+        {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { Authorization: 'Bearer room-token' },
+          body: JSON.stringify({ id: 'new-id', content: 'Hello' }),
+        },
+      ],
+      [
+        `${base}/messages/message%2Fid`,
+        {
+          method: 'PATCH',
+          credentials: 'omit',
+          headers: { Authorization: 'Bearer room-token' },
+          body: JSON.stringify({ content: 'Edited' }),
+        },
+      ],
+      [
+        `${base}/messages/message%2Fid`,
+        {
+          method: 'DELETE',
+          credentials: 'omit',
+          headers: { Authorization: 'Bearer room-token' },
+        },
+      ],
+      [
+        `${base}/messages/message%2Fid/reactions`,
+        {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { Authorization: 'Bearer room-token' },
+          body: JSON.stringify({ emoji: '👍', add: true }),
+        },
+      ],
+    ]);
+    expect(requests.authenticated).not.toHaveBeenCalled();
+  });
   it('reads and posts guest chat with only the scoped RTC bearer', async () => {
     await callServiceClient.getGuestChat('call-id', 'room-token');
     await callServiceClient.postGuestChat('call-id', 'room-token', {

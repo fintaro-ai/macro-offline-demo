@@ -13,6 +13,10 @@ import { useCallContext } from './CallContext';
 import { CallWaveform } from './components/CallWaveform';
 import { MutedForYouBadge } from './components/MutedForYouBadge';
 import { useCallVolumeOptional } from './context/call-volume';
+import {
+  isTrustedVoiceParticipant,
+  isVisibleCallParticipant,
+} from './core/voice-participant';
 import { isProgramParticipant } from './is-program-participant';
 import { LK_TRACK_SOURCE } from './livekit-loader';
 import { MutedMicrophoneBadge } from './MutedMicrophoneBadge';
@@ -21,6 +25,7 @@ import { CallParticipantVolume } from './views/CallParticipantVolume';
 function ParticipantRow(props: {
   name: string;
   userId?: string;
+  accessMode?: 'guest' | 'member';
   local?: boolean;
   compact?: boolean;
   isProgram: boolean;
@@ -30,6 +35,7 @@ function ParticipantRow(props: {
   videoEnabled: boolean;
   participant?: RemoteParticipant;
 }) {
+  const call = useCallContext();
   return (
     <li
       class={cn(
@@ -45,7 +51,7 @@ function ParticipantRow(props: {
         )}
       >
         <Show
-          when={props.userId}
+          when={props.accessMode === 'guest' ? undefined : props.userId}
           fallback={
             <Avatar size="fill">
               <Avatar.Fallback>
@@ -70,7 +76,13 @@ function ParticipantRow(props: {
           </p>
           <Show when={props.isProgram}>
             <Badge variant="secondary" size="xs">
-              {t('calls.agent')}
+              {props.participant &&
+              isTrustedVoiceParticipant(
+                props.participant,
+                call.voice?.expectedParticipant()
+              )
+                ? t('calls.voiceBadge')
+                : t('calls.agent')}
             </Badge>
           </Show>
         </div>
@@ -133,6 +145,7 @@ function ParticipantRow(props: {
 
 function RemoteParticipantRow(props: {
   participant: RemoteParticipant;
+  accessMode?: 'guest' | 'member';
   compact?: boolean;
 }) {
   const call = useCallContext();
@@ -153,6 +166,7 @@ function RemoteParticipantRow(props: {
       name={name()}
       compact={props.compact}
       userId={userId()}
+      accessMode={props.accessMode}
       isProgram={isProgramParticipant(props.participant.attributes)}
       speaking={call.isParticipantSpeaking(props.participant)}
       muted={publication(LK_TRACK_SOURCE.Microphone)?.isMuted ?? true}
@@ -162,17 +176,18 @@ function RemoteParticipantRow(props: {
   );
 }
 
-/** Shows current human attendees from the live room, not channel membership. */
+/** Shows current visible attendees from the live room, not channel membership. */
 export function CallParticipantsList(props: {
   localName?: string;
+  accessMode?: 'guest' | 'member';
   compact?: boolean;
 }) {
   const call = useCallContext();
   const author = useAuthor();
   const currentUserId = useUserId();
   const participants = createMemo(() =>
-    Array.from(call.remoteParticipants().values()).filter(
-      (participant) => !participant.isAgent
+    Array.from(call.remoteParticipants().values()).filter((participant) =>
+      isVisibleCallParticipant(participant, call.voice?.expectedParticipant())
     )
   );
   const localName = () =>
@@ -194,6 +209,7 @@ export function CallParticipantsList(props: {
         name={localName()}
         compact={props.compact}
         userId={localUserId()}
+        accessMode={props.accessMode}
         local
         isProgram={isProgramParticipant(
           call.room()?.localParticipant.attributes
@@ -206,6 +222,7 @@ export function CallParticipantsList(props: {
         {(participant) => (
           <RemoteParticipantRow
             participant={participant}
+            accessMode={props.accessMode}
             compact={props.compact}
           />
         )}

@@ -14,6 +14,7 @@ import { createSignal, type JSXElement, Show } from 'solid-js';
 import { useCallContext } from '../CallContext';
 import { MutedForYouBadge } from '../components/MutedForYouBadge';
 import { useCallVolumeOptional } from '../context/call-volume';
+import { isTrustedVoiceParticipant } from '../core/voice-participant';
 import { isProgramParticipant } from '../is-program-participant';
 import { LK_TRACK_SOURCE } from '../livekit-loader';
 import { MutedMicrophoneBadge } from '../MutedMicrophoneBadge';
@@ -426,7 +427,12 @@ export function ParticipantTile(props: {
         <span class="min-w-0 truncate">{displayName()}</span>
         <Show when={isProgramParticipant(props.participant.attributes)}>
           <Badge variant="secondary" size="xs">
-            {t('calls.agent')}
+            {isTrustedVoiceParticipant(
+              props.participant,
+              callCtx.voice?.expectedParticipant()
+            )
+              ? t('calls.voiceBadge')
+              : t('calls.agent')}
           </Badge>
         </Show>
       </VideoTag>
@@ -493,7 +499,12 @@ export function ScreenShareTile(props: {
         </span>
         <Show when={isProgramParticipant(props.participant.attributes)}>
           <Badge variant="secondary" size="xs">
-            {t('calls.agent')}
+            {isTrustedVoiceParticipant(
+              props.participant,
+              callCtx.voice?.expectedParticipant()
+            )
+              ? t('calls.voiceBadge')
+              : t('calls.agent')}
           </Badge>
         </Show>
       </VideoTag>

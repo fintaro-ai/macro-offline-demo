@@ -1,31 +1,42 @@
 import { SERVER_HOSTS } from '@core/constant/servers';
+import { anyAbortSignal } from '@core/util/abort-signal';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { safeFetch } from '@core/util/safeFetch';
-
 import type { ActiveCallsResponse } from '@service-storage/generated/schemas/activeCallsResponse';
 import type { ActiveMeeting as ApiActiveMeeting } from '@service-storage/generated/schemas/activeMeeting';
 import type { CallActiveResponse } from '@service-storage/generated/schemas/callActiveResponse';
 import type { CallRecord } from '@service-storage/generated/schemas/callRecord';
 import type { CallTokenResponse as ApiCallTokenResponse } from '@service-storage/generated/schemas/callTokenResponse';
 import type { CreateMeetingRequest } from '@service-storage/generated/schemas/createMeetingRequest';
-import type { EditCallRecordRequest } from '@service-storage/generated/schemas/editCallRecordRequest';
 import type { GuestChatMessage } from '@service-storage/generated/schemas/guestChatMessage';
 import type { GuestChatPage } from '@service-storage/generated/schemas/guestChatPage';
+import type { GuestChatPatch } from '@service-storage/generated/schemas/guestChatPatch';
 import type { GuestChatPost } from '@service-storage/generated/schemas/guestChatPost';
+import type { GuestChatThread as ApiGuestChatThread } from '@service-storage/generated/schemas/guestChatThread';
 import type { InviteMeetingUsersRequest } from '@service-storage/generated/schemas/inviteMeetingUsersRequest';
+import type { JoinCallRequest } from '@service-storage/generated/schemas/joinCallRequest';
 import type { LeaveCallResponse } from '@service-storage/generated/schemas/leaveCallResponse';
 import type { Meeting as ApiMeeting } from '@service-storage/generated/schemas/meeting';
 import type { MeetingPreparation } from '@service-storage/generated/schemas/meetingPreparation';
+import type { ReactionInput } from '@service-storage/generated/schemas/reactionInput';
 import type { UpdateMeetingRequest } from '@service-storage/generated/schemas/updateMeetingRequest';
-import type { UpdateSharePermissionRequestV2 } from '@service-storage/generated/schemas/updateSharePermissionRequestV2';
+import type { VoiceParticipantAddRequest } from '@service-storage/generated/schemas/voiceParticipantAddRequest';
+import type { VoiceParticipantRemoveRequest } from '@service-storage/generated/schemas/voiceParticipantRemoveRequest';
+import type { VoiceParticipantStatus } from '@service-storage/generated/schemas/voiceParticipantStatus';
+import type { VoiceParticipantUpdateRequest } from '@service-storage/generated/schemas/voiceParticipantUpdateRequest';
+import type { Message } from '@service-storage/messages';
 
 export type {
   CallRecord,
   CreateMeetingRequest,
   GuestChatMessage,
   GuestChatPage,
+  GuestChatPatch,
   UpdateMeetingRequest,
 };
+
+// Rust serializes the nullable thread field explicitly; Orval marks Option<T> optional.
+export type GuestChatThread = Required<ApiGuestChatThread>;
 
 // Rust serializes these nullable fields explicitly; Orval marks Option<T> optional.
 export type CallTokenResponse = Required<ApiCallTokenResponse>;
@@ -38,8 +49,111 @@ export type MeetingParticipants = {
 };
 
 const host: string = SERVER_HOSTS['document-storage-service'];
+const VOICE_REQUEST_TIMEOUT_MS = 15_000;
 
 export const callServiceClient = {
+  getVoiceParticipant(callId: string, signal?: AbortSignal) {
+    return fetchWithToken<VoiceParticipantStatus>(
+      `${host}/call/record/${encodeURIComponent(callId)}/voice`,
+      {
+        signal: signal
+          ? anyAbortSignal([
+              signal,
+              AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
+            ])
+          : AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
+      }
+    );
+  },
+  addVoiceParticipant(callId: string, body: VoiceParticipantAddRequest) {
+    return fetchWithToken<VoiceParticipantStatus>(
+      `${host}/call/record/${encodeURIComponent(callId)}/voice`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
+      }
+    );
+  },
+  updateVoiceParticipant(callId: string, body: VoiceParticipantUpdateRequest) {
+    return fetchWithToken<VoiceParticipantStatus>(
+      `${host}/call/record/${encodeURIComponent(callId)}/voice`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
+      }
+    );
+  },
+  removeVoiceParticipant(callId: string, body: VoiceParticipantRemoveRequest) {
+    return fetchWithToken<VoiceParticipantStatus>(
+      `${host}/call/record/${encodeURIComponent(callId)}/voice`,
+      {
+        method: 'DELETE',
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
+      }
+    );
+  },
+  getGuestChatThread(callId: string, token: string) {
+    return safeFetch<GuestChatThread>(
+      `${host}/call/guest-chat/${encodeURIComponent(callId)}/thread`,
+      { credentials: 'omit', headers: { Authorization: `Bearer ${token}` } }
+    );
+  },
+  postGuestChatMessage(callId: string, token: string, input: GuestChatPost) {
+    return safeFetch<Message>(
+      `${host}/call/guest-chat/${encodeURIComponent(callId)}/messages`,
+      {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify(input),
+      }
+    );
+  },
+  patchGuestChatMessage(
+    callId: string,
+    token: string,
+    messageId: string,
+    input: GuestChatPatch
+  ) {
+    return safeFetch<Message>(
+      `${host}/call/guest-chat/${encodeURIComponent(callId)}/messages/${encodeURIComponent(messageId)}`,
+      {
+        method: 'PATCH',
+        credentials: 'omit',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify(input),
+      }
+    );
+  },
+  deleteGuestChatMessage(callId: string, token: string, messageId: string) {
+    return safeFetch<Record<string, never>>(
+      `${host}/call/guest-chat/${encodeURIComponent(callId)}/messages/${encodeURIComponent(messageId)}`,
+      {
+        method: 'DELETE',
+        credentials: 'omit',
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+  },
+  reactGuestChatMessage(
+    callId: string,
+    token: string,
+    messageId: string,
+    input: ReactionInput
+  ) {
+    return safeFetch<Message>(
+      `${host}/call/guest-chat/${encodeURIComponent(callId)}/messages/${encodeURIComponent(messageId)}/reactions`,
+      {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify(input),
+      }
+    );
+  },
   getGuestChat(callId: string, token: string) {
     return safeFetch<GuestChatPage>(
       `${host}/call/guest-chat/${encodeURIComponent(callId)}`,
@@ -204,6 +318,18 @@ export const callServiceClient = {
     ).map((result) => result);
   },
 
+  /** Join exactly this live session; an ended call never starts a replacement. */
+  joinCall(callId: string) {
+    const body: JoinCallRequest = { onOtherCall: 'switch', replace: true };
+    return fetchWithToken<CallTokenResponse>(
+      `${host}/call/record/${encodeURIComponent(callId)}/join`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }
+    );
+  },
+
   async leaveCall(channelId: string) {
     return (
       await fetchWithToken<LeaveCallResponse>(`${host}/call/${channelId}`, {
@@ -255,20 +381,11 @@ export const callServiceClient = {
     ).map((result) => result);
   },
 
-  async deleteCallRecord(callId: string) {
-    return (
-      await fetchWithToken<Record<string, never>>(
-        `${host}/call/record/${callId}`,
-        { method: 'DELETE' }
-      )
-    ).map(() => undefined);
-  },
-
   /**
    * `POST /call/record/{id}/share-with-team/toggle`: flips the live call's
    * share-with-team toggle and returns the new value. The toggle becomes
    * canonical team sharing (view for the creator's team) when the call is
-   * archived; archived calls answer 409 and are edited via `editCallRecord`.
+   * archived; archived calls answer 409 and are shared through the entity share policy.
    */
   async toggleShareWithTeam(callId: string) {
     // fetchWithToken requires T extends ObjectLike, but this endpoint returns a
@@ -279,32 +396,5 @@ export const callServiceClient = {
       { method: 'POST' }
     );
     return result.map((r) => r as unknown as boolean);
-  },
-
-  /**
-   * `PATCH /call/record/{id}`. Team sharing goes through
-   * `sharePermission.teamShareAccessLevel`, capped at `'view'` (`null`
-   * revokes). While the call is live it sets the pending toggle; once the
-   * call is archived the backend authorizes it against the call's creator.
-   */
-  async editCallRecord(params: {
-    callId: string;
-    customName?: string;
-    sharePermission?: UpdateSharePermissionRequestV2;
-  }) {
-    const body: EditCallRecordRequest = {};
-    if (params.customName !== undefined) body.customName = params.customName;
-    if (params.sharePermission !== undefined)
-      body.sharePermission = params.sharePermission;
-
-    return (
-      await fetchWithToken<Record<string, never>>(
-        `${host}/call/record/${params.callId}`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify(body),
-        }
-      )
-    ).map(() => undefined);
   },
 };

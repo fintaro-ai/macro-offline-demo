@@ -357,14 +357,13 @@ impl<
             let config = self.egress_s3_config.clone();
             let room_name = call.room_name.clone();
             let call_id = call.id;
-            tokio::spawn(async move {
-                let transcription = async {
-                    rtc.dispatch_transcription_agent(&room_name).await
-                        .inspect_err(|error| tracing::error!(error=?error, "failed to dispatch meeting transcription agent")).ok();
-                };
-                let recording = start_meeting_recording(&repo, rtc.as_ref(), call_id, &room_name, config.as_ref());
-                tokio::join!(transcription, recording);
-            }.instrument(tracing::info_span!("start_meeting_media", call_id = %call_id)));
+            tokio::spawn(
+                async move {
+                    start_call_media(&repo, rtc.as_ref(), call_id, &room_name, config.as_ref())
+                        .await;
+                }
+                .instrument(tracing::info_span!("start_meeting_media", call_id = %call_id)),
+            );
         }
         Ok((call, created))
     }
@@ -715,6 +714,29 @@ impl<
 /// A late recorder must be attached before stopping so its completion webhook
 /// can find the archived record. Any failed attachment must also stop egress.
 #[tracing::instrument(skip_all, fields(%call_id))]
+pub(super) async fn start_call_media<R: CallRepository, C: CallRtcClient>(
+    repo: &R,
+    rtc: &C,
+    call_id: Uuid,
+    room_name: &str,
+    config: Option<&EgressS3Config>,
+) {
+    // Recording and legacy transcription are one explicit capture option. Speaking dispatch never calls this path.
+    if config.is_none() {
+        return;
+    }
+    let transcription = async {
+        rtc.dispatch_transcription_agent(room_name)
+            .await
+            .inspect_err(
+                |error| tracing::error!(error=?error, "failed to dispatch transcription agent"),
+            )
+            .ok();
+    };
+    let recording = start_meeting_recording(repo, rtc, call_id, room_name, config);
+    tokio::join!(transcription, recording);
+}
+
 pub(super) async fn start_meeting_recording<R: CallRepository, C: CallRtcClient>(
     repo: &R,
     rtc: &C,

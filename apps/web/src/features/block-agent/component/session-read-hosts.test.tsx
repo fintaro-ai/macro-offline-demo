@@ -65,6 +65,7 @@ vi.mock('@components/app/split-layout/layoutUtils', () => ({
   useSplitPanelOrThrow: () => ({ isPanelActive: () => mocks.active() }),
 }));
 vi.mock('@core/block', () => ({ useBlockId: () => 'placeholder-session' }));
+vi.mock('@core/internal/open-tracker', () => ({ createOpenTracker: vi.fn() }));
 vi.mock('@core/orchestrator', () => ({
   createMethodRegistration: (
     _handle: unknown,
@@ -150,10 +151,15 @@ vi.mock('@components/app/split-layout/components/SplitLabel', () => ({
 vi.mock('./AgentComposer', () => ({ AgentComposer: () => null }));
 vi.mock('./AgentPullRequestChip', () => ({ AgentPullRequestChip: () => null }));
 vi.mock('./AgentTaskChip', () => ({ AgentTaskChip: () => null }));
-vi.mock('./AgentSplitHeader', () => ({
-  AgentSplitHeader: () => null,
+vi.mock('./agent-session-header', () => ({
+  useAgentSessionHeader: () => ({}),
   agentSessionTitle: () => 'Agent session',
-  sessionRepositoryUrl: () => undefined,
+}));
+vi.mock('../views/agent-session-header', () => ({
+  AgentSessionHeader: () => null,
+}));
+vi.mock('../views/mobile/agent-session-header', () => ({
+  MobileAgentSessionHeader: () => null,
 }));
 vi.mock('./sidepanel/AgentSidePanelSections', () => ({
   AgentSidePanelSections: () => null,

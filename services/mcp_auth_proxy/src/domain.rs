@@ -6,6 +6,8 @@ pub mod access_token_clients;
 pub mod agent_selector;
 /// The secret tying an OAuth handshake to the browser that started it.
 pub mod browser_binding;
+/// The bounded name an MCP client registers under.
+pub mod client_name;
 /// Domain models for broker-managed OAuth state and request payloads.
 pub mod models;
 /// Domain port traits for upstream OAuth providers and broker state stores.
@@ -16,3 +18,7 @@ pub mod redirect_uri;
 pub mod resource;
 /// Domain service for the MCP OAuth broker.
 pub mod service;
+
+/// Revocable user API key authentication for the MCP transport.
+#[cfg(feature = "inbound")]
+pub mod user_api_keys;

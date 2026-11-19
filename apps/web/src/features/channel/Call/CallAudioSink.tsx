@@ -1,5 +1,6 @@
 import { For, Show } from 'solid-js';
 import { useCallContext } from './CallContext';
+import { isVisibleCallParticipant } from './core/voice-participant';
 import { LK_TRACK_SOURCE } from './livekit-loader';
 import { TrackView } from './TrackView';
 
@@ -29,7 +30,9 @@ export function CallAudioSink() {
     // other audio elements mounted.
     callCtx.trackVersion();
     return Array.from(callCtx.remoteParticipants().values())
-      .filter((p) => !p.isAgent)
+      .filter((p) =>
+        isVisibleCallParticipant(p, callCtx.voice?.expectedParticipant())
+      )
       .flatMap((p) =>
         REMOTE_AUDIO_SOURCES.flatMap((source) => {
           const track = p.getTrackPublication(source)?.track;

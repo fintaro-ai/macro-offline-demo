@@ -1,8 +1,6 @@
 import { useSoupView } from '@app/features/next-soup/soup-view/soup-view-context';
-import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { CollapsibleHeaderItem } from '@components/app/split-layout/components/CollapsibleItem';
-import { enableMultiInbox } from '@core/constant/featureFlags';
 import { useAddInboxFlow } from '@core/email-link';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
@@ -16,7 +14,7 @@ import { SearchableMultiSelect } from './searchable-multi-select';
 
 /**
  * Scopes the list to a subset of the user's linked inboxes. Multi-select,
- * default = all (no clause). Shown whenever the multi-inbox flag is on (or
+ * default = all (no clause). Shown whenever a mailbox can be connected (or
  * the user already has multiple inboxes). With exactly one inbox connected
  * there is nothing to filter, so the dropdown is replaced by a "Connect
  * another account" button that jumps straight into the add-inbox flow.
@@ -29,12 +27,10 @@ export function InboxSelector() {
     selectedIds: inboxFilter,
     setSelectedIds: setInboxFilter,
   });
-  const multiInboxFlag = useFeatureFlag(enableMultiInbox);
   const addInbox = useAddInboxFlow();
   const providers = useEmailProviderAvailability();
   // No mailbox can be connected: only already connected inboxes remain.
-  const canConnect = () =>
-    multiInboxFlag().enabled && !providers.mailboxUnavailable();
+  const canConnect = () => !providers.mailboxUnavailable();
 
   const label = () => {
     const ids = inboxFilter();

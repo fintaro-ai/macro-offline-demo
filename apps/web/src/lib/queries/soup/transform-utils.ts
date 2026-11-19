@@ -31,6 +31,7 @@ import type {
   Notification,
   ProjectEntity,
   SearchData,
+  TeamEntity,
   WithSearch,
 } from '@entity';
 import { type GithubPullRequestLabel, toSubType } from '@entity/types/entity';
@@ -54,6 +55,7 @@ import type {
   SoupProperty,
 } from '@service-storage/generated/schemas';
 import type { ChannelType } from '@service-storage/generated/schemas/channelType';
+import type { SoupItemWithCalendarInvite } from '@service-storage/graphql-soup';
 import { formatDocumentName } from '@service-storage/util/filename';
 import { differenceInMilliseconds } from 'date-fns';
 import { match } from 'ts-pattern';
@@ -80,7 +82,7 @@ type InnerSearchResult =
   | ProjectSearchResult
   | CallRecordSearchResult;
 
-type DisplayableSoupItem = SoupPage['items'][number];
+type DisplayableSoupItem = SoupItemWithCalendarInvite;
 type SoupDocument = Extract<DisplayableSoupItem, { tag: 'document' }>['data'];
 
 type SoupEntity =
@@ -97,12 +99,14 @@ type SoupEntity =
   | CrmContactEntity
   | CalendarEventEntity
   | ForeignEntity
-  | HarnessEntity;
+  | HarnessEntity
+  | TeamEntity;
 
 type SoupItemWithOptionalNotifications = DisplayableSoupItem & {
   data: {
     notifications?: Notification[] | null;
     unreadNotifications?: ChannelEntity['unreadNotifications'];
+    unreadMentions?: ChannelEntity['unreadMentions'];
   };
 };
 
@@ -793,6 +797,7 @@ export const mapApiSoupItemToEntity = (
       }));
 
       const hasIcsAttachment =
+        item.hasCalendarInvite ||
         item.data.attachments?.some(isCalendarAttachment);
 
       // Inline images (signature logos, pasted screenshots) carry a Content-ID.
@@ -898,6 +903,8 @@ export const mapApiSoupItemToEntity = (
         type: 'channel',
         unreadNotifications: (item as SoupItemWithOptionalNotifications).data
           .unreadNotifications,
+        unreadMentions: (item as SoupItemWithOptionalNotifications).data
+          .unreadMentions,
         id: item.data.channel.id,
         name: item.data.channel.name || 'Unknown Channel',
         channelType: item.data.channel.channel_type,
@@ -991,6 +998,12 @@ export const mapApiSoupItemToEntity = (
       createdAt: item.data.createdAt,
       updatedAt: item.data.updatedAt,
       type: 'harness' as const,
+    }))
+    .with({ tag: 'team' }, (item) => ({
+      id: item.data.id,
+      name: item.data.name,
+      ownerId: item.data.ownerId,
+      type: 'team' as const,
     }))
     .with({ tag: 'document' }, (item) => ({
       ...item.data,

@@ -10,7 +10,7 @@ chain needs no cloud STT.
 ## How it works
 
 LiveKit dispatches the agent to a call room (`LIVEKIT_TRANSCRIPTION_AGENT_NAME`
-in DSS). It runs one `AgentSession` per participant: Silero VAD finds speech, the
+in DSS) only when recording is explicitly enabled and S3 is configured. It runs one `AgentSession` per participant: Silero VAD finds speech, the
 STT turns it into text, Resemblyzer adds a voice embedding, and each final turn
 is posted to `POST {MACRO_API_URL}/call/{room}/transcript` with
 `x-macro-internal-call: $INTERNAL_CALL_SECRET`. `crates/call` stores the

@@ -311,56 +311,85 @@ async fn a_url_that_is_not_under_the_proxys_base_is_refused() {
 }
 
 #[tokio::test]
-async fn a_url_built_from_the_external_base_reads_the_same_routes() {
+async fn configured_external_urls_route_without_accepting_other_origins() {
     let egress = Arc::new(StubEgress::default());
-
-    EgressMcpClient::new(Arc::clone(&egress), "http://agent-harness-service:8102")
-        .with_external_base_url(Some("https://app.example/agent-harness-egress/".to_owned()))
-        .delete_session(
-            Arc::from("https://app.example/agent-harness-egress/mcp/hubspot"),
-            Arc::from("stub-session"),
-            Some("session-token".to_owned()),
-            HashMap::new(),
-        )
-        .await
-        .expect("405 is fine");
-
-    assert_eq!(egress.seen(), vec![("session-token".to_owned(), hubspot())]);
+    let client = EgressMcpClient::new(Arc::clone(&egress), BASE_URL)
+        .with_external_base_url(Some("http://localhost:41027/"));
+    for uri in [
+        "http://localhost:41027/mcp/hubspot",
+        "https://gateway.example/agent-harness-egress/mcp/hubspot",
+    ] {
+        client
+            .clone()
+            .delete_session(
+                Arc::from(uri),
+                Arc::from("stub-session"),
+                Some("session-token".to_owned()),
+                HashMap::new(),
+            )
+            .await
+            .unwrap();
+    }
+    for uri in [
+        "http://unconfigured.test/mcp/hubspot",
+        "http://localhost:41027.evil.test/mcp/hubspot",
+    ] {
+        assert!(
+            client
+                .delete_session(
+                    Arc::from(uri),
+                    Arc::from("stub-session"),
+                    Some("session-token".to_owned()),
+                    HashMap::new()
+                )
+                .await
+                .is_err()
+        );
+    }
+    assert_eq!(
+        egress.seen(),
+        vec![
+            ("session-token".to_owned(), hubspot()),
+            ("session-token".to_owned(), hubspot())
+        ]
+    );
 }
 
 #[tokio::test]
-async fn an_internal_request_from_the_external_base_carries_the_proxys_own_host() {
+async fn external_internal_route_dispatches_with_its_authority_and_session_token() {
     let egress = Arc::new(StubEgress::default());
-    let seen_host = Arc::new(Mutex::new(None::<String>));
-    let recorded = Arc::clone(&seen_host);
-    let handler: InternalMcpHandler = Arc::new(move |request: ProxyRequest| {
-        *recorded.lock().unwrap() = request
-            .headers()
-            .get(HOST)
-            .and_then(|value| value.to_str().ok())
-            .map(str::to_owned);
-        Box::pin(async {
-            http::Response::builder()
-                .status(StatusCode::METHOD_NOT_ALLOWED)
-                .body(empty_body())
-                .unwrap()
-        })
-    });
-
-    let _ = EgressMcpClient::new(Arc::clone(&egress), "http://agent-harness-service:8102")
-        .with_external_base_url(Some("https://app.example/agent-harness-egress".to_owned()))
-        .with_internal_mcp(handler)
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let recorded = seen.clone();
+    let client = EgressMcpClient::new(egress.clone(), BASE_URL)
+        .with_external_base_url(Some("http://localhost:41027"))
+        .with_internal_mcp(Arc::new(move |request| {
+            recorded.lock().unwrap().push((
+                request.uri().to_string(),
+                request.headers()[HOST].to_str().unwrap().to_owned(),
+                request.headers()[AUTHORIZATION]
+                    .to_str()
+                    .unwrap()
+                    .to_owned(),
+            ));
+            Box::pin(async { http::Response::new(empty_body()) })
+        }));
+    client
+        .clone()
         .delete_session(
-            Arc::from("https://app.example/agent-harness-egress/mcp/internal"),
+            Arc::from("http://localhost:41027/mcp/internal"),
             Arc::from("stub-session"),
-            Some("session-token".to_owned()),
+            Some("session-token".into()),
             HashMap::new(),
         )
-        .await;
-
+        .await
+        .unwrap();
     assert_eq!(
-        seen_host.lock().unwrap().as_deref(),
-        Some("agent-harness-service:8102")
+        *seen.lock().unwrap(),
+        vec![(
+            "/mcp/internal".to_owned(),
+            "localhost:41027".to_owned(),
+            "Bearer session-token".to_owned()
+        )]
     );
     assert!(egress.seen().is_empty());
 }

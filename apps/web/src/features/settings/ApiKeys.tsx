@@ -9,6 +9,10 @@ import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import {
+  handleSessionExpired,
+  SESSION_EXPIRED_MESSAGE,
+} from '@queries/auth/session-expired';
+import {
   MAX_USER_API_KEYS,
   normalizeUserApiKeyName,
 } from '@queries/user-api-keys/name';
@@ -141,6 +145,11 @@ export function ApiKeys() {
           try {
             return await createKey.mutateAsync({ name });
           } catch (error) {
+            if (handleSessionExpired(error)) {
+              toast.failure(SESSION_EXPIRED_MESSAGE);
+              setCreateOpen(false);
+              return undefined;
+            }
             toast.failure(
               error instanceof Error
                 ? error.message
@@ -165,7 +174,12 @@ export function ApiKeys() {
             await deleteKey.mutateAsync({ id: key.id });
             toast.success('API key deleted');
             setPendingDelete(null);
-          } catch {
+          } catch (error) {
+            if (handleSessionExpired(error)) {
+              toast.failure(SESSION_EXPIRED_MESSAGE);
+              setPendingDelete(null);
+              return;
+            }
             toast.failure('Failed to delete API key');
           }
         }}

@@ -60,7 +60,7 @@ pub(super) async fn thread_metadata_by_ids(
     .await
 }
 
-#[tracing::instrument(err, skip(pool, thread_ids))]
+#[tracing::instrument(err, skip(pool, viewer, thread_ids))]
 pub(super) async fn thread_mail_projections_by_ids(
     pool: &PgPool,
     viewer: macro_user_id::user_id::MacroUserIdStr<'_>,
@@ -245,7 +245,7 @@ pub(super) async fn messages_by_thread_id_paginated(
             headers_jsonb, created_at, updated_at
         FROM email_messages
         WHERE thread_id = $1
-          AND NOT (is_draft AND COALESCE((mailbox_state->>'provider_missing')::boolean, false))
+          AND NOT COALESCE((mailbox_state->>'provider_missing')::boolean, false)
         ORDER BY COALESCE(internal_date_ts, sent_at, created_at) DESC, id DESC
         LIMIT $2 OFFSET $3
         "#,
@@ -448,6 +448,7 @@ pub(super) async fn update_thread_project(
     thread_id: Uuid,
     project_id: Option<&str>,
 ) -> Result<bool, sqlx::Error> {
+    let mut transaction = pool.begin().await?;
     let result = sqlx::query!(
         r#"
         UPDATE email_threads
@@ -457,10 +458,20 @@ pub(super) async fn update_thread_project(
         thread_id,
         project_id,
     )
-    .execute(pool)
+    .execute(transaction.as_mut())
     .await?;
-
-    Ok(result.rows_affected() > 0)
+    if result.rows_affected() == 0 {
+        return Ok(false);
+    }
+    entity_access_db_utils::project_grants::refuse_filing_in(
+        &mut transaction,
+        &thread_id,
+        model_entity::EntityType::EmailThread,
+        project_id,
+    )
+    .await?;
+    transaction.commit().await?;
+    Ok(true)
 }
 
 /// Get the current project_id for a thread.

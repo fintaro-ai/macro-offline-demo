@@ -173,8 +173,16 @@ SHA-256 digest taken with a fixed prefix so it can never match a refresh token's
 binding (`domain/access_token_clients.rs`). The bearer middleware reads the
 binding and the client's registered `client_name` and attaches the request's
 caller (`ai_toolset::ToolCaller`) for the tools, which label what the client
-writes "via <client_name>". The name is self-reported at `/register`: a display
-label, never an identity or permission. A token issued before its binding was
+writes as "<client_name> · Agent". The name is self-reported at `/register`: a
+display label, never an identity or permission. `domain/client_name.rs` bounds
+it: only ASCII letters, digits, spaces and plain punctuation survive (no
+control, bidi, zero-width, lookalike or mention characters), at most 64 of them,
+and a name that is Macro's own ("Macro", "Macro Agent", a first-party Macro
+bot's name or handle; compared ignoring case, spaces and punctuation) is
+refused with a 400. A name that only mentions Macro ("Claude Code (macro)") is
+fine. A name with nothing left registers as "MCP
+client". Reads apply the same rules, so a name stored before they existed is
+shown normalized, or unnamed if reserved. A token issued before its binding was
 recorded carries no name; the client's next refresh records one. Reading the
 records only through the existing ports keeps them working on any store
 backend.
@@ -240,6 +248,28 @@ the same user and client is returned, so `/token` decides from its own
 `resource`, which MCP clients send on both grants. A ChatGPT refresh that omits
 it gets a FusionAuth token, which Macro's APIs accept without the client label.
 
+## Self-hosted transport aliases
+
+An explicitly configured transport alias can have its own protected-resource
+metadata while sharing the existing OAuth broker. In the harness,
+`MCP_EXTRA_ALLOWED_HOSTS` supplies the exact HTTPS authorities; aliases retain
+the canonical public MCP path. The request authority selects only one of these
+configured resource URLs. It never selects an authorization server or rewrites
+an OAuth endpoint. Keep `McpPublicUrl` on the registered broker: the
+`authorization_servers` field points there, and its metadata, callback and
+host-only browser-binding cookie stay there. Clients must follow the advertised
+authorization endpoints; the old broker must remain reachable.
+
+With transport aliases configured, authorize and both token grants accept only
+the canonical resource, an exact alias, the configured ChatGPT resource, or an
+omitted resource. Unknown explicit targets receive `400 invalid_target` before
+any pending flow, code consumption, or upstream refresh. Bare origins and other
+gateway URLs are not implicit aliases. This strict mode does not rotate keys,
+change token kind or discard existing client registrations/refresh bindings, but
+a client explicitly naming a different historical resource must update its
+configured URL. Without aliases the permissive deployed-client behavior above
+is unchanged.
+
 ## Token endpoint errors
 
 `/token` answers errors in the RFC 6749 section 5.2 JSON shape
@@ -247,6 +277,7 @@ it gets a FusionAuth token, which Macro's APIs accept without the client label.
 who has to act:
 
 - `400 invalid_request` or `unsupported_grant_type`: the request is malformed.
+- `400 invalid_target`: an explicit resource is outside the configured alias set.
 - `400 invalid_grant`: the code or refresh token is unusable, whether the
   broker refused it (unbound, another client's, revoked grant) or FusionAuth
   did (for example `refresh_token_not_found`). Retrying cannot help; the client
@@ -290,3 +321,16 @@ Access tokens, FusionAuth JWTs or Macro API tokens, are not revocable: presentin
 token issued before the revocation stays valid until it expires. Every token
 response carries `expires_in`, which is that remaining window; FusionAuth signs
 them for one hour (`ttlSeconds` in `infra/stacks/fusionauth-instance`).
+
+## User API keys
+
+The harness also wires the existing revocable `UserApiKeyAuthorizer` into the
+mounted MCP router. Clients can send `x-macro-user-api-key` instead of a JWT
+bearer. Valid keys resolve only their account owner using the same validity and
+scope checks as other user-key routes; revoked or expired keys cannot authenticate.
+A valid bearer still works when no valid key is present. Account/agent claims
+in request headers or tool arguments never select the authenticated identity.
+The API-key secret is not included in request extensions or tool context.
+
+MCP accepts only a user's own API key. Delegated account-manager keys are
+rejected because execution tokens do not preserve their grant restrictions.

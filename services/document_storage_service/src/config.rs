@@ -67,12 +67,24 @@ env_vars! {
 }
 
 maybe_env_vars! {
+    /// Passwords vault endpoint; provision together with issuer and signing key.
+    pub struct OpenbaoAddress;
+    /// Issuer accepted by the namespace-scoped OpenBao JWT role.
+    pub struct PasswordsJwtIssuer;
+    /// PEM RSA key minting short-lived team-bound OpenBao service JWTs.
+    pub struct PasswordsJwtSigningKey;
     /// Rollout gate for entities owned by bots or teams.
     pub struct EnableNonUserOwners;
     /// Optional name of the LiveKit agent to dispatch for call transcription.
     pub struct LivekitTranscriptionAgentName;
     /// Shared secret for internal call endpoints (e.g. transcript ingestion from the agent).
     pub struct InternalCallSecret;
+    /// Explicit named dispatch target for the optional speaking participant.
+    pub struct CallVoiceAgentName;
+    /// Dedicated worker-only admission credential, never issued to browsers.
+    pub struct CallVoiceWorkerSecret;
+    /// Public pinned OIDC/JWKS and approved regular vcd owner binding.
+    pub struct CallVoiceVcdBinding;
     /// Public base URL of this service (e.g. `https://gateway.macro.com/dss`),
     /// used to build the ring-status URL included in VoIP push payloads.
     /// When unset, payloads omit the URL and native ring-status polling is off.
@@ -101,6 +113,9 @@ maybe_env_vars! {
 #[derive(macro_config::MacroConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
+    pub openbao_address: OpenbaoAddress,
+    pub passwords_jwt_issuer: PasswordsJwtIssuer,
+    pub passwords_jwt_signing_key: PasswordsJwtSigningKey,
     /// Required PostHog project key for backend feature flags.
     pub posthog_api_key: PosthogApiKey,
     /// PostHog host (optional)
@@ -181,6 +196,11 @@ pub struct Config {
     #[macro_config_default(false)]
     pub calendar_team_sharing_enabled: bool,
 
+    /// Use the backfilled source_items projection for flat Soup listings.
+    /// Keep disabled until projection parity and replica catch-up are verified.
+    #[macro_config_default(false)]
+    pub soup_source_items_enabled: bool,
+
     /// Enable Slack import creation and uploads. Existing receipts remain
     /// readable, finalizable and cancellable when this switch is off.
     #[macro_config_default(false)]
@@ -235,6 +255,18 @@ pub struct Config {
 
     pub livekit_transcription_agent_name: LivekitTranscriptionAgentName,
     pub internal_call_secret: InternalCallSecret,
+    pub call_voice_agent_name: CallVoiceAgentName,
+    pub call_voice_worker_secret: CallVoiceWorkerSecret,
+    pub call_voice_vcd_binding: CallVoiceVcdBinding,
+    /// Operational gateway cost/privacy clearance, independent of rollout flags.
+    #[macro_config_default(false)]
+    pub call_voice_gateway_quota_approved: bool,
+    /// Shared maximum of admitted voice sessions across DSS replicas.
+    #[macro_config_default(2)]
+    pub call_voice_max_sessions: u16,
+    /// Explicit capture policy; storage credentials alone never enable capture.
+    #[macro_config_default(false)]
+    pub call_recording_enabled: bool,
     pub call_ring_status_base_url: CallRingStatusBaseUrl,
     pub call_recording_s3_bucket: CallRecordingS3Bucket,
     pub call_recording_s3_region: CallRecordingS3Region,

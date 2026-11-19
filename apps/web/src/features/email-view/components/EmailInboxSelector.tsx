@@ -1,8 +1,6 @@
 import { MobileFilterDrawer, ViewSidebar } from '@app/components/view-shell';
-import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { inboxIconProps } from '@core/component/inboxIcon';
 import { UserIcon, type UserIconSize } from '@core/component/UserIcon';
-import { enableMultiInbox } from '@core/constant/featureFlags';
 import { useAddInboxFlow } from '@core/email-link';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -47,12 +45,10 @@ type InboxOption = {
 function useInboxSelection() {
   const { state, setInboxIds, setAliasFilter } = useEmailView();
   const linksQuery = useMailAccountsQuery();
-  const multiInboxFlag = useFeatureFlag(enableMultiInbox);
   const addInbox = useAddInboxFlow();
   const providers = useEmailProviderAvailability();
   // No mailbox can be connected: only already connected inboxes remain.
-  const canConnect = () =>
-    multiInboxFlag().enabled && !providers.mailboxUnavailable();
+  const canConnect = () => !providers.mailboxUnavailable();
 
   const options = createMemo((): InboxOption[] => {
     const links = linksQuery.isSuccess ? (linksQuery.data?.links ?? []) : [];

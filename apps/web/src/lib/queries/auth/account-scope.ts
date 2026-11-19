@@ -1,3 +1,4 @@
+import { scheduledActionKeys } from '@app/features/routines/queries/keys';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import { resetMacroApiToken } from '@service-auth/fetch';
 import {
@@ -6,18 +7,21 @@ import {
   partialMatchKey,
 } from '@tanstack/solid-query';
 import { createSignal } from 'solid-js';
+import { callKeys } from '../call/keys';
 import { channelKeys } from '../channel/keys';
 import { queryClient } from '../client';
 import { emailKeys } from '../email/keys';
 import { authKeys } from './keys';
 
 const ACCOUNT_SOURCE_PREFIXES = [
+  [...callKeys._def, 'voice'],
   channelKeys.listChannels._def,
   channelKeys.activity._def,
   channelKeys.quickAccessGraphql._def,
   emailKeys.links._def,
   emailKeys.linksHealthProbe._def,
   authKeys.userNameSelf._def,
+  scheduledActionKeys.draftJobs.queryKey,
 ];
 
 /** Captured before async work; a new login fences even a return to the same account. */
@@ -42,6 +46,12 @@ export function captureQueryAccount(
 
 export function queryAccountSessionPending(): boolean {
   return session().pending;
+}
+
+/** The login session, for work that has no user id to capture: a new login
+ * changes it, even to the same account, and a failed identity read doesn't. */
+export function queryAccountSession(): number {
+  return session().epoch;
 }
 
 export function currentQueryAccount(): QueryAccount | undefined {

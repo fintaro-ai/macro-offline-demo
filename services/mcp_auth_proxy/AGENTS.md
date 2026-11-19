@@ -84,11 +84,33 @@ Use `mounted_mcp_router` in the harness so MCP does not override process
 readiness at `/health`. The standalone `mcp_router` remains available to tests
 and other library consumers. Both retain OAuth metadata, CORS, and bearer auth.
 
+## Transport aliases and stable OAuth identity
+
+`McpResources::with_harness_aliases` adds explicit transport resources without
+changing the broker's `public_url`. Protected-resource discovery selects only
+those fixed resources from the request authority; authorization-server metadata,
+endpoint URLs and the upstream callback remain on the registered broker. Keep
+that broker reachable at its original origin and path so its host-only browser
+binding cookie and existing OAuth client configuration remain usable. The
+harness derives aliases from validated `MCP_EXTRA_ALLOWED_HOSTS`, preserving the
+canonical transport path.
+
+Configuring aliases also enables strict explicit-resource checks on authorize
+and both token grants (`400 invalid_target`), before state consumption. Existing
+registrations, refresh bindings, token signatures and token kinds remain
+unchanged. Old clients that explicitly send a different bare origin or gateway
+resource need to use the configured transport URL; there is no wildcard or
+implicit bare-origin exception. Omitted resource remains compatible. The default
+without aliases keeps the old permissive contract.
+
 ## Gotchas
 
-- Never refuse an unrecognized `resource`: deployed clients send whatever they
-  derive from their configured URL, and refusing it breaks live grants on
-  refresh.
+- Every OAuth broker route refuses a request carrying `x-macro-code-execution` (403): a program that drives the email sign-in and reads the code from the user's inbox would hold an MCP grant for the account.
+- Without explicit harness resource aliases, retain the legacy unrecognized
+  `resource` fallback: deployed clients derive it from their configured URL.
+  With aliases configured, accept only the canonical resource, exact aliases,
+  the ChatGPT resource, or no resource. Reject unknown explicit targets before
+  consuming a code or refreshing a grant.
 - Don't add an MCP client's host to FusionAuth's authorized origins
   (`infra/stacks/fusionauth-instance/origins.ts`). `/authorize` withholds the
   client's Referer from FusionAuth, so a new client needs no origin entry.
@@ -136,3 +158,12 @@ and other library consumers. Both retain OAuth metadata, CORS, and bearer auth.
 - Skill: `new-service` (for how this is wired as a dependency, not a deploy)
 
 - Only verified Macro JWT session provenance becomes `ManagedAgentSession`; external MCP callers remain uncorrelated.
+- `validate_bearer` refuses (403) a Macro API token that signs `agent_scope`: a scoped code-mode session or a routine dry run reaches no MCP tools, whose own credentials would carry no scope.
+
+Public MCP may additionally receive the existing `UserApiKeyAuthorizer` through
+`mounted_mcp_router`. `x-macro-user-api-key` resolves only the key owner and is
+rechecked on every request; never trust an acting-user header or client agent
+claim. JWT bearer authentication remains independent and unchanged.
+
+MCP accepts only a user's own API key. Delegated account-manager keys are
+rejected because execution tokens do not preserve their grant restrictions.

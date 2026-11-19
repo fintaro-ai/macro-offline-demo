@@ -19,19 +19,27 @@ interface ImportMetaEnv {
   readonly VITE_OTEL_EXPORTER_URL?: string;
   readonly VITE_OTEL_ENV?: string;
   readonly VITE_ENABLE_BROWSER_OTEL?: string;
+  readonly VITE_ENABLE_SPEAKING_CALL_PARTICIPANT?: string;
   /** `true` logs each `perfMark` as a `[perf]` console line. */
   readonly VITE_PERF_LOG?: string;
   readonly VITE_ENABLE_REMINDERS?: string;
+  readonly VITE_ENABLE_ENTITY_APPEARANCE?: string;
   readonly VITE_ENABLE_ROUTINE_SHARING?: string;
+  readonly VITE_ENABLE_EVENT_ROUTINES?: string;
   readonly VITE_ENABLE_ROUTINE_STARTER_TEMPLATES?: string;
   readonly VITE_ENABLE_ROUTINE_CODE_STEPS?: string;
+  readonly VITE_ENABLE_ROUTINE_BACKGROUND_DRAFTS?: string;
   readonly VITE_ENABLE_ROUTINE_SUGGESTIONS?: string;
+  readonly VITE_ENABLE_SUGGESTIONS?: string;
   readonly VITE_ENABLE_CHAT_SIDEBAR_SECTIONS?: string;
+  readonly VITE_ENABLE_CHAT_SIDEBAR_SECTION_RESIZE?: string;
   readonly VITE_DISABLE_BROWSER_TURSO_CACHE?: string;
   readonly VITE_DISABLE_CRM_CONTACT_SEARCH?: string;
   readonly VITE_ENABLE_WHATSAPP_LINKED?: string;
   /** Desktop builds only: the self-hosted web origin, e.g. `https://app.example.com`. */
   readonly VITE_APP_ORIGIN?: string;
+  /** Product label in browser titles and sign-in screens; defaults to Macro. */
+  readonly VITE_APP_NAME?: string;
   /** Self-hosted builds: the identity-provider name every SSO login uses. */
   readonly VITE_SSO_IDP_NAME?: string;
   /** Label of the single sign-in button; defaults to the provider name. */
