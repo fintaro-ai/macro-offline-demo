@@ -57,6 +57,19 @@ impl TextEmbedding3Small {
         }
     }
 
+    /// Creates an embedder authenticated with `api_key` against an
+    /// OpenAI-compatible API at `api_base` (e.g. an LLM gateway such as
+    /// `https://newapi.example/v1`). `None` keeps the public OpenAI API.
+    pub fn with_api_base(api_key: impl Into<String>, api_base: Option<&str>) -> Self {
+        let mut config = OpenAIConfig::new().with_api_key(api_key);
+        if let Some(api_base) = api_base.map(str::trim).filter(|base| !base.is_empty()) {
+            config = config.with_api_base(api_base.trim_end_matches('/'));
+        }
+        Self {
+            client: Client::with_config(config),
+        }
+    }
+
     /// Creates an embedder from a pre-configured OpenAI client.
     ///
     /// Use this to customize the API base, organization, HTTP client, etc.

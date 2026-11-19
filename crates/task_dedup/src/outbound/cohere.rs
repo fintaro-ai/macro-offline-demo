@@ -20,11 +20,23 @@ const COHERE_RERANK_URL: &str = "https://api.cohere.com/v2/rerank";
 /// comes back scored by relevance to the query.
 ///
 /// [rerank API]: https://docs.cohere.com/reference/rerank
+///
+/// A self-hosted deployment without a Cohere account can run it
+/// [`disabled`](Self::disabled): candidates then keep their vector-similarity
+/// order and score, and duplicate detection relies on the vector floor and the
+/// LLM judge alone. A Cohere-compatible endpoint (e.g. a self-hosted
+/// cross-encoder) can be used via [`with_url`](Self::with_url).
 #[derive(Clone)]
 pub struct CohereReranker {
+    remote: Option<RemoteReranker>,
+}
+
+#[derive(Clone)]
+struct RemoteReranker {
     client: reqwest::Client,
     api_key: String,
     model: String,
+    url: String,
 }
 
 impl CohereReranker {
@@ -39,12 +51,58 @@ impl CohereReranker {
     /// Creates a reranker authenticated with `api_key` using an explicit Cohere
     /// rerank model.
     pub fn with_model(api_key: impl Into<String>, model: impl Into<String>) -> Self {
+        Self::with_url(api_key, model, COHERE_RERANK_URL)
+    }
+
+    /// Creates a reranker against a Cohere-compatible rerank endpoint at `url`.
+    pub fn with_url(
+        api_key: impl Into<String>,
+        model: impl Into<String>,
+        url: impl Into<String>,
+    ) -> Self {
         Self {
-            client: reqwest::Client::new(),
-            api_key: api_key.into(),
-            model: model.into(),
+            remote: Some(RemoteReranker {
+                client: reqwest::Client::new(),
+                api_key: api_key.into(),
+                model: model.into(),
+                url: url.into(),
+            }),
         }
     }
+
+    /// Creates a reranker that calls no API: candidates are returned ordered by
+    /// their best vector similarity, which also becomes their score.
+    pub fn disabled() -> Self {
+        Self { remote: None }
+    }
+
+    /// Whether this reranker calls a remote rerank API.
+    pub fn is_enabled(&self) -> bool {
+        self.remote.is_some()
+    }
+}
+
+/// Orders candidates by their best vector similarity, highest first, keeping
+/// that similarity as the score. Used when no rerank API is configured.
+fn order_by_vector_score<T, const DIMS: usize>(
+    candidates: Vec<SearchResults<T, DIMS>>,
+) -> Vec<Reranked<T>> {
+    let mut ranked: Vec<Reranked<T>> = candidates
+        .into_iter()
+        .map(|candidate| {
+            let score = candidate
+                .matches
+                .iter()
+                .map(|matched| matched.score)
+                .fold(f32::NEG_INFINITY, f32::max);
+            Reranked {
+                item: candidate.metadata,
+                score,
+            }
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.score.total_cmp(&a.score));
+    ranked
 }
 
 #[derive(Deserialize)]
@@ -104,6 +162,9 @@ impl<const DIMS: usize> RerankModel<DIMS> for CohereReranker {
         if candidates.is_empty() {
             return Ok(Vec::new());
         }
+        let Some(remote) = &self.remote else {
+            return Ok(order_by_vector_score(candidates));
+        };
 
         let documents: Vec<String> = candidates.iter().map(document_text).collect();
         let metadata: Vec<T> = candidates
@@ -111,12 +172,12 @@ impl<const DIMS: usize> RerankModel<DIMS> for CohereReranker {
             .map(|candidate| candidate.metadata)
             .collect();
 
-        let response = self
+        let response = remote
             .client
-            .post(COHERE_RERANK_URL)
-            .bearer_auth(&self.api_key)
+            .post(&remote.url)
+            .bearer_auth(&remote.api_key)
             .json(&json!({
-                "model": self.model,
+                "model": remote.model,
                 "query": query.as_ref(),
                 "documents": documents,
             }))

@@ -87,3 +87,51 @@ fn order_by_relevance_rejects_duplicate_index() {
     let error = order_by_relevance(results, vec!["a", "b"]).err().unwrap();
     assert!(error.to_string().contains("duplicate index 0"));
 }
+
+fn scored_result(metadata: &str, scores: &[f32]) -> SearchResults<String, DIMS> {
+    SearchResults {
+        metadata: metadata.to_string(),
+        matches: scores
+            .iter()
+            .map(|score| Match {
+                score: *score,
+                embedding: LabeledEmbedding {
+                    search_key: "title",
+                    content: Cow::Owned(String::new()),
+                    embedding: [0.0; DIMS],
+                },
+            })
+            .collect(),
+    }
+}
+
+#[tokio::test]
+async fn disabled_reranker_orders_by_best_vector_score() {
+    let reranker = CohereReranker::disabled();
+    assert!(!reranker.is_enabled());
+    let ranked = RerankModel::<DIMS>::rerank(
+        &reranker,
+        Cow::Borrowed("query"),
+        vec![
+            scored_result("low", &[0.4]),
+            scored_result("high", &[0.3, 0.9]),
+            scored_result("mid", &[0.6, 0.5]),
+        ],
+    )
+    .await
+    .unwrap();
+    let order: Vec<(&str, f32)> = ranked.iter().map(|r| (r.item.as_str(), r.score)).collect();
+    assert_eq!(order, vec![("high", 0.9), ("mid", 0.6), ("low", 0.4)]);
+}
+
+#[tokio::test]
+async fn disabled_reranker_with_no_candidates_is_empty() {
+    let ranked = RerankModel::<DIMS>::rerank(
+        &CohereReranker::disabled(),
+        Cow::Borrowed("query"),
+        Vec::<SearchResults<String, DIMS>>::new(),
+    )
+    .await
+    .unwrap();
+    assert!(ranked.is_empty());
+}
