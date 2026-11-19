@@ -158,7 +158,9 @@ impl ResolvedConfig {
             // The repo `.env` ships the docker-network DB host (`@postgres`),
             // which isn't resolvable from the host shell, so hardcode the
             // localhost URL for local runs.
-            database_url: "postgres://user:password@localhost:5432/macrodb".to_string(),
+            // Self-hosts point this at their own database (e.g. a port-forward).
+            database_url: std::env::var("DATABASE_URL")
+                .unwrap_or_else(|_| "postgres://user:password@localhost:5432/macrodb".to_string()),
             // Resolve through macro_service_urls so local runs use the host-reachable URL.
             lexical_service_url: Env::Local.lexical_service_url()?,
             internal_api_secret_key: vars.internal_api_secret_key.as_ref().to_string(),
