@@ -82,8 +82,8 @@ impl PredefinedModel {
     /// Returns `additional_params` JSON to enable extended thinking / reasoning.
     ///
     /// - Opus 5.5 (`Smart`), Sonnet 5.5 / 5, Haiku 5.5 (`Fast`): `adaptive`,
-    ///   no `temperature` (5.5 models reject manual budgets and non-default
-    ///   sampling parameters)
+    ///   no `temperature` (5.5 models reject manual budgets, `disabled` and
+    ///   non-default sampling parameters)
     /// - Opus 4.7: `adaptive` (model chooses when to think)
     /// - Sonnet 4.6 / Haiku 4.5: `enabled` with `budget_tokens`
     /// - GPT-5.5 / GPT-5 mini: Responses API `reasoning` with effort

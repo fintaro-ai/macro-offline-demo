@@ -22,11 +22,9 @@ import {
   AssigneePickerStatus,
   useAssigneePicker,
 } from '@app/features/soup/assignee-picker';
-import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
-import { enableMultiInbox } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
 import { useContactFilterOptions } from '@core/user/use-contact-filter-options';
@@ -111,11 +109,9 @@ export const MobileFilterDrawer = (props: {
     selectedIds: inboxFilter,
     setSelectedIds: setInboxFilter,
   });
-  const multiInboxFlag = useFeatureFlag(enableMultiInbox);
   const addInbox = useAddInboxFlow();
   const providers = useEmailProviderAvailability();
-  const canConnectInbox = () =>
-    multiInboxFlag().enabled && !providers.mailboxUnavailable();
+  const canConnectInbox = () => !providers.mailboxUnavailable();
 
   // Mirrors the desktop InboxSelector's visibility rule so the "Connect
   // another account" action stays discoverable with zero or one inbox

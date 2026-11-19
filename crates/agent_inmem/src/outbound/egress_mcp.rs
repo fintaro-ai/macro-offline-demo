@@ -71,8 +71,7 @@ pub type InternalMcpHandler =
 /// service with the same pools, not two configured alike.
 pub struct EgressMcpClient<Egress> {
     egress: Arc<Egress>,
-    base_url: String,
-    external_base_url: Option<String>,
+    base_urls: Vec<String>,
     internal_mcp: Option<InternalMcpHandler>,
 }
 
@@ -87,20 +86,16 @@ impl<Egress> EgressMcpClient<Egress> {
     pub fn new(egress: Arc<Egress>, base_url: &str) -> Self {
         Self {
             egress,
-            base_url: base_url.trim_end_matches('/').to_owned(),
-            external_base_url: None,
+            base_urls: vec![base_url.trim_end_matches('/').to_owned()],
             internal_mcp: None,
         }
     }
 
-    /// Also accept URLs built from the proxy's external base.
-    ///
-    /// A deployment can advertise the proxy under a second, external address
-    /// (the provisioner's `with_external_base_url`), and the server list this
-    /// runtime is handed is built from that one. Both name the same proxy, so
-    /// either prefix comes off.
-    pub fn with_external_base_url(mut self, url: Option<String>) -> Self {
-        self.external_base_url = url.map(|url| url.trim_end_matches('/').to_owned());
+    /// Accept the explicit external address advertised to paired runtimes too.
+    pub fn with_external_base_url(mut self, url: Option<&str>) -> Self {
+        if let Some(url) = url {
+            self.base_urls.push(url.trim_end_matches('/').to_owned());
+        }
         self
     }
 
@@ -117,22 +112,9 @@ impl<Egress> Clone for EgressMcpClient<Egress> {
     fn clone(&self) -> Self {
         Self {
             egress: Arc::clone(&self.egress),
-            base_url: self.base_url.clone(),
-            external_base_url: self.external_base_url.clone(),
+            base_urls: self.base_urls.clone(),
             internal_mcp: self.internal_mcp.clone(),
         }
-    }
-}
-
-impl<Egress> EgressMcpClient<Egress> {
-    /// The route of an advertised URL: the URL with whichever base it was
-    /// built from taken off the front.
-    fn route<'a>(&self, uri: &'a str) -> Option<&'a str> {
-        uri.strip_prefix(self.base_url.as_str()).or_else(|| {
-            self.external_base_url
-                .as_deref()
-                .and_then(|base| uri.strip_prefix(base))
-        })
     }
 }
 
@@ -143,8 +125,7 @@ impl<Egress: EgressService + 'static> EgressMcpClient<Egress> {
         auth_header: Option<String>,
         mut request: ProxyRequest,
     ) -> Result<ProxyResponse, CallError> {
-        let route = self.route(uri).ok_or_else(|| not_an_egress_url(uri))?;
-        if route == "/mcp/internal" {
+        if route(&self.base_urls, uri) == Some("/mcp/internal") {
             let handler = self
                 .internal_mcp
                 .as_ref()
@@ -153,10 +134,9 @@ impl<Egress: EgressService + 'static> EgressMcpClient<Egress> {
                 auth_header.ok_or(StreamableHttpError::Client(EgressCallError::NoSessionToken))?;
             let authorization = HeaderValue::from_str(&format!("Bearer {token}"))
                 .map_err(|_| StreamableHttpError::Client(EgressCallError::NoSessionToken))?;
-            // The internal router admits only the proxy's own host; a URL
-            // built from the external base carries another one.
-            let host = internal_host(&self.base_url)
-                .or_else(|| request.uri().authority().cloned())
+            let host = request
+                .uri()
+                .authority()
                 .and_then(|authority| HeaderValue::from_str(authority.as_str()).ok())
                 .ok_or_else(|| not_an_egress_url(uri))?;
             request.headers_mut().insert(AUTHORIZATION, authorization);
@@ -164,20 +144,12 @@ impl<Egress: EgressService + 'static> EgressMcpClient<Egress> {
             *request.uri_mut() = http::Uri::from_static("/mcp/internal");
             return Ok(handler(request).await);
         }
-        let Addressed { token, target } = address(route, uri, auth_header)?;
+        let Addressed { token, target } = address(&self.base_urls, uri, auth_header)?;
         self.egress
             .proxy(&token, target, request)
             .await
             .map_err(|error| StreamableHttpError::Client(EgressCallError::Egress(error)))
     }
-}
-
-/// The host of the proxy's own base URL, which its internal router admits.
-fn internal_host(base_url: &str) -> Option<http::uri::Authority> {
-    base_url
-        .parse::<http::Uri>()
-        .ok()
-        .and_then(|uri| uri.authority().cloned())
 }
 
 /// The refusal for a URL this proxy does not serve.
@@ -199,7 +171,12 @@ struct Addressed {
 /// whole and the gateway strips the prefix, so the router only ever reads
 /// `/mcp/{slug}`. Nothing strips anything on the way here, so the base comes
 /// off first and what is left is read the way the router reads it.
-fn address(route: &str, uri: &str, auth_header: Option<String>) -> Result<Addressed, CallError> {
+fn address(
+    base_urls: &[String],
+    uri: &str,
+    auth_header: Option<String>,
+) -> Result<Addressed, CallError> {
+    let route = route(base_urls, uri).ok_or_else(|| not_an_egress_url(uri))?;
     let destination = McpDestination::from_path(route).ok_or_else(|| not_an_egress_url(uri))?;
     let token = auth_header
         .map(SessionToken::new)
@@ -207,6 +184,14 @@ fn address(route: &str, uri: &str, auth_header: Option<String>) -> Result<Addres
     Ok(Addressed {
         token,
         target: EgressTarget::McpServer(destination),
+    })
+}
+
+/// Match only a configured base followed by one of this service's routes.
+fn route<'uri>(base_urls: &[String], uri: &'uri str) -> Option<&'uri str> {
+    base_urls.iter().find_map(|base| {
+        uri.strip_prefix(base)
+            .filter(|path| *path == "/mcp/internal" || McpDestination::from_path(path).is_some())
     })
 }
 

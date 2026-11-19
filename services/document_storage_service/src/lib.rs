@@ -5,9 +5,12 @@
 mod api;
 mod call_media;
 mod config;
+mod db_pools;
 mod external_chat;
 pub mod model;
 mod outbound;
+mod passwords_cleanup;
+mod released_attachments;
 mod server;
 mod service;
 

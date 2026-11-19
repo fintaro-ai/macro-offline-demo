@@ -25,6 +25,7 @@ import {
   type ViewQuality,
 } from './call-video-quality';
 import type { ExpectedVoiceParticipant } from './core/voice-participant';
+import { createCallSounds } from './primitives/call-sounds';
 import { startCallSpeakerDetection } from './primitives/call-speaker-detection';
 
 type LivekitJsCallControllerState = {
@@ -61,6 +62,7 @@ type LivekitJsCallControllerOptions = {
   bumpTrackVersion: () => void;
   bumpSpeakerVersion: () => void;
   setScreenSharing: (value: boolean) => void;
+  playSound: (event: 'join' | 'leave') => void;
 };
 
 export function createLivekitJsCallController(
@@ -71,6 +73,10 @@ export function createLivekitJsCallController(
   let speakingParticipants: ReadonlySet<string> = new Set();
   let disposed = false;
   let connectGeneration = 0;
+  const sounds = createCallSounds({
+    room: options.room,
+    play: options.playSound,
+  });
 
   function isCurrentRoom(room: Room) {
     return !disposed && options.room() === room;
@@ -274,6 +280,7 @@ export function createLivekitJsCallController(
       callId: tokenResponse.callId,
     });
     options.setRoom(targetRoom);
+    sounds.attach(targetRoom, tokenResponse.callId);
     options.setActiveCall(tokenResponse.channelId, tokenResponse.callId);
 
     try {
@@ -289,6 +296,11 @@ export function createLivekitJsCallController(
 
     // Sync participants that were already in the room when we connected.
     syncParticipantMap(targetRoom);
+    sounds.joined(
+      targetRoom,
+      tokenResponse.callId,
+      preferences?.recovery === true
+    );
 
     stopSpeakers();
     stopSpeakerDetection = startCallSpeakerDetection(
@@ -365,12 +377,14 @@ export function createLivekitJsCallController(
     }
   }
 
-  async function disconnect() {
+  async function disconnect(intentional = true) {
     connectGeneration += 1;
+    if (!intentional) sounds.abandon();
     const room = options.room();
+    if (room) options.cancelPendingMediaSetup();
+    if (intentional) await sounds.leaving(room);
     if (!room) return;
 
-    options.cancelPendingMediaSetup();
     try {
       await room.disconnect();
     } finally {

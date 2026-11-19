@@ -4,6 +4,7 @@ import { useVoiceParticipant } from '@queries/call/voice';
 import { createClient, fetchExchange } from '@urql/core';
 import { createSignal, type ParentProps } from 'solid-js';
 import { createCallMediaPermissions } from '../../primitives/call-media-permissions';
+import { createCallPin } from '../../primitives/create-call-pin';
 
 const params = new URLSearchParams(location.search);
 if (params.has('layout'))
@@ -11,6 +12,9 @@ if (params.has('layout'))
 const callId = '00000000-0000-7000-8000-0000000ca110';
 const channelId = '00000000-0000-7000-8000-00000000c0c0';
 let permissions: ReturnType<typeof createCallMediaPermissions> | undefined;
+let pin:
+  | ReturnType<typeof createCallPin<(typeof participants)[number]>>
+  | undefined;
 const [backgroundEffect, setBackgroundEffect] = createSignal<BackgroundEffect>({
   type: 'none',
 });
@@ -299,6 +303,19 @@ const call = {
     return fixtureVoice;
   },
   activeCallId: () => callId,
+  get pin() {
+    pin ??= createCallPin({
+      callId: () => callId,
+      participants: () => participants,
+      screens: () =>
+        participants.filter(
+          (participant) =>
+            !!participant.getTrackPublication('screen_share')?.track
+        ),
+      screenSharing,
+    });
+    return pin;
+  },
   callLifecycle: {
     getState: () => ({ t: 'active', call: { channelId, callId } }),
     onLeave: () => () => {},
@@ -394,4 +411,5 @@ const client = createClient({
   url: '/fixture/work',
   exchanges: [fetchExchange],
 });
-export const useWorkClient = () => () => client;
+export const getGraphqlSoupClient = () => client;
+export const subscribeGraphqlSoupReconnected = () => () => undefined;

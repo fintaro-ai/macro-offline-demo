@@ -1,7 +1,7 @@
 /// AI-backed summarizer implementing [`CallSummarizer`](crate::domain::ports::CallSummarizer).
 #[cfg(feature = "outbound")]
 pub mod ai_call_summarizer;
-/// Flag-gated channel threads implementing [`ChannelThreads`](crate::domain::ports::ChannelThreads).
+/// Channel thread roots implementing [`ChannelThreads`](crate::domain::ports::ChannelThreads).
 #[cfg(feature = "outbound")]
 pub mod channel_threads;
 /// LiveKit RTC client adapter implementing [`CallRtcClient`](crate::domain::ports::CallRtcClient).

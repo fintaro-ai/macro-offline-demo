@@ -15,7 +15,7 @@ pub async fn get<S: CallService, Svc: EntityAccessService, Auth: MacroAuthorizat
 ) -> Result<Json<VoiceParticipantStatus>, CallError> {
     refuse_code_execution_token(&headers)?;
     let personal = user.authorization.origin == CredentialOrigin::Session
-        && !is_agent_run(user.authorization.agent_id.is_some(), &headers);
+        && !is_program_run(user.authorization.attribution(), &headers);
     Ok(Json(
         state
             .service
@@ -36,7 +36,7 @@ pub async fn add<S: CallService, Svc: EntityAccessService, Auth: MacroAuthorizat
 ) -> Result<Json<VoiceParticipantStatus>, CallError> {
     refuse_code_execution_token(&headers)?;
     let personal = user.authorization.origin == CredentialOrigin::Session
-        && !is_agent_run(user.authorization.agent_id.is_some(), &headers);
+        && !is_program_run(user.authorization.attribution(), &headers);
     Ok(Json(
         state
             .service
@@ -57,7 +57,7 @@ pub async fn update<S: CallService, Svc: EntityAccessService, Auth: MacroAuthori
 ) -> Result<Json<VoiceParticipantStatus>, CallError> {
     refuse_code_execution_token(&headers)?;
     let personal = user.authorization.origin == CredentialOrigin::Session
-        && !is_agent_run(user.authorization.agent_id.is_some(), &headers);
+        && !is_program_run(user.authorization.attribution(), &headers);
     Ok(Json(
         state
             .service
@@ -78,7 +78,7 @@ pub async fn remove<S: CallService, Svc: EntityAccessService, Auth: MacroAuthori
 ) -> Result<Json<VoiceParticipantStatus>, CallError> {
     refuse_code_execution_token(&headers)?;
     let personal = user.authorization.origin == CredentialOrigin::Session
-        && !is_agent_run(user.authorization.agent_id.is_some(), &headers);
+        && !is_program_run(user.authorization.attribution(), &headers);
     Ok(Json(
         state
             .service

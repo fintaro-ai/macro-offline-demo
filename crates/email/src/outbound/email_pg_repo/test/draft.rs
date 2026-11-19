@@ -1,7 +1,7 @@
 use super::*;
 use crate::domain::models::{
-    ContactInfo, ParsedAddresses, RecipientType, ResolvedDraftInput, ThreadRow, UpsertedContacts,
-    UpsertedRecipient,
+    ContactInfo, CreateDraftInput, ParsedAddresses, RecipientType, ResolvedDraftInput, ThreadRow,
+    UpsertedContacts, UpsertedRecipient,
 };
 use chrono::Utc;
 use sqlx::Row;
@@ -549,6 +549,7 @@ async fn test_insert_draft_message_into_existing_thread(
         provider_thread_id: Some("provider-thread-2".to_string()),
         thread_db_id,
         subject: "Test draft".to_string(),
+        from_name: None,
         to: vec![ContactInfo {
             email: "bob@example.com".to_string(),
             name: Some("Bob".to_string()),
@@ -641,6 +642,7 @@ async fn test_insert_draft_message_with_new_thread(pool: Pool<Postgres>) -> anyh
         provider_thread_id: None,
         thread_db_id: new_thread_id,
         subject: "Brand new thread draft".to_string(),
+        from_name: None,
         to: vec![],
         cc: vec![],
         bcc: vec![],
@@ -719,6 +721,7 @@ async fn test_autosave_ignores_send_time_but_immediate_send_preserves_undo_sched
         provider_thread_id: None,
         thread_db_id,
         subject: "Scheduled draft".to_string(),
+        from_name: None,
         to: vec![],
         cc: vec![],
         bcc: vec![],
@@ -808,6 +811,7 @@ async fn test_insert_draft_message_upsert_existing(pool: Pool<Postgres>) -> anyh
         provider_thread_id: Some("provider-thread-1".to_string()),
         thread_db_id,
         subject: "Updated draft subject".to_string(),
+        from_name: None,
         to: vec![],
         cc: vec![],
         bcc: vec![],
@@ -887,6 +891,7 @@ async fn test_insert_draft_message_updates_thread_metadata(
         provider_thread_id: None,
         thread_db_id,
         subject: "Metadata test draft".to_string(),
+        from_name: None,
         to: vec![],
         cc: vec![],
         bcc: vec![],
@@ -943,6 +948,7 @@ async fn test_insert_message_with_is_draft_false(pool: Pool<Postgres>) -> anyhow
         provider_thread_id: None,
         thread_db_id,
         subject: "Sent message".to_string(),
+        from_name: None,
         to: vec![],
         cc: vec![],
         bcc: vec![],
@@ -1354,6 +1360,7 @@ fn resolved_input(db_id: Uuid, thread_db_id: Uuid) -> ResolvedDraftInput {
         provider_thread_id: None,
         thread_db_id,
         subject: "Overwritten".to_string(),
+        from_name: None,
         to: vec![],
         cc: vec![],
         bcc: vec![],
@@ -1490,5 +1497,84 @@ async fn test_insert_message_reports_applied_on_create(pool: Pool<Postgres>) -> 
 
     assert!(applied.is_some(), "a fresh unclaimed id inserts normally");
 
+    Ok(())
+}
+
+// ── span fields ───────────────────────────────────────────────────
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("email_draft"))
+)]
+async fn draft_save_and_delete_spans_record_no_personal_data(
+    pool: Pool<Postgres>,
+) -> anyhow::Result<()> {
+    let telemetry = crate::telemetry_capture::Telemetry::default();
+    let _guard = telemetry.install();
+    let inbox = Uuid::parse_str("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")?;
+    let owner = sqlx::query_scalar!("SELECT macro_id FROM email_links WHERE id = $1", inbox)
+        .fetch_one(&pool)
+        .await?;
+    let actor = MacroUserIdStr::parse_from_str(&owner)?;
+    let address = actor.email_str().to_owned();
+    let service = super::thread_unread::service(pool);
+    let input = CreateDraftInput {
+        frozen_signature_html: None,
+        draft_generation: 0,
+        sender_email: None,
+        db_id: Some(macro_uuid::generate_uuid_v7()),
+        provider_id: None,
+        replying_to_id: None,
+        provider_thread_id: None,
+        thread_db_id: Some(macro_uuid::generate_uuid_v7()),
+        subject: "Quarterly plans".to_owned(),
+        to: vec![ContactInfo {
+            email: "alice@example.com".to_owned(),
+            name: Some("Alice Example".to_owned()),
+            photo_url: None,
+        }],
+        cc: vec![],
+        bcc: vec![],
+        body_text: Some("See you Tuesday".to_owned()),
+        body_html: None,
+        body_macro: None,
+        headers_json: None,
+        send_time: None,
+        include_signature: Some(false),
+        actor: None,
+        draft_client_binding: None,
+        thread_client_binding: None,
+    };
+
+    let saved = service
+        .save_draft_for_user_impl(actor.clone(), Some(inbox), input)
+        .await?;
+    service
+        .delete_draft_for_user_impl(actor, saved.draft.db_id, saved.draft.draft_generation)
+        .await?;
+
+    let spans = telemetry.all_spans();
+    for name in ["save_draft_for_user_impl", "delete_draft_for_user_impl"] {
+        assert!(
+            spans.iter().any(|(span, _)| *span == name),
+            "{name} opened no span"
+        );
+    }
+    for (span, fields) in &spans {
+        for (field, value) in fields {
+            for personal in [
+                address.as_str(),
+                "alice@example.com",
+                "Alice Example",
+                "Quarterly plans",
+                "See you Tuesday",
+            ] {
+                assert!(
+                    !value.contains(personal),
+                    "span {span} field {field} records {personal}: {value}"
+                );
+            }
+        }
+    }
     Ok(())
 }

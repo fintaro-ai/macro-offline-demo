@@ -2,12 +2,12 @@ use super::*;
 use crate::domain::mailbox::progress::MailboxProgressService;
 use crate::telemetry_capture::Telemetry;
 use email_api_client::domain::models::{
-    EmailApiError, GateLimit, MailboxMessage, RateLimitOrigin, StreamPosition,
+    EmailApiError, GateLimit, MailboxMessage, RateLimitOrigin, RoundStart, StreamPosition,
 };
 use email_api_client::domain::request_count;
 use macro_db_migrator::MACRO_DB_MIGRATIONS;
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Provider double: answers message reads in order, sending `requests` Graph
@@ -29,7 +29,7 @@ impl Provider {
     }
 }
 
-impl MailboxGateway for Provider {
+impl MailboxGateway for Arc<Provider> {
     async fn folders(&self, _: MailboxKey) -> Result<Vec<MailFolder>, EmailApiError> {
         Ok(Vec::new())
     }
@@ -38,6 +38,7 @@ impl MailboxGateway for Provider {
         _: MailboxKey,
         _: &ProviderId,
         _: Option<&StreamToken>,
+        _: RoundStart,
     ) -> Result<MailboxChangePage, EmailApiError> {
         self.pages.lock().unwrap().pop_front().unwrap()
     }
@@ -57,11 +58,13 @@ impl MailboxGateway for Provider {
     }
 }
 
+/// Live and import reads answer from the same queues.
 fn sync(
     repo: &PgMailboxSync,
     provider: Provider,
-) -> MailboxSyncService<PgMailboxSync, Provider, PgMailboxSync> {
-    MailboxSyncService::new(repo.clone(), provider, repo.clone())
+) -> MailboxSyncService<PgMailboxSync, Arc<Provider>, PgMailboxSync> {
+    let provider = Arc::new(provider);
+    MailboxSyncService::new(repo.clone(), provider.clone(), provider, repo.clone())
 }
 
 /// `attempts` is what the row had before its next claim adds one.
@@ -266,6 +269,14 @@ async fn enumeration_reports_the_page_it_committed(db: PgPool) {
     };
     assert_eq!(span["mailbox.link_id"], link.to_string());
     assert_eq!(span["outlook.stream_kind"], "mail_folder");
+    let stream = sqlx::query_scalar!(
+        "SELECT id FROM email_sync_streams WHERE link_id = $1 AND kind = 'mail_folder'",
+        link
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(span["outlook.stream_id"], stream.to_string());
     assert_eq!(span["outlook.outcome"], "imported");
     assert_eq!(span["outlook.page_items"], "4");
     assert_eq!(span["outlook.rows_queued"], "3");
@@ -279,8 +290,13 @@ async fn enumeration_reports_the_page_it_committed(db: PgPool) {
 
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
 async fn persistence_errors_name_their_sqlstate(db: PgPool) {
-    let failure = sqlx::query_scalar!(r#"SELECT 1 / $1::int AS "quotient""#, 0)
-        .fetch_one(&db)
+    let mut connection = db.acquire().await.unwrap();
+    sqlx::query_scalar!("SELECT set_config('statement_timeout', '1', false)")
+        .fetch_one(&mut *connection)
+        .await
+        .unwrap();
+    let failure = sqlx::query_scalar!(r#"SELECT 1 AS "one!" FROM pg_sleep(1)"#)
+        .fetch_one(&mut *connection)
         .await
         .unwrap_err();
 
@@ -288,11 +304,25 @@ async fn persistence_errors_name_their_sqlstate(db: PgPool) {
 
     assert_eq!(
         error.to_string(),
-        "mailbox persistence is unavailable: sqlstate 22012"
+        "mailbox persistence is unavailable: sqlstate 57014"
     );
     assert_eq!(
         crate::domain::mailbox::telemetry::defer_reason(&error),
         "persistence"
+    );
+    // A value the database refuses is the data's fault, not an outage.
+    let refused = sqlx::query_scalar!(r#"SELECT $1::text AS "text!""#, "a\0b")
+        .fetch_one(&db)
+        .await
+        .unwrap_err();
+    let error = super::super::db_error(refused);
+    assert_eq!(
+        error.to_string(),
+        "mailbox data cannot be stored: sqlstate 22021"
+    );
+    assert_eq!(
+        crate::domain::mailbox::telemetry::defer_reason(&error),
+        "unstorable"
     );
     // Projection effects that fail outside the database are reported apart.
     assert_eq!(
@@ -569,6 +599,7 @@ fn changed(ids: &[&str]) -> Result<MailboxChangePage, EmailApiError> {
         changed: ids.iter().map(|id| ProviderId::new(*id).unwrap()).collect(),
         removed: Vec::new(),
         position: StreamPosition::Checkpoint(StreamToken::new("checkpoint".into())),
+        reader_revision: 1,
     })
 }
 

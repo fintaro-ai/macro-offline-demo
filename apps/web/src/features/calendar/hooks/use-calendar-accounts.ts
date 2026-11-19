@@ -1,5 +1,8 @@
 import { useUserId } from '@core/context/user';
-import { calendarConsentScopes } from '@core/email-link/consent';
+import {
+  calendarConsentScopes,
+  calendarStoppedSyncing,
+} from '@core/email-link/consent';
 import { isMailboxLink } from '@core/email-link/mailbox';
 import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { useEmailLinksQuery } from '@queries/email/link';
@@ -53,7 +56,9 @@ export function toCalendarAccounts(
         isMailboxLink(link, gmailMailbox)
       ),
       action: link.needs_calendar_permission
-        ? 'enable'
+        ? calendarStoppedSyncing(link)
+          ? 'reconnect'
+          : 'enable'
         : link.needs_reauth
           ? 'reconnect'
           : 'turnOff',

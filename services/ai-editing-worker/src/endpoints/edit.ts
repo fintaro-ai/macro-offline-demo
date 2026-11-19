@@ -11,6 +11,10 @@ import * as z from 'zod';
 import { withClaude5Compat } from '../claude-5-compat';
 import { type Bindings, type Env, getEnv } from '../env';
 import {
+  type ProviderModel,
+  reportingAccountFailures,
+} from '../provider-account';
+import {
   type EditMode,
   type Model,
   type Provider,
@@ -53,7 +57,7 @@ const PROVIDERS = {
     create: (opts: {
       apiKey: string;
       baseURL?: string;
-    }) => (modelId: string) => LanguageModel;
+    }) => (modelId: string) => ProviderModel;
   }
 >;
 
@@ -167,10 +171,13 @@ export function buildModels(
     if (!apiKey) {
       throw new Error(`provider "${provider}" requested but ${key} is not set`);
     }
-    const resolved = create({ apiKey, baseURL: providerBaseUrl(env, provider) })(
-      model
-    );
-    return provider === 'anthropic' ? withClaude5Compat(resolved) : resolved;
+    const created = create({
+      apiKey,
+      baseURL: providerBaseUrl(env, provider),
+    })(model);
+    const resolved =
+      provider === 'anthropic' ? withClaude5Compat(created) : created;
+    return reportingAccountFailures(provider, resolved);
   };
   const resolveModel = (specs: Model[]): LanguageModel => {
     const resolved = specs.map(resolveOne);

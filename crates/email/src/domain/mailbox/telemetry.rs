@@ -24,6 +24,7 @@ pub fn defer_reason(error: &MailboxError) -> &'static str {
         MailboxError::Provider(EmailApiError::Forbidden) => "forbidden",
         MailboxError::Provider(EmailApiError::Permanent { .. }) => "permanent",
         MailboxError::Persistence | MailboxError::Database(_) => "persistence",
+        MailboxError::Unstorable(_) => "unstorable",
         MailboxError::Effect(_) => "effect",
         MailboxError::LocationUnsettled => "location_unsettled",
         MailboxError::CalendarPartsUnavailable => "calendar_parts",
@@ -43,7 +44,8 @@ fn is_gate_refusal(error: &MailboxError) -> bool {
     )
 }
 
-/// The unit committed its work: `imported` or, for a vanished message, `absent`.
+/// The unit committed its work: `imported` or, for a vanished message,
+/// `absent`; `paced` for an import round's folder that waited for its import.
 pub(super) fn record_done(span: &Span, outcome: &'static str) {
     span.record("outlook.outcome", outcome);
 }

@@ -20,6 +20,8 @@ use uuid::Uuid;
 mod attachment_access;
 mod attachment_cleanup;
 mod client_id_mapping;
+#[cfg(feature = "mailbox")]
+mod connection;
 mod contact;
 mod db_types;
 mod draft;
@@ -362,6 +364,16 @@ impl EmailRepo for EmailPgRepo {
         replying_to_id: Uuid,
     ) -> Result<Option<SimpleMessageInfo>, Self::Err> {
         message::get_draft_replying_to(&self.pool, link_id, replying_to_id).await
+    }
+
+    async fn draft_bound_to_another_handle(
+        &self,
+        draft_id: Uuid,
+        link_id: Uuid,
+        client_id: Uuid,
+    ) -> Result<bool, Self::Err> {
+        client_id_mapping::draft_bound_to_another_handle(&self.pool, draft_id, link_id, client_id)
+            .await
     }
 
     async fn delete_draft_message(

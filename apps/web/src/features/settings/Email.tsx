@@ -2,20 +2,13 @@ import {
   TurnOffCalendarDialog,
   type TurnOffCalendarTarget,
 } from '@app/features/calendar/components/TurnOffCalendarDialog';
-import { useCalendarUiFlag } from '@app/features/calendar/hooks/use-calendar-ui-flag';
-import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { toast } from '@core/component/Toast/Toast';
 import {
   ENABLE_INBOX_RESYNC,
   ENABLE_INBOX_SYNC_STATUS,
-  enableMultiInbox,
 } from '@core/constant/featureFlags';
 import { useEmail, useUserId } from '@core/context/user';
-import {
-  useAddInboxFlow,
-  useEmailLinks,
-  useEmailLinksStatus,
-} from '@core/email-link';
+import { useAddInboxFlow, useEmailLinks } from '@core/email-link';
 import {
   calendarConsentScopes,
   reconnectScopes,
@@ -100,10 +93,8 @@ export function useConnectInbox(): (
 export function EmailCard(props: { class?: string } = {}) {
   const email = useEmail();
   const userId = useUserId();
-  const multiInboxFlag = useFeatureFlag(enableMultiInbox);
 
   const { query: emailLinksQuery, resyncInbox } = useEmailLinks();
-  const emailActive = useEmailLinksStatus();
   const startAddInbox = useAddInboxFlow();
 
   const removeInboxMutation = useRemoveInboxMutation({
@@ -141,14 +132,11 @@ export function EmailCard(props: { class?: string } = {}) {
   const onConnectGoogleCalendar = () => onConnectEmail('GMAIL', 'calendar');
   const providers = useEmailProviderAvailability();
   const isMailbox = useIsMailboxLink();
-  const calendarUiEnabled = useCalendarUiFlag();
   const hasInbox = () =>
     Boolean(inboxes().primary) || inboxes().others.length > 0;
-  // Further inboxes are behind multi-inbox; the first is always offered.
-  const canAddInbox = () => !emailActive() || multiInboxFlag().enabled;
   // With Gmail mailboxes off, Google connects for its calendar alone.
   const offerGoogleCalendar = () =>
-    calendarUiEnabled() && !providers.gmail() && providers.googleCalendar();
+    !providers.gmail() && providers.googleCalendar();
 
   const handleResyncInbox = async (linkId: string) => {
     setResyncingIds((prev) => new Set(prev).add(linkId));
@@ -301,7 +289,7 @@ export function EmailCard(props: { class?: string } = {}) {
             </IntegrationRow>
           </SettingsSurface>
         </Show>
-        <Show when={canAddInbox() && providers.gmail()}>
+        <Show when={providers.gmail()}>
           <SettingsSurface>
             <IntegrationRow
               icon={<GmailIcon />}
@@ -320,7 +308,7 @@ export function EmailCard(props: { class?: string } = {}) {
             </IntegrationRow>
           </SettingsSurface>
         </Show>
-        <Show when={canAddInbox() && providers.outlook()}>
+        <Show when={providers.outlook()}>
           <SettingsSurface>
             <IntegrationRow
               icon={<OutlookIcon />}
@@ -519,7 +507,6 @@ function InboxRow(props: {
   onRemove: () => void;
   onTurnOffCalendar: () => void;
 }) {
-  const calendarUiEnabled = useCalendarUiFlag();
   return (
     <SettingsSurface class="flex flex-col">
       <div class="flex flex-wrap items-center justify-between gap-3 min-h-14 py-3 px-4">
@@ -607,9 +594,7 @@ function InboxRow(props: {
           </Show>
           {/* Explicitly enabling calendar also restores mailbox access when
               the Google grant has expired. */}
-          <Show
-            when={calendarUiEnabled() && props.link.needs_calendar_permission}
-          >
+          <Show when={props.link.needs_calendar_permission}>
             <Button
               variant="secondary"
               size="md"
@@ -626,7 +611,6 @@ function InboxRow(props: {
               set still has events to remove. */}
           <Show
             when={
-              calendarUiEnabled() &&
               props.isOwn &&
               (!props.link.needs_calendar_permission ||
                 props.link.has_calendar_data)
