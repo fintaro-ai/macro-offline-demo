@@ -32,6 +32,7 @@ import {
   usePlatformNotificationState,
 } from '@notifications';
 import { maybeHandlePlatformNotification } from '@notifications/notification-platform';
+import { maybeShowNotificationToast } from '@notifications/notification-toast';
 import { useChatRenameWebsocketSync } from '@queries/chat';
 import { useWarmPromptDismissals } from '@queries/prompt-dismissals';
 import { useQuerySync } from '@queries/sync/use-query-sync';
@@ -70,10 +71,19 @@ function ConfiguredGlobalAppStateProvider(props: ParentProps) {
     ) {
       return;
     }
-    if (notifInterface === 'not-supported') return;
     const layoutManager = globalSplitManager();
     if (!layoutManager) return;
     try {
+      // The in-app toast stands in for the OS popup in the tab that shows it.
+      if (
+        await maybeShowNotificationToast(notification, layoutManager, {
+          userId: id,
+          mutedEntities: notificationSource.mutedEntities(),
+        })
+      ) {
+        return;
+      }
+      if (notifInterface === 'not-supported') return;
       await maybeHandlePlatformNotification(
         notification,
         notifInterface,
