@@ -46,7 +46,9 @@ function createDefaultBrowserInterface(
 ): PlatformNotificationInterface | NotificationUnsupported {
   if (!('Notification' in window)) return 'not-supported';
 
-  const isLeader = createTabLeaderSignal(ELECTION_NAMESPACE);
+  const isLeader = createTabLeaderSignal(ELECTION_NAMESPACE, {
+    preferVisibleTab: true,
+  });
 
   function getCurrentPermission(): Promise<NotificationPermission> {
     return new Promise((res) => res(window.Notification.permission));

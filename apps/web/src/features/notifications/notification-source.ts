@@ -43,6 +43,10 @@ import {
   untrack,
 } from 'solid-js';
 import { createStore } from 'solid-js/store';
+import {
+  NOTIFICATION_CATCH_UP_LIMIT,
+  unseenNotificationsSince,
+} from './notification-catchup';
 import { nextNotificationState } from './notification-state';
 import { createMutedEntitiesQuery } from './queries/muted-entities-query';
 import {
@@ -392,10 +396,27 @@ export function createNotificationSource(
     });
   }
 
+  // Readers (bell, sounds, domain caches) hear an id once across the live
+  // patch and the reconnect catch-up. Catch-up never calls `onNotification`:
+  // an OS popup for a row that arrived while the socket was down would be
+  // stale, so popups stay on the live path.
+  const READER_ID_WINDOW = 200;
+  const liveReaderIds = new Set<string>();
+  const replayReaderIds = new Set<string>();
+  const rememberReaderId = (ids: Set<string>, id: string) => {
+    ids.add(id);
+    if (ids.size > READER_ID_WINDOW) {
+      const oldest = ids.values().next().value;
+      if (oldest !== undefined) ids.delete(oldest);
+    }
+  };
+
   const dispatchIncomingNotification = (
     notification: UnifiedNotification
   ): void => {
     onNotification?.(notification);
+    if (replayReaderIds.has(notification.id)) return;
+    rememberReaderId(liveReaderIds, notification.id);
     subscriptions.forEach((subscribe) => subscribe(notification));
   };
 
@@ -403,6 +424,8 @@ export function createNotificationSource(
   let graphqlRefetchInFlight = false;
   let graphqlRefetchPending = false;
   let graphqlSubscriptionDisposed = false;
+  // Settles when the running refetch loop ends. Never rejects.
+  let graphqlRefetchRun: Promise<void> | undefined;
 
   const runGraphqlNotificationRefetch = async (): Promise<void> => {
     if (!enabled() || graphqlSubscriptionDisposed || graphqlRefetchInFlight)
@@ -434,7 +457,14 @@ export function createNotificationSource(
     graphqlRefetchScheduled = true;
     queueMicrotask(() => {
       graphqlRefetchScheduled = false;
-      fireAndForget(runGraphqlNotificationRefetch(), 'notifications');
+      if (graphqlRefetchInFlight) {
+        // The running loop picks this up; keep its promise as the handle.
+        graphqlRefetchPending = true;
+        return;
+      }
+      const run = runGraphqlNotificationRefetch();
+      graphqlRefetchRun = run;
+      fireAndForget(run, 'notifications');
     });
   };
 
@@ -449,11 +479,67 @@ export function createNotificationSource(
     }
   );
 
+  // `undefined` until the first successful load. An empty array is a real
+  // snapshot: replaying against it would treat the whole feed as new.
+  const loadedNotificationIds = (): ReadonlySet<string> | undefined => {
+    if (!notificationsQuery.isStarted) return undefined;
+    const rows = notificationsQuery.data;
+    if (rows == null) return undefined;
+    return new Set(rows.map((row) => row.id));
+  };
+
+  const publishMissedNotifications = (baseline: ReadonlySet<string>): void => {
+    if (!enabled() || graphqlSubscriptionDisposed) return;
+    const next = (notificationsQuery.data ?? []).map(withNotificationOverrides);
+    const caughtUp = unseenNotificationsSince(baseline, next);
+    if (caughtUp.truncated) {
+      console.warn(
+        `Notification catch-up delivered ${NOTIFICATION_CATCH_UP_LIMIT} unseen rows and left the rest in the feed`
+      );
+    }
+    for (const notification of caughtUp.notifications) {
+      if (
+        !ENABLE_DOCUMENT_MENTION_NOTIFICATIONS &&
+        notification.notification_event_type === DOCUMENT_MENTION
+      ) {
+        continue;
+      }
+      if (
+        liveReaderIds.has(notification.id) ||
+        replayReaderIds.has(notification.id)
+      ) {
+        continue;
+      }
+      rememberReaderId(replayReaderIds, notification.id);
+      subscriptions.forEach((subscribe) => subscribe(notification));
+    }
+  };
+
   // Anything published while the GraphQL socket was down never reaches its
-  // listener, so refetch whenever it reconnects.
-  const unsubscribeFromReconnect = subscribeGraphqlSoupReconnected(
-    scheduleGraphqlNotificationRefetch
-  );
+  // listener. Refetch the feed on reconnect and hand the rows that appeared
+  // meanwhile to in-app readers. A feed nobody has read yet has no baseline to
+  // diff against; its first reader loads current data anyway.
+  const refetchForCatchUp = async (): Promise<void> => {
+    if (!enabled() || graphqlSubscriptionDisposed) return;
+    if (!notificationsQuery.isStarted) return;
+    const baseline = loadedNotificationIds();
+    // A refetch that began before the reconnect may predate the missed rows:
+    // wait it out, then read once more.
+    await graphqlRefetchRun;
+    if (!enabled() || graphqlSubscriptionDisposed) return;
+    try {
+      await notificationsQuery.refetch();
+    } catch (error) {
+      console.warn('Failed to refresh notifications after reconnect', error);
+      return;
+    }
+    if (baseline == null) return;
+    publishMissedNotifications(baseline);
+  };
+
+  const unsubscribeFromReconnect = subscribeGraphqlSoupReconnected(() => {
+    fireAndForget(refetchForCatchUp(), 'notifications');
+  });
   onCleanup(() => {
     graphqlSubscriptionDisposed = true;
     unsubscribeFromGraphql();
