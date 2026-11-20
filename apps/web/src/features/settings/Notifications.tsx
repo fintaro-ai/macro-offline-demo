@@ -23,6 +23,7 @@ import {
 import { ToggleSwitch } from '@ui';
 import { createSignal, For, getOwner, Show } from 'solid-js';
 import { MutedItemRow } from './MutedItemRow';
+import { NotificationToastSettingRow } from './NotificationToastSettingRow';
 import {
   SettingsCard,
   SettingsPage,
@@ -142,6 +143,7 @@ export function Notifications() {
               </SettingsRow>
             )}
           </Show>
+          <NotificationToastSettingRow />
           <SettingsRow
             label="Email digest"
             description="A periodic email of unread notifications. Inbox items are unchanged."

@@ -431,6 +431,23 @@ with **Message <name>** and, for owners and admins, **Connect Claude plan**, or
 "<name> couldn't be set up" with **Retry**; opening it goes to the DM or to
 Team → Members (see Agent teammates in [settings.md](settings.md)).
 
+## Notification toasts
+
+**Settings → Notifications → Delivery → Show toast for new notifications** shows
+a short in-app toast (title, preview, **Open**) for a notification that arrives
+while Macro is open. It is on by default and saved per person on each device
+(user-scoped localStorage `macro:notification-toast`), like notification sounds.
+
+Only live deliveries toast: rows found by the reconnect catch-up never do.
+A toast appears only in the tab that is visible and focused, so several open
+tabs do not each toast. It is skipped for disabled types, muted or snoozed items
+(mentions-only items allow direct mentions), and during quiet hours. Document
+mentions, routine runs, GitHub events, computer setup (own notice) and incoming
+calls never toast. In the tab that shows a toast, the OS popup for the same
+notification is skipped; a hidden or unfocused tab still gets the OS popup from
+the tab leader. Code: `features/notifications/notification-toast.ts`, hooked
+from `deliverNotification` in `components/app/AppProviders.tsx`.
+
 ## Notification sounds
 
 **Settings → Notifications → Sounds** turns on an in-app sound for incoming
