@@ -940,6 +940,241 @@ describe('createNotificationSource', () => {
     }
   });
 
+  describe('reconnect catch-up', () => {
+    function startFeed(rows: UnifiedNotification[], refetchImpl?: () => void) {
+      const refetch = vi.fn(async () => {
+        refetchImpl?.();
+      });
+      mocks.notificationsQuery = {
+        data: rows,
+        fetchNextPage: vi.fn(),
+        refetch,
+        hasNextPage: false,
+        isFetching: false,
+        isLoading: false,
+        isStarted: true,
+      };
+      return refetch;
+    }
+
+    function reconnect() {
+      for (const listener of [...mocks.reconnectCallbacks]) listener();
+    }
+
+    it('hands rows missed while the socket was down to readers, without a popup', async () => {
+      const rows = [notification('existing', 'channel', 'channel-1')];
+      const refetch = startFeed(rows, () => {
+        rows.push(notification('missed', 'channel', 'channel-1'));
+      });
+      const popup = vi.fn();
+      const reader = vi.fn();
+      const { dispose } = createRoot((dispose) => {
+        createNotificationSource(popup).subscribe(reader);
+        return { dispose };
+      });
+      try {
+        reconnect();
+        await vi.waitFor(() => expect(reader).toHaveBeenCalledOnce());
+        expect(reader).toHaveBeenCalledWith(
+          expect.objectContaining({ id: 'missed', state: 'unseen' })
+        );
+        expect(refetch).toHaveBeenCalledOnce();
+        expect(popup).not.toHaveBeenCalled();
+      } finally {
+        dispose();
+      }
+    });
+
+    it('does not replay rows that were already in the feed or are not unseen', async () => {
+      const rows = [notification('existing', 'channel', 'channel-1')];
+      startFeed(rows, () => {
+        rows.push({
+          ...notification('already-read', 'channel', 'channel-1'),
+          state: 'seen',
+        });
+      });
+      const reader = vi.fn();
+      const { dispose } = createRoot((dispose) => {
+        createNotificationSource().subscribe(reader);
+        return { dispose };
+      });
+      try {
+        reconnect();
+        await vi.waitFor(() =>
+          expect(mocks.notificationsQuery.refetch).toHaveBeenCalled()
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(reader).not.toHaveBeenCalled();
+      } finally {
+        dispose();
+      }
+    });
+
+    it('tells readers once when a live patch and the catch-up carry the same row', async () => {
+      const rows = [notification('existing', 'channel', 'channel-1')];
+      const live = notification('live', 'channel', 'channel-1');
+      startFeed(rows, () => {
+        rows.push(live);
+      });
+      const reader = vi.fn();
+      const popup = vi.fn();
+      const { dispose } = createRoot((dispose) => {
+        createNotificationSource(popup).subscribe(reader);
+        return { dispose };
+      });
+      try {
+        mocks.graphqlPatchCallback?.({
+          __typename: 'GraphqlNewNotification',
+          notification: live,
+        });
+        expect(reader).toHaveBeenCalledOnce();
+        reconnect();
+        await vi.waitFor(() =>
+          expect(mocks.notificationsQuery.refetch).toHaveBeenCalled()
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(reader).toHaveBeenCalledOnce();
+        expect(popup).toHaveBeenCalledOnce();
+      } finally {
+        dispose();
+      }
+    });
+
+    it('does not tell readers again when a live patch follows the catch-up', async () => {
+      const rows = [notification('existing', 'channel', 'channel-1')];
+      const missed = notification('missed', 'channel', 'channel-1');
+      startFeed(rows, () => {
+        rows.push(missed);
+      });
+      const reader = vi.fn();
+      const popup = vi.fn();
+      const { dispose } = createRoot((dispose) => {
+        createNotificationSource(popup).subscribe(reader);
+        return { dispose };
+      });
+      try {
+        reconnect();
+        await vi.waitFor(() => expect(reader).toHaveBeenCalledOnce());
+        mocks.graphqlPatchCallback?.({
+          __typename: 'GraphqlNewNotification',
+          notification: missed,
+        });
+        expect(reader).toHaveBeenCalledOnce();
+        // The popup stays on the live path.
+        expect(popup).toHaveBeenCalledOnce();
+      } finally {
+        dispose();
+      }
+    });
+
+    it('skips document mentions while that flag is off', async () => {
+      mocks.documentMentionsEnabled = false;
+      const rows = [notification('existing', 'channel', 'channel-1')];
+      startFeed(rows, () => {
+        rows.push(
+          {
+            ...notification('mention', 'document', 'doc-1'),
+            notification_event_type: 'document_mention',
+          },
+          notification('missed', 'channel', 'channel-1')
+        );
+      });
+      const reader = vi.fn();
+      const { dispose } = createRoot((dispose) => {
+        createNotificationSource().subscribe(reader);
+        return { dispose };
+      });
+      try {
+        reconnect();
+        await vi.waitFor(() => expect(reader).toHaveBeenCalled());
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(reader.mock.calls.map(([n]) => n.id)).toEqual(['missed']);
+      } finally {
+        dispose();
+      }
+    });
+
+    it('replays nothing when the refetch fails', async () => {
+      const rows = [notification('existing', 'channel', 'channel-1')];
+      const refetch = startFeed(rows);
+      refetch.mockImplementation(async () => {
+        rows.push(notification('missed', 'channel', 'channel-1'));
+        throw new Error('network down');
+      });
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const reader = vi.fn();
+      const { dispose } = createRoot((dispose) => {
+        createNotificationSource().subscribe(reader);
+        return { dispose };
+      });
+      try {
+        reconnect();
+        await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+        expect(reader).not.toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+        dispose();
+      }
+    });
+
+    it('waits for a refetch that began before the reconnect, then reads again', async () => {
+      const rows = [notification('existing', 'channel', 'channel-1')];
+      let releaseFirst: () => void = () => {};
+      let calls = 0;
+      const refetch = startFeed(rows);
+      refetch.mockImplementation(async () => {
+        calls += 1;
+        if (calls === 1) {
+          await new Promise<void>((resolve) => {
+            releaseFirst = resolve;
+          });
+          return;
+        }
+        rows.push(notification('missed', 'channel', 'channel-1'));
+      });
+      const reader = vi.fn();
+      const { dispose } = createRoot((dispose) => {
+        createNotificationSource().subscribe(reader);
+        return { dispose };
+      });
+      try {
+        mocks.graphqlPatchCallback?.({ __typename: 'GraphqlCacheDeletion' });
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(refetch).toHaveBeenCalledTimes(1);
+        reconnect();
+        await Promise.resolve();
+        await Promise.resolve();
+        // Still the pre-reconnect refetch: the catch-up has not read yet.
+        expect(refetch).toHaveBeenCalledTimes(1);
+        releaseFirst();
+        await vi.waitFor(() => expect(reader).toHaveBeenCalledOnce());
+        expect(refetch).toHaveBeenCalledTimes(2);
+        expect(reader).toHaveBeenCalledWith(
+          expect.objectContaining({ id: 'missed' })
+        );
+      } finally {
+        dispose();
+      }
+    });
+
+    it('does nothing for a feed that no reader has started', async () => {
+      const refetch = startFeed([]);
+      mocks.notificationsQuery.isStarted = false;
+      const { dispose } = createRoot((dispose) => {
+        createNotificationSource();
+        return { dispose };
+      });
+      try {
+        reconnect();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(refetch).not.toHaveBeenCalled();
+      } finally {
+        dispose();
+      }
+    });
+  });
+
   it('updates only consumers that read the marked notification seen state', async () => {
     const email = notification(
       'email-notification',
