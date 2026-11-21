@@ -218,6 +218,15 @@ async fn valid_callback_mints_existing_macro_claim_contract_and_preserves_browse
     let mut validation = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::HS256);
     validation.set_audience(&["22222222-2222-4222-8222-222222222222"]);
     validation.set_issuer(&["macro-test.servas.ai"]);
+    let header =
+        jsonwebtoken::decode_header(&complete.tokens.access_token).expect("legacy consumer header");
+    assert_eq!(header.alg, jsonwebtoken::Algorithm::HS256);
+    assert!(
+        header
+            .kid
+            .as_deref()
+            .is_some_and(|kid| !kid.is_empty() && kid != "macro")
+    );
     let token = jsonwebtoken::decode::<serde_json::Value>(
         &complete.tokens.access_token,
         &jsonwebtoken::DecodingKey::from_secret(service.config.signing_key.as_bytes()),
