@@ -70,14 +70,19 @@ export function AuthView(props: {
   const context = useAuthContext();
   const login = createEmailLogin(context, {
     intent: props.intent,
-    initialEmail: props.initialEmail,
-    autoStart: props.autoStart,
+    initialEmail: props.ssoLabel ? undefined : props.initialEmail,
+    autoStart: props.ssoLabel ? false : props.autoStart,
     onVerified: props.onVerified,
-    fallbackNotice: props.ssoFallbackNotice,
+    fallbackNotice: props.ssoLabel ? undefined : props.ssoFallbackNotice,
   });
   createSessionIdentity(context);
   redeemSessionToken(context, () => props.token);
-  onMount(() => context.pageView(props.intent));
+  onMount(() => {
+    context.pageView(props.intent);
+    // A single-provider deployment cannot fall back to public email login.
+    if (props.ssoLabel && props.ssoFallbackNotice)
+      context.notifyFailure('Sign-in did not complete. Please try again.');
+  });
 
   // The self-hosted sign-in provider is offered on sign-in only; sign-up
   // keeps its own options.

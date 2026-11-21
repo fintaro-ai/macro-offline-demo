@@ -3,12 +3,14 @@
  */
 
 import { err, type Ok, ok } from 'neverthrow';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const macroApiToken = vi.fn();
+const clearStoredAuthTokens = vi.fn();
 
 vi.mock('./client', () => ({
   authServiceClient: { macroApiToken },
+  clearStoredAuthTokens,
   getExpiresAt: (token: string) => {
     try {
       const payload: unknown = JSON.parse(atob(token.split('.')[1]));
@@ -220,5 +222,59 @@ describe('getMacroApiToken', () => {
     await expect(getMacroApiToken()).resolves.toBe(fresh);
 
     expect(macroApiToken).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('shared direct-session bearer cache boundaries', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.cookie = 'macro-auth-next=; path=/; max-age=0';
+    document.cookie = '__Host-macro_session_epoch=; path=/; Secure; max-age=0';
+    document.cookie = '__Host-macro_session_ending=; path=/; Secure; max-age=0';
+  });
+
+  test('a new shared epoch replaces a cached bearer without waiting for cookie refresh', async () => {
+    vi.resetModules();
+    macroApiToken.mockReset();
+    clearStoredAuthTokens.mockReset();
+    const old = jwt(Math.floor(Date.now() / 1000) + 3600);
+    const fresh = jwt(Math.floor(Date.now() / 1000) + 7200);
+    macroApiToken
+      .mockResolvedValueOnce(ok({ macro_api_token: old }))
+      .mockResolvedValueOnce(ok({ macro_api_token: fresh }));
+    const session = await import('./fetch');
+    clearStoredAuthTokens.mockImplementation(session.resetMacroApiToken);
+    await expect(session.getMacroApiToken()).resolves.toBe(old);
+    vi.stubGlobal('location', { origin: 'https://macro-test.servas.ai' });
+    vi.stubGlobal('document', {
+      cookie:
+        'macro-auth-next=1; __Host-macro_session_epoch=11111111-1111-4111-8111-111111111111',
+    });
+    await expect(session.getMacroApiToken()).resolves.toBe(fresh);
+    expect(clearStoredAuthTokens).toHaveBeenCalledOnce();
+    expect(macroApiToken).toHaveBeenCalledTimes(2);
+  });
+
+  test('a shared logout prevents returning a cached bearer', async () => {
+    vi.resetModules();
+    macroApiToken.mockReset();
+    clearStoredAuthTokens.mockReset();
+    vi.stubGlobal('location', { origin: 'https://macro-test.servas.ai' });
+    vi.stubGlobal('document', {
+      cookie:
+        'macro-auth-next=1; __Host-macro_session_epoch=11111111-1111-4111-8111-111111111111',
+    });
+    const session = await import('./fetch');
+    clearStoredAuthTokens.mockImplementation(session.resetMacroApiToken);
+    macroApiToken.mockResolvedValue(
+      ok({ macro_api_token: jwt(Math.floor(Date.now() / 1000) + 3600) })
+    );
+    await session.getMacroApiToken();
+    document.cookie =
+      'macro-auth-next=1; __Host-macro_session_epoch=22222222-2222-4222-8222-222222222222; __Host-macro_session_ending=1';
+    await expect(session.getMacroApiToken()).rejects.toThrow(
+      'Authentication session ended'
+    );
+    expect(macroApiToken).toHaveBeenCalledOnce();
   });
 });

@@ -99,15 +99,17 @@ concurrent provisioning, refresh reuse, absolute expiry, and atomic callback sta
 
 Before a real rollout, prove the exact configured application/project/org claims,
 review the explicit legacy identity bridge, and verify cookies and redirects in
-the real browser/gateway. The current browser logout first calls the JSON logout
-API, then navigates the separately configured auth-logout destination (selfhost
-currently /oauth2/logout). Align that destination with the next /auth/logout
-browser route and verify fetch versus navigation behavior before cutover.
+the real browser/gateway. The legacy browser logout calls the JSON logout API and then navigates the
+separately configured auth-logout destination. The matching direct-canary
+frontend instead serializes logout with refresh and navigates to /auth/logout
+without fetching the provider redirect. Verify both paths in a real browser
+before cutover.
 No authenticated provider/browser E2E is claimed here.
 Provider JWKS are loaded at process startup; restart after signing-key rotation.
-The existing frontend coordinates refresh only within one tab. Concurrent tabs
-can reuse a rotated token and revoke the family; cross-tab Web Locks coordination
-is a cutover blocker until implemented and browser-tested.
+The matching canary frontend coordinates cookie refresh across tabs with Web
+Locks and the shared epoch described below. Browsers lacking that contract
+cannot refresh direct sessions. Real concurrent-tab and abort/Set-Cookie
+transport probes remain cutover blockers until browser-tested.
 Provider disablement, role removal, backchannel logout, and provider revocation
 are not rechecked on local refresh. Local revocation does not invalidate an
 already issued stateless API token before its 15-minute expiry. These lifecycle
@@ -131,3 +133,15 @@ union, using the repository's existing exclusion mechanism. Its isolated OIDC
 dependencies must not change production service cache fingerprints or add the
 shared native dependency graph to this unused parallel binary. The normal
 `cargo x deps` generator still records its workspace source closure.
+
+## Browser refresh coordination contract
+
+Successful callbacks issue a new Secure host-only readable
+`__Host-macro_session_epoch` and clear `__Host-macro_session_ending`. Refresh
+never changes those markers. Logout and invalid refresh clear credentials and
+set the ending marker. These markers carry no credentials and grant no access.
+The canary frontend serializes refresh and logout across tabs with Web Locks,
+checks the shared epoch before and after refresh, and rejects missing Web Locks
+or missing epoch for direct sessions. Deploy the matching backend before the
+canary frontend. Real cross-tab browser and transport-abort probes remain required;
+already issued access JWTs still live until their expiry.

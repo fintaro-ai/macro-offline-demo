@@ -504,3 +504,19 @@ describe('after a failed provider sign-in', () => {
     );
   });
 });
+
+it('retries a failed single-provider sign-in without entering the public email flow', async () => {
+  const { fake } = setup({
+    ssoLabel: 'Continue with SSO',
+    ssoFallbackNotice: 'A provider sign-in failed.',
+    initialEmail: 'synthetic@example.invalid',
+    autoStart: true,
+  });
+  expect(fake.notifications()).toContain(
+    'Sign-in did not complete. Please try again.'
+  );
+  expect(fake.calls().some((call) => call.startsWith('sendCode:'))).toBe(false);
+  click('Continue with SSO');
+  await waitFor(() => expect(fake.calls()).toContain('sso:google:login'));
+  expect(fake.calls().some((call) => call.startsWith('sendCode:'))).toBe(false);
+});

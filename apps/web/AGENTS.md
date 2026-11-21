@@ -2051,3 +2051,41 @@ legacy header does not reserve an empty band. The responsive vault fixture is ex
 per-file worker (`lib/core/password-import`); the parsed export lives only in
 the import primitive's closure while the dialog is open, and sessionStorage
 holds only the import id. See the [Passwords walkthrough](../../docs/agent-guide/passwords.md).
+
+## Direct OIDC test canary
+
+The gateway's readable `macro-auth-next=1` cookie selects the parallel auth routes
+only on the exact HTTPS test origin. It never authenticates a request. Keep refresh
+POSTs inside the origin-wide Web Lock and recheck the local generation after
+acquisition; HttpOnly cookies are read by the browser when the POST begins. No
+refresh token or bearer is broadcast or persisted. Legacy runtimes may keep their
+existing tab-local refresh behavior without Web Locks; the strict test canary
+fails closed and names the browser requirement.
+
+The test canary signs out by navigating directly to `/auth/logout` after local
+cleanup, because that endpoint revokes its local family and redirects to provider
+end-session. Do not fetch it first. The routing cookie remains the gateway's
+responsibility; its logout marker suppresses automatic SSO until explicit retry.
+A single-provider sign-in error stays on the SSO picker with a generic notice;
+never route a failed self-hosted sign-in into the public email/password flow.
+
+The strict canary also requires the new server's non-secret
+`__Host-macro_session_epoch` cookie. Refresh captures it before waiting and
+checks it under the lock and after the response; shared `__Host-macro_session_ending`
+blocks queued refresh until successful callback writes a new epoch and clears ending.
+Refresh never changes either metadata cookie. Browser logout takes the same lock,
+then writes ending and a new epoch before local cleanup; lock acquisition failure
+shows a retry error without pretending that server logout completed. Deploy the
+new callback/metadata backend before enabling this frontend canary. The older
+binary cannot satisfy this protocol. Node's actual Web Locks tests exercise queueing
+and stale-response rejection; browser Set-Cookie timing, suspension and real tabs
+remain separate rollout gates. Issued stateless JWTs retain their own expiry.
+
+Logout binds intent to the local generation and shared epoch before any draft or
+network wait, checks it again under the refresh lock, and verifies its own ending
+epoch before navigation. A queued old logout never deletes a replacement login.
+Single-provider mode ignores email-prefill/auto-start parameters as well as public
+email fallbacks after SSO failure. `clearStoredAuthTokens` owns the legacy bearer
+store and its pending refresh fence; it also resets the API-bearer promise cache.
+The strict cookie canary rejects the raw legacy refresh entry point. API-bearer
+reads observe the shared epoch directly, including cached reads and late replies.

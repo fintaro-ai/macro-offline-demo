@@ -16,6 +16,7 @@ use axum::{
 };
 use chrono::Utc;
 use cookie::{Cookie, SameSite};
+use openidconnect::CsrfToken;
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -82,7 +83,10 @@ async fn callback(
     let mut response = match result {
         Ok(complete) => {
             let mut response = Redirect::to(complete.target.as_str()).into_response();
-            if auth_cookies(&mut response, &complete.tokens, complete.expires_at).is_err() {
+            if auth_cookies(&mut response, &complete.tokens, complete.expires_at)
+                .and_then(|()| begin_browser_session(&mut response))
+                .is_err()
+            {
                 return failure(StatusCode::INTERNAL_SERVER_ERROR);
             }
             response
@@ -179,11 +183,40 @@ fn auth_cookies(
     Ok(())
 }
 
+// These readable cookies coordinate browser work; neither is an authorization credential.
+// A new epoch belongs to the callback only. Rotating it on refresh would reject
+// the same response and invalidate the other tabs' pending work.
+fn begin_browser_session(response: &mut Response) -> Result<()> {
+    append_cookie(
+        response,
+        secure_cookie(
+            "__Host-macro_session_epoch",
+            CsrfToken::new_random_len(24).secret().clone(),
+            SESSION_DAYS * 86400,
+            false,
+        ),
+    )?;
+    for name in ["__Host-macro_session_ending", "macro_abgemeldet"] {
+        append_cookie(response, secure_cookie(name, String::new(), 0, false))?;
+    }
+    Ok(())
+}
+
 fn clear_auth(mut response: Response) -> Response {
     for name in [ACCESS_COOKIE, REFRESH_COOKIE, TRANSACTION_COOKIE, "login"] {
         if append_cookie(
             &mut response,
             secure_cookie(name, String::new(), 0, name != "login"),
+        )
+        .is_err()
+        {
+            return failure(StatusCode::INTERNAL_SERVER_ERROR);
+        }
+    }
+    for name in ["__Host-macro_session_ending", "macro_abgemeldet"] {
+        if append_cookie(
+            &mut response,
+            secure_cookie(name, "1".into(), SESSION_DAYS * 86400, false),
         )
         .is_err()
         {
@@ -253,3 +286,6 @@ fn no_store(mut response: Response) -> Response {
     );
     response
 }
+
+#[cfg(test)]
+mod test;
