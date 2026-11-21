@@ -522,3 +522,15 @@ return HTTP 400 with `missing field state`; connection refusal indicates a
 missing forward. For a completed consent that returns HTTP 400, inspect auth
 logs for `original_url_rejected` before changing tunnels. After a fix, restart
 Connect Google from Command K to obtain fresh state and an authorization code.
+
+### Direct OIDC test logout
+
+In the isolated direct-auth canary, account settings logout finishes local
+cleanup before navigating to the provider logout. Session-expiry recovery must
+not replace that navigation with welcome while the same document owns the
+ending epoch. Other tabs and rejected refreshes still follow normal expiry
+recovery. At the provider, select the test account if an account chooser appears,
+then verify the registered signed-out return and a new login prompt.
+
+A failed local logout cleanup releases only its own document intent. Mounted
+expiry recovery resumes, and older superseded recovery attempts cannot act.

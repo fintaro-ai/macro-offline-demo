@@ -41,6 +41,7 @@ import {
   directOidcLogoutUrl,
   directOidcSessionState,
   markDirectOidcSessionEnding,
+  releaseDirectOidcLogoutPending,
   usesDirectOidcSession,
 } from './direct-oidc-session';
 import { unregisterPushRegistrationsForLogout } from './push-registration-lifecycle';
@@ -193,6 +194,8 @@ export function useLogout() {
     await raceTimeout(unregisterPushRegistrationsForLogout(), 3000);
     const directLogout = directOidcLogoutUrl();
     let completed = false;
+    let endingEpoch: string | undefined;
+    let providerNavigationStarted = false;
     let endingIsCurrent = () => false;
     const endSession = async () => {
       if (!sameSession()) return;
@@ -202,6 +205,7 @@ export function useLogout() {
         markDirectOidcSessionEnding();
       }
       const ownEpoch = direct ? directOidcSessionState().epoch : undefined;
+      endingEpoch = ownEpoch;
       const clearing = clearLocalAuthSession();
       // Cleanup invalidates local generations synchronously. Capture our own
       // transition before awaiting, never adopt a later callback's epoch.
@@ -219,40 +223,47 @@ export function useLogout() {
       }
       completed = endingIsCurrent();
     };
-    if (canCoordinateSessionRefresh()) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12_000);
-      let acquired = false;
-      try {
-        await navigator.locks.request(
-          'macro:session-refresh',
-          { signal: controller.signal },
-          async () => {
-            acquired = true;
-            clearTimeout(timer);
-            await endSession();
-          }
-        );
-      } catch (error) {
-        if (acquired) throw error;
-        toast.failure('Sign-out could not finish. Please try again.');
-        return;
-      } finally {
-        clearTimeout(timer);
+    try {
+      if (canCoordinateSessionRefresh()) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12_000);
+        let acquired = false;
+        try {
+          await navigator.locks.request(
+            'macro:session-refresh',
+            { signal: controller.signal },
+            async () => {
+              acquired = true;
+              clearTimeout(timer);
+              await endSession();
+            }
+          );
+        } catch (error) {
+          if (acquired) throw error;
+          toast.failure('Sign-out could not finish. Please try again.');
+          return;
+        } finally {
+          clearTimeout(timer);
+        }
+      } else {
+        await endSession();
       }
-    } else {
-      await endSession();
-    }
-    if (!completed || !endingIsCurrent()) {
-      staleNotice();
-      return;
-    }
-    analytics.track('sign_out');
-    analytics.reset();
+      if (!completed || !endingIsCurrent()) {
+        staleNotice();
+        return;
+      }
+      analytics.track('sign_out');
+      analytics.reset();
 
-    if (directLogout) {
-      window.location.href = directLogout;
-      return;
+      if (directLogout) {
+        window.location.href = directLogout;
+        providerNavigationStarted = true;
+        return;
+      }
+    } finally {
+      if (directLogout && !providerNavigationStarted) {
+        releaseDirectOidcLogoutPending(endingEpoch);
+      }
     }
 
     // The Tauri shell (desktop and mobile alike) can never navigate to the

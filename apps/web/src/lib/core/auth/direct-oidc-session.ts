@@ -1,6 +1,10 @@
+import { createSignal } from 'solid-js';
+
 /** The test gateway opts a browser into the parallel direct-OIDC routes. */
 const DIRECT_OIDC_TEST_ORIGIN = 'https://macro-test.servas.ai';
 const DIRECT_OIDC_COOKIE = 'macro-auth-next';
+
+const [pendingLogoutEpoch, setPendingLogoutEpoch] = createSignal<string>();
 
 export const DIRECT_OIDC_BROWSER_MESSAGE =
   'This sign-in requires a browser with Web Locks support. Update your browser and try again.';
@@ -47,9 +51,24 @@ export function directOidcSessionState(
   return { epoch, ending };
 }
 
+/** Only this document's deliberate logout owns the final provider navigation. */
+export function isDirectOidcLogoutPending(): boolean {
+  const ownEpoch = pendingLogoutEpoch();
+  if (!ownEpoch || !usesDirectOidcSession()) return false;
+  const current = directOidcSessionState();
+  return current.ending && current.epoch === ownEpoch;
+}
+
+/** A failed owner releases only its own intent, allowing expiry recovery to retry. */
+export function releaseDirectOidcLogoutPending(epoch: string | undefined) {
+  if (epoch && pendingLogoutEpoch() === epoch) setPendingLogoutEpoch(undefined);
+}
+
 /** Called only after the refresh lock drains; the server clears ending on login. */
 export function markDirectOidcSessionEnding() {
   const suffix = '; path=/; Secure; SameSite=Lax; max-age=2592000';
-  document.cookie = `__Host-macro_session_epoch=${crypto.randomUUID()}${suffix}`;
+  const epoch = crypto.randomUUID();
+  document.cookie = `__Host-macro_session_epoch=${epoch}${suffix}`;
   document.cookie = `__Host-macro_session_ending=1${suffix}`;
+  setPendingLogoutEpoch(epoch);
 }
