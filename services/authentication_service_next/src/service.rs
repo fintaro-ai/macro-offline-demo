@@ -215,8 +215,11 @@ impl<S: AuthStore, O: IdentityProvider> AuthService<S, O> {
             iat: now,
             exp: (now + ACCESS_SECONDS).min(session.expires_at.timestamp()),
         };
+        // Legacy consumers use kid to distinguish HMAC access tokens from RSA API tokens.
+        let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256);
+        header.kid = Some("macro-auth-next".into());
         let access_token = jsonwebtoken::encode(
-            &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
+            &header,
             &claims,
             &jsonwebtoken::EncodingKey::from_secret(self.config.signing_key.as_bytes()),
         )?;

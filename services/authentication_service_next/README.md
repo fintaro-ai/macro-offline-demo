@@ -49,7 +49,8 @@ The minted audience is exactly `22222222-2222-4222-8222-222222222222`, issuer
 `macro-test.servas.ai`, and the fields are `tid`, `email`, `fusion_user_id`
 (internal UUID), `macro_user_id` (existing profile ID), optional `root_macro_id`,
 and optional `macro_organization_id`. The provider ID token never becomes an API
-token. Production origins/issuer configuration are deliberately unsupported.
+token. The local HS256 token carries a nonempty non-`macro` key identifier;
+legacy consumers require it to select their HMAC access-token verifier. Production origins/issuer configuration are deliberately unsupported.
 
 `AUTH_NEXT_BIND` defaults to `127.0.0.1:8080`; a container needs an explicit
 `0.0.0.0:8080`. Apply the additive identity/session migration using the normal
