@@ -1,5 +1,5 @@
 use super::*;
-use std::{path::PathBuf, sync::Arc};
+use std::{future::IntoFuture, path::PathBuf, sync::Arc};
 use tokio::sync::Barrier;
 
 fn identity(subject: &str, email: &str) -> VerifiedIdentity {
@@ -187,6 +187,78 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
     );
 
     let deadline = Utc::now() + chrono::Duration::hours(1);
+    // Exercise the actual browser HTTP adapter and PostgreSQL rotation together.
+    // Only booleans are reported: synthetic credentials never enter test output.
+    let http_family = store
+        .create_session(&profile, &hash("http-current"), deadline)
+        .await?;
+    let (_provider, oidc) = crate::oidc::test::provider().await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    let address = listener.local_addr()?;
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let server = axum::serve(
+        listener,
+        crate::http::router(crate::oidc::test::configuration(), store.clone(), oidc),
+    )
+    .with_graceful_shutdown(async {
+        let _ = stopped.await;
+    });
+    let browser = async {
+        let result: Result<()> = async {
+            let client = openidconnect::reqwest::Client::new();
+            let mut refresh = "http-current".to_owned();
+            for generation in 1..=2 {
+                let response = client.post(format!("http://{address}/jwt/refresh"))
+                    .header("Origin", "https://macro-test.servas.ai")
+                    .header("Cookie", format!("local-macro-refresh-token={refresh}; __Host-macro_session_epoch=synthetic-epoch"))
+                    .send().await?;
+                assert_eq!(response.status(), axum::http::StatusCode::OK);
+                assert_eq!(response.headers()["Cache-Control"], "no-store");
+                assert_eq!(response.headers()["Referrer-Policy"], "no-referrer");
+                let cookies = response.headers().get_all("Set-Cookie").iter()
+                    .map(|header| Ok(cookie::Cookie::parse(header.to_str()?.to_owned())?))
+                    .collect::<Result<Vec<_>>>()?;
+                let next = cookies.iter().find(|c| c.name() == "local-macro-refresh-token")
+                    .context("refresh cookie required")?;
+                assert!(!next.value().is_empty() && next.value() != refresh);
+                assert_eq!(next.secure(), Some(true));
+                assert_eq!(next.http_only(), Some(true));
+                assert_eq!(next.same_site(), Some(cookie::SameSite::Lax));
+                assert_eq!(next.path(), Some("/"));
+                assert_eq!(next.domain(), None);
+                assert!(next.max_age().is_some_and(|age| age.whole_seconds() > 0 && age.whole_seconds() <= 3600));
+                assert!(!cookies.iter().any(|c| c.name().starts_with("__Host-macro_session_")));
+                let bytes = response.bytes().await?;
+                let body: serde_json::Value = serde_json::from_slice(&bytes)?;
+                let json_refresh = body.get("refresh_token").and_then(serde_json::Value::as_str);
+                eprintln!("refresh_http_contract generation={generation} json_refresh_nonempty={} cookie_refresh_nonempty={} cookie_matches_json={}",
+                    json_refresh.is_some_and(|value| !value.is_empty()), !next.value().is_empty(), json_refresh == Some(next.value()));
+                assert!(json_refresh.is_some_and(str::is_empty), "browser JSON must contain no refresh credential");
+                assert!(!bytes.windows(next.value().len()).any(|window| window == next.value().as_bytes()),
+                    "refresh credential must not occur anywhere in the response body");
+                let json_access = body.get("access_token").and_then(serde_json::Value::as_str).context("access token required")?;
+                assert!(!json_access.is_empty());
+                assert!(cookies.iter().any(|c| c.name() == "local-macro-access-token" && c.value() == json_access));
+                refresh = next.value().to_owned();
+                let actual: i64 = sqlx::query_scalar("SELECT generation FROM auth_session_families WHERE id=$1")
+                    .bind(http_family.id).fetch_one(&pool).await?;
+                assert_eq!(actual, generation);
+                assert!(store.inspect_refresh(&hash(&refresh)).await?.is_some(), "new HttpOnly credential remains usable");
+            }
+            let replay = client.post(format!("http://{address}/jwt/refresh"))
+                .header("Origin", "https://macro-test.servas.ai")
+                .header("Cookie", "local-macro-refresh-token=http-current")
+                .send().await?;
+            assert_eq!(replay.status(), axum::http::StatusCode::UNAUTHORIZED);
+            assert!(store.inspect_refresh(&hash(&refresh)).await?.is_none(), "HTTP replay still commits family revocation");
+            Ok(())
+        }.await;
+        let _ = stop.send(());
+        result
+    };
+    let (served, checked) = tokio::join!(server.into_future(), browser);
+    served?;
+    checked?;
     let family = store
         .create_session(&profile, &hash("r0"), deadline)
         .await?;

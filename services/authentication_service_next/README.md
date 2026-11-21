@@ -70,8 +70,12 @@ code, or replay. A new browser login replaces its transaction cookie.
 
 The existing test cookies are `local-macro-access-token` and
 `local-macro-refresh-token`, Secure HttpOnly host-only with Path=/ and SameSite=Lax.
-The readable `login=true` cookie is a UX marker only. Refresh returns the existing
-snake_case `{access_token, refresh_token}` body and rotates the refresh family.
+The readable `login=true` cookie is a UX marker only. Browser refresh retains the
+snake_case JSON shape with the short-lived `access_token` and an empty
+`refresh_token` string for compatibility. The actual rotating opaque refresh
+credential is delivered only in the Secure HttpOnly refresh cookie, never in the
+browser JSON body. Internal authentication-service token values remain unchanged
+so cookie issuance can use the real new credential.
 The session has a fixed 30-day absolute deadline; API tokens last at most 15 minutes.
 Cross-origin refresh/logout requests are rejected. No wildcard origins are used.
 
@@ -103,6 +107,9 @@ Use only a dedicated disposable database server for the ignored database test;
 it creates and drops its own test database and applies the actual baseline
 schema plus the additive migration. The fixture covers bridge conflicts,
 concurrent provisioning, refresh reuse, absolute expiry, and atomic callback state.
+It also exercises the real HTTP refresh route against PostgreSQL: JSON contains
+no opaque refresh credential, both new HttpOnly cookies remain valid, two cookie
+rotations preserve the epoch, and replay still commits family revocation.
 
 Before a real rollout, prove the exact configured application/project/org claims,
 review the explicit legacy identity bridge, and verify cookies and redirects in

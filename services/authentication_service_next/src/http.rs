@@ -140,7 +140,13 @@ async fn refresh(State(app): State<Arc<WebState>>, headers: HeaderMap) -> Respon
     };
     match app.auth.refresh(&old).await {
         Ok((tokens, expires_at)) => {
-            let mut response = Json(&tokens).into_response();
+            // Browser JavaScript receives only the short-lived access token. Keep
+            // the legacy response shape without exposing the opaque cookie credential.
+            let mut response = Json(UserTokensResponse {
+                access_token: tokens.access_token.clone(),
+                refresh_token: String::new(),
+            })
+            .into_response();
             if auth_cookies(&mut response, &tokens, expires_at).is_err() {
                 return failure(StatusCode::INTERNAL_SERVER_ERROR);
             }
