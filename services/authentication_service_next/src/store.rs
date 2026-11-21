@@ -279,10 +279,8 @@ impl PgStore {
                     .bind(value.mapping_version).execute(&mut *tx).await?;
             }
             ImportOutcome::Excluded => {
-                sqlx::query("INSERT INTO auth_external_identities (issuer,subject,status,mapping_version) VALUES ($1,$2,'excluded',$3) ON CONFLICT (issuer,subject) DO UPDATE SET status='excluded',updated_at=now()")
+                sqlx::query("INSERT INTO auth_external_identities (issuer,subject,status,mapping_version) VALUES ($1,$2,'excluded',$3) ON CONFLICT (issuer,subject) DO UPDATE SET status='excluded',session_epoch=auth_external_identities.session_epoch+1,updated_at=now()")
                     .bind(issuer).bind(&value.subject).bind(value.mapping_version).execute(&mut *tx).await?;
-                sqlx::query("UPDATE auth_session_families SET revoked_at=COALESCE(revoked_at,now()) WHERE issuer=$1 AND subject=$2")
-                    .bind(issuer).bind(&value.subject).execute(&mut *tx).await?;
             }
             ImportOutcome::Unchanged => {}
         }
@@ -361,13 +359,13 @@ impl PgStore {
         validate_hash(refresh_hash)?;
         ensure!(expires_at > Utc::now(), "session expired");
         let mut tx = self.transaction().await?;
-        let identity = sqlx::query("SELECT issuer,subject FROM auth_external_identities WHERE user_id=$1 AND profile_id=$2 AND issuer=$3 AND status='active' FOR SHARE")
+        let identity = sqlx::query("SELECT issuer,subject,session_epoch FROM auth_external_identities WHERE user_id=$1 AND profile_id=$2 AND issuer=$3 AND status='active' FOR SHARE")
             .bind(profile.fusion_user_id).bind(&profile.macro_user_id).bind(self.trusted_issuer()?).fetch_optional(&mut *tx).await?.context("active identity required")?;
         let id = Uuid::now_v7();
-        let stored_deadline: DateTime<Utc> = sqlx::query_scalar("INSERT INTO auth_session_families (id,user_id,profile_id,issuer,subject,expires_at) SELECT $1,$2,$3,$4,$5,$6 WHERE $6>clock_timestamp() RETURNING expires_at")
+        let stored_deadline: DateTime<Utc> = sqlx::query_scalar("INSERT INTO auth_session_families (id,user_id,profile_id,issuer,subject,expires_at,identity_epoch) SELECT $1,$2,$3,$4,$5,$6,$7 WHERE $6>clock_timestamp() RETURNING expires_at")
             .bind(id).bind(profile.fusion_user_id).bind(&profile.macro_user_id)
             .bind(identity.try_get::<String,_>("issuer")?).bind(identity.try_get::<String,_>("subject")?)
-            .bind(expires_at).fetch_optional(&mut *tx).await?.context("session deadline expired")?;
+            .bind(expires_at).bind(identity.try_get::<i64,_>("session_epoch")?).fetch_optional(&mut *tx).await?.context("session deadline expired")?;
         sqlx::query(
             "INSERT INTO auth_refresh_tokens (refresh_hash,family_id,generation) VALUES ($1,$2,0)",
         )
@@ -389,15 +387,16 @@ impl PgStore {
     pub async fn inspect_refresh(&self, refresh_hash: &str) -> Result<Option<SessionSubject>> {
         validate_hash(refresh_hash)?;
         let mut tx = self.transaction().await?;
-        let row = sqlx::query("SELECT f.id,f.user_id,f.profile_id,f.issuer,f.subject,f.generation,f.expires_at,f.revoked_at,t.generation AS token_generation,f.expires_at > clock_timestamp() AS valid FROM auth_refresh_tokens t JOIN auth_session_families f ON f.id=t.family_id WHERE t.refresh_hash=$1 AND f.issuer=$2 FOR UPDATE OF f")
+        let row = sqlx::query("SELECT f.id,f.user_id,f.profile_id,f.issuer,f.subject,f.generation,f.expires_at,f.revoked_at,f.identity_epoch,t.generation AS token_generation,f.expires_at > clock_timestamp() AS valid FROM auth_refresh_tokens t JOIN auth_session_families f ON f.id=t.family_id WHERE t.refresh_hash=$1 AND f.issuer=$2 FOR UPDATE OF f")
             .bind(refresh_hash).bind(self.trusted_issuer()?).fetch_optional(&mut *tx).await?;
         let Some(row) = row else { return Ok(None) };
         let id: Uuid = row.try_get("id")?;
         let generation: i64 = row.try_get("generation")?;
-        let active: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM auth_external_identities WHERE issuer=$1 AND subject=$2 AND user_id=$3 AND profile_id=$4 AND status='active')")
+        let active: bool = sqlx::query_scalar("SELECT true FROM auth_external_identities WHERE issuer=$1 AND subject=$2 AND user_id=$3 AND profile_id=$4 AND status='active' AND session_epoch=$5 FOR SHARE")
             .bind(row.try_get::<String,_>("issuer")?).bind(row.try_get::<String,_>("subject")?)
             .bind(row.try_get::<Uuid,_>("user_id")?).bind(row.try_get::<String,_>("profile_id")?)
-            .fetch_one(&mut *tx).await?;
+            .bind(row.try_get::<i64,_>("identity_epoch")?)
+            .fetch_optional(&mut *tx).await?.unwrap_or(false);
         let profile = load_profile(
             &mut tx,
             row.try_get("user_id")?,
@@ -426,12 +425,13 @@ impl PgStore {
         Ok(Some(identity))
     }
 
-    /// Revoke provider-identity families without permanently excluding its mapping.
+    /// Invalidate every prior family by changing one identity row, independent of fanout.
+    /// New logins use the new epoch; old families remain invalid after reactivation.
     pub async fn revoke_identity_sessions(&self, identity: &SessionSubject) -> Result<()> {
         let issuer = self.check_issuer(&identity.issuer)?;
         ensure!(!identity.subject.is_empty(), "subject required");
         let mut tx = self.transaction().await?;
-        sqlx::query("UPDATE auth_session_families SET revoked_at=COALESCE(revoked_at,now()) WHERE issuer=$1 AND subject=$2 AND revoked_at IS NULL")
+        sqlx::query("UPDATE auth_external_identities SET session_epoch=session_epoch+1 WHERE issuer=$1 AND subject=$2")
             .bind(issuer).bind(&identity.subject).execute(&mut *tx).await?;
         tx.commit().await?;
         Ok(())
@@ -451,15 +451,16 @@ impl PgStore {
             "refresh rotation requires a new token"
         );
         let mut tx = self.transaction().await?;
-        let row = sqlx::query("SELECT f.id,f.user_id,f.profile_id,f.issuer,f.subject,f.generation,f.expires_at,f.revoked_at,t.generation AS token_generation,f.expires_at > clock_timestamp() AS valid FROM auth_refresh_tokens t JOIN auth_session_families f ON f.id=t.family_id WHERE t.refresh_hash=$1 AND f.issuer=$2 FOR UPDATE OF f")
+        let row = sqlx::query("SELECT f.id,f.user_id,f.profile_id,f.issuer,f.subject,f.generation,f.expires_at,f.revoked_at,f.identity_epoch,t.generation AS token_generation,f.expires_at > clock_timestamp() AS valid FROM auth_refresh_tokens t JOIN auth_session_families f ON f.id=t.family_id WHERE t.refresh_hash=$1 AND f.issuer=$2 FOR UPDATE OF f")
             .bind(refresh_hash).bind(self.trusted_issuer()?).fetch_optional(&mut *tx).await?;
         let Some(row) = row else { return Ok(None) };
         let id: Uuid = row.try_get("id")?;
         let generation: i64 = row.try_get("generation")?;
-        let active: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM auth_external_identities WHERE issuer=$1 AND subject=$2 AND user_id=$3 AND profile_id=$4 AND status='active')")
+        let active: bool = sqlx::query_scalar("SELECT true FROM auth_external_identities WHERE issuer=$1 AND subject=$2 AND user_id=$3 AND profile_id=$4 AND status='active' AND session_epoch=$5 FOR SHARE")
             .bind(row.try_get::<String,_>("issuer")?).bind(row.try_get::<String,_>("subject")?)
             .bind(row.try_get::<Uuid,_>("user_id")?).bind(row.try_get::<String,_>("profile_id")?)
-            .fetch_one(&mut *tx).await?;
+            .bind(row.try_get::<i64,_>("identity_epoch")?)
+            .fetch_optional(&mut *tx).await?.unwrap_or(false);
         let profile = load_profile(
             &mut tx,
             row.try_get("user_id")?,
@@ -506,7 +507,9 @@ impl PgStore {
     pub async fn lookup_session(&self, refresh_hash: &str) -> Result<Option<SessionIdentity>> {
         validate_hash(refresh_hash)?;
         let mut tx = self.transaction().await?;
-        let row = sqlx::query("SELECT f.id,f.user_id,f.profile_id,f.issuer,f.subject,f.generation,f.expires_at,i.mapping_version FROM auth_refresh_tokens t JOIN auth_session_families f ON f.id=t.family_id JOIN auth_external_identities i ON i.issuer=f.issuer AND i.subject=f.subject AND i.user_id=f.user_id AND i.profile_id=f.profile_id WHERE t.refresh_hash=$1 AND f.issuer=$2 AND t.generation=f.generation AND f.revoked_at IS NULL AND f.expires_at>clock_timestamp() AND i.status='active'")
+        // Fence the exact issuer/subject lookup before account/profile filters.
+        // A stale generic plan must not scan every profile of the same root.
+        let row = sqlx::query("SELECT f.id,f.user_id,f.profile_id,f.issuer,f.subject,f.generation,f.expires_at,i.mapping_version FROM auth_refresh_tokens t JOIN auth_session_families f ON f.id=t.family_id JOIN LATERAL (SELECT user_id,profile_id,mapping_version,status,session_epoch FROM auth_external_identities WHERE issuer=f.issuer AND subject=f.subject OFFSET 0) i ON i.user_id=f.user_id AND i.profile_id=f.profile_id WHERE t.refresh_hash=$1 AND f.issuer=$2 AND t.generation=f.generation AND f.revoked_at IS NULL AND f.expires_at>clock_timestamp() AND i.status='active' AND i.session_epoch=f.identity_epoch")
             .bind(refresh_hash).bind(self.trusted_issuer()?).fetch_optional(&mut *tx).await?;
         let Some(row) = row else { return Ok(None) };
         let profile = load_profile(
@@ -568,9 +571,7 @@ impl PgStore {
         let issuer = self.check_issuer(issuer)?;
         let mut tx = self.transaction().await?;
         lock_identity(&mut tx, issuer, subject).await?;
-        sqlx::query("UPDATE auth_external_identities SET status='excluded',updated_at=now() WHERE issuer=$1 AND subject=$2")
-            .bind(issuer).bind(subject).execute(&mut *tx).await?;
-        sqlx::query("UPDATE auth_session_families SET revoked_at=COALESCE(revoked_at,now()) WHERE issuer=$1 AND subject=$2")
+        sqlx::query("UPDATE auth_external_identities SET status='excluded',session_epoch=session_epoch+1,updated_at=now() WHERE issuer=$1 AND subject=$2")
             .bind(issuer).bind(subject).execute(&mut *tx).await?;
         tx.commit().await?;
         Ok(())

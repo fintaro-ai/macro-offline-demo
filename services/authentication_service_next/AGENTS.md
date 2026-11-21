@@ -25,6 +25,7 @@ a complete replacement for legacy account, internal, grant, billing, or user API
   email is profile data, never permission to adopt an account.
 - Consume callback state before every denial/error path. Refresh reuse revokes the
   family in a committed transaction; never roll back that revocation on rejection.
+- Compare family and identity session epochs at every session lookup/mint path; identity revocation/exclusion updates only its identity row. Keep the insert trigger as a fail-closed guard for old writers.
 - End refresh inspection transactions before provider I/O; final rotation rechecks local state and temporary errors issue no cookies.
 - Never place ID tokens, provider refresh tokens, or bearer handoff codes in URLs.
 - Keep the browser JSON `refresh_token` field empty; the opaque refresh credential belongs only in its HttpOnly cookie.
