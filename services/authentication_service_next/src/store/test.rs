@@ -32,7 +32,7 @@ fn login(state: &str, browser: &str) -> LoginTransaction {
 /// This creates only UUID-named databases on the explicitly dedicated container.
 /// The fixture applies the repository's actual baseline and new migration.
 #[tokio::test]
-#[ignore = "requires dedicated PostgreSQL 14 container and AUTH_STORE_SCHEMA_ROOT"]
+#[ignore = "requires dedicated PostgreSQL container and AUTH_STORE_SCHEMA_ROOT"]
 async fn postgres_identity_and_session_contract() -> Result<()> {
     let admin_url = std::env::var("AUTH_STORE_TEST_DATABASE_URL")?;
     let mut url = url::Url::parse(&admin_url)?;
@@ -417,6 +417,138 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
             .fetch_one(&pool)
             .await?;
     assert!(retained);
+
+    // Independent adapters/pools must serialize admission at the final slot.
+    sqlx::query("INSERT INTO auth_oidc_transactions(state_hash,browser_hash,nonce,pkce_verifier,return_url,expires_at) SELECT md5(g::text)||md5(g::text),repeat('b',64),'nonce','verifier','/app',clock_timestamp()+interval '5 minutes' FROM generate_series(1,999) g")
+        .execute(&pool).await?;
+    let second_pool = PgPoolOptions::new()
+        .max_connections(8)
+        .after_connect(|connection, _| {
+            Box::pin(async move {
+                sqlx::query("SET default_transaction_isolation='repeatable read'")
+                    .execute(connection)
+                    .await?;
+                Ok(())
+            })
+        })
+        .connect(url.as_str())
+        .await?;
+    let second_store = PgStore::new(second_pool.clone());
+    let barrier = Arc::new(Barrier::new(17));
+    let mut attempts = Vec::new();
+    for n in 0..16 {
+        let store = if n % 2 == 0 {
+            store.clone()
+        } else {
+            second_store.clone()
+        };
+        let barrier = Arc::clone(&barrier);
+        attempts.push(tokio::spawn(async move {
+            barrier.wait().await;
+            store
+                .put_transaction(login(&format!("capacity-{n}"), "browser"))
+                .await
+        }));
+    }
+    barrier.wait().await;
+    let mut admitted = 0;
+    let mut denied = 0;
+    for attempt in attempts {
+        match attempt.await? {
+            Ok(()) => admitted += 1,
+            Err(error) => match error.downcast_ref::<LoginTransactionError>() {
+                Some(LoginTransactionError::Capacity {
+                    retry_after_seconds,
+                }) => {
+                    assert!((1..=300).contains(retry_after_seconds));
+                    denied += 1;
+                }
+                _ => return Err(error),
+            },
+        }
+    }
+    assert_eq!((admitted, denied), (1, 15));
+    let occupied: i64 = sqlx::query_scalar("SELECT count(*) FROM auth_oidc_transactions")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(occupied, 1000);
+
+    // Admission itself reclaims expired credentials without waiting for the timer.
+    sqlx::query(
+        "UPDATE auth_oidc_transactions SET expires_at=clock_timestamp()-interval '1 second'",
+    )
+    .execute(&pool)
+    .await?;
+    store
+        .put_transaction(login("after-expiry", "browser"))
+        .await?;
+    let occupied: i64 = sqlx::query_scalar("SELECT count(*) FROM auth_oidc_transactions")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(occupied, 1);
+
+    // A legacy oversized table gets bounded cleanup even on rejection; no
+    // callback state is evicted while it is still valid.
+    sqlx::query("INSERT INTO auth_oidc_transactions(state_hash,browser_hash,nonce,pkce_verifier,return_url,expires_at) SELECT md5(g::text)||md5(g::text),repeat('b',64),'nonce','verifier','/app',clock_timestamp()-interval '1 second' FROM generate_series(1,2001) g")
+        .execute(&pool).await?;
+    let error = second_store
+        .put_transaction(login("overflow-denied", "browser"))
+        .await
+        .expect_err("legacy overflow denied");
+    assert!(matches!(
+        error.downcast_ref::<LoginTransactionError>(),
+        Some(LoginTransactionError::Capacity {
+            retry_after_seconds: 1
+        })
+    ));
+    let occupied: i64 = sqlx::query_scalar("SELECT count(*) FROM auth_oidc_transactions")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(occupied, 1002);
+    store
+        .put_transaction(login("overflow-recovered", "browser"))
+        .await?;
+    let occupied: i64 = sqlx::query_scalar("SELECT count(*) FROM auth_oidc_transactions")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(occupied, 3);
+    assert!(
+        store
+            .consume_transaction(&hash("after-expiry"), &hash("browser"))
+            .await?
+            .is_some()
+    );
+    assert!(
+        store
+            .consume_transaction(&hash("overflow-denied"), &hash("browser"))
+            .await?
+            .is_none()
+    );
+    // A contended global lock times out through the normal storage error and
+    // releases its failed transaction; a later request can still acquire it.
+    let mut lock_holder = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(1296122706,1)")
+        .execute(&mut *lock_holder)
+        .await?;
+    let error = second_store
+        .put_transaction(login("lock-timeout", "browser"))
+        .await
+        .expect_err("statement timeout bounds lock contention");
+    assert!(matches!(
+        error.downcast_ref::<LoginTransactionError>(),
+        Some(LoginTransactionError::Unavailable)
+    ));
+    lock_holder.rollback().await?;
+    second_store
+        .put_transaction(login("after-lock-timeout", "browser"))
+        .await?;
+    assert!(
+        store
+            .consume_transaction(&hash("lock-timeout"), &hash("browser"))
+            .await?
+            .is_none()
+    );
+    second_pool.close().await;
 
     // Alias canonicalization is opt-in, exact, and cannot normalize other issuers.
     assert_eq!(

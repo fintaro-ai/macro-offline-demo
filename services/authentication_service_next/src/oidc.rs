@@ -260,4 +260,4 @@ pub fn authorize_role(
 }
 
 #[cfg(test)]
-mod test;
+pub(crate) mod test;
