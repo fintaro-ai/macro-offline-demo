@@ -108,7 +108,9 @@ Outlook (Microsoft Graph) outbound adapters.
   code, or request id; the others drop them.
 - `outlook.graph_request` is the Graph telemetry contract the Outlook sync
   monitors in `infra/stacks/monitoring` read. Every attempt records
-  `outlook.throttle_origin` (`gate`, `graph` or `none`); a gate refusal
+  `outlook.throttle_origin` (`gate`, `graph` or `none`), and a request Graph
+  refuses records its `graph.error_code`, never the error's message, which
+  can quote addresses; a gate refusal
   (`RateLimitOrigin::Gate` with its `GateLimit`) sent nothing, so it is not
   a span error and logs at DEBUG. The span sets `operation.name` because
   Datadog files a client span with an HTTP method as `http.client.request`,
@@ -145,8 +147,10 @@ Outlook (Microsoft Graph) outbound adapters.
   plus `originalStart`); a new read of an instance property must be added
   there, since a `$select` returns nothing else. An exception still without
   one is left out of its series and reported as a `SkippedOccurrence`
-  (`instances.originalStart.missing`); one Macro cannot parse rejects the
-  series at `instances.originalStart`. Raise `READER_REVISION` with a change
+  (`instances.originalStart.missing`), and the series is stored under no
+  role, from the sync and from an edit's echo, so team reads leave it out;
+  one Macro cannot parse rejects the series at `instances.originalStart`.
+  Raise `READER_REVISION` with a change
   that lets Macro read events it skipped before, so delta calendars read
   them again. Graph names UTC `tzone://Microsoft/Utc` on meetings Exchange
   imported from another system's invitation, which `zones::zone` maps; a

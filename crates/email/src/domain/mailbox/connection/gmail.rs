@@ -62,6 +62,7 @@ where
                     database(error, "Failed to look up child link before delegation")
                 })?;
             if let Some(child_link) = child {
+                refuse_departing(&service.links, child_link.id).await?;
                 service
                     .transactions
                     .delegate(
@@ -115,6 +116,9 @@ where
                 .link_for_grant(&request.actor_fusion_id, &linked_email)
                 .await
                 .map_err(|error| database(error, "Failed to check existing link by email"))?;
+            if let Some(existing_link_id) = existing_link {
+                refuse_departing(&service.links, existing_link_id).await?;
+            }
             // A calendar-only link whose new grant brings the mailbox continues
             // below, where the mailbox is provisioned on the same row: the link
             // upsert keys on account, address and provider.
@@ -161,6 +165,7 @@ where
                     })?
                 && existing_link.macro_id.as_ref() != request.actor_id.as_str()
             {
+                refuse_departing(&service.links, existing_link.id).await?;
                 if !request.force_share {
                     return Err(ConnectionError::SharedInboxConflict {
                         email_address: linked_email.clone(),
@@ -168,21 +173,9 @@ where
                         existing_link_id: existing_link.id,
                     });
                 }
-                let organization = service
-                    .links
-                    .organization(existing_link.macro_id.as_ref())
-                    .await
-                    .map_err(|error| {
-                        database(error, "Failed to fetch organization for shared-inbox owner")
-                    })?;
                 let promoted = service
                     .transactions
-                    .promote(
-                        &request.actor_id,
-                        &linked_email,
-                        &existing_link,
-                        organization,
-                    )
+                    .promote(&request.actor_id, &linked_email, &existing_link)
                     .await?;
                 shared::relocate(
                     &service.links,
@@ -282,6 +275,28 @@ where
         .await
         .map(Some)
         .map_err(classify_provider_init_error)
+}
+
+/// A departing link is purged with everything attached to it, so nothing
+/// shares, delegates or reconnects it until it is gone. A second link of the
+/// same mailbox can't stand in meanwhile: Gmail keeps one watch per mailbox,
+/// which the old link's teardown stops, and pushes reach one link per address.
+async fn refuse_departing(
+    links: &impl ConnectionLinks,
+    link: uuid::Uuid,
+) -> Result<(), ConnectionError> {
+    let departing = links.link_departing(link).await.map_err(|error| {
+        database(
+            error,
+            "Failed to check whether the existing link is departing",
+        )
+    })?;
+    if departing {
+        return Err(ConnectionError::MailboxInitialization(
+            InitializationError::InboxBeingRemoved,
+        ));
+    }
+    Ok(())
 }
 
 fn new_gmail_link(
