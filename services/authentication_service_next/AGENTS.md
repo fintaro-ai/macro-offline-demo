@@ -27,6 +27,7 @@ a complete replacement for legacy account, internal, grant, billing, or user API
   family in a committed transaction; never roll back that revocation on rejection.
 - End refresh inspection transactions before provider I/O; final rotation rechecks local state and temporary errors issue no cookies.
 - Never place ID tokens, provider refresh tokens, or bearer handoff codes in URLs.
+- Keep the browser JSON `refresh_token` field empty; the opaque refresh credential belongs only in its HttpOnly cookie.
 - Keep local tokens in Secure host-only HttpOnly cookies. The readable login marker
   is only a UX hint and must never authorize a request.
 
