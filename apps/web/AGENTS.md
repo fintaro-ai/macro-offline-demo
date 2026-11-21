@@ -2089,3 +2089,12 @@ email fallbacks after SSO failure. `clearStoredAuthTokens` owns the legacy beare
 store and its pending refresh fence; it also resets the API-bearer promise cache.
 The strict cookie canary rejects the raw legacy refresh entry point. API-bearer
 reads observe the shared epoch directly, including cached reads and late replies.
+
+The document that begins direct logout owns provider navigation until its exact
+ending epoch changes. Session-expiry recovery checks that local intent before
+and after async work, so its cache cleanup cannot replace an explicit logout
+with a welcome navigation. Shared ending cookies alone never suppress expiry
+in a different tab or after a rejected server refresh.
+
+A failed local logout cleanup releases only its own document intent. Mounted
+expiry recovery resumes, and older superseded recovery attempts cannot act.

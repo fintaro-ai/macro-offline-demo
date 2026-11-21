@@ -1,5 +1,6 @@
 import { ROUTER_BASE } from '@app/constants/routerBase';
 import { reloadApp } from '@app/observability/reload';
+import { isDirectOidcLogoutPending } from '@core/auth/direct-oidc-session';
 import { clearLocalAuthSession } from '@core/auth/logout';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { confirmSessionExpired } from '@core/util/fetchWithToken';
@@ -30,31 +31,44 @@ export function SessionExpiredRedirect() {
   // without the server ever being consulted, so confirm with a fresh refresh
   // before destroying local session state. If the session turns out to be
   // alive, refetch user-info instead and only treat a repeat 401 as real.
-  const [expired] = createResource(async () => {
-    if (!(await confirmSessionExpired())) {
-      await invalidateUserInfo();
-      const stillUnauthorized = thrownResultErrorHasCode(
-        queryClient.getQueryState(authKeys.userInfo.queryKey)?.error,
-        'UNAUTHORIZED'
-      );
-      if (!stillUnauthorized) return false;
+  let recoveryVersion = 0;
+  const [expired] = createResource(
+    () => ({ version: ++recoveryVersion, logout: isDirectOidcLogoutPending() }),
+    async (start) => {
+      const superseded = () =>
+        start.version !== recoveryVersion || isDirectOidcLogoutPending();
+      // Explicit logout owns cleanup and provider navigation in this document.
+      // Shared ending alone also marks rejected refreshes in other tabs.
+      if (start.logout || superseded()) return false;
+      const confirmed = await confirmSessionExpired();
+      if (superseded()) return false;
+      if (!confirmed) {
+        await invalidateUserInfo();
+        if (superseded()) return false;
+        const stillUnauthorized = thrownResultErrorHasCode(
+          queryClient.getQueryState(authKeys.userInfo.queryKey)?.error,
+          'UNAUTHORIZED'
+        );
+        if (!stillUnauthorized) return false;
+      }
+      const destination = welcome();
+      await clearLocalAuthSession('session-expired').catch((error) => {
+        console.error('Failed to clear local auth session', error);
+      });
+      if (superseded()) return false;
+      // End this document, as sign-out does: the cleared email draft session
+      // can never reopen in it, so signing back in here would leave email
+      // locked. The clear can unmount this component, so this cannot wait for
+      // an effect.
+      if (isTauri()) {
+        navigate(destination, { replace: true });
+        reloadApp('logout');
+      } else {
+        window.location.replace(`${ROUTER_BASE}${destination}`);
+      }
+      return true;
     }
-    const destination = welcome();
-    await clearLocalAuthSession('session-expired').catch((error) => {
-      console.error('Failed to clear local auth session', error);
-    });
-    // End this document, as sign-out does: the cleared email draft session
-    // can never reopen in it, so signing back in here would leave email
-    // locked. The clear can unmount this component, so this cannot wait for
-    // an effect.
-    if (isTauri()) {
-      navigate(destination, { replace: true });
-      reloadApp('logout');
-    } else {
-      window.location.replace(`${ROUTER_BASE}${destination}`);
-    }
-    return true;
-  });
+  );
 
   return (
     <Show when={expired()}>

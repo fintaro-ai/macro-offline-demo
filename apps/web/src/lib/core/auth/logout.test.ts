@@ -108,9 +108,13 @@ import { readEmailSendIntents } from '@queries/email/send-queue';
 import { authServiceClient } from '@service-auth/client';
 import { setGraphqlSoupSessionActive } from '@service-storage/graphql-soup';
 import { confirmDialog } from '@ui';
-import { directOidcLogoutUrl } from './direct-oidc-session';
+import {
+  directOidcLogoutUrl,
+  isDirectOidcLogoutPending,
+} from './direct-oidc-session';
 import { clearLocalAuthSession, useLogout } from './logout';
 import { unregisterPushRegistrationsForLogout } from './push-registration-lifecycle';
+import { unsetTokenPromise } from './session-refresh';
 
 describe('logout GraphQL session teardown', () => {
   it('ends the GraphQL session only after the cache wipe', async () => {
@@ -518,6 +522,71 @@ it('does not apply a pending logout to a replacement callback session', async ()
   } finally {
     proceed.resolve();
     await pending;
+    dom.window.close();
+    dispose();
+    client.current.clear();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('releases its direct logout intent if local cleanup rejects', async () => {
+  client.current = new QueryClient();
+  const location = { href: 'https://macro-test.servas.ai/app' };
+  vi.stubGlobal('window', { location });
+  const dom = new JSDOM('', { url: 'https://macro-test.servas.ai' });
+  vi.stubGlobal('document', dom.window.document);
+  vi.stubGlobal('location', { origin: 'https://macro-test.servas.ai' });
+  document.cookie = 'macro-auth-next=1; path=/; Secure';
+  document.cookie =
+    '__Host-macro_session_epoch=11111111-1111-4111-8111-111111111111; path=/; Secure';
+  vi.mocked(directOidcLogoutUrl).mockReturnValueOnce(
+    'https://macro-test.servas.ai/auth/logout'
+  );
+  vi.mocked(syncLoginStorage).mockImplementationOnce(() => {
+    throw new Error('synthetic storage rejection');
+  });
+  const { logout, dispose } = createRoot((dispose) => ({
+    logout: useLogout(),
+    dispose,
+  }));
+  try {
+    await expect(logout()).rejects.toThrow('synthetic storage rejection');
+    expect(isDirectOidcLogoutPending()).toBe(false);
+    expect(location.href).toBe('https://macro-test.servas.ai/app');
+  } finally {
+    dom.window.close();
+    dispose();
+    client.current.clear();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('releases its intent when a generation change prevents provider navigation', async () => {
+  client.current = new QueryClient();
+  const location = { href: 'https://macro-test.servas.ai/app' };
+  vi.stubGlobal('window', { location });
+  const dom = new JSDOM('', { url: 'https://macro-test.servas.ai' });
+  vi.stubGlobal('document', dom.window.document);
+  vi.stubGlobal('location', { origin: 'https://macro-test.servas.ai' });
+  document.cookie = 'macro-auth-next=1; path=/; Secure';
+  document.cookie =
+    '__Host-macro_session_epoch=11111111-1111-4111-8111-111111111111; path=/; Secure';
+  vi.mocked(directOidcLogoutUrl).mockReturnValueOnce(
+    'https://macro-test.servas.ai/auth/logout'
+  );
+  vi.mocked(clearRegisteredCaches).mockImplementationOnce(async () => {
+    await Promise.resolve();
+    unsetTokenPromise();
+  });
+  const { logout, dispose } = createRoot((dispose) => ({
+    logout: useLogout(),
+    dispose,
+  }));
+  try {
+    await logout();
+    expect(isDirectOidcLogoutPending()).toBe(false);
+    expect(location.href).toBe('https://macro-test.servas.ai/app');
+  } finally {
     dom.window.close();
     dispose();
     client.current.clear();
