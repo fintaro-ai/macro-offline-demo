@@ -16,6 +16,8 @@ a complete replacement for legacy account, internal, grant, billing, or user API
 
 ## Gotchas
 
+- Keep login-start admission global and bounded; forwarded IP headers are not client identity.
+- The single-replica test budget is not per-user fairness or persistent transaction cleanup.
 - Keep test-only origin restrictions and the Macro JWT consumer contract explicit.
 - Link subjects only by issuer plus immutable subject and reviewed internal UUID;
   email is profile data, never permission to adopt an account.

@@ -1,6 +1,7 @@
 //! Browser HTTP boundary. Authentication secrets are never recorded in spans.
 use crate::{
     config::Config,
+    login_budget::{AdmissionError, LoginBudget},
     model::UserTokensResponse,
     oidc::Oidc,
     service::{ACCESS_SECONDS, AuthService, SESSION_DAYS},
@@ -26,6 +27,11 @@ const REFRESH_COOKIE: &str = "local-macro-refresh-token";
 
 type App = AuthService<PgStore, Oidc>;
 
+struct WebState {
+    auth: App,
+    logins: LoginBudget,
+}
+
 pub fn router(config: Config, store: PgStore, oidc: Oidc) -> Router {
     Router::new()
         .route("/health", get(|| async { StatusCode::OK }))
@@ -33,7 +39,10 @@ pub fn router(config: Config, store: PgStore, oidc: Oidc) -> Router {
         .route("/oauth/redirect", get(callback))
         .route("/jwt/refresh", post(refresh))
         .route("/logout", get(logout).post(logout))
-        .with_state(Arc::new(AuthService::new(config, store, oidc)))
+        .with_state(Arc::new(WebState {
+            auth: AuthService::new(config, store, oidc),
+            logins: LoginBudget::new(),
+        }))
 }
 
 #[derive(Deserialize)]
@@ -43,8 +52,15 @@ struct LoginQuery {
     is_mobile: bool,
 }
 
-async fn login(State(app): State<Arc<App>>, Query(query): Query<LoginQuery>) -> Response {
+async fn login(State(app): State<Arc<WebState>>, Query(query): Query<LoginQuery>) -> Response {
+    // This single-replica test budget is global. Forwarded IP headers are not
+    // trusted as client identity and cannot allocate independent buckets.
+    let _permit = match app.logins.try_start() {
+        Ok(permit) => permit,
+        Err(error) => return admission_failure(error),
+    };
     match app
+        .auth
         .begin_login(query.original_url.as_deref(), query.is_mobile)
         .await
     {
@@ -72,12 +88,13 @@ struct CallbackQuery {
 }
 
 async fn callback(
-    State(app): State<Arc<App>>,
+    State(app): State<Arc<WebState>>,
     headers: HeaderMap,
     Query(query): Query<CallbackQuery>,
 ) -> Response {
     let browser = read_cookie(&headers, TRANSACTION_COOKIE).unwrap_or_default();
     let result = app
+        .auth
         .finish_login(&query.state, &browser, query.code, query.error.is_some())
         .await;
     let mut response = match result {
@@ -104,14 +121,14 @@ async fn callback(
     no_store(response)
 }
 
-async fn refresh(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
-    if check_origin(&app.config, &headers).is_err() {
+async fn refresh(State(app): State<Arc<WebState>>, headers: HeaderMap) -> Response {
+    if check_origin(&app.auth.config, &headers).is_err() {
         return failure(StatusCode::FORBIDDEN);
     }
     let Some(old) = read_cookie(&headers, REFRESH_COOKIE) else {
         return clear_auth(failure(StatusCode::UNAUTHORIZED));
     };
-    match app.refresh(&old).await {
+    match app.auth.refresh(&old).await {
         Ok((tokens, expires_at)) => {
             let mut response = Json(&tokens).into_response();
             if auth_cookies(&mut response, &tokens, expires_at).is_err() {
@@ -123,12 +140,12 @@ async fn refresh(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
     }
 }
 
-async fn logout(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
-    if check_origin(&app.config, &headers).is_err() {
+async fn logout(State(app): State<Arc<WebState>>, headers: HeaderMap) -> Response {
+    if check_origin(&app.auth.config, &headers).is_err() {
         return failure(StatusCode::FORBIDDEN);
     }
     let refresh = read_cookie(&headers, REFRESH_COOKIE);
-    match app.logout(refresh.as_deref()).await {
+    match app.auth.logout(refresh.as_deref()).await {
         Ok(url) => clear_auth(Redirect::to(url.as_str()).into_response()),
         Err(_) => clear_auth(failure(StatusCode::SERVICE_UNAVAILABLE)),
     }
@@ -263,6 +280,29 @@ fn read_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
         values.into_iter().next()
     } else {
         None
+    }
+}
+
+fn admission_failure(error: AdmissionError) -> Response {
+    match error {
+        AdmissionError::Limited {
+            retry_after_seconds,
+        } => {
+            let mut response = failure(StatusCode::TOO_MANY_REQUESTS);
+            let Ok(value) = HeaderValue::from_str(&retry_after_seconds.to_string()) else {
+                return failure(StatusCode::INTERNAL_SERVER_ERROR);
+            };
+            response.headers_mut().insert(header::RETRY_AFTER, value);
+            response
+        }
+        AdmissionError::Busy => {
+            let mut response = failure(StatusCode::SERVICE_UNAVAILABLE);
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from_static("1"));
+            response
+        }
+        AdmissionError::Unavailable => failure(StatusCode::SERVICE_UNAVAILABLE),
     }
 }
 

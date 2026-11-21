@@ -1,6 +1,7 @@
 //! Parallel test-only browser authentication through ZITADEL.
 pub mod config;
 pub mod http;
+mod login_budget;
 pub mod model;
 pub mod oidc;
 pub mod service;
