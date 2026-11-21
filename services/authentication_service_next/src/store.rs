@@ -14,7 +14,9 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Postgres, Row, Transaction, postgres::PgPoolOptions};
 use uuid::Uuid;
 
-use crate::model::{LoginTransaction, Profile, Session, VerifiedIdentity};
+use crate::model::{LoginTransaction, LoginTransactionError, Profile, Session, VerifiedIdentity};
+
+const MAX_LOGIN_TRANSACTIONS: i64 = 1000;
 
 /// Persistent authentication state. No raw refresh token is accepted by this API.
 #[derive(Clone)]
@@ -133,7 +135,16 @@ impl PgStore {
         }
     }
 
+    /// Enforce a shared row bound across every cooperating service instance.
     pub async fn put_transaction(&self, value: LoginTransaction) -> Result<()> {
+        match self.try_put_transaction(value).await {
+            Err(error) if error.is::<LoginTransactionError>() => Err(error),
+            Err(error) => Err(error.context(LoginTransactionError::Unavailable)),
+            result => result,
+        }
+    }
+
+    async fn try_put_transaction(&self, value: LoginTransaction) -> Result<()> {
         validate_hash(&value.state_hash)?;
         validate_hash(&value.browser_hash)?;
         ensure!(value.expires_at > Utc::now(), "login transaction expired");
@@ -141,10 +152,40 @@ impl PgStore {
             value.expires_at <= Utc::now() + chrono::Duration::minutes(15),
             "login transaction lifetime exceeds limit"
         );
+        let mut tx = self.transaction().await?;
+        sqlx::query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+            .execute(&mut *tx)
+            .await?;
+        // The two-int advisory namespace is distinct from the one-bigint
+        // identity locks. All login writers take it before cleanup/count/insert.
+        // READ COMMITTED gives the following query a fresh view after waiting.
+        sqlx::query("SELECT pg_advisory_xact_lock(1296122706,1)")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM auth_oidc_transactions WHERE state_hash = ANY(ARRAY(SELECT state_hash FROM auth_oidc_transactions WHERE expires_at<=statement_timestamp() ORDER BY expires_at LIMIT $1 FOR UPDATE SKIP LOCKED))")
+            .bind(MAX_LOGIN_TRANSACTIONS).execute(&mut *tx).await?;
+        // Stop after the fixed cap through the existing expiry index, even if
+        // old/noncooperating writers already left a much larger table.
+        let capacity = sqlx::query("SELECT count(*) AS occupied, GREATEST(1,CEIL(EXTRACT(EPOCH FROM MIN(expires_at)-clock_timestamp())))::bigint AS retry_after_seconds FROM (SELECT expires_at FROM auth_oidc_transactions ORDER BY expires_at LIMIT $1) bounded")
+            .bind(MAX_LOGIN_TRANSACTIONS).fetch_one(&mut *tx).await?;
+        if capacity.try_get::<i64, _>("occupied")? >= MAX_LOGIN_TRANSACTIONS {
+            let retry_after_seconds =
+                u64::try_from(capacity.try_get::<i64, _>("retry_after_seconds")?)
+                    .context("invalid capacity retry delay")?;
+            // Retain bounded expired-state cleanup even when admission fails.
+            tx.commit().await?;
+            return Err(LoginTransactionError::Capacity {
+                retry_after_seconds,
+            }
+            .into());
+        }
+        // Lock contention must not permit inserting a transaction already expired.
+        ensure!(value.expires_at > Utc::now(), "login transaction expired");
         sqlx::query("INSERT INTO auth_oidc_transactions (state_hash,browser_hash,nonce,pkce_verifier,return_url,expires_at) VALUES ($1,$2,$3,$4,$5,$6)")
             .bind(value.state_hash).bind(value.browser_hash).bind(value.nonce)
             .bind(value.pkce_verifier).bind(value.return_url).bind(value.expires_at)
-            .execute(&self.pool).await?;
+            .execute(&mut *tx).await?;
+        tx.commit().await?;
         Ok(())
     }
 

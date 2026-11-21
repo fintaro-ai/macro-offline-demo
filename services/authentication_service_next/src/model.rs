@@ -3,6 +3,26 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+/// Bounded login persistence failures; HTTP responses never expose storage details.
+#[derive(Debug)]
+pub enum LoginTransactionError {
+    /// All shared persistent login slots are occupied.
+    Capacity { retry_after_seconds: u64 },
+    /// Persistence failed; no browser transaction cookie may be issued.
+    Unavailable,
+}
+
+impl std::fmt::Display for LoginTransactionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Capacity { .. } => "login transaction capacity reached",
+            Self::Unavailable => "login transaction storage unavailable",
+        })
+    }
+}
+
+impl std::error::Error for LoginTransactionError {}
+
 #[derive(Clone)]
 pub struct LoginTransaction {
     pub state_hash: String,

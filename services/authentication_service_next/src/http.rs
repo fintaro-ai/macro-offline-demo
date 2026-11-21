@@ -2,7 +2,7 @@
 use crate::{
     config::Config,
     login_budget::{AdmissionError, LoginBudget},
-    model::UserTokensResponse,
+    model::{LoginTransactionError, UserTokensResponse},
     oidc::Oidc,
     service::{ACCESS_SECONDS, AuthService, SESSION_DAYS},
     store::PgStore,
@@ -76,7 +76,7 @@ async fn login(State(app): State<Arc<WebState>>, Query(query): Query<LoginQuery>
             }
             no_store(response)
         }
-        Err(_) => failure(StatusCode::BAD_REQUEST),
+        Err(error) => login_failure(error),
     }
 }
 
@@ -280,6 +280,18 @@ fn read_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
         values.into_iter().next()
     } else {
         None
+    }
+}
+
+fn login_failure(error: anyhow::Error) -> Response {
+    match error.downcast_ref::<LoginTransactionError>() {
+        Some(LoginTransactionError::Capacity {
+            retry_after_seconds,
+        }) => admission_failure(AdmissionError::Limited {
+            retry_after_seconds: *retry_after_seconds,
+        }),
+        Some(LoginTransactionError::Unavailable) => failure(StatusCode::INTERNAL_SERVER_ERROR),
+        None => failure(StatusCode::BAD_REQUEST),
     }
 }
 

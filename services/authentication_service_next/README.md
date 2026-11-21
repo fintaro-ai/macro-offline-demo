@@ -164,5 +164,24 @@ client identity and creates no per-header/IP buckets. This does not establish
 per-client fairness or a trusted gateway IP protocol. Process restarts reset
 this in-memory budget and multiple replicas would each have their own budget.
 The fixed timestamp log holds at most 120 entries; denied attempts add none.
-Persisted expired-login cleanup and a hard database-row bound remain separate
-operational work; this change makes no storage-GC or production rate-limit claim.
+Login persistence additionally shares a 1000-row cap across cooperating instances
+using the same database. Each admitted store call takes one transaction-scoped
+advisory lock, reclaims at most 1000 expired login rows, checks at most 1000 rows
+through the expiry index, and inserts only when a slot remains. Cleanup commits
+even when capacity is full; valid callback state is never evicted for admission.
+A full store returns the same generic HTTP 429 with a rounded-up `Retry-After`
+until the earliest retained deadline (at least one second); no transaction cookie
+is set. Storage failures return generic HTTP 500. The existing process-owned
+minute timer also calls bounded `cleanup_expired(1000)`, including while idle.
+
+The row cap survives process restarts and bounds shared login state under
+concurrent writes from this implementation. It is a cooperating-writer guarantee,
+not a database constraint: old binaries, direct SQL and other writers can exceed
+it. Existing oversized tables are cleaned only in bounded batches, and admission
+fails closed while at least 1000 rows remain. The five-second statement timeout
+also bounds each advisory-lock wait. The store explicitly uses READ COMMITTED
+for a fresh post-lock capacity view. Instances still multiply the in-memory
+start rate and concurrency budgets; this is not a distributed production rate
+limiter, request fair sharing, or a cap on account/session/refresh-token rows.
+The fixed global timestamp bucket holds at most 120 entries and zero IP/header
+buckets, so forged headers or new source addresses cannot grow key state.

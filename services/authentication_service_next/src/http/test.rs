@@ -157,3 +157,112 @@ fn concurrent_login_capacity_returns_service_unavailable_with_a_short_retry() {
         0
     );
 }
+
+#[tokio::test]
+async fn storage_capacity_and_failures_keep_generic_responses_and_never_set_cookies() {
+    for (error, status, retry) in [
+        (
+            anyhow::Error::new(LoginTransactionError::Capacity {
+                retry_after_seconds: 43,
+            }),
+            StatusCode::TOO_MANY_REQUESTS,
+            Some("43"),
+        ),
+        (
+            anyhow::anyhow!("synthetic database detail")
+                .context(LoginTransactionError::Unavailable),
+            StatusCode::INTERNAL_SERVER_ERROR,
+            None,
+        ),
+        (
+            anyhow::anyhow!("synthetic validation detail"),
+            StatusCode::BAD_REQUEST,
+            None,
+        ),
+    ] {
+        let response = login_failure(error);
+        assert_eq!(response.status(), status);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::RETRY_AFTER)
+                .map(|h| h.to_str().expect("retry header")),
+            retry
+        );
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        assert_eq!(response.headers()[header::REFERRER_POLICY], "no-referrer");
+        assert!(response.headers().get(header::SET_COOKIE).is_none());
+        let body = axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .expect("body");
+        assert_eq!(&body[..], br#"{"error":"authentication failed"}"#);
+    }
+}
+
+#[tokio::test]
+async fn forged_forwarded_headers_cannot_bypass_the_shared_budget_or_reach_storage() {
+    use std::future::IntoFuture;
+    let (provider, oidc) = crate::oidc::test::provider().await;
+    let config = crate::oidc::test::configuration();
+    // No database server exists at this lazy pool: the 121st request must be
+    // rejected before persistence even though it is otherwise a valid login.
+    let store = PgStore::new(
+        sqlx::postgres::PgPoolOptions::new()
+            .connect_lazy("postgres://unused@127.0.0.1:1/unused")
+            .expect("lazy pool"),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("listener");
+    let address = listener.local_addr().expect("address");
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let server = axum::serve(listener, router(config, store, oidc)).with_graceful_shutdown(async {
+        let _ = stopped.await;
+    });
+    let requests = async move {
+        let client = openidconnect::reqwest::Client::new();
+        // Invalid mobile starts consume admission without authorizing or writing
+        // state; the test exercises the real route, parser, and budget together.
+        for n in 1..=121 {
+            let mobile = if n <= 120 { "?is_mobile=true" } else { "" };
+            let response = client
+                .get(format!("http://{address}/login/sso{mobile}"))
+                .header("x-forwarded-for", format!("198.51.100.{n}"))
+                .header("x-real-ip", format!("203.0.113.{n}"))
+                .header("forwarded", format!("for=198.51.100.{n};proto=https"))
+                .send()
+                .await
+                .expect("response");
+            assert_eq!(
+                response.status(),
+                if n <= 120 {
+                    StatusCode::BAD_REQUEST
+                } else {
+                    StatusCode::TOO_MANY_REQUESTS
+                }
+            );
+            assert!(response.headers().get(header::SET_COOKIE).is_none());
+            assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+            if n == 121 {
+                let retry: u64 = response.headers()[header::RETRY_AFTER]
+                    .to_str()
+                    .expect("retry")
+                    .parse()
+                    .expect("seconds");
+                assert!((1..=60).contains(&retry));
+            }
+            assert_eq!(
+                response.text().await.expect("body"),
+                r#"{"error":"authentication failed"}"#
+            );
+        }
+        stop.send(()).expect("stop server");
+    };
+    let (result, ()) = tokio::join!(server.into_future(), requests);
+    result.expect("server");
+    // Only startup discovery/JWKS were requested; no authorization/token HTTP.
+    assert_eq!(
+        provider.received_requests().await.expect("requests").len(),
+        2
+    );
+}

@@ -22,7 +22,7 @@ fn test_key() -> &'static str {
     })
 }
 
-fn configuration() -> Config {
+pub(crate) fn configuration() -> Config {
     Config {
         client_id: "test-client".into(),
         client_secret: None,
@@ -42,7 +42,7 @@ fn configuration() -> Config {
     }
 }
 
-async fn provider() -> (MockServer, Oidc) {
+pub(crate) async fn provider() -> (MockServer, Oidc) {
     let server = MockServer::start().await;
     let key =
         CoreRsaPrivateSigningKey::from_pem(test_key(), Some(JsonWebKeyId::new("test-key".into())))
