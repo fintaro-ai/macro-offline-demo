@@ -314,3 +314,18 @@ a no-op until the runtime has an OpenTelemetry subscriber and propagator; this
 change does not add that bootstrap or an exporter. The shared layer crate keeps
 its normal workspace-hack default; this isolated test binary opts out of that
 feature to retain its independent dependency graph.
+
+## Credential and startup diagnostics boundary
+
+Client secrets, local signing keys, database URLs, lifecycle private keys and the
+lifecycle access-token cache use an owned redacting type with explicit exposure
+at SDK/crypto/database boundaries and zeroization on drop. The type has no Display
+or Serialize implementation. SDK-owned copies and temporary protocol buffers are
+not a claim of whole-process memory erasure. No credential wire format changes.
+
+The binary returns rootcause reports containing a typed safe bootstrap phase,
+without the underlying adapter error text or source chain. This gives stable
+configuration/lifecycle/database/issuer/discovery/listener/server diagnostics
+without echoing rejected URLs, key paths, provider responses or credentials.
+Detailed runtime port errors, provider-ID types and connected Tempo traces remain
+separate production gates; this boundary does not claim to complete them.

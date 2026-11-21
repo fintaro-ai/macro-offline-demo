@@ -264,7 +264,7 @@ impl<S: AuthStore, O: IdentityProvider, L: LifecycleGate> AuthService<S, O, L> {
         let access_token = jsonwebtoken::encode(
             &header,
             &claims,
-            &jsonwebtoken::EncodingKey::from_secret(self.config.signing_key.as_bytes()),
+            &jsonwebtoken::EncodingKey::from_secret(self.config.signing_key.expose().as_bytes()),
         )?;
         Ok(UserTokensResponse {
             access_token,

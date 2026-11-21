@@ -9,6 +9,8 @@ a complete replacement for legacy account, internal, grant, billing, or user API
 ## Start here
 
 - `README.md`: exact registered URLs, configuration, coverage, and rollout gates.
+- `src/secret.rs`: explicit credential exposure; redacted Debug, no Display/Serialize, owned buffers zeroized on drop.
+- `src/bootstrap.rs`: safe typed startup phases; no raw adapter errors in process stderr.
 - `src/service.rs`: authentication use cases and Macro token policy behind ports.
 - `src/lifecycle.rs`: optional dedicated-viewer user/grant/project reads before refresh; fail temporary errors without consuming tokens.
 - `src/oidc.rs`: standard OIDC verification and exact project/org role validation.

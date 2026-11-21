@@ -2451,11 +2451,13 @@ dependencies = [
  "jsonwebtoken 10.3.0",
  "macro_tower_layers",
  "openidconnect",
+ "rootcause",
  "rsa",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "sqlx",
+ "thiserror 2.0.18",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -2463,6 +2465,7 @@ dependencies = [
  "urlencoding",
  "uuid",
  "wiremock",
+ "zeroize",
 ]
 
 [[package]]

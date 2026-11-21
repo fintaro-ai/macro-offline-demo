@@ -1,3 +1,4 @@
+use crate::secret::SecretString;
 use anyhow::{Context, Result, ensure};
 use url::Url;
 
@@ -9,16 +10,16 @@ pub const MACRO_ISSUER: &str = "macro-test.servas.ai";
 #[derive(Clone)]
 pub struct Config {
     pub client_id: String,
-    pub client_secret: Option<String>,
+    pub client_secret: Option<SecretString>,
     pub project_id: String,
     pub project_audiences: Vec<String>,
     pub organization_id: String,
     pub callback_url: Url,
     pub frontend_url: Url,
     pub post_logout_url: Url,
-    pub signing_key: String,
+    pub signing_key: SecretString,
     pub tenant_id: String,
-    pub database_url: String,
+    pub database_url: SecretString,
     pub bind_address: String,
 }
 
@@ -29,7 +30,9 @@ impl Config {
     )]
     pub fn from_env() -> Result<Self> {
         let required = |name: &str| std::env::var(name).with_context(|| format!("missing {name}"));
-        let client_secret = std::env::var("ZITADEL_CLIENT_SECRET").ok();
+        let client_secret = std::env::var("ZITADEL_CLIENT_SECRET")
+            .ok()
+            .map(SecretString::from);
         match required("ZITADEL_CLIENT_AUTH_METHOD")?.as_str() {
             "none" => ensure!(
                 client_secret.is_none(),
@@ -38,7 +41,7 @@ impl Config {
             "client_secret_basic" => ensure!(
                 client_secret
                     .as_ref()
-                    .is_some_and(|secret| !secret.is_empty()),
+                    .is_some_and(|secret| !secret.expose().is_empty()),
                 "confidential client requires a nonempty client secret"
             ),
             _ => anyhow::bail!("ZITADEL_CLIENT_AUTH_METHOD must be none or client_secret_basic"),
@@ -53,9 +56,9 @@ impl Config {
             callback_url: required("AUTH_NEXT_CALLBACK_URL")?.parse()?,
             frontend_url: required("AUTH_NEXT_FRONTEND_URL")?.parse()?,
             post_logout_url: required("AUTH_NEXT_POST_LOGOUT_URL")?.parse()?,
-            signing_key: required("AUTH_NEXT_MACRO_SIGNING_KEY")?,
+            signing_key: required("AUTH_NEXT_MACRO_SIGNING_KEY")?.into(),
             tenant_id: required("AUTH_NEXT_MACRO_TENANT_ID")?,
-            database_url: required("DATABASE_URL")?,
+            database_url: required("DATABASE_URL")?.into(),
             bind_address: std::env::var("AUTH_NEXT_BIND")
                 .unwrap_or_else(|_| "127.0.0.1:8080".into()),
         };
@@ -77,7 +80,7 @@ impl Config {
             "post logout URL must be registered macro-test login"
         );
         ensure!(
-            self.signing_key.len() >= 32,
+            self.signing_key.expose().len() >= 32,
             "Macro signing key must contain at least 32 bytes"
         );
         ensure!(
