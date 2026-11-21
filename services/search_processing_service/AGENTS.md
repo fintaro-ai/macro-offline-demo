@@ -42,7 +42,10 @@ OpenSearch, and exposes backfill HTTP routes for each.
 - Deployment never creates OpenSearch indices/aliases — provision and verify
   the alias manually first (README "Agent-session indexing and rollout").
 - Kafka offsets commit on in-memory handoff, not after OpenSearch write —
-  there is a crash-loss window; recovery is the backfill routes, not replay.
+  there is a crash-loss window; recovery is the backfill routes. An event
+  whose attempts fail is replayed from the search event queue
+  (`inbound/kafka_consumer/replay.rs`): a handler must return its error, never
+  log and succeed, or the failure is counted as indexed and never replayed.
   A graceful stop commits each partition it still owns back to its first
   record no worker started (`inbound/kafka_consumer/offsets.rs`), so workers
   must report every record they start and finish, once per delivery. Never
@@ -67,6 +70,11 @@ OpenSearch, and exposes backfill HTTP routes for each.
   pending record from the ledger and the client's cached watermarks, also while
   the poll loop waits on a full worker channel; a new consumer loop needs its
   own `BacklogSampler`.
+- Autoscaling tracks the CloudWatch metric `Macro/SearchProcessing`
+  `OldestPendingSeconds` (`Environment`, `Lane`) that `scaling.rs` publishes
+  through `outbound/cloudwatch_backlog.rs`; its name, dimensions and lanes are
+  the contract with `infra/stacks/search-processing-service/service.ts`, and
+  the task role may write only that namespace. A local service only logs it.
 - Channel messages and agent-session prompts and replies are indexed through
   `parsers::message_text::with_pastes_as_content`: `mention_utils`'
   formatters drop `<m-paste>` (long pastes; in agent sessions also quoted
@@ -87,7 +95,16 @@ OpenSearch, and exposes backfill HTTP routes for each.
   waiting for a slot; the `email.mailbox_delete` span's `outcome` and task ids
   say which.
 - Full-scan backfills page by UUID, not `modified_at`, and cannot discover
-  already-deleted IDs — target specific IDs for those.
+  already-deleted IDs — target specific IDs for those. Chat messages deleted
+  without their delete reaching the index are removed by
+  `POST /internal/backfill/deleted-chat-messages`, a dry run unless the body
+  sets `"dry_run": false`.
+- Every backfill writer passes the task's `BackfillGate`
+  (`domain/backfill_gate.rs`): the shared in-flight cap and the operator
+  pause (`PUT /internal/backfill/pause`). A new backfill path takes a permit
+  per write, or per received batch for queue workers; never gate the live
+  Kafka path, whose `reconcile` the agent-session backfill shares, so gate
+  the backfill loop, not the shared function.
 - Run `POST /internal/backfill/email-attachment-status` on an environment only
   after the `is_email_attachment` mapping is applied there, and check
   `_cat/allocation` disk headroom first. It is throttled (`docs_per_second`,

@@ -15,7 +15,7 @@ use secretsmanager_client::LocalOrRemoteSecret;
 
 pub(crate) mod mcp_hosts;
 #[cfg(test)]
-mod test;
+pub(crate) mod test;
 
 macro_env_var::env_vars!(
     /// Local static file bucket, read only when using local AWS.
