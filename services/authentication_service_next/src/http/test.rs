@@ -92,3 +92,68 @@ fn refresh_updates_credentials_without_changing_the_browser_epoch() {
             .any(|c| c.name() == ACCESS_COOKIE && c.http_only() == Some(true))
     );
 }
+
+#[test]
+fn limited_login_returns_retry_after_without_setting_transaction_cookies() {
+    let response = admission_failure(AdmissionError::Limited {
+        retry_after_seconds: 17,
+    });
+    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        response
+            .headers()
+            .get(header::RETRY_AFTER)
+            .expect("retry header"),
+        "17"
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get(header::CACHE_CONTROL)
+            .expect("cache header"),
+        "no-store"
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .count(),
+        0
+    );
+}
+
+#[test]
+fn unavailable_budget_fails_closed_without_claiming_a_rate_reset() {
+    let response = admission_failure(AdmissionError::Unavailable);
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert!(response.headers().get(header::RETRY_AFTER).is_none());
+}
+
+#[test]
+fn concurrent_login_capacity_returns_service_unavailable_with_a_short_retry() {
+    let response = admission_failure(AdmissionError::Busy);
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(
+        response
+            .headers()
+            .get(header::RETRY_AFTER)
+            .expect("retry header"),
+        "1"
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get(header::CACHE_CONTROL)
+            .expect("cache header"),
+        "no-store"
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .count(),
+        0
+    );
+}

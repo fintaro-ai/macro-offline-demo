@@ -145,3 +145,24 @@ checks the shared epoch before and after refresh, and rejects missing Web Locks
 or missing epoch for direct sessions. Deploy the matching backend before the
 canary frontend. Real cross-tab browser and transport-abort probes remain required;
 already issued access JWTs still live until their expiry.
+
+## Login-start admission (single-replica test deployment)
+
+The browser HTTP adapter admits at most 120 login starts in any sliding 60-second
+window and at most 8 concurrent `begin_login` calls per process. Admission occurs
+before provider authorization and PostgreSQL transaction creation. A full
+sliding window returns HTTP 429 with a whole-second, rounded-up `Retry-After`.
+Concurrent-capacity saturation returns HTTP 503 with `Retry-After: 1`; a poisoned
+admission state fails closed with HTTP 503 and no rate-reset claim. The admission
+clock is read under the same mutex that orders the timestamp FIFO. Pending-future
+cancellation releases the concurrency permit, but an already admitted start
+still consumes its window entry. Callback, refresh and logout are not throttled.
+
+This is deliberately a global test budget. All gateway users share it. The
+adapter never treats `Forwarded`, `X-Forwarded-For` or `X-Real-IP` as trustworthy
+client identity and creates no per-header/IP buckets. This does not establish
+per-client fairness or a trusted gateway IP protocol. Process restarts reset
+this in-memory budget and multiple replicas would each have their own budget.
+The fixed timestamp log holds at most 120 entries; denied attempts add none.
+Persisted expired-login cleanup and a hard database-row bound remain separate
+operational work; this change makes no storage-GC or production rate-limit claim.
