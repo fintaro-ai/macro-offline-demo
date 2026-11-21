@@ -30,6 +30,18 @@ The iOS picker includes **Continue with Apple**. Google and Apple glyphs scale
 into their 20px slots without cropping; the phone browser regression checks the
 Apple drawing stays within its viewport.
 
+## Direct OIDC test login
+
+The parallel test-only direct OIDC flow is described in the
+[authentication service guide](../../services/authentication_service_next/README.md).
+Use the deployment-selected direct sign-in entry and an authorized test-project
+identity. This path provisions a new local account with the existing `self_serve`
+role and the provider-verified email record. It does not run legacy signup email,
+billing, or seeded-content webhooks, infer organization membership from email, or
+change an already mapped account's roles. If the base role is not configured,
+first-login provisioning fails atomically instead of leaving a partial account.
+The existing app service continues to own the app/account APIs.
+
 ## Google sign-in on a local stack
 
 A local stack without real Google keys runs the Gmail emulator in Google's

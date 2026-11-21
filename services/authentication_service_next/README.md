@@ -82,7 +82,15 @@ Cross-origin refresh/logout requests are rejected. No wildcard origins are used.
 Existing identities must be bridged through explicit reviewed immutable UUID
 mapping. Unknown authorized subjects may create a new internal UUID and profile;
 a matching email fails closed without adopting an existing account. No Stripe,
-email, or signup side effects run. The store has an explicit optional historical
+email, or signup side effects run. New profiles receive exactly the existing local
+`self_serve` base role and a verified-email row for the OIDC-verified address,
+atomically with their account/profile. The standard base role must already exist;
+missing role configuration or an email-verification reservation owned by another
+account rolls back the entire new account, without adopting or changing that
+reservation. No organization
+is inferred from email, and no paid/organization/agent role is granted. Profile
+billing remains absent. Already mapped accounts keep their existing roles and
+verification rows unchanged; this is not a backfill. The store has an explicit optional historical
 issuer alias API; startup keeps it disabled until operators verify both domains
 are the same provider instance. Provider tokens are not retained.
 
