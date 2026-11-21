@@ -1,3 +1,4 @@
+import { usesDirectOidcSession } from '@core/auth/direct-oidc-session';
 import { ENABLE_BEARER_TOKEN_AUTH } from '@core/constant/featureFlags';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
@@ -12,7 +13,7 @@ import {
 import { Telemetry } from '@macro-inc/observability';
 
 import { makePersisted } from '@solid-primitives/storage';
-import { ok } from 'neverthrow';
+import { err, ok } from 'neverthrow';
 import { createSignal } from 'solid-js';
 import type {
   AiCreditPurchaseResult,
@@ -22,7 +23,7 @@ import type {
   SubscriptionStatus,
   TeamMemberPlan,
 } from './ai-billing-types';
-import { fetchWithAuth as _fetchWithAuth } from './fetch';
+import { fetchWithAuth as _fetchWithAuth, resetMacroApiToken } from './fetch';
 import type {
   CheckoutSessionV2Response,
   CursorApiKeyStatus,
@@ -155,8 +156,33 @@ export function getExpiresAt(token: string) {
 
 // Promise to track ongoing refresh operations to prevent multiple concurrent refreshes
 let ongoingRefresh: Promise<string | null> | null = null;
+let storedTokenGeneration = 0;
+
+/** Clear local bearer state without calling an endpoint that may redirect. */
+export function clearStoredAuthTokens() {
+  storedTokenGeneration++;
+  ongoingRefresh = null;
+  setAccessTokenData(null);
+  resetMacroApiToken();
+}
+
+function replaceStoredAuthTokens(tokens: UserTokensResponse) {
+  clearStoredAuthTokens();
+  setAccessTokenData({
+    accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token,
+    expiresAt: getExpiresAt(tokens.access_token),
+  });
+}
 async function getAccessToken(): Promise<string | null> {
   const data = accessTokenData();
+  // The direct test session owns HttpOnly cookies. Never send a persisted
+  // legacy bearer/refresh pair into its rotating cookie endpoint.
+  if (usesDirectOidcSession()) {
+    if (data || ongoingRefresh) clearStoredAuthTokens();
+    return null;
+  }
+  const generation = storedTokenGeneration;
   if (!data) {
     return null;
   }
@@ -176,6 +202,8 @@ async function getAccessToken(): Promise<string | null> {
           refreshToken,
         });
 
+        if (generation !== storedTokenGeneration || accessTokenData() !== data)
+          return null;
         if (result.isOk()) {
           // After successful refresh, get the updated access token from storage
           setAccessTokenData({
@@ -195,7 +223,7 @@ async function getAccessToken(): Promise<string | null> {
         return null;
       } finally {
         // Clear the ongoing refresh promise so future calls can start a new refresh
-        ongoingRefresh = null;
+        if (generation === storedTokenGeneration) ongoingRefresh = null;
       }
     })();
 
@@ -363,7 +391,7 @@ export const authServiceClient = {
     );
   },
   async logout() {
-    setAccessTokenData(null);
+    clearStoredAuthTokens();
     return (
       await authApiFetch<EmptyResponse>(`/logout`, { method: 'POST' })
     ).map((result) => result);
@@ -390,11 +418,7 @@ export const authServiceClient = {
       { retry: { maxTries: 3, delay: 'exponential' } }
     );
     if (result.isOk()) {
-      setAccessTokenData({
-        accessToken: result.value.access_token,
-        refreshToken: result.value.refresh_token,
-        expiresAt: getExpiresAt(result.value.access_token),
-      });
+      replaceStoredAuthTokens(result.value);
     }
     return result;
   },
@@ -407,7 +431,7 @@ export const authServiceClient = {
     );
 
     if (result.isOk()) {
-      setAccessTokenData(null);
+      clearStoredAuthTokens();
     }
 
     return result;
@@ -439,15 +463,20 @@ export const authServiceClient = {
       }
     );
     if (result.isOk()) {
-      setAccessTokenData({
-        accessToken: result.value.access_token,
-        refreshToken: result.value.refresh_token,
-        expiresAt: getExpiresAt(result.value.access_token),
-      });
+      replaceStoredAuthTokens(result.value);
     }
     return result;
   },
   async refreshToken(args: { accessToken: string; refreshToken: string }) {
+    if (usesDirectOidcSession()) {
+      clearStoredAuthTokens();
+      return err([
+        {
+          code: 'UNAUTHORIZED' as const,
+          message: 'Direct sign-in uses cookie session refresh',
+        },
+      ]);
+    }
     return authApiFetch<UserTokensResponse>('/jwt/refresh', {
       method: 'POST',
       headers: {

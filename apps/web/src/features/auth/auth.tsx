@@ -5,6 +5,7 @@ import {
   OnboardingSignup,
 } from '@app/features/onboarding/onboarding';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
+import { usesDirectOidcSession } from '@core/auth/direct-oidc-session';
 import { LoadingBlock } from '@core/component/LoadingBlock';
 import { enableMicrosoftSignup } from '@core/constant/featureFlags';
 import { isMobile } from '@core/mobile/isMobile';
@@ -18,12 +19,12 @@ import { createMemo, onMount } from 'solid-js';
 import { match } from 'ts-pattern';
 import { AuthProvider, type AuthUser } from './context/auth-context';
 import { sessionTokenParam } from './core/email-code';
-import { selfHostedSsoLabel } from './core/self-hosted-sso';
 import {
   AGENT_SETUP_PATH,
   postAuthTarget,
   readRedirectParam,
 } from './core/post-auth-target';
+import { selfHostedSsoLabel } from './core/self-hosted-sso';
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';
 import { AuthView } from './views/auth-view';
@@ -37,7 +38,9 @@ export function Login(props: { signupMode?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const email = typeof params.email === 'string' ? params.email : undefined;
-  const ssoLabel = selfHostedSsoLabel();
+  const ssoLabel =
+    selfHostedSsoLabel() ||
+    (usesDirectOidcSession() ? 'Continue with SSO' : undefined);
   // A self-hosted deployment has no sign-up of its own: accounts come from its
   // identity provider, so /signup shows the same single sign-on picker.
   const microsoftSignup = useFeatureFlag(enableMicrosoftSignup);

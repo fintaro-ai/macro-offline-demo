@@ -1,6 +1,7 @@
 import { perfMark } from '@app/observability/perf-marks';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { type Span, Telemetry } from '@macro-inc/observability';
+import { clearStoredAuthTokens } from '@service-auth/client';
 import { err, ok, type Result } from 'neverthrow';
 import { getNativeNetworkAbortSignal } from '../mobile/native-network-status';
 import type { ResultError } from '../util/result';
@@ -9,6 +10,12 @@ import {
   type ErrorResponseHandler,
   safeFetch,
 } from '../util/safeFetch';
+import {
+  canCoordinateSessionRefresh,
+  DIRECT_OIDC_BROWSER_MESSAGE,
+  directOidcSessionState,
+  usesDirectOidcSession,
+} from './direct-oidc-session';
 
 type TokenResult = Result<void, ResultError<BaseFetchErrorCode>[]>;
 
@@ -43,6 +50,27 @@ let pendingRefresh: { startedAt: number; expire: () => void } | null = null;
 // generation, so once the session has moved on (e.g. a login) it can neither
 // re-latch refreshUnavailable nor clear a newer tokenPromise on completion.
 let refreshGeneration = 0;
+let observedDirectEpoch: string | undefined;
+let observedDirectMode = false;
+
+function syncSharedSessionEpoch() {
+  const direct = usesDirectOidcSession();
+  const epoch = direct ? directOidcSessionState().epoch : undefined;
+  if (direct !== observedDirectMode || epoch !== observedDirectEpoch) {
+    observedDirectMode = direct;
+    observedDirectEpoch = epoch;
+    unsetTokenPromise();
+  }
+}
+
+function changedSessionResult(): TokenResult {
+  return err([
+    {
+      code: 'NETWORK_ERROR',
+      message: 'Authentication session changed before refresh',
+    },
+  ]);
+}
 
 function clearRefreshLatch() {
   refreshUnavailable = null;
@@ -150,6 +178,19 @@ async function requestRefresh(
   span: Span,
   generation: number
 ): Promise<TokenResult> {
+  const direct = usesDirectOidcSession();
+  const sessionEpoch = direct ? directOidcSessionState().epoch : undefined;
+  const sessionChanged = () => {
+    if (generation !== refreshGeneration) return true;
+    if (!direct) return false;
+    const current = directOidcSessionState();
+    return (
+      !usesDirectOidcSession() ||
+      !sessionEpoch ||
+      current.ending ||
+      current.epoch !== sessionEpoch
+    );
+  };
   const controller = new AbortController();
   const signal = controller.signal;
   const expire = () =>
@@ -167,8 +208,54 @@ async function requestRefresh(
     else networkSignal.addEventListener('abort', abortOffline, { once: true });
 
     perfMark('auth.refresh-start', { generation });
-    // The native bridge may not settle when aborted; stop waiting regardless.
-    const result = await waitForToken(postRefresh(signal), signal);
+    const refresh = async (): Promise<TokenResult> => {
+      if (signal.aborted) return refreshAbortedResult(signal);
+      // A queued lock may outlive logout or account replacement in this tab.
+      // Only the current generation may send a refresh. The browser reads the
+      // latest HttpOnly cookie jar when this POST starts inside the lock.
+      if (sessionChanged()) return changedSessionResult();
+      // Native transports may not settle when aborted; bound the shared wait.
+      return waitForToken(
+        span.run(() => postRefresh(signal)),
+        signal
+      );
+    };
+    const coordinated = canCoordinateSessionRefresh();
+    span.setAttr('auth.refresh.cross_tab_lock', coordinated);
+    let result: TokenResult;
+    if (coordinated) {
+      // Web Locks are origin-scoped and the browser releases a vanished tab's
+      // lock. No bearer or refresh token crosses tabs or enters browser storage.
+      result = await navigator.locks
+        .request('macro:session-refresh', { signal }, refresh)
+        .catch(() =>
+          signal.aborted
+            ? refreshAbortedResult(signal)
+            : err([
+                {
+                  code: 'NETWORK_ERROR',
+                  message: 'Authentication refresh coordination failed',
+                },
+              ])
+        );
+    } else if (usesDirectOidcSession()) {
+      // Strict rotation must never silently use the legacy tab-local fallback.
+      result = err([
+        { code: 'NETWORK_ERROR', message: DIRECT_OIDC_BROWSER_MESSAGE },
+      ]);
+    } else {
+      result = await refresh();
+    }
+
+    // A response may settle after another tab ended or replaced the session.
+    // Its tokens/caller retry must never be adopted under the new epoch.
+    if (direct && directOidcSessionState().ending) {
+      result = err([
+        { code: 'UNAUTHORIZED', message: 'Authentication session ended' },
+      ]);
+    } else if (sessionChanged()) {
+      result = changedSessionResult();
+    }
 
     perfMark('auth.refresh-end', { generation, ok: result.isOk() });
     span.setAttr('auth.refresh.aborted', signal.aborted);
@@ -217,6 +304,9 @@ async function refreshSession(generation: number): Promise<TokenResult> {
  * A shared refresh settles within REFRESH_TIMEOUT_MS.
  */
 export async function ensureFreshSession(): Promise<TokenResult> {
+  syncSharedSessionEpoch();
+  if (usesDirectOidcSession() && directOidcSessionState().ending)
+    return fetchToken();
   if (tokenPromise) return tokenPromise;
   const age = refreshedAt === undefined ? undefined : Date.now() - refreshedAt;
   if (age !== undefined && age >= 0 && age < RECENT_SESSION_REFRESH_MS) {
@@ -234,6 +324,12 @@ export async function fetchToken(
   signal?: AbortSignal | null
 ): Promise<TokenResult> {
   if (signal?.aborted) return refreshAbortedResult(signal);
+  syncSharedSessionEpoch();
+  if (usesDirectOidcSession() && directOidcSessionState().ending) {
+    return err([
+      { code: 'UNAUTHORIZED', message: 'Authentication session ended' },
+    ]);
+  }
   if (refreshUnavailable != null) {
     if (Date.now() - refreshUnavailableAt < REFRESH_UNAVAILABLE_TTL_MS) {
       return refreshUnavailable;
@@ -260,6 +356,12 @@ export async function confirmSessionExpired(): Promise<boolean> {
   return result.isErr() && result.error.some((e) => e.code === 'UNAUTHORIZED');
 }
 
+/** Synchronize shared metadata before an action snapshots this local session. */
+export function getSessionRefreshGeneration(): number {
+  syncSharedSessionEpoch();
+  return refreshGeneration;
+}
+
 /**
  * Unsets the token promise, forcing a new token to be fetched on the next request.
  * This can be useful in situations where you know the token has become invalid.
@@ -271,6 +373,7 @@ export async function confirmSessionExpired(): Promise<boolean> {
  * unsetTokenPromise();
  */
 export function unsetTokenPromise() {
+  if (usesDirectOidcSession()) clearStoredAuthTokens();
   refreshedAt = undefined;
   refreshGeneration++;
   tokenPromise = null;

@@ -1,5 +1,10 @@
 import type { AnalyticsProvider } from '@app/lib/analytics';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import {
+  canCoordinateSessionRefresh,
+  DIRECT_OIDC_BROWSER_MESSAGE,
+  usesDirectOidcSession,
+} from '@core/auth/direct-oidc-session';
 import { LOGIN_IDP, LOGIN_IDP_ID } from '@core/auth/login-idp';
 import {
   createNativeAuthSession,
@@ -143,6 +148,10 @@ export function useSsoLogin(opts?: {
   const { initEmailLink } = useEmailLinks();
 
   return async (idp_name: string) => {
+    if (usesDirectOidcSession() && !canCoordinateSessionRefresh()) {
+      toast.failure(DIRECT_OIDC_BROWSER_MESSAGE);
+      return;
+    }
     // Both events are pre-redirect *intent*. The authoritative sign_up (and
     // the ad conversions) fire post-auth when the backend marks the session
     // as a freshly created account — see lib/analytics/signupCompletion.ts.
