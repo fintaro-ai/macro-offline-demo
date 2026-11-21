@@ -112,7 +112,36 @@ frontend instead serializes logout with refresh and navigates to /auth/logout
 without fetching the provider redirect. Verify both paths in a real browser
 before cutover.
 No authenticated provider/browser E2E is claimed here.
-Provider JWKS are loaded at process startup; restart after signing-key rotation.
+Provider JWKS are cached across OIDC adapter clones. Each code exchange sends the
+authorization code only once. Verification uses the existing RS256-only
+openidconnect verifier with exact issuer, nonce, audience and authorized-party
+checks. An unknown matching signing key refreshes only the pinned discovery JWKS
+URL and retries verification once against that same token response. Missing or
+empty key IDs and invalid signatures do not trigger this retry.
+
+The cache refreshes on the next exchange after five minutes; no background task
+or restart is needed. A process-wide 30-second minimum interval includes failed
+attempts and coalesces concurrent refreshes. A rotation inside that interval can
+temporarily deny new-key logins; the user must start a new login after the
+interval, because consumed authorization codes are never replayed. Every refresh
+has a five-second total HTTP timeout, rejects redirects, and accepts at most
+256 KiB and 64 supported keys. Replacement is atomic and removes retired keys;
+there is no accumulated key-ID cache. ID tokens require a nonempty key ID of at
+most 200 bytes and are limited to 16 KiB at the adapter verification boundary.
+The existing library discovery and token-response parsing precede those adapter
+limits.
+
+Failed refreshes preserve the last good set. Known cached keys remain usable
+until the five-minute age bound; expired caches and unknown-key refresh failures
+deny login with a temporary JWKS availability error. A successful fetch that
+still has no matching key is a distinct rejection, as are signature and claims
+failures. No token contents, provider response bodies, or key IDs are logged.
+Same-ID key-material changes are learned by the five-minute refresh, not by
+retrying bad signatures. The refresh budget is per process, not distributed.
+Wiremock tests exercise two independently generated RSA keys, replacement,
+concurrent callbacks, periodic refresh, outage recovery, response limits,
+one token request per exchange and rejection of invalid claims after rotation.
+Real-provider/browser rotation and operational monitoring remain rollout gates.
 The matching canary frontend coordinates cookie refresh across tabs with Web
 Locks and the shared epoch described below. Browsers lacking that contract
 cannot refresh direct sessions. Real concurrent-tab and abort/Set-Cookie
@@ -236,7 +265,7 @@ strict replay revocation. Definitive denial produces generic 401 and clears loca
 cookies only after identity-scoped revocation succeeds. An unavailable
 reader never authorizes rotation. This is refresh-time polling, not background
 revocation: existing stateless JWTs remain valid through their own expiry and
-consumer leeway; API keys, sockets, provider-session logout, JWKS rotation and
+consumer leeway; API keys, sockets, provider-session logout, operational JWKS rotation verification and
 independent organization/project disablement remain separate gates.
 
 Protocol fields follow the [same-version user and grant definitions](https://github.com/zitadel/zitadel/blob/v4.20.3/proto/zitadel/user.proto)

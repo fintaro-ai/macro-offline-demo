@@ -5,19 +5,51 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use openidconnect::{
-    AccessTokenHash, AuthorizationCode, ClientId, ClientSecret, CsrfToken, EndpointMaybeSet,
-    EndpointNotSet, EndpointSet, IdToken, IssuerUrl, Nonce, OAuth2TokenResponse, PkceCodeChallenge,
-    PkceCodeVerifier, RedirectUrl, Scope, TokenResponse,
+    AccessTokenHash, AuthorizationCode, ClaimsVerificationError, ClientId, ClientSecret, CsrfToken,
+    EndpointMaybeSet, EndpointNotSet, EndpointSet, IdToken, IssuerUrl, Nonce, OAuth2TokenResponse,
+    PkceCodeChallenge, PkceCodeVerifier, RedirectUrl, Scope, SignatureVerificationError,
+    TokenResponse,
     core::{
-        CoreAuthenticationFlow, CoreClient, CoreGenderClaim, CoreJweContentEncryptionAlgorithm,
-        CoreJwsSigningAlgorithm, CoreProviderMetadata,
+        CoreAuthenticationFlow, CoreClient, CoreGenderClaim, CoreIdTokenVerifier,
+        CoreJsonWebKeySet, CoreJweContentEncryptionAlgorithm, CoreJwsSigningAlgorithm,
+        CoreProviderMetadata,
     },
     reqwest,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+use tokio::sync::Mutex;
 use url::Url;
+
+const JWKS_MAX_AGE: Duration = Duration::from_secs(300);
+const JWKS_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
+const JWKS_HTTP_TIMEOUT: Duration = Duration::from_secs(5);
+const JWKS_MAX_BYTES: usize = 256 * 1024;
+const JWKS_MAX_KEYS: usize = 64;
+const ID_TOKEN_MAX_BYTES: usize = 16 * 1024;
+
+struct JwksCache {
+    keys: CoreJsonWebKeySet,
+    fetched_at: Instant,
+    last_attempt: Option<Instant>,
+    last_attempt_failed: bool,
+}
+
+impl JwksCache {
+    fn new(keys: CoreJsonWebKeySet) -> Self {
+        Self {
+            keys,
+            fetched_at: Instant::now(),
+            last_attempt: None,
+            last_attempt_failed: false,
+        }
+    }
+}
 
 type DiscoveredClient = CoreClient<
     EndpointSet,
@@ -47,6 +79,9 @@ pub struct Oidc {
     http: reqwest::Client,
     config: Config,
     end_session: Url,
+    issuer: IssuerUrl,
+    jwks_uri: Url,
+    jwks: Arc<Mutex<JwksCache>>,
 }
 
 pub struct Authorization {
@@ -100,6 +135,13 @@ impl Oidc {
             end_session.origin() == Url::parse(ISSUER)?.origin(),
             "logout endpoint origin mismatch"
         );
+        ensure!(
+            (1..=JWKS_MAX_KEYS).contains(&metadata.jwks().keys().len()),
+            "OIDC JWKS key limit exceeded"
+        );
+        let issuer = metadata.issuer().clone();
+        let jwks_uri = metadata.jwks_uri().url().clone();
+        let jwks = Arc::new(Mutex::new(JwksCache::new(metadata.jwks().clone())));
         let client = CoreClient::from_provider_metadata(
             metadata,
             ClientId::new(config.client_id.clone()),
@@ -111,6 +153,9 @@ impl Oidc {
             http,
             config,
             end_session,
+            issuer,
+            jwks_uri,
+            jwks,
         })
     }
 
@@ -158,25 +203,48 @@ impl Oidc {
             .await
             .map_err(|_| anyhow::anyhow!("OIDC code exchange failed"))?;
         let raw = response.id_token().context("missing ID token")?.to_string();
+        ensure!(
+            raw.len() <= ID_TOKEN_MAX_BYTES,
+            "ID token size limit exceeded"
+        );
         let id_token: ZitadelIdToken = raw
             .parse()
             .map_err(|_| anyhow::anyhow!("invalid ID token"))?;
-        let project_audiences = self.config.project_audiences.clone();
-        let verifier = self
-            .client
-            .id_token_verifier()
-            .set_allowed_algs([CoreJwsSigningAlgorithm::RsaSsaPkcs1V15Sha256])
-            // Project role scopes add the project's registered application audiences.
-            // Trust only the explicit operator-verified set; the library still requires
-            // this client, and the authorized party is checked below for every token.
-            .set_other_audience_verifier_fn(move |audience| {
-                project_audiences
-                    .iter()
-                    .any(|value| value.as_str() == audience.as_str())
-            });
-        let claims = id_token
-            .claims(&verifier, &Nonce::new(nonce))
-            .map_err(|_| anyhow::anyhow!("ID token verification failed"))?;
+        let header = jsonwebtoken::decode_header(&raw)
+            .map_err(|_| anyhow::anyhow!("invalid ID token header"))?;
+        ensure!(
+            header
+                .kid
+                .as_ref()
+                .is_some_and(|kid| !kid.is_empty() && kid.len() <= 200),
+            "ID token signing key ID missing or invalid"
+        );
+        ensure!(
+            id_token.signing_alg()? == &CoreJwsSigningAlgorithm::RsaSsaPkcs1V15Sha256,
+            "ID token signing algorithm rejected"
+        );
+        let nonce = Nonce::new(nonce);
+        let mut verifier = self.verifier(false).await?;
+        // Refresh only an unavailable matching key, never a bad signature or claims.
+        // Reuse this response: authorization codes cannot safely be exchanged twice.
+        let result = match id_token.claims(&verifier, &nonce) {
+            Err(ClaimsVerificationError::SignatureVerification(
+                SignatureVerificationError::NoMatchingKey,
+            )) => {
+                verifier = self.verifier(true).await?;
+                id_token.claims(&verifier, &nonce)
+            }
+            result => result,
+        };
+        let claims = result.map_err(|error| match error {
+            ClaimsVerificationError::SignatureVerification(
+                SignatureVerificationError::NoMatchingKey,
+            ) => anyhow::anyhow!("ID token signing key unavailable"),
+            ClaimsVerificationError::SignatureVerification(_) => {
+                anyhow::anyhow!("ID token signature verification failed")
+            }
+            _ => anyhow::anyhow!("ID token claims verification failed"),
+        })?;
         if let Some(expected) = claims.access_token_hash() {
             let actual = AccessTokenHash::from_token(
                 response.access_token(),
@@ -225,6 +293,77 @@ impl Oidc {
             project_id: self.config.project_id.clone(),
             organization_id: self.config.organization_id.clone(),
         })
+    }
+
+    async fn verifier(&self, unknown_key: bool) -> Result<CoreIdTokenVerifier<'static>> {
+        // One shared lock coalesces refreshes across Oidc clones. Record attempts
+        // before I/O so outages and attacker-chosen kids cannot create a fetch storm.
+        let mut cache = self.jwks.lock().await;
+        if unknown_key || cache.fetched_at.elapsed() >= JWKS_MAX_AGE {
+            let cooling_down = cache
+                .last_attempt
+                .is_some_and(|attempt| attempt.elapsed() < JWKS_REFRESH_INTERVAL);
+            if !cooling_down {
+                cache.last_attempt = Some(Instant::now());
+                cache.last_attempt_failed = true;
+                let keys = self.fetch_jwks().await?;
+                cache.keys = keys;
+                cache.fetched_at = Instant::now();
+                cache.last_attempt_failed = false;
+            }
+            ensure!(
+                !cache.last_attempt_failed,
+                "OIDC JWKS temporarily unavailable"
+            );
+        }
+        let project_audiences = self.config.project_audiences.clone();
+        Ok(CoreIdTokenVerifier::new_public_client(
+            ClientId::new(self.config.client_id.clone()),
+            self.issuer.clone(),
+            cache.keys.clone(),
+        )
+        .set_allowed_algs([CoreJwsSigningAlgorithm::RsaSsaPkcs1V15Sha256])
+        // The library still requires this client; azp is checked for every token.
+        .set_other_audience_verifier_fn(move |audience| {
+            project_audiences
+                .iter()
+                .any(|value| value.as_str() == audience.as_str())
+        }))
+    }
+
+    #[tracing::instrument(skip_all, err)]
+    async fn fetch_jwks(&self) -> Result<CoreJsonWebKeySet> {
+        let fetch = async {
+            let mut response = self
+                .http
+                .get(self.jwks_uri.clone())
+                .timeout(JWKS_HTTP_TIMEOUT)
+                .send()
+                .await?
+                .error_for_status()?;
+            ensure!(
+                response.status() == reqwest::StatusCode::OK,
+                "JWKS response rejected"
+            );
+            let mut bytes = Vec::new();
+            while let Some(chunk) = response.chunk().await? {
+                ensure!(
+                    bytes.len() + chunk.len() <= JWKS_MAX_BYTES,
+                    "JWKS size limit exceeded"
+                );
+                bytes.extend_from_slice(&chunk);
+            }
+            let keys: CoreJsonWebKeySet = serde_json::from_slice(&bytes)?;
+            ensure!(
+                !keys.keys().is_empty() && keys.keys().len() <= JWKS_MAX_KEYS,
+                "JWKS key count rejected"
+            );
+            Ok::<_, anyhow::Error>(keys)
+        };
+        // Do not expose provider response bodies, key IDs, or tokens in error logs.
+        fetch
+            .await
+            .map_err(|_| anyhow::anyhow!("OIDC JWKS temporarily unavailable"))
     }
 
     pub fn logout_url(&self) -> Url {
