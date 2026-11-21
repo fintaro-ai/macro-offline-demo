@@ -1,8 +1,9 @@
 //! Browser HTTP boundary. Authentication secrets are never recorded in spans.
 use crate::{
     config::Config,
+    lifecycle::Lifecycle,
     login_budget::{AdmissionError, LoginBudget},
-    model::{LoginTransactionError, UserTokensResponse},
+    model::{LoginTransactionError, RefreshUnavailable, UserTokensResponse},
     oidc::Oidc,
     service::{ACCESS_SECONDS, AuthService, SESSION_DAYS},
     store::PgStore,
@@ -25,7 +26,7 @@ const TRANSACTION_COOKIE: &str = "__Host-macro_oidc_txn";
 const ACCESS_COOKIE: &str = "local-macro-access-token";
 const REFRESH_COOKIE: &str = "local-macro-refresh-token";
 
-type App = AuthService<PgStore, Oidc>;
+type App = AuthService<PgStore, Oidc, Lifecycle>;
 
 struct WebState {
     auth: App,
@@ -33,6 +34,15 @@ struct WebState {
 }
 
 pub fn router(config: Config, store: PgStore, oidc: Oidc) -> Router {
+    router_with_lifecycle(config, store, oidc, Lifecycle::Disabled)
+}
+
+pub fn router_with_lifecycle(
+    config: Config,
+    store: PgStore,
+    oidc: Oidc,
+    lifecycle: Lifecycle,
+) -> Router {
     Router::new()
         .route("/health", get(|| async { StatusCode::OK }))
         .route("/login/sso", get(login))
@@ -40,7 +50,7 @@ pub fn router(config: Config, store: PgStore, oidc: Oidc) -> Router {
         .route("/jwt/refresh", post(refresh))
         .route("/logout", get(logout).post(logout))
         .with_state(Arc::new(WebState {
-            auth: AuthService::new(config, store, oidc),
+            auth: AuthService::new(config, store, oidc).with_lifecycle(lifecycle),
             logins: LoginBudget::new(),
         }))
 }
@@ -136,7 +146,7 @@ async fn refresh(State(app): State<Arc<WebState>>, headers: HeaderMap) -> Respon
             }
             no_store(response)
         }
-        Err(_) => clear_auth(failure(StatusCode::UNAUTHORIZED)),
+        Err(error) => refresh_failure(error),
     }
 }
 
@@ -341,3 +351,11 @@ fn no_store(mut response: Response) -> Response {
 
 #[cfg(test)]
 mod test;
+
+fn refresh_failure(error: anyhow::Error) -> Response {
+    if error.is::<RefreshUnavailable>() {
+        failure(StatusCode::SERVICE_UNAVAILABLE)
+    } else {
+        clear_auth(failure(StatusCode::UNAUTHORIZED))
+    }
+}

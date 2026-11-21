@@ -190,6 +190,18 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
     let family = store
         .create_session(&profile, &hash("r0"), deadline)
         .await?;
+    let inspected = store
+        .inspect_refresh(&hash("r0"))
+        .await?
+        .context("current identity")?;
+    assert_eq!(inspected.issuer, "https://identity.example.test");
+    assert_eq!(inspected.subject, "opaque:subject:not-a-uuid");
+    let generation: i64 =
+        sqlx::query_scalar("SELECT generation FROM auth_session_families WHERE id=$1")
+            .bind(family.id)
+            .fetch_one(&pool)
+            .await?;
+    assert_eq!(generation, 0, "inspection never consumes the token");
     let rotated = store
         .rotate_session(&hash("r0"), &hash("r1"))
         .await?
@@ -197,12 +209,7 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
     assert_eq!(rotated.id, family.id);
     assert_eq!(rotated.generation, 1);
     assert_eq!(rotated.expires_at, family.expires_at);
-    assert!(
-        store
-            .rotate_session(&hash("r0"), &hash("replay"))
-            .await?
-            .is_none()
-    );
+    assert!(store.inspect_refresh(&hash("r0")).await?.is_none());
     assert!(
         store
             .rotate_session(&hash("r1"), &hash("after-replay"))
@@ -303,6 +310,61 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
             .await?
             .is_none()
     );
+    let exact_a = store
+        .create_session(&profile, &hash("exact-a"), deadline)
+        .await?;
+    let exact_b = store
+        .create_session(&second_mapped, &hash("exact-b"), deadline)
+        .await?;
+    store
+        .revoke_identity_sessions(&SessionSubject {
+            issuer: "https://identity.example.test".into(),
+            subject: "opaque:subject:not-a-uuid".into(),
+        })
+        .await?;
+    assert!(store.inspect_refresh(&hash("exact-a")).await?.is_none());
+    assert!(store.inspect_refresh(&hash("exact-b")).await?.is_some());
+    let statuses: Vec<(Uuid, bool)> = sqlx::query_as(
+        "SELECT id,revoked_at IS NOT NULL FROM auth_session_families WHERE id=ANY($1)",
+    )
+    .bind(vec![exact_a.id, exact_b.id])
+    .fetch_all(&pool)
+    .await?;
+    assert!(statuses.contains(&(exact_a.id, true)) && statuses.contains(&(exact_b.id, false)));
+    // The same opaque subject at another issuer is untouched.
+    let other_issuer = "https://other-identity.example.test";
+    sqlx::query("INSERT INTO auth_external_identities (issuer,subject,user_id,profile_id,status) VALUES ($1,$2,$3,$4,'active')")
+        .bind(other_issuer).bind("opaque:subject:not-a-uuid").bind(profile.fusion_user_id).bind(&profile.macro_user_id)
+        .execute(&pool).await?;
+    let other_store = store.clone().with_trusted_issuer(other_issuer)?;
+    let other_family = other_store
+        .create_session(&profile, &hash("other-issuer"), deadline)
+        .await?;
+    store
+        .revoke_identity_sessions(&SessionSubject {
+            issuer: "https://identity.example.test".into(),
+            subject: "opaque:subject:not-a-uuid".into(),
+        })
+        .await?;
+    assert!(
+        other_store
+            .inspect_refresh(&hash("other-issuer"))
+            .await?
+            .is_some(),
+        "same subject at a different issuer must not be revoked"
+    );
+    // Successful preflight releases its family row lock.
+    let mut lock_check = pool.begin().await?;
+    sqlx::query("SELECT id FROM auth_session_families WHERE id=$1 FOR UPDATE NOWAIT")
+        .bind(other_family.id)
+        .fetch_one(&mut *lock_check)
+        .await?;
+    lock_check.rollback().await?;
+    // Revocation does not exclude the mapping, so a later provider reactivation can log in.
+    store
+        .resolve_identity(identity("opaque:subject:not-a-uuid", "first@example.test"))
+        .await?;
+
     store
         .create_session(&mapped, &hash("deactivate"), deadline)
         .await?;

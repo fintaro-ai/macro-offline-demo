@@ -65,6 +65,49 @@ pub struct UserTokensResponse {
     pub refresh_token: String,
 }
 
+/// Immutable provider identity selected from a validated current refresh family.
+#[derive(Clone)]
+pub struct SessionSubject {
+    pub issuer: String,
+    pub subject: String,
+}
+
+/// Current provider policy result. Errors mean unknown, never a definitive denial.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LifecycleStatus {
+    Active,
+    Denied,
+}
+
+/// Read current provider state for the stored immutable identity before rotation.
+pub trait LifecycleGate: Clone + Send + Sync + 'static {
+    fn check(
+        &self,
+        identity: &SessionSubject,
+    ) -> impl std::future::Future<Output = anyhow::Result<LifecycleStatus>> + Send;
+}
+
+/// Explicit compatibility mode; production readiness requires an enabled reader.
+#[derive(Clone)]
+pub struct DisabledLifecycle;
+impl LifecycleGate for DisabledLifecycle {
+    async fn check(&self, _identity: &SessionSubject) -> anyhow::Result<LifecycleStatus> {
+        Ok(LifecycleStatus::Active)
+    }
+}
+
+/// Transient lifecycle or persistence failure; the browser keeps its current credentials.
+#[derive(Debug)]
+pub struct RefreshUnavailable;
+
+impl std::fmt::Display for RefreshUnavailable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("refresh temporarily unavailable")
+    }
+}
+
+impl std::error::Error for RefreshUnavailable {}
+
 /// Persistence port. Implementations consume login state and rotate refresh families atomically.
 pub trait AuthStore: Clone + Send + Sync + 'static {
     fn put_transaction(
@@ -86,6 +129,16 @@ pub trait AuthStore: Clone + Send + Sync + 'static {
         refresh_hash: &str,
         expires_at: DateTime<Utc>,
     ) -> impl std::future::Future<Output = anyhow::Result<Session>> + Send;
+    /// Validate without rotating; invalid/reused known tokens must commit family revocation.
+    fn inspect_refresh(
+        &self,
+        refresh_hash: &str,
+    ) -> impl std::future::Future<Output = anyhow::Result<Option<SessionSubject>>> + Send;
+    /// Revoke only this exact provider identity; the mapping stays usable after reactivation.
+    fn revoke_identity_sessions(
+        &self,
+        identity: &SessionSubject,
+    ) -> impl std::future::Future<Output = anyhow::Result<()>> + Send;
     fn rotate_session(
         &self,
         refresh_hash: &str,

@@ -10,6 +10,7 @@ a complete replacement for legacy account, internal, grant, billing, or user API
 
 - `README.md`: exact registered URLs, configuration, coverage, and rollout gates.
 - `src/service.rs`: authentication use cases and Macro token policy behind ports.
+- `src/lifecycle.rs`: optional dedicated-viewer user/grant reads before refresh; fail temporary errors without consuming tokens.
 - `src/oidc.rs`: standard OIDC verification and exact project/org role validation.
 - `src/http.rs`: browser routes/cookies; never log query strings or credentials.
 - `src/store.rs`: PostgreSQL identity bridge, one-use transactions, refresh families.
@@ -24,6 +25,7 @@ a complete replacement for legacy account, internal, grant, billing, or user API
   email is profile data, never permission to adopt an account.
 - Consume callback state before every denial/error path. Refresh reuse revokes the
   family in a committed transaction; never roll back that revocation on rejection.
+- End refresh inspection transactions before provider I/O; final rotation rechecks local state and temporary errors issue no cookies.
 - Never place ID tokens, provider refresh tokens, or bearer handoff codes in URLs.
 - Keep local tokens in Secure host-only HttpOnly cookies. The readable login marker
   is only a UX hint and must never authorize a request.

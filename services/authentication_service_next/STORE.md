@@ -12,7 +12,13 @@ Refresh and browser/state tokens are supplied only as lowercase SHA-256 hashes. 
 
 OIDC state is deleted atomically on every callback attempt, including expiry, wrong/missing browser binding and denial. Only hashed state/browser binding is persisted. Nonce and PKCE verifier are ephemeral server-side protocol state with a maximum fifteen-minute logical TTL. `put_transaction` takes a dedicated two-integer advisory lock, reclaims at most 1000 expired login rows, and inserts only below the shared 1000-row cap. READ COMMITTED is explicit so waiting writers count committed predecessors. The bounded capacity query stops through the existing expiry index after 1000 rows; its count never scans an unbounded table. Cleanup uses an indexed `ANY(ARRAY(... LIMIT ...))` delete to retain bounded work under generic plans. Capacity denial commits cleanup before returning a typed error, while other failures roll back; valid login state is never evicted. The guarantee covers cooperating writers across instances and process restarts; preexisting oversized tables are recovered in batches, and old binaries or direct SQL can bypass it. The HTTP adapter maps capacity to generic 429/Retry-After and storage failure to generic 500, without setting a browser transaction cookie. The main binary already calls `cleanup_expired(1000)` every minute to remove abandoned state and expired families while idle; cleanup bounds expired hash deletion itself before deleting empty expired families. Provider access/refresh tokens and ID tokens are never stored here. The current logout flow uses the registered client ID and post-logout redirect, without an ID-token hint.
 
-Provider lifecycle event polling is separate work. `exclude_identity` allows a trusted consumer to revoke mappings and families, but no automatic deactivation feed is implied. Existing access JWTs retain their signed expiry unless their consumers also check session state; session revocation alone does not erase already issued JWTs.
+`inspect_refresh` validates the current token without rotating, commits family
+revocation for any known invalid/reused token, and closes its transaction before
+provider I/O. `rotate_session` then repeats its local validation after the external
+check. `revoke_identity_sessions` revokes only the exact trusted issuer+subject
+under the existing identity index and five-second statement timeout; it leaves the
+mapping active so reactivation can authenticate again. The optional read-only
+provider adapter is described in README.md. Provider lifecycle event polling is separate work. `exclude_identity` allows a trusted consumer to revoke mappings and families, but no automatic deactivation feed is implied. Existing access JWTs retain their signed expiry unless their consumers also check session state; session revocation alone does not erase already issued JWTs.
 
 Run the ignored PostgreSQL contract test against the dedicated disposable PostgreSQL container on loopback port 55446:
 
@@ -37,3 +43,19 @@ read at most 1000 rows via an index-only scan (1.93 ms maximum). Advisory-lock
 and single-row insert plans were also measured under the five-second statement
 timeout. These synthetic measurements do not establish hosted latency or
 distributed request-rate protection.
+
+
+Fresh optional-lifecycle query review: the exact test PostgreSQL 18.6 image above
+was seeded with 100,000 accounts/profiles/identities, 400,000 families and 900,000
+refresh hashes. One issuer+subject owned 100,003 families. All five statement
+shapes used by preflight and exact identity revocation were measured twice with
+forced custom and generic plans, both with stale statistics after growth
+(310,000 estimated versus 400,000 actual families) and after ANALYZE. All 40 plans
+used narrowing indexes with no sequential scan or statement timeout. Maximum
+identity revocation was 4,184.248 ms for exactly 100,003 matching families, under
+the existing five-second statement timeout. This measures PostgreSQL 18.6 on the
+dedicated local test container, not the older 14.22 environment described above
+or a hosted service latency guarantee. Identity revocation has no fixed row cap:
+its work scales with that identity's family count. Larger sets or contention can
+hit the timeout, returning unavailable without minting a new token; it does not
+establish arbitrary production-scale revocation capacity.
