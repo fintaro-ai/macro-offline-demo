@@ -2799,6 +2799,8 @@
       "crates/workspace-hack"
     ],
     "authentication_service_next": [
+      "crates/macro_tower_layers",
+      "crates/workspace-hack",
       "services/authentication_service_next"
     ],
     "bot_id": [
@@ -3734,6 +3736,7 @@
       "crates/prompt",
       "crates/rate_limit",
       "crates/remote_env_var",
+      "crates/ses_client",
       "crates/single_flight",
       "crates/workspace-hack"
     ],
@@ -14264,6 +14267,7 @@
       "crates/readonly_pool",
       "crates/remote_env_var",
       "crates/s3_key",
+      "crates/ses_client",
       "crates/share_permission_db_utils",
       "crates/single_flight",
       "crates/sqs_client",

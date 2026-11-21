@@ -5,6 +5,7 @@ edition = "2024"
 license = "Apache-2.0"
 
 [dependencies]
+macro_tower_layers = { path = "../../crates/macro_tower_layers", default-features = false }
 anyhow = { workspace = true }
 axum = { workspace = true }
 chrono = { workspace = true }
