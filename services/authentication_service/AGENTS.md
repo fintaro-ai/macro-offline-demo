@@ -59,6 +59,12 @@ key issuance, and account merge/link flows.
   test-only queries need a live `DATABASE_URL`) and
   `cargo run -p authentication_service --bin authentication_service_doppler_config`.
 
+## Existing-user lookup
+
+- Keep `POST /internal/get_existing_users` aligned with the internal client and
+  existing POST annotation. Retain GET with the same JSON body for deployed
+  callers; both methods use the same `InternalOnly` authorization extractor and handler.
+
 ## Browser return origins
 
 `FRONTEND_ORIGIN` remains the single default redirect URL for Local stacks.
