@@ -6,6 +6,12 @@ fn return_urls_are_exact_origin_and_configuration_is_test_only() {
         client_id: "test-client".into(),
         client_secret: None,
         project_id: "test-project".into(),
+        project_audiences: vec![
+            "test-client".into(),
+            "test-project".into(),
+            "test-broker-client".into(),
+            "test-mcp-client".into(),
+        ],
         organization_id: "test-org".into(),
         callback_url: "https://macro-test.servas.ai/auth/oauth/redirect"
             .parse()
@@ -56,6 +62,29 @@ fn return_urls_are_exact_origin_and_configuration_is_test_only() {
     let mut production = config.clone();
     production.frontend_url = "https://macro.servas.ai".parse().expect("URL");
     assert!(production.validate().is_err());
+    for audiences in [
+        vec![],
+        vec!["test-project".into(), "test-broker-client".into()],
+        vec!["test-client".into(), "test-broker-client".into()],
+        vec![
+            "test-client".into(),
+            "test-project".into(),
+            "test-client".into(),
+        ],
+        vec![
+            "test-client".into(),
+            "test-project".into(),
+            "https://untrusted.invalid".into(),
+        ],
+        ["test-client".into(), "test-project".into()]
+            .into_iter()
+            .chain((0..16).map(|i| format!("audience-{i}")))
+            .collect(),
+    ] {
+        let mut invalid = config.clone();
+        invalid.project_audiences = audiences;
+        assert!(invalid.validate().is_err());
+    }
     let mut different_tenant = config;
     different_tenant.tenant_id = "11111111-1111-4111-8111-111111111112".into();
     assert!(different_tenant.validate().is_err());

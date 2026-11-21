@@ -33,8 +33,14 @@ Configure the application to assert both `urn:zitadel:iam:org:project:roles` and
 `urn:zitadel:iam:org:project:<ZITADEL_PROJECT_ID>:roles` in the ID token. Both
 must contain `macro-user` for the configured exact organization. A role in any
 other project or organization cannot authorize provisioning. Missing claims
-fail closed. The integration requests the explicit project audience and roles
-scopes. RS256 is the accepted provider signing algorithm.
+fail closed. The integration requests the explicit project audience and role
+scopes. ZITADEL also includes the project's registered application client IDs.
+Set `ZITADEL_PROJECT_AUDIENCES` to the bounded unique JSON array containing the
+project ID and all registered client IDs from the operator's own project
+readback. The current client audience remains mandatory; azp must match it whenever
+present and is required for multiple audiences. The set is bounded to 2..17
+unique entries; unlisted audiences are rejected. Enable ID-token user-info assertion
+in the test web client so the requested verified email/profile claims appear. RS256 is the accepted provider signing algorithm.
 
 Provide `DATABASE_URL`, `AUTH_NEXT_MACRO_SIGNING_KEY` (at least 32 bytes, the
 existing test Macro signing key), and
