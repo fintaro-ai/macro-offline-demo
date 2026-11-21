@@ -195,6 +195,7 @@ members = [
   "services/agent_harness_service",
   "services/agent_trigger_service",
   "services/authentication_service",
+  "services/authentication_service_next",
   "services/calendar_service",
   "services/call_recording_preview_handler",
   "services/connection_gateway",
@@ -398,6 +399,7 @@ nutype = { version = "0.8.0", features = ["serde", "derive_unchecked"] }
 nom = "8"
 openssl-sys = "0.9"
 opus-pure = "0.2.1"
+openidconnect = { version = "=4.0.1", default-features = false, features = ["reqwest", "rustls-tls"] }
 opentelemetry = { version = "0.31.0", default-features = false }
 opentelemetry-appender-tracing = { version = "0.31.1", default-features = false }
 opentelemetry-http = { version = "0.31.0", default-features = false }

@@ -1,0 +1,32 @@
+# authentication_service_next
+
+## Scope
+
+Test-only parallel browser authentication through direct ZITADEL OIDC. The
+existing authentication service remains the rollback binary. This service is not
+a complete replacement for legacy account, internal, grant, billing, or user APIs.
+
+## Start here
+
+- `README.md`: exact registered URLs, configuration, coverage, and rollout gates.
+- `src/service.rs`: authentication use cases and Macro token policy behind ports.
+- `src/oidc.rs`: standard OIDC verification and exact project/org role validation.
+- `src/http.rs`: browser routes/cookies; never log query strings or credentials.
+- `src/store.rs`: PostgreSQL identity bridge, one-use transactions, refresh families.
+
+## Gotchas
+
+- Keep test-only origin restrictions and the Macro JWT consumer contract explicit.
+- Link subjects only by issuer plus immutable subject and reviewed internal UUID;
+  email is profile data, never permission to adopt an account.
+- Consume callback state before every denial/error path. Refresh reuse revokes the
+  family in a committed transaction; never roll back that revocation on rejection.
+- Never place ID tokens, provider refresh tokens, or bearer handoff codes in URLs.
+- Keep local tokens in Secure host-only HttpOnly cookies. The readable login marker
+  is only a UX hint and must never authorize a request.
+
+## Checks
+
+- `cargo +1.94.0 test -p authentication_service_next --lib` (no database required).
+- The ignored PostgreSQL contract test and required environment are in `README.md`.
+- Format only this service; do not build the full workspace for this binary.
