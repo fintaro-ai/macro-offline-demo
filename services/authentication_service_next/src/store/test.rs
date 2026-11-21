@@ -72,11 +72,50 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
     tx.commit().await?;
     let store = PgStore::new(pool.clone()).with_trusted_issuer("https://identity.example.test")?;
 
+    // Missing base-role configuration must not leave a partial new account.
+    assert!(
+        store
+            .resolve_identity(identity("missing-base-role", "missing-role@example.test"))
+            .await
+            .is_err()
+    );
+    let orphan_count: i64 = sqlx::query_scalar("SELECT count(*) FROM macro_user")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(orphan_count, 0);
+    sqlx::query(
+        "INSERT INTO \"Role\" (id,description) VALUES ('self_serve','Self-host base role')",
+    )
+    .execute(&pool)
+    .await?;
+
     let profile = store
         .resolve_identity(identity("opaque:subject:not-a-uuid", "first@example.test"))
         .await?;
     assert_eq!(profile.macro_user_id, "macro|first@example.test");
     assert_eq!(profile.root_macro_id, Some(profile.fusion_user_id));
+    let verified: bool = sqlx::query_scalar(
+        "SELECT is_verified FROM macro_user_email_verification WHERE macro_user_id=$1 AND email=$2",
+    )
+    .bind(profile.fusion_user_id)
+    .bind("first@example.test")
+    .fetch_one(&pool)
+    .await?;
+    assert!(verified);
+    let base_roles: Vec<String> =
+        sqlx::query_scalar("SELECT \"roleId\" FROM \"RolesOnUsers\" WHERE \"userId\"=$1")
+            .bind(&profile.macro_user_id)
+            .fetch_all(&pool)
+            .await?;
+    assert_eq!(base_roles, vec!["self_serve".to_owned()]);
+    assert_eq!(profile.organization_id, None);
+    let billing_absent: bool =
+        sqlx::query_scalar("SELECT \"stripeCustomerId\" IS NULL FROM \"User\" WHERE id=$1")
+            .bind(&profile.macro_user_id)
+            .fetch_one(&pool)
+            .await?;
+    assert!(billing_absent);
+
     let retry = store
         .resolve_identity(identity(
             "opaque:subject:not-a-uuid",
@@ -97,6 +136,31 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
     .fetch_one(&pool)
     .await?;
     assert_eq!(excluded, "excluded");
+    // Linking can reserve an email before any profile exists. A new subject
+    // must neither adopt that reservation nor commit a partially verified user.
+    sqlx::query("INSERT INTO macro_user_email_verification (macro_user_id,email,is_verified) VALUES ($1,'pending-link@example.test',false)")
+        .bind(profile.fusion_user_id)
+        .execute(&pool)
+        .await?;
+    assert!(
+        store
+            .resolve_identity(identity(
+                "pending-link-subject",
+                "pending-link@example.test"
+            ))
+            .await
+            .is_err()
+    );
+    let pending_owner: (Uuid, bool) = sqlx::query_as("SELECT macro_user_id,is_verified FROM macro_user_email_verification WHERE email='pending-link@example.test'")
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(pending_owner, (profile.fusion_user_id, false));
+    let unowned_profile: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM \"User\" WHERE id='macro|pending-link@example.test'",
+    )
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(unowned_profile, 0);
     let account_count: i64 = sqlx::query_scalar("SELECT count(*) FROM macro_user")
         .fetch_one(&pool)
         .await?;
@@ -156,6 +220,13 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
         .await?;
     assert_eq!(mapped.fusion_user_id, existing_id);
     assert_eq!(mapped.macro_user_id, "macro|imported@example.test");
+    let existing_defaults: (i64, i64) = sqlx::query_as("SELECT (SELECT count(*) FROM macro_user_email_verification WHERE macro_user_id=$1), (SELECT count(*) FROM \"RolesOnUsers\" WHERE \"userId\"=$2)")
+        .bind(existing_id)
+        .bind(&mapped.macro_user_id)
+        .fetch_one(&pool)
+        .await?;
+    assert_eq!(existing_defaults, (0, 0));
+
     let collision = PreparedIdentity {
         subject: "ambiguous-link".into(),
         ..prepared.clone()

@@ -23,6 +23,7 @@ a complete replacement for legacy account, internal, grant, billing, or user API
 - Keep test-only origin restrictions and the Macro JWT consumer contract explicit.
 - Link subjects only by issuer plus immutable subject and reviewed internal UUID;
   email is profile data, never permission to adopt an account.
+- Provision the local verified-email row and existing self_serve role atomically for new profiles only; never infer organization membership from email or backfill mapped accounts during login.
 - Consume callback state before every denial/error path. Refresh reuse revokes the
   family in a committed transaction; never roll back that revocation on rejection.
 - Compare family and identity session epochs at every session lookup/mint path; identity revocation/exclusion updates only its identity row. Keep the insert trigger as a fail-closed guard for old writers.

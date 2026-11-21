@@ -621,6 +621,7 @@ async fn load_profile(
     .transpose()
 }
 
+#[tracing::instrument(skip_all, err)]
 async fn provision_profile(
     tx: &mut Transaction<'_, Postgres>,
     user_id: Uuid,
@@ -642,7 +643,24 @@ async fn provision_profile(
     .bind(user_id)
     .execute(&mut **tx)
     .await?;
-    Ok(inserted.rows_affected() == 1)
+    if inserted.rows_affected() != 1 {
+        return Ok(false);
+    }
+    // These are local app defaults, not provider or organization grants. Keep
+    // them in the same transaction so a missing base role leaves no account.
+    let verification = sqlx::query("INSERT INTO macro_user_email_verification (macro_user_id,email,is_verified) VALUES ($1,$2,true) ON CONFLICT DO NOTHING")
+        .bind(user_id).bind(email).execute(&mut **tx).await?;
+    ensure!(
+        verification.rows_affected() == 1,
+        "verified email unavailable"
+    );
+    let role = sqlx::query("INSERT INTO \"RolesOnUsers\" (\"userId\",\"roleId\") SELECT $1,id FROM \"Role\" WHERE id='self_serve' ON CONFLICT DO NOTHING")
+        .bind(profile_id).execute(&mut **tx).await?;
+    ensure!(
+        role.rows_affected() == 1,
+        "required self-host base role unavailable"
+    );
+    Ok(true)
 }
 
 #[cfg(test)]
