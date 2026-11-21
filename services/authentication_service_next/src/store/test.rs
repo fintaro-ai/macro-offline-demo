@@ -1,3 +1,4 @@
+mod epoch;
 use super::*;
 use std::{future::IntoFuture, path::PathBuf, sync::Arc};
 use tokio::sync::Barrier;
@@ -61,6 +62,13 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
     sqlx::raw_sql(&baseline).execute(&pool).await?;
     let mut tx = pool.begin().await?;
     sqlx::raw_sql(&migration).execute(&mut *tx).await?;
+    tx.commit().await?;
+    let epochs =
+        std::fs::read_to_string(root.join(
+            "crates/macro_db_client/migrations/20261121141206_auth_identity_session_epoch.sql",
+        ))?;
+    let mut tx = pool.begin().await?;
+    sqlx::raw_sql(&epochs).execute(&mut *tx).await?;
     tx.commit().await?;
     let store = PgStore::new(pool.clone()).with_trusted_issuer("https://identity.example.test")?;
 
@@ -187,6 +195,7 @@ async fn postgres_identity_and_session_contract() -> Result<()> {
     );
 
     let deadline = Utc::now() + chrono::Duration::hours(1);
+    epoch::contract(&store, &profile, &second_mapped, deadline, &pool).await?;
     // Exercise the actual browser HTTP adapter and PostgreSQL rotation together.
     // Only booleans are reported: synthetic credentials never enter test output.
     let http_family = store

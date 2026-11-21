@@ -224,3 +224,5 @@ its membership, mailbox and thread foreign keys cascade deletion. The CRM domain
 owns writes and owner-only listing; `crm_email_thread_excluded` is the independent
 veto used by the shared eligibility function and mirrored in set-based ingestion
 and the inline Team reader, including selected contribution.
+
+- Direct-auth identity/session epochs have constant-zero defaults for existing writers; refresh-hash inserts reject stale identity epochs under a shared identity-row lock. Apply the additive epoch migration before the epoch-aware binary, and retain its trigger during rollback. Older direct-auth writers fail closed for fenced identities; older session lookups are not epoch-aware.

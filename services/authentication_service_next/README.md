@@ -53,7 +53,7 @@ token. The local HS256 token carries a nonempty non-`macro` key identifier;
 legacy consumers require it to select their HMAC access-token verifier. Production origins/issuer configuration are deliberately unsupported.
 
 `AUTH_NEXT_BIND` defaults to `127.0.0.1:8080`; a container needs an explicit
-`0.0.0.0:8080`. Apply the additive identity/session migration using the normal
+`0.0.0.0:8080`. Apply both additive identity/session and identity-epoch migrations using the normal
 migration procedure before starting. The main binary does not run migrations.
 Start with `cargo +1.94.0 run -p authentication_service_next` or the built binary.
 No deployment or secret changes are performed by the source implementation.
@@ -105,7 +105,7 @@ cargo +1.94.0 test -p authentication_service_next --lib \
 
 Use only a dedicated disposable database server for the ignored database test;
 it creates and drops its own test database and applies the actual baseline
-schema plus the additive migration. The fixture covers bridge conflicts,
+schema plus both additive authentication migrations. The fixture covers bridge conflicts,
 concurrent provisioning, refresh reuse, absolute expiry, and atomic callback state.
 It also exercises the real HTTP refresh route against PostgreSQL: JSON contains
 no opaque refresh credential, both new HttpOnly cookies remain valid, two cookie
@@ -256,11 +256,13 @@ An exact active user and active `macro-user` grant in the configured organizatio
 and project are required. Explicit inactive/locked/deleted/suspended/initial user,
 confirmed gRPC not-found, missing role or inactive grant revokes local families
 for only that stored issuer+subject, without excluding the identity mapping.
-A later legitimate provider reactivation can therefore log in again.
+A later legitimate provider reactivation can therefore log in again with the new
+identity epoch, while old families remain invalid. See the identity epoch and
+old-writer rollback boundaries in [STORE.md](STORE.md).
 
 Invalid local refresh/reuse is checked first in its own committed transaction;
 provider failure cannot suppress replay revocation. No PostgreSQL row lock remains
-held during HTTP. Rotation then rechecks local generation, expiry, mapping and
+held during HTTP. Rotation then rechecks local generation, expiry, mapping, identity epoch and
 revocation atomically. Provider timeout, 403/429/5xx, malformed or incomplete
 response or unknown state produce generic 503 with no Set-Cookie and no refresh
 consumption because these failures occur before rotation. Persistence failures
