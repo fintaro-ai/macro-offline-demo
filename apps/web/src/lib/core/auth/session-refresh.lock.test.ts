@@ -157,7 +157,7 @@ test('another tab ending the session prevents adoption of an in-flight refresh r
   await started.promise;
   document.cookie =
     'macro-auth-next=1; __Host-macro_session_epoch=22222222-2222-4222-8222-222222222222; __Host-macro_session_ending=1';
-  response.resolve(ok({}));
+  response.resolve(ok(undefined));
   expect((await refreshing).isErr()).toBe(true);
   expect((await tab.ensureFreshSession()).isErr()).toBe(true);
   expect(request).toHaveBeenCalledOnce();
