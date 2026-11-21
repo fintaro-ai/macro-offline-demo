@@ -266,3 +266,14 @@ async fn forged_forwarded_headers_cannot_bypass_the_shared_budget_or_reach_stora
         2
     );
 }
+
+#[test]
+fn temporary_refresh_failure_does_not_clear_or_issue_credentials() {
+    let response = refresh_failure(crate::model::RefreshUnavailable.into());
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert!(!response.headers().contains_key(header::SET_COOKIE));
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+    let response = refresh_failure(anyhow::anyhow!("inactive identity"));
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    assert!(response.headers().contains_key(header::SET_COOKIE));
+}

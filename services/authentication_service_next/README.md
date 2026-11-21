@@ -117,8 +117,9 @@ The matching canary frontend coordinates cookie refresh across tabs with Web
 Locks and the shared epoch described below. Browsers lacking that contract
 cannot refresh direct sessions. Real concurrent-tab and abort/Set-Cookie
 transport probes remain cutover blockers until browser-tested.
-Provider disablement, role removal, backchannel logout, and provider revocation
-are not rechecked on local refresh. Local revocation does not invalidate an
+An opt-in lifecycle reader can recheck user state and the exact active project/org
+`macro-user` grant before each local refresh; configure it as described below.
+Backchannel logout and provider-session revocation are not event-consumed. Local revocation does not invalidate an
 already issued stateless API token before its 15-minute expiry. These lifecycle
 and API-consumer gates, native handoff, remaining legacy APIs, and operational
 provider/token revocation must be completed before declaring full migration.
@@ -192,3 +193,51 @@ start rate and concurrency budgets; this is not a distributed production rate
 limiter, request fair sharing, or a cap on account/session/refresh-token rows.
 The fixed global timestamp bucket holds at most 120 entries and zero IP/header
 buckets, so forged headers or new source addresses cannot grow key state.
+
+
+## Optional provider lifecycle reader
+
+Set `AUTH_NEXT_LIFECYCLE_ENABLED=true` and `AUTH_NEXT_LIFECYCLE_KEY_FILE` to a
+mounted dedicated reader key JSON. The reader must have only the test project's
+`PROJECT_OWNER_VIEWER` machine membership; never mount an operator key. Required
+key fields are `userId`, `keyId`, `key` (RSA PEM), `expirationDate`, `issuer`,
+`orgId`, `projectId`, and `role`. Unknown metadata is ignored. Issuer, organization
+and project must match the existing exact configuration; `role` must be
+`PROJECT_OWNER_VIEWER`. Expired/invalid keys fail startup. The file must be regular,
+bounded to 64 KiB and inaccessible to other users outside its owner/group. Runtime
+also stops using the key at expiration. Secret content and response details are
+never logged. Disabled/absent enablement preserves the existing test behavior and
+makes no lifecycle guarantee; a key path while disabled is rejected.
+
+The reader uses RS256 JWT-bearer machine authentication with the canonical issuer
+as audience and only `openid urn:zitadel:iam:org:project:id:zitadel:aud`. No provider
+access token or raw key is stored in PostgreSQL. API access tokens are cached in
+memory for at most 60 seconds, but user/grant decisions have no cache. Each check
+uses read-only user lookup plus exact user/project grant search, an organization
+header, fixed destinations, TLS verification, no redirects, 64 KiB response bounds,
+3-second request timeouts and an 8-second total bound including token contention.
+An exact active user and active `macro-user` grant in the configured organization
+and project are required. Explicit inactive/locked/deleted/suspended/initial user,
+confirmed gRPC not-found, missing role or inactive grant revokes local families
+for only that stored issuer+subject, without excluding the identity mapping.
+A later legitimate provider reactivation can therefore log in again.
+
+Invalid local refresh/reuse is checked first in its own committed transaction;
+provider failure cannot suppress replay revocation. No PostgreSQL row lock remains
+held during HTTP. Rotation then rechecks local generation, expiry, mapping and
+revocation atomically. Provider timeout, 403/429/5xx, malformed or incomplete
+response or unknown state produce generic 503 with no Set-Cookie and no refresh
+consumption because these failures occur before rotation. Persistence failures
+also return generic 503 without Set-Cookie, but a lost COMMIT acknowledgement can
+mean rotation already committed: no exactly-once retry guarantee is implied. Only
+confirmed rollback/preflight failure guarantees an unconsumed refresh; an unknown
+commit outcome requires reauthentication and retrying an old token can trigger
+strict replay revocation. Definitive denial produces generic 401 and clears local
+cookies only after identity-scoped revocation succeeds. An unavailable
+reader never authorizes rotation. This is refresh-time polling, not background
+revocation: existing stateless JWTs remain valid through their own expiry and
+consumer leeway; API keys, sockets, provider-session logout, JWKS rotation and
+independent organization/project disablement remain separate gates.
+
+Protocol fields follow the [same-version user and grant definitions](https://github.com/zitadel/zitadel/blob/v4.20.3/proto/zitadel/user.proto)
+and [Management API](https://github.com/zitadel/zitadel/blob/v4.20.3/proto/zitadel/management.proto).

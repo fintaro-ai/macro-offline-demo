@@ -1,7 +1,10 @@
 //! Authentication use cases and token policy; HTTP is a thin adapter over this service.
 use crate::{
     config::{AUDIENCE, Config, MACRO_ISSUER},
-    model::{AuthStore, LoginTransaction, Profile, Session, UserTokensResponse, VerifiedIdentity},
+    model::{
+        AuthStore, DisabledLifecycle, LifecycleGate, LifecycleStatus, LoginTransaction, Profile,
+        RefreshUnavailable, Session, SessionSubject, UserTokensResponse, VerifiedIdentity,
+    },
     oidc::Authorization,
     oidc::Oidc,
     store::PgStore,
@@ -66,6 +69,12 @@ impl AuthStore for PgStore {
     ) -> Result<Session> {
         PgStore::create_session(self, profile, refresh, expires_at).await
     }
+    async fn inspect_refresh(&self, refresh: &str) -> Result<Option<SessionSubject>> {
+        PgStore::inspect_refresh(self, refresh).await
+    }
+    async fn revoke_identity_sessions(&self, identity: &SessionSubject) -> Result<()> {
+        PgStore::revoke_identity_sessions(self, identity).await
+    }
     async fn rotate_session(&self, old: &str, new: &str) -> Result<Option<Session>> {
         PgStore::rotate_session(self, old, new).await
     }
@@ -74,10 +83,11 @@ impl AuthStore for PgStore {
     }
 }
 
-pub struct AuthService<S: AuthStore, O: IdentityProvider> {
+pub struct AuthService<S: AuthStore, O: IdentityProvider, L: LifecycleGate = DisabledLifecycle> {
     pub config: Config,
     store: S,
     oidc: O,
+    lifecycle: L,
 }
 
 pub struct LoginStart {
@@ -97,6 +107,18 @@ impl<S: AuthStore, O: IdentityProvider> AuthService<S, O> {
             config,
             store,
             oidc,
+            lifecycle: DisabledLifecycle,
+        }
+    }
+}
+
+impl<S: AuthStore, O: IdentityProvider, L: LifecycleGate> AuthService<S, O, L> {
+    pub fn with_lifecycle<N: LifecycleGate>(self, lifecycle: N) -> AuthService<S, O, N> {
+        AuthService {
+            config: self.config,
+            store: self.store,
+            oidc: self.oidc,
+            lifecycle,
         }
     }
 
@@ -175,11 +197,32 @@ impl<S: AuthStore, O: IdentityProvider> AuthService<S, O> {
 
     #[tracing::instrument(skip_all, err)]
     pub async fn refresh(&self, old: &str) -> Result<(UserTokensResponse, DateTime<Utc>)> {
+        let old_hash = hash(old);
+        let identity = self
+            .store
+            .inspect_refresh(&old_hash)
+            .await
+            .map_err(|_| RefreshUnavailable)?
+            .context("invalid refresh token")?;
+        // No database row lock is retained across provider I/O. Even after this
+        // precheck the existing rotation must revalidate generation and revocation.
+        match self.lifecycle.check(&identity).await {
+            Ok(LifecycleStatus::Active) => {}
+            Ok(LifecycleStatus::Denied) => {
+                self.store
+                    .revoke_identity_sessions(&identity)
+                    .await
+                    .map_err(|_| RefreshUnavailable)?;
+                anyhow::bail!("provider identity inactive");
+            }
+            Err(_) => return Err(RefreshUnavailable.into()),
+        }
         let new = CsrfToken::new_random_len(32).secret().clone();
         let session = self
             .store
-            .rotate_session(&hash(old), &hash(&new))
-            .await?
+            .rotate_session(&old_hash, &hash(&new))
+            .await
+            .map_err(|_| RefreshUnavailable)?
             .context("invalid refresh token")?;
         Ok((self.mint_tokens(&session, new)?, session.expires_at))
     }

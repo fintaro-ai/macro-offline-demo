@@ -12,6 +12,9 @@ use uuid::Uuid;
 struct MemoryStore {
     transactions: Arc<Mutex<HashMap<String, LoginTransaction>>>,
     provisions: Arc<AtomicUsize>,
+    refresh: Arc<Mutex<Option<String>>>,
+    rotations: Arc<AtomicUsize>,
+    revocations: Arc<AtomicUsize>,
 }
 
 fn profile() -> Profile {
@@ -52,9 +55,10 @@ impl AuthStore for MemoryStore {
     async fn create_session(
         &self,
         profile: &Profile,
-        _refresh: &str,
+        refresh: &str,
         expires_at: DateTime<Utc>,
     ) -> Result<Session> {
+        *self.refresh.lock().expect("test lock") = Some(refresh.into());
         Ok(Session {
             id: Uuid::now_v7(),
             profile: profile.clone(),
@@ -62,8 +66,35 @@ impl AuthStore for MemoryStore {
             generation: 0,
         })
     }
-    async fn rotate_session(&self, _old: &str, _new: &str) -> Result<Option<Session>> {
-        Ok(None)
+    async fn inspect_refresh(&self, old: &str) -> Result<Option<SessionSubject>> {
+        if self.refresh.lock().expect("test lock").as_deref() != Some(old) {
+            return Ok(None);
+        }
+        Ok(Some(SessionSubject {
+            issuer: "https://auth.fintaro.ai".into(),
+            subject: "test-subject".into(),
+        }))
+    }
+    async fn revoke_identity_sessions(&self, identity: &SessionSubject) -> Result<()> {
+        assert_eq!(identity.issuer, "https://auth.fintaro.ai");
+        assert_eq!(identity.subject, "test-subject");
+        self.revocations.fetch_add(1, Ordering::SeqCst);
+        *self.refresh.lock().expect("test lock") = None;
+        Ok(())
+    }
+    async fn rotate_session(&self, old: &str, new: &str) -> Result<Option<Session>> {
+        let mut current = self.refresh.lock().expect("test lock");
+        if current.as_deref() != Some(old) {
+            return Ok(None);
+        }
+        *current = Some(new.into());
+        self.rotations.fetch_add(1, Ordering::SeqCst);
+        Ok(Some(Session {
+            id: Uuid::now_v7(),
+            profile: profile(),
+            expires_at: Utc::now() + Duration::hours(1),
+            generation: 1,
+        }))
     }
     async fn revoke_session(&self, _refresh: &str) -> Result<()> {
         Ok(())
@@ -275,4 +306,90 @@ async fn rejects_mobile_and_bad_return_before_transaction_creation() {
             .is_err()
     );
     assert!(store.transactions.lock().expect("lock").is_empty());
+}
+
+#[derive(Clone)]
+struct LifecycleProbe {
+    result: Arc<AtomicUsize>,
+    calls: Arc<AtomicUsize>,
+}
+impl LifecycleGate for LifecycleProbe {
+    async fn check(&self, identity: &SessionSubject) -> Result<LifecycleStatus> {
+        assert_eq!(identity.issuer, "https://auth.fintaro.ai");
+        assert_eq!(identity.subject, "test-subject");
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        match self.result.load(Ordering::SeqCst) {
+            0 => Ok(LifecycleStatus::Active),
+            1 => Ok(LifecycleStatus::Denied),
+            _ => anyhow::bail!("provider unavailable"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn transient_lifecycle_failure_preserves_refresh_for_retry_but_denial_revokes_identity() {
+    let store = MemoryStore::default();
+    *store.refresh.lock().expect("lock") = Some(hash("original"));
+    let result = Arc::new(AtomicUsize::new(2));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let service = service(store.clone()).with_lifecycle(LifecycleProbe {
+        result: result.clone(),
+        calls: calls.clone(),
+    });
+    let error = service
+        .refresh("original")
+        .await
+        .err()
+        .expect("transient failure");
+    assert!(error.is::<RefreshUnavailable>());
+    assert_eq!(store.rotations.load(Ordering::SeqCst), 0);
+    assert_eq!(store.revocations.load(Ordering::SeqCst), 0);
+    assert_eq!(
+        store.refresh.lock().expect("lock").as_deref(),
+        Some(hash("original").as_str())
+    );
+    result.store(0, Ordering::SeqCst);
+    let (tokens, _) = service
+        .refresh("original")
+        .await
+        .expect("same token retry succeeds");
+    assert_eq!(store.rotations.load(Ordering::SeqCst), 1);
+    result.store(1, Ordering::SeqCst);
+    let error = service
+        .refresh(&tokens.refresh_token)
+        .await
+        .err()
+        .expect("denial");
+    assert!(!error.is::<RefreshUnavailable>());
+    assert_eq!(store.rotations.load(Ordering::SeqCst), 1);
+    assert_eq!(store.revocations.load(Ordering::SeqCst), 1);
+    assert!(store.refresh.lock().expect("lock").is_none());
+    let before = calls.load(Ordering::SeqCst);
+    assert!(service.refresh(&tokens.refresh_token).await.is_err());
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        before,
+        "invalid local token never calls provider"
+    );
+}
+
+#[derive(Clone)]
+struct ConcurrentRevoke {
+    store: MemoryStore,
+}
+impl LifecycleGate for ConcurrentRevoke {
+    async fn check(&self, identity: &SessionSubject) -> Result<LifecycleStatus> {
+        self.store.revoke_identity_sessions(identity).await?;
+        Ok(LifecycleStatus::Active)
+    }
+}
+#[tokio::test]
+async fn rotation_rechecks_local_revocation_after_provider_success() {
+    let store = MemoryStore::default();
+    *store.refresh.lock().expect("lock") = Some(hash("original"));
+    let service = service(store.clone()).with_lifecycle(ConcurrentRevoke {
+        store: store.clone(),
+    });
+    assert!(service.refresh("original").await.is_err());
+    assert_eq!(store.rotations.load(Ordering::SeqCst), 0);
 }

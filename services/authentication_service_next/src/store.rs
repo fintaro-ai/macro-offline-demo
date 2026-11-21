@@ -14,7 +14,9 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Postgres, Row, Transaction, postgres::PgPoolOptions};
 use uuid::Uuid;
 
-use crate::model::{LoginTransaction, LoginTransactionError, Profile, Session, VerifiedIdentity};
+use crate::model::{
+    LoginTransaction, LoginTransactionError, Profile, Session, SessionSubject, VerifiedIdentity,
+};
 
 const MAX_LOGIN_TRANSACTIONS: i64 = 1000;
 
@@ -380,6 +382,59 @@ impl PgStore {
             expires_at: stored_deadline,
             generation: 0,
         })
+    }
+
+    /// Check a refresh before external I/O. The transaction ends before the caller
+    /// asks the provider; rotation rechecks every local condition under its own lock.
+    pub async fn inspect_refresh(&self, refresh_hash: &str) -> Result<Option<SessionSubject>> {
+        validate_hash(refresh_hash)?;
+        let mut tx = self.transaction().await?;
+        let row = sqlx::query("SELECT f.id,f.user_id,f.profile_id,f.issuer,f.subject,f.generation,f.expires_at,f.revoked_at,t.generation AS token_generation,f.expires_at > clock_timestamp() AS valid FROM auth_refresh_tokens t JOIN auth_session_families f ON f.id=t.family_id WHERE t.refresh_hash=$1 AND f.issuer=$2 FOR UPDATE OF f")
+            .bind(refresh_hash).bind(self.trusted_issuer()?).fetch_optional(&mut *tx).await?;
+        let Some(row) = row else { return Ok(None) };
+        let id: Uuid = row.try_get("id")?;
+        let generation: i64 = row.try_get("generation")?;
+        let active: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM auth_external_identities WHERE issuer=$1 AND subject=$2 AND user_id=$3 AND profile_id=$4 AND status='active')")
+            .bind(row.try_get::<String,_>("issuer")?).bind(row.try_get::<String,_>("subject")?)
+            .bind(row.try_get::<Uuid,_>("user_id")?).bind(row.try_get::<String,_>("profile_id")?)
+            .fetch_one(&mut *tx).await?;
+        let profile = load_profile(
+            &mut tx,
+            row.try_get("user_id")?,
+            &row.try_get::<String, _>("profile_id")?,
+        )
+        .await?;
+        if row
+            .try_get::<Option<DateTime<Utc>>, _>("revoked_at")?
+            .is_some()
+            || !row.try_get::<bool, _>("valid")?
+            || !active
+            || profile.is_none()
+            || row.try_get::<i64, _>("token_generation")? != generation
+        {
+            sqlx::query("UPDATE auth_session_families SET revoked_at=COALESCE(revoked_at,now()) WHERE id=$1")
+                .bind(id).execute(&mut *tx).await?;
+            // Returning an error before this commit would roll back replay revocation.
+            tx.commit().await?;
+            return Ok(None);
+        }
+        let identity = SessionSubject {
+            issuer: row.try_get("issuer")?,
+            subject: row.try_get("subject")?,
+        };
+        tx.commit().await?;
+        Ok(Some(identity))
+    }
+
+    /// Revoke provider-identity families without permanently excluding its mapping.
+    pub async fn revoke_identity_sessions(&self, identity: &SessionSubject) -> Result<()> {
+        let issuer = self.check_issuer(&identity.issuer)?;
+        ensure!(!identity.subject.is_empty(), "subject required");
+        let mut tx = self.transaction().await?;
+        sqlx::query("UPDATE auth_session_families SET revoked_at=COALESCE(revoked_at,now()) WHERE issuer=$1 AND subject=$2 AND revoked_at IS NULL")
+            .bind(issuer).bind(&identity.subject).execute(&mut *tx).await?;
+        tx.commit().await?;
+        Ok(())
     }
 
     /// Strict rotation: two tabs using one token cause one success, then family revocation.
