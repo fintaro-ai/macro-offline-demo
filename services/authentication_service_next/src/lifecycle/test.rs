@@ -52,6 +52,16 @@ async fn reader(server: &MockServer) -> Reader {
         .expect(1)
         .mount(server)
         .await;
+    Mock::given(method("GET"))
+        .and(path("/management/v1/projects/test-project"))
+        .and(header("x-zitadel-orgid", "test-org"))
+        .and(header("Authorization", "Bearer test-api-token"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "project":{"id":"test-project","state":"PROJECT_STATE_ACTIVE","details":{"resourceOwner":"test-org"}}
+        })))
+        .with_priority(10)
+        .mount(server)
+        .await;
     reader
 }
 async fn serve_user(server: &MockServer, status: u16, body: Value) {
@@ -309,6 +319,13 @@ async fn unauthorized_reader_token_is_reacquired_without_denial() {
         .await;
     serve_user(&server, 200, active_user()).await;
     serve_grants(&server, 200, active_grant()).await;
+    Mock::given(method("GET"))
+        .and(path("/management/v1/projects/test-project"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "project":{"id":"test-project","state":"PROJECT_STATE_ACTIVE","details":{"resourceOwner":"test-org"}}
+        })))
+        .mount(&server)
+        .await;
     assert_eq!(
         reader.check(&identity()).await.expect("recovered"),
         LifecycleStatus::Active
@@ -393,4 +410,147 @@ async fn an_active_first_grant_cannot_hide_a_malformed_later_grant() {
         serve_grants(&server, 200, grants).await;
         assert!(reader.check(&identity()).await.is_err());
     }
+}
+
+#[tokio::test]
+async fn project_inactivity_revokes_but_unavailable_or_ambiguous_project_does_not() {
+    for scenario in [
+        "inactive",
+        "missing",
+        "403",
+        "401",
+        "429",
+        "503",
+        "other-404",
+        "bad-body",
+        "wrong-project",
+        "wrong-org",
+        "unknown-state",
+        "missing-state",
+        "oversize",
+    ] {
+        let server = MockServer::start().await;
+        let reader = reader(&server).await;
+        serve_user(&server, 200, active_user()).await;
+        serve_grants(&server, 200, active_grant()).await;
+        let mut body = json!({"project":{"id":"test-project","state":"PROJECT_STATE_ACTIVE","details":{"resourceOwner":"test-org"}}});
+        let mut status = 200;
+        match scenario {
+            "inactive" => body["project"]["state"] = json!("PROJECT_STATE_INACTIVE"),
+            "missing" => {
+                status = 404;
+                body = json!({"code":5});
+            }
+            "403" => status = 403,
+            "401" => status = 401,
+            "429" => status = 429,
+            "503" => status = 503,
+            "other-404" => {
+                status = 404;
+                body = json!({"code":7});
+            }
+            "bad-body" => body = json!({}),
+            "wrong-project" => body["project"]["id"] = json!("other-project"),
+            "wrong-org" => body["project"]["details"]["resourceOwner"] = json!("other-org"),
+            "unknown-state" => body["project"]["state"] = json!("PROJECT_STATE_UNSPECIFIED"),
+            "missing-state" => {
+                body["project"]
+                    .as_object_mut()
+                    .expect("project")
+                    .remove("state");
+            }
+            "oversize" => {}
+            _ => unreachable!(),
+        }
+        let response = if scenario == "oversize" {
+            ResponseTemplate::new(200).set_body_bytes(vec![b'x'; 65537])
+        } else {
+            ResponseTemplate::new(status).set_body_json(body)
+        };
+        Mock::given(method("GET"))
+            .and(path("/management/v1/projects/test-project"))
+            .respond_with(response)
+            .mount(&server)
+            .await;
+        let result = reader.check(&identity()).await;
+        if matches!(scenario, "inactive" | "missing") {
+            assert_eq!(
+                result.expect(scenario),
+                LifecycleStatus::Denied,
+                "{scenario}"
+            );
+        } else {
+            assert!(result.is_err(), "{scenario} must be temporary");
+        }
+        if scenario == "401" {
+            assert!(reader.token.lock().await.is_none());
+        }
+    }
+}
+
+#[tokio::test]
+async fn project_redirect_cannot_forward_reader_credentials() {
+    let server = MockServer::start().await;
+    let destination = MockServer::start().await;
+    let reader = reader(&server).await;
+    serve_user(&server, 200, active_user()).await;
+    serve_grants(&server, 200, active_grant()).await;
+    Mock::given(method("GET"))
+        .and(path("/management/v1/projects/test-project"))
+        .respond_with(
+            ResponseTemplate::new(302)
+                .insert_header("Location", format!("{}/capture", destination.uri())),
+        )
+        .mount(&server)
+        .await;
+    assert!(reader.check(&identity()).await.is_err());
+    assert!(
+        destination
+            .received_requests()
+            .await
+            .expect("requests")
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn project_state_changes_are_observed_while_the_reader_token_is_cached() {
+    let server = MockServer::start().await;
+    let reader = reader(&server).await;
+    serve_user(&server, 200, active_user()).await;
+    serve_grants(&server, 200, active_grant()).await;
+    let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let responses = calls.clone();
+    Mock::given(method("GET"))
+        .and(path("/management/v1/projects/test-project"))
+        .respond_with(move |_: &wiremock::Request| {
+            let index = responses.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if index == 3 {
+                return ResponseTemplate::new(404).set_body_json(json!({"code":5}));
+            }
+            let state = if index == 1 {
+                "PROJECT_STATE_INACTIVE"
+            } else {
+                "PROJECT_STATE_ACTIVE"
+            };
+            ResponseTemplate::new(200).set_body_json(json!({
+                "project":{"id":"test-project","state":state,"details":{"resourceOwner":"test-org"}}
+            }))
+        })
+        .expect(5)
+        .mount(&server)
+        .await;
+    for expected in [
+        LifecycleStatus::Active,
+        LifecycleStatus::Denied,
+        LifecycleStatus::Active,
+        LifecycleStatus::Denied,
+        LifecycleStatus::Active,
+    ] {
+        assert_eq!(
+            reader.check(&identity()).await.expect("project read"),
+            expected
+        );
+    }
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 5);
 }

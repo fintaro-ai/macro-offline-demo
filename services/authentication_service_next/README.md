@@ -161,8 +161,9 @@ The matching canary frontend coordinates cookie refresh across tabs with Web
 Locks and the shared epoch described below. Browsers lacking that contract
 cannot refresh direct sessions. Real concurrent-tab and abort/Set-Cookie
 transport probes remain cutover blockers until browser-tested.
-An opt-in lifecycle reader can recheck user state and the exact active project/org
-`macro-user` grant before each local refresh; configure it as described below.
+An opt-in lifecycle reader can recheck user state, the exact active project/org
+`macro-user` grant and exact-owner project status before each local refresh;
+configure it as described below.
 Backchannel logout and provider-session revocation are not event-consumed. Local revocation does not invalidate an
 already issued stateless API token before its 15-minute expiry. These lifecycle
 and API-consumer gates, native handoff, remaining legacy APIs, and operational
@@ -256,12 +257,13 @@ makes no lifecycle guarantee; a key path while disabled is rejected.
 The reader uses RS256 JWT-bearer machine authentication with the canonical issuer
 as audience and only `openid urn:zitadel:iam:org:project:id:zitadel:aud`. No provider
 access token or raw key is stored in PostgreSQL. API access tokens are cached in
-memory for at most 60 seconds, but user/grant decisions have no cache. Each check
-uses read-only user lookup plus exact user/project grant search, an organization
-header, fixed destinations, TLS verification, no redirects, 64 KiB response bounds,
+memory for at most 60 seconds, but user/grant/project decisions have no cache. Each check
+uses read-only user lookup, exact user/project grant search and exact-owner
+project status, an organization header, fixed destinations, TLS verification,
+no redirects, 64 KiB response bounds,
 3-second request timeouts and an 8-second total bound including token contention.
-An exact active user and active `macro-user` grant in the configured organization
-and project are required. Explicit inactive/locked/deleted/suspended/initial user,
+An exact active user, active `macro-user` grant and active exact-owner project
+are required. Explicit inactive/locked/deleted/suspended/initial user,
 confirmed gRPC not-found, missing role or inactive grant revokes local families
 for only that stored issuer+subject, without excluding the identity mapping.
 A later legitimate provider reactivation can therefore log in again with the new
@@ -283,7 +285,32 @@ cookies only after identity-scoped revocation succeeds. An unavailable
 reader never authorizes rotation. This is refresh-time polling, not background
 revocation: existing stateless JWTs remain valid through their own expiry and
 consumer leeway; API keys, sockets, provider-session logout, operational JWKS rotation verification and
-independent organization/project disablement remain separate gates.
+independent organization disablement remain separate gates.
 
 Protocol fields follow the [same-version user and grant definitions](https://github.com/zitadel/zitadel/blob/v4.20.3/proto/zitadel/user.proto)
 and [Management API](https://github.com/zitadel/zitadel/blob/v4.20.3/proto/zitadel/management.proto).
+
+### Project lifecycle boundary
+
+The dedicated `PROJECT_OWNER_VIEWER` reader also reads its exact project's
+`GET /management/v1/projects/{id}` before authorizing refresh. An inactive project
+or a structured not-found response denies refresh and advances the local identity
+epoch through the existing lifecycle policy; restoring the project does not
+resurrect old refresh families. Unknown states, scope mismatches, authorization
+failures, malformed or oversized bodies, and transport failures remain temporary
+failures without consuming the token. No project-status cache is used. The
+existing eight-second operation bound includes this read; project tokens retain
+the existing maximum 60-second cache.
+
+The reader has no organization-read permission: `/management/v1/orgs/me` returns
+403 with the deployed read role. Organization deactivation is not covered by
+this gate and needs its own minimal read contract before production. Neither
+this project check nor local identity revocation immediately invalidates already
+issued stateless access JWTs (900 seconds plus verifier tolerance), API keys,
+MCP credentials, or open sockets. Connected cross-service traces in Tempo remain
+unverified; `lifecycle.project` records no arguments or credentials and uses the
+shared `macro_tower_layers::inject_trace_headers` outbound helper. Injection is
+a no-op until the runtime has an OpenTelemetry subscriber and propagator; this
+change does not add that bootstrap or an exporter. The shared layer crate keeps
+its normal workspace-hack default; this isolated test binary opts out of that
+feature to retain its independent dependency graph.

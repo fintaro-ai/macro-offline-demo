@@ -251,6 +251,54 @@ impl Reader {
         Ok(body)
     }
 
+    #[tracing::instrument(name = "lifecycle.project", skip_all, err)]
+    async fn project_status(&self, token: &str) -> Result<LifecycleStatus> {
+        let mut project_url = self.endpoint.join("/management/v1/projects/")?;
+        project_url
+            .path_segments_mut()
+            .map_err(|_| anyhow::anyhow!("invalid lifecycle URL"))?
+            .pop_if_empty()
+            .push(&self.key.project_id);
+        let mut headers = axum::http::HeaderMap::new();
+        macro_tower_layers::inject_trace_headers(&mut headers);
+        let response = self
+            .http
+            .get(project_url)
+            .headers(headers)
+            .bearer_auth(token)
+            .header("x-zitadel-orgid", &self.key.org_id)
+            .send()
+            .await
+            .map_err(|_| anyhow::anyhow!("lifecycle project unavailable"))?;
+        let status = response.status();
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            *self.token.lock().await = None;
+        }
+        let body = read_body(response).await?;
+        if status == reqwest::StatusCode::NOT_FOUND
+            && body.get("code").and_then(Value::as_i64) == Some(5)
+        {
+            return Ok(LifecycleStatus::Denied);
+        }
+        ensure!(status.is_success(), "lifecycle project unavailable");
+        let project = body
+            .get("project")
+            .context("invalid lifecycle project response")?;
+        ensure!(
+            project.get("id").and_then(Value::as_str) == Some(self.key.project_id.as_str())
+                && project
+                    .pointer("/details/resourceOwner")
+                    .and_then(Value::as_str)
+                    == Some(self.key.org_id.as_str()),
+            "lifecycle project scope mismatch"
+        );
+        match project.get("state").and_then(Value::as_str) {
+            Some("PROJECT_STATE_ACTIVE") => Ok(LifecycleStatus::Active),
+            Some("PROJECT_STATE_INACTIVE") => Ok(LifecycleStatus::Denied),
+            _ => anyhow::bail!("unknown lifecycle project state"),
+        }
+    }
+
     async fn check_inner(&self, identity: &SessionSubject) -> Result<LifecycleStatus> {
         ensure!(
             identity.issuer == ISSUER
@@ -335,11 +383,10 @@ impl Reader {
             authorized |= state == "USER_GRANT_STATE_ACTIVE"
                 && roles.iter().any(|role| role.as_str() == Some("macro-user"));
         }
-        Ok(if authorized {
-            LifecycleStatus::Active
-        } else {
-            LifecycleStatus::Denied
-        })
+        if !authorized {
+            return Ok(LifecycleStatus::Denied);
+        }
+        self.project_status(&token).await
     }
 }
 

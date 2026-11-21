@@ -2449,6 +2449,7 @@ dependencies = [
  "cookie",
  "hex",
  "jsonwebtoken 10.3.0",
+ "macro_tower_layers",
  "openidconnect",
  "rsa",
  "serde",
