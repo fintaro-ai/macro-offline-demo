@@ -260,7 +260,7 @@ async fn valid_callback_mints_existing_macro_claim_contract_and_preserves_browse
     );
     let token = jsonwebtoken::decode::<serde_json::Value>(
         &complete.tokens.access_token,
-        &jsonwebtoken::DecodingKey::from_secret(service.config.signing_key.as_bytes()),
+        &jsonwebtoken::DecodingKey::from_secret(service.config.signing_key.expose().as_bytes()),
         &validation,
     )
     .expect("Macro token accepted");

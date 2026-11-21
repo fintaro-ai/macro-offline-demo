@@ -2,6 +2,7 @@
 use crate::{
     config::{Config, ISSUER},
     model::{DisabledLifecycle, LifecycleGate, LifecycleStatus, SessionSubject},
+    secret::SecretString,
 };
 use anyhow::{Context, Result, ensure};
 use chrono::{DateTime, Utc};
@@ -72,7 +73,7 @@ impl Lifecycle {
 struct MachineKey {
     user_id: String,
     key_id: String,
-    key: String,
+    key: SecretString,
     expiration_date: DateTime<Utc>,
     issuer: String,
     org_id: String,
@@ -89,7 +90,7 @@ pub struct Reader {
     token: Arc<Mutex<Option<CachedToken>>>,
 }
 struct CachedToken {
-    value: String,
+    value: SecretString,
     expires_at: i64,
 }
 
@@ -106,7 +107,7 @@ impl Reader {
             !key.user_id.is_empty() && !key.key_id.is_empty() && key.expiration_date > Utc::now(),
             "lifecycle reader key unavailable"
         );
-        jsonwebtoken::EncodingKey::from_rsa_pem(key.key.as_bytes())
+        jsonwebtoken::EncodingKey::from_rsa_pem(key.key.expose().as_bytes())
             .map_err(|_| anyhow::anyhow!("invalid lifecycle signing key"))?;
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
@@ -122,7 +123,7 @@ impl Reader {
     }
 
     #[tracing::instrument(name = "lifecycle.token", skip_all, err)]
-    async fn access_token(&self) -> Result<String> {
+    async fn access_token(&self) -> Result<SecretString> {
         let mut cache = self.token.lock().await;
         let now = Utc::now().timestamp();
         ensure!(
@@ -151,7 +152,7 @@ impl Reader {
                 iat: now,
                 exp: (now + 90).min(self.key.expiration_date.timestamp()),
             },
-            &jsonwebtoken::EncodingKey::from_rsa_pem(self.key.key.as_bytes())?,
+            &jsonwebtoken::EncodingKey::from_rsa_pem(self.key.key.expose().as_bytes())?,
         )?;
         let form = url::form_urlencoded::Serializer::new(String::new())
             .append_pair("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer")
@@ -189,10 +190,10 @@ impl Reader {
             "invalid lifecycle token type"
         );
         *cache = Some(CachedToken {
-            value: value.clone(),
+            value: value.clone().into(),
             expires_at: (now + ttl.min(60)).min(self.key.expiration_date.timestamp()),
         });
-        Ok(value)
+        Ok(value.into())
     }
 
     #[tracing::instrument(name = "lifecycle.user", skip_all, err)]
@@ -307,7 +308,7 @@ impl Reader {
             "lifecycle identity scope mismatch"
         );
         let token = self.access_token().await?;
-        let (status, body) = self.read_user(identity, &token).await?;
+        let (status, body) = self.read_user(identity, token.expose()).await?;
         if status == reqwest::StatusCode::NOT_FOUND
             && body.get("code").and_then(Value::as_i64) == Some(5)
         {
@@ -336,7 +337,7 @@ impl Reader {
             ) => return Ok(LifecycleStatus::Denied),
             _ => anyhow::bail!("unknown lifecycle user state"),
         }
-        let body = self.read_grants(identity, &token).await?;
+        let body = self.read_grants(identity, token.expose()).await?;
         let empty = Vec::new();
         let rows = match body.get("result") {
             Some(Value::Array(rows)) => rows,
@@ -386,7 +387,7 @@ impl Reader {
         if !authorized {
             return Ok(LifecycleStatus::Denied);
         }
-        self.project_status(&token).await
+        self.project_status(token.expose()).await
     }
 }
 

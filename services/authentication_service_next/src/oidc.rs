@@ -145,7 +145,10 @@ impl Oidc {
         let client = CoreClient::from_provider_metadata(
             metadata,
             ClientId::new(config.client_id.clone()),
-            config.client_secret.clone().map(ClientSecret::new),
+            config
+                .client_secret
+                .as_ref()
+                .map(|secret| ClientSecret::new(secret.expose().to_owned())),
         )
         .set_redirect_uri(RedirectUrl::new(config.callback_url.to_string())?);
         Ok(Self {

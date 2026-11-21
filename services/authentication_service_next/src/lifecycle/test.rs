@@ -17,7 +17,7 @@ fn machine_key() -> MachineKey {
     MachineKey {
         user_id: "test-reader".into(),
         key_id: "test-key".into(),
-        key: key.clone(),
+        key: key.clone().into(),
         expiration_date: Utc::now() + chrono::Duration::hours(1),
         issuer: ISSUER.into(),
         org_id: "test-org".into(),
@@ -112,7 +112,7 @@ async fn live_user_and_exact_project_role_are_required_and_reader_token_is_reuse
     assert_eq!(header.kid.as_deref(), Some("test-key"));
     use rsa::pkcs1::DecodeRsaPrivateKey;
     use rsa::pkcs8::EncodePublicKey;
-    let key = rsa::RsaPrivateKey::from_pkcs1_pem(&machine_key().key).expect("private key");
+    let key = rsa::RsaPrivateKey::from_pkcs1_pem(machine_key().key.expose()).expect("private key");
     let public = key
         .to_public_key()
         .to_public_key_pem(rsa::pkcs8::LineEnding::LF)
