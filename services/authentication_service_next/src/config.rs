@@ -11,6 +11,7 @@ pub struct Config {
     pub client_id: String,
     pub client_secret: Option<String>,
     pub project_id: String,
+    pub project_audiences: Vec<String>,
     pub organization_id: String,
     pub callback_url: Url,
     pub frontend_url: Url,
@@ -46,6 +47,8 @@ impl Config {
             client_id: required("ZITADEL_CLIENT_ID")?,
             client_secret,
             project_id: required("ZITADEL_PROJECT_ID")?,
+            project_audiences: serde_json::from_str(&required("ZITADEL_PROJECT_AUDIENCES")?)
+                .context("invalid project audience list")?,
             organization_id: required("ZITADEL_ORGANIZATION_ID")?,
             callback_url: required("AUTH_NEXT_CALLBACK_URL")?.parse()?,
             frontend_url: required("AUTH_NEXT_FRONTEND_URL")?.parse()?,
@@ -82,6 +85,23 @@ impl Config {
                 && !self.project_id.is_empty()
                 && !self.organization_id.is_empty(),
             "identity configuration must be nonempty"
+        );
+        ensure!(
+            (2..=17).contains(&self.project_audiences.len())
+                && self
+                    .project_audiences
+                    .iter()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()
+                    == self.project_audiences.len()
+                && self.project_audiences.iter().all(|value| !value.is_empty()
+                    && value.len() <= 200
+                    && value
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+                && self.project_audiences.contains(&self.client_id)
+                && self.project_audiences.contains(&self.project_id),
+            "require the explicit unique project and client audience set"
         );
         ensure!(
             self.tenant_id == "11111111-1111-4111-8111-111111111111",

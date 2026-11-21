@@ -161,14 +161,19 @@ impl Oidc {
         let id_token: ZitadelIdToken = raw
             .parse()
             .map_err(|_| anyhow::anyhow!("invalid ID token"))?;
-        let project_id = self.config.project_id.clone();
+        let project_audiences = self.config.project_audiences.clone();
         let verifier = self
             .client
             .id_token_verifier()
             .set_allowed_algs([CoreJwsSigningAlgorithm::RsaSsaPkcs1V15Sha256])
-            // ZITADEL includes the explicitly requested project audience beside
-            // the client. No unrelated additional audience is trusted.
-            .set_other_audience_verifier_fn(move |audience| audience.as_str() == project_id);
+            // Project role scopes add the project's registered application audiences.
+            // Trust only the explicit operator-verified set; the library still requires
+            // this client, and the authorized party is checked below for every token.
+            .set_other_audience_verifier_fn(move |audience| {
+                project_audiences
+                    .iter()
+                    .any(|value| value.as_str() == audience.as_str())
+            });
         let claims = id_token
             .claims(&verifier, &Nonce::new(nonce))
             .map_err(|_| anyhow::anyhow!("ID token verification failed"))?;

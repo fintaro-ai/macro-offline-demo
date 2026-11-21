@@ -112,6 +112,12 @@ fn service(store: MemoryStore) -> AuthService<MemoryStore, Provider> {
         Config {
             client_id: "test-client".into(),
             client_secret: None,
+            project_audiences: vec![
+                "test-client".into(),
+                "test-project".into(),
+                "test-broker-client".into(),
+                "test-mcp-client".into(),
+            ],
             project_id: "test-project".into(),
             organization_id: "test-org".into(),
             callback_url: "https://macro-test.servas.ai/auth/oauth/redirect"

@@ -27,6 +27,12 @@ pub(crate) fn configuration() -> Config {
         client_id: "test-client".into(),
         client_secret: None,
         project_id: "test-project".into(),
+        project_audiences: vec![
+            "test-client".into(),
+            "test-project".into(),
+            "test-broker-client".into(),
+            "test-mcp-client".into(),
+        ],
         organization_id: "test-org".into(),
         callback_url: "https://macro-test.servas.ai/auth/oauth/redirect"
             .parse()
@@ -248,9 +254,11 @@ async fn confidential_client_authenticates_token_request_without_disabling_pkce(
 }
 
 #[tokio::test]
-async fn accepts_only_the_requested_project_as_an_additional_audience() {
+async fn accepts_only_configured_project_audiences_with_the_current_authorized_party() {
     for (case, expected) in [
         ("client-and-project", true),
+        ("registered-project-clients", true),
+        ("registered-other-authorized-party", false),
         ("unrelated-audience", false),
         ("missing-client", false),
         ("missing-authorized-party", false),
@@ -261,6 +269,18 @@ async fn accepts_only_the_requested_project_as_an_additional_audience() {
         token_claims["aud"] = json!(["test-client", "test-project"]);
         match case {
             "client-and-project" => {}
+            "registered-project-clients" => {
+                token_claims["aud"] = json!([
+                    "test-client",
+                    "test-project",
+                    "test-broker-client",
+                    "test-mcp-client"
+                ]);
+            }
+            "registered-other-authorized-party" => {
+                token_claims["aud"] = json!(["test-client", "test-project", "test-broker-client"]);
+                token_claims["azp"] = json!("test-broker-client");
+            }
             "unrelated-audience" => {
                 token_claims["aud"] = json!(["test-client", "test-project", "unrelated"])
             }
