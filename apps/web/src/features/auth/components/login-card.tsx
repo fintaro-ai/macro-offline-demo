@@ -1,6 +1,6 @@
-import { MacroMarkIcon } from '@app/features/onboarding/components/macro-mark-icon';
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
 import { APP_NAME } from '@core/constant/appName';
+import FintaroIcon from '@icon/fintaro-icon.svg';
 import { type JSX, Show } from 'solid-js';
 
 /** The centered sign-in card, framed and styled like onboarding's slides. */
@@ -15,18 +15,7 @@ export function LoginCard(props: {
     <OnboardingShell>
       <div class="mx-auto flex w-full max-w-sm flex-col items-center text-center">
         <Show when={!props.compact}>
-          <div
-            aria-hidden="true"
-            class="flex size-16 items-center justify-center rounded-[18px] text-ink"
-            style={{
-              background:
-                'var(--onboarding-intro-background, linear-gradient(145deg, #171717, #090909 65%))',
-              'box-shadow':
-                'var(--onboarding-intro-shadow, inset .5px .5px 1px #ffffff1c, inset -.5px -.5px 1px #0008, 0 1px 1px #131313, 0 4px 10px #0005)',
-            }}
-          >
-            <MacroMarkIcon class="h-[22px] w-8" />
-          </div>
+          <FintaroIcon aria-hidden="true" class="size-16 shrink-0" />
           <h1
             tabindex="-1"
             class="mt-8 font-[Roboto_Slab_Variable] text-[30px] font-[315] leading-[1.2] tracking-[-.025em] outline-none [text-wrap:balance] sm:text-[36px]"
