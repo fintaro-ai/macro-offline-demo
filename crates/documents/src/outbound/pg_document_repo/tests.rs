@@ -9,7 +9,8 @@ use models_permissions::share_permission::channel_share_permission::{
     UpdateChannelSharePermission, UpdateOperation,
 };
 use models_permissions::share_permission::{
-    LinkShare, SharePermissionV2, TeamLinkShareDefault, UpdateSharePermissionRequestV2,
+    LinkShare, LinkShareState, SharePermissionV2, TeamLinkShareDefault,
+    UpdateSharePermissionRequestV2,
 };
 use sqlx::{Pool, Postgres, Row};
 
@@ -657,10 +658,14 @@ async fn count_entity_rows_for_id(pool: &Pool<Postgres>, document_id: &str) -> i
         .unwrap()
 }
 
-/// The no-team default permission for an md document — the repo persists whatever
-/// the domain layer resolved, so tests pass it explicitly.
+/// An explicit PUBLIC/edit permission for an md document. The repo persists whatever the domain
+/// layer resolved (an owner without a team resolves to link sharing off), so tests pass the state
+/// they exercise explicitly.
 fn md_share_permission() -> SharePermissionV2 {
-    SharePermissionV2::new_document_share_permission(Some(model::document::FileType::Md), None)
+    SharePermissionV2::from_link_share_state(LinkShareState::On {
+        scope: LinkShare::Public,
+        level: AccessLevel::Edit,
+    })
 }
 
 async fn create_task_for_team(

@@ -412,7 +412,7 @@ async fn create_new_chat(
     stream_id: &str,
 ) -> Result<(crate::cognition::model::chats::ChatResponse, String), ChatMessageError> {
     // The owner's team default link-share preference decides the initial
-    // share permission; without a team the chat default (public/view) applies.
+    // share permission; without a team link sharing stays off.
     let team_default =
         share_permission_db_utils::get_team_default_link_share(&ctx.db, (**user_id).as_ref())
             .await

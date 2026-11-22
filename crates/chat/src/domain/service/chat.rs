@@ -171,7 +171,7 @@ where
         let name = args.name.clone();
 
         // The owner's team default link-share preference decides the initial
-        // share permission; without a team the chat default (public/view) applies.
+        // share permission; without a team link sharing stays off.
         let team_default = self.repo.get_team_default_link_share(&owner).await?;
         let share_permission = SharePermissionV2::new_chat_share_permission(team_default);
 
