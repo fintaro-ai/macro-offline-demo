@@ -104,7 +104,9 @@ function Fixture() {
                             >
                               Refresh discussion
                             </button>
-                            <Show when={params.has('miniPlayerFocus') && !away()}>
+                            <Show
+                              when={params.has('miniPlayerFocus') && !away()}
+                            >
                               <button
                                 class="absolute top-0 right-0 z-50"
                                 onClick={() => setAway(true)}
@@ -121,7 +123,9 @@ function Fixture() {
                               >
                                 <main
                                   class="h-screen bg-page text-ink"
-                                  data-call-pin={activePin() ? 'pinned' : 'auto'}
+                                  data-call-pin={
+                                    activePin() ? 'pinned' : 'auto'
+                                  }
                                 >
                                   <Show when={params.get('headerWidth')}>
                                     {(width) => (
@@ -180,7 +184,9 @@ function Fixture() {
                                           }
                                           onLeave={() => undefined}
                                           showTeamSharing={false}
-                                          showChat={params.get('chat') !== 'off'}
+                                          showChat={
+                                            params.get('chat') !== 'off'
+                                          }
                                           discussion={{
                                             label: () => undefined,
                                             opensByDefault: () =>
