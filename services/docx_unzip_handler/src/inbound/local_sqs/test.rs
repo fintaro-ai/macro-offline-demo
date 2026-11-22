@@ -115,3 +115,18 @@ async fn an_unreadable_message_is_discarded() {
     assert_eq!(settlement, Settlement::Delete);
     assert_eq!(calls, 0);
 }
+
+#[tokio::test(start_paused = true)]
+async fn an_upload_that_hangs_returns_to_the_queue_before_it_is_redelivered() {
+    // The queue hands a message out again after 120 seconds.
+    let settlement = tokio::time::timeout(
+        std::time::Duration::from_secs(119),
+        handle_body(
+            &body(&[record("ObjectCreated:Put", UPLOAD_KEY)]),
+            async |_, _| std::future::pending().await,
+        ),
+    )
+    .await;
+
+    assert_eq!(settlement.ok(), Some(Settlement::Retry));
+}

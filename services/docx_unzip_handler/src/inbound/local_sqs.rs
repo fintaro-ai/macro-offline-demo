@@ -15,6 +15,9 @@ const QUEUE_NAME: &str = "docx-unzip-queue";
 const DEFAULT_LOCAL_AWS_URL: &str = "http://localstack:4566";
 const POLL_WAIT_SECONDS: i32 = 20;
 const POLL_RETRY_DELAY: Duration = Duration::from_secs(5);
+/// Less than the queue's 120 second visibility timeout, so a message is never
+/// processed again while its first attempt still runs.
+const MESSAGE_DEADLINE: Duration = Duration::from_secs(100);
 
 maybe_env_vars! {
     struct DocxUnzipQueueUrl;
@@ -126,6 +129,7 @@ where
         }
     };
 
+    let deadline = tokio::time::Instant::now() + MESSAGE_DEADLINE;
     let mut settlement = Settlement::Delete;
 
     for record in event.records {
@@ -144,7 +148,12 @@ where
             continue;
         };
 
-        if let Err(error) = process(bucket, key).await {
+        let outcome = tokio::time::timeout_at(deadline, process(bucket, key))
+            .await
+            .context("docx upload ran past the message deadline")
+            .flatten();
+
+        if let Err(error) = outcome {
             tracing::error!(error=?error, "failed to process docx upload; leaving it on the queue");
             settlement = Settlement::Retry;
         }

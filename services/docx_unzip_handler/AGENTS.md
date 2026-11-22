@@ -42,5 +42,8 @@ converts their XML parts into a Bill Of Materials (BOM) stored in MacroDB.
   repeat.
 - `process` enqueues the PDF conversion first and fails when that fails, so the
   convert queue must exist even where no convert service runs.
+- The worker runs as one long-lived process: keep the limits in `unzip` and
+  the message deadline below the queue's visibility timeout. Deploy it with
+  one replica and no rollout overlap, or the Redis counts can drift.
 - Do not build this crate for deployment from this directory — use the repo's
   Lambda build path (`make build` here targets the Lambda release artifact).
