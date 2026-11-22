@@ -1,4 +1,5 @@
 import { APP_NAME } from '@core/constant/appName';
+import { ENABLE_APP_STORE_QR_CODE } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { getNativeMobilePlatform } from '@core/util/platform';
 import { Button, Dialog, Surface } from '@ui';
@@ -42,16 +43,19 @@ export function NativeAppUpdateRequiredDialog(props: {
               {props.description ?? description}
             </Dialog.Description>
           </div>
-          <p class="text-sm text-ink-extra-muted">
-            If the store is unavailable, close this dialog and try again later.
-          </p>
+          <Show when={ENABLE_APP_STORE_QR_CODE}>
+            <p class="text-sm text-ink-extra-muted">
+              If the store is unavailable, close this dialog and try again
+              later.
+            </p>
+          </Show>
           <Show when={linkFailed()}>
             <p role="alert" class="text-sm text-ink">
               Unable to open the store. Please try again later.
             </p>
           </Show>
           <div class="flex justify-end gap-2">
-            <Show when={platform}>
+            <Show when={platform && ENABLE_APP_STORE_QR_CODE}>
               <Button
                 variant="secondary"
                 size="sm"
