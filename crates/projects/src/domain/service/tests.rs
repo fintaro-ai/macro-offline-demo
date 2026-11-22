@@ -728,6 +728,7 @@ async fn preview_deduplicates_ids_before_calling_repository() {
                     name: "One".to_string(),
                     owner: "macro|owner@example.com".to_string(),
                     updated_at: None,
+                    in_others_trash: false,
                 }])
             })
         });

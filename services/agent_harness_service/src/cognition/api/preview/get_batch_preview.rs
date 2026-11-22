@@ -82,7 +82,7 @@ pub async fn handler(
         .iter()
         .filter_map(|preview| match preview {
             ChatPreviewV2::Found(data) => Some((data.chat_id.as_str(), data.owner.as_str())),
-            ChatPreviewV2::DoesNotExist(_) => None,
+            ChatPreviewV2::InOthersTrash(_) | ChatPreviewV2::DoesNotExist(_) => None,
         })
         .collect();
     let viewable = viewable_ids(
@@ -109,6 +109,7 @@ pub async fn handler(
             ChatPreviewV2::Found(data) => ChatPreview::NoAccess(WithChatId {
                 chat_id: data.chat_id,
             }),
+            ChatPreviewV2::InOthersTrash(trashed) => ChatPreview::NoAccess(trashed),
             ChatPreviewV2::DoesNotExist(missing) => ChatPreview::DoesNotExist(missing),
         })
         .collect();

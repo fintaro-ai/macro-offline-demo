@@ -8,7 +8,13 @@ use axum::{
         header::{AUTHORIZATION, CONTENT_TYPE},
     },
 };
-use entity_access::{domain::service::EntityAccessServiceImpl, outbound::PgAccessRepository};
+use entity_access::{
+    domain::{
+        models::{BotIdStr, BotReceiptAuth, BotReceiptScope, EntityAccessAuth},
+        service::EntityAccessServiceImpl,
+    },
+    outbound::PgAccessRepository,
+};
 use entity_registry::{BotFacts, EntityRegistryResult, NonUserOwners, OwnerGrantPolicy};
 use entity_registry_db_utils::OwnedEntityRegistrar;
 use http_body_util::BodyExt;
@@ -18,6 +24,7 @@ use macro_authorization::{
     NoBotAuthorizer, NoUserApiKeyAuthorizer, ValidatedCredential,
 };
 use macro_db_migrator::MACRO_DB_MIGRATIONS;
+use macro_user_id::user_id::MacroUserIdStr;
 use model_user::UserContext;
 use rootcause::Report;
 use serde_json::{Value, json};
@@ -25,7 +32,7 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 
 use crate::{
-    domain::service::tests::service_with_repo,
+    domain::{ports::ProjectService, service::tests::service_with_repo},
     inbound::axum_router::{ProjectRouterState, projects_router},
     outbound::pg_project_repo::PgProjectRepo,
 };
@@ -238,7 +245,7 @@ async fn teammate_previews_what_the_team_can_view(pool: PgPool) {
             "04: no_access",
             "05: project 05",
             "06: project 06",
-            "07: does_not_exist",
+            "07: no_access",
             "08: project 08",
             "09: no_access",
             "99: does_not_exist",
@@ -266,7 +273,7 @@ async fn agent_previews_what_the_user_it_acts_for_can_view(pool: PgPool) {
             "04: no_access",
             "05: project 05",
             "06: project 06",
-            "07: does_not_exist",
+            "07: no_access",
             "08: project 08",
             "09: no_access",
             "99: does_not_exist",
@@ -294,7 +301,7 @@ async fn channel_member_previews_what_the_channel_can_view(pool: PgPool) {
             "04: project 04",
             "05: project 05",
             "06: no_access",
-            "07: does_not_exist",
+            "07: no_access",
             "08: no_access",
             "09: no_access",
             "99: does_not_exist",
@@ -322,7 +329,7 @@ async fn user_of_another_team_previews_shared_items(pool: PgPool) {
             "04: no_access",
             "05: project 05",
             "06: no_access",
-            "07: does_not_exist",
+            "07: no_access",
             "08: no_access",
             "09: project 09",
             "99: does_not_exist",
@@ -350,7 +357,7 @@ async fn signed_out_caller_previews_link_shared_items(pool: PgPool) {
             "04: no_access",
             "05: project 05",
             "06: no_access",
-            "07: does_not_exist",
+            "07: no_access",
             "08: no_access",
             "09: no_access",
             "99: does_not_exist",
@@ -378,7 +385,7 @@ async fn internal_service_for_a_user_previews_as_that_user(pool: PgPool) {
             "04: no_access",
             "05: project 05",
             "06: project 06",
-            "07: does_not_exist",
+            "07: no_access",
             "08: project 08",
             "09: no_access",
             "99: does_not_exist",
@@ -406,7 +413,7 @@ async fn internal_service_without_a_user_previews_as_the_internal_account(pool: 
             "04: no_access",
             "05: project 05",
             "06: no_access",
-            "07: does_not_exist",
+            "07: no_access",
             "08: no_access",
             "09: no_access",
             "99: does_not_exist",
@@ -437,7 +444,7 @@ async fn mixed_batch_answers_each_id_once(pool: PgPool) {
             "01: no_access",
             "02: project 02",
             "05: project 05",
-            "07: does_not_exist",
+            "07: no_access",
             "99: does_not_exist",
         ])
     );
@@ -445,6 +452,11 @@ async fn mixed_batch_answers_each_id_once(pool: PgPool) {
 
 /// The folder names each caller gets in a preview's path.
 async fn path(pool: &PgPool, caller: Caller, number: &str) -> Value {
+    batch(pool, caller, &[item(number)]).await[0]["path"].clone()
+}
+
+/// The previews of one request as they are sent.
+async fn batch(pool: &PgPool, caller: Caller, ids: &[String]) -> Vec<Value> {
     let mut request = Request::builder()
         .method("POST")
         .uri("/preview")
@@ -461,16 +473,14 @@ async fn path(pool: &PgPool, caller: Caller, number: &str) -> Value {
         .await
         .oneshot(
             request
-                .body(Body::from(
-                    json!({"projectIds": [item(number)]}).to_string(),
-                ))
+                .body(Body::from(json!({"projectIds": ids}).to_string()))
                 .unwrap(),
         )
         .await
         .unwrap();
     let body = response.into_body().collect().await.unwrap().to_bytes();
     let body: Value = serde_json::from_slice(&body).unwrap();
-    body["previews"][0]["path"].clone()
+    body["previews"].as_array().unwrap().clone()
 }
 
 #[sqlx::test(
@@ -645,4 +655,131 @@ async fn owner_stored_in_mixed_case_previews_own_item(pool: PgPool) {
     let previews = preview(&pool, Caller::User("macro|mixed@preview.test"), &["01"]).await;
 
     assert_eq!(previews, strings(&["01: project 01"]));
+}
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(
+        path = "../../../../../entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn only_the_owner_previews_a_project_in_the_trash(pool: PgPool) {
+    // 07 is shared with the team and by a public link, 01 with no one.
+    sqlx::query(r#"UPDATE "Project" SET "deletedAt" = now() WHERE id = $1"#)
+        .bind(item("01"))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let owners = [Caller::User(OWNER), Caller::InternalFor(OWNER)];
+    let others = [
+        Caller::User(TEAMMATE),
+        Caller::User(MEMBER),
+        Caller::User(OTHER),
+        Caller::InternalFor(TEAMMATE),
+        Caller::InternalService,
+        Caller::SignedOut,
+        Caller::User("agent:macro|teammate@preview.test"),
+    ];
+
+    let mut actual = Vec::new();
+    let mut expected = Vec::new();
+    for caller in owners {
+        actual.push(preview(&pool, caller, &["01", "07", "99"]).await);
+        expected.push(strings(&[
+            "01: project 01",
+            "07: project 07",
+            "99: does_not_exist",
+        ]));
+    }
+    for caller in others {
+        actual.push(preview(&pool, caller, &["01", "07", "99"]).await);
+        expected.push(strings(&[
+            "01: no_access",
+            "07: no_access",
+            "99: does_not_exist",
+        ]));
+    }
+    assert_eq!(actual, expected);
+}
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(
+        path = "../../../../../entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn trashed_parent_neither_shows_its_name_nor_hides_its_child(pool: PgPool) {
+    // 02 is the parent of 06 and, like it, shared with the team.
+    sqlx::query(r#"UPDATE "Project" SET "deletedAt" = now() WHERE id = $1"#)
+        .bind(item("02"))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let refused = json!({"access": "no_access", "id": item("02")});
+    let parent_and_child = [item("02"), item("06")];
+    let mut previews = batch(&pool, Caller::User(TEAMMATE), &parent_and_child).await;
+    previews.sort_by_key(|preview| preview["id"].to_string());
+
+    assert_eq!(previews[0], refused);
+    assert_eq!(previews[1]["access"], "access");
+    assert_eq!(previews[1]["path"], json!(["project 06"]));
+
+    let mut previews = batch(&pool, Caller::User(OWNER), &parent_and_child).await;
+    previews.sort_by_key(|preview| preview["id"].to_string());
+
+    assert_eq!(previews[0]["path"], json!(["project 01", "project 02"]));
+    assert_eq!(
+        previews[1]["path"],
+        json!(["project 01", "project 02", "project 06"])
+    );
+}
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(
+        path = "../../../../../entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn bots_and_unrestricted_internal_callers_get_no_details_of_trashed_projects(pool: PgPool) {
+    let service = service_with_repo(PgProjectRepo::new(
+        pool.clone(),
+        OwnedEntityRegistrar::new(OwnerGrantPolicy::new(NoBots)),
+    ));
+    let access = EntityAccessServiceImpl::new(PgAccessRepository::new(pool));
+
+    // Neither reaches the service through this router: it refuses bots, and
+    // document_storage_service names an account for internal callers.
+    let callers = [
+        EntityAccessAuth::Internal,
+        EntityAccessAuth::Bot(BotReceiptAuth::new(
+            BotIdStr::parse_from_str("bot|01900000-0000-7000-8000-000000000004").unwrap(),
+            BotReceiptScope::User {
+                acting_user: MacroUserIdStr::parse_from_str(OWNER).unwrap(),
+            },
+        )),
+    ];
+    for caller in callers {
+        let previews = service
+            .get_batch_preview(caller, &access, vec![item("07"), item("99")])
+            .await
+            .unwrap();
+        let mut previews: Vec<Value> = previews
+            .iter()
+            .map(|preview| serde_json::to_value(preview).unwrap())
+            .collect();
+        previews.sort_by_key(|preview| preview["id"].to_string());
+
+        assert_eq!(
+            previews,
+            [
+                json!({"access": "no_access", "id": item("07")}),
+                json!({"access": "does_not_exist", "id": item("99")}),
+            ]
+        );
+    }
 }
