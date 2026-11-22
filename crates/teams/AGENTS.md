@@ -28,6 +28,7 @@ event contract (schema, sanitization, delivery semantics).
   the team's task standard skill (`team_task_settings`). Any member reads it
   (`GET /team/task-standard`); admins set or clear it (`PATCH`) with an active
   markdown skill they can view. Agents resolve it through `ai_tools`.
+- `team_user.joined_at` (migration `20261122001036`) is set by the column default on every membership insert (create, invite accept, direct join); no writer lists it. Pre-existing rows carry the migration time. Rows are deleted on leave/removal (seat count decremented), so it is not a membership history, and a rollback re-insert gets a fresh `joined_at`.
 - `src/domain/invite_rewards.rs`: the `InviteRewarder` port, called when an
   invite is accepted or someone joins through an invite link (rewarding the
   sender or `team_invite_link.created_by`). Billing implements it in
