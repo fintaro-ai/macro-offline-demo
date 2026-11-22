@@ -33,6 +33,13 @@ event contract (schema, sanitization, delivery semantics).
   invite is accepted or someone joins through an invite link (rewarding the
   sender or `team_invite_link.created_by`). Billing implements it in
   `authentication_service`; `teams` cannot depend on `ai_billing`.
+- `src/domain/feedback_channel.rs` + `src/outbound/feedback_channel_repo.rs`: the
+  private feedback channel each new team gets with its owner and the configured
+  operator contacts (`TeamFeedbackChannel` hook, called best-effort at the end of
+  `create_team`, `join_team` and `join_team_directly`, never for agents). Off unless
+  `authentication_service` wires a provisioner (`TEAM_FEEDBACK_CHANNEL_*`);
+  `team.feedback_channel_id` is the atomic once-only marker, and joins only add members
+  to an existing channel.
 - `src/domain/owned_entity_cleanup.rs` + `open_seat_release.rs`: account/team
   deletion side effects (owned-entity transfer, seat release). Team deletion
   calls `OwnedEntityCleanup::release_computers` after the purge and before
