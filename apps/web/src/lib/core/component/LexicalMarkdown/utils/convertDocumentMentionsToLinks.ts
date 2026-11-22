@@ -1,6 +1,11 @@
+import { getWebOrigin } from '@core/util/webOrigin';
 import type { DocumentMentionInfo } from '@macro-inc/lexical-core';
 
-/** Replace Macro document-mention elements with portable HTML links. */
+/**
+ * Replace Macro document-mention elements with portable HTML links. The link
+ * leaves the device, so it points at the web origin: the native shells' own
+ * origin (`tauri://localhost`) opens nowhere else.
+ */
 export function convertDocumentMentionsToLinks(
   root: ParentNode
 ): DocumentMentionInfo[] {
@@ -27,7 +32,7 @@ export function convertDocumentMentionsToLinks(
     }
 
     const link = document.createElement('a');
-    link.href = `${window.location.origin}/app/${mention.blockName}/${mention.documentId}`;
+    link.href = `${getWebOrigin()}/app/${mention.blockName}/${mention.documentId}`;
     link.textContent = mention.documentName;
 
     // Preserve mention data attributes so importing this HTML into Macro can

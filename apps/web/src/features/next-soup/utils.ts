@@ -54,6 +54,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import { waitForFrames } from '@core/util/sleep';
 import { openExternalUrl } from '@core/util/url';
+import { getWebOrigin } from '@core/util/webOrigin';
 import {
   type CalendarEventEntity,
   type ChannelClickTarget,
@@ -263,7 +264,7 @@ export const openEntityInNewTab = ({
   }
 
   // Add location params if present
-  let entityUrl = new URL(entityPath, window.location.origin);
+  let entityUrl = new URL(entityPath, getWebOrigin());
 
   if (entity.type === 'calendar_event') {
     entityUrl.searchParams.set(
