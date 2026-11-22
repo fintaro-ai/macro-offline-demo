@@ -977,9 +977,16 @@ where
             .await
             .map_err(|error| internal_error(error, "unable to get project previews"))?;
 
+        // What is in someone else's trash stays out of the paths, and so out of
+        // the access checks and the answers: grants outlive a move to the trash.
+        let mut in_others_trash: HashSet<&str> = HashSet::new();
         let mut paths: HashMap<&str, Vec<&ProjectPathEntry>> = HashMap::new();
         for entry in &entries {
-            paths.entry(&entry.requested_id).or_default().push(entry);
+            if entry.in_others_trash {
+                in_others_trash.insert(&entry.id);
+            } else {
+                paths.entry(&entry.requested_id).or_default().push(entry);
+            }
         }
         // Without the project itself there is nothing to preview, whatever is above it.
         paths.retain(|id, path| path.last().is_some_and(|project| project.id == *id));
@@ -1007,7 +1014,13 @@ where
 
         project_ids
             .iter()
-            .map(|id| preview_for_viewer(id, paths.get(id.as_str()), &viewable))
+            .map(|id| {
+                if in_others_trash.contains(id.as_str()) {
+                    return Ok(ProjectPreview::NoAccess(WithProjectId { id: id.clone() }));
+                }
+
+                preview_for_viewer(id, paths.get(id.as_str()), &viewable)
+            })
             .collect()
     }
 

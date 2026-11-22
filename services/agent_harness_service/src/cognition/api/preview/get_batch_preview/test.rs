@@ -191,7 +191,7 @@ async fn teammate_previews_what_the_team_can_view(pool: PgPool) {
             "04: no_access",
             "05: chat 05",
             "06: chat 06",
-            "07: does_not_exist",
+            "07: no_access",
             "08: chat 08",
             "09: no_access",
             "99: does_not_exist",
@@ -219,7 +219,7 @@ async fn channel_member_previews_what_the_channel_can_view(pool: PgPool) {
             "04: chat 04",
             "05: chat 05",
             "06: no_access",
-            "07: does_not_exist",
+            "07: no_access",
             "08: no_access",
             "09: no_access",
             "99: does_not_exist",
@@ -247,7 +247,7 @@ async fn user_of_another_team_previews_shared_items(pool: PgPool) {
             "04: no_access",
             "05: chat 05",
             "06: no_access",
-            "07: does_not_exist",
+            "07: no_access",
             "08: no_access",
             "09: chat 09",
             "99: does_not_exist",
@@ -275,7 +275,7 @@ async fn signed_out_caller_previews_link_shared_items(pool: PgPool) {
             "04: no_access",
             "05: chat 05",
             "06: no_access",
-            "07: does_not_exist",
+            "07: no_access",
             "08: no_access",
             "09: no_access",
             "99: does_not_exist",
@@ -303,7 +303,7 @@ async fn internal_service_for_a_user_previews_as_that_user(pool: PgPool) {
             "04: no_access",
             "05: chat 05",
             "06: chat 06",
-            "07: does_not_exist",
+            "07: no_access",
             "08: chat 08",
             "09: no_access",
             "99: does_not_exist",
@@ -331,7 +331,7 @@ async fn internal_service_without_a_user_previews_every_item(pool: PgPool) {
             "04: chat 04",
             "05: chat 05",
             "06: chat 06",
-            "07: does_not_exist",
+            "07: no_access",
             "08: chat 08",
             "09: chat 09",
             "99: does_not_exist",
@@ -362,7 +362,7 @@ async fn mixed_batch_answers_each_id_once(pool: PgPool) {
             "01: no_access",
             "02: chat 02",
             "05: chat 05",
-            "07: does_not_exist",
+            "07: no_access",
             "99: does_not_exist",
         ])
     );
@@ -465,4 +465,50 @@ async fn user_header_counts_only_with_the_internal_key(pool: PgPool) {
             (StatusCode::UNAUTHORIZED, None),
         ]
     );
+}
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(
+        path = "../../../../../../../crates/entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn only_the_owner_previews_a_chat_in_the_trash(pool: PgPool) {
+    // 07 is shared with the team and by a public link, 01 with no one.
+    sqlx::query(r#"UPDATE "Chat" SET "deletedAt" = now() WHERE id = $1"#)
+        .bind(item("01"))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let owners = [Caller::User(OWNER), Caller::InternalFor(OWNER)];
+    let others = [
+        Caller::User(TEAMMATE),
+        Caller::User(MEMBER),
+        Caller::User(OTHER),
+        Caller::InternalFor(TEAMMATE),
+        Caller::InternalService,
+        Caller::SignedOut,
+    ];
+
+    let mut actual = Vec::new();
+    let mut expected = Vec::new();
+    for caller in owners {
+        actual.push(preview(&pool, caller, &["01", "07", "99"]).await);
+        expected.push(strings(&[
+            "01: chat 01",
+            "07: chat 07",
+            "99: does_not_exist",
+        ]));
+    }
+    for caller in others {
+        actual.push(preview(&pool, caller, &["01", "07", "99"]).await);
+        expected.push(strings(&[
+            "01: no_access",
+            "07: no_access",
+            "99: does_not_exist",
+        ]));
+    }
+    assert_eq!(actual, expected);
 }

@@ -221,4 +221,7 @@ pub struct ProjectPathEntry {
     pub owner: String,
     /// When it last changed.
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Whether it is in the trash of someone other than the viewer. Then it is
+    /// the requested project, and none of its details may reach the viewer.
+    pub in_others_trash: bool,
 }

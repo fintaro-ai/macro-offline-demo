@@ -109,8 +109,8 @@ pub trait ProjectRepo: Send + Sync + 'static {
     ) -> impl Future<Output = Result<TeamShareFacts, ProjectError>> + Send;
 
     /// Get the supplied projects with the folders above them, root first, the
-    /// project last. Leaves out those in the trash that are not `viewer`'s
-    /// own. Does not check access.
+    /// project last. Of those in the trash that are not `viewer`'s own, only
+    /// a supplied project is included, marked as such. Does not check access.
     fn batch_get_project_paths(
         &self,
         project_ids: &[String],

@@ -374,9 +374,10 @@ impl<B: BotFacts + 'static> ProjectRepo for PgProjectRepo<B> {
                 id AS "id!",
                 name AS "name!",
                 "userId" AS "owner!",
-                "updatedAt"::timestamptz AS "updated_at"
+                "updatedAt"::timestamptz AS "updated_at",
+                ("deletedAt" IS NULL OR "userId" = $2) IS NOT TRUE AS "in_others_trash!"
             FROM project_path
-            WHERE "deletedAt" IS NULL OR "userId" = $2
+            WHERE "deletedAt" IS NULL OR "userId" = $2 OR depth = 0
             ORDER BY requested_id, depth DESC
             "#,
             project_ids,
