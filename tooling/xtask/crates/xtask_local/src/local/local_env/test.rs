@@ -152,8 +152,6 @@ fn emits_required_keys() {
         "COHERE_API_KEY",
         "CAL_WEBHOOK_SECRET_KEY",
         "CAL_EVENT_TYPE_CONTENT_NAMES_KEY",
-        "META_PIXEL_ID",
-        "META_ACCESS_TOKEN",
         "DEV_DANGEROUS_LOCAL_CONTAINERS",
         "LOCAL_CONTAINER_IMAGE",
         "LOCAL_CONTAINER_NETWORK",

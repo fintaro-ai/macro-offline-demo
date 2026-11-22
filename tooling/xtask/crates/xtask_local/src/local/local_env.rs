@@ -976,10 +976,6 @@ impl BootStubEnv {
             "CAL_EVENT_TYPE_CONTENT_NAMES_KEY".into(),
             r#"{"1":{"content_name":"local","value":0}}"#.into(),
         );
-        // Meta (Facebook) tracking pixel config. Required by the config loader;
-        // the pixel is inert locally.
-        env.insert("META_PIXEL_ID".into(), "local-meta-pixel".into());
-        env.insert("META_ACCESS_TOKEN".into(), "local-meta-access-token".into());
     }
 }
 

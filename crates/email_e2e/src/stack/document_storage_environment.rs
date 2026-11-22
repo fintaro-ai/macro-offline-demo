@@ -111,8 +111,6 @@ const UNUSED_SETTINGS: &[&str] = &[
     "COHERE_API_KEY",
     "ANTHROPIC_API_KEY",
     "CAL_WEBHOOK_SECRET_KEY",
-    "META_PIXEL_ID",
-    "META_ACCESS_TOKEN",
 ];
 
 /// What `search_processing_service` reads besides what

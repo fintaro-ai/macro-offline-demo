@@ -9,10 +9,7 @@ use crate::{
             TaskPropertiesAdapter,
         },
     },
-    config::{
-        self, CalEventTypeContentNamesKey, CalWebhookSecretKey, Config, Environment,
-        MetaAccessToken, MetaPixelId, MetaTestEventCode,
-    },
+    config::{self, CalEventTypeContentNamesKey, CalWebhookSecretKey, Config, Environment},
     db_pools, outbound,
     service::{self, s3::S3},
 };
@@ -802,11 +799,11 @@ async fn run_server() -> anyhow::Result<()> {
 
     let analytics_client = Arc::new(AnalyticsClient::new(AnalyticsClientConfig {
         google_analytics: None,
-        meta: Some(MetaConfig {
-            pixel_id: MetaPixelId::new()?.as_ref().to_string(),
-            access_token: MetaAccessToken::new()?.as_ref().to_string(),
-            test_event_code: MetaTestEventCode::new().map(|v| v.as_ref().to_string()),
-        }),
+        meta: MetaConfig::from_optional(
+            config.meta_pixel_id.value(),
+            config.meta_access_token.value(),
+            config.meta_test_event_code.value(),
+        ),
         posthog: None,
     }));
 
