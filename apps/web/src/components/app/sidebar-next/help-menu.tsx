@@ -1,5 +1,6 @@
 import { createSupportLink } from '@app/features/video-tutorials/primitives/create-support-link';
 import { t } from '@app/lib/i18n';
+import { ENABLE_UPSTREAM_VENDOR_LINKS } from '@core/constant/featureFlags';
 import { openExternalUrl } from '@core/util/url';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
@@ -16,48 +17,54 @@ const SUPPORT_EMAIL = 'support@macro.com';
 export function HelpMenu() {
   const support = createSupportLink();
 
+  // Without the vendor entries only the support channel is left: with none of
+  // them the button would open an empty menu, so it is not shown at all.
   return (
-    <Dropdown placement="right-end" gutter={6}>
-      <Dropdown.Trigger
-        aria-label={t('nav.help')}
-        variant="ghost"
-        size="icon-md"
-        class="size-10 shrink-0 cursor-default rounded-xl"
-        tooltip={{ content: t('nav.help'), placement: 'right' }}
-        draggable={false}
-        data-sidebar-next-item="help"
-      >
-        <QuestionIcon class="size-6" />
-      </Dropdown.Trigger>
-      <Dropdown.Content class="min-w-56">
-        <Dropdown.Group>
-          <Show when={support.channelId()}>
-            {(channelId) => (
+    <Show when={ENABLE_UPSTREAM_VENDOR_LINKS || support.channelId()}>
+      <Dropdown placement="right-end" gutter={6}>
+        <Dropdown.Trigger
+          aria-label={t('nav.help')}
+          variant="ghost"
+          size="icon-md"
+          class="size-10 shrink-0 cursor-default rounded-xl"
+          tooltip={{ content: t('nav.help'), placement: 'right' }}
+          draggable={false}
+          data-sidebar-next-item="help"
+        >
+          <QuestionIcon class="size-6" />
+        </Dropdown.Trigger>
+        <Dropdown.Content class="min-w-56">
+          <Dropdown.Group>
+            <Show when={support.channelId()}>
+              {(channelId) => (
+                <Dropdown.Item
+                  class="gap-2"
+                  onSelect={() => support.open(channelId())}
+                >
+                  <ChatIcon class="size-4 shrink-0 text-ink-muted" />
+                  {t('nav.helpMessage')}
+                </Dropdown.Item>
+              )}
+            </Show>
+            <Show when={ENABLE_UPSTREAM_VENDOR_LINKS}>
               <Dropdown.Item
                 class="gap-2"
-                onSelect={() => support.open(channelId())}
+                onSelect={() => openExternalUrl(DEMO_URL)}
               >
-                <ChatIcon class="size-4 shrink-0 text-ink-muted" />
-                {t('nav.helpMessage')}
+                <CalendarIcon class="size-4 shrink-0 text-ink-muted" />
+                {t('nav.helpCall')}
               </Dropdown.Item>
-            )}
-          </Show>
-          <Dropdown.Item
-            class="gap-2"
-            onSelect={() => openExternalUrl(DEMO_URL)}
-          >
-            <CalendarIcon class="size-4 shrink-0 text-ink-muted" />
-            {t('nav.helpCall')}
-          </Dropdown.Item>
-          <Dropdown.Item
-            class="gap-2"
-            onSelect={() => openExternalUrl(`mailto:${SUPPORT_EMAIL}`)}
-          >
-            <EmailIcon class="size-4 shrink-0 text-ink-muted" />
-            {t('nav.helpEmail', { email: SUPPORT_EMAIL })}
-          </Dropdown.Item>
-        </Dropdown.Group>
-      </Dropdown.Content>
-    </Dropdown>
+              <Dropdown.Item
+                class="gap-2"
+                onSelect={() => openExternalUrl(`mailto:${SUPPORT_EMAIL}`)}
+              >
+                <EmailIcon class="size-4 shrink-0 text-ink-muted" />
+                {t('nav.helpEmail', { email: SUPPORT_EMAIL })}
+              </Dropdown.Item>
+            </Show>
+          </Dropdown.Group>
+        </Dropdown.Content>
+      </Dropdown>
+    </Show>
   );
 }

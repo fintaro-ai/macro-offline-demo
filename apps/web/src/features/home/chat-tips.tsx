@@ -11,6 +11,7 @@ import PaperPlaneTiltIcon from '@icon/system/regular/paper-plane-tilt.svg';
 import PlugsConnectedIcon from '@icon/system/regular/plugs-connected.svg';
 import PuzzlePieceIcon from '@icon/system/regular/puzzle-piece.svg';
 import { Hotkey } from '@ui';
+import { Show } from 'solid-js';
 import { SetupRow } from './home-rows';
 
 /*******************************************************************************
@@ -77,16 +78,20 @@ export function ChatTipsSection() {
           }
           onActivate={() => openSettings('Agent')}
         />
-        <SetupRow
-          icon={<BookOpenIcon class="size-4" />}
-          title="Learn about the agent"
-          desc="What it can do and how to get the most out of it"
-          trailing={
-            /* The arrow MUST stay BLACK. See comment at top of file. */
-            <ArrowUpRightIcon class={SETUP_ROW_ARROW_CLASSES} />
-          }
-          href={LIST_VIEW_DOCS_URL.agents}
-        />
+        <Show when={LIST_VIEW_DOCS_URL.agents}>
+          {(href) => (
+            <SetupRow
+              icon={<BookOpenIcon class="size-4" />}
+              title="Learn about the agent"
+              desc="What it can do and how to get the most out of it"
+              trailing={
+                /* The arrow MUST stay BLACK. See comment at top of file. */
+                <ArrowUpRightIcon class={SETUP_ROW_ARROW_CLASSES} />
+              }
+              href={href()}
+            />
+          )}
+        </Show>
       </div>
     </section>
   );

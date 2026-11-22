@@ -441,6 +441,18 @@ export const ENABLE_APP_STORE_QR_CODE = defineFlag({
   default: true,
 }).enabled;
 
+/**
+ * Contact and documentation links that lead to Macro Inc rather than to the
+ * deployment's own operators: the help menu's demo call and support email,
+ * the billing support mailto, the "Report this form" abuse address, and the
+ * "Documentation" buttons. Self-hosted builds set
+ * `VITE_ENABLE_UPSTREAM_VENDOR_LINKS=false` to hide them.
+ */
+export const ENABLE_UPSTREAM_VENDOR_LINKS = defineFlag({
+  env: 'ENABLE_UPSTREAM_VENDOR_LINKS',
+  default: true,
+}).enabled;
+
 export const ENABLE_PR_DISCUSSION_INPUT = defineFlag({
   env: 'ENABLE_PR_DISCUSSION_INPUT',
   default: false,
