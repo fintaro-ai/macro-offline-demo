@@ -2561,17 +2561,8 @@ async fn create_document_repo_receives_team_derived_share_permission() {
 }
 
 #[tokio::test]
-async fn create_document_repo_receives_entity_default_without_team() {
-    use models_permissions::share_permission::LinkShare;
-    use models_permissions::share_permission::access_level::AccessLevel;
-
-    create_document_with_team_default(
-        None,
-        FileType::Md,
-        Some(LinkShare::Public),
-        Some(AccessLevel::Edit),
-    )
-    .await;
+async fn create_document_repo_receives_disabled_share_without_team() {
+    create_document_with_team_default(None, FileType::Md, None, None).await;
     create_document_with_team_default(None, FileType::Txt, None, None).await;
 }
 
@@ -2584,7 +2575,7 @@ async fn create_document_repo_receives_disabled_share_when_team_turned_link_shar
 }
 
 #[tokio::test]
-async fn exact_initial_link_share_bypasses_md_public_edit_default() {
+async fn exact_initial_link_share_bypasses_the_entity_default() {
     use models_permissions::share_permission::access_level::AccessLevel;
     use models_permissions::share_permission::{LinkShare, LinkShareState};
 
@@ -2593,6 +2584,10 @@ async fn exact_initial_link_share_bypasses_md_public_edit_default() {
         LinkShareState::On {
             scope: LinkShare::Team,
             level: AccessLevel::View,
+        },
+        LinkShareState::On {
+            scope: LinkShare::Public,
+            level: AccessLevel::Edit,
         },
     ] {
         let mut repo = make_mock_repo();

@@ -93,20 +93,19 @@ impl SharePermissionV2 {
         }
     }
 
-    /// Resolves the initial link share for a new item: no team → the entity-type default; a team
-    /// scope → that scope with the entity's default level (else `View`); a team that turned link
-    /// sharing off → off.
+    /// Resolves the initial link share for a new item. Link sharing starts off unless the owner's
+    /// team default sets a scope: no team → off; a team scope → that scope with the entity's team
+    /// access level (else `View`); a team that turned link sharing off → off.
     fn resolve(
         team_default: Option<TeamLinkShareDefault>,
-        entity_default: (Option<LinkShare>, Option<AccessLevel>),
+        entity_team_level: Option<AccessLevel>,
     ) -> (Option<LinkShare>, Option<AccessLevel>) {
         match team_default {
-            None => entity_default,
             Some(TeamLinkShareDefault(Some(scope))) => (
                 Some(scope),
-                Some(entity_default.1.unwrap_or(AccessLevel::View)),
+                Some(entity_team_level.unwrap_or(AccessLevel::View)),
             ),
-            Some(TeamLinkShareDefault(None)) => (None, None),
+            Some(TeamLinkShareDefault(None)) | None => (None, None),
         }
     }
 
@@ -115,33 +114,31 @@ impl SharePermissionV2 {
         file_type: Option<FileType>,
         team_default: Option<TeamLinkShareDefault>,
     ) -> Self {
-        let entity_default = match file_type {
-            Some(FileType::Md) => (Some(LinkShare::Public), Some(AccessLevel::Edit)),
-            _ => (None, None),
+        let entity_team_level = match file_type {
+            Some(FileType::Md) => Some(AccessLevel::Edit),
+            _ => None,
         };
 
-        let (link_share, link_share_access_level) = Self::resolve(team_default, entity_default);
+        let (link_share, link_share_access_level) = Self::resolve(team_default, entity_team_level);
         Self::new(link_share, link_share_access_level)
     }
 
     /// Creates a new share permission object for an ai chat
     pub fn new_chat_share_permission(team_default: Option<TeamLinkShareDefault>) -> Self {
-        let (link_share, link_share_access_level) = Self::resolve(
-            team_default,
-            (Some(LinkShare::Public), Some(AccessLevel::View)),
-        );
+        let (link_share, link_share_access_level) =
+            Self::resolve(team_default, Some(AccessLevel::View));
         Self::new(link_share, link_share_access_level)
     }
 
     /// Creates a new share permission object for a project
     pub fn new_project_share_permission(team_default: Option<TeamLinkShareDefault>) -> Self {
-        let (link_share, link_share_access_level) = Self::resolve(team_default, (None, None));
+        let (link_share, link_share_access_level) = Self::resolve(team_default, None);
         Self::new(link_share, link_share_access_level)
     }
 
     /// Creates a new share permission object for an initiative
     pub fn new_initiative_share_permission(team_default: Option<TeamLinkShareDefault>) -> Self {
-        let (link_share, link_share_access_level) = Self::resolve(team_default, (None, None));
+        let (link_share, link_share_access_level) = Self::resolve(team_default, None);
         Self::new(link_share, link_share_access_level)
     }
 }
