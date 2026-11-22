@@ -61,9 +61,22 @@ export async function startSyncServer() {
       INTERNAL_API_SECRET: SECRET,
       SPS_API_SECRET_KEY: SECRET,
       SPS_URL: 'http://discard.test',
+      DSS_URL: 'http://dss.test',
+      DSS_INTERNAL_AUTH_KEY: SECRET,
       local: true,
     },
-    outboundService: async () => new Response(null, { status: 204 }),
+    outboundService: async (request: {
+      url: string;
+      json(): Promise<unknown>;
+    }) => {
+      if (!new URL(request.url).pathname.endsWith('/session_access'))
+        return new Response(null, { status: 204 });
+      // Every signed level is current in this fixture.
+      const { principals } = (await request.json()) as {
+        principals: unknown[];
+      };
+      return Response.json({ access_levels: principals.map(() => 'owner') });
+    },
   });
   const url = (await server.ready).toString();
   const db = await server.getD1Database('USER_PEER_MAPPING');

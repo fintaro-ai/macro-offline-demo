@@ -21,7 +21,10 @@ use crate::{
     auth::{AccessLevel, AuthToken, WriteAccess},
     constants::{SYSTEM_AUTHOR_ID, USER_PEER_D1_BINDING},
     d1::{get_user_id_from_peer_id, insert_missing_user_mappings, insert_user_mapping},
-    domain::document::{DocumentAttribution, writing_peers},
+    domain::{
+        document::{DocumentAttribution, writing_peers},
+        session_access::{CheckSchedule, CurrentAccess},
+    },
     dss_internal::InteractionReason,
     error::ResultExt,
     generated::schema::InitializeFromSnapshotRequest,
@@ -53,6 +56,7 @@ pub(crate) mod document_api;
 mod document_delete;
 mod document_effects;
 mod peer_ids;
+mod session_access;
 mod surface_api;
 pub(crate) mod surface_migration;
 
@@ -90,6 +94,8 @@ pub struct WebSocketMetadata {
     pub access_level: AccessLevel,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actor: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bot_scope: Option<String>,
     #[serde(with = "u64_serde_strings")]
     pub peer_ids: BTreeSet<u64>,
     #[serde(default = "surface_api::document_kind")]
@@ -122,6 +128,7 @@ pub struct SyncSession {
     /// updates skip remapping them.
     mapped_writing_peers: Mutex<BTreeSet<u64>>,
     surface_lifecycle: Mutex<Option<SurfaceLifecycle>>,
+    access_checks: Mutex<CheckSchedule>,
     source_migration: Mutex<Option<surface_migration::SourceState>>,
     // Serialize whole callbacks, including persistence awaits. A freeze must
     // drain every in-flight mutation before it exports or closes writers.
@@ -152,6 +159,14 @@ impl<'a> Wsm<'a> {
         Ok(self.ws_id.as_ref().unwrap())
     }
     async fn maybe_update_ws_meta_map(&mut self) -> Result<()> {
+        if self.load_meta().await? {
+            Ok(())
+        } else {
+            Err(Error::from("WebSocketMetadata not found in storage"))
+        }
+    }
+    /// Whether the socket has metadata, loading it after hibernation.
+    async fn load_meta(&mut self) -> Result<bool> {
         let ws_id = self.get_ws_id()?.to_string();
         if !self
             .dss
@@ -159,19 +174,21 @@ impl<'a> Wsm<'a> {
             .lock("Wsm::maybe_update_ws_meta_map contains_key")
             .contains_key(&ws_id)
         {
-            let wsm: WebSocketMetadata = self
+            let Some(wsm) = self
                 .dss
                 .state
                 .storage()
-                .get(&ws_id)
+                .get::<WebSocketMetadata>(&ws_id)
                 .await?
-                .ok_or(Error::from("WebSocketMetadata not found in storage"))?;
+            else {
+                return Ok(false);
+            };
             self.dss
                 .ws_meta_map
                 .lock("Wsm::maybe_update_ws_meta_map insert")
                 .insert(ws_id, wsm);
         }
-        Ok(())
+        Ok(true)
     }
     pub async fn get_peer_ids(&mut self, include_ai: bool) -> Result<Vec<u64>> {
         self.maybe_update_ws_meta_map().await?;
@@ -357,7 +374,11 @@ impl SyncSession {
         Response::from_json(&values)
     }
 
-    async fn inner_fetch(self: &Rc<Self>, req: Request) -> Result<Response> {
+    async fn inner_fetch(
+        self: &Rc<Self>,
+        req: Request,
+        access: Option<CurrentAccess>,
+    ) -> Result<Response> {
         let url = req.url()?;
         let segments: Vec<_> = url.path().split('/').collect();
         if let ["", "document", id, ..] = segments.as_slice() {
@@ -369,7 +390,11 @@ impl SyncSession {
         }
         use tower_service::Service;
         let mut router = super::router::document_router(self.clone());
-        let response = router.call(worker::HttpRequest::try_from(req)?).await;
+        let mut request = worker::HttpRequest::try_from(req)?;
+        if let Some(access) = access {
+            request.extensions_mut().insert(access);
+        }
+        let response = router.call(request).await;
         let response = response.unwrap_or_else(|error: std::convert::Infallible| match error {});
         Response::try_from(response)
     }
@@ -417,12 +442,15 @@ impl SyncSession {
                 Some(session_storage);
         }
 
+        if !self.state.get_websockets().is_empty() {
+            self.validate_sockets(None).await?;
+        }
         // Broadcast initial sync to any sockets that connected before init landed.
         if let Ok(state) = self.document_state().await
             && let Ok(snapshot) = state.export_shallow_snapshot()
         {
             let awareness = self.awareness.encode_all();
-            for ws in &self.state.get_websockets() {
+            for ws in &self.get_websockets() {
                 if let Err(e) = protocol::send_initial_sync(
                     &self.socket_for(ws),
                     snapshot.as_slice(),
@@ -451,7 +479,7 @@ impl SyncSession {
         include_ai: bool,
     ) -> Result<Response> {
         if !self.state.get_websockets().is_empty() {
-            self.validate_surface_sockets(None).await?;
+            self.validate_sockets(None).await?;
         }
         let mut peer_ids: BTreeSet<u64> = BTreeSet::new();
         for ws in self.get_websockets() {
@@ -645,6 +673,7 @@ impl SyncSession {
                 user_id: claims.user_id,
                 access_level: claims.access_level,
                 actor: claims.actor,
+                bot_scope: claims.bot_scope,
                 peer_ids: Default::default(),
                 session_kind: claims.session_kind,
                 expires_at: claims.expires_at,
@@ -658,7 +687,7 @@ impl SyncSession {
             // A surface may have been revoked while socket metadata was being
             // persisted. Recheck before sending any initial content.
             if claims.session_kind == SessionKind::Surface
-                && !self.validate_surface_sockets(Some(&pair.server)).await?
+                && !self.validate_sockets(Some(&pair.server)).await?
             {
                 return Ok(response(status_codes::FORBIDDEN));
             }
@@ -700,9 +729,8 @@ impl SyncSession {
                 });
             }
 
-            if claims.session_kind == SessionKind::Surface {
-                bump_alarm(&self.state).await?;
-            }
+            // Silent readers need the alarm too: it renews and ends their grants.
+            bump_alarm(&self.state).await?;
             Response::from_websocket(pair.client).context("failed to create websocket response")?
         });
 

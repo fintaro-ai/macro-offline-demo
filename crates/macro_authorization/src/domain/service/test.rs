@@ -371,6 +371,33 @@ async fn authorize_internal_rejects_an_incorrect_key() {
 }
 
 #[tokio::test]
+async fn authorize_internal_rejects_an_empty_key() {
+    for (configured, provided) in [("", ""), ("", INTERNAL_API_KEY), (INTERNAL_API_KEY, "")] {
+        let service = MacroAuthorizationServiceImpl::new(
+            FakeJwtValidator {
+                result: Err(MacroAuthorizationError::InvalidCredentials),
+            },
+            InternalAuthConfig {
+                api_key: configured.into(),
+                ..internal_auth_config(None)
+            },
+            NoBotAuthorizer,
+            NoUserApiKeyAuthorizer,
+        );
+
+        let error = service
+            .authorize_internal(provided, InternalIdentityClaims::default())
+            .await
+            .unwrap_err();
+
+        assert_eq!(
+            error.current_context(),
+            &MacroAuthorizationError::InvalidCredentials
+        );
+    }
+}
+
+#[tokio::test]
 async fn authorize_internal_maps_explicit_identity_claims() {
     let service = service_with_internal_auth(Some("macro|default@example.com"));
 

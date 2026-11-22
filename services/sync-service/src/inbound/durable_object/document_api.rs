@@ -70,6 +70,10 @@ impl SyncSession {
         if !self.exists(document_id).await? {
             return Ok(response(404));
         }
+        if is_update && !self.state.get_websockets().is_empty() {
+            // Load socket grants after hibernation to select broadcast recipients.
+            self.validate_sockets(None).await?;
+        }
         if !is_update {
             let state = self.document_state().await?;
             let compact = req

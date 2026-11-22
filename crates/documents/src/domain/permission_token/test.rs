@@ -105,3 +105,26 @@ async fn signed_document_grant_retains_invocation_attribution() {
         None
     );
 }
+
+#[test]
+fn a_token_names_the_scope_of_its_bot() {
+    let scope = |user: Option<String>, actor: Option<String>| {
+        let token = super::encode_permission_token(
+            user,
+            "doc-1".to_string(),
+            AccessLevel::Edit,
+            SECRET,
+            actor,
+        )
+        .expect("token should encode");
+        let claims: serde_json::Value =
+            macro_sync_service_jwt::decode(token.as_str(), SECRET).expect("token should decode");
+        claims.get("bot_scope").cloned()
+    };
+    let user = || Some(user().as_ref().to_string());
+    let actor = || Some(MACRO_AI_BOT_ID.into_storage_id().to_string());
+    assert_eq!(scope(user(), actor()), Some("agent".into()));
+    assert_eq!(scope(None, actor()), Some("team".into()));
+    assert_eq!(scope(user(), None), None);
+    assert_eq!(scope(None, None), None);
+}

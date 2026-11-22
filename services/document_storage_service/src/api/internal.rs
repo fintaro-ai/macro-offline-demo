@@ -13,7 +13,7 @@ use super::{
     documents::{
         get_document, get_document_key, get_document_permissions, get_document_text,
         get_full_pdf_modification_data, initialize_starter_docs, list_documents_with_access,
-        location,
+        location, session_access,
     },
     user::populate_items,
 };
@@ -108,6 +108,10 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
         .route(
             "/documents/{document_id}/access_level",
             get(get_document_access_level::handler),
+        )
+        .route(
+            "/documents/{document_id}/session_access",
+            post(session_access::handler),
         )
         .route(
             "/documents",

@@ -104,6 +104,14 @@ beforeAll(async () => {
         // All telemetry/indexing outbound calls remain inside this fixture.
         outboundService: async (request) => {
           const path = new URL(request.url).pathname;
+          if (path.endsWith('/session_access')) {
+            const { principals } = (await request.json()) as {
+              principals: unknown[];
+            };
+            return Response.json({
+              access_levels: principals.map(() => 'owner'),
+            });
+          }
           if (path.endsWith('/sync-content-updated'))
             notifications.push({
               path,

@@ -3,7 +3,11 @@ use tracing::error;
 use worker::{Env, Fetch, Method, Request, RequestInit};
 
 use crate::constants::header_names::MACRO_DOCUMENT_STORAGE_SERVICE_AUTH_HEADER_KEY;
-use crate::domain::document::DocumentAttribution;
+use crate::domain::{
+    document::DocumentAttribution,
+    permissions::AccessLevel,
+    session_access::{Answer, Principal},
+};
 
 /// Why a document interaction was reported to DSS.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -15,6 +19,29 @@ pub enum InteractionReason {
     FirstJoin,
     /// The last connected peer left the document session.
     LastLeave,
+}
+
+#[derive(Serialize)]
+struct SessionAccessRequest<'a> {
+    principals: &'a [Principal],
+}
+
+#[derive(serde::Deserialize)]
+struct SessionAccessResponse {
+    access_levels: Vec<Option<SessionAccessEntry>>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum SessionAccessEntry {
+    Level(AccessLevel),
+    Failed(FailedLookup),
+}
+
+#[derive(serde::Deserialize)]
+enum FailedLookup {
+    #[serde(rename = "unavailable")]
+    Unavailable,
 }
 
 #[derive(Serialize)]
@@ -67,6 +94,53 @@ impl<'a> DssInternalClient<'a> {
                     .var("DSS_INTERNAL_AUTH_KEY")
                     .map(|value| value.to_string())
             })
+    }
+
+    /// An answer for each principal, in the order given.
+    pub async fn session_access(
+        &self,
+        document_id: &str,
+        principals: &[Principal],
+    ) -> worker::Result<Vec<Answer>> {
+        let url = format!(
+            "{}/internal/documents/{document_id}/session_access",
+            self.dss_url()?,
+        );
+        let body = serde_json::to_string(&SessionAccessRequest { principals })?;
+        let mut request = Request::new_with_init(
+            &url,
+            RequestInit::new()
+                .with_method(Method::Post)
+                .with_body(Some(body.into())),
+        )?;
+        let headers = request.headers_mut()?;
+        headers.set(
+            MACRO_DOCUMENT_STORAGE_SERVICE_AUTH_HEADER_KEY,
+            &self.internal_auth_key()?,
+        )?;
+        headers.set("Content-Type", "application/json")?;
+        let mut response = Fetch::Request(request).send().await?;
+        if response.status_code() != 200 {
+            return Err(worker::Error::from(format!(
+                "DSS session access returned {}",
+                response.status_code()
+            )));
+        }
+        let answer: SessionAccessResponse = response.json().await?;
+        if answer.access_levels.len() != principals.len() {
+            return Err(worker::Error::from(
+                "DSS session access answer is incomplete",
+            ));
+        }
+        Ok(answer
+            .access_levels
+            .into_iter()
+            .map(|entry| match entry {
+                None => Answer::Known(None),
+                Some(SessionAccessEntry::Level(level)) => Answer::Known(Some(level)),
+                Some(SessionAccessEntry::Failed(FailedLookup::Unavailable)) => Answer::Unavailable,
+            })
+            .collect())
     }
 }
 

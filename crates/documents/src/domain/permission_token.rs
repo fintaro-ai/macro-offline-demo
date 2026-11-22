@@ -12,6 +12,21 @@ use model_owner::CreationPrincipal;
 use models_permissions::share_permission::access_level::AccessLevel;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// Whose access a document token with an actor carries. The session check
+/// resolves the token again by the same rule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BotTokenScope {
+    /// A bot credential in team scope: the bot's access in its team, also
+    /// while it acts for a user.
+    Team,
+    /// A bot credential in user scope: the access of the user it acts for,
+    /// for as long as it may act for them.
+    User,
+    /// An agent doing a user's work: the user's access. The actor is who did it.
+    Agent,
+}
+
 /// Claims minted for the sync service. `actor` is not on the public
 /// document-permissions token type so the OpenAPI validate API stays unchanged.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -26,15 +41,45 @@ pub(crate) struct PermissionTokenClaims {
     iss: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) actor: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) bot_scope: Option<BotTokenScope>,
 }
 
 /// Sign a document permission token for the given user and document.
+///
+/// An actor with a user is an agent doing that user's work, an actor without
+/// one a bot in its team. A token for a bot credential names its scope with
+/// [`encode_scoped_permission_token`] instead.
 pub fn encode_permission_token(
     user_id: Option<String>,
     document_id: String,
     access_level: AccessLevel,
     jwt_secret: &str,
     actor: Option<String>,
+) -> Result<DocumentPermissionToken, DocumentError> {
+    let bot_scope = match (&user_id, &actor) {
+        (Some(_), Some(_)) => Some(BotTokenScope::Agent),
+        (None, Some(_)) => Some(BotTokenScope::Team),
+        (_, None) => None,
+    };
+    encode_scoped_permission_token(
+        user_id,
+        document_id,
+        access_level,
+        jwt_secret,
+        actor,
+        bot_scope,
+    )
+}
+
+/// Sign a document permission token that states whose access it carries.
+pub fn encode_scoped_permission_token(
+    user_id: Option<String>,
+    document_id: String,
+    access_level: AccessLevel,
+    jwt_secret: &str,
+    actor: Option<String>,
+    bot_scope: Option<BotTokenScope>,
 ) -> Result<DocumentPermissionToken, DocumentError> {
     let user_id = user_id
         .map(MacroUserIdStr::try_from)
@@ -55,6 +100,7 @@ pub fn encode_permission_token(
             exp: now + TOKEN_TTL_SECS,
             iss: ISSUER.to_string(),
             actor,
+            bot_scope,
         },
         jwt_secret,
     )?)

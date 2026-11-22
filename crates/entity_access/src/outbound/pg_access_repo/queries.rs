@@ -78,6 +78,33 @@ pub async fn get_user_source_ids(
     Ok(Arc::unwrap_or_clone(source_ids))
 }
 
+/// Reads a user's source ids into the cache, for a check that must not decide
+/// on a cached list. The checks that follow find the list just read.
+pub async fn refresh_user_source_ids(
+    pool: &Pool<Postgres>,
+    user_id: &MacroUserId<Lowercase<'_>>,
+) -> anyhow::Result<()> {
+    // The unit tests of this crate run without the cache.
+    #[cfg(not(test))]
+    shared_user_source_ids_prime_cache(pool, Some(user_id)).await?;
+    #[cfg(test)]
+    shared_user_source_ids(pool, Some(user_id)).await?;
+    Ok(())
+}
+
+/// [`refresh_user_source_ids`] for a bot in its team's scope.
+pub async fn refresh_team_scope_source_ids(
+    pool: &Pool<Postgres>,
+    bot_id: &BotIdStr<'_>,
+    team_id: &uuid::Uuid,
+) -> anyhow::Result<()> {
+    #[cfg(not(test))]
+    get_team_scope_source_ids_prime_cache(pool, bot_id, team_id).await?;
+    #[cfg(test)]
+    get_team_scope_source_ids(pool, bot_id, team_id).await?;
+    Ok(())
+}
+
 /// The source ids every caller of one lookup shares. The cache keeps them
 /// behind a pointer because it has one lock for all users, and a hit or a
 /// store that copied the list would hold that lock for the length of the list.
