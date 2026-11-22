@@ -2323,3 +2323,36 @@ async fn a_scoped_session_edits_a_document_but_not_its_sharing() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(*documents.edit_calls.lock().unwrap(), [false, true]);
 }
+
+/// The project extractor finds a body's project by this key in its serialized form.
+#[test]
+fn document_request_bodies_serialize_their_project_as_project_id() {
+    use crate::domain::models::{
+        CreateCanvasDocumentRequest, CreateMarkdownDocumentRequest, CreateSkillRequest,
+        CreateSnippetRequest,
+    };
+
+    fn project_of<V: serde::de::DeserializeOwned + serde::Serialize>(
+        body: &serde_json::Value,
+    ) -> serde_json::Value {
+        let typed: V = serde_json::from_value(body.clone()).expect("body should parse");
+        serde_json::to_value(typed).expect("body should serialize")["projectId"].clone()
+    }
+
+    let project = "0000000a-0000-0000-0000-00000000000a";
+    let body = json!({
+        "documentName": "d", "snippetName": "s", "taskName": "t", "skillName": "k",
+        "description": "Use when testing", "projectId": project
+    });
+    for serialized in [
+        project_of::<CreateCanvasDocumentRequest>(&body),
+        project_of::<CreateMarkdownDocumentRequest>(&body),
+        project_of::<CreateSkillRequest>(&body),
+        project_of::<CreateSnippetRequest>(&body),
+        project_of::<CreateTaskRequest>(&body),
+        project_of::<EditDocumentServiceArgs>(&body),
+        project_of::<super::spreadsheet::CreateSpreadsheetRequest>(&body),
+    ] {
+        assert_eq!(serialized, project);
+    }
+}

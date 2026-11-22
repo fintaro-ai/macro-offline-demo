@@ -517,7 +517,7 @@ impl<
     ) -> anyhow::Result<LocationResponseData> {
         let shas: Vec<String> = if let Some(version_id) = document_version_id {
             self.repo
-                .get_document_shas(version_id)
+                .get_document_shas(document_id, version_id)
                 .await
                 .map_err(Into::into)?
         } else {
@@ -726,6 +726,31 @@ impl<
         });
     }
 
+    /// A task number is allocated in the task's team, so a user may only name their own.
+    async fn refuse_foreign_task_team(
+        &self,
+        creator: &MacroUserIdStr<'static>,
+        document: &NewDocument,
+    ) -> Result<(), DocumentError> {
+        let Some(team) = document
+            .team_id
+            .filter(|_| document.sub_type == Some(DocumentSubType::Task))
+        else {
+            return Ok(());
+        };
+        let teams = self
+            .repo
+            .get_team_ids_for_user(creator.as_ref())
+            .await
+            .map_err(|e| DocumentError::Internal(e.into()))?;
+        if !teams.contains(&team) {
+            return Err(DocumentError::BadRequest(
+                "task team must be one of the creator's teams".to_string(),
+            ));
+        }
+        Ok(())
+    }
+
     async fn import_email_attachment_unlogged(
         &self,
         args: ImportEmailAttachmentRepoArgs,
@@ -744,6 +769,8 @@ impl<
                 "email attachment imports cannot choose a document id".to_string(),
             ));
         }
+        self.refuse_foreign_task_team(&args.owner, &args.document)
+            .await?;
 
         let file_type = args.document.file_type;
         let project_id = args.document.project_id;
@@ -1754,6 +1781,9 @@ impl<
                 ));
             }
             document.team_id = Some(*team);
+        }
+        if let Some(user) = principal.user() {
+            self.refuse_foreign_task_team(user, &document).await?;
         }
         self.refuse_existing_session(document.id).await?;
 

@@ -11,6 +11,7 @@ use macro_axum_utils::compose_layers;
 use macro_tower_layers::MacroRequestIdAndTracingLayer;
 use model::version::{ServiceNameState, VersionedApiServiceName, validate_api_version};
 use search_service::SearchHandlerState;
+use std::sync::Arc;
 use std::time::Duration;
 use tower::ServiceBuilder;
 use tower_http::compression::CompressionLayer;
@@ -303,6 +304,9 @@ fn api_router(state: ApiContext) -> Router {
             sync_service_hex::inbound::axum_router::sync_service_router(
                 sync_service_hex::inbound::axum_router::SyncServiceRouterState {
                     service: state.sync_service_client.clone(),
+                    access: Arc::new(crate::outbound::wakeup_access::EntityWakeupAccess(
+                        state.entity_access_service.clone(),
+                    )),
                     authorization_state: state.authorization_state.clone(),
                 },
             ),
@@ -508,6 +512,9 @@ fn api_router(state: ApiContext) -> Router {
                     sync_service_hex::inbound::axum_router::sync_service_router(
                         sync_service_hex::inbound::axum_router::SyncServiceRouterState {
                             service: state.sync_service_client.clone(),
+                            access: Arc::new(crate::outbound::wakeup_access::EntityWakeupAccess(
+                                state.entity_access_service.clone(),
+                            )),
                             authorization_state: state.authorization_state.clone(),
                         },
                     ),
