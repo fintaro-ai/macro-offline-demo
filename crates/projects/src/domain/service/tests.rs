@@ -5,6 +5,7 @@ use entity_access::domain::models::{
     EditAccessLevel, Entity, EntityAccessAuth, EntityAccessReceipt, EntityPermission, EntityType,
     OwnerAccessLevel, ViewAccessLevel,
 };
+use entity_access::domain::ports::NoOpEntityAccessService;
 use entity_access_management::domain::models::EntityAccessManagementError;
 use entity_access_management::domain::ports::EntityAccessManagementService;
 use entity_mutation::{EntityMutationEffect, RestoreEntity};
@@ -17,9 +18,7 @@ use model::folder::{
 };
 use model::item::Item;
 use model::project::request::{CreateProjectRequest, PatchProjectRequestV2};
-use model::project::{
-    BasicProject, Project, ProjectPreviewData, ProjectPreviewV2, ProjectWithUploadRequest,
-};
+use model::project::{BasicProject, Project, ProjectWithUploadRequest};
 use model_owner::{CreationPrincipal, Owner};
 use models_bulk_upload::{
     BulkUploadRequest, BulkUploadRequestDocuments, ProjectDocumentStatus, UploadDocumentStatus,
@@ -300,6 +299,21 @@ fn mutation_service_with_event_broker(
         NullPort,
         None,
         event_broker,
+    )
+}
+
+/// A service over `repo` whose other ports are test doubles, for router tests.
+pub(crate) fn service_with_repo<R: ProjectRepo>(repo: R) -> impl ProjectService {
+    ProjectServiceImpl::new(
+        repo,
+        NullPort,
+        RecordingBulkUpload::default(),
+        NullPort,
+        NullPort,
+        NullPort,
+        NullPort,
+        None,
+        TestEventBroker::default(),
     )
 }
 
@@ -702,33 +716,44 @@ async fn pending_projects_isolate_status_failures_and_root_mismatches() {
 #[tokio::test]
 async fn preview_deduplicates_ids_before_calling_repository() {
     let mut repo = MockProjectRepo::new();
-    repo.expect_batch_get_project_preview()
-        .withf(|ids| {
+    repo.expect_batch_get_project_paths()
+        .withf(|ids, _| {
             ids.len() == 2 && ids.iter().any(|id| id == "one") && ids.iter().any(|id| id == "two")
         })
-        .return_once(|_| {
+        .return_once(|_, _| {
             Box::pin(async {
-                Ok(vec![ProjectPreviewV2::Found(ProjectPreviewData {
+                Ok(vec![ProjectPathEntry {
+                    requested_id: "one".to_string(),
                     id: "one".to_string(),
                     name: "One".to_string(),
-                    owner: owner("macro|owner@example.com"),
-                    path: Vec::new(),
+                    owner: "macro|owner@example.com".to_string(),
                     updated_at: None,
-                })])
+                }])
             })
         });
     let service = service(repo, RecordingBulkUpload::default());
 
     let previews = service
         .get_batch_preview(
-            Some(user_id("macro|owner@example.com")),
+            EntityAccessAuth::Authenticated(user_id("macro|owner@example.com")),
+            // The caller owns what is found, so no access lookup is needed.
+            &NoOpEntityAccessService,
             vec!["one".to_string(), "two".to_string(), "one".to_string()],
         )
         .await
         .unwrap();
 
-    assert_eq!(previews.len(), 1);
-    assert!(matches!(&previews[0], ProjectPreview::Access(data) if data.id == "one"));
+    assert_eq!(previews.len(), 2);
+    assert!(
+        previews
+            .iter()
+            .any(|preview| matches!(preview, ProjectPreview::Access(data) if data.id == "one"))
+    );
+    assert!(
+        previews.iter().any(
+            |preview| matches!(preview, ProjectPreview::DoesNotExist(data) if data.id == "two")
+        )
+    );
 }
 
 #[tokio::test]
