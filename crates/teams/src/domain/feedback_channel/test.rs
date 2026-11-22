@@ -26,7 +26,9 @@ const TEAM: Uuid = Uuid::from_u128(0x7e);
 struct ChannelState {
     created: Vec<(MacroUserIdStr<'static>, CreateChannelRequest)>,
     added: Vec<(Sender, Uuid, HashSet<MacroUserIdStr<'static>>)>,
+    removed: Vec<(Sender, Uuid, Vec<String>)>,
     deleted: Vec<Uuid>,
+    deleted_by: Vec<Sender>,
     fail_create: bool,
 }
 
@@ -103,12 +105,28 @@ impl ChannelService for FakeChannels {
         std::future::ready(Ok(()))
     }
 
+    fn remove_participants(
+        &self,
+        actor: Sender,
+        channel_id: Uuid,
+        req: RemoveParticipantsRequest,
+    ) -> impl Future<Output = Result<(), ChannelMutationErr>> + Send {
+        self.0
+            .lock()
+            .unwrap()
+            .removed
+            .push((actor, channel_id, req.participants));
+        std::future::ready(Ok(()))
+    }
+
     fn delete_channel(
         &self,
-        _actor: Sender,
+        actor: Sender,
         channel_id: Uuid,
     ) -> impl Future<Output = Result<(), ChannelMutationErr>> + Send {
-        self.0.lock().unwrap().deleted.push(channel_id);
+        let mut state = self.0.lock().unwrap();
+        state.deleted.push(channel_id);
+        state.deleted_by.push(actor);
         std::future::ready(Ok(()))
     }
 }
@@ -483,6 +501,85 @@ async fn a_member_of_a_team_without_a_channel_is_not_added_anywhere() {
     assert!(state.created.is_empty());
 }
 
+// -- Leaving and deleting --
+
+#[tokio::test]
+async fn a_member_who_leaves_is_removed_from_the_channel() {
+    let f = fixture(config(), FakePoster::default());
+    f.provisioner
+        .team_created(TEAM, "Acme".into(), user("owner@customer.test"))
+        .await;
+
+    f.provisioner
+        .member_removed(TEAM, user("member@customer.test"))
+        .await;
+
+    let state = f.channels.0.lock().unwrap();
+    let [(_, channel_id, participants)] = state.removed.as_slice() else {
+        panic!("expected one removal");
+    };
+    assert_eq!(*channel_id, Uuid::from_u128(0x1001));
+    assert_eq!(*participants, ["macro|member@customer.test".to_owned()]);
+    assert!(state.deleted.is_empty());
+}
+
+#[tokio::test]
+async fn a_contact_is_never_removed_from_the_channel() {
+    let f = fixture(config(), FakePoster::default());
+    f.provisioner
+        .team_created(TEAM, "Acme".into(), user("owner@customer.test"))
+        .await;
+
+    // A contact who also happened to be on the customer's team.
+    f.provisioner
+        .member_removed(TEAM, user("ops@example.test"))
+        .await;
+
+    assert!(f.channels.0.lock().unwrap().removed.is_empty());
+}
+
+#[tokio::test]
+async fn removing_a_member_of_a_team_without_a_channel_does_nothing() {
+    let f = fixture(config(), FakePoster::default());
+
+    f.provisioner
+        .member_removed(TEAM, user("member@customer.test"))
+        .await;
+
+    assert!(f.channels.0.lock().unwrap().removed.is_empty());
+}
+
+#[tokio::test]
+async fn deleting_the_team_deletes_the_channel_as_its_owner() {
+    let f = fixture(config(), FakePoster::default());
+    f.provisioner
+        .team_created(TEAM, "Acme".into(), user("owner@customer.test"))
+        .await;
+
+    let channel = f.provisioner.team_deleting(TEAM).await;
+    assert_eq!(channel, Some(Uuid::from_u128(0x1001)));
+    f.provisioner
+        .team_deleted(TEAM, channel.unwrap(), user("owner@customer.test"))
+        .await;
+
+    let state = f.channels.0.lock().unwrap();
+    assert_eq!(state.deleted, [Uuid::from_u128(0x1001)]);
+    assert_eq!(
+        state.deleted_by,
+        [Sender::new_from_user(user("owner@customer.test"))]
+    );
+    // Nothing else is touched: the marker is the team row's to drop.
+    assert!(state.removed.is_empty());
+}
+
+#[tokio::test]
+async fn a_team_without_a_channel_has_nothing_to_delete() {
+    let f = fixture(config(), FakePoster::default());
+
+    assert_eq!(f.provisioner.team_deleting(TEAM).await, None);
+    assert_eq!(NoOpTeamFeedbackChannel.team_deleting(TEAM).await, None);
+}
+
 #[tokio::test]
 async fn the_noop_hook_does_nothing() {
     NoOpTeamFeedbackChannel
@@ -490,5 +587,11 @@ async fn the_noop_hook_does_nothing() {
         .await;
     NoOpTeamFeedbackChannel
         .member_joined(TEAM, user("member@customer.test"))
+        .await;
+    NoOpTeamFeedbackChannel
+        .member_removed(TEAM, user("member@customer.test"))
+        .await;
+    NoOpTeamFeedbackChannel
+        .team_deleted(TEAM, Uuid::from_u128(1), user("owner@customer.test"))
         .await;
 }

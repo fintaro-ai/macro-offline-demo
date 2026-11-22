@@ -24,6 +24,16 @@
 //! add the member to the channel the marker names. A team that has no marker
 //! (created before the feature, or while it was off) stays without one.
 //!
+//! # Leaving and deleting
+//!
+//! A member who is removed or leaves is taken out of the channel, unless they
+//! are one of the contacts. The team owner can never be removed from their
+//! team (the repository refuses it), so the owner, who owns the channel and
+//! cannot be taken out of it, only ever leaves by deleting the team. Deleting
+//! the team deletes the channel: the owner may delete it, and every other
+//! participant, whether customer or contact, loses it with it. The marker is
+//! read before the team row goes, because the row takes the marker with it.
+//!
 //! # Owner is a contact
 //!
 //! A team owned by one of the contacts is the operator's own team, and
@@ -32,7 +42,10 @@
 use std::{collections::HashSet, fmt, future::Future, pin::Pin};
 
 use channels::domain::{
-    models::{AddParticipantsRequest, ChannelType, CreateChannelRequest, Sender},
+    models::{
+        AddParticipantsRequest, ChannelType, CreateChannelRequest, RemoveParticipantsRequest,
+        Sender,
+    },
     ports::ChannelService,
 };
 use macro_user_id::user_id::MacroUserIdStr;
@@ -133,7 +146,7 @@ impl FeedbackChannelConfig {
 }
 
 /// A boxed future, so the hook can be shared as a trait object.
-pub type FeedbackChannelFuture<'a> = Pin<Box<dyn Future<Output = ()> + Send + 'a>>;
+pub type FeedbackChannelFuture<'a, T = ()> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// What the team service tells the feedback channel about. Infallible by
 /// design: implementations log their own failures, and the team service never
@@ -154,6 +167,28 @@ pub trait TeamFeedbackChannel: fmt::Debug + Send + Sync + 'static {
         team_id: Uuid,
         member: MacroUserIdStr<'static>,
     ) -> FeedbackChannelFuture<'_>;
+
+    /// `member` left the team or was removed from it, and every effect of
+    /// that has been committed.
+    fn member_removed(
+        &self,
+        team_id: Uuid,
+        member: MacroUserIdStr<'static>,
+    ) -> FeedbackChannelFuture<'_>;
+
+    /// The team is about to be deleted: returns its feedback channel, which
+    /// must be read now because the team row holds the marker. Pass the
+    /// result to [`TeamFeedbackChannel::team_deleted`] once the team is gone.
+    fn team_deleting(&self, team_id: Uuid) -> FeedbackChannelFuture<'_, Option<Uuid>>;
+
+    /// The team was deleted. `channel_id` is what [`TeamFeedbackChannel::team_deleting`]
+    /// returned and `owner` the team's owner, who owns the channel.
+    fn team_deleted(
+        &self,
+        team_id: Uuid,
+        channel_id: Uuid,
+        owner: MacroUserIdStr<'static>,
+    ) -> FeedbackChannelFuture<'_>;
 }
 
 /// Does nothing. The default until a composition root enables the feature.
@@ -171,6 +206,23 @@ impl TeamFeedbackChannel for NoOpTeamFeedbackChannel {
     }
 
     fn member_joined(&self, _: Uuid, _: MacroUserIdStr<'static>) -> FeedbackChannelFuture<'_> {
+        Box::pin(async {})
+    }
+
+    fn member_removed(&self, _: Uuid, _: MacroUserIdStr<'static>) -> FeedbackChannelFuture<'_> {
+        Box::pin(async {})
+    }
+
+    fn team_deleting(&self, _: Uuid) -> FeedbackChannelFuture<'_, Option<Uuid>> {
+        Box::pin(async { None })
+    }
+
+    fn team_deleted(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        _: MacroUserIdStr<'static>,
+    ) -> FeedbackChannelFuture<'_> {
         Box::pin(async {})
     }
 }
@@ -378,6 +430,72 @@ where
     }
 }
 
+impl<CS, R, P> FeedbackChannelProvisioner<CS, R, P>
+where
+    CS: ChannelService,
+    R: FeedbackChannelRepository,
+    P: FeedbackWelcomePoster,
+{
+    /// Takes `member` out of the team's feedback channel, if it has one,
+    /// unless they are one of the contacts. Removing someone who is not in
+    /// the channel changes nothing.
+    async fn remove_member(&self, team_id: Uuid, member: MacroUserIdStr<'static>) {
+        if self.config.contacts.contains(&member) {
+            return;
+        }
+        let channel_id = match self.repo.feedback_channel_id(team_id).await {
+            Ok(Some(channel_id)) => channel_id,
+            Ok(None) => return,
+            Err(error) => {
+                tracing::error!(?error, %team_id, %member, "unable to look up the team feedback channel");
+                return;
+            }
+        };
+        if let Err(error) = self
+            .channels
+            .remove_participants(
+                Sender::new_from_user(member.clone()),
+                channel_id,
+                RemoveParticipantsRequest {
+                    participants: vec![member.as_ref().to_owned()],
+                },
+            )
+            .await
+        {
+            tracing::error!(?error, %team_id, %channel_id, %member, "unable to remove the former team member from the feedback channel");
+        }
+    }
+
+    /// The team's feedback channel, for the caller to hand back once the team is gone.
+    async fn channel_before_deletion(&self, team_id: Uuid) -> Option<Uuid> {
+        self.repo
+            .feedback_channel_id(team_id)
+            .await
+            .inspect_err(|error| {
+                tracing::error!(?error, %team_id, "unable to look up the team feedback channel before the team is deleted");
+            })
+            .ok()
+            .flatten()
+    }
+
+    /// Deletes the channel of a deleted team. Only its owner may, and the
+    /// owner of a team's channel is the team's owner.
+    async fn delete_channel(
+        &self,
+        team_id: Uuid,
+        channel_id: Uuid,
+        owner: MacroUserIdStr<'static>,
+    ) {
+        if let Err(error) = self
+            .channels
+            .delete_channel(Sender::new_from_user(owner), channel_id)
+            .await
+        {
+            tracing::error!(?error, %team_id, %channel_id, "unable to delete the feedback channel of a deleted team");
+        }
+    }
+}
+
 impl<CS, R, P> TeamFeedbackChannel for FeedbackChannelProvisioner<CS, R, P>
 where
     CS: ChannelService,
@@ -399,5 +517,26 @@ where
         member: MacroUserIdStr<'static>,
     ) -> FeedbackChannelFuture<'_> {
         Box::pin(async move { self.add_member(team_id, member).await })
+    }
+
+    fn member_removed(
+        &self,
+        team_id: Uuid,
+        member: MacroUserIdStr<'static>,
+    ) -> FeedbackChannelFuture<'_> {
+        Box::pin(async move { self.remove_member(team_id, member).await })
+    }
+
+    fn team_deleting(&self, team_id: Uuid) -> FeedbackChannelFuture<'_, Option<Uuid>> {
+        Box::pin(async move { self.channel_before_deletion(team_id).await })
+    }
+
+    fn team_deleted(
+        &self,
+        team_id: Uuid,
+        channel_id: Uuid,
+        owner: MacroUserIdStr<'static>,
+    ) -> FeedbackChannelFuture<'_> {
+        Box::pin(async move { self.delete_channel(team_id, channel_id, owner).await })
     }
 }
