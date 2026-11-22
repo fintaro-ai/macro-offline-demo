@@ -3,9 +3,12 @@ use std::sync::{Arc, Mutex};
 use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Metadata, Subscriber};
 
+/// A span's name and the names of its fields.
+type Span = (&'static str, Vec<&'static str>);
+
 /// Remembers the fields of every span opened while it is the subscriber.
 #[derive(Clone, Default)]
-struct SpanFields(Arc<Mutex<Vec<(&'static str, Vec<&'static str>)>>>);
+struct SpanFields(Arc<Mutex<Vec<Span>>>);
 
 impl Subscriber for SpanFields {
     fn enabled(&self, _: &Metadata<'_>) -> bool {
@@ -13,7 +16,10 @@ impl Subscriber for SpanFields {
     }
     fn new_span(&self, span: &Attributes<'_>) -> Id {
         let fields = span.metadata().fields().iter().map(|f| f.name()).collect();
-        self.0.lock().unwrap().push((span.metadata().name(), fields));
+        self.0
+            .lock()
+            .unwrap()
+            .push((span.metadata().name(), fields));
         Id::from_u64(1)
     }
     fn record(&self, _: &Id, _: &Record<'_>) {}
@@ -42,7 +48,9 @@ async fn spans_around_a_put_leave_out_the_content() {
     {
         let _subscriber = tracing::subscriber::set_default(spans.clone());
         // Nothing listens there, so both fail. Only their spans matter.
-        let _ = crate::S3::new(client()).put("bucket", "key", b"content").await;
+        let _ = crate::S3::new(client())
+            .put("bucket", "key", b"content")
+            .await;
         let _ = crate::put::put(&client(), "bucket", "key", b"content").await;
     }
 

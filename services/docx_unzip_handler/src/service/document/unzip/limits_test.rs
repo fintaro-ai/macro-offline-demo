@@ -48,7 +48,10 @@ fn accepts_a_document_at_the_limits() -> anyhow::Result<()> {
     writer.start_file("word/media/image.bin", SimpleFileOptions::default())?;
     std::io::copy(&mut std::io::repeat(0).take(63 * MIB), &mut writer)?;
     for index in 1..1000 {
-        writer.start_file(format!("word/part-{index}.xml"), SimpleFileOptions::default())?;
+        writer.start_file(
+            format!("word/part-{index}.xml"),
+            SimpleFileOptions::default(),
+        )?;
         writer.write_all(b"x")?;
     }
 
