@@ -480,17 +480,14 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
     }
   };
 
-  // The node is shared, so a viewer without access leaves the name it has.
+  // The node is shared, so only a preview with a name changes the one it has:
+  // "Deleted", like "No Access", is how it reads for this viewer alone.
   createEffect(() => {
     const i = item();
     if (!i || i.loading) return;
     if (i.access === 'access') {
       editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
         [props.documentId]: i.name,
-      });
-    } else if (i.access === 'does_not_exist') {
-      editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-        [props.documentId]: 'Deleted',
       });
     }
   });

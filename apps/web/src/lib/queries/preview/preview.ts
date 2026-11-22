@@ -42,6 +42,9 @@ const SIMULATE_FAILURE = false;
 
 const PREVIEW_STALE_TIME = 60 * 1000 * 60 * 24; // 24 hours
 
+/** Access can follow a mention by seconds, so a refusal goes stale quickly. */
+const NO_ACCESS_STALE_TIME = 30 * 1000;
+
 /** Calendar events rename and reschedule far more often than documents, and
  * their preview carries the title and datetime chips render — so they go
  * stale on the mention-preview cadence rather than the 24h default. */
@@ -87,7 +90,12 @@ function itemPreviewQueryOptions(
 
       return previewDataLoader.load(item);
     },
-    staleTime,
+    staleTime: (query: { state: { data: PreviewItem | undefined } }) => {
+      const preview = query.state.data;
+      return preview && !preview.loading && preview.access === 'no_access'
+        ? Math.min(staleTime, NO_ACCESS_STALE_TIME)
+        : staleTime;
+    },
     enabled,
   };
 }

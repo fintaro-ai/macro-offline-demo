@@ -425,3 +425,81 @@ async fn batch_is_limited_to_500_ids(pool: PgPool) {
     }
     assert_eq!(statuses, [StatusCode::OK, StatusCode::BAD_REQUEST]);
 }
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        path = "../../../../../../crates/entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn batch_checks_each_of_500_existing_ids(pool: PgPool) {
+    let ids: Vec<String> = sqlx::query_scalar(
+        r#"INSERT INTO "Document" (id, name, "fileType", owner)
+           SELECT 'd8000000-0000-0000-0000-' || lpad(n::text, 12, '0'), 'limit', 'md', $1
+           FROM generate_series(1, 500) AS n
+           RETURNING id"#,
+    )
+    .bind(OWNER)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let request = Request::builder()
+        .method("POST")
+        .uri("/preview")
+        .header(CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({"document_ids": ids}).to_string()))
+        .unwrap();
+    let response = app(pool).await.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let body: Value = serde_json::from_slice(&body).unwrap();
+    let previews = body["previews"].as_array().unwrap();
+    let refused = previews
+        .iter()
+        .filter(|preview| preview["type"] == "no_access");
+
+    assert_eq!((previews.len(), refused.count()), (500, 500));
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        path = "../../../../../../crates/entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn user_header_counts_only_with_the_internal_key(pool: PgPool) {
+    let mut answers = Vec::new();
+    for key in [None, Some("another-key")] {
+        let mut request = Request::builder()
+            .method("POST")
+            .uri("/preview")
+            .header(CONTENT_TYPE, "application/json")
+            .header(INTERNAL_MACRO_USER_ID_HEADER, TEAMMATE);
+        if let Some(key) = key {
+            request = request.header(INTERNAL_API_KEY_HEADER, key);
+        }
+        let request = request
+            .body(Body::from(
+                json!({"document_ids": [item("02")]}).to_string(),
+            ))
+            .unwrap();
+        let response = app(pool.clone()).await.oneshot(request).await.unwrap();
+        let status = response.status();
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let preview = (status == StatusCode::OK).then(|| {
+            let body: Value = serde_json::from_slice(&body).unwrap();
+            body["previews"][0]["type"].clone()
+        });
+        answers.push((status, preview));
+    }
+
+    assert_eq!(
+        answers,
+        [
+            (StatusCode::OK, Some(json!("no_access"))),
+            (StatusCode::UNAUTHORIZED, None),
+        ]
+    );
+}

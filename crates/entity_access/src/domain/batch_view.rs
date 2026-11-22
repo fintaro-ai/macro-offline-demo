@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use futures::stream::{self, StreamExt};
 use model_entity::EntityType;
+use model_owner::Owner;
 
 use super::{
     models::{AccessError, EntityAccessAuth, EntityPermission, ViewAccessLevel},
@@ -17,9 +18,11 @@ use super::{
 pub const MAX_BATCH_PREVIEW_IDS: usize = 500;
 
 /// The ids of `items`, given as `(id, owner)`, that `caller` can view, decided
-/// as the single-item access extractors decide it: an internal service that
-/// names no user views everything, an owner their own items, anyone else what
-/// the access service grants them.
+/// as the single-item access extractors decide it: `EntityAccessAuth::Internal`
+/// views everything, an owner their own items, anyone else what the access
+/// service grants them. An internal caller that names no user is `Internal`
+/// only where the service configures no default account for such callers; with
+/// one (document_storage_service), it is checked as that account.
 ///
 /// The caller leaves out items in the trash that are not the viewer's own:
 /// grants outlive a move to the trash. A failed check fails the whole batch,
@@ -44,7 +47,10 @@ pub async fn viewable_ids<S: EntityAccessService>(
     let mut viewable = HashSet::new();
     let mut to_check = HashSet::new();
     for (id, owner) in items {
-        if user.is_some_and(|user| user.as_ref() == *owner) {
+        let owns = user.is_some_and(|user| {
+            Owner::from_principal_str(owner).is_ok_and(|owner| owner.is_user(user))
+        });
+        if owns {
             viewable.insert((*id).to_owned());
         } else {
             to_check.insert(*id);
