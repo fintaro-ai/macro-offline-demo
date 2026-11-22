@@ -1964,7 +1964,10 @@ teammates who are not in it.
   out for no message.
 - No contacts configured: the feature is off and nothing is created. A team owned by one
   of the contacts gets no channel. Teams that existed before the feature was switched on
-  stay without one, and members who left the team stay in the channel.
+  stay without one.
+- A member who leaves or is removed from the team is taken out of the channel (contacts
+  stay). Deleting the team deletes the channel for everyone; the team owner owns it and
+  cannot be removed from the team, so that is the only way the owner leaves.
 - One channel per team: `team.feedback_channel_id` is claimed atomically, so retries and
   concurrent calls never make a second channel. Failures are logged and never fail team
   creation or joining.

@@ -36,10 +36,14 @@ event contract (schema, sanitization, delivery semantics).
 - `src/domain/feedback_channel.rs` + `src/outbound/feedback_channel_repo.rs`: the
   private feedback channel each new team gets with its owner and the configured
   operator contacts (`TeamFeedbackChannel` hook, called best-effort at the end of
-  `create_team`, `join_team` and `join_team_directly`, never for agents). Off unless
-  `authentication_service` wires a provisioner (`TEAM_FEEDBACK_CHANNEL_*`);
-  `team.feedback_channel_id` is the atomic once-only marker, and joins only add members
-  to an existing channel.
+  `create_team`, `join_team` and `join_team_directly`, never for agents; a removed
+  member is taken out at the end of `remove_member`, after every rollback point, unless
+  they are a contact; `delete_team_as` reads the marker before the team row goes and
+  deletes the channel as the team owner afterwards). Off unless `authentication_service`
+  wires a provisioner (`TEAM_FEEDBACK_CHANNEL_*`); `team.feedback_channel_id` is the
+  atomic once-only marker, and joins only add members to an existing channel. The team
+  owner owns the channel and cannot be removed from the team, so they leave only by
+  deleting it.
 - `src/domain/owned_entity_cleanup.rs` + `open_seat_release.rs`: account/team
   deletion side effects (owned-entity transfer, seat release). Team deletion
   calls `OwnedEntityCleanup::release_computers` after the purge and before
