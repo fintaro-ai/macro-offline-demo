@@ -1,5 +1,6 @@
 import { getWebOrigin } from '@core/util/webOrigin';
 import type { DocumentMentionInfo } from '@macro-inc/lexical-core';
+import { documentReferenceLabel } from '@macro-inc/lexical-core/utils/document-reference';
 
 /**
  * Replace Macro document-mention elements with portable HTML links. The link
@@ -27,13 +28,13 @@ export function convertDocumentMentionsToLinks(
       collapsed: collapsed === null ? undefined : collapsed === 'true',
       channelType: element.getAttribute('data-channel-type') || undefined,
     };
-    if (!mention.documentId || !mention.documentName || !mention.blockName) {
+    if (!mention.documentId || !mention.blockName) {
       return;
     }
 
     const link = document.createElement('a');
     link.href = `${getWebOrigin()}/app/${mention.blockName}/${mention.documentId}`;
-    link.textContent = mention.documentName;
+    link.textContent = documentReferenceLabel(mention.documentName);
 
     // Preserve mention data attributes so importing this HTML into Macro can
     // recreate the richer Lexical node.

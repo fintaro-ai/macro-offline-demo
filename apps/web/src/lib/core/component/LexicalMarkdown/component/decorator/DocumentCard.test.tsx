@@ -442,6 +442,7 @@ it('shows convert back to mention when the editor becomes editable and preserves
 it.each([
   ['access', [{ 'form-1': 'Lunch?' }]],
   ['no_access', []],
+  ['does_not_exist', []],
 ] as const)(
   'saves a name on the card only from a preview with one (%s)',
   async (access, saved) => {
@@ -469,6 +470,10 @@ it.each([
     });
     await new Promise((resolve) => setTimeout(resolve));
 
+    if (access === 'does_not_exist')
+      expect(screen.getByRole('status').textContent).toBe(
+        'This form was deleted'
+      );
     expect(
       dispatch.mock.calls
         .filter(([command]) => command === UPDATE_DOCUMENT_NAME_COMMAND)

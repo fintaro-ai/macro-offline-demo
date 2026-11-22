@@ -292,7 +292,8 @@ the existing gateway prefixes.
 - Listings seed handles with `withListed` (`Channel.fromListing`, `EmailThread.fromPreview`, `Document.recent`), so `field()` reads skip the detail request. Seed only fields whose listing value means the same as the detail's; empty values still load, and any write or load drops the seed. Seeds never serialize.
 - Draft writes must select the draft's inbox with `X-Email-Link-Id`; callers
   supply plain HTML and the SDK encodes it for the draft wire contract.
-- Read many task or initiative names with `tasks.summaries` (`/documents/preview`)
+- Read many task or initiative names with `tasks.summaries` (`/documents/preview`,
+  500 ids a request, only tasks the caller can view)
   or `initiatives.summaries` (the list response); `name()` per handle loads each
   entity. `initiatives.list(filters)` pages `/initiatives/page` and maps
   the system Status and Priority option ids to names; keep its tables in step

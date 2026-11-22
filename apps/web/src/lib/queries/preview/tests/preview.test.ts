@@ -296,6 +296,27 @@ describe('preview transport facade', () => {
     });
   });
 
+  it.each([
+    ['access', 24 * 60 * 60 * 1000],
+    ['no_access', 30 * 1000],
+  ] as const)('keeps a preview with %s fresh for %i ms', (access, expected) => {
+    createGraphqlItemPreviewQueryMock.mockReturnValue({
+      data: () => undefined,
+      shouldFallback: () => true,
+      refetch: vi.fn(),
+    });
+    createRoot((dispose) => {
+      useItemPreview(() => ({ id: 'doc-1', type: 'document' }));
+      const { staleTime } = useQueryOptions[0]() as { staleTime: unknown };
+      const query = { state: { data: { ...preview, access } } };
+
+      expect(
+        typeof staleTime === 'function' ? staleTime(query) : staleTime
+      ).toBe(expected);
+      dispose();
+    });
+  });
+
   it('seeds REST when the normalized GraphQL cache host is unavailable', () => {
     canWriteGraphqlPreviewCacheMock.mockReturnValue(false);
 

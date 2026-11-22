@@ -1139,8 +1139,8 @@ function DocumentMentionInner(props: DocumentMentionProps) {
   }
 
   // The internal model of the LexicalNode needs the fresh state of the document
-  // name for serialization. The node is shared, so a viewer without access
-  // leaves the name it has.
+  // name for serialization. The node is shared, so only a preview with a name
+  // changes the one it has: "Deleted", like "No Access", is only shown.
   createEffect(() => {
     const i = item();
     if (i.loading) return;
@@ -1150,15 +1150,6 @@ function DocumentMentionInner(props: DocumentMentionProps) {
           [props.documentId]: i.name,
         });
       });
-    } else if (i.access === 'does_not_exist') {
-      // Don't update to "Deleted" if this is a recent mention
-      if (!isRecentMention()) {
-        setTimeout(() => {
-          editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-            [props.documentId]: 'Deleted',
-          });
-        });
-      }
     }
   });
 

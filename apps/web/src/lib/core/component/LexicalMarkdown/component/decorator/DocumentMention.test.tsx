@@ -307,6 +307,7 @@ it.each([false, true])(
 it.each([
   ['access', [{ 'document-1': 'Current name' }]],
   ['no_access', []],
+  ['does_not_exist', []],
 ] as const)(
   'saves a name on the mention only from a preview with one (%s)',
   async (access, saved) => {
@@ -344,6 +345,8 @@ it.each([
     // The mention saves the name after its render has settled.
     await new Promise((resolve) => setTimeout(resolve));
 
+    if (access === 'does_not_exist')
+      expect(screen.getAllByText('Deleted').length).toBeGreaterThan(0);
     expect(
       dispatch.mock.calls
         .filter(([command]) => command === UPDATE_DOCUMENT_NAME_COMMAND)

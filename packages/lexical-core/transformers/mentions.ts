@@ -41,6 +41,7 @@ import { TagMentionNode } from '../nodes/TagMentionNode';
 import { ThemeMentionNode } from '../nodes/ThemeMentionNode';
 import { UserMentionNode } from '../nodes/UserMentionNode';
 import { appOrigin, browserAppOrigin } from '../utils/appOrigin';
+import { documentReferenceLabel } from '../utils/document-reference';
 import {
   replaceElementWithUnknownMention,
   replaceTextWithUnknownMention,
@@ -282,11 +283,11 @@ export const E_DOCUMENT_MENTION: ElementTransformer = {
   export: (node) => {
     if (!(node instanceof DocumentMentionNode)) return null;
 
-    const documentName = node.getDocumentName();
+    const documentName = documentReferenceLabel(node.getDocumentName());
     const documentId = node.getDocumentId();
     const blockType = node.getBlockName();
 
-    if (!documentName || !documentId || !blockType) {
+    if (!documentId || !blockType) {
       return null;
     }
 
@@ -750,11 +751,11 @@ export const E_DOCUMENT_CARD: ElementTransformer = {
   export: (node) => {
     if (!(node instanceof DocumentCardNode)) return null;
 
-    const documentName = node.getDocumentName();
+    const documentName = documentReferenceLabel(node.getDocumentName());
     const documentId = node.getDocumentId();
     const blockType = node.getBlockName();
 
-    if (!documentName || !documentId || !blockType) {
+    if (!documentId || !blockType) {
       return null;
     }
 

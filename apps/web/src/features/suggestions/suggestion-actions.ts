@@ -77,14 +77,17 @@ export function createItemOpener(
   };
   /**
    * A document's view depends on its file type, which a suggestion doesn't
-   * carry: read it, then open that view. One the person can't read opens as
-   * a note, whose view says so.
+   * carry: read it, then open that view. One the person can't read, or whose
+   * read failed, opens as a note, whose view says so.
    */
   const openDocument = async (id: string) => {
-    const preview = await getItemPreview({ id, type: 'document' });
-    const fileType = isAccessiblePreviewItem(preview)
-      ? preview.fileType
-      : undefined;
+    const preview = await getItemPreview({ id, type: 'document' }).catch(
+      () => undefined
+    );
+    const fileType =
+      preview && isAccessiblePreviewItem(preview)
+        ? preview.fileType
+        : undefined;
     const block = fileTypeToBlockName(fileType ?? 'md');
 
     layout.openWithSplit(

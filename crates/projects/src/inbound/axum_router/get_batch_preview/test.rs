@@ -539,3 +539,110 @@ async fn batch_is_limited_to_500_ids(pool: PgPool) {
     }
     assert_eq!(statuses, [StatusCode::OK, StatusCode::BAD_REQUEST]);
 }
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(
+        path = "../../../../../entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn batch_checks_each_of_500_existing_ids(pool: PgPool) {
+    let ids: Vec<String> = sqlx::query_scalar(
+        r#"INSERT INTO "Project" (id, name, "userId")
+           SELECT 'f8000000-0000-0000-0000-' || lpad(n::text, 12, '0'), 'limit', $1
+           FROM generate_series(1, 500) AS n
+           RETURNING id"#,
+    )
+    .bind(OWNER)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let request = Request::builder()
+        .method("POST")
+        .uri("/preview")
+        .header(CONTENT_TYPE, "application/json")
+        .body(Body::from(json!({"projectIds": ids}).to_string()))
+        .unwrap();
+    let response = app(pool).await.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let body: Value = serde_json::from_slice(&body).unwrap();
+    let previews = body["previews"].as_array().unwrap();
+    let refused = previews
+        .iter()
+        .filter(|preview| preview["access"] == "no_access");
+
+    assert_eq!((previews.len(), refused.count()), (500, 500));
+}
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(
+        path = "../../../../../entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn user_header_counts_only_with_the_internal_key(pool: PgPool) {
+    let mut answers = Vec::new();
+    for key in [None, Some("another-key")] {
+        let mut request = Request::builder()
+            .method("POST")
+            .uri("/preview")
+            .header(CONTENT_TYPE, "application/json")
+            .header(INTERNAL_MACRO_USER_ID_HEADER, TEAMMATE);
+        if let Some(key) = key {
+            request = request.header(INTERNAL_API_KEY_HEADER, key);
+        }
+        let request = request
+            .body(Body::from(json!({"projectIds": [item("02")]}).to_string()))
+            .unwrap();
+        let response = app(pool.clone()).await.oneshot(request).await.unwrap();
+        let status = response.status();
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let preview = (status == StatusCode::OK).then(|| {
+            let body: Value = serde_json::from_slice(&body).unwrap();
+            body["previews"][0]["access"].clone()
+        });
+        answers.push((status, preview));
+    }
+
+    assert_eq!(
+        answers,
+        [
+            (StatusCode::OK, Some(json!("no_access"))),
+            (StatusCode::UNAUTHORIZED, None),
+        ]
+    );
+}
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(
+        path = "../../../../../entity_access/fixtures",
+        scripts("batch_preview")
+    )
+)]
+async fn owner_stored_in_mixed_case_previews_own_item(pool: PgPool) {
+    sqlx::query(
+        r#"WITH account AS (
+               INSERT INTO macro_user (id, username, email, stripe_customer_id)
+               VALUES ('a7000000-0000-0000-0000-00000000000a', 'mixed', 'mixed@preview.test', 'cus_preview_mixed')
+               RETURNING id, email
+           )
+           INSERT INTO "User" (id, email, macro_user_id)
+           SELECT 'macro|Mixed@preview.test', email, id FROM account"#,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(r#"UPDATE "Project" SET "userId" = 'macro|Mixed@preview.test' WHERE id = $1"#)
+        .bind(item("01"))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let previews = preview(&pool, Caller::User("macro|mixed@preview.test"), &["01"]).await;
+
+    assert_eq!(previews, strings(&["01: project 01"]));
+}
