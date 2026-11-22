@@ -7279,6 +7279,7 @@ dependencies = [
  "s3_client",
  "s3_key",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
  "sqlx",
  "sqs_client",
@@ -18374,6 +18375,7 @@ dependencies = [
  "aws-sdk-s3",
  "base64 0.22.1",
  "hex",
+ "tokio",
  "tracing",
  "workspace-hack",
 ]
