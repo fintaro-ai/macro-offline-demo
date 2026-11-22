@@ -72,12 +72,12 @@ export function EmailProviderDialog(
           </Dialog.Description>
           <Show when={props.calendarConsent && google() !== 'none'}>
             <p class="text-ink-muted text-sm/tight">
-              Google shows its permission checkboxes unticked. On its next
-              screen, tick all of them before you press Continue, or the account
+              Google leaves its permission boxes unticked. Tick both Google
+              Calendar permissions before you press Continue, or the account
               will not be connected.
             </p>
           </Show>
-          <Show when={!props.calendarConsent && google() === 'mailbox'}>
+          <Show when={google() === 'mailbox'}>
             <p class="text-ink-muted text-sm/tight">
               Macro connects an account's email and calendar together, so keep
               the email permissions checked on the provider's screen.
