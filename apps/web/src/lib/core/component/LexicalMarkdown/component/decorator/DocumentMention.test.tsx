@@ -308,6 +308,7 @@ it.each([
   ['access', [{ 'document-1': 'Current name' }]],
   ['no_access', []],
   ['does_not_exist', []],
+  ['failed', []],
 ] as const)(
   'saves a name on the mention only from a preview with one (%s)',
   async (access, saved) => {
@@ -321,7 +322,12 @@ it.each([
             name: 'Current name',
             rawName: 'Current name',
           }
-        : { id: 'document-1', type: 'document', access, loading: false };
+        : ({
+            id: 'document-1',
+            type: 'document',
+            access,
+            loading: false,
+          } as PreviewItem);
     const wrapper = createLexicalWrapper({
       type: 'markdown',
       namespace: `mention-name-${access}`,
@@ -354,3 +360,45 @@ it.each([
     ).toEqual(saved);
   }
 );
+
+it('says when a mention could not load, and opens its card instead of the item', () => {
+  mocks.item = {
+    id: 'document-1',
+    type: 'document',
+    access: 'failed',
+    loading: false,
+  } as unknown as PreviewItem;
+  render(() => (
+    <DocumentMention
+      key="mention-1"
+      documentId="document-1"
+      documentName=""
+      blockName="md"
+      theme={{}}
+    />
+  ));
+
+  expect(screen.queryByText('Loading...')).toBeNull();
+  fireEvent.click(screen.getByText("Couldn't load"));
+  expect(mocks.openDocument).not.toHaveBeenCalled();
+});
+
+it('says when a routine mention could not load', () => {
+  mocks.item = {
+    id: 'routine-1',
+    type: 'routine',
+    access: 'failed',
+    loading: false,
+  } as unknown as PreviewItem;
+  render(() => (
+    <DocumentMention
+      key="mention-1"
+      documentId="routine-1"
+      documentName=""
+      blockName="routine"
+      theme={{}}
+    />
+  ));
+
+  expect(screen.getByText("Couldn't load")).toBeTruthy();
+});

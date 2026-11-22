@@ -31,15 +31,14 @@ describe('convertDocumentMentionsToLinks', () => {
     );
   });
 
-  it('links a mention without a saved name under a neutral label', () => {
+  it('links a mention without a saved name under its address', () => {
     const { mentions, link } = convert(
       '<span data-document-mention="true" data-document-id="doc-1" data-block-name="md"></span>'
     );
-    expect(link?.textContent).toBe('Linked item');
+    expect(link?.textContent).toBe(`${window.location.origin}/app/md/doc-1`);
     expect(link?.getAttribute('href')).toBe(
       `${window.location.origin}/app/md/doc-1`
     );
-    // Importing the link again must not save the label as the item's name.
     expect(link?.getAttribute('data-document-name')).toBe('');
     expect(mentions[0]?.documentId).toBe('doc-1');
   });

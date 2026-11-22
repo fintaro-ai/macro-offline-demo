@@ -153,7 +153,10 @@ export function usePropertyEntityDisplay(
         if (isAccessiblePreviewItem(item)) {
           return item.name;
         }
-        return `Unknown ${entityType()?.toLowerCase() ?? 'entity'}`;
+        const noun = entityType()?.toLowerCase() ?? 'entity';
+        return item.access === 'failed'
+          ? `Couldn't load ${noun}`
+          : `Unknown ${noun}`;
       })
   );
 

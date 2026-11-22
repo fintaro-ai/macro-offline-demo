@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { setEditorStateFromHtml } from '@core/component/LexicalMarkdown/utils';
-import { HtmlRenderNode, RegisteredNodesByType } from '@macro-inc/lexical-core';
-import { createEditor } from 'lexical';
+import {
+  $isDocumentMentionNode,
+  HtmlRenderNode,
+  RegisteredNodesByType,
+} from '@macro-inc/lexical-core';
+import { $getRoot, $isElementNode, createEditor } from 'lexical';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   calendarDescriptionToEditorHtml,
@@ -32,6 +36,16 @@ function makeEditor() {
       throw error;
     },
   });
+}
+
+function mentionNames(editor: ReturnType<typeof makeEditor>): string[] {
+  return editor.read(() =>
+    $getRoot()
+      .getChildren()
+      .flatMap((block) => ($isElementNode(block) ? block.getChildren() : []))
+      .filter($isDocumentMentionNode)
+      .map((node) => node.getDocumentName())
+  );
 }
 
 describe('sanitizeCalendarDescription', () => {
@@ -214,6 +228,44 @@ describe('exportCalendarDescription', () => {
     const second = makeEditor();
     setEditorStateFromHtml(second, calendarDescriptionToEditorHtml(exported));
     expect(exportCalendarDescription(second)).toBe(exported);
+  });
+
+  it.each([
+    ['md', ''],
+    ['routine', ''],
+    ['md', 'Linked item'],
+    ['md', 'Plan'],
+  ])('round-trips a %s mention named "%s"', (blockName, name) => {
+    const editor = makeEditor();
+    setEditorStateFromHtml(
+      editor,
+      `<p>see <span data-document-mention="true" data-document-id="${DOCUMENT_ID}" data-document-name="${name}" data-block-name="${blockName}">${name}</span></p>`
+    );
+
+    let stored = exportCalendarDescription(editor);
+    // What is saved has been through the sanitizer, so it carries no data-*.
+    expect(stored).not.toContain('data-');
+    for (let pass = 0; pass < 2; pass += 1) {
+      const reopened = makeEditor();
+      setEditorStateFromHtml(
+        reopened,
+        calendarDescriptionToEditorHtml(sanitizeCalendarDescription(stored))
+      );
+      expect(mentionNames(reopened)).toEqual([name]);
+      expect(exportCalendarDescription(reopened)).toBe(stored);
+      stored = exportCalendarDescription(reopened);
+    }
+    if (!name) expect(stored).not.toContain('Linked item');
+  });
+
+  it('reads a link that shows its own address as a mention without a name', () => {
+    const href = `${window.location.origin}/app/md/${DOCUMENT_ID}`;
+    const editor = makeEditor();
+    setEditorStateFromHtml(
+      editor,
+      calendarDescriptionToEditorHtml(`<p><a href="${href}">${href}</a></p>`)
+    );
+    expect(mentionNames(editor)).toEqual(['']);
   });
 
   it('never carries a raw-html node', () => {

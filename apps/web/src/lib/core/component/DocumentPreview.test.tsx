@@ -164,6 +164,18 @@ describe('calendar mention preview card', () => {
     ).toBeTruthy();
   });
 
+  it('says when the event could not load', () => {
+    mocks.item = {
+      id: 'mentioned-event',
+      type: 'calendar_event',
+      access: 'failed',
+      loading: false,
+    };
+    renderCard();
+
+    expect(screen.getByText("Couldn't load this event")).toBeTruthy();
+  });
+
   it('shows no event details without access', () => {
     mocks.item = {
       id: 'mentioned-event',

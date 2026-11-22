@@ -46,7 +46,7 @@ const mocks = vi.hoisted(() => {
     disposed: 0,
     created: [] as string[],
     read: undefined as (() => void) | undefined,
-    access: 'access' as 'access' | 'no_access' | 'does_not_exist',
+    access: 'access' as 'access' | 'no_access' | 'does_not_exist' | 'failed',
   };
 });
 
@@ -443,6 +443,7 @@ it.each([
   ['access', [{ 'form-1': 'Lunch?' }]],
   ['no_access', []],
   ['does_not_exist', []],
+  ['failed', []],
 ] as const)(
   'saves a name on the card only from a preview with one (%s)',
   async (access, saved) => {
@@ -473,6 +474,10 @@ it.each([
     if (access === 'does_not_exist')
       expect(screen.getByRole('status').textContent).toBe(
         'This form was deleted'
+      );
+    if (access === 'failed')
+      expect(screen.getByRole('status').textContent).toBe(
+        'Couldn’t load this form'
       );
     expect(
       dispatch.mock.calls

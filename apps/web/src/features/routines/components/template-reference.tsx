@@ -36,7 +36,8 @@ function ReferenceIcon(props: { variable: TemplateVariable; class?: string }) {
 
 /**
  * A template reference as a badge: dashed when it fills in as the viewer,
- * amber when they can't open it, plain when it works for them as it is.
+ * amber when they can't open it or that couldn't be checked, plain when it
+ * works for them as it is.
  */
 export function TemplateReferenceChip(props: {
   variable: TemplateVariable;
@@ -52,7 +53,9 @@ export function TemplateReferenceChip(props: {
         'max-w-full',
         props.state === 'fills_in' && 'border-dashed text-accent',
         props.state === 'works' && 'text-ink',
-        (props.state === 'unavailable' || props.state === 'choose') &&
+        (props.state === 'unavailable' ||
+          props.state === 'failed' ||
+          props.state === 'choose') &&
           'text-warning'
       )}
     >

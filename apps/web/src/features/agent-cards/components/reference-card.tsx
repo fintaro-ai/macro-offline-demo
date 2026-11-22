@@ -68,7 +68,7 @@ export function ReferenceCardView(props: {
   title: string;
   meta: string;
   onOpen?: (event: MouseEvent) => void;
-  /** Out of reach: no access, or gone. */
+  /** Out of reach: no access, gone, or failed to load. */
   muted?: boolean;
   /** Gone: the title is struck through. */
   deleted?: boolean;
@@ -126,6 +126,7 @@ export function useReferenceItem(
   const meta = () => {
     if (missing() === 'no_access') return `${kind()} · You don't have access`;
     if (missing() === 'does_not_exist') return `${kind()} · Deleted`;
+    if (missing() === 'failed') return `${kind()} · Couldn't load`;
     const isEmail = props().type === 'email_thread';
     const owner = isEmail ? accessible()?.owner : undefined;
     const updatedAt = accessible()?.updatedAt;
@@ -159,7 +160,7 @@ export function useReferenceItem(
     icon,
     /** Opens the item; absent while it cannot be opened. */
     open: () => (accessible() ? open : undefined),
-    muted: () => missing() === 'no_access' || missing() === 'does_not_exist',
+    muted: () => !!missing() && !accessible(),
     deleted: () => missing() === 'does_not_exist',
   };
 }

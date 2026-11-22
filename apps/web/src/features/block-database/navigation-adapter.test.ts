@@ -1,12 +1,18 @@
+import { ThrownResultError } from '@core/util/result';
+import { statusError } from '@core/util/safeFetch';
 import { createRoot } from 'solid-js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { createDatabaseDocumentNavigation } from './navigation-adapter';
 
-const { openWithSplit, getItemPreview, isTouchDevice } = vi.hoisted(() => ({
-  openWithSplit: vi.fn(),
-  getItemPreview: vi.fn(),
-  isTouchDevice: vi.fn(() => false),
-}));
+const { openWithSplit, getItemPreview, isTouchDevice, failure } = vi.hoisted(
+  () => ({
+    failure: vi.fn(),
+    openWithSplit: vi.fn(),
+    getItemPreview: vi.fn(),
+    isTouchDevice: vi.fn(() => false),
+  })
+);
+vi.mock('@core/component/Toast/Toast', () => ({ toast: { failure } }));
 vi.mock('@components/app/split-layout/layout', () => ({
   useSplitLayout: () => ({ openWithSplit }),
 }));
@@ -73,4 +79,22 @@ it('uses forward navigation on touch', async () => {
     { type: 'md', id: 'file-id' },
     { preferNewSplit: false }
   );
+});
+
+it.each([
+  [401, "You don't have access to this document"],
+  [403, "You don't have access to this document"],
+  [400, "Couldn't open that document"],
+  [429, "Couldn't open that document"],
+  [500, "Couldn't open that document"],
+])('says so when the check was answered %i', async (status, message) => {
+  getItemPreview.mockRejectedValue(
+    new ThrownResultError([statusError(status)])
+  );
+  createRoot((dispose) => {
+    createDatabaseDocumentNavigation()('file-id');
+    dispose();
+  });
+  await vi.waitFor(() => expect(failure).toHaveBeenCalledWith(message));
+  expect(openWithSplit).not.toHaveBeenCalled();
 });
