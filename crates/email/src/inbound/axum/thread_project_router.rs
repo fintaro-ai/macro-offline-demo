@@ -142,3 +142,6 @@ pub async fn update_thread_project_handler<
 
     Ok(Json(UpdateThreadProjectResponse { old_project_id }))
 }
+
+#[cfg(test)]
+mod test;

@@ -38,6 +38,7 @@ import {
 import {
   type AccessiblePreviewItem,
   isAccessiblePreviewItem,
+  isPreviewItemFailed,
   isPreviewItemNoAccess,
 } from '@queries/preview';
 import { blockNameToItemType } from '@service-storage/client';
@@ -480,20 +481,14 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
     }
   };
 
+  // The node is shared, so only a preview with a name changes the one it has:
+  // "Deleted", like "No Access", is how it reads for this viewer alone.
   createEffect(() => {
     const i = item();
     if (!i || i.loading) return;
     if (i.access === 'access') {
       editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
         [props.documentId]: i.name,
-      });
-    } else if (i.access === 'no_access') {
-      editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-        [props.documentId]: 'No Access',
-      });
-    } else if (i.access === 'does_not_exist') {
-      editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-        [props.documentId]: 'Deleted',
       });
     }
   });
@@ -793,6 +788,14 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                 : `This ${cardNoun()} was deleted`}
             </div>
           )}
+        </Match>
+        <Match when={isPreviewItemFailed(item())}>
+          <div
+            role="status"
+            class="flex flex-1 items-center justify-center p-4 text-sm text-ink-muted"
+          >
+            {`Couldn’t load this ${cardNoun()}`}
+          </div>
         </Match>
       </Switch>
     </Card>

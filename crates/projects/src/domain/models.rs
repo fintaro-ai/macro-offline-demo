@@ -206,3 +206,22 @@ pub enum ProjectError {
     #[error("{0}")]
     Internal(#[from] anyhow::Error),
 }
+
+/// A folder on the path of a project whose preview was requested, or that
+/// project itself.
+#[derive(Debug, Clone)]
+pub struct ProjectPathEntry {
+    /// The requested project this entry belongs to.
+    pub requested_id: String,
+    /// The folder.
+    pub id: String,
+    /// Its name.
+    pub name: String,
+    /// Its owner, as stored.
+    pub owner: String,
+    /// When it last changed.
+    pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Whether it is in the trash of someone other than the viewer. Then it is
+    /// the requested project, and none of its details may reach the viewer.
+    pub in_others_trash: bool,
+}

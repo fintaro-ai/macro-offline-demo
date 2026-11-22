@@ -6,7 +6,7 @@ import { readEntityAppearance } from '@app/features/entity-appearance/core/appea
 import { QUERY_FILTERS_BASE } from '@app/features/next-soup/filters/query-filters';
 import { itemToSafeName } from '@core/constant/allBlocks';
 import { DEFAULT_THREAD_MESSAGES_LIMIT } from '@core/constant/pagination';
-import type { ResultError } from '@core/util/result';
+import { type ResultError, ThrownResultError } from '@core/util/result';
 import { toSubType } from '@entity/types/entity';
 import { cognitionApiServiceClient } from '@service-cognition/client';
 import { emailClient } from '@service-email/client';
@@ -49,10 +49,7 @@ async function fetchChannelPreviews(
     channel_ids: channelIds,
   });
 
-  if (result.isErr()) {
-    console.error('Failed to fetch channel previews');
-    return [];
-  }
+  if (result.isErr()) throw new ThrownResultError(result.error);
 
   const data = result.value;
   return data.previews.map((channel) => {
@@ -105,10 +102,7 @@ async function fetchDocumentPreviews(ids: string[]): Promise<PreviewItem[]> {
     document_ids: ids,
   });
 
-  if (result.isErr()) {
-    console.error('Failed to fetch document previews');
-    return [];
-  }
+  if (result.isErr()) throw new ThrownResultError(result.error);
 
   const data = result.value;
   return data.previews.map((doc) => {
@@ -147,10 +141,7 @@ async function fetchCallPreviews(ids: string[]): Promise<PreviewItem[]> {
     call_ids: ids,
   });
 
-  if (result.isErr()) {
-    console.error('Failed to fetch call previews');
-    return [];
-  }
+  if (result.isErr()) throw new ThrownResultError(result.error);
 
   const data = result.value;
   return data.previews.map((call) => {
@@ -189,10 +180,7 @@ async function fetchChatPreviews(ids: string[]): Promise<PreviewItem[]> {
     chat_ids: ids,
   });
 
-  if (result.isErr()) {
-    console.error('Failed to fetch chat previews');
-    return [];
-  }
+  if (result.isErr()) throw new ThrownResultError(result.error);
 
   const data = result.value;
   return data.previews.map((chat) => {
@@ -230,10 +218,7 @@ async function fetchProjectPreviews(
     projectIds,
   });
 
-  if (result.isErr()) {
-    console.error('Failed to fetch projects previews');
-    return [];
-  }
+  if (result.isErr()) throw new ThrownResultError(result.error);
 
   return result.value.previews.map((preview) => {
     const { updatedAt, ...rest } = preview as Extract<
@@ -263,10 +248,7 @@ async function fetchInitiativePreviews(
     },
   });
 
-  if (result.isErr()) {
-    console.error('Failed to fetch project previews');
-    return [];
-  }
+  if (result.isErr()) throw new ThrownResultError(result.error);
 
   return result.value.items.flatMap((item): PreviewItem[] =>
     item.tag === 'initiative'
@@ -348,10 +330,7 @@ async function fetchCalendarEventPreviews(
     items: eventIds.map((eventId) => ({ eventId })),
   });
 
-  if (result.isErr()) {
-    console.error('Failed to fetch calendar event previews');
-    return [];
-  }
+  if (result.isErr()) throw new ThrownResultError(result.error);
 
   return result.value.items.map((item) => {
     const base = {
@@ -457,12 +436,24 @@ function filterMapToId(items: Array<ItemEntity>, type: ItemEntity['type']) {
   return items.filter((i) => i.type === type).map(({ id }) => id);
 }
 
-function doFetch(
+/**
+ * One kind's previews. When its request fails, its ids go to `failed` and the
+ * other kinds of the batch keep their answers.
+ */
+async function doFetch(
   fetcher: (ids: string[]) => Promise<PreviewItem[]>,
-  ids: string[]
-) {
-  if (ids.length > 0) return fetcher(ids);
-  return Promise.resolve([]);
+  ids: string[],
+  failed: PreviewBatch['failed']
+): Promise<PreviewItem[]> {
+  if (ids.length === 0) return [];
+  try {
+    return await fetcher(ids);
+  } catch (error) {
+    if (!(error instanceof ThrownResultError)) throw error;
+    console.error('Failed to fetch previews', error);
+    for (const id of ids) failed.set(id, error.errors);
+    return [];
+  }
 }
 
 /**
@@ -477,30 +468,35 @@ export type PreviewBatch = {
 export async function fetchRestPreviewBatch(
   items: ItemEntity[]
 ): Promise<PreviewBatch> {
+  const failed: PreviewBatch['failed'] = new Map();
+  const fetchKind = (
+    fetcher: (ids: string[]) => Promise<PreviewItem[]>,
+    type: ItemEntity['type']
+  ) => doFetch(fetcher, filterMapToId(items, type), failed);
   const [records, ...results] = await Promise.all([
     fetchCrmRecordPreviews(
       filterMapToId(items, 'crm_company'),
       filterMapToId(items, 'crm_contact')
     ),
-    doFetch(fetchSessionPreviews, filterMapToId(items, 'agent_session')),
-    doFetch(fetchChatPreviews, filterMapToId(items, 'chat')),
-    doFetch(fetchCallPreviews, filterMapToId(items, 'call')),
-    doFetch(fetchChannelPreviews, filterMapToId(items, 'channel')),
-    doFetch(fetchDocumentPreviews, filterMapToId(items, 'document')),
-    doFetch(fetchProjectPreviews, filterMapToId(items, 'project')),
-    doFetch(fetchInitiativePreviews, filterMapToId(items, 'initiative')),
-    doFetch(fetchEmailPreviews, filterMapToId(items, 'email')),
-    doFetch(fetchCrmPipelinePreviews, filterMapToId(items, 'crm_pipeline')),
-    doFetch(fetchCalendarEventPreviews, filterMapToId(items, 'calendar_event')),
-    doFetch(fetchDatabasePreviews, filterMapToId(items, 'database')),
-    doFetch(fetchFormPreviews, filterMapToId(items, 'form')),
-    doFetch(fetchRoutinePreviews, filterMapToId(items, 'routine')),
+    fetchKind(fetchSessionPreviews, 'agent_session'),
+    fetchKind(fetchChatPreviews, 'chat'),
+    fetchKind(fetchCallPreviews, 'call'),
+    fetchKind(fetchChannelPreviews, 'channel'),
+    fetchKind(fetchDocumentPreviews, 'document'),
+    fetchKind(fetchProjectPreviews, 'project'),
+    fetchKind(fetchInitiativePreviews, 'initiative'),
+    fetchKind(fetchEmailPreviews, 'email'),
+    fetchKind(fetchCrmPipelinePreviews, 'crm_pipeline'),
+    fetchKind(fetchCalendarEventPreviews, 'calendar_event'),
+    fetchKind(fetchDatabasePreviews, 'database'),
+    fetchKind(fetchFormPreviews, 'form'),
+    fetchKind(fetchRoutinePreviews, 'routine'),
   ]);
   const previews = new Map<string, PreviewItem>();
   [...records.previews, ...results.flat()].forEach((result) => {
     previews.set(result.id, result);
   });
-  return { previews, failed: records.failed };
+  return { previews, failed: new Map([...records.failed, ...failed]) };
 }
 
 export function defaultNameTransform(item: PreviewItem): PreviewItem {

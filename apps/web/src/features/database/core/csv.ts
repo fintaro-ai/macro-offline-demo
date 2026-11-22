@@ -5,7 +5,7 @@ import { match } from 'ts-pattern';
 import type { ResultError } from '../../../lib/core/util/result';
 import { relatedRowIds } from './database-relations';
 import type { DatabaseCellValue, DatabaseViewColumn } from './database-view';
-import { formatCellValue } from './table';
+import { savedCellText } from './table';
 
 export type DatabaseCsv = {
   columns: string[];
@@ -156,5 +156,5 @@ export function exportedValue(
     return value;
   if (column.dataType === 'NUMBER' && typeof value === 'number')
     return String(value);
-  return formatCellValue(column, value);
+  return savedCellText(column, value);
 }

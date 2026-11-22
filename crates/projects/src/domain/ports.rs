@@ -6,8 +6,9 @@
 use std::future::Future;
 
 use entity_access::domain::models::{
-    EditAccessLevel, EntityAccessReceipt, OwnerAccessLevel, ViewAccessLevel,
+    EditAccessLevel, EntityAccessAuth, EntityAccessReceipt, OwnerAccessLevel, ViewAccessLevel,
 };
+use entity_access::domain::ports::EntityAccessService;
 use entity_mutation::EntityMutationErrorCode;
 use macro_user_id::user_id::MacroUserIdStr;
 use model::document::ContentType;
@@ -16,8 +17,7 @@ use model::item::{Item, ItemWithUserAccessLevel};
 use model::project::request::{CreateProjectRequest, PatchProjectRequestV2};
 use model::project::response::GetProjectResponseData;
 use model::project::{
-    BasicProject, PendingProject, Project, ProjectPreview, ProjectPreviewV2,
-    ProjectWithUploadRequest,
+    BasicProject, PendingProject, Project, ProjectPreview, ProjectWithUploadRequest,
 };
 use model_entity::Entity;
 use model_owner::{CreationPrincipal, Owner};
@@ -33,7 +33,8 @@ use uuid::Uuid;
 
 use super::models::{
     CreateProjectArgs, EditProjectArgs, MarkedUploadedTree, MutatedProject, ProjectError,
-    ProjectTree, PurgedProjectTree, RevertDeleteResult, SoftDeleteResult, UploadFolderRepoArgs,
+    ProjectPathEntry, ProjectTree, PurgedProjectTree, RevertDeleteResult, SoftDeleteResult,
+    UploadFolderRepoArgs,
 };
 
 /// Repository for reading project data from persistent storage.
@@ -107,11 +108,14 @@ pub trait ProjectRepo: Send + Sync + 'static {
         project_id: &str,
     ) -> impl Future<Output = Result<TeamShareFacts, ProjectError>> + Send;
 
-    /// Get previews for the supplied project identifiers.
-    fn batch_get_project_preview(
+    /// Get the supplied projects with the folders above them, root first, the
+    /// project last. Of those in the trash that are not `viewer`'s own, only
+    /// a supplied project is included, marked as such. Does not check access.
+    fn batch_get_project_paths(
         &self,
         project_ids: &[String],
-    ) -> impl Future<Output = Result<Vec<ProjectPreviewV2>, Self::Err>> + Send;
+        viewer: Option<MacroUserIdStr<'static>>,
+    ) -> impl Future<Output = Result<Vec<ProjectPathEntry>, Self::Err>> + Send;
 
     /// Get the link-share preference of the team `owner` resolves to, per
     /// [`model_owner::team::owner_team`]. Bots resolve through their team or
@@ -553,10 +557,12 @@ pub trait ProjectService: Send + Sync + 'static {
         root_project_id: &str,
     ) -> impl Future<Output = Result<Vec<String>, ProjectError>> + Send;
 
-    /// Get project previews without applying per-project access filtering.
-    fn get_batch_preview(
+    /// Get project previews, with details only for the projects and, in their
+    /// paths, the folders `caller` can view.
+    fn get_batch_preview<A: EntityAccessService>(
         &self,
-        actor: Option<MacroUserIdStr<'static>>,
+        caller: EntityAccessAuth,
+        access: &A,
         project_ids: Vec<String>,
     ) -> impl Future<Output = Result<Vec<ProjectPreview>, ProjectError>> + Send;
 

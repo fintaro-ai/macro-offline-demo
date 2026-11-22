@@ -7,7 +7,7 @@ import {
 import { $generateNodesFromDOM } from '@lexical/html';
 import { DocumentMentionNode, HtmlRenderNode } from '@macro-inc/lexical-core';
 import { $getRoot, $nodesOfType, createEditor } from 'lexical';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { message } from '../../email-message/tests/messages';
 import { decodeBase64Utf8 } from '../core/decode-base64';
 import { createEmailEditor } from '../tests/editor';
@@ -267,5 +267,49 @@ describe('prepareEmailBodyFromHtml', () => {
       'https://macro.com/app/book/abc123/30min'
     );
     expect(link?.textContent).toBe('30 Minute Meeting');
+  });
+});
+
+describe('prepareEmailBodyFromHtml document links', () => {
+  const MENTION =
+    '<p>See <span data-document-mention="true" data-document-id="doc-1" data-document-name="Plan" data-block-name="md">Plan</span></p>';
+  const original = window.location;
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: original,
+    });
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  function sentLink(html: string) {
+    const decoded = decodeBase64Utf8(prepareEmailBodyFromHtml(html).bodyHtml);
+    return new DOMParser()
+      .parseFromString(decoded, 'text/html')
+      .body.querySelector('a[data-document-mention="true"]');
+  }
+
+  it('links a document mention to the web origin when sent from the native app', () => {
+    vi.stubGlobal('__TAURI_INTERNALS__', {});
+    vi.stubEnv('VITE_APP_ORIGIN', 'https://macro.example.test');
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { origin: 'tauri://localhost', hostname: 'localhost' },
+    });
+
+    const link = sentLink(MENTION);
+
+    expect(link?.getAttribute('href')).toBe(
+      'https://macro.example.test/app/md/doc-1'
+    );
+    expect(link?.getAttribute('data-document-id')).toBe('doc-1');
+  });
+
+  it('links a document mention to the page origin when sent from the web', () => {
+    expect(sentLink(MENTION)?.getAttribute('href')).toBe(
+      `${window.location.origin}/app/md/doc-1`
+    );
   });
 });

@@ -228,6 +228,7 @@ export function buildMentionMarkdownString(info: MentionInfo): string {
 export {
   markdownToEmbeddingText,
   markdownToPlainText,
+  markdownToSavedText,
   parseContactMentions,
   parseDateMentions,
   parseDocumentMentions,

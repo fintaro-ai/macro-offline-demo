@@ -1,5 +1,8 @@
 import type { SetPropertyValue } from '../../../generated/properties/types.gen';
-import type { PropertyInput } from '../../../generated/storage/types.gen';
+import type {
+  GetBatchPreviewResponse,
+  PropertyInput,
+} from '../../../generated/storage/types.gen';
 import { MacroError, unwrap } from '../../utils';
 import type { MacroClient } from '../../utils/client';
 import { rejectUnknownOptions } from '../../utils/options';
@@ -21,6 +24,9 @@ const PRIORITY_PROPERTY_ID = '00000001-0000-0000-0000-000000000003';
 const DUE_DATE_PROPERTY_ID = '00000001-0000-0000-0000-000000000004';
 const PROJECT_PROPERTY_ID = '00000001-0000-0000-0000-000000000014';
 const COMPLETED_STATUS_OPTION_ID = '00000001-0000-0000-0002-000000000004';
+
+/** The most documents one `/documents/preview` request may name. */
+const MAX_PREVIEW_TASKS = 500;
 
 /** A task's Status, named as the app shows it. */
 export type TaskStatus =
@@ -174,19 +180,23 @@ export class Task extends Document {
   }
 
   /**
-   * Names and state of many tasks in one request, in the order given. Tasks
-   * that no longer exist are left out.
+   * Names and state of many tasks in one request per 500, in the order given.
+   * Tasks that no longer exist or that the caller cannot view are left out.
    */
   static async summaries(
     client: MacroClient,
     tasks: Task[],
   ): Promise<TaskSummary[]> {
-    if (tasks.length === 0) return [];
-    const { previews } = unwrap(
-      await client.storage.getBatchPreviewHandler({
-        body: { document_ids: tasks.map((task) => task.id) },
-      }),
-    );
+    const previews: GetBatchPreviewResponse['previews'] = [];
+    for (let start = 0; start < tasks.length; start += MAX_PREVIEW_TASKS) {
+      const batch = tasks.slice(start, start + MAX_PREVIEW_TASKS);
+      const response = unwrap(
+        await client.storage.getBatchPreviewHandler({
+          body: { document_ids: batch.map((task) => task.id) },
+        }),
+      );
+      previews.push(...response.previews);
+    }
     const found = new Map(
       previews.flatMap((preview) =>
         preview.type === 'access' ? [[preview.document_id, preview]] : [],

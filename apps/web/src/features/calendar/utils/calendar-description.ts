@@ -66,7 +66,12 @@ export function calendarDescriptionToEditorHtml(raw: string): string {
     anchor.setAttribute('data-document-mention', 'true');
     anchor.setAttribute('data-document-id', target.documentId);
     anchor.setAttribute('data-block-name', target.blockName);
-    anchor.setAttribute('data-document-name', anchor.textContent ?? '');
+    // A link that shows its own address is a mention without a name.
+    const text = anchor.textContent ?? '';
+    anchor.setAttribute(
+      'data-document-name',
+      text.trim() === anchor.getAttribute('href') ? '' : text
+    );
   }
   return doc.body.innerHTML;
 }

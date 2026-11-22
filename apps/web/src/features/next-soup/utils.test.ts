@@ -2497,3 +2497,39 @@ it('notification-only Team cannot open a generic split or construct a generic UR
     missingManager.mockRestore();
   }
 });
+
+describe('openEntityInNewTab origin', () => {
+  const originalLocation = window.location;
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: originalLocation,
+    });
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the web origin in the native app, whose own origin openExternalUrl refuses', () => {
+    vi.stubGlobal('__TAURI_INTERNALS__', {});
+    vi.stubEnv('VITE_APP_ORIGIN', 'https://macro.example.test');
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { origin: 'tauri://localhost', hostname: 'localhost' },
+    });
+
+    openEntityInNewTab({ entity: channelRow() });
+
+    expect(operationMocks.openExternalUrl).toHaveBeenCalledWith(
+      'https://macro.example.test/app/channel/channel-1'
+    );
+  });
+
+  it('opens the page origin on the web', () => {
+    openEntityInNewTab({ entity: channelRow() });
+
+    expect(operationMocks.openExternalUrl).toHaveBeenCalledWith(
+      `${window.location.origin}/app/channel/channel-1`
+    );
+  });
+});

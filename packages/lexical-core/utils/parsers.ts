@@ -1,6 +1,10 @@
 import { isAgentContextData } from '../nodes/AgentContextNode';
 import { parseDatabaseQueryJson } from '../nodes/DatabaseQueryNode';
 import { parseDateMentionBody } from '../nodes/DateMentionNode';
+import {
+  documentReferenceLabel,
+  LINKED_ITEM_LABEL,
+} from './document-reference';
 
 type UserMentionData = {
   userId?: string;
@@ -84,13 +88,16 @@ export function parseDateMentions(text: string): string {
   });
 }
 
-export function parseDocumentMentions(text: string): string {
+/** Replace document mentions with their names, or `unnamed` without one. */
+export function parseDocumentMentions(
+  text: string,
+  unnamed = LINKED_ITEM_LABEL
+): string {
   return text.replace(
     /<m-document-mention>(.*?)<\/m-document-mention>/g,
     (_, json) => {
       try {
-        const data = JSON.parse(json);
-        return data.documentName || '';
+        return documentReferenceText(JSON.parse(json), unnamed);
       } catch {
         return '';
       }
@@ -224,17 +231,30 @@ export function parseGroupMentions(text: string): string {
   );
 }
 
-export function parseDocumentCards(text: string): string {
+export function parseDocumentCards(
+  text: string,
+  unnamed = LINKED_ITEM_LABEL
+): string {
   return text.replace(
     /<m-document-card>(.*?)<\/m-document-card>/g,
     (_, json) => {
       try {
-        const data = JSON.parse(json);
-        return data.documentName || '';
+        return documentReferenceText(JSON.parse(json), unnamed);
       } catch {
         return '';
       }
     }
+  );
+}
+
+/** A reference's name, or `unnamed` when it points at an item without one. */
+function documentReferenceText(
+  data: { documentId?: string; documentName?: string | null },
+  unnamed: string
+): string {
+  return documentReferenceLabel(
+    data.documentName,
+    data.documentId ? unnamed : ''
   );
 }
 
@@ -296,8 +316,8 @@ export function stripAgentContext(text: string): string {
  * - User mentions: displayName (fallback to the email local part)
  * - Contact mentions: name (fallback to emailOrDomain)
  * - Date mentions: displayFormat
- * - Document mentions: documentName
- * - Document cards: documentName
+ * - Document mentions: documentName (fallback to "Linked item")
+ * - Document cards: documentName (fallback to "Linked item")
  * - Snapshots: documentName (base64-encoded payload)
  * - Group mentions: @groupAlias (e.g., @here)
  * - Links: text (fallback to url)
@@ -306,21 +326,32 @@ export function stripAgentContext(text: string): string {
  * - Agent activity: nothing; the steps of a reply are not its text
  */
 export function markdownToPlainText(markdown: string): string {
-  return flattenMarkdown(markdown, parseUserMentions);
+  return flattenMarkdown(markdown, parseUserMentions, LINKED_ITEM_LABEL);
+}
+
+/**
+ * Like `markdownToPlainText`, for text that is saved or sent on, such as a
+ * title, a quote or an export: a document reference without a name adds no
+ * words, as the neutral label is only ever displayed.
+ */
+export function markdownToSavedText(markdown: string): string {
+  return flattenMarkdown(markdown, parseUserMentions, '');
 }
 
 /**
  * Like `markdownToPlainText`, but user mentions become the text the search
  * index holds for them (see `parseUserMentionsForSearch`). Use it for text
- * that is matched against indexed content, such as a search query.
+ * that is matched against indexed content, such as a search query. A document
+ * reference without a name adds no words to it.
  */
 export function markdownToSearchText(markdown: string): string {
-  return flattenMarkdown(markdown, parseUserMentionsForSearch);
+  return flattenMarkdown(markdown, parseUserMentionsForSearch, '');
 }
 
 function flattenMarkdown(
   markdown: string,
-  userMentions: (text: string) => string
+  userMentions: (text: string) => string,
+  unnamedDocument: string
 ): string {
   const transforms: Array<(text: string) => string> = [
     parseAgentActivities,
@@ -328,7 +359,7 @@ function flattenMarkdown(
     parseContactMentions,
     parseDateMentions,
     parseGroupMentions,
-    parseDocumentMentions,
+    (text) => parseDocumentMentions(text, unnamedDocument),
     parsePullRequestMentions,
     parseAgentSessionMentions,
     parseTagMentions,
@@ -337,7 +368,7 @@ function flattenMarkdown(
     parseCursorSystemNotifications,
     parseDatabaseQueries,
     parseSnapshots,
-    parseDocumentCards,
+    (text) => parseDocumentCards(text, unnamedDocument),
     parseLinks,
     parseReplyTargets,
     stripAgentContext,

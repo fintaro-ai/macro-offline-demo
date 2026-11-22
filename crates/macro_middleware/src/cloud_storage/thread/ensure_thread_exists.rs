@@ -41,6 +41,10 @@ pub async fn insert_thread_share_permissions(
     db: &Pool<Postgres>,
     thread_id: &str,
 ) -> anyhow::Result<EmailThreadPermission> {
+    // The table keys threads by text, so every spelling of an id must use one.
+    let thread_uuid = macro_uuid::string_to_uuid(thread_id).context("invalid thread id")?;
+    let thread_id = &thread_uuid.to_string();
+
     // Ensure permissions don't already exist
     let permission =
         macro_db_client::share_permission::get::get_email_thread_permission(db, thread_id)
@@ -91,7 +95,7 @@ pub async fn insert_thread_share_permissions(
     // insert entity_access row for owner
     entity_access_db_utils::insert_entity_access_row(
         &mut tx,
-        &macro_uuid::string_to_uuid(thread_id).unwrap(),
+        &thread_uuid,
         EntityType::EmailThread,
         owner_id.as_ref(),
         entity_access_db_utils::EntityAccessSourceType::User,

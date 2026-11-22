@@ -41,6 +41,7 @@ import { useNativeSplitNavigationHandler } from '@core/util/useSplitNavigationHa
 import ArrowsOut from '@icon/system/regular/arrows-out-simple.svg';
 import EyeSlashDuo from '@icon/system/regular/eye-slash.svg';
 import TrashSimple from '@icon/system/regular/trash-simple.svg';
+import WarningIcon from '@icon/system/regular/warning.svg';
 import {
   $convertMentionToCard,
   $isDocumentMentionNode,
@@ -54,7 +55,9 @@ import {
   type ItemEntity,
   isAccessiblePreviewItem,
   isCalendarEventPreviewItem,
+  isPreviewItemFailed,
   type PreviewCalendarEventAccess,
+  type PreviewItemFailed,
   type PreviewItemNoAccess,
 } from '@queries/preview';
 import { useDatabaseDetailQuery } from '@queries/storage/databases';
@@ -420,6 +423,32 @@ function InlinePreview(props: {
       <Match when={(item() as PreviewItemNoAccess).access === 'does_not_exist'}>
         <MentionContainer icon={<TrashSimple />} text="Deleted" />
       </Match>
+      <Match when={isPreviewItemFailed(item())}>
+        <MentionContainer
+          icon={<WarningIcon />}
+          text={
+            // Copying the chip copies the mention, not this status.
+            <span
+              data-document-mention="true"
+              data-document-id={props.entity.id}
+              data-block-name={props.blockName}
+              data-document-name={props.documentName}
+              class="opacity-50"
+            >
+              <Show when={props.documentName} fallback="Couldn't load">
+                {(name) =>
+                  `${name().replaceAll('\n', ' ').trim()} · Couldn't load`
+                }
+              </Show>
+              <MentionAccessories
+                blockName={props.blockName}
+                blockParams={props.blockParams}
+              />
+            </span>
+          }
+          collapsed={props.collapsed}
+        />
+      </Match>
     </Switch>
   );
 }
@@ -517,14 +546,13 @@ function EntityMentionLink(props: {
   );
 }
 
-/** How an unavailable reference reads: `Deleted` or `No Access`. */
+/** How an unavailable reference reads: `Deleted`, `No Access` or `Couldn't load`. */
 function UnavailableMentionChip(props: {
-  access: PreviewItemNoAccess['access'];
+  access: UnavailableAccess;
   collapsed?: boolean;
 }) {
   return (
-    <Show
-      when={props.access === 'no_access'}
+    <Switch
       fallback={
         <MentionContainer
           icon={<TrashSimple />}
@@ -533,23 +561,36 @@ function UnavailableMentionChip(props: {
         />
       }
     >
-      <MentionContainer
-        icon={<EyeSlashDuo />}
-        text="No Access"
-        collapsed={props.collapsed}
-      />
-    </Show>
+      <Match when={props.access === 'no_access'}>
+        <MentionContainer
+          icon={<EyeSlashDuo />}
+          text="No Access"
+          collapsed={props.collapsed}
+        />
+      </Match>
+      <Match when={props.access === 'failed'}>
+        <MentionContainer
+          icon={<WarningIcon />}
+          text="Couldn't load"
+          collapsed={props.collapsed}
+        />
+      </Match>
+    </Switch>
   );
 }
 
+type UnavailableAccess =
+  | PreviewItemNoAccess['access']
+  | PreviewItemFailed['access'];
+
 /**
- * A database, form or routine reference whose item is gone or hidden from the
- * viewer. It reads `Deleted` or `No Access` like any other unavailable
- * reference, and clicking it keeps the item's card open (a tap opens the card
- * as a sheet) instead of opening anything.
+ * A database, form or routine reference whose item is gone, hidden from the
+ * viewer or failed to load. It reads `Deleted`, `No Access` or `Couldn't load`
+ * like any other unavailable reference, and clicking it keeps the item's card
+ * open (a tap opens the card as a sheet) instead of opening anything.
  */
 function UnavailableMention(props: {
-  access: PreviewItemNoAccess['access'];
+  access: UnavailableAccess;
   documentInfo: DocumentPreviewContentProps['documentInfo'];
   collapsed?: boolean;
 }) {
@@ -1082,6 +1123,7 @@ function DocumentMentionInner(props: DocumentMentionProps) {
     if (i.loading) return false;
     return (
       i.access === 'no_access' ||
+      i.access === 'failed' ||
       (i.access === 'does_not_exist' && !isRecentMention())
     );
   };
@@ -1139,7 +1181,8 @@ function DocumentMentionInner(props: DocumentMentionProps) {
   }
 
   // The internal model of the LexicalNode needs the fresh state of the document
-  // name for serialization.
+  // name for serialization. The node is shared, so only a preview with a name
+  // changes the one it has: "Deleted", like "No Access", is only shown.
   createEffect(() => {
     const i = item();
     if (i.loading) return;
@@ -1149,21 +1192,6 @@ function DocumentMentionInner(props: DocumentMentionProps) {
           [props.documentId]: i.name,
         });
       });
-    } else if (i.access === 'no_access') {
-      setTimeout(() => {
-        editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-          [props.documentId]: 'No Access',
-        });
-      });
-    } else if (i.access === 'does_not_exist') {
-      // Don't update to "Deleted" if this is a recent mention
-      if (!isRecentMention()) {
-        setTimeout(() => {
-          editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-            [props.documentId]: 'Deleted',
-          });
-        });
-      }
     }
   });
 

@@ -13,7 +13,7 @@ use model::chat::NewChatMessage;
 use model_owner::Owner;
 use models_permissions::share_permission::access_level::AccessLevel;
 use models_permissions::share_permission::{
-    LinkShare, SharePermissionV2, UpdateSharePermissionRequestV2,
+    LinkShare, LinkShareState, SharePermissionV2, UpdateSharePermissionRequestV2,
 };
 use sqlx::postgres::PgRow;
 use sqlx::{Pool, Postgres, Row};
@@ -45,10 +45,14 @@ pub(super) fn test_repo(pool: Pool<Postgres>) -> TestRepo {
     )
 }
 
-/// The no-team default permission for a chat — the repo persists whatever the
-/// domain layer resolved, so tests pass it explicitly.
+/// An explicit PUBLIC/view permission for a chat. The repo persists whatever the domain layer
+/// resolved (a chat without a team resolves to link sharing off), so tests pass the state they
+/// exercise explicitly.
 fn default_share_permission() -> SharePermissionV2 {
-    SharePermissionV2::new_chat_share_permission(None)
+    SharePermissionV2::from_link_share_state(LinkShareState::On {
+        scope: LinkShare::Public,
+        level: AccessLevel::View,
+    })
 }
 
 const BOT_OWNER: &str = "bot|00000000-0000-0000-0000-00000000a1a1";
@@ -444,7 +448,7 @@ async fn nonexistent_message_does_not_bump_chat(pool: Pool<Postgres>) {
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(path = "fixtures", scripts("users"))
 )]
-async fn create_chat_creates_public_view_permission(pool: Pool<Postgres>) {
+async fn create_chat_persists_the_given_link_share(pool: Pool<Postgres>) {
     let repo = test_repo(pool.clone());
     let chat_id = create_test_chat(&repo, "Perm Chat").await;
 
