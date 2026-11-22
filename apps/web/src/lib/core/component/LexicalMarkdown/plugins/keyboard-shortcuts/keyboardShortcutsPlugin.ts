@@ -113,6 +113,12 @@ const metaOrCtrl = (meta: boolean, ctrl: boolean) => {
   return IS_MAC ? meta : ctrl;
 };
 
+/**
+ * Windows reports AltGr as Ctrl+Alt. Letter shortcuts must not claim it: AltGr
+ * types characters such as the euro sign (AltGr+E) or Polish ź (AltGr+X).
+ */
+const isAltGr = (e: KeyboardEvent) => !IS_MAC && e.ctrlKey && e.altKey;
+
 type Shortcut = {
   test: (e: KeyboardEvent) => boolean;
   handler: (editor: LexicalEditor) => void;
@@ -181,7 +187,10 @@ export const DefaultShortcuts: Shortcut[] = [
     label: `${META_OR_CTRL}+shift+x`,
     test: (e) => {
       return (
-        e.code === 'KeyX' && e.shiftKey && metaOrCtrl(e.metaKey, e.ctrlKey)
+        e.code === 'KeyX' &&
+        e.shiftKey &&
+        metaOrCtrl(e.metaKey, e.ctrlKey) &&
+        !isAltGr(e)
       );
     },
     handler: (editor) => {
@@ -192,7 +201,9 @@ export const DefaultShortcuts: Shortcut[] = [
   {
     label: `${META_OR_CTRL}+e`,
     test: (e) => {
-      return e.code === 'KeyE' && metaOrCtrl(e.metaKey, e.ctrlKey);
+      return (
+        e.code === 'KeyE' && metaOrCtrl(e.metaKey, e.ctrlKey) && !isAltGr(e)
+      );
     },
     handler: (editor) => {
       editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code');
