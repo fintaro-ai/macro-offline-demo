@@ -7,6 +7,11 @@ import {
   type UploadProgressHandle,
 } from '@core/component/UploadProgress/uploadProgress';
 import { blockAcceptedMimetypeToFileExtension } from '@core/constant/allBlocks';
+import {
+  ENABLE_DOCX_UPLOAD_WITHOUT_JOB,
+  enableDocxEditor,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import { PaywallKey, usePaywallState } from '@core/constant/PaywallState';
 import {
   getUploadFileSize,
@@ -224,7 +229,11 @@ async function uploadWithProgress(
   // Handle docx file upload
   let jobId: string | undefined;
   let docxProcessingPromise: Promise<boolean | undefined> | undefined;
-  if (fileTypeOrExtension === 'docx') {
+  // The Word editor waits for the extracted parts itself, so it needs no job.
+  const needsDocxJob =
+    fileTypeOrExtension === 'docx' &&
+    !(ENABLE_DOCX_UPLOAD_WITHOUT_JOB && isFeatureEnabled(enableDocxEditor));
+  if (needsDocxJob) {
     const [uploadJobPromise, processingPromise] = uploadDocx(
       storageWS.underlyingWebsocket
     );
