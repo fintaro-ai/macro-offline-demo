@@ -90,10 +90,11 @@ export function invalidateChannelLabels(
 function writeLabels(
   scope: ChannelLabelScopeSelection | undefined,
   actorId: string | undefined,
-  update: (labels: ChannelLabel[]) => ChannelLabel[]
+  update: (labels: ChannelLabel[]) => ChannelLabel[],
+  sectionMode = false
 ) {
   queryClient.setQueryData<ChannelLabelsList>(
-    channelLabelKeys.list(scope, actorId).queryKey,
+    keysForMode(sectionMode).list(scope, actorId).queryKey,
     (previous) =>
       previous ? { ...previous, labels: update(previous.labels) } : previous
   );
@@ -398,24 +399,34 @@ export function useSetChannelLabelMutation(scope?: ChannelLabelScopeSelection) {
         if (args.actorId !== userId()) return;
         await cancelLabelFetch(scope, args.actorId);
         if (args.actorId !== userId()) return;
-        if (args.sectionMode) return;
-        writeLabels(scope, args.actorId, (labels) =>
-          labels.map((label) => {
-            if (label.rule) return label;
-            const channelIds = label.channelIds.filter(
-              (id) => id !== args.channelId
-            );
-            const removed = label.channelIds.length - channelIds.length;
-            if (label.id === args.labelId) channelIds.push(args.channelId);
-            return {
-              ...label,
-              channelIds,
-              channelCount:
-                label.channelCount -
-                removed +
-                (label.id === args.labelId ? 1 : 0),
-            };
-          })
+        writeLabels(
+          scope,
+          args.actorId,
+          (labels) =>
+            labels.map((label) => {
+              if (label.rule) return label;
+              const channelIds = label.channelIds.filter(
+                (id) => id !== args.channelId
+              );
+              const removed = label.channelIds.length - channelIds.length;
+              if (label.id === args.labelId) channelIds.push(args.channelId);
+              const explicitChannelIds = label.explicitChannelIds?.filter(
+                (id) => id !== args.channelId
+              );
+              if (explicitChannelIds && label.id === args.labelId) {
+                explicitChannelIds.push(args.channelId);
+              }
+              return {
+                ...label,
+                channelIds,
+                ...(explicitChannelIds ? { explicitChannelIds } : {}),
+                channelCount:
+                  label.channelCount -
+                  removed +
+                  (label.id === args.labelId ? 1 : 0),
+              };
+            }),
+          args.sectionMode
         );
       },
       onSettled: (_data, _error, args) => {
