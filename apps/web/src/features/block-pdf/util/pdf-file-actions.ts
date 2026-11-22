@@ -55,6 +55,7 @@ export async function downloadPdfDocument(
   }
 
   let exportFile: Blob;
+  let exportFailed = false;
   try {
     exportFile = await exportPdf({
       documentId: auth.documentId,
@@ -64,8 +65,19 @@ export async function downloadPdfDocument(
     // Fall back to the unmodified bytes rather than downloading nothing.
     console.error('Unable to export PDF modifications', error);
     exportFile = blob;
+    exportFailed = true;
   }
-  await downloadFile(exportFile, fileNameWithExtension);
+  // An unsigned copy must not pass for the signed one, not even after the
+  // toast is gone.
+  const { saved } = await downloadFile(
+    exportFile,
+    exportFailed ? `${auth.fileName} (original).pdf` : fileNameWithExtension
+  );
+  if (saved && exportFailed) {
+    toast.failure(
+      'Downloaded the original PDF without your signatures, markup or comments'
+    );
+  }
 }
 
 export async function downloadDocxDocument(
