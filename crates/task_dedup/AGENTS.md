@@ -41,6 +41,8 @@ LLM.
 ## Checks
 
 - `cargo test -p task_dedup` (`SQLX_OFFLINE` unset).
+- The duplicate judge answers "not a duplicate" when its model call fails and
+  logs one `warn` per burst of failures (no task text, no keys).
 - `just crates/task_dedup/eval` — real OpenAI/Anthropic/Cohere calls against
   the labeled corpus; needs local MacroDB plus `OPENAI_API_KEY`,
   `ANTHROPIC_API_KEY`, `CEREBRAS_API_KEY`. Costs money and is noisy; read

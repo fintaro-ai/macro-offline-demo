@@ -23,6 +23,9 @@ pub enum AgentError {
     /// Unknown completion model
     #[error("unknown completion model [{0}]")]
     UnknownModel(String),
+    /// The model's provider has no API key in this deployment.
+    #[error("no API key is configured for the provider of completion model [{0}]")]
+    ProviderNotConfigured(String),
     /// Model id missing a `provider/` segment.
     #[error("malformed model")]
     MalformedModel(String),
