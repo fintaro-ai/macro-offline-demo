@@ -7,6 +7,7 @@ import {
   type UploadProgressHandle,
 } from '@core/component/UploadProgress/uploadProgress';
 import { blockAcceptedMimetypeToFileExtension } from '@core/constant/allBlocks';
+import { ENABLE_STORAGE_WEBSOCKET } from '@core/constant/featureFlags';
 import { PaywallKey, usePaywallState } from '@core/constant/PaywallState';
 import {
   getUploadFileSize,
@@ -225,6 +226,13 @@ async function uploadWithProgress(
   let jobId: string | undefined;
   let docxProcessingPromise: Promise<boolean | undefined> | undefined;
   if (fileTypeOrExtension === 'docx') {
+    // Docx conversion runs over the storage job socket; without it the upload
+    // could only fail later, so say so before any document is created.
+    if (!ENABLE_STORAGE_WEBSOCKET) {
+      return handleUploadError(
+        'Word (.docx) uploads are not available on this server'
+      );
+    }
     const [uploadJobPromise, processingPromise] = uploadDocx(
       storageWS.underlyingWebsocket
     );

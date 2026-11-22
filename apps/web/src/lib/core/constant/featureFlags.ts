@@ -280,6 +280,17 @@ export const ENABLE_VIDEO_BLOCK = defineFlag({
   default: true,
 }).enabled;
 
+/**
+ * The storage job socket (`/websocket`): docx upload jobs, PDF export and PDF
+ * preprocess fallbacks. Its backend is a separate cloud stack, so a self-host
+ * without it builds with VITE_ENABLE_STORAGE_WEBSOCKET=false instead of
+ * retrying a socket that can never open.
+ */
+export const ENABLE_STORAGE_WEBSOCKET = defineFlag({
+  env: 'ENABLE_STORAGE_WEBSOCKET',
+  default: true,
+}).enabled;
+
 export const ENABLE_DOCX_TO_PDF = defineFlag({
   env: 'ENABLE_DOCX_TO_PDF',
   default: true,
