@@ -8,11 +8,13 @@ use zip::ZipArchive;
 
 use crate::models::DocumentBomPart;
 
-/// Every part is one database row and one stored object.
-const MAX_PARTS: usize = 5000;
+/// Every part is one database row, one stored object and one storage event,
+/// and one bridge thread handles every event, so a document with thousands
+/// of parts holds up every upload behind it for minutes.
+const MAX_PARTS: usize = 1000;
 /// The parts are held in memory until they are stored, and a small archive
 /// can expand to many gigabytes. The sizes it declares are not trusted.
-const MAX_CONTENT_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_CONTENT_BYTES: u64 = 64 * 1024 * 1024;
 
 #[tracing::instrument(skip(document_content))]
 /// Create a list of document bom parts from a document key parts and a bucket.

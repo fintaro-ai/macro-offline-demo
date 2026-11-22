@@ -45,5 +45,8 @@ converts their XML parts into a Bill Of Materials (BOM) stored in MacroDB.
 - The worker runs as one long-lived process: keep the limits in `unzip` and
   the message deadline below the queue's visibility timeout. Deploy it with
   one replica and no rollout overlap, or the Redis counts can drift.
+- Skip byte arguments in `#[tracing::instrument]`. A span keeps its fields
+  as text while it lives, about five bytes for each byte, so an unskipped
+  `content` made memory grow 23 times the document's size.
 - Do not build this crate for deployment from this directory — use the repo's
   Lambda build path (`make build` here targets the Lambda release artifact).
