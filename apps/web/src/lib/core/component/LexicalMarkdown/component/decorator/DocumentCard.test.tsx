@@ -24,6 +24,7 @@ import {
   LexicalWrapperContext,
 } from '../../context/LexicalWrapperContext';
 import { MarkdownHostContext } from '../../context/MarkdownHostContext';
+import { UPDATE_DOCUMENT_NAME_COMMAND } from '../../plugins';
 import { defaultSelectionData } from '../../plugins/selection-data';
 import { DocumentCard } from './DocumentCard';
 
@@ -437,3 +438,41 @@ it('shows convert back to mention when the editor becomes editable and preserves
     });
   });
 });
+
+it.each([
+  ['access', [{ 'form-1': 'Lunch?' }]],
+  ['no_access', []],
+] as const)(
+  'saves a name on the card only from a preview with one (%s)',
+  async (access, saved) => {
+    mocks.access = access;
+    const wrapper = createLexicalWrapper({
+      type: 'markdown',
+      namespace: `card-name-${access}`,
+      isInteractable: () => true,
+    });
+    const dispatch = vi.spyOn(wrapper.editor, 'dispatchCommand');
+    render(() => {
+      onCleanup(wrapper.cleanup);
+      return (
+        <LexicalWrapperContext.Provider value={wrapper}>
+          <DocumentCard
+            key="node-1"
+            documentId="form-1"
+            documentName="Saved name"
+            blockName="form"
+            blockParams={{}}
+            theme={{}}
+          />
+        </LexicalWrapperContext.Provider>
+      );
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(
+      dispatch.mock.calls
+        .filter(([command]) => command === UPDATE_DOCUMENT_NAME_COMMAND)
+        .map(([, names]) => names)
+    ).toEqual(saved);
+  }
+);

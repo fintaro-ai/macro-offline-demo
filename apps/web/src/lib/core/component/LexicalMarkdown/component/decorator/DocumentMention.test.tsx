@@ -4,8 +4,13 @@ import type {
   PreviewItem,
 } from '@queries/preview/types';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, onCleanup } from 'solid-js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import {
+  createLexicalWrapper,
+  LexicalWrapperContext,
+} from '../../context/LexicalWrapperContext';
+import { UPDATE_DOCUMENT_NAME_COMMAND } from '../../plugins';
 import { DocumentMention } from './DocumentMention';
 
 const mocks = vi.hoisted(() => ({
@@ -296,5 +301,53 @@ it.each([false, true])(
     await pendingOpen;
     expect(onOpened).toHaveBeenCalledTimes(opened ? 1 : 0);
     expect(mocks.openDocument).not.toHaveBeenCalled();
+  }
+);
+
+it.each([
+  ['access', [{ 'document-1': 'Current name' }]],
+  ['no_access', []],
+] as const)(
+  'saves a name on the mention only from a preview with one (%s)',
+  async (access, saved) => {
+    mocks.item =
+      access === 'access'
+        ? {
+            id: 'document-1',
+            type: 'document',
+            access,
+            loading: false,
+            name: 'Current name',
+            rawName: 'Current name',
+          }
+        : { id: 'document-1', type: 'document', access, loading: false };
+    const wrapper = createLexicalWrapper({
+      type: 'markdown',
+      namespace: `mention-name-${access}`,
+      isInteractable: () => true,
+    });
+    const dispatch = vi.spyOn(wrapper.editor, 'dispatchCommand');
+    render(() => {
+      onCleanup(wrapper.cleanup);
+      return (
+        <LexicalWrapperContext.Provider value={wrapper}>
+          <DocumentMention
+            key="mention-1"
+            documentId="document-1"
+            documentName="Saved name"
+            blockName="md"
+            theme={{}}
+          />
+        </LexicalWrapperContext.Provider>
+      );
+    });
+    // The mention saves the name after its render has settled.
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(
+      dispatch.mock.calls
+        .filter(([command]) => command === UPDATE_DOCUMENT_NAME_COMMAND)
+        .map(([, names]) => names)
+    ).toEqual(saved);
   }
 );
