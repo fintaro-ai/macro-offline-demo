@@ -60,8 +60,6 @@ env_vars! {
     pub struct GithubSyncAppPemSecretKey;
     pub struct CalWebhookSecretKey;
     pub struct CalEventTypeContentNamesKey;
-    pub struct MetaPixelId;
-    pub struct MetaAccessToken;
     #[derive(Clone)]
     pub struct DocumentStorageServiceAuthKey;
 }
@@ -110,6 +108,11 @@ maybe_env_vars! {
     /// egress workers. When set, buckets are addressed path-style
     /// (`endpoint/bucket/key`). Unset uploads to AWS S3.
     pub struct CallRecordingS3Endpoint;
+    /// Optional Meta Pixel ID; Meta tracking of cal.com bookings is off unless
+    /// this and [`MetaAccessToken`] both hold real values.
+    pub struct MetaPixelId;
+    /// Optional Meta Conversions API access token.
+    pub struct MetaAccessToken;
     /// Optional Meta test event code — routes events to Meta's test events
     /// view instead of production tracking.
     pub struct MetaTestEventCode;
