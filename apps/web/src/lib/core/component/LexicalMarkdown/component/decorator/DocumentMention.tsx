@@ -1139,7 +1139,8 @@ function DocumentMentionInner(props: DocumentMentionProps) {
   }
 
   // The internal model of the LexicalNode needs the fresh state of the document
-  // name for serialization.
+  // name for serialization. The node is shared, so a viewer without access
+  // leaves the name it has.
   createEffect(() => {
     const i = item();
     if (i.loading) return;
@@ -1147,12 +1148,6 @@ function DocumentMentionInner(props: DocumentMentionProps) {
       setTimeout(() => {
         editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
           [props.documentId]: i.name,
-        });
-      });
-    } else if (i.access === 'no_access') {
-      setTimeout(() => {
-        editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-          [props.documentId]: 'No Access',
         });
       });
     } else if (i.access === 'does_not_exist') {

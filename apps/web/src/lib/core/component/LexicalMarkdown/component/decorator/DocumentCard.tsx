@@ -480,16 +480,13 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
     }
   };
 
+  // The node is shared, so a viewer without access leaves the name it has.
   createEffect(() => {
     const i = item();
     if (!i || i.loading) return;
     if (i.access === 'access') {
       editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
         [props.documentId]: i.name,
-      });
-    } else if (i.access === 'no_access') {
-      editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-        [props.documentId]: 'No Access',
       });
     } else if (i.access === 'does_not_exist') {
       editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
