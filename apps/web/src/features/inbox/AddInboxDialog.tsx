@@ -1,4 +1,5 @@
 import { useAddInboxFlow } from '@core/email-link';
+import { connectIntent } from '@core/email-link/mailbox';
 import { EmailProviderDialog } from '@core/email-link/ProviderDialog';
 import { fetchEmailConnectionProviders } from '@queries/auth/outlook-link';
 import type { ConsentScopes } from '@service-auth/client';
@@ -76,6 +77,9 @@ export function AddInboxDialog() {
       onSelect={handleConfirm}
       disabled={pending()}
       outlookAvailable={outlookAvailable() === true}
+      calendarConsent={
+        connectIntent(request()?.scopes ?? 'gmail') === 'calendar'
+      }
     />
   );
 }
