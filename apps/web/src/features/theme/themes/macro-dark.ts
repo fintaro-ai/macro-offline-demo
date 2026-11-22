@@ -22,7 +22,7 @@ export const macroDarkTheme = {
     'content-4': 'oklch(0.55 0 21deg)',
     edge: 'var(--color-surface-4)',
     'edge-muted': 'var(--color-surface-2)',
-    accent: 'oklch(0.7 0.12 250deg)',
+    accent: '#99ceeb',
     red: 'oklch(0.75 0.2 25.331deg)',
     orange: 'oklch(0.75 0.2 47.604deg)',
     amber: 'oklch(0.75 0.2 70.08deg)',

@@ -37,12 +37,14 @@
 ## Self-hosted product label
 
 Set build-time `VITE_APP_NAME` to the deployment's visible product name, such as
-`Fintaro Macro`. It defaults to `Macro` and changes the initial HTML title and
-description, runtime tab titles, and desktop/mobile sign-in headings. Keep the
+`Fintaro Workspace`. It defaults to `Macro` and changes the initial HTML title and
+description, runtime tab titles, and desktop/mobile sign-in and welcome headings. Keep the
 shared `APP_NAME` constant for these labels and HTML escaping in the Vite
 `appBranding` plugin. This setting leaves registered SSO provider names, native
-identifiers/deep links, and built-in agent identities intact. Existing icons
-and remaining product copy are unchanged.
+identifiers/deep links, and built-in agent identities intact. Favicons, app
+icons, the manifest, the sign-in logo, the default theme accents and the "Sent
+with" signature carry the Fintaro Workspace branding (not driven by the
+variable); remaining product copy is unchanged.
 
 ## Account-scoped source queries
 

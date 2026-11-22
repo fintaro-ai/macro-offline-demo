@@ -21,7 +21,7 @@ export const macroLightTheme = {
     'edge-muted': '#ededed',
     'edge-frame': 'var(--color-edge)',
     'edge-button': 'var(--color-edge-muted)',
-    accent: 'oklch(0.7 0.12 250deg)',
+    accent: '#192a6e',
     red: 'oklch(63.7% 0.237 25.331)',
     orange: 'oklch(70.5% 0.213 47.604)',
     amber: 'oklch(76.9% 0.188 70.08)',
