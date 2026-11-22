@@ -334,9 +334,10 @@ impl ProjectService for FakeProjectService {
         Ok(vec![PROJECT_ID.to_string(), "project-child".to_string()])
     }
 
-    async fn get_batch_preview(
+    async fn get_batch_preview<A: entity_access::domain::ports::EntityAccessService>(
         &self,
-        _actor: Option<MacroUserIdStr<'static>>,
+        _caller: entity_access::domain::models::EntityAccessAuth,
+        _access: &A,
         _project_ids: Vec<String>,
     ) -> Result<Vec<ProjectPreview>, ProjectError> {
         Ok(Vec::new())
