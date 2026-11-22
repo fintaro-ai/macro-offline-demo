@@ -12,6 +12,7 @@ import { useNativeSplitNavigationHandler } from '@core/util/useSplitNavigationHa
 import EyeSlashDuo from '@icon/system/regular/eye-slash.svg';
 import LoadingSpinner from '@icon/system/regular/spinner.svg';
 import TrashSimple from '@icon/system/regular/trash-simple.svg';
+import WarningIcon from '@icon/system/regular/warning.svg';
 import {
   $isSnapshotNode,
   type SnapshotDecoratorProps,
@@ -146,6 +147,10 @@ function SnapshotInner(props: SnapshotDecoratorProps) {
 
     if (i.access === 'does_not_exist') {
       return <MentionContainer icon={<TrashSimple />} text="Deleted" />;
+    }
+
+    if (i.access === 'failed') {
+      return <MentionContainer icon={<WarningIcon />} text="Couldn't load" />;
     }
 
     return (

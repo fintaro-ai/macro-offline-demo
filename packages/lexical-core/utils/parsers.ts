@@ -330,6 +330,15 @@ export function markdownToPlainText(markdown: string): string {
 }
 
 /**
+ * Like `markdownToPlainText`, for text that is saved or sent on, such as a
+ * title, a quote or an export: a document reference without a name adds no
+ * words, as the neutral label is only ever displayed.
+ */
+export function markdownToSavedText(markdown: string): string {
+  return flattenMarkdown(markdown, parseUserMentions, '');
+}
+
+/**
  * Like `markdownToPlainText`, but user mentions become the text the search
  * index holds for them (see `parseUserMentionsForSearch`). Use it for text
  * that is matched against indexed content, such as a search query. A document

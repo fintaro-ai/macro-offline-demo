@@ -72,6 +72,7 @@ import {
   isAccessiblePreviewItem,
   isCalendarEventPreviewItem,
   isChannelPreviewItem,
+  isPreviewItemFailed,
   isPreviewItemNoAccess,
   type PreviewCalendarEventAccess,
 } from '@queries/preview';
@@ -1151,6 +1152,18 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
             </TaskPropertiesPreviewProvider>
           );
         }}
+      </Match>
+
+      {/* The request failed */}
+      <Match when={isPreviewItemFailed(item())}>
+        <div class="relative text-sm p-4">
+          <Show when={props.convertToText}>
+            <div class="absolute top-3 right-3">{renderActionButtons()}</div>
+          </Show>
+          <p role="status" class="text-ink-muted">
+            {`Couldn't load this ${itemNoun()}`}
+          </p>
+        </div>
       </Match>
 
       {/* No access / does not exist errors */}

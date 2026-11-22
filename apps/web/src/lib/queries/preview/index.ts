@@ -15,12 +15,14 @@ export type {
   ItemEntity,
   PreviewCalendarEventAccess,
   PreviewItem,
+  PreviewItemFailed,
   PreviewItemNoAccess,
 } from './types';
 export {
   isAccessiblePreviewItem,
   isCalendarEventPreviewItem,
   isChannelPreviewItem,
+  isPreviewItemFailed,
   isPreviewItemNoAccess,
 } from './types';
 export {

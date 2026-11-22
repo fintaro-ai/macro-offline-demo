@@ -55,14 +55,8 @@ import { isMobile } from '@core/mobile/isMobile';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { DateValue } from '@core/util/date';
 import { fireAndForget } from '@core/util/fireAndForget';
-import {
-  extractUserMentions,
-  trimEdgeUserMentions,
-} from '@core/util/taskExtraction';
-import {
-  buildMentionMarkdownString,
-  markdownToPlainText,
-} from '@macro-inc/lexical-core';
+import { extractUserMentions } from '@core/util/taskExtraction';
+import { buildMentionMarkdownString } from '@macro-inc/lexical-core';
 import { Telemetry } from '@macro-inc/observability';
 import { MessageNotificationIndexContext } from '@notifications/components/MarkMessageNotifications';
 import { recordChannelViewWhenIdle } from '@queries/channel/activity';
@@ -152,6 +146,7 @@ import {
   type ThreadListScrollSnapshot,
   type ThreadListScrollState,
 } from './ThreadList';
+import { taskTitleFromMessage } from './task-title';
 import {
   createThreadManager,
   type ThreadManagerSnapshot,
@@ -601,10 +596,7 @@ export function Channel(props: ChannelProps) {
       messageEditor.start(message);
     },
     onCreateTask: (ctx) => {
-      const trimmedMarkdown = trimEdgeUserMentions(ctx.message.content);
-      const plainText = markdownToPlainText(trimmedMarkdown).trim();
-      const title =
-        plainText.length > 70 ? `${plainText.slice(0, 70)}...` : plainText;
+      const title = taskTitleFromMessage(ctx.message.content);
       const mentionedUserIds = extractUserMentions(ctx.message.content);
       popoverSplit({
         type: 'component',

@@ -38,6 +38,7 @@ import {
 import {
   type AccessiblePreviewItem,
   isAccessiblePreviewItem,
+  isPreviewItemFailed,
   isPreviewItemNoAccess,
 } from '@queries/preview';
 import { blockNameToItemType } from '@service-storage/client';
@@ -787,6 +788,14 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                 : `This ${cardNoun()} was deleted`}
             </div>
           )}
+        </Match>
+        <Match when={isPreviewItemFailed(item())}>
+          <div
+            role="status"
+            class="flex flex-1 items-center justify-center p-4 text-sm text-ink-muted"
+          >
+            {`Couldn’t load this ${cardNoun()}`}
+          </div>
         </Match>
       </Switch>
     </Card>

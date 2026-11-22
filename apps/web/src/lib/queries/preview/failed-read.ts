@@ -1,4 +1,4 @@
-import type { ResultError } from '@core/util/result';
+import { type ResultError, thrownResultErrorHasCode } from '@core/util/result';
 import type { PreviewItemNoAccess } from './types';
 
 /** A failed read; the forms service names a missing form in its refusal body. */
@@ -16,4 +16,12 @@ export function failedReadAccess(
   )
     ? 'does_not_exist'
     : 'no_access';
+}
+
+/** Whether a failed request refused the viewer, signed out or without access. */
+export function isRefusedRead(error: unknown): boolean {
+  return (
+    thrownResultErrorHasCode(error, 'UNAUTHORIZED') ||
+    thrownResultErrorHasCode(error, 'FORBIDDEN')
+  );
 }

@@ -13,6 +13,7 @@ import { createMemo } from 'solid-js';
 import { queryClient } from '../client';
 import { refreshActiveGraphqlPreviewQueries } from './active-queries';
 import { previewDataLoader } from './dataloader';
+import { isRefusedRead } from './failed-read';
 import {
   defaultNameTransform,
   fetchMessageContext,
@@ -109,6 +110,18 @@ function noAccessPreview(item: ItemEntity): PreviewItem {
   };
 }
 
+/** What a view shows for a request that failed and left it nothing to show. */
+function failedPreview(item: ItemEntity, error: unknown): PreviewItem {
+  return isRefusedRead(error)
+    ? noAccessPreview(item)
+    : {
+        id: item.id,
+        type: item.type ?? DEFAULT_ITEM_TYPE,
+        access: 'failed',
+        loading: false,
+      };
+}
+
 export async function getItemPreview(
   item: ItemEntity,
   options?: { requireFresh?: boolean }
@@ -151,12 +164,23 @@ function useItemPreviewQuery(
       : useQuery(() => itemPreviewQueryOptions(item(), true, restStaleTime))
   );
 
+  const failure = createMemo<{ error: unknown } | undefined>((previous) => {
+    const rest = restQuery();
+    if (rest?.isLoadingError) return { error: rest.error };
+    // A retry is pending again: keep showing the failure until it answers, so
+    // a card opened on a failed item does not switch it back to loading.
+    return rest?.isPending && rest.errorUpdatedAt > 0 ? previous : undefined;
+  });
+
   return {
     data: () => {
       if (usesGraphql()) return graphqlQuery.data();
       const rest = restQuery();
-      return rest && queryReadyGate(rest) ? rest.data : undefined;
+      return rest && !rest.isLoadingError && queryReadyGate(rest)
+        ? rest.data
+        : undefined;
     },
+    failure,
     isLoading: () =>
       usesGraphql()
         ? graphqlQuery.isLoading()
@@ -229,6 +253,8 @@ export function useItemPreview(item: Accessor<ItemEntity>) {
         : undefined;
 
     if (!data) {
+      const failure = previewQuery.failure();
+      if (failure) return failedPreview(item(), failure.error);
       return {
         loading: true,
         id: item().id,

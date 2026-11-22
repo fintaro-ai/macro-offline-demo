@@ -36,9 +36,9 @@ import type {
 import {
   cellTitle,
   type DatabaseRow,
-  formatCellValue,
   isWritableText,
   rowValue,
+  savedCellText,
   titleColumn,
 } from '../core/table';
 import {
@@ -345,7 +345,9 @@ function TimelineChart(
     const column = labelColumn();
     const row = rowOf(rowId);
     const name =
-      column && row ? formatCellValue(column, rowValue(row, column.id)) : '';
+      column && row
+        ? savedCellText(column, rowValue(row, column.id)).trim()
+        : '';
     const finish = () => {
       setRenaming(undefined);
       queueMicrotask(() => focusRecord(rowId));

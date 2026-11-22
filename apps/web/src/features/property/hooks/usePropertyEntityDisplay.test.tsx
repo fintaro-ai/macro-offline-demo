@@ -108,6 +108,14 @@ function setup(
 }
 
 describe('usePropertyEntityDisplay subscription ownership', () => {
+  it('names a preview that could not load as such, and stops loading', () => {
+    fixture.preview = () => ({ loading: false, access: 'failed' });
+    const display = setup('DOCUMENT');
+
+    expect(display.isLoading()).toBe(false);
+    expect(display.name()).toBe("Couldn't load document");
+  });
+
   it('builds a person’s avatar only when something shows the icon', () => {
     const display = setup('USER');
     expect(fixture.userIcons).toBe(0);
