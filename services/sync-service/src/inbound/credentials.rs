@@ -24,7 +24,16 @@ pub struct WebsocketQueryParams {
     pub token: String,
 }
 
+/// Without a configured secret no token can be verified.
+fn configured(secret: &str) -> worker::Result<&str> {
+    if secret.is_empty() {
+        return Err(Error::from("document permissions secret is not configured"));
+    }
+    Ok(secret)
+}
+
 pub(crate) fn decode_document_token(token: &str, secret: &str) -> worker::Result<AuthToken> {
+    let secret = configured(secret)?;
     let claims = macro_sync_service_jwt::decode::<DocumentClaims>(token, secret)
         .context("failed to decode document grant")?;
     if claims
@@ -51,7 +60,8 @@ pub(crate) fn decode_surface_token(
     secret: &str,
     identity: &SessionIdentity,
 ) -> worker::Result<AuthToken> {
-    let claims = decode_surface(token, secret).context("failed to decode surface grant")?;
+    let claims =
+        decode_surface(token, configured(secret)?).context("failed to decode surface grant")?;
     if claims.session_identity() != *identity {
         return Err(Error::from("surface grant does not match session"));
     }

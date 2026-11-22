@@ -15,6 +15,7 @@ fn user() -> MacroUserIdStr<'static> {
 fn identity_claims(principal: &CreationPrincipal) -> (Option<String>, Option<String>) {
     let token = encode_principal_permission_token(
         principal,
+        None,
         "doc-1".to_string(),
         AccessLevel::Edit,
         SECRET,
@@ -77,6 +78,7 @@ async fn signed_document_grant_retains_invocation_attribution() {
     let token = agent_correlation::context::scope(Some(id), async {
         encode_principal_permission_token(
             &principal,
+            None,
             "doc-fixture".into(),
             AccessLevel::Edit,
             SECRET,
@@ -93,6 +95,7 @@ async fn signed_document_grant_retains_invocation_attribution() {
     assert!(decode_permission_token(&token, "wrong-fixture-key").is_err());
     let ordinary = encode_principal_permission_token(
         &principal,
+        None,
         "doc-fixture".into(),
         AccessLevel::Edit,
         SECRET,
@@ -107,24 +110,79 @@ async fn signed_document_grant_retains_invocation_attribution() {
 }
 
 #[test]
-fn a_token_names_the_scope_of_its_bot() {
-    let scope = |user: Option<String>, actor: Option<String>| {
-        let token = super::encode_permission_token(
-            user,
+fn a_principal_token_names_only_the_scope_it_is_given() {
+    let principal = CreationPrincipal::BotForUser {
+        bot: BotId::TEST_A,
+        user: user(),
+    };
+    for (given, named) in [
+        (None, serde_json::Value::Null),
+        (Some(super::BotTokenScope::User), serde_json::json!("user")),
+        (Some(super::BotTokenScope::Team), serde_json::json!("team")),
+        (
+            Some(super::BotTokenScope::Agent),
+            serde_json::json!("agent"),
+        ),
+    ] {
+        let token = encode_principal_permission_token(
+            &principal,
+            given,
             "doc-1".to_string(),
             AccessLevel::Edit,
             SECRET,
-            actor,
         )
         .expect("token should encode");
         let claims: serde_json::Value =
             macro_sync_service_jwt::decode(token.as_str(), SECRET).expect("token should decode");
-        claims.get("bot_scope").cloned()
+        assert_eq!(claims["bot_scope"], named);
+    }
+}
+
+#[test]
+fn a_receipt_token_names_the_scope_the_access_was_resolved_in() {
+    use entity_access::domain::models::{
+        BotReceiptScope, EditAccessLevel, Entity, EntityAccessReceipt, EntityPermission, EntityType,
     };
-    let user = || Some(user().as_ref().to_string());
-    let actor = || Some(MACRO_AI_BOT_ID.into_storage_id().to_string());
-    assert_eq!(scope(user(), actor()), Some("agent".into()));
-    assert_eq!(scope(None, actor()), Some("team".into()));
-    assert_eq!(scope(user(), None), None);
-    assert_eq!(scope(None, None), None);
+    let entity = || Entity {
+        entity_id: "doc-1".to_string(),
+        entity_type: EntityType::Document,
+    };
+    let permission = || EntityPermission::AccessLevel {
+        access_level: AccessLevel::Edit,
+    };
+    let bot = |scope| {
+        EntityAccessReceipt::<EditAccessLevel>::try_new_bot(
+            BotId::TEST_A.into_storage_id(),
+            scope,
+            entity(),
+            permission(),
+        )
+        .expect("receipt should be valid")
+    };
+    let cases = [
+        (
+            bot(BotReceiptScope::User {
+                acting_user: user(),
+            }),
+            serde_json::json!("user"),
+        ),
+        (
+            bot(BotReceiptScope::Team {
+                team_id: Uuid::from_u128(7),
+            }),
+            serde_json::json!("team"),
+        ),
+        (
+            EntityAccessReceipt::try_new_authenticated_user(user(), entity(), permission())
+                .expect("receipt should be valid"),
+            serde_json::Value::Null,
+        ),
+    ];
+    for (receipt, expected) in cases {
+        let token = super::encode_receipt_permission_token(&receipt, AccessLevel::Edit, SECRET)
+            .expect("token should encode");
+        let claims: serde_json::Value =
+            macro_sync_service_jwt::decode(token.as_str(), SECRET).expect("token should decode");
+        assert_eq!(claims["bot_scope"], expected);
+    }
 }

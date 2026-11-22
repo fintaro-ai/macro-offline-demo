@@ -5,7 +5,9 @@
 mod test;
 
 use crate::domain::models::DocumentError;
-use entity_access::domain::models::{EntityAccessAuth, EntityAccessReceipt, RequiredPermission};
+use entity_access::domain::models::{
+    BotReceiptScope, EntityAccessAuth, EntityAccessReceipt, RequiredPermission,
+};
 use macro_sync_service_jwt::{DocumentPermissionToken, ISSUER, TOKEN_TTL_SECS};
 use macro_user_id::user_id::MacroUserIdStr;
 use model_owner::CreationPrincipal;
@@ -27,6 +29,36 @@ pub enum BotTokenScope {
     Agent,
 }
 
+impl BotTokenScope {
+    /// The scope an access receipt was resolved in, if a bot holds it. A
+    /// channel receipt has none a document token could name.
+    fn of_receipt(auth: &EntityAccessAuth) -> Option<Self> {
+        match auth {
+            EntityAccessAuth::Bot(bot) => match bot.scope() {
+                BotReceiptScope::User { .. } => Some(Self::User),
+                BotReceiptScope::Team { .. } => Some(Self::Team),
+                BotReceiptScope::Channel { .. } => None,
+            },
+            EntityAccessAuth::Authenticated(_)
+            | EntityAccessAuth::Unauthenticated
+            | EntityAccessAuth::Internal => None,
+        }
+    }
+
+    /// The scope of an actor named beside an access receipt. A bot's receipt
+    /// names that bot's scope. Beside a receipt of the user's own access the
+    /// actor is an agent doing that user's work.
+    #[cfg(feature = "ai_tools")]
+    pub(crate) fn of_actor(auth: &EntityAccessAuth) -> Option<Self> {
+        match auth {
+            EntityAccessAuth::Authenticated(_) => Some(Self::Agent),
+            EntityAccessAuth::Bot(_)
+            | EntityAccessAuth::Unauthenticated
+            | EntityAccessAuth::Internal => Self::of_receipt(auth),
+        }
+    }
+}
+
 /// Claims minted for the sync service. `actor` is not on the public
 /// document-permissions token type so the OpenAPI validate API stays unchanged.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -45,34 +77,10 @@ pub(crate) struct PermissionTokenClaims {
     pub(crate) bot_scope: Option<BotTokenScope>,
 }
 
-/// Sign a document permission token for the given user and document.
-///
-/// An actor with a user is an agent doing that user's work, an actor without
-/// one a bot in its team. A token for a bot credential names its scope with
-/// [`encode_scoped_permission_token`] instead.
-pub fn encode_permission_token(
-    user_id: Option<String>,
-    document_id: String,
-    access_level: AccessLevel,
-    jwt_secret: &str,
-    actor: Option<String>,
-) -> Result<DocumentPermissionToken, DocumentError> {
-    let bot_scope = match (&user_id, &actor) {
-        (Some(_), Some(_)) => Some(BotTokenScope::Agent),
-        (None, Some(_)) => Some(BotTokenScope::Team),
-        (_, None) => None,
-    };
-    encode_scoped_permission_token(
-        user_id,
-        document_id,
-        access_level,
-        jwt_secret,
-        actor,
-        bot_scope,
-    )
-}
-
 /// Sign a document permission token that states whose access it carries.
+///
+/// The caller names the scope of an actor from how that actor was
+/// authenticated. A token without one gets no more than each scope allows.
 pub fn encode_scoped_permission_token(
     user_id: Option<String>,
     document_id: String,
@@ -124,35 +132,39 @@ pub fn encode_receipt_permission_token<Permission: RequiredPermission>(
         return Err(DocumentError::Unauthorized);
     }
 
-    encode_permission_token(
+    encode_scoped_permission_token(
         user.map(ToString::to_string),
         access.entity().entity_id.clone(),
         access_level,
         jwt_secret,
         bot.map(|bot| bot.into_storage_id().to_string()),
+        BotTokenScope::of_receipt(access.auth()),
     )
 }
 
 /// Sign a document permission token for `principal`.
 ///
 /// A bot principal is the token's actor. A team bot acts for no user, so its
-/// token carries no user id.
+/// token carries no user id. The principal does not say how its bot was
+/// authenticated, so the caller passes that as `bot_scope`.
 pub fn encode_principal_permission_token(
     principal: &CreationPrincipal,
+    bot_scope: Option<BotTokenScope>,
     document_id: String,
     access_level: AccessLevel,
     jwt_secret: &str,
 ) -> Result<DocumentPermissionToken, DocumentError> {
-    encode_permission_token(
+    encode_scoped_permission_token(
         principal.user().map(|user| user.as_ref().to_string()),
         document_id,
         access_level,
         jwt_secret,
         principal.bot().map(|bot| bot.into_storage_id().to_string()),
+        bot_scope,
     )
 }
 
-/// Read claims from a token minted by [`encode_permission_token`].
+/// Read claims from a token minted by [`encode_scoped_permission_token`].
 #[cfg(test)]
 pub(crate) fn decode_permission_token(
     token: &DocumentPermissionToken,

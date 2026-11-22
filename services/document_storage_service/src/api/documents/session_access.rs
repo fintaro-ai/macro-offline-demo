@@ -24,8 +24,9 @@ use entity_access::{
     domain::{
         models::{AccessError, AnyEntityPermission, BotAccessScope, EntityPermission},
         ports::EntityAccessService,
+        service::EntityAccessServiceImpl,
     },
-    outbound::{refresh_team_scope_source_ids, refresh_user_source_ids},
+    outbound::PgAccessRepository,
 };
 use futures::StreamExt;
 use macro_authorization::{
@@ -110,7 +111,10 @@ pub async fn handler(
     if request.principals.is_empty() || request.principals.len() > MAX_PRINCIPALS {
         return Err(StatusCode::BAD_REQUEST);
     }
-    let source = DssAccessSource { ctx: &ctx };
+    let source = DssAccessSource {
+        ctx: &ctx,
+        access: EntityAccessServiceImpl::new(PgAccessRepository::uncached(ctx.db.clone())),
+    };
     let access_levels = session_access(&source, &document_id, &request.principals)
         .await
         .map_err(|error| {
@@ -436,6 +440,8 @@ fn granted<T>(result: Result<T, AccessError>) -> anyhow::Result<Option<T>> {
 
 struct DssAccessSource<'a> {
     ctx: &'a ApiContext,
+    /// Decides on what the database says now.
+    access: EntityAccessServiceImpl<PgAccessRepository>,
 }
 
 impl AccessSource for DssAccessSource<'_> {
@@ -470,14 +476,8 @@ impl AccessSource for DssAccessSource<'_> {
         id: &str,
         user: Option<&MacroUserIdStr<'static>>,
     ) -> anyhow::Result<Option<AccessLevel>> {
-        if let Some(user) = user {
-            refresh_user_source_ids(&self.ctx.db, user)
-                .await
-                .context("read user's access sources")?;
-        }
         let level = self
-            .ctx
-            .entity_access_service
+            .access
             .get_access_level(user.map(|user| &**user), id, EntityType::Document)
             .await;
         Ok(granted(level)?.flatten())
@@ -524,12 +524,8 @@ impl AccessSource for DssAccessSource<'_> {
         bot: BotId,
         team_id: Uuid,
     ) -> anyhow::Result<Option<AccessLevel>> {
-        refresh_team_scope_source_ids(&self.ctx.db, &bot.into_storage_id(), &team_id)
-            .await
-            .context("read bot's access sources")?;
         let receipt = self
-            .ctx
-            .entity_access_service
+            .access
             .generate_bot_entity_access_receipt::<AnyEntityPermission>(
                 bot,
                 BotAccessScope::Team { team_id },
@@ -565,12 +561,8 @@ impl AccessSource for DssAccessSource<'_> {
         } else {
             None
         };
-        refresh_user_source_ids(&self.ctx.db, user)
-            .await
-            .context("read user's access sources")?;
         let receipt = self
-            .ctx
-            .entity_access_service
+            .access
             .generate_entity_access_receipt::<AnyEntityPermission>(
                 user,
                 organization,

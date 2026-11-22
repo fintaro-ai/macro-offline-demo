@@ -7,7 +7,7 @@ use axum::{
     http::{StatusCode, request::Parts},
 };
 use macro_authorization::{
-    AnyPrincipal, MacroAuthorizationExtractor, MacroAuthorizationRejection,
+    AnyPrincipal, MacroAuthorization, MacroAuthorizationExtractor, MacroAuthorizationRejection,
     MacroAuthorizationService, MacroAuthorizationState,
 };
 use model_owner::CreationPrincipal;
@@ -21,6 +21,8 @@ use crate::{NonUserOwners, resolve_creation_principal};
 pub struct CreationPrincipalExtractor<Auth> {
     /// Who the request creates as.
     pub principal: CreationPrincipal,
+    /// How the request was authenticated, which the principal does not keep.
+    pub authorization: MacroAuthorization,
     _auth: PhantomData<fn() -> Auth>,
 }
 
@@ -48,6 +50,7 @@ where
                 })?;
         Ok(Self {
             principal,
+            authorization: caller.authorization,
             _auth: PhantomData,
         })
     }

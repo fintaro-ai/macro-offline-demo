@@ -17,7 +17,7 @@ use models_permissions::share_permission::access_level::AccessLevel;
 use uuid::Uuid;
 
 use super::models::DocumentError;
-use super::permission_token::encode_permission_token;
+use super::permission_token::{BotTokenScope, encode_scoped_permission_token};
 use super::ports::editing::{CommentMarkPlacement, EditingWorkerService};
 
 #[cfg(test)]
@@ -35,6 +35,9 @@ pub struct TextCommentRequest<'a> {
     /// Which appearance of the passage, counting from 1; `None` when it
     /// appears once.
     pub occurrence: Option<u32>,
+    /// How the bot that comments, if one does, was authenticated. Its receipt
+    /// alone cannot tell an agent from a bot credential in user scope.
+    pub bot_scope: Option<BotTokenScope>,
 }
 
 /// The thread a comment on text started.
@@ -134,7 +137,7 @@ where
     Messages: MessageCommands + ?Sized,
 {
     let document_id = document.document_id.as_str();
-    let document_token = comment_token(&access, document_id, jwt_secret)?;
+    let document_token = comment_token(&access, request.bot_scope, document_id, jwt_secret)?;
 
     // The mark goes in first: refusing an ambiguous or missing passage is
     // the likely failure, and it then leaves nothing behind, where a thread
@@ -246,6 +249,7 @@ fn new_thread(
 /// composer and the sync service.
 fn comment_token(
     access: &EntityAccessReceipt<MessageWrite>,
+    bot_scope: Option<BotTokenScope>,
     document_id: &str,
     jwt_secret: &str,
 ) -> Result<DocumentPermissionToken, DocumentError> {
@@ -259,12 +263,13 @@ fn comment_token(
     if user.is_none() && bot.is_none() {
         return Err(DocumentError::Unauthorized);
     }
-    encode_permission_token(
+    encode_scoped_permission_token(
         user.map(ToString::to_string),
         document_id.to_owned(),
         AccessLevel::Comment,
         jwt_secret,
         bot.map(|bot| bot.into_storage_id().to_string()),
+        bot.and(bot_scope),
     )
 }
 

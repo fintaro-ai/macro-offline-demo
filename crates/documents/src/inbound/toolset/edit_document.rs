@@ -1,7 +1,7 @@
 //! EditDocument tool — permission/token boundary for the domain AI-editing use case.
 
 use crate::domain::ai_editing::{AiEditError, AiEditRequest};
-use crate::domain::permission_token::encode_permission_token;
+use crate::domain::permission_token::{BotTokenScope, encode_scoped_permission_token};
 use crate::domain::ports::{
     DocumentService,
     create::DocumentCreationService,
@@ -147,12 +147,13 @@ where
         ensure_markdown(&document)?;
         let is_task = document.sub_type == Some(DocumentSubType::Task);
 
-        let document_token = encode_permission_token(
+        let document_token = encode_scoped_permission_token(
             Some(request_context.user_id.to_string()),
             self.document_id.clone(),
             AccessLevel::Edit,
             &ctx.document_permission_jwt_secret,
             Some(ctx.actor.into_storage_id().to_string()),
+            Some(BotTokenScope::Agent),
         )
         .map_err(|e| ToolCallError {
             description: "failed to mint document token".to_string(),

@@ -3,7 +3,7 @@
 use super::{DocumentToolContext, edit_document::ensure_markdown};
 use crate::domain::{
     document_ops::{DocumentOpsRequest, DocumentOpsResult},
-    permission_token::encode_permission_token,
+    permission_token::{BotTokenScope, encode_scoped_permission_token},
     ports::{DocumentService, create::DocumentCreationService, editing::EditingWorkerService},
 };
 use ai_toolset::{
@@ -98,12 +98,13 @@ where
             .map_err(|e| failure("unable to look up this document", e))?;
         ensure_markdown(&document)?;
 
-        let token = encode_permission_token(
+        let token = encode_scoped_permission_token(
             Some(req.user_id.to_string()),
             self.document_id.clone(),
             access,
             &ctx.document_permission_jwt_secret,
             Some(ctx.actor.into_storage_id().to_string()),
+            Some(BotTokenScope::Agent),
         )
         .map_err(|e| failure("failed to mint document token", e))?;
 

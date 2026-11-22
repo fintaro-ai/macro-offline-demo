@@ -58,6 +58,7 @@ mod design_files;
 #[cfg(feature = "ai_tools")]
 mod presentation;
 mod sync_content;
+mod token_scope;
 mod upload_file;
 #[cfg(feature = "ai_tools")]
 mod word_document;
@@ -84,6 +85,7 @@ use crate::{
 };
 
 const JWT_TOKEN: &str = "valid-jwt";
+const AGENT_JWT_TOKEN: &str = "valid-agent-jwt";
 const JWT_USER_ID: &str = "macro|jwt-user@example.com";
 const STANDARD_INTERNAL_KEY: &str = "standard-internal-key";
 const STANDARD_INTERNAL_USER_ID: &str = "macro|standard-internal@example.com";
@@ -626,7 +628,7 @@ impl DocumentCreationService for FakeDocumentService {
     }
 
     async fn initialize_canvas(&self, _document_id: &str) -> Result<(), DocumentError> {
-        panic!("unexpected Canvas initialization")
+        Ok(())
     }
 
     async fn handle_task_properties(
@@ -635,7 +637,7 @@ impl DocumentCreationService for FakeDocumentService {
         _document_id: &str,
         _request: &CreateTaskRequest,
     ) -> Result<(), DocumentError> {
-        panic!("unexpected creation handle_task_properties call")
+        Ok(())
     }
 
     async fn mark_document_uploaded(&self, _document_id: &str) -> Result<(), DocumentError> {
@@ -963,9 +965,12 @@ impl MacroAuthorizationService for FakeAuthorizationService {
         &self,
         jwt: &str,
     ) -> Result<macro_authorization::ValidatedCredential, Report<MacroAuthorizationError>> {
-        self.authorize(jwt)
-            .await
-            .map(macro_authorization::ValidatedCredential::session)
+        let agent = (jwt == AGENT_JWT_TOKEN).then_some(BotId::TEST_A);
+        let jwt = if agent.is_some() { JWT_TOKEN } else { jwt };
+        let context = self.authorize(jwt).await?;
+        let mut credential = macro_authorization::ValidatedCredential::session(context);
+        credential.identity.agent_id = agent;
+        Ok(credential)
     }
 
     async fn authorize_internal(
