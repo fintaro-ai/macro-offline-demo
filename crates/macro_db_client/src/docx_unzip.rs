@@ -1,14 +1,15 @@
-use model::document::{BomPart, SaveBomPart};
+use model::document::SaveBomPart;
 
 /// Replaces the bom parts saved under the document's bom id, so a redelivered
-/// upload event is safe to repeat.
+/// upload event is safe to repeat. Returns the shas of the parts it replaced,
+/// whose references the caller releases.
 #[tracing::instrument(skip(db, bom_parts))]
 #[allow(clippy::disallowed_methods, reason = "legacy code. fix later")]
 pub async fn save_bom_parts_to_db(
     db: &sqlx::Pool<sqlx::Postgres>,
     bom_parts: &[SaveBomPart],
     document_bom_id: i64,
-) -> anyhow::Result<Vec<BomPart>> {
+) -> anyhow::Result<Vec<String>> {
     let mut query = r#"INSERT INTO "BomPart" ("documentBomId", "sha", "path") VALUES"#.to_string();
     let mut set_parts: Vec<String> = Vec::new();
     let mut parameters: Vec<String> = Vec::new();
@@ -22,9 +23,7 @@ pub async fn save_bom_parts_to_db(
     }
 
     query += &set_parts.join(", ");
-    query += " RETURNING id, sha, path;";
-
-    let mut query = sqlx::query_as::<_, BomPart>(&query);
+    let mut query = sqlx::query(&query);
     query = query.bind(document_bom_id);
 
     for param in parameters {
@@ -32,6 +31,10 @@ pub async fn save_bom_parts_to_db(
     }
 
     let mut transaction = db.begin().await?;
+
+    sqlx::query!("SET LOCAL statement_timeout = '30s'")
+        .execute(&mut *transaction)
+        .await?;
 
     // The same upload can be delivered twice at once. Holding the version's row
     // makes the second delivery wait, then replace what the first one saved.
@@ -43,17 +46,17 @@ pub async fn save_bom_parts_to_db(
     .fetch_one(&mut *transaction)
     .await?;
 
-    sqlx::query!(
-        r#"DELETE FROM "BomPart" WHERE "documentBomId" = $1"#,
+    let replaced_shas = sqlx::query_scalar!(
+        r#"DELETE FROM "BomPart" WHERE "documentBomId" = $1 RETURNING sha"#,
         document_bom_id
     )
-    .execute(&mut *transaction)
+    .fetch_all(&mut *transaction)
     .await?;
 
-    let result = query.fetch_all(&mut *transaction).await?;
+    query.execute(&mut *transaction).await?;
     transaction.commit().await?;
 
-    Ok(result)
+    Ok(replaced_shas)
 }
 
 /// Updates the `uploaded` status of the document to be true.
@@ -110,6 +113,7 @@ pub async fn get_job_for_docx_upload(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use model::document::BomPart;
     use sqlx::{Pool, Postgres};
 
     #[sqlx::test(fixtures(path = "../fixtures", scripts("basic_user_with_document.sql")))]
@@ -135,7 +139,7 @@ mod tests {
         .await;
 
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().len(), 3);
+        assert!(result.unwrap().is_empty());
 
         let result = match sqlx::query_as!(
             BomPart,
@@ -222,8 +226,10 @@ mod tests {
         pool: Pool<Postgres>,
     ) -> anyhow::Result<()> {
         save_bom_parts_to_db(&pool, &two_parts(), 1).await?;
-        save_bom_parts_to_db(&pool, &two_parts(), 1).await?;
+        let mut replaced = save_bom_parts_to_db(&pool, &two_parts(), 1).await?;
+        replaced.sort();
 
+        assert_eq!(replaced, ["sha_document", "sha_styles"]);
         assert_eq!(
             saved_paths(&pool).await?,
             ["word/document.xml", "word/styles.xml"]

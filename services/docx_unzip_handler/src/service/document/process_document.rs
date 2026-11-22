@@ -122,7 +122,7 @@ pub async fn process(
         })
         .collect();
 
-    macro_db_client::docx_unzip::save_bom_parts_to_db(
+    let replaced_shas = macro_db_client::docx_unzip::save_bom_parts_to_db(
         &ctx.db,
         &save_bom_parts,
         document_key_parts.document_bom_id,
@@ -132,7 +132,12 @@ pub async fn process(
 
     tracing::trace!("bom parts saved to db");
 
-    tracing::trace!("incrementing sha counts");
+    // A redelivery replaces the parts an earlier delivery counted. Release
+    // before counting again: stopping in between leaves a count too low, which
+    // the cleanup worker's recount covers, never one too high, which would keep
+    // a deleted document's parts in storage.
+    tracing::trace!("updating sha counts");
+    ctx.redis_client.release_shas(replaced_shas).await?;
     ctx.redis_client.increment_counts(shas).await?;
 
     tracing::info!("complete");
