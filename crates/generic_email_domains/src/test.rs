@@ -37,3 +37,27 @@ fn matches_apple_hide_my_email_relay() {
     assert!(is_generic_email_domain("privaterelay.appleid.com"));
     assert!(is_generic_email_domain("PrivateRelay.AppleID.com"));
 }
+
+#[test]
+fn matches_dach_consumer_providers() {
+    // Austrian/German/Swiss consumer mailboxes and ISP addresses must not
+    // become a team's auto-join domain.
+    for domain in [
+        "gmx.at",
+        "gmx.ch",
+        "outlook.de",
+        "hotmail.at",
+        "yahoo.de",
+        "aon.at",
+        "a1.net",
+        "chello.at",
+        "bluewin.ch",
+        "freenet.de",
+        "posteo.de",
+        "mailbox.org",
+        "magenta.at",
+    ] {
+        assert!(is_generic_email_domain(domain), "{domain}");
+    }
+    assert!(is_generic_email_domain("GMX.AT"));
+}
