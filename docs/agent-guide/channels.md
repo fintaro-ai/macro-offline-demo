@@ -1948,10 +1948,29 @@ same for the browser. Other channel members keep ringing, and the call stays
 active for them. Closing only the browser notification toast silences the chime
 without declining.
 
-## Onboarding channel
+## Team feedback channel
 
-New users get `Macro Support x <name>` seeded with a welcome message that @mentions them —
-useful as a guaranteed-existing channel in tests.
+Signup creates no channel. Instead, a deployment that sets
+`TEAM_FEEDBACK_CHANNEL_CONTACTS` (operator emails, comma-separated) gives every new
+team exactly one private channel (a normal `private` channel, not a team channel) with
+the team owner and those contacts that have an account. Nobody else sees it, not even
+teammates who are not in it.
+
+- Members who join the team later (accepted invite, domain auto-join, invite link; never
+  agents) are added to it. The team's owner is the only person put in at creation.
+- The name is `TEAM_FEEDBACK_CHANNEL_NAME` with `{team}` replaced by the team's name
+  (default `{team} · Feedback`). `TEAM_FEEDBACK_CHANNEL_WELCOME` (markdown, `\n` for a
+  line break) is posted as the first message by the first contact with an account; leave it
+  out for no message.
+- No contacts configured: the feature is off and nothing is created. A team owned by one
+  of the contacts gets no channel. Teams that existed before the feature was switched on
+  stay without one, and members who left the team stay in the channel.
+- One channel per team: `team.feedback_channel_id` is claimed atomically, so retries and
+  concurrent calls never make a second channel. Failures are logged and never fail team
+  creation or joining.
+
+Useful in tests as a private channel with a known first message: create a team as a
+fresh user and open the channel named after it.
 
 Locally sent channel messages and thread replies enter with a brief upward slide
 and fade, without bubble scaling. Opening history or remounting a row does not
