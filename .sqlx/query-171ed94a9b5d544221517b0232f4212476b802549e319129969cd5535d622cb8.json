@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT bp.sha\n            FROM \"BomPart\" bp\n            JOIN \"DocumentBom\" db ON bp.\"documentBomId\" = db.id\n            WHERE db.id = $1\n            AND db.\"documentId\" = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sha",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "171ed94a9b5d544221517b0232f4212476b802549e319129969cd5535d622cb8"
+}

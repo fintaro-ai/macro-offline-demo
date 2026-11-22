@@ -2408,6 +2408,8 @@ async fn creator_forwards_explicit_consent_and_stops_after_repository_failure() 
         ),
     ] {
         let mut repo = make_mock_repo();
+        repo.expect_get_team_ids_for_user()
+            .returning(|_| Box::pin(std::future::ready(Ok(vec![uuid::Uuid::from_u128(7)]))));
         repo.expect_get_owner_team()
             .returning(|_| Box::pin(std::future::ready(Ok(None))));
         repo.expect_create_document()
@@ -4047,6 +4049,142 @@ async fn appearance_records_team_and_channel_bot_attribution() {
                     color: Some(model_entity::AppearanceColor::Blue),
                 },
             )
+            .await
+            .unwrap();
+    }
+}
+
+fn team_task(team: Option<uuid::Uuid>) -> NewDocument {
+    let mut document = new_document(FileType::Md);
+    document.sub_type = Some(DocumentSubType::Task);
+    document.team_id = team;
+    document
+}
+
+fn expect_created(repo: &mut MockDocumentRepo, team: Option<uuid::Uuid>) {
+    repo.expect_get_owner_team()
+        .returning(|_| Box::pin(std::future::ready(Ok(None))));
+    repo.expect_create_document()
+        .withf(move |args, _| args.document.team_id == team)
+        .times(1)
+        .returning(|_, _| Box::pin(std::future::ready(Ok(make_test_metadata()))));
+    repo.expect_set_document_content()
+        .returning(|_, _| Box::pin(std::future::ready(Ok(()))));
+    repo.expect_get_team_task_metadata()
+        .returning(|_| Box::pin(std::future::ready(Ok(None))));
+}
+
+#[tokio::test]
+async fn a_task_is_numbered_only_in_one_of_its_creators_teams() {
+    for principal in [
+        CreationPrincipal::User(test_user()),
+        CreationPrincipal::BotForUser {
+            bot: bot_id::BotId::TEST_A,
+            user: test_user(),
+        },
+    ] {
+        let mut repo = make_mock_repo();
+        expect_authenticated_team_lookup(&mut repo, vec![uuid::Uuid::from_u128(7)]);
+        repo.expect_get_owner_team()
+            .returning(|_| Box::pin(std::future::ready(Ok(None))));
+        repo.expect_create_document().times(0);
+        let (service, broker) = make_test_service_with_event_broker(repo);
+
+        let error = DocumentService::create_document(
+            &service,
+            &principal,
+            team_task(Some(uuid::Uuid::from_u128(8))),
+            None,
+        )
+        .await
+        .unwrap_err();
+
+        assert!(matches!(error, DocumentError::BadRequest(_)), "{error}");
+        assert!(broker.published().lock().unwrap().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn an_imported_task_is_numbered_only_in_one_of_its_owners_teams() {
+    let mut repo = make_mock_repo();
+    expect_authenticated_team_lookup(&mut repo, vec![uuid::Uuid::from_u128(7)]);
+    repo.expect_get_owner_team()
+        .returning(|_| Box::pin(std::future::ready(Ok(None))));
+    repo.expect_import_email_attachment_document().times(0);
+    let (service, _broker) = make_test_service_with_event_broker(repo);
+
+    let error = DocumentService::import_email_attachment(
+        &service,
+        ImportEmailAttachmentRepoArgs {
+            email_attachment_id: uuid::Uuid::from_u128(9),
+            owner: test_user(),
+            document: team_task(Some(uuid::Uuid::from_u128(8))),
+        },
+    )
+    .await
+    .unwrap_err();
+
+    assert!(matches!(error, DocumentError::BadRequest(_)), "{error}");
+}
+
+#[tokio::test]
+async fn a_member_creates_a_task_in_their_team() {
+    let team = uuid::Uuid::from_u128(7);
+    for principal in [
+        CreationPrincipal::User(test_user()),
+        CreationPrincipal::BotForUser {
+            bot: bot_id::BotId::TEST_A,
+            user: test_user(),
+        },
+    ] {
+        let mut repo = make_mock_repo();
+        repo.expect_get_team_ids_for_user()
+            .returning(move |_| Box::pin(std::future::ready(Ok(vec![team]))));
+        expect_created(&mut repo, Some(team));
+        let (service, _broker) = make_test_service_with_event_broker(repo);
+
+        DocumentService::create_document(&service, &principal, team_task(Some(team)), None)
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn creations_without_a_team_number_need_no_team_lookup() {
+    let team = uuid::Uuid::from_u128(8);
+    let mut not_a_task = new_document(FileType::Md);
+    not_a_task.team_id = Some(team);
+    for (document, expected) in [(team_task(None), None), (not_a_task, Some(team))] {
+        let mut repo = make_mock_repo();
+        repo.expect_get_team_ids_for_user().times(0);
+        expect_created(&mut repo, expected);
+        let (service, _broker) = make_test_service_with_event_broker(repo);
+
+        DocumentService::create_document(
+            &service,
+            &CreationPrincipal::User(test_user()),
+            document,
+            None,
+        )
+        .await
+        .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_team_bot_creates_a_task_in_its_team() {
+    let team = uuid::Uuid::from_u128(7);
+    let principal = CreationPrincipal::TeamBot {
+        bot: bot_id::NonSystemBotId::new(bot_id::BotId::TEST_A).unwrap(),
+        team,
+    };
+    for requested in [None, Some(team)] {
+        let mut repo = make_mock_repo();
+        repo.expect_get_team_ids_for_user().times(0);
+        expect_created(&mut repo, Some(team));
+        let (service, _broker) = make_test_service_with_event_broker(repo);
+
+        DocumentService::create_document(&service, &principal, team_task(requested), None)
             .await
             .unwrap();
     }

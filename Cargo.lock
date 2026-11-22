@@ -20960,8 +20960,10 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "macro_authorization",
+ "macro_user_id",
  "serde",
  "utoipa",
+ "uuid",
  "workspace-hack",
 ]
 

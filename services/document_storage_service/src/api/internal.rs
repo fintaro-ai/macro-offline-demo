@@ -22,7 +22,7 @@ use crate::api::context::{
     EntityAccessService, ProjectService,
 };
 use crate::api::items::get_item_ids;
-use crate::api::threads::get_thread_access_level;
+use crate::api::threads::{get_thread_access_level, with_ensured_thread};
 use crate::api::{documents::get_documents_metadata, items::validate_item_ids};
 use axum::{
     Router,
@@ -30,9 +30,7 @@ use axum::{
     routing::{delete, get, post, put},
 };
 use macro_authorization::{InternalOnly, MacroAuthorizationExtractor};
-use macro_middleware::cloud_storage::{
-    document::ensure_document_exists, thread::ensure_thread_exists,
-};
+use macro_middleware::cloud_storage::document::ensure_document_exists;
 
 /// Internal routes authenticate through extractors on each handler.
 /// These routes are not part of the public Swagger documentation.
@@ -188,10 +186,11 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
         )
         .route(
             "/threads/{thread_id}/access_level",
-            get(get_thread_access_level::handler).layer(axum::middleware::from_fn_with_state(
-                state.clone(),
-                ensure_thread_exists::handler,
-            )),
+            with_ensured_thread(
+                get(get_thread_access_level::handler),
+                state.db.clone(),
+                state.authorization_state.clone(),
+            ),
         )
         .route(
             "/users/populate_items",
