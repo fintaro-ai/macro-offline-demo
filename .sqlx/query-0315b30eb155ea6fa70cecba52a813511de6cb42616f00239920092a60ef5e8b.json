@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE team\n            SET feedback_channel_id = $2\n            WHERE id = $1 AND feedback_channel_id IS NULL\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0315b30eb155ea6fa70cecba52a813511de6cb42616f00239920092a60ef5e8b"
+}
