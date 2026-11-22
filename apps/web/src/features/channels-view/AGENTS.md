@@ -15,6 +15,7 @@ Chat's desktop sidebar, mobile conversation lists, section membership, and route
 - Use the existing persisted channel list only until the corresponding Soup source answers; an empty Soup page replaces the seed.
 - Bound each seeded section to the normal first-page size and preserve membership and sorting; recreate the query graph and reference batches on account-session changes, including same-viewer reauthentication, without rebuilding for sort, cache, or tab changes.
 - Keep Soup's bounded unread projection and live updates authoritative; do not replace them with a full-list fetch.
+- Publish confirmed channel moves into the matching section cache, including explicit membership, before refreshing the server list.
 - Hydrate only referenced channels missing from the loaded sources.
 - Render favorite metadata without extra skeleton rows; an unread filter can legitimately leave no rows after enrichment.
 - Keep failed referenced lookups retryable and omit successfully unavailable channel favorites from the rail without deleting saved favorites.

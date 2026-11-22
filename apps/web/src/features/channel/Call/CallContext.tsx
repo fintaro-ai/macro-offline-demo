@@ -47,6 +47,7 @@ import {
 import { type CallLifecycleState, createCallLifecycle } from './call-lifecycle';
 import { traceCallMedia } from './call-media-telemetry';
 import { publishCallResolution } from './call-resolution';
+import { createCallSoundPlayer } from './call-sound-player';
 import {
   applyShareMode,
   applyViewQuality,
@@ -61,7 +62,6 @@ import {
   shareContentHint,
   type ViewQuality,
 } from './call-video-quality';
-import { createCallSoundPlayer } from './call-sound-player';
 import { CallVolumeProvider } from './context/call-volume';
 import { createLatestAsyncRequestQueue } from './latest-async-request-queue';
 import {
