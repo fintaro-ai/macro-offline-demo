@@ -205,10 +205,10 @@ function removeOriginals(
     let listed = -1;
     annots.asArray().forEach((ref, position) => {
       const dict = doc.context.lookupMaybe(ref, PDFDict);
-      const subtype = dict?.get(PDFName.of('Subtype'));
+      const subtype = dict?.lookup(PDFName.of('Subtype'));
       if (!dict || !(subtype instanceof PDFName)) return;
       if (!IMPORTED_SUBTYPES.includes(subtype.decodeText())) return;
-      const flags = dict.get(PDFName.of('F'));
+      const flags = dict.lookup(PDFName.of('F'));
       if (flags instanceof PDFNumber && flags.asNumber() & UNLISTED_FLAGS) {
         return;
       }

@@ -76,12 +76,15 @@ async function pdfWithAnnotations(
   const doc = await PDFDocument.create();
   const page = doc.addPage([600, 800]);
   for (const { subtype, contents, flags } of annots) {
+    // Flags as an indirect object, which readers resolve like a number.
     const dict = doc.context.obj({
       Type: 'Annot',
       Subtype: subtype,
       Rect: [10, 10, 100, 40],
       Contents: PDFString.of(contents),
-      ...(flags === undefined ? {} : { F: flags }),
+      ...(flags === undefined
+        ? {}
+        : { F: doc.context.register(doc.context.obj(flags)) }),
     });
     page.node.addAnnot(doc.context.register(dict));
   }
