@@ -3025,6 +3025,11 @@ in the DOM. Edits sync through the sync service as you type: every open copy
 updates live and shows each collaborator's caret with their name
 (`[data-docx-peer]`).
 
+- A self-host without the storage job socket builds with
+  `VITE_ENABLE_DOCX_UPLOAD_WITHOUT_JOB=true`: with the editor on, the upload
+  then creates the document without a job id, and the local
+  `docx-unzip-worker` extracts the parts. Without it the upload waits for a
+  job id that never arrives and fails.
 - Open a newly uploaded DOCX while it is still processing. The view stays
   loading and retries the original export once per second for up to 30 seconds,
   then renders as soon as extraction finishes without needing a reopen. If

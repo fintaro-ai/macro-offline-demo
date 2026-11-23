@@ -280,6 +280,17 @@ export const ENABLE_VIDEO_BLOCK = defineFlag({
   default: true,
 }).enabled;
 
+/**
+ * Word uploads without a storage job. Only for a self-host that runs the docx
+ * unzip worker: the editor waits for the extracted parts itself, and without
+ * that worker an uploaded file would never open. Stays off in dev for the same
+ * reason.
+ */
+export const ENABLE_DOCX_UPLOAD_WITHOUT_JOB = defineFlag({
+  env: 'ENABLE_DOCX_UPLOAD_WITHOUT_JOB',
+  default: false,
+}).enabled;
+
 export const ENABLE_DOCX_TO_PDF = defineFlag({
   env: 'ENABLE_DOCX_TO_PDF',
   default: true,
