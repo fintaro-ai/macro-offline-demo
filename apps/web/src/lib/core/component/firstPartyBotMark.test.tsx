@@ -6,11 +6,11 @@ import {
 import { MACRO_AGENT_PRINCIPAL_ID } from '@core/constant/macroAgent';
 import { MACRO_CODER_PRINCIPAL_ID } from '@core/constant/macroCoder';
 import { MACRO_NEW_PRINCIPAL_ID } from '@core/constant/macroNew';
-import MacroLogo from '@icon/macro-logo.svg';
 import CodexIcon from '@icon/wide-codex-ide.svg';
 import CursorIcon from '@icon/wide-cursor-ide.svg';
 import { cleanup, render } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import MacroLogo from '../../../../branding/macro-logo.svg';
 import { firstPartyBotMark } from './firstPartyBotMark';
 import { UserIcon } from './UserIcon';
 

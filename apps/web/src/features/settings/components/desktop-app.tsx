@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { buttonClasses } from '@ui';
 import { SettingsCard, SettingsPage, SettingsRow } from '../primitives';
 
@@ -5,11 +6,11 @@ export function DesktopAppDownload() {
   return (
     <SettingsPage
       title="Desktop App (Alpha)"
-      description="Get Macro Alpha for your computer."
+      description={`Get ${APP_NAME} Alpha for your computer.`}
     >
       <SettingsCard>
         <SettingsRow
-          label="Download Macro Alpha"
+          label={`Download ${APP_NAME} Alpha`}
           description="Get the latest release for macOS or Linux."
           stackOnNarrow
         >

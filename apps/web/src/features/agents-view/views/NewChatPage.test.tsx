@@ -1,4 +1,5 @@
 import type { InputAttachmentData } from '@channel/Input/types';
+import { APP_NAME } from '@core/constant/appName';
 import { CURSOR_BOT_ID } from '@core/constant/cursorAgent';
 import { MACRO_CODER_BOT_ID } from '@core/constant/macroCoder';
 import {
@@ -1383,7 +1384,9 @@ describe('agent-led new conversation', () => {
     ).toBeTruthy();
     fireEvent.input(search, { target: { value: '' } });
     expect(screen.queryByRole('menuitemradio', { name: /Cursor/ })).toBeNull();
-    expect(screen.queryByRole('menuitemradio', { name: /^Macro/ })).toBeNull();
+    expect(
+      screen.queryByRole('menuitemradio', { name: new RegExp(`^${APP_NAME}`) })
+    ).toBeNull();
     const models = within(screen.getByRole('group', { name: 'Suggested' }));
     expect(
       models.queryByRole('menuitemradio', { name: /Cursor default/ })

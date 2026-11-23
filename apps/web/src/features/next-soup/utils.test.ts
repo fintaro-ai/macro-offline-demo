@@ -4,6 +4,7 @@ import {
   previewBlockTarget,
   previewCalendarTarget,
 } from '@components/app/previewTarget';
+import { APP_NAME } from '@core/constant/appName';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -1601,7 +1602,7 @@ describe('getChannelEntityTarget', () => {
       content: {
         messageId: 'agent-msg',
         sender: null,
-        senderDisplayName: 'Macro Agent',
+        senderDisplayName: `${APP_NAME} Agent`,
       },
     } as UnifiedNotification['notification_metadata'];
     const olderNotification = sendNotification('older-notification', 'older');

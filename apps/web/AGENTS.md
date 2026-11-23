@@ -34,17 +34,18 @@
   [web-app delivery](../../infra/stacks/web-app/README.md); its publisher tests
   are backend-free, and its Pulumi tests must not run real staging/cloud commands.
 
-## Self-hosted product label
+## Product identity
 
-Set build-time `VITE_APP_NAME` to the deployment's visible product name, such as
-`Fintaro Workspace`. It defaults to `Macro` and changes the initial HTML title and
-description, runtime tab titles, and desktop/mobile sign-in and welcome headings. Keep the
-shared `APP_NAME` constant for these labels and HTML escaping in the Vite
-`appBranding` plugin. This setting leaves registered SSO provider names, native
-identifiers/deep links, and built-in agent identities intact. Favicons, app
-icons, the manifest, the sign-in logo, the default theme accents and the "Sent
-with" signature carry the Fintaro Workspace branding (not driven by the
-variable); remaining product copy is unchanged.
+Keep the visible product name in `src/lib/core/constant/appName.ts` (`APP_NAME`).
+The Vite `appBranding` plugin imports it for HTML titles and the generated web
+manifest; `VITE_APP_NAME` does not override this product identity.
+Keep every web logo, favicon and app icon in `branding/`. `public/branding` is a
+symlink to that source directory, so static HTML and imported SVG components use
+the same files in development and production. Replace files there to change the
+logo, including the badge, loader and raster variants. Keep old public asset
+URLs as symlink aliases into `branding/` for other runtimes and cached clients.
+Preserve internal asset
+filenames, stored theme IDs, native identifiers/deep links and agent IDs.
 
 ## Account-scoped source queries
 

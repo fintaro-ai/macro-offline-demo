@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { HashRouter, Route } from '@solidjs/router';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createResource, Suspense } from 'solid-js';
@@ -46,7 +47,9 @@ describe('native booking navigation', () => {
       ));
 
       expect(screen.getByText(text)).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Back to Macro' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: `Back to ${APP_NAME}` })
+      );
 
       expect(
         await screen.findByRole('heading', { name: 'Macro home' })
@@ -79,7 +82,9 @@ describe('native booking navigation', () => {
     ));
 
     expect(screen.getByText('Loading booking page…')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Macro' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: `Back to ${APP_NAME}` })
+    );
     expect(
       await screen.findByRole('heading', { name: 'Macro home' })
     ).toBeTruthy();
@@ -105,7 +110,7 @@ describe('native booking navigation', () => {
 
       expect(screen.getByText('Choose an event')).toBeTruthy();
       expect(
-        screen.queryByRole('button', { name: 'Back to Macro' })
+        screen.queryByRole('button', { name: `Back to ${APP_NAME}` })
       ).toBeNull();
     }
   );

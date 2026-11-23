@@ -3,7 +3,6 @@ import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { NoiseBackground } from '@core/component/NoiseBackground';
 import { APP_NAME } from '@core/constant/appName';
 import { useIsAuthenticated } from '@core/context/user';
-import LogoIcon from '@icon/macro-logo.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import {
   usePublicGtmInviteLinkQuery,
@@ -14,6 +13,7 @@ import { A, useNavigate, useSearchParams } from '@solidjs/router';
 import { Button } from '@ui';
 import { createEffect, createMemo, Match, on, onMount, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
+import LogoIcon from '../../../branding/macro-logo.svg';
 import {
   clearPendingInviteToken,
   INVITE_TOKEN_PARAM,

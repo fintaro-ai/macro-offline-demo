@@ -1,9 +1,9 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { APP_NAME } from '@core/constant/appName';
-import LogoIcon from '@icon/macro-logo.svg';
 import { useNavigate } from '@solidjs/router';
 import { Button, Surface } from '@ui';
 import { onMount } from 'solid-js';
+import LogoIcon from '../../../branding/macro-logo.svg';
 
 /**
  * Native-mobile entry screen shown to unauthenticated users (via `/welcome`).

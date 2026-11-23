@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -486,12 +487,11 @@ describe('after a failed provider sign-in', () => {
   it('opens on the email step, says why, and still sends a code', async () => {
     const { fake } = setup({
       intent: 'signup',
-      ssoFallbackNotice:
-        'Your organization needs an admin to approve Macro. Continue with your email instead.',
+      ssoFallbackNotice: `Your organization needs an admin to approve ${APP_NAME}. Continue with your email instead.`,
     });
     expect(
       screen.getByText(
-        'Your organization needs an admin to approve Macro. Continue with your email instead.'
+        `Your organization needs an admin to approve ${APP_NAME}. Continue with your email instead.`
       )
     ).toBeTruthy();
     expect(

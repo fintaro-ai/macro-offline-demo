@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConnectCalendarsPromotion } from './ConnectCalendarsPromotion';
@@ -157,7 +158,7 @@ describe('ConnectCalendarsPromotion', () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        'Reconnect work@example.com to show its events in Macro again.'
+        `Reconnect work@example.com to show its events in ${APP_NAME} again.`
       )
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reconnect calendar' }));

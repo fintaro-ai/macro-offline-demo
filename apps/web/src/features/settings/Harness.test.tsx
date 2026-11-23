@@ -1,3 +1,5 @@
+import { APP_NAME } from '@core/constant/appName';
+
 const codexAccess = vi.hoisted(() => ({ enabled: true }));
 const teamComputers = vi.hoisted(() => ({ enabled: true }));
 vi.mock('@core/codex/flag', () => ({
@@ -344,10 +346,16 @@ describe('Harness', () => {
   it('lists Macro Agent and Cursor in the harness list', () => {
     render(() => <Harness />);
 
-    expect(screen.getByRole('heading', { name: 'Macro Agent' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: `${APP_NAME} Agent` })
+    ).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Cursor' })).toBeTruthy();
     expect(
-      screen.getByText(/Uses official Macro tools and MCPs to get the job done/)
+      screen.getByText(
+        new RegExp(
+          `Uses official ${APP_NAME} tools and MCPs to get the job done`
+        )
+      )
     ).toBeTruthy();
   });
 

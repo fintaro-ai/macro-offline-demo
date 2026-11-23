@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { APP_NAME } from '@core/constant/appName';
 import { initSync } from '@ironcalc/wasm';
 import { createInitializedSpreadsheetCalculator } from '@macro-inc/spreadsheet/calculation';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -115,7 +116,9 @@ export function describeCorpusSlice(slice: number) {
           return;
         }
         Object.assign(summary, counts(imported));
-        summary.warnings = [...imported.warnings].sort();
+        summary.warnings = imported.warnings
+          .map((warning) => warning.replaceAll(APP_NAME, '<app-name>'))
+          .sort();
         let values: WorkbookCalculation = {};
         if (entry.skipCalculation) summary.calculation = entry.skipCalculation;
         else {

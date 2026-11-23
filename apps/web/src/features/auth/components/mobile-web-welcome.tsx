@@ -1,6 +1,6 @@
 import { APP_NAME } from '@core/constant/appName';
-import LogoIcon from '@icon/macro-logo.svg';
 import { createSignal } from 'solid-js';
+import LogoIcon from '../../../../branding/macro-logo.svg';
 
 export function MobileWebWelcome(props: {
   pending: boolean;

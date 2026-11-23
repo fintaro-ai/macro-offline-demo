@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import type { ComputerStatus } from '@service-auth/computers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -102,7 +103,7 @@ describe('setupStages', () => {
     expect(stages[4]).toMatchObject({
       state: 'skipped',
       label: 'Sign in to Claude · skipped',
-      detail: 'Not needed: the agent runs on Macro credits.',
+      detail: `Not needed: the agent runs on ${APP_NAME} credits.`,
     });
   });
 
@@ -115,7 +116,7 @@ describe('setupStages', () => {
       ['Billing updated', 'done'],
       ['Computer created', 'done'],
       ['Started up', 'done'],
-      ['Connected to Macro', 'done'],
+      [`Connected to ${APP_NAME}`, 'done'],
       ['Signed in to Claude', 'done'],
     ]);
   });

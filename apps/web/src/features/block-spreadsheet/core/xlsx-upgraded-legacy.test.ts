@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { APP_NAME } from '@core/constant/appName';
 import { initSync } from '@ironcalc/wasm';
 import { createInitializedSpreadsheetCalculator } from '@macro-inc/spreadsheet/calculation';
 import {
@@ -68,7 +69,7 @@ describe('workbook upgraded from a legacy .xls', () => {
     expect(budget.cells.B15).toMatchObject({ format: 'number', decimals: 2 });
     expect(budget.metadata?.merges).toEqual(['F1:H1']);
     expect(imported.warnings).toEqual([
-      'Merged ranges are shown as individual cells in Macro and restored on Excel export when their covered cells remain empty.',
+      `Merged ranges are shown as individual cells in ${APP_NAME} and restored on Excel export when their covered cells remain empty.`,
     ]);
   });
 

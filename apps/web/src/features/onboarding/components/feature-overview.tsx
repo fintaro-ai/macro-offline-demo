@@ -1,6 +1,5 @@
 import { WorkspaceTexture } from '@app/components/WorkspaceTexture';
 import { APP_NAME } from '@core/constant/appName';
-import Logo from '@icon/macro-logo.svg';
 import CRM from '@icon/system/regular/buildings.svg';
 import Calendar from '@icon/system/regular/calendar-blank.svg';
 import Chat from '@icon/system/regular/chats-circle.svg';
@@ -20,6 +19,7 @@ import Diagram from '@icon/system/regular/tree-structure.svg';
 import { makePersisted } from '@solid-primitives/storage';
 import { createSignal, createUniqueId, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import Logo from '../../../../branding/macro-logo.svg';
 import { ContinueButton } from './controls';
 import './feature-overview.css';
 

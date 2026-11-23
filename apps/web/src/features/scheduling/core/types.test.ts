@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { describe, expect, it } from 'vitest';
 import { availabilityWeekGroups } from './availability-summary';
 import {
@@ -38,7 +39,7 @@ describe('scheduling form validation', () => {
     const event = newEventType('schedule', ['host'], false);
     expect(event.macroCall).toBe(true);
     expect(event.googleMeet).toBe(false);
-    expect(meetingPlaceLabel(event)).toBe('Macro call');
+    expect(meetingPlaceLabel(event)).toBe(`${APP_NAME} call`);
     expect(
       meetingPlaceLabel({ ...event, macroCall: false, googleMeet: true })
     ).toBe('Video meeting');

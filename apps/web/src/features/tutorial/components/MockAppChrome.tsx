@@ -2,7 +2,6 @@ import { GO_TO_COMMAND_SCOPE, GO_TO_LEADER_KEY } from '@app/constants/hotkeys';
 import { getIconConfig } from '@core/component/EntityIcon';
 import { createHotkeyGroup, registerHotkey } from '@core/hotkey/hotkeys';
 import type { ValidHotkey } from '@core/hotkey/types';
-import MacroIcon from '@icon/macro-logo.svg';
 import GearIcon from '@icon/system/regular/gear.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { cn, HoverCard } from '@ui';
@@ -15,6 +14,7 @@ import {
   Show,
 } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import MacroIcon from '../../../../branding/macro-logo.svg';
 import {
   type SandboxSidebarFilter,
   setSidebarFilter,

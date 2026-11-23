@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import type {
   RoutineSuggestion,
   Surface,
@@ -235,7 +236,7 @@ describe('onboarding flow', () => {
       screen
         .getByRole('button', { name: 'About the team email' })
         .getAttribute('aria-description')
-    ).toMatch(/contacts who aren't on Macro yet/);
+    ).toMatch(new RegExp(`contacts who aren't on ${APP_NAME} yet`));
 
     fireEvent.click(joinInfo);
     expect(domainJoin.checked).toBe(true);
@@ -847,7 +848,7 @@ describe('onboarding flow', () => {
     expect(
       screen.getByText('For you · You get a lot of newsletters.')
     ).toBeTruthy();
-    expect(screen.getByText('Template from Macro')).toBeTruthy();
+    expect(screen.getByText(`Template from ${APP_NAME}`)).toBeTruthy();
     const toggle = (name: string) =>
       screen.getByRole('switch', { name: `Turn on ${name}` });
     expect(toggle('Sort my inbox')).toHaveProperty('checked', true);
@@ -1043,7 +1044,7 @@ describe('onboarding flow', () => {
     });
     await heading('Put your busywork on autopilot.');
     expect(screen.getByText('Share updates')).toBeTruthy();
-    expect(screen.getByText('Template from Macro')).toBeTruthy();
+    expect(screen.getByText(`Template from ${APP_NAME}`)).toBeTruthy();
   });
 
   it('keeps a routine that failed to turn on and retries only it', async () => {

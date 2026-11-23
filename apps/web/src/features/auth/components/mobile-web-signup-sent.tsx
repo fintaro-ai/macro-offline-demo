@@ -1,5 +1,5 @@
 import { APP_NAME } from '@core/constant/appName';
-import LogoIcon from '@icon/macro-logo.svg';
+import LogoIcon from '../../../../branding/macro-logo.svg';
 
 export function MobileWebSignupSent(props: { onBackHome: () => void }) {
   return (

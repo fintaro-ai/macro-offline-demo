@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FakeAuthWorld } from '../tests/fake-auth-context';
@@ -31,7 +32,7 @@ describe('mobile-web sign-up', () => {
     );
     const { fake } = setup();
     submit(' Visitor@Example.com ');
-    await screen.findByText('Macro is better on desktop.');
+    await screen.findByText(`${APP_NAME} is better on desktop.`);
     const calls = fake.calls();
     expect(calls).toEqual(
       expect.arrayContaining([

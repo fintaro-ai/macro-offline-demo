@@ -1,4 +1,5 @@
 import type { EventFormProps } from '@app/features/calendar/components/composer/event-form-state';
+import { APP_NAME } from '@core/constant/appName';
 import type { VisibleCalendar } from '@queries/calendar/calendars';
 import type { CreateCalendarEvent } from '@service-cognition/generated/tools/types';
 import type { Link } from '@service-email/generated/schemas';
@@ -72,7 +73,7 @@ vi.mock('@app/features/calendar/components/composer/EventForm', () => ({
           {(option) => <option value={option.id}>{option.label}</option>}
         </For>
       </select>
-      <output aria-label="Macro calls enabled">
+      <output aria-label={`${APP_NAME} calls enabled`}>
         {String(props.macroCallsEnabled)}
       </output>
       <output aria-label="Conference">
@@ -82,7 +83,7 @@ vi.mock('@app/features/calendar/components/composer/EventForm', () => ({
         type="button"
         onClick={() => props.controller.setField('conference', 'macro')}
       >
-        Pick Macro call
+        Pick {APP_NAME} call
       </button>
       <button
         disabled={
@@ -299,7 +300,7 @@ describe('AI calendar draft Macro calls', () => {
     });
     expect(screen.getByLabelText('Conference').textContent).toBe('none');
     await fireEvent.click(
-      screen.getByRole('button', { name: 'Pick Macro call' })
+      screen.getByRole('button', { name: `Pick ${APP_NAME} call` })
     );
     expect(screen.getByLabelText('Conference').textContent).toBe('macro');
     await fireEvent.click(screen.getByRole('button', { name: 'Create event' }));

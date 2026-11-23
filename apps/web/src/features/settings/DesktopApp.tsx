@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { isPlatform } from '@core/util/platform';
 import { DesktopAppDownload } from './components/desktop-app';
 import { NativeAppInfo } from './NativeAppInfo';
@@ -8,7 +9,7 @@ export function DesktopApp() {
   return (
     <NativeAppInfo
       title="Desktop App (Alpha)"
-      description="Your installed version of Macro Alpha."
+      description={`Your installed version of ${APP_NAME} Alpha.`}
     />
   );
 }

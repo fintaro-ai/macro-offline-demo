@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { MACRO_AGENT_PRINCIPAL_ID } from '@core/constant/macroAgent';
 import { MACRO_SYSTEM_PRINCIPAL_ID } from '@core/constant/macroSystem';
 import { createRoot } from 'solid-js';
@@ -35,7 +36,7 @@ describe('createActorName', () => {
   });
 
   it('names first-party bots from their constants', () => {
-    expect(nameOf(context, MACRO_AGENT_PRINCIPAL_ID)).toBe('Macro');
+    expect(nameOf(context, MACRO_AGENT_PRINCIPAL_ID)).toBe(APP_NAME);
   });
 
   it('resolves team bots through botName', () => {
