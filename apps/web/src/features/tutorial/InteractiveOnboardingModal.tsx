@@ -1,6 +1,7 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import MacroLogo from '@core/component/MacroLogo';
+import { APP_NAME } from '@core/constant/appName';
 import { isMobile } from '@core/mobile/isMobile';
 import LogoIcon from '@icon/macro-logo.svg';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
@@ -95,7 +96,9 @@ function StartScreen(props: { onStart: () => void; onSkip: () => void }) {
           }
         >
           <div class="flex flex-col gap-2">
-            <h3 class="text-3xl font-semibold text-ink">Welcome to Macro</h3>
+            <h3 class="text-3xl font-semibold text-ink">
+              Welcome to {APP_NAME}
+            </h3>
             <p class="text-base text-ink/60 text-balance">
               Take a quick tour of Macro’s core features.
             </p>

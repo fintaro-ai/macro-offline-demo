@@ -366,18 +366,12 @@ async fn run_server() -> anyhow::Result<()> {
                     api_secret: api_secret.to_string(),
                 }
             }),
-        meta: config
-            .meta_pixel_id
-            .value()
-            .zip(config.meta_access_token.value())
-            .map(|(pixel_id, access_token)| {
-                tracing::info!("configuring Meta Conversions API");
-                MetaConfig {
-                    pixel_id: pixel_id.to_string(),
-                    access_token: access_token.to_string(),
-                    test_event_code: config.meta_test_event_code.value().map(str::to_string),
-                }
-            }),
+        meta: MetaConfig::from_optional(
+            config.meta_pixel_id.value(),
+            config.meta_access_token.value(),
+            config.meta_test_event_code.value(),
+        )
+        .inspect(|_| tracing::info!("configuring Meta Conversions API")),
         posthog: config.posthog_api_key().map(|api_key| {
             tracing::info!("configuring PostHog");
             PostHogConfig {
@@ -724,6 +718,30 @@ async fn run_server() -> anyhow::Result<()> {
     .with_owned_entity_cleanup(team_owned_entity_cleanup)
     .with_crm_access_rollout(crm_access_rollout)
     .with_invite_rewarder(Arc::new(invite_rewards));
+    // Each new team gets a private channel with the configured operator
+    // contacts; without contacts the service keeps its no-op hook.
+    let teams_service_impl = match config.team_feedback_channel() {
+        Some(feedback_channel) => {
+            tracing::info!(
+                contacts = feedback_channel.contacts().len(),
+                "team feedback channel enabled"
+            );
+            teams_service_impl.with_feedback_channel(Arc::new(
+                teams::domain::feedback_channel::FeedbackChannelProvisioner::new(
+                    feedback_channel,
+                    channel_service.clone(),
+                    teams::outbound::feedback_channel_repo::FeedbackChannelRepositoryImpl::new(
+                        db.clone(),
+                    ),
+                    crate::outbound::team_feedback_welcome::MessageCommandsWelcomePoster::new(
+                        channel_messages.clone(),
+                        entity_access_service_impl.clone(),
+                    ),
+                ),
+            ))
+        }
+        None => teams_service_impl,
+    };
     let computer_rollout = feature_flags
         .clone()
         .map(hosted_runtimes::domain::rollout::ComputerRollout::new)

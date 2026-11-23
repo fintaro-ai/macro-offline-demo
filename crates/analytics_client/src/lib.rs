@@ -33,6 +33,39 @@ pub struct MetaConfig {
     pub test_event_code: Option<String>,
 }
 
+impl MetaConfig {
+    /// Builds the Meta configuration from raw settings, or `None` when Meta
+    /// must stay off.
+    ///
+    /// Meta receives hashed visitor data, so it is opt-in: both settings must
+    /// hold real values. A missing, blank or placeholder value turns it off.
+    /// A real pixel ID is all ASCII digits; a token starting with `local-` is
+    /// a local-stack placeholder.
+    pub fn from_optional(
+        pixel_id: Option<&str>,
+        access_token: Option<&str>,
+        test_event_code: Option<&str>,
+    ) -> Option<Self> {
+        let pixel_id = pixel_id?.trim();
+        let access_token = access_token?.trim();
+
+        let pixel_id_is_real = !pixel_id.is_empty() && pixel_id.bytes().all(|b| b.is_ascii_digit());
+        let access_token_is_real = !access_token.is_empty() && !access_token.starts_with("local-");
+        if !pixel_id_is_real || !access_token_is_real {
+            return None;
+        }
+
+        Some(Self {
+            pixel_id: pixel_id.to_string(),
+            access_token: access_token.to_string(),
+            test_event_code: test_event_code
+                .map(str::trim)
+                .filter(|code| !code.is_empty())
+                .map(str::to_string),
+        })
+    }
+}
+
 /// Configuration for PostHog.
 #[derive(Clone)]
 pub struct PostHogConfig {
@@ -169,3 +202,6 @@ impl AnalyticsClient {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod test;

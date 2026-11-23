@@ -62,11 +62,11 @@ describe('prepareEmailBodyFromHtml', () => {
       written: false,
     },
     {
-      body: '<p><br></p><span class="macro-watermark-node">-- Sent with Macro</span>',
+      body: '<p><br></p><span class="macro-watermark-node">-- Sent with Fintaro Workspace</span>',
       written: false,
     },
     {
-      body: '<p><br></p><div><span class="macro-watermark-node">-- Sent with Macro</span></div>',
+      body: '<p><br></p><div><span class="macro-watermark-node">-- Sent with Fintaro Workspace</span></div>',
       written: false,
     },
   ])('finds written content in $body', ({ body, written }) => {

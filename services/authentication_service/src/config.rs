@@ -106,6 +106,16 @@ maybe_env_vars! {
     pub struct StripeComputerStandardYearlyPriceId;
     pub struct StripeComputerLargeYearlyPriceId;
     pub struct StripeComputerXlYearlyPriceId;
+    /// Operator contacts (email addresses separated by commas) who get one
+    /// private feedback channel with the owner of every new team. Absent or
+    /// empty switches the feature off. See `teams::domain::feedback_channel`.
+    pub struct TeamFeedbackChannelContacts;
+    /// Name of that channel, `{team}` standing for the team's name. Defaults
+    /// to `{team} · Feedback`.
+    pub struct TeamFeedbackChannelName;
+    /// Markdown of the first message, posted by the first contact; `\n` is a
+    /// line break. Absent or empty posts nothing.
+    pub struct TeamFeedbackChannelWelcome;
 }
 
 /// The configuration parameters for the application.
@@ -246,6 +256,12 @@ pub struct Config {
     pub stripe_computer_standard_yearly_price_id: StripeComputerStandardYearlyPriceId,
     pub stripe_computer_large_yearly_price_id: StripeComputerLargeYearlyPriceId,
     pub stripe_computer_xl_yearly_price_id: StripeComputerXlYearlyPriceId,
+    /// Operator contacts of the per-team feedback channel (optional; off when absent).
+    pub team_feedback_channel_contacts: TeamFeedbackChannelContacts,
+    /// Name template of the per-team feedback channel (optional).
+    pub team_feedback_channel_name: TeamFeedbackChannelName,
+    /// First message of the per-team feedback channel (optional).
+    pub team_feedback_channel_welcome: TeamFeedbackChannelWelcome,
     /// Days a Macro computer whose billing ended keeps its disk, restorable,
     /// before it is destroyed.
     #[macro_config_default(14)]
@@ -356,6 +372,18 @@ impl Config {
             }
         }
         Ok(())
+    }
+
+    /// The per-team feedback channel settings, or `None` when no contact is
+    /// configured and the feature is off.
+    pub fn team_feedback_channel(
+        &self,
+    ) -> Option<teams::domain::feedback_channel::FeedbackChannelConfig> {
+        teams::domain::feedback_channel::FeedbackChannelConfig::parse(
+            self.team_feedback_channel_contacts.value(),
+            self.team_feedback_channel_name.value(),
+            self.team_feedback_channel_welcome.value(),
+        )
     }
 
     /// The computers rollout allowlist; refused in production.

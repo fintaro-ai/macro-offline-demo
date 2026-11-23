@@ -1,6 +1,6 @@
 {
-  "short_name": "Macro",
-  "name": "Macro",
+  "short_name": "Fintaro Workspace",
+  "name": "Fintaro Workspace",
   "icons": [
     {
       "src": "./macro-favicon.svg",
@@ -10,6 +10,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
+  "theme_color": "#192a6e",
   "background_color": "#ffffff"
 }

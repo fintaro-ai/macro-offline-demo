@@ -1,5 +1,6 @@
 import { useSsoLogin } from '@app/features/auth/useSsoLogin';
 import { GOOGLE_GMAIL_IDP } from '@core/auth/email';
+import { APP_NAME } from '@core/constant/appName';
 import IconGoogle from '@icon/macro-google.svg';
 import { useNavigate } from '@solidjs/router';
 import { Button } from '@ui';
@@ -18,7 +19,7 @@ export function OnboardingCreateAccount() {
     <div class="flex flex-col gap-6">
       <div class="flex flex-col gap-4">
         <h1 class="text-2xl font-semibold tracking-tight text-ink">
-          Welcome to Macro
+          Welcome to {APP_NAME}
         </h1>
         <p class="text-sm/relaxed text-ink-muted">
           Connect a Gmail account to start syncing your emails, contacts, and
