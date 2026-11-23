@@ -25,6 +25,16 @@ const shapeFill = (annotation: Annotation) => {
 };
 
 describe('annotationsToPlaceables', () => {
+  it('remembers the page the annotation is on', () => {
+    const [placeable] = annotationsToPlaceables({
+      pageIndex: 3,
+      annotations: [square()],
+      pageViewport: viewport,
+    });
+
+    expect(placeable).toMatchObject({ originalPage: 3, sourcePage: 3 });
+  });
+
   it('keeps a shape without an interior colour an outline', () => {
     expect(shapeFill(square()).alpha).toBe(0);
   });

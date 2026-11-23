@@ -45,8 +45,8 @@ const RULE_WIDTH = 1;
 const DEFAULT_HIGHLIGHT_ALPHA = 0.4;
 /** Annotation subtypes the viewer turns into placeables, in its index order. */
 const IMPORTED_SUBTYPES = ['FreeText', 'Circle', 'Square', 'Polygon'];
-/** The Hidden and NoView flags: pdf.js lists neither, so neither counts. */
-const UNLISTED_FLAGS = 2 | 32;
+/** The Invisible and NoView flags: pdf.js lists neither, so neither counts. */
+const UNLISTED_FLAGS = 1 | 32;
 
 /**
  * Maps a point given as fractions of the page as the viewer shows it (origin
@@ -193,9 +193,10 @@ function removeOriginals(
 ) {
   const byPage = new Map<number, Set<number>>();
   for (const p of placeables) {
-    const indices = byPage.get(p.originalPage) ?? new Set<number>();
+    const page = p.sourcePage ?? p.originalPage;
+    const indices = byPage.get(page) ?? new Set<number>();
     indices.add(p.originalIndex);
-    byPage.set(p.originalPage, indices);
+    byPage.set(page, indices);
   }
   for (const [pageIndex, indices] of byPage) {
     const annots = pages[pageIndex]?.node.Annots();

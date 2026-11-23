@@ -192,6 +192,7 @@ function convertFreeTextToPlaceable({
     originalIndex: annotationIndex,
     shouldLockOnSave: false,
     originalPage: pageIndex,
+    sourcePage: pageIndex,
     payload: {
       color: appearancePayload.color,
       fontSize: appearancePayload.size,
@@ -251,6 +252,7 @@ function convertShapeAnnotationToPlaceable({
     originalIndex: annotationIndex,
     shouldLockOnSave: false,
     originalPage: pageIndex,
+    sourcePage: pageIndex,
     payload: {
       redact: false,
       fillColor,

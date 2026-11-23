@@ -352,10 +352,11 @@ describe('buildAnnotatedPdf', () => {
       expect(await pageContent(out.bytes, 0)).toContain(`<${hex('Neu')}>`);
     });
 
-    it('counts them as the viewer does, without hidden ones', async () => {
+    it('counts them as the viewer does, without invisible or unviewed ones', async () => {
       const out = await buildAnnotatedPdf({
         bytes: await pdfWithAnnotations([
-          { subtype: 'Square', contents: 'versteckt', flags: 2 },
+          { subtype: 'Square', contents: 'unsichtbar', flags: 1 },
+          { subtype: 'FreeText', contents: 'ohne Ansicht', flags: 32 },
           { subtype: 'Text', contents: 'Notiz' },
           { subtype: 'Square', contents: 'erste' },
           { subtype: 'Circle', contents: 'zweite' },
@@ -366,10 +367,45 @@ describe('buildAnnotatedPdf', () => {
       });
 
       expect(await annotContents(out.bytes)).toEqual([
-        'versteckt',
+        'unsichtbar',
+        'ohne Ansicht',
         'Notiz',
         'erste',
       ]);
+    });
+
+    it('counts hidden ones, which pdf.js lists too', async () => {
+      const out = await buildAnnotatedPdf({
+        bytes: await pdfWithAnnotations([
+          { subtype: 'Square', contents: 'versteckt', flags: 2 },
+          { subtype: 'Square', contents: 'zweite' },
+        ]),
+        highlights: [],
+        placeables: [imported({ originalIndex: 1, wasDeleted: true })],
+        threads: [],
+      });
+
+      expect(await annotContents(out.bytes)).toEqual(['versteckt']);
+    });
+
+    it('removes one moved to another page from the page it came from', async () => {
+      const out = await buildAnnotatedPdf({
+        bytes: await pdfWithAnnotations([
+          { subtype: 'FreeText', contents: 'Alt' },
+        ]),
+        highlights: [],
+        placeables: [
+          {
+            ...imported({ wasEdited: true }),
+            pageRange: new Set([1]),
+            originalPage: 1,
+            sourcePage: 0,
+          },
+        ],
+        threads: [],
+      });
+
+      expect(await annotContents(out.bytes)).toEqual([]);
     });
   });
 
