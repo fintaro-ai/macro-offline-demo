@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import '@fontsource-variable/inter';
 import '../../../index.css';
 import { ViewShell } from '@app/components/view-shell';
@@ -151,7 +152,7 @@ function Fixture() {
             <Show when={desktop()} fallback={<DesktopApp />}>
               <AppInfo
                 title="Desktop App (Alpha)"
-                description="Your installed version of Macro Alpha."
+                description={`Your installed version of ${APP_NAME} Alpha.`}
                 version="2.5.0"
                 buildDate={new Date('2026-10-01T16:30:00Z')}
                 bundleDate={new Date('2026-10-27T09:15:00Z')}

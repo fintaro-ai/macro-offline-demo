@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { ThrownResultError } from '@core/util/result';
 import { describe, expect, it } from 'vitest';
 import { decodeAddRefusal } from '../queries/decode';
@@ -34,7 +35,7 @@ describe('adoption refusals', () => {
           new ThrownResultError([{ code: 'NETWORK_ERROR', message: 'x' }])
         )
       )
-    ).toBe("Couldn't reach Macro. Check your connection and try again.");
+    ).toBe(`Couldn't reach ${APP_NAME}. Check your connection and try again.`);
     expect(decodeAddRefusal(new TypeError('offline'))).toEqual({
       reason: 'unreachable',
     });

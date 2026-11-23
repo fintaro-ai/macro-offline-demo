@@ -1,7 +1,7 @@
-import GridLoader from '@icon/macro-grid-noise-loader-4.svg';
 import PaperPlaneRight from '@icon/system/regular/paper-plane-right.svg';
 import { cn } from '@ui';
 import { createSignal, onMount } from 'solid-js';
+import GridLoader from '../../../../../../branding/macro-grid-noise-loader-4.svg';
 
 const defaultPlaceholder = 'Generate with AI...';
 

@@ -1,4 +1,4 @@
-import LogoIcon from '@icon/macro-logo.svg';
+import LogoIcon from '../../../../branding/macro-logo.svg';
 
 /** The quiet placeholder while a step's data is still on its way. */
 export function StepFallback() {

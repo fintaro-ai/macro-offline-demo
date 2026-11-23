@@ -1,6 +1,6 @@
-import FintaroIcon from '@icon/fintaro-icon.svg';
 import type { JSX } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import FintaroIcon from '../../../../branding/fintaro-icon.svg';
 
 /** The shared brand treatment for empty conversation greetings. */
 export function ComposerGreeting(props: {

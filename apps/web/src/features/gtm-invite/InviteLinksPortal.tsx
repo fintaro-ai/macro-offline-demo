@@ -4,7 +4,6 @@ import { APP_NAME } from '@core/constant/appName';
 import { useEmail, useIsAuthenticated } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
 import { fireAndForget } from '@core/util/fireAndForget';
-import LogoIcon from '@icon/macro-logo.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
 import XIcon from '@icon/system/regular/x.svg';
@@ -26,6 +25,7 @@ import {
   Show,
   Switch,
 } from 'solid-js';
+import LogoIcon from '../../../branding/macro-logo.svg';
 import {
   buildInviteLinkUrl,
   describeInviteStatus,

@@ -1,4 +1,5 @@
 import type { BlockTool } from '@components/app/block-tool';
+import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
@@ -74,7 +75,7 @@ vi.mock('../../component/useEmailThreadTools', () => ({
         markNotDone: action('Mark Not Done'),
         markUnread: action('Mark Unread'),
         markRead: action('Mark Read'),
-        askMacro: action('Ask Macro'),
+        askMacro: action(`Ask ${APP_NAME}`),
         createTask: action('Create task', () => options.onCreateTask?.()),
         createEvent: action('Create event'),
         share: action('Share'),
@@ -116,7 +117,9 @@ it('keeps the header to the subject and details, with thread actions in the titl
   expect(actions.details).toHaveBeenCalledOnce();
 
   const menu = screen.getByRole('list', { name: 'Email actions' });
-  expect(within(menu).getByRole('button', { name: 'Ask Macro' })).toBeTruthy();
+  expect(
+    within(menu).getByRole('button', { name: `Ask ${APP_NAME}` })
+  ).toBeTruthy();
   fireEvent.click(within(menu).getByRole('button', { name: 'Create task' }));
   expect(actions.task).toHaveBeenCalledOnce();
 });

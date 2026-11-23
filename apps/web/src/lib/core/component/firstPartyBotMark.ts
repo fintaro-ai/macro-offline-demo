@@ -4,11 +4,11 @@ import { isMacroAgentId } from '@core/constant/macroAgent';
 import { isMacroCoderId } from '@core/constant/macroCoder';
 import { isMacroNewId } from '@core/constant/macroNew';
 import { isMacroSystemId } from '@core/constant/macroSystem';
-import MacroLogo from '@icon/macro-logo.svg';
 import ClaudeIcon from '@icon/wide-claude.svg';
 import CodexIcon from '@icon/wide-codex-ide.svg';
 import CursorIcon from '@icon/wide-cursor-ide.svg';
 import type { Component, ComponentProps } from 'solid-js';
+import MacroLogo from '../../../../branding/macro-logo.svg';
 
 /** The brand mark a first-party bot wears wherever an avatar is drawn. */
 export type FirstPartyBotMark = {

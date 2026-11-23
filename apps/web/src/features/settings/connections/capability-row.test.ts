@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { describe, expect, it } from 'vitest';
 import { capabilityFacts } from './capability-row';
 
@@ -10,7 +11,7 @@ const row = {
 describe('capabilityFacts', () => {
   it('credits Macro Connect for a Connect grant when the flag is on', () => {
     expect(capabilityFacts({ ...row, grantProvider: 'connect' }, true)).toBe(
-      'Powered by Macro Connect'
+      `Powered by ${APP_NAME} Connect`
     );
   });
 
@@ -30,7 +31,9 @@ describe('capabilityFacts', () => {
   );
 
   it('names what would run an unconnected provider, by flag', () => {
-    expect(capabilityFacts(undefined, true)).toBe('Powered by Macro Connect');
+    expect(capabilityFacts(undefined, true)).toBe(
+      `Powered by ${APP_NAME} Connect`
+    );
     expect(capabilityFacts(undefined, false)).toBe('Powered by Pipedream');
   });
 

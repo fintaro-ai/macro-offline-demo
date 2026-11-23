@@ -2,12 +2,12 @@ import { Message } from '@channel/Message/Message';
 import { Thread } from '@channel/Thread/Thread';
 import { ThreadReplyRail } from '@channel/Thread/ThreadReplyRail';
 import type { MessageData } from '@core/messages/types';
-import MacroLogo from '@icon/macro-logo.svg';
 import type { GithubPullRequestComment } from '@service-storage/generated/schemas';
 import { Key } from '@solid-primitives/keyed';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { Button, cn } from '@ui';
 import { createSignal, onMount, Show } from 'solid-js';
+import MacroLogo from '../../../../branding/macro-logo.svg';
 
 import { githubAvatarUrl, githubDisplayLogin } from '../util/githubMarkdown';
 

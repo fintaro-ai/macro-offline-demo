@@ -1,4 +1,5 @@
 import * as uiOperations from '@app/observability/ui-operation';
+import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
@@ -372,7 +373,7 @@ describe('RespondView', () => {
     ));
     expect(
       screen.getByText(
-        '“Your host” picks from Macro, which needs you to sign in.'
+        `“Your host” picks from ${APP_NAME}, which needs you to sign in.`
       )
     ).toBeTruthy();
   });

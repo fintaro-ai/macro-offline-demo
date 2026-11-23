@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 /**
  * @vitest-environment jsdom
  */
@@ -161,8 +162,8 @@ it('settles after a Macro call is picked', async () => {
   const edits = showForm();
   const trigger = screen.getByRole('button', { name: /Video conferencing/ });
   await user.click(trigger);
-  await user.click(screen.getByRole('option', { name: 'Macro call' }));
-  expect(trigger.textContent).toContain('Macro call');
+  await user.click(screen.getByRole('option', { name: `${APP_NAME} call` }));
+  expect(trigger.textContent).toContain(`${APP_NAME} call`);
   expect(edits.count).toBeLessThan(10);
 });
 

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { fetchToken } from '@core/util/fetchWithToken';
 import type { NormalizedCacheExchangeOptions } from '@graphql-cache/exchange/normalized-cache-exchange';
 import type { CacheHost } from '@graphql-cache/host/types';
@@ -1673,8 +1674,7 @@ describe('GraphQL Soup browser cache session gate', () => {
     expect(soup.graphqlCacheEnabled()).toBe(false);
     expect(mocks.cleanupOrder()).toEqual(['subscriptions', 'host']);
     expect(mocks.toastFailure).toHaveBeenCalledWith('Local cache unavailable', {
-      subtext:
-        'Queued changes are preserved. Update or reload Macro to recover local storage.',
+      subtext: `Queued changes are preserved. Update or reload ${APP_NAME} to recover local storage.`,
     });
     expect(warn).toHaveBeenCalledWith(
       'graphql cache async init failed; using uncached client',

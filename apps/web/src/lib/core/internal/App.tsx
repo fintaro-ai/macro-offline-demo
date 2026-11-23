@@ -1,8 +1,6 @@
 import { BlockRegistry } from '@core/block';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { LiveIndicators } from '@core/component/LiveIndicators';
-import MacroBrandLoader from '@icon/macro-brand-loader.svg';
-import MacroGridLoader from '@icon/macro-grid-noise-loader.svg';
 import Acorn from '@icon/system/regular/acorn.svg?component-solid';
 import CaretDown from '@icon/system/regular/caret-down.svg';
 import Subtract from '@icon/system/regular/subtract.svg?component-solid';
@@ -10,6 +8,8 @@ import TrashSimple from '@icon/system/regular/trash-simple.svg?component-solid';
 import type { ItemType } from '@service-storage/client';
 import { Button, Dropdown } from '@ui';
 import { type Component, createSignal, For, Index } from 'solid-js';
+import MacroBrandLoader from '../../../../branding/macro-brand-loader.svg';
+import MacroGridLoader from '../../../../branding/macro-grid-noise-loader.svg';
 import { ItemPreview } from '../component/ItemPreview';
 import { Permissions } from '../component/SharePermissions';
 import { Bar } from '../component/TopBar/Bar';

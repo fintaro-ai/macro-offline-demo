@@ -1,8 +1,8 @@
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
 import { APP_NAME } from '@core/constant/appName';
 import { PRIVACY_URL, TERMS_URL } from '@core/constant/legalLinks';
-import FintaroIcon from '@icon/fintaro-icon.svg';
 import { type JSX, Show } from 'solid-js';
+import FintaroIcon from '../../../../branding/fintaro-icon.svg';
 
 /** The centered sign-in card, framed and styled like onboarding's slides. */
 export function LoginCard(props: {

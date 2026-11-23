@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import {
   concatTransformationMatrix,
   decodePDFRawStream,
@@ -541,7 +542,9 @@ describe('buildAnnotatedPdf', () => {
     });
 
     const [note] = await annotContents(out);
-    expect(note).toBe('An @anna@example.com\n\n(2 more replies in Macro)');
+    expect(note).toBe(
+      `An @anna@example.com\n\n(2 more replies in ${APP_NAME})`
+    );
   });
 
   it('adds every comment thread as a note with its comments', async () => {
