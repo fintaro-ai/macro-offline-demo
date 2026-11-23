@@ -2,8 +2,8 @@
 
 Außer mit `c` und dann `t` oder mit `/task` können Sie jede Checkliste in Aufgaben verwandeln: Zeilen markieren und auf `Tasks` klicken. Probieren Sie es hier:
 
-- [ ] Belege anfordern
-- [ ] Unterlagen prüfen
+- [ ] Unterlagen sammeln
+- [ ] Entwurf prüfen
 - [ ] Rückfragen klären
 
 Auch jede Kanalnachricht wird zur Aufgabe: mit der Maus über die Nachricht fahren und auf `Task` klicken.

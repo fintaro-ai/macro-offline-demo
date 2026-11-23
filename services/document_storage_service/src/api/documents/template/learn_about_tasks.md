@@ -6,6 +6,6 @@ Aufgaben sind Dokumente mit ein paar Extras:
 
 Eine Aufgabe legen Sie mit `c` und dann `t` an oder indem Sie `/task` tippen.
 
-Sie brauchen weitere Felder, etwa eine Mandantennummer? Legen Sie im Infobereich eine eigene Eigenschaft an.
+Sie brauchen weitere Felder, etwa eine Projektnummer? Legen Sie im Infobereich eine eigene Eigenschaft an.
 
 Mehr dazu: <m-document-mention>{"documentId":"ADVANCED_TASK_FEATURES_ID","blockName":"task","documentName":"ADVANCED_TASK_FEATURES_NAME","blockParams":{},"collapsed":false}</m-document-mention>
