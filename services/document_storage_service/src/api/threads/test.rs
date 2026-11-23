@@ -6,31 +6,64 @@ use std::{
 use axum::{
     Extension, Router,
     body::Body,
+    extract::FromRef,
     http::{Method, Request, StatusCode, header::AUTHORIZATION, request::Builder},
-    routing::patch,
+    routing::{get, patch},
+};
+use entity_access::{
+    domain::service::EntityAccessServiceImpl, inbound::axum_extractors::ThreadAccessLevelExtractor,
+    outbound::PgAccessRepository,
 };
 use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use macro_auth::middleware::decode_jwt::{JwtValidationArgs, MacroAccessToken};
 use macro_authorization::{
     INTERNAL_API_KEY_HEADER, INTERNAL_MACRO_USER_ID_HEADER, InternalAuthConfig,
-    MacroAuthJwtValidator, MacroAuthorizationExtractor, MacroAuthorizationServiceImpl,
-    MacroAuthorizationState, NoBotAuthorizer, NoUserApiKeyAuthorizer, UserOrInternal,
+    MacroAuthJwtValidator, MacroAuthorizationServiceImpl, MacroAuthorizationState, NoBotAuthorizer,
+    NoUserApiKeyAuthorizer,
 };
 use model::thread::EmailThreadPermission;
+use models_permissions::share_permission::access_level::{OwnerAccessLevel, ViewAccessLevel};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
 use super::{edit_thread::PatchThreadRequestV2, with_ensured_thread};
-use crate::api::context::AuthorizationService;
+use crate::api::{
+    MACRO_INTERNAL_USER_ID,
+    context::{AuthorizationService, EntityAccessService},
+};
 
 const INTERNAL_KEY: &str = "test-internal-key";
 const USER: &str = "macro|viewer@batch.test";
 const THREAD: &str = "e2000000-0000-0000-0000-000000000011";
+/// Another person's thread, in an inbox delegated to `USER`.
+const DELEGATED_THREAD: &str = "e2000000-0000-0000-0000-000000000012";
+/// Another person's thread, shared at edit with a channel `USER` is in.
+const SHARED_THREAD: &str = "e2000000-0000-0000-0000-000000000013";
+/// Another person's thread, shared with nobody.
+const PRIVATE_THREAD: &str = "e2000000-0000-0000-0000-000000000014";
+const MISSING_THREAD: &str = "e2000000-0000-0000-0000-000000000099";
 
-async fn signed_in_handler(
-    _user: MacroAuthorizationExtractor<AuthorizationService, UserOrInternal>,
+#[derive(Clone, FromRef)]
+struct TestState {
+    access: Arc<EntityAccessService>,
+    authorization: MacroAuthorizationState<AuthorizationService>,
+}
+
+/// What `PATCH /threads/{thread_id}` asks of its caller.
+type EditThread =
+    ThreadAccessLevelExtractor<OwnerAccessLevel, EntityAccessService, AuthorizationService>;
+/// The least that `GET /internal/threads/{thread_id}/access_level` answers.
+type ReadThread =
+    ThreadAccessLevelExtractor<ViewAccessLevel, EntityAccessService, AuthorizationService>;
+
+async fn edit_handler(
+    _access: EditThread,
     Extension(_permission): Extension<EmailThreadPermission>,
 ) -> StatusCode {
+    StatusCode::OK
+}
+
+async fn read_handler(_access: ReadThread) -> StatusCode {
     StatusCode::OK
 }
 
@@ -40,21 +73,37 @@ async fn send(pool: &PgPool, request: Request<Body>) -> StatusCode {
             MacroAuthJwtValidator::new(JwtValidationArgs::new_testing()),
             InternalAuthConfig {
                 api_key: INTERNAL_KEY.into(),
-                default_user_id: None,
+                default_user_id: Some(MACRO_INTERNAL_USER_ID.to_string()),
             },
             NoBotAuthorizer,
             NoUserApiKeyAuthorizer,
         )));
+    let state = TestState {
+        access: Arc::new(EntityAccessServiceImpl::new(PgAccessRepository::new(
+            pool.clone(),
+        ))),
+        authorization: authorization.clone(),
+    };
     Router::new()
         .route(
             "/threads/{thread_id}",
-            with_ensured_thread(
-                patch(signed_in_handler),
+            with_ensured_thread::<EditThread, _, _>(
+                patch(edit_handler),
+                state.clone(),
                 pool.clone(),
                 authorization.clone(),
             ),
         )
-        .with_state(authorization)
+        .route(
+            "/internal/threads/{thread_id}/access_level",
+            with_ensured_thread::<ReadThread, _, _>(
+                get(read_handler),
+                state.clone(),
+                pool.clone(),
+                authorization,
+            ),
+        )
+        .with_state(state)
         .oneshot(request)
         .await
         .unwrap()
@@ -91,6 +140,27 @@ fn signed_in(builder: Builder) -> Request<Body> {
         .header(AUTHORIZATION, format!("Bearer {token}"))
         .body(Body::empty())
         .unwrap()
+}
+
+fn access_level_request(thread: &str) -> Builder {
+    Request::builder()
+        .method(Method::GET)
+        .uri(format!("/internal/threads/{thread}/access_level"))
+}
+
+/// The permission rows and user grants stored for any thread.
+async fn stored_for_any_thread(pool: &PgPool) -> (i64, i64) {
+    let permissions = sqlx::query_scalar(r#"SELECT count(*) FROM "EmailThreadPermission""#)
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    let grants = sqlx::query_scalar(
+        "SELECT count(*) FROM entity_access WHERE entity_type = 'email_thread' AND source_type = 'user'",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    (permissions, grants)
 }
 
 /// The permission rows and owner grants stored for the thread, in any spelling.
@@ -219,11 +289,100 @@ async fn spellings_of_one_thread_id_share_one_row(pool: PgPool) {
         scripts("documents_access")
     )
 )]
-async fn an_invalid_thread_id_is_an_error_and_stores_nothing(pool: PgPool) {
+async fn an_invalid_thread_id_is_refused_and_stores_nothing(pool: PgPool) {
     let user = signed_in(request(Method::PATCH, "not-a-uuid"));
 
-    assert_eq!(send(&pool, user).await, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(send(&pool, user).await, StatusCode::BAD_REQUEST);
     assert_eq!(stored(&pool).await, (0, 0));
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        path = "../../../../../crates/entity_access/fixtures",
+        scripts("documents_access")
+    )
+)]
+async fn a_thread_the_caller_may_not_edit_stores_nothing(pool: PgPool) {
+    for thread in [SHARED_THREAD, PRIVATE_THREAD, MISSING_THREAD] {
+        let user = signed_in(request(Method::PATCH, thread));
+
+        assert_eq!(
+            send(&pool, user).await,
+            StatusCode::UNAUTHORIZED,
+            "{thread}"
+        );
+        assert_eq!(stored_for_any_thread(&pool).await, (0, 0), "{thread}");
+    }
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        path = "../../../../../crates/entity_access/fixtures",
+        scripts("documents_access")
+    )
+)]
+async fn a_thread_the_caller_may_not_read_stores_nothing(pool: PgPool) {
+    for thread in [PRIVATE_THREAD, MISSING_THREAD] {
+        let user = signed_in(access_level_request(thread));
+
+        assert_eq!(
+            send(&pool, user).await,
+            StatusCode::UNAUTHORIZED,
+            "{thread}"
+        );
+        assert_eq!(stored_for_any_thread(&pool).await, (0, 0), "{thread}");
+    }
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        path = "../../../../../crates/entity_access/fixtures",
+        scripts("documents_access")
+    )
+)]
+async fn an_internal_access_lookup_without_a_user_stores_nothing(pool: PgPool) {
+    let without_user = access_level_request(THREAD)
+        .header(INTERNAL_API_KEY_HEADER, INTERNAL_KEY)
+        .body(Body::empty())
+        .unwrap();
+
+    assert_eq!(send(&pool, without_user).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(stored_for_any_thread(&pool).await, (0, 0));
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        path = "../../../../../crates/entity_access/fixtures",
+        scripts("documents_access")
+    )
+)]
+async fn a_delegate_of_the_inbox_creates_the_thread(pool: PgPool) {
+    let user = signed_in(request(Method::PATCH, DELEGATED_THREAD));
+
+    assert_eq!(send(&pool, user).await, StatusCode::OK);
+    assert_eq!(stored_for_any_thread(&pool).await, (1, 1));
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        path = "../../../../../crates/entity_access/fixtures",
+        scripts("documents_access")
+    )
+)]
+async fn whoever_may_read_a_thread_creates_it_by_reading_its_level(pool: PgPool) {
+    let for_user = access_level_request(SHARED_THREAD)
+        .header(INTERNAL_API_KEY_HEADER, INTERNAL_KEY)
+        .header(INTERNAL_MACRO_USER_ID_HEADER, USER)
+        .body(Body::empty())
+        .unwrap();
+
+    assert_eq!(send(&pool, for_user).await, StatusCode::OK);
+    assert_eq!(stored_for_any_thread(&pool).await, (1, 1));
 }
 
 /// The project extractor finds a body's project by this key in its serialized form.

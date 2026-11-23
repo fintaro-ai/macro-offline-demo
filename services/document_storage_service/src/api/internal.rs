@@ -29,8 +29,10 @@ use axum::{
     extract::DefaultBodyLimit,
     routing::{delete, get, post, put},
 };
+use entity_access::inbound::axum_extractors::ThreadAccessLevelExtractor;
 use macro_authorization::{InternalOnly, MacroAuthorizationExtractor};
 use macro_middleware::cloud_storage::document::ensure_document_exists;
+use models_permissions::share_permission::access_level::ViewAccessLevel;
 
 /// Internal routes authenticate through extractors on each handler.
 /// These routes are not part of the public Swagger documentation.
@@ -186,8 +188,17 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
         )
         .route(
             "/threads/{thread_id}/access_level",
-            with_ensured_thread(
+            with_ensured_thread::<
+                ThreadAccessLevelExtractor<
+                    ViewAccessLevel,
+                    EntityAccessService,
+                    AuthorizationService,
+                >,
+                _,
+                _,
+            >(
                 get(get_thread_access_level::handler),
+                state.clone(),
                 state.db.clone(),
                 state.authorization_state.clone(),
             ),
