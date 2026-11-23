@@ -53,7 +53,7 @@ const printedBytes = () => blobBytes(mocks.doPrint.mock.calls[0][0]);
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.downloadFile.mockResolvedValue({ saved: true });
-  mocks.buildAnnotatedPdf.mockResolvedValue(ANNOTATED);
+  mocks.buildAnnotatedPdf.mockResolvedValue({ bytes: ANNOTATED, skipped: 0 });
 });
 
 it('downloads the PDF with its markup drawn in', async () => {
@@ -96,6 +96,29 @@ it('does not claim a download the user cancelled', async () => {
   await download(MARKUP);
 
   expect(mocks.failure).not.toHaveBeenCalled();
+});
+
+it('says when some markup is missing from the download', async () => {
+  mocks.buildAnnotatedPdf.mockResolvedValue({ bytes: ANNOTATED, skipped: 1 });
+
+  await download(MARKUP);
+
+  expect(mocks.downloadFile.mock.calls[0][1]).toBe('contract.pdf');
+  await expect(savedBytes()).resolves.toEqual(ANNOTATED);
+  expect(mocks.failure).toHaveBeenCalledExactlyOnceWith(
+    'Some of your markup could not be drawn into the PDF'
+  );
+});
+
+it('says when some markup is missing from the print', async () => {
+  mocks.buildAnnotatedPdf.mockResolvedValue({ bytes: ANNOTATED, skipped: 2 });
+
+  await print(MARKUP);
+
+  await expect(printedBytes()).resolves.toEqual(ANNOTATED);
+  expect(mocks.failure).toHaveBeenCalledExactlyOnceWith(
+    'Some of your markup could not be drawn into the PDF'
+  );
 });
 
 it('prints the PDF with its markup drawn in', async () => {

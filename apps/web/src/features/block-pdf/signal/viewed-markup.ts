@@ -20,7 +20,10 @@ export function useViewedMarkup(): () => PdfMarkup {
       )
     );
     const placeables = unwrap(pdf.model.modificationData.placeables).filter(
-      (placeable) => !placeable.wasDeleted && placeable.payloadType !== 'thread'
+      (placeable) =>
+        placeable.payloadType !== 'thread' &&
+        // A deleted annotation of the PDF's own still has to leave the file.
+        (!placeable.wasDeleted || placeable.originalIndex >= 0)
     );
     const threads = commentPlaceables().flatMap<PinnedThread>((placeable) =>
       placeable.payload && !placeable.wasDeleted

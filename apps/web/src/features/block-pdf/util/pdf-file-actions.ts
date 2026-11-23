@@ -20,26 +20,36 @@ async function originalBytes(proxy: PDFDocumentProxy) {
   return (await proxy.getData()) as Uint8Array<ArrayBuffer>;
 }
 
-const pdfBlob = (bytes: Uint8Array) =>
-  new Blob([bytes.slice().buffer], { type: 'application/pdf' });
+const pdfBlob = (bytes: Uint8Array<ArrayBuffer>) =>
+  new Blob([bytes], { type: 'application/pdf' });
 
 /**
  * The PDF as the viewer shows it: the stored file with its markup drawn in and
  * its comments as notes. `annotated` is false when drawing failed and the
- * bytes are the stored file without markup.
+ * bytes are the stored file without markup; `skipped` counts items that could
+ * not be drawn into an otherwise annotated file.
  */
 async function viewedPdf(proxy: PDFDocumentProxy, markup: PdfMarkup) {
   const bytes = await originalBytes(proxy);
-  if (!hasMarkup(markup)) return { blob: pdfBlob(bytes), annotated: true };
+  if (!hasMarkup(markup)) {
+    return { blob: pdfBlob(bytes), annotated: true, skipped: 0 };
+  }
   try {
     const { buildAnnotatedPdf } = await import('./annotated-pdf');
     const annotated = await buildAnnotatedPdf({ bytes, ...markup });
-    return { blob: pdfBlob(annotated), annotated: true };
+    return {
+      // pdf-lib writes the file into a fresh ArrayBuffer.
+      blob: pdfBlob(annotated.bytes as Uint8Array<ArrayBuffer>),
+      annotated: true,
+      skipped: annotated.skipped,
+    };
   } catch (error) {
     console.error('Unable to draw the PDF markup', error);
-    return { blob: pdfBlob(bytes), annotated: false };
+    return { blob: pdfBlob(bytes), annotated: false, skipped: 0 };
   }
 }
+
+const PARTLY_DRAWN = 'Some of your markup could not be drawn into the PDF';
 
 export async function printPdfDocument(
   auth: PdfFileActionAuth & {
@@ -50,11 +60,13 @@ export async function printPdfDocument(
   if (!requireAuth(auth)) return;
   const proxy = auth.documentProxy;
   if (!proxy) return;
-  const { blob, annotated } = await viewedPdf(proxy, auth.markup);
+  const { blob, annotated, skipped } = await viewedPdf(proxy, auth.markup);
   if (!annotated) {
     toast.failure(
       'Printing the original PDF without your signatures, markup or comments'
     );
+  } else if (skipped > 0) {
+    toast.failure(PARTLY_DRAWN);
   }
   return doPrint(blob);
 }
@@ -71,7 +83,7 @@ export async function downloadPdfDocument(
   const proxy = auth.documentProxy;
   if (!proxy) return toast.failure('Unable to download file');
 
-  const { blob, annotated } = await viewedPdf(proxy, auth.markup);
+  const { blob, annotated, skipped } = await viewedPdf(proxy, auth.markup);
   // An unsigned copy must not pass for the signed one, not even after the
   // toast is gone.
   const { saved } = await downloadFile(
@@ -82,6 +94,8 @@ export async function downloadPdfDocument(
     toast.failure(
       'Downloaded the original PDF without your signatures, markup or comments'
     );
+  } else if (saved && skipped > 0) {
+    toast.failure(PARTLY_DRAWN);
   }
 }
 

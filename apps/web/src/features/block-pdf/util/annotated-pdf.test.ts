@@ -1,4 +1,5 @@
 import {
+  concatTransformationMatrix,
   decodePDFRawStream,
   degrees,
   PDFArray,
@@ -66,6 +67,29 @@ async function pageAnnots(bytes: Uint8Array, pageIndex: number) {
       text,
     };
   });
+}
+
+/** A PDF whose first page holds annotations of these subtypes, in order. */
+async function pdfWithAnnotations(
+  annots: { subtype: string; contents: string; flags?: number }[]
+) {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([600, 800]);
+  for (const { subtype, contents, flags } of annots) {
+    const dict = doc.context.obj({
+      Type: 'Annot',
+      Subtype: subtype,
+      Rect: [10, 10, 100, 40],
+      Contents: PDFString.of(contents),
+      ...(flags === undefined ? {} : { F: flags }),
+    });
+    page.node.addAnnot(doc.context.register(dict));
+  }
+  return doc.save();
+}
+
+async function annotContents(bytes: Uint8Array) {
+  return (await pageAnnots(bytes, 0)).map((a) => a.text);
 }
 
 const hex = (text: string) =>
@@ -164,13 +188,14 @@ describe('buildAnnotatedPdf', () => {
       threads: [],
     });
 
-    expect(out).toBe(bytes);
+    expect(out).toEqual({ bytes, skipped: 0 });
+    expect(out.bytes).toBe(bytes);
   });
 
   it('draws highlights on their page only', async () => {
     const bytes = await blankPdf(2);
 
-    const out = await buildAnnotatedPdf({
+    const { bytes: out } = await buildAnnotatedPdf({
       bytes,
       highlights: [highlight({ pageNum: 1 })],
       placeables: [],
@@ -185,7 +210,7 @@ describe('buildAnnotatedPdf', () => {
   });
 
   it('writes text boxes with their text', async () => {
-    const out = await buildAnnotatedPdf({
+    const { bytes: out } = await buildAnnotatedPdf({
       bytes: await blankPdf(),
       highlights: [],
       placeables: [textBox('Hallo Welt')],
@@ -196,22 +221,19 @@ describe('buildAnnotatedPdf', () => {
   });
 
   it('keeps German characters and drops characters the font lacks', async () => {
-    const out = await buildAnnotatedPdf({
+    const { bytes: out } = await buildAnnotatedPdf({
       bytes: await blankPdf(),
       highlights: [],
       placeables: [textBox('Größe 5 € ✓')],
       threads: [],
     });
 
-    const content = await pageContent(out, 0);
-    // WinAnsi: ö = F6, ß = DF, € = 80; ✓ is not in the font.
-    expect(content).toContain('47 72 F6 DF 65'.replaceAll(' ', ''));
-    expect(content).toContain('80');
-    expect(content).toContain('3F');
+    // WinAnsi: ö = F6, ß = DF, € = 80; ✓ is not in the font and becomes ?.
+    expect(await pageContent(out, 0)).toContain('<4772F6DF6520352080203F>');
   });
 
   it('skips deleted placeables', async () => {
-    const out = await buildAnnotatedPdf({
+    const { bytes: out } = await buildAnnotatedPdf({
       bytes: await blankPdf(),
       highlights: [],
       placeables: [textBox('Weg', { wasDeleted: true })],
@@ -222,7 +244,7 @@ describe('buildAnnotatedPdf', () => {
   });
 
   it('places a signature image', async () => {
-    const out = await buildAnnotatedPdf({
+    const { bytes: out } = await buildAnnotatedPdf({
       bytes: await blankPdf(),
       highlights: [],
       placeables: [
@@ -255,7 +277,7 @@ describe('buildAnnotatedPdf', () => {
     [ShapeType.RECTANGLE, true, /^0 0 0 rg$/m],
   ])('draws a %s shape (redact %s)', async (shape, redact, operator) => {
     const color = { red: 200, green: 30, blue: 30, alpha: 1 };
-    const out = await buildAnnotatedPdf({
+    const { bytes: out } = await buildAnnotatedPdf({
       bytes: await blankPdf(),
       highlights: [],
       placeables: [
@@ -278,8 +300,193 @@ describe('buildAnnotatedPdf', () => {
     expect(await pageContent(out, 0)).toMatch(operator);
   });
 
-  it('adds every comment thread as a note with its comments', async () => {
+  describe('annotations the PDF already holds', () => {
+    const imported = (over: Partial<typeof base> = {}) =>
+      ({
+        ...textBox('Neu'),
+        ...over,
+        wasEdited: over.wasEdited ?? false,
+        originalIndex: over.originalIndex ?? 0,
+      }) as IPlaceable;
+
+    it('keeps an unchanged one as it is and draws nothing over it', async () => {
+      const bytes = await pdfWithAnnotations([
+        { subtype: 'FreeText', contents: 'Alt' },
+      ]);
+
+      const out = await buildAnnotatedPdf({
+        bytes,
+        highlights: [],
+        placeables: [imported()],
+        threads: [],
+      });
+
+      expect(out.bytes).toBe(bytes);
+    });
+
+    it('removes one the user deleted', async () => {
+      const out = await buildAnnotatedPdf({
+        bytes: await pdfWithAnnotations([
+          { subtype: 'FreeText', contents: 'Alt' },
+          { subtype: 'Text', contents: 'Notiz' },
+        ]),
+        highlights: [],
+        placeables: [imported({ wasDeleted: true })],
+        threads: [],
+      });
+
+      expect(await annotContents(out.bytes)).toEqual(['Notiz']);
+    });
+
+    it('replaces one the user changed with what the viewer shows', async () => {
+      const out = await buildAnnotatedPdf({
+        bytes: await pdfWithAnnotations([
+          { subtype: 'FreeText', contents: 'Alt' },
+        ]),
+        highlights: [],
+        placeables: [imported({ wasEdited: true })],
+        threads: [],
+      });
+
+      expect(await annotContents(out.bytes)).toEqual([]);
+      expect(await pageContent(out.bytes, 0)).toContain(`<${hex('Neu')}>`);
+    });
+
+    it('counts them as the viewer does, without hidden ones', async () => {
+      const out = await buildAnnotatedPdf({
+        bytes: await pdfWithAnnotations([
+          { subtype: 'Square', contents: 'versteckt', flags: 2 },
+          { subtype: 'Text', contents: 'Notiz' },
+          { subtype: 'Square', contents: 'erste' },
+          { subtype: 'Circle', contents: 'zweite' },
+        ]),
+        highlights: [],
+        placeables: [imported({ originalIndex: 1, wasDeleted: true })],
+        threads: [],
+      });
+
+      expect(await annotContents(out.bytes)).toEqual([
+        'versteckt',
+        'Notiz',
+        'erste',
+      ]);
+    });
+  });
+
+  it('leaves out an item it cannot draw and draws the rest', async () => {
     const out = await buildAnnotatedPdf({
+      bytes: await blankPdf(),
+      highlights: [],
+      placeables: [
+        {
+          ...base,
+          payloadType: 'image',
+          payload: { base64: 'data:image/webp;base64,AAAA', opacity: 1 },
+        } as IPlaceable,
+        textBox('Rest'),
+      ],
+      threads: [],
+    });
+
+    expect(out.skipped).toBe(1);
+    expect(await pageContent(out.bytes, 0)).toContain(`<${hex('Rest')}>`);
+  });
+
+  it('draws in a clean state after a page that leaves its transform changed', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    page.pushOperators(concatTransformationMatrix(2, 0, 0, 2, 0, 0));
+    const bytes = await doc.save();
+
+    const out = await buildAnnotatedPdf({
+      bytes,
+      highlights: [highlight()],
+      placeables: [],
+      threads: [],
+    });
+
+    const content = await pageContent(out.bytes, 0);
+    const scaled = content.indexOf('2 0 0 2 0 0 cm');
+    const restored = content.indexOf('Q', scaled);
+    expect(content.startsWith('q')).toBe(true);
+    expect(restored).toBeGreaterThan(scaled);
+    expect(content.indexOf('1 0 0 1 60 704 cm')).toBeGreaterThan(restored);
+  });
+
+  it('turns a page rotated by 90° with the drawing', async () => {
+    const out = await buildAnnotatedPdf({
+      bytes: await blankPdf(1, 90),
+      highlights: [highlight()],
+      placeables: [textBox('Quer')],
+      threads: [],
+    });
+
+    // The shown top left (0.1, 0.12 for the bottom edge) is (72, 80) in PDF
+    // space, and both the highlight and the text run turned by 90°.
+    const content = await pageContent(out.bytes, 0);
+    expect(content).toContain('1 0 0 1 72 80 cm');
+    expect(content).toMatch(/\S+ 1 -1 \S+ 0 0 cm/);
+    expect(content).toMatch(/\S+ 1 -1 \S+ [\d.]+ 80 Tm/);
+  });
+
+  it('draws underlines and strikeouts as thin rules', async () => {
+    const out = await buildAnnotatedPdf({
+      bytes: await blankPdf(),
+      highlights: [highlight({ type: 2 }), highlight({ type: 3, uuid: 'h2' })],
+      placeables: [],
+      threads: [],
+    });
+
+    // 1pt rules under (0.12) and through (0.11) the marked line, 300 wide.
+    const content = await pageContent(out.bytes, 0);
+    expect(content).toContain('1 0 0 1 60 703 cm');
+    expect(content).toContain('1 0 0 1 60 711 cm');
+    expect(content.match(/300 1 l/g)).toHaveLength(2);
+  });
+
+  it('writes CR LF text without stray characters', async () => {
+    const { bytes: out } = await buildAnnotatedPdf({
+      bytes: await blankPdf(),
+      highlights: [],
+      placeables: [textBox('A\r\nB\tC')],
+      threads: [],
+    });
+
+    const content = await pageContent(out, 0);
+    expect(content).toContain(`<${hex('A')}>`);
+    expect(content).toContain(`<${hex('B C')}>`);
+    expect(content).not.toContain('3F');
+  });
+
+  it('names users mentioned by id alone and counts only live replies', async () => {
+    const { bytes: out } = await buildAnnotatedPdf({
+      bytes: await blankPdf(),
+      highlights: [],
+      placeables: [],
+      threads: [
+        {
+          payload: thread({
+            comments: [
+              {
+                content:
+                  'An <m-user-mention>{"userId":"macro|anna@example.com"}</m-user-mention>',
+              },
+              { content: 'weg', deleted_at: '2026-11-01' },
+            ] as ThreadPayload['comments'],
+            replyCount: 2,
+          }),
+          position: base.position,
+          pageIndex: 0,
+        },
+      ],
+    });
+
+    const [note] = await annotContents(out);
+    expect(note).toBe('An @anna@example.com\n\n(2 more replies in Macro)');
+  });
+
+  it('adds every comment thread as a note with its comments', async () => {
+    const { bytes: out } = await buildAnnotatedPdf({
       bytes: await blankPdf(),
       highlights: [highlight({ thread: thread() })],
       placeables: [],
@@ -304,7 +511,7 @@ describe('buildAnnotatedPdf', () => {
     const annots = await pageAnnots(out, 0);
     expect(annots.map((a) => a.subtype)).toEqual(['/Text', '/Text']);
     expect(annots[0].text).toBe('Bitte prüfen\n\nErledigt');
-    expect(annots[1].text).toContain('Siehe Anna');
+    expect(annots[1].text).toContain('Siehe @Anna');
     expect(annots[1].text).toContain('3');
   });
 });

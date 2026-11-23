@@ -1,10 +1,12 @@
 import {
   type Color,
   degrees,
+  PDFDict,
   PDFDocument,
   type PDFFont,
   PDFHexString,
   PDFName,
+  PDFNumber,
   type PDFPage,
   rgb,
   StandardFonts,
@@ -26,8 +28,12 @@ import type { PdfMarkup } from './viewed-markup';
 export type AnnotatedPdfInput = PdfMarkup & {
   /** The PDF as stored, without markup. */
   bytes: Uint8Array;
-  /** Note text for replies that were not loaded. */
-  moreReplies?: (count: number) => string;
+};
+
+export type AnnotatedPdf = {
+  bytes: Uint8Array;
+  /** Markup items that could not be drawn and are missing from `bytes`. */
+  skipped: number;
 };
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -37,6 +43,10 @@ const LINE_HEIGHT = 1.35;
 const NOTE_SIZE = 20;
 const RULE_WIDTH = 1;
 const DEFAULT_HIGHLIGHT_ALPHA = 0.4;
+/** Annotation subtypes the viewer turns into placeables, in its index order. */
+const IMPORTED_SUBTYPES = ['FreeText', 'Circle', 'Square', 'Polygon'];
+/** The Hidden and NoView flags: pdf.js lists neither, so neither counts. */
+const UNLISTED_FLAGS = 2 | 32;
 
 /**
  * Maps a point given as fractions of the page as the viewer shows it (origin
@@ -68,63 +78,84 @@ function normalizeRotation(rotation: number) {
 
 /**
  * The PDF with its markup drawn into the pages and its comments as notes, so
- * any reader and any printer shows what the viewer shows. Returns the input
- * unchanged when there is nothing to add.
+ * any reader and any printer shows what the viewer shows. Annotations the PDF
+ * already holds stay as they are unless the user changed or deleted them.
+ * Returns the input unchanged when there is nothing to add; an item that
+ * cannot be drawn is left out and counted in `skipped`.
  */
 export async function buildAnnotatedPdf(
   input: AnnotatedPdfInput
-): Promise<Uint8Array> {
-  const placeables = input.placeables.filter(isDrawable);
+): Promise<AnnotatedPdf> {
+  const replaced = input.placeables.filter(
+    (p) => isImported(p) && (p.wasEdited || p.wasDeleted)
+  );
+  const placeables = input.placeables.filter(
+    (p) => isDrawable(p) && (!isImported(p) || p.wasEdited)
+  );
   const commented = input.highlights.filter((h) => h.thread);
   if (
     input.highlights.length === 0 &&
     placeables.length === 0 &&
+    replaced.length === 0 &&
     input.threads.length === 0
   ) {
-    return input.bytes;
+    return { bytes: input.bytes, skipped: 0 };
   }
 
   const doc = await PDFDocument.load(input.bytes);
   const fonts = new FontCache(doc);
   const pages = doc.getPages();
+  const surfaces = new Map<number, PageSurface>();
   const surface = (pageIndex: number) => {
     const page = pages[pageIndex];
     if (!page) return undefined;
-    return new PageSurface(page);
-  };
-  const moreReplies =
-    input.moreReplies ??
-    ((count: number) => `(${count} more replies in Macro)`);
-
-  for (const highlight of input.highlights) {
-    surface(highlight.pageNum)?.highlight(highlight);
-  }
-  for (const placeable of placeables) {
-    for (const pageIndex of placeable.pageRange) {
-      const page = surface(pageIndex);
-      if (page) await page.placeable(placeable, doc, fonts);
+    let found = surfaces.get(pageIndex);
+    if (!found) {
+      found = new PageSurface(page, doc);
+      surfaces.set(pageIndex, found);
     }
-  }
-  for (const highlight of commented) {
+    return found;
+  };
+
+  let skipped = 0;
+  const each = async <T>(items: T[], draw: (item: T) => unknown) => {
+    for (const item of items) {
+      try {
+        await draw(item);
+      } catch (error) {
+        skipped += 1;
+        console.error('Unable to draw a PDF markup item', error);
+      }
+    }
+  };
+
+  removeOriginals(doc, pages, replaced);
+  await each(input.highlights, (highlight) =>
+    surface(highlight.pageNum)?.highlight(highlight)
+  );
+  await each(placeables, async (placeable) => {
+    for (const pageIndex of placeable.pageRange) {
+      await surface(pageIndex)?.placeable(placeable, fonts);
+    }
+  });
+  await each(commented, (highlight) => {
     const rect = highlight.rects[0];
-    if (!rect || !highlight.thread) continue;
+    if (!rect || !highlight.thread) return;
     surface(highlight.pageNum)?.note(
       rect.left,
       rect.top,
-      noteText(highlight.thread, moreReplies),
-      doc
+      noteText(highlight.thread)
     );
-  }
-  for (const thread of input.threads) {
+  });
+  await each(input.threads, (thread) =>
     surface(thread.pageIndex)?.note(
       thread.position.xPct,
       thread.position.yPct,
-      noteText(thread.payload, moreReplies),
-      doc
-    );
-  }
+      noteText(thread.payload)
+    )
+  );
 
-  return doc.save();
+  return { bytes: await doc.save(), skipped };
 }
 
 function isDrawable(placeable: IPlaceable) {
@@ -142,6 +173,51 @@ function isDrawable(placeable: IPlaceable) {
     .otherwise(() => false);
 }
 
+/** Read from the PDF's own annotations, which stay in the file. */
+function isImported(placeable: IPlaceable) {
+  if (placeable.originalIndex < 0) return false;
+  return match(placeable.payloadType)
+    .with('free-text-annotation', 'shape-annotation', () => true)
+    .otherwise(() => false);
+}
+
+/**
+ * Removes the PDF's own annotations that the user changed or deleted, found by
+ * the index the viewer gave them: the position among the page's listed
+ * FreeText, Circle, Square and Polygon annotations.
+ */
+function removeOriginals(
+  doc: PDFDocument,
+  pages: PDFPage[],
+  placeables: IPlaceable[]
+) {
+  const byPage = new Map<number, Set<number>>();
+  for (const p of placeables) {
+    const indices = byPage.get(p.originalPage) ?? new Set<number>();
+    indices.add(p.originalIndex);
+    byPage.set(p.originalPage, indices);
+  }
+  for (const [pageIndex, indices] of byPage) {
+    const annots = pages[pageIndex]?.node.Annots();
+    if (!annots) continue;
+    const remove: number[] = [];
+    let listed = -1;
+    annots.asArray().forEach((ref, position) => {
+      const dict = doc.context.lookupMaybe(ref, PDFDict);
+      const subtype = dict?.get(PDFName.of('Subtype'));
+      if (!dict || !(subtype instanceof PDFName)) return;
+      if (!IMPORTED_SUBTYPES.includes(subtype.decodeText())) return;
+      const flags = dict.get(PDFName.of('F'));
+      if (flags instanceof PDFNumber && flags.asNumber() & UNLISTED_FLAGS) {
+        return;
+      }
+      listed += 1;
+      if (indices.has(listed)) remove.push(position);
+    });
+    for (const position of remove.reverse()) annots.remove(position);
+  }
+}
+
 /** Draws on one page in viewer coordinates: fractions of the shown page. */
 class PageSurface {
   private readonly box: Box;
@@ -149,8 +225,11 @@ class PageSurface {
   /** The shown page size in PDF units. */
   private readonly shown: { width: number; height: number };
 
-  constructor(private readonly page: PDFPage) {
-    this.box = page.getCropBox();
+  constructor(
+    private readonly page: PDFPage,
+    private readonly doc: PDFDocument
+  ) {
+    this.box = visibleBox(page);
     this.rotation = normalizeRotation(page.getRotation().angle);
     const quarter = this.rotation === 90 || this.rotation === 270;
     this.shown = quarter
@@ -200,7 +279,7 @@ class PageSurface {
     }
   }
 
-  async placeable(placeable: IPlaceable, doc: PDFDocument, fonts: FontCache) {
+  async placeable(placeable: IPlaceable, fonts: FontCache) {
     const { xPct, yPct, widthPct, heightPct } = placeable.position;
     await match(placeable)
       .with(
@@ -209,7 +288,7 @@ class PageSurface {
         (p) => this.text(p.payload, placeable.position, fonts)
       )
       .with({ payloadType: 'signature' }, { payloadType: 'image' }, (p) =>
-        this.image(p.payload, placeable.position, doc)
+        this.image(p.payload, placeable.position)
       )
       .with(
         { payloadType: 'shape' },
@@ -268,17 +347,13 @@ class PageSurface {
     });
   }
 
-  private async image(
-    payload: IImage,
-    position: IPlaceablePosition,
-    doc: PDFDocument
-  ) {
+  private async image(payload: IImage, position: IPlaceablePosition) {
     const source = payload.base64;
     if (!source) return;
     const bytes = dataUrlBytes(source);
     const image = source.startsWith('data:image/jp')
-      ? await doc.embedJpg(bytes)
-      : await doc.embedPng(bytes);
+      ? await this.doc.embedJpg(bytes)
+      : await this.doc.embedPng(bytes);
     this.page.drawImage(image, {
       ...this.rect(
         position.xPct,
@@ -332,20 +407,32 @@ class PageSurface {
   }
 
   /** A sticky note at a spot, with the thread's comments as its text. */
-  note(u: number, v: number, text: string, doc: PDFDocument) {
+  note(u: number, v: number, text: string) {
     if (!text) return;
-    const { x, y } = this.at(u, v);
-    const annotation = doc.context.obj({
+    // The icon's box below and right of the spot as shown, kept on the page.
+    const du = NOTE_SIZE / this.shown.width;
+    const dv = NOTE_SIZE / this.shown.height;
+    const left = Math.min(Math.max(u, 0), 1 - du);
+    const top = Math.min(Math.max(v, 0), 1 - dv);
+    const a = this.at(left, top);
+    const b = this.at(left + du, top + dv);
+    const { context } = this.doc;
+    const annotation = context.obj({
       Type: 'Annot',
       Subtype: 'Text',
-      Rect: [x, y - NOTE_SIZE, x + NOTE_SIZE, y],
+      Rect: [
+        Math.min(a.x, b.x),
+        Math.min(a.y, b.y),
+        Math.max(a.x, b.x),
+        Math.max(a.y, b.y),
+      ],
       Contents: PDFHexString.fromText(text),
       Name: 'Comment',
       C: [0.98, 0.8, 0.08],
       // Print the note's icon with the page.
       F: 4,
     });
-    this.page.node.addAnnot(doc.context.register(annotation));
+    this.page.node.addAnnot(context.register(annotation));
     this.page.node.set(PDFName.of('Tabs'), PDFName.of('S'));
   }
 }
@@ -375,7 +462,8 @@ class FontCache {
       this.drawable.set(font, known);
     }
     const cache = known;
-    return Array.from(text, (char) => {
+    const plain = text.replace(/\r\n?/g, '\n').replace(/\t/g, ' ');
+    return Array.from(plain, (char) => {
       if (char === '\n') return char;
       let ok = cache.get(char);
       if (ok === undefined) {
@@ -444,6 +532,30 @@ function wrapText(text: string, font: PDFFont, size: number, maxWidth: number) {
   return lines;
 }
 
+/**
+ * The part of the page a viewer shows: the crop box within the media box,
+ * whichever way round their corners are written.
+ */
+function visibleBox(page: PDFPage): Box {
+  const crop = normalizeBox(page.getCropBox());
+  const media = normalizeBox(page.getMediaBox());
+  const x = Math.max(crop.x, media.x);
+  const y = Math.max(crop.y, media.y);
+  const width = Math.min(crop.x + crop.width, media.x + media.width) - x;
+  const height = Math.min(crop.y + crop.height, media.y + media.height) - y;
+  if (width <= 0 || height <= 0) return media;
+  return { x, y, width, height };
+}
+
+function normalizeBox(box: Box): Box {
+  return {
+    x: Math.min(box.x, box.x + box.width),
+    y: Math.min(box.y, box.y + box.height),
+    width: Math.abs(box.width),
+    height: Math.abs(box.height),
+  };
+}
+
 function toRgb(color: IColor): Color {
   return rgb(color.red / 255, color.green / 255, color.blue / 255);
 }
@@ -453,41 +565,59 @@ function dataUrlBytes(dataUrl: string) {
   return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 }
 
-const MENTION_TAG = /<m-[a-z-]+>([\s\S]*?)<\/m-[a-z-]+>/g;
-const LABEL_KEYS = ['name', 'label', 'documentName', 'text', 'title'] as const;
+const MENTION_TAG = /<(m-[a-z-]+)>([\s\S]*?)<\/\1>/g;
+const LABEL_KEYS = [
+  'name',
+  'label',
+  'documentName',
+  'text',
+  'title',
+  'email',
+] as const;
+const MACRO_USER_PREFIX = 'macro|';
 
-/** A mention chip as its label, or nothing when it has none. */
-function mentionLabel(json: string) {
+/**
+ * A mention chip as its label. User chips may carry only their id, which is
+ * the user's address after the `macro|` prefix.
+ */
+function mentionLabel(tag: string, json: string) {
+  let value: unknown;
   try {
-    const value: unknown = JSON.parse(json);
-    if (typeof value !== 'object' || value === null) return '';
-    for (const key of LABEL_KEYS) {
-      const label = (value as Record<string, unknown>)[key];
-      if (typeof label === 'string' && label) return label;
-    }
+    value = JSON.parse(json);
   } catch {
     return '';
   }
-  return '';
+  if (typeof value !== 'object' || value === null) return '';
+  const fields = value as Record<string, unknown>;
+  const userId = fields.userId;
+  const label =
+    LABEL_KEYS.map((key) => fields[key]).find(
+      (field): field is string => typeof field === 'string' && field !== ''
+    ) ??
+    (typeof userId === 'string' ? userId.replace(MACRO_USER_PREFIX, '') : '');
+  if (!label) return '';
+  return tag === 'm-user-mention' ? `@${label}` : label;
 }
 
 /** A comment's Markdown as plain text for a PDF note. */
-export function commentPlainText(content: string) {
+function commentPlainText(content: string) {
   return content
-    .replace(MENTION_TAG, (_, json: string) => mentionLabel(json))
+    .replace(MENTION_TAG, (_, tag: string, json: string) =>
+      mentionLabel(tag, json)
+    )
     .trim();
 }
 
-function noteText(
-  thread: ThreadPayload,
-  moreReplies: (count: number) => string
-) {
+function noteText(thread: ThreadPayload) {
+  const [root, ...replies] = thread.comments;
   const comments = thread.comments
     .filter((comment) => !comment.deleted_at)
     .map((comment) => commentPlainText(comment.content))
     .filter(Boolean);
-  const loadedReplies = Math.max(0, thread.comments.length - 1);
-  const missing = (thread.replyCount ?? loadedReplies) - loadedReplies;
-  if (missing > 0) comments.push(moreReplies(missing));
+  const loadedReplies = replies.filter((reply) => !reply.deleted_at).length;
+  const missing = root
+    ? (thread.replyCount ?? loadedReplies) - loadedReplies
+    : 0;
+  if (missing > 0) comments.push(`(${missing} more replies in Macro)`);
   return comments.join('\n\n');
 }
