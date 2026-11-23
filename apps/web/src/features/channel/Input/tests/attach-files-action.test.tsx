@@ -11,6 +11,7 @@ vi.mock('@core/util/platform', () => ({
     Array.isArray(target)
       ? target.includes(platform.current)
       : target === platform.current,
+  isTauri: () => false,
 }));
 
 afterEach(() => {
