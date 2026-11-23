@@ -192,6 +192,11 @@ const PdfPlaceableBaseSchema = z.object({
   shouldLockOnSave: z.boolean(),
   originalPage: z.number(),
   originalIndex: z.number(),
+  /**
+   * The page holding the PDF's own annotation this was read from. Unlike
+   * `originalPage`, a move to another page leaves it as it is.
+   */
+  sourcePage: z.number().optional(),
 });
 
 export const PdfPlaceableSchema = PdfPlaceableBaseSchema.and(

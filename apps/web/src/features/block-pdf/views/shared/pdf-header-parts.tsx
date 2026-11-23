@@ -3,8 +3,7 @@ import {
   openChatWithAgent,
 } from '@app/features/chat/ChatWithAgentButton';
 import { t } from '@app/lib/i18n';
-import { useHasModificationData } from '@block-pdf/signal/save';
-import { useHasComments } from '@block-pdf/store/comments/commentStore';
+import { useViewedMarkup } from '@block-pdf/signal/viewed-markup';
 import {
   downloadDocxDocument,
   downloadPdfDocument,
@@ -40,8 +39,7 @@ export function usePdfHeaderTools() {
   const isAuth = useIsAuthenticated();
   const documentId = useBlockId();
   const blockName = useBlockName();
-  const hasModificationData = useHasModificationData();
-  const hasComments = useHasComments();
+  const viewedMarkup = useViewedMarkup();
   const fileName = useBlockDocumentName('Unknown Filename');
 
   const permissions = useGetPermissions();
@@ -71,6 +69,7 @@ export function usePdfHeaderTools() {
     printPdfDocument({
       ...fileActionAuth(),
       documentProxy: documentProxy(),
+      markup: viewedMarkup(),
     })
   );
 
@@ -78,9 +77,7 @@ export function usePdfHeaderTools() {
     downloadPdfDocument({
       ...fileActionAuth(),
       documentProxy: documentProxy(),
-      hasModifications: hasModificationData(),
-      hasComments: hasComments(),
-      documentId,
+      markup: viewedMarkup(),
       fileName: fileName(),
     })
   );

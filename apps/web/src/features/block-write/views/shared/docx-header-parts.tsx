@@ -16,6 +16,7 @@ export interface DocxHeaderProps {
   name: () => string;
   openShare: () => void;
   download: () => Promise<void>;
+  downloadOriginal: () => Promise<void>;
 }
 
 /** The Word block's title menu operations and named header actions. */
@@ -31,6 +32,15 @@ export function docxHeaderTools(props: DocxHeaderProps) {
       },
       icon: DownloadSimple,
       action: () => fireAndForget(props.download(), 'docx-download'),
+    },
+    {
+      group: 'file',
+      get label() {
+        return t('entityActions.downloadOriginalDocx');
+      },
+      icon: DownloadSimple,
+      action: () =>
+        fireAndForget(props.downloadOriginal(), 'docx-download-original'),
     },
     { op: 'delete' },
   ];

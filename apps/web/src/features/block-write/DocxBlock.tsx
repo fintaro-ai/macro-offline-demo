@@ -98,6 +98,7 @@ export default function DocxBlock(props: { share?: string }) {
               name={name}
               openShare={openShare}
               download={docxDownload.download}
+              downloadOriginal={docxDownload.downloadOriginal}
             />
           }
         >
@@ -106,6 +107,7 @@ export default function DocxBlock(props: { share?: string }) {
             name={name}
             openShare={openShare}
             download={docxDownload.download}
+            downloadOriginal={docxDownload.downloadOriginal}
           />
         </Show>
         <Show when={data()} keyed>

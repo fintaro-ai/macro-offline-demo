@@ -3013,6 +3013,28 @@ stay under the pointer, survive resizing, and appear on the PDF after confirming
 Reopen the dialog and verify it stays centered during its opening animation and
 starts with an empty canvas. Cancelling must leave no empty signature box.
 
+## PDF download and print
+
+**Download** and **Print** in a PDF's file menu draw the markup into the pages
+in the browser (pdf-lib, loaded only then): highlights, underlines,
+strikeouts, text boxes, signatures, images and shapes, unsaved edits included.
+Comment threads become PDF notes holding their loaded comments. Annotations
+the PDF already held stay as they are; one the user moved, changed or deleted
+is removed and, unless deleted, drawn as the viewer shows it. An unmarked PDF
+downloads and prints unchanged. Text uses the standard PDF fonts, so
+characters outside Western European scripts print as `?`, and rewriting the
+file invalidates a digital signature it carried. An item that cannot be drawn
+(an image in another format) is left out with a toast saying some markup is
+missing. When drawing fails as a whole, for example on an encrypted PDF, both
+use the stored file; the download is named `<name> (original).pdf` and a toast
+says the markup is missing. Verify with a text box, a highlight and a
+signature, open the download in another PDF reader, and check a page rotated
+by 90 degrees.
+
+Without the storage job socket, a PDF opens without its preprocess data (term
+definitions, cross references) instead of waiting for a job that never
+answers.
+
 ## Word (DOCX) editor
 
 When `enable-docx-editor` is on, uploaded `.docx` files open at
@@ -3058,7 +3080,9 @@ updates live and shows each collaborator's caret with their name
   changes` / `Show tracked changes`, `Comment on selection`, `Find and
   replace` (viewers get `Find and replace`). The header's three-dot file menu
   has **Download** on desktop and mobile, which saves the live `.docx`, or the
-  server's export before the editor has loaded.
+  server's export before the editor has loaded, and **Download original**,
+  which saves the file as uploaded as `<name> (original).docx`: the export
+  rebuilt from the stored parts, which edits never change.
   While tracking is on (or the caret is on a tracked change) it also shows
   `Accept change`, `Reject change`, `Accept all changes` and `Reject all
   changes`.

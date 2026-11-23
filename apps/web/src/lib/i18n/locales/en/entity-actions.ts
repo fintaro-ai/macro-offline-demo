@@ -75,6 +75,7 @@ export default {
     other: 'Share items',
   },
   downloadDocx: 'Download',
+  downloadOriginalDocx: 'Download original',
   downloadEml: 'Download .eml',
   downloadEmlFailed: 'Failed to download email. Please try again.',
   createEvent: 'Create event',
