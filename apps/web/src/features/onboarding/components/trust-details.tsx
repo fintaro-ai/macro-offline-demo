@@ -43,15 +43,6 @@ const GOOGLE_QUESTIONS: TrustQuestion[] = [
     ),
   },
   {
-    title: 'Is my email used to train AI?',
-    answer: (
-      <>
-        Data received through Google Workspace APIs is not used to develop or
-        train generalized AI models.
-      </>
-    ),
-  },
-  {
     title: 'How do I revoke access?',
     answer: (
       <>
@@ -148,12 +139,9 @@ export function OnboardingTrustDetails(props: {
         <Show
           when={google()}
           fallback={
-            <>
-              <p>
-                {APP_NAME} stores your workspace content to provide the service.
-                We do not sell your data.
-              </p>
-            </>
+            <p>
+              {APP_NAME} stores your workspace content to provide the service.
+            </p>
           }
         >
           <p>

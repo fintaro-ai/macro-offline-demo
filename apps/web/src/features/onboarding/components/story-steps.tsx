@@ -17,8 +17,7 @@ export function SecurityStep(props: { onContinue: () => void }) {
         A workspace built to earn your trust.
       </h1>
       <p class="mb-6 mt-2 max-w-[440px] font-[Inter_Variable] text-sm font-normal leading-6 text-ink-muted sm:text-[15px] [text-wrap:balance]">
-        We don’t sell your data or train AI on it. Review permissions and
-        disconnect anytime.
+        Review permissions and disconnect anytime.
       </p>
       <ContinueButton label="Continue" onClick={props.onContinue} />
     </div>
