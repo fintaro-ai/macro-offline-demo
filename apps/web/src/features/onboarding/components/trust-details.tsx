@@ -129,39 +129,9 @@ const SECURITY_QUESTIONS: TrustQuestion[] = [
       </>
     ),
   },
-  {
-    title: 'Can my team review the security evidence?',
-    answer: (
-      <>
-        Yes. Our security program includes SOC 2, ISO 27001, and Google CASA
-        Tier 2, with external audits and penetration testing. Visit our{' '}
-        <EvidenceLink href="https://security.macro.com">
-          Trust Center
-        </EvidenceLink>{' '}
-        for security information. Our{' '}
-        <EvidenceLink href="https://macro.com/dpa">
-          Data Processing Agreement
-        </EvidenceLink>{' '}
-        describes confidentiality, safeguards, subprocessors, and data return or
-        deletion.
-      </>
-    ),
-  },
-  {
-    title: 'Is Macro open source?',
-    answer: (
-      <>
-        Macro is open source: you can inspect our{' '}
-        <EvidenceLink href="https://github.com/macro-inc/macro">
-          code on GitHub
-        </EvidenceLink>
-        .
-      </>
-    ),
-  },
 ];
 
-/** Optional reading, grounded in Macro's privacy policy, DPA, and security material. */
+/** Optional reading, grounded in the privacy policy. */
 export function OnboardingTrustDetails(props: {
   topic: 'security' | 'google';
   /**
@@ -211,11 +181,6 @@ export function OnboardingTrustDetails(props: {
                 Your data is encrypted in transit and at rest. Production access
                 is restricted to authorized engineering staff. Development runs
                 in a separate environment.
-              </p>
-              <p>
-                Macro is open source. Our security program includes independent
-                audits and penetration testing. The FAQs below link to our code,
-                security information, and data policies.
               </p>
             </>
           }
@@ -280,11 +245,7 @@ export function OnboardingTrustDetails(props: {
       </div>
       <p class="mt-8 text-xs leading-6 text-ink-extra-muted">
         More detail in our{' '}
-        <EvidenceLink href={PRIVACY_URL}>Privacy Policy</EvidenceLink> and{' '}
-        <EvidenceLink href="https://security.macro.com">
-          Trust Center
-        </EvidenceLink>
-        .
+        <EvidenceLink href={PRIVACY_URL}>Privacy Policy</EvidenceLink>.
       </p>
       <Show when={props.legal}>
         <p class="mt-3 text-xs leading-6 text-ink-extra-muted">{props.legal}</p>
