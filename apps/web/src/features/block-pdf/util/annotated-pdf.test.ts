@@ -13,6 +13,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { IHighlight } from '../model/Highlight';
 import type { ThreadPayload } from '../type/comments';
+import { ShapeType } from '../type/pdfJs';
 import type { IPlaceable } from '../type/placeables';
 import { buildAnnotatedPdf, displayToPdf } from './annotated-pdf';
 
@@ -244,6 +245,37 @@ describe('buildAnnotatedPdf', () => {
     });
 
     expect(await pageContent(out, 0)).toMatch(/\/Image-\d+ Do/);
+  });
+
+  it.each([
+    // A 240 × 80 box: an ellipse of four curves, a triangle under its apex,
+    // and a black redaction rectangle.
+    [ShapeType.CIRCLE, false, /-120 0 m\n(.* c\n){4}/],
+    [ShapeType.TRIANGLE, false, /120 0 m\n240 80 l\n0 80 l\n/],
+    [ShapeType.RECTANGLE, true, /^0 0 0 rg$/m],
+  ])('draws a %s shape (redact %s)', async (shape, redact, operator) => {
+    const color = { red: 200, green: 30, blue: 30, alpha: 1 };
+    const out = await buildAnnotatedPdf({
+      bytes: await blankPdf(),
+      highlights: [],
+      placeables: [
+        {
+          ...base,
+          payloadType: 'shape',
+          payload: {
+            shape,
+            redact,
+            fillColor: color,
+            borderColor: color,
+            borderWidth: 1,
+            color,
+          },
+        } as IPlaceable,
+      ],
+      threads: [],
+    });
+
+    expect(await pageContent(out, 0)).toMatch(operator);
   });
 
   it('adds every comment thread as a note with its comments', async () => {

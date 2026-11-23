@@ -13,6 +13,7 @@ import { match } from 'ts-pattern';
 import type { IColor } from '../model/Color';
 import { HighlightType, type IHighlight } from '../model/Highlight';
 import type { ThreadPayload } from '../type/comments';
+import { ShapeType } from '../type/pdfJs';
 import type {
   IImage,
   IPlaceable,
@@ -306,7 +307,7 @@ class PageSurface {
     };
     const box = this.rect(left, top, width, height);
     match(payload.shape)
-      .with('circle', () => {
+      .with(ShapeType.CIRCLE, () => {
         const center = this.at(left + width / 2, top + height / 2);
         this.page.drawEllipse({
           ...center,
@@ -316,7 +317,7 @@ class PageSurface {
           ...style,
         });
       })
-      .with('triangle', () => {
+      .with(ShapeType.TRIANGLE, () => {
         const w = box.width;
         const h = box.height;
         this.page.drawSvgPath(`M ${w / 2} 0 L ${w} ${h} L 0 ${h} Z`, {
