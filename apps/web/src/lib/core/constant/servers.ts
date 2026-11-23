@@ -1,3 +1,4 @@
+import { getWebOrigin } from '../util/webOrigin';
 import { developmentProxyUrl } from './developmentProxy';
 
 const serverHostLocal: Servers = {
@@ -40,7 +41,10 @@ const authLogoutUrl =
 const directServerHostRemote = {
   'auth-service': `${gatewayHost}/auth`,
   'auth-logout': authLogoutUrl,
-  'mcp-server': 'https://mcp-server.macro.com/mcp',
+  'mcp-server':
+    import.meta.env.MODE === 'development'
+      ? 'https://mcp-server.macro.com/mcp'
+      : `${getWebOrigin()}/mcp`,
   'pdf-service': `https://pdf-service${devServerSuffix}.macro.com`,
   'document-storage-service': `${gatewayHost}/dss`,
   'websocket-service': `wss://services${devServerSuffix}.macro.com`,

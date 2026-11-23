@@ -172,7 +172,15 @@ static ALLOWED_DOMAINS: &[&str] = &[
 /// tauri.conf.json.
 /// A self-hosted build adds its own host.
 static APP_LINK_HOSTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
-    let mut hosts = vec!["macro.com", "dev.macro.com", "staging.macro.com"];
+    let mut hosts = vec![
+        "workspace.fintaro.ai",
+        // Previously published app links must keep opening in the native app.
+        "macro.fintaro.ai",
+        "macro.servas.ai",
+        "macro.com",
+        "dev.macro.com",
+        "staging.macro.com",
+    ];
     if let Some(host) = SELF_HOSTED_HOST.as_deref() {
         hosts.push(host);
     }

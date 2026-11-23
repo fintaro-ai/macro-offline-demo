@@ -17,6 +17,12 @@ and backend document transformations.
 Keep runtime code independent of the web app and browser-only modules. The web
 composer imports the URL matcher from this package; do not duplicate it.
 
+`utils/appOrigin.ts` owns the editor's browser-origin resolution, production
+fallback and historical app origins. Booking imports retain published origins;
+exports follow the current app origin.
+Native hosts call `setAppOrigin` during editor initialization with their web
+origin; webview asset origins must never appear in exported links.
+
 ## Checks
 
 - From `apps/web`: `bun run test --project lexical-core`.

@@ -9,7 +9,11 @@ use axum::http::{
 };
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
-static ALLOWED_ORIGINS: [&str; 11] = [
+static ALLOWED_ORIGINS: [&str; 14] = [
+    "https://workspace.fintaro.ai",
+    // Previously published app origins remain accepted during migration.
+    "https://macro.fintaro.ai",
+    "https://macro.servas.ai",
     "http://localhost:5173",
     "https://dashboarddev.macro.com",
     "https://dashboard.macro.com",
