@@ -1,3 +1,4 @@
+import { AboutWorkspaceDialog } from '@app/features/settings/AboutWorkspace';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
@@ -13,7 +14,7 @@ import DeviceMobileDownloadIcon from '@icon/device-mobile-download.svg';
 import GearFillIcon from '@icon/system/fill/gear-fill.svg';
 import GearIcon from '@icon/system/regular/gear.svg';
 import { isRealNamePart, useOwnUserName } from '@queries/auth/user-name-self';
-import { Button, cn, pressHandlers } from '@ui';
+import { Button, cn, pressHandlers, useImperativeDialog } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import { useAppUpdate } from './app-update';
 import { HelpMenu } from './help-menu';
@@ -89,6 +90,7 @@ const MobileAppButton = () => {
 export const FooterActions = (props: {
   onMenuOpenChange?: (open: boolean) => void;
 }) => {
+  const about = useImperativeDialog(AboutWorkspaceDialog);
   const analytics = useAnalytics();
   const update = useAppUpdate();
   const { openSettings, openSettingsInSplit, settingsOpen, activeTabId } =
@@ -127,7 +129,7 @@ export const FooterActions = (props: {
         )}
       </Show>
       <MobileAppButton />
-      <HelpMenu />
+      <HelpMenu onAbout={() => about.open({})} />
       <SidebarOpenInSplitMenu
         content={() => SETTINGS_CONTENT}
         // Route through settings state so the menu reuses an open settings

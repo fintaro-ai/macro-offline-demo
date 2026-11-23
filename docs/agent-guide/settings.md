@@ -60,6 +60,16 @@ open through websocket disconnect/reconnect to verify polling remains usable.
 The [runbook](../runbooks/slack-archive-import.md) distinguishes fixture tests from
 live-backend release gates and documents staging retention and recovery.
 
+### About the workspace
+
+Open **Settings → Account → About**, or **Help → About** in the desktop rail.
+The same dialog shows the product name, operator, embedded build version and
+full commit, attribution, warranty notice, and links to this version's public
+source, AGPL text, and generated third-party licenses. On phones it opens as a
+scrollable drawer from Account settings. Escape, backdrop or Close dismiss it
+and restore focus. Release source tags use `v<build version>` including the
+commit suffix; source exports are published separately.
+
 ### Email signatures
 
 Open **Settings → Email → Signatures**. Each inbox you can send from, shared

@@ -76,6 +76,17 @@ The native offline fixture supplies an accepted status for its test account.
 `just local-e2e` creates a local passwordless session, records acceptance for
 its seeded account when required, and loads that session into each browser context.
 
+## License notices
+
+Keep the public source repository in `src/lib/core/constant/workspaceSource.ts`.
+Release exports use `v<__APP_VERSION__>` tags, including the commit suffix;
+`__APP_COMMIT__` embeds the full Git commit at build time. Account settings and
+the rail help menu open the same About dialog (a drawer on phones).
+The `appLicenses` Vite plugin emits the unchanged root `LICENSE.txt` and
+`THIRD-PARTY-LICENSES.md`; it supplements Vite's main-bundle notices with worker
+licenses. Keep third-party license files intact. Validate with
+`bunx vitest run scripts/app-licenses.test.ts --maxWorkers=2`.
+
 ## Account-scoped source queries
 
 Shared display names and `useUserNames` participant labels use the same account/session-
