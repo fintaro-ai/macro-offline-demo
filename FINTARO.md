@@ -30,4 +30,26 @@ git switch fintaro/main && git rebase upstream/main                # oder merge,
 ## Lizenz
 
 AGPL-3.0 wie Upstream. Wer den Dienst über das Netz für Externe betreibt, muss ihnen den Quellcode
-dieses Stands anbieten (§13). Das Repo bleibt privat; bei Bedarf den Stand auf Anfrage herausgeben.
+dieses Stands anbieten (§13). Das Arbeits-Repo bleibt privat; der freigegebene Release-Quellcode wird öffentlich angeboten.
+
+## Öffentlicher Quellcode
+
+Das Werkzeug unter [`tooling/fintaro/export-source/`](tooling/fintaro/export-source/README.md)
+erzeugt einen Baum ohne private Git-Historie. Als Eingaben dienen der ausgelieferte
+Quell-Commit, ein fester Deploy-Commit aus einem lokalen Klon und die private
+Sperrliste `~/.config/fintaro/export-denylist.txt` (Modus 600). Es übernimmt die
+geprüften Build-Dateien samt Lizenzen und schreibt ein Manifest mit Commits,
+Dateiliste und SHA-256-Prüfsummen.
+
+Vor Veröffentlichung müssen Gitleaks, die Suche nach internen Inhalten und die
+Binärdatei-Prüfung ohne Befund durchlaufen. Befunde werden nur mit Pfad und Regel
+berichtet. Danach Web-Bundle und mindestens einen Rust-Dienst aus dem Export
+bauen; Befehle, Exit-Codes und nicht mögliche Prüfungen festhalten. Den Quell-SHA
+mit der Version im Über-Dialog abgleichen.
+
+Die Veröffentlichung erfolgt erst nach eigener Freigabe: genau ein neuer
+Snapshot-Commit pro Release im öffentlichen Spiegel `fintaro-ai/workspace`, dazu
+Tag `v<YYYY-MM-DD>-<kurzer-Quell-SHA>`. Keine privaten Git-Objekte übertragen;
+frühere Release-Tags behalten. Der Spiegel wird nie zurückgemergt. Das Werkzeug
+legt kein Repo an, pusht nicht und veröffentlicht nichts. Der vollständige Ablauf
+und die feste Deploy-Dateiliste stehen neben dem Skript.
