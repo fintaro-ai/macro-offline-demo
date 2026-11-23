@@ -62,6 +62,24 @@ describe('createDocxDownload', () => {
     expect(savedBlob().size).toBe(1);
   });
 
+  it('downloads the uploaded original even while the editor holds edits', async () => {
+    const editor = {
+      idle: vi.fn(async () => {}),
+      save: vi.fn(async () => new Uint8Array([1, 2])),
+    } as unknown as DocxEditor;
+    const download = setup();
+    download.setEditor(editor);
+
+    await download.downloadOriginal();
+
+    expect(mocks.downloadExportedDocument).toHaveBeenCalledWith({
+      documentId: 'doc-1',
+    });
+    expect(editor.save).not.toHaveBeenCalled();
+    expect(savedBlob().size).toBe(1);
+    expect(mocks.downloadFile.mock.calls.at(-1)?.[1]).toBe('Plan.docx');
+  });
+
   it('reports a failed save instead of rejecting', async () => {
     const onError = vi.fn();
     const failure = new Error('save failed');
