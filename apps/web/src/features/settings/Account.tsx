@@ -10,6 +10,7 @@ import {
   blockNameToFileExtensions,
   blockNameToMimeTypes,
 } from '@core/constant/allBlocks';
+import { APP_NAME } from '@core/constant/appName';
 import {
   disableAutoUpdateUi,
   ENABLE_PROFILE_PICTURES,
@@ -505,7 +506,7 @@ export function Account() {
       <SettingsCard>
         <SettingsRow
           label="Log out"
-          description="Sign out of Macro on this device."
+          description={`Sign out of ${APP_NAME} on this device.`}
         >
           <Button variant="secondary" size="sm" onClick={() => logout()}>
             <SignOutIcon class="size-4" />
@@ -604,7 +605,7 @@ export function Account() {
                   onInput={(event) =>
                     setDeleteFeedback(event.currentTarget.value)
                   }
-                  placeholder="Your feedback helps us improve Macro"
+                  placeholder={`Your feedback helps us improve ${APP_NAME}`}
                 />
                 <span class="text-ink-extra-muted text-xs">
                   Please don't include sensitive information.

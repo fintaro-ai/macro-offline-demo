@@ -1,6 +1,7 @@
 import type { ItemDragOverlayData } from '@app/components/app/ItemDragAndDrop';
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
 import { t } from '@app/lib/i18n';
+import { APP_NAME } from '@core/constant/appName';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CaretUpIcon from '@icon/system/regular/caret-up.svg';
@@ -471,9 +472,9 @@ function StagesSection() {
         onConfirm={handleReset}
         body={
           <>
-            Your team returns to Macro's default stages. Companies keep their
-            stored stage values, and stages whose names match a default display
-            as before.
+            Your team returns to {APP_NAME}'s default stages. Companies keep
+            their stored stage values, and stages whose names match a default
+            display as before.
           </>
         }
       />

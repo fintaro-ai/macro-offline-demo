@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, TextField } from '@ui';
 import { Show } from 'solid-js';
@@ -24,7 +25,7 @@ export function DirectAccessInvite(props: {
           value={invite.email()}
           onChange={invite.setEmail}
         >
-          <TextField.Label>Macro email address</TextField.Label>
+          <TextField.Label>{APP_NAME} email address</TextField.Label>
           <TextField.Input
             type="email"
             required

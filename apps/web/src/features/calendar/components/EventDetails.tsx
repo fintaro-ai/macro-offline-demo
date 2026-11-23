@@ -2,6 +2,7 @@ import { openDocument } from '@core/component/LexicalMarkdown/component/core/Blo
 import { toast } from '@core/component/Toast/Toast';
 import { UserIcon, type UserIconProps } from '@core/component/UserIcon';
 import { ScrollIndicators } from '@core/component/VerticalScrollIndicators';
+import { APP_NAME } from '@core/constant/appName';
 import { isMobile } from '@core/mobile/isMobile';
 import {
   emailToMacroId,
@@ -482,7 +483,7 @@ export function EventDetails(props: {
   );
   const conferenceLabel = () =>
     macroMeetingUrl()
-      ? 'Join Macro call'
+      ? `Join ${APP_NAME} call`
       : props.event.conferenceProvider === 'google_meet'
         ? 'Join Google Meet'
         : props.event.conferenceProvider === 'microsoft_teams'

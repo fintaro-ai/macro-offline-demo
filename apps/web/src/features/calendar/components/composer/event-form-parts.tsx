@@ -3,6 +3,7 @@ import {
   DateTimeRangeFields,
 } from '@app/components/date-time-range/date-time-range-fields';
 import { MarkdownTextarea } from '@core/component/LexicalMarkdown/component/core/MarkdownTextarea';
+import { APP_NAME } from '@core/constant/appName';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import type { CalendarUpdateScope } from '@service-email/client';
 import { Button, cn, Input, Layer, RadioGroup, Tooltip } from '@ui';
@@ -522,9 +523,9 @@ function Notices() {
               }
             >
               <span>
-                Macro checks for conflicts in the background while this calendar
-                is connected. Replies already sent cannot be undone by changing
-                this event.
+                {APP_NAME} checks for conflicts in the background while this
+                calendar is connected. Replies already sent cannot be undone by
+                changing this event.
               </span>
             </Show>
             <Show when={notice().declineMessage}>

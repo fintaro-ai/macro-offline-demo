@@ -3,6 +3,7 @@ import {
   type TurnOffCalendarTarget,
 } from '@app/features/calendar/components/TurnOffCalendarDialog';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import {
   ENABLE_INBOX_RESYNC,
   ENABLE_INBOX_SYNC_STATUS,
@@ -279,7 +280,7 @@ export function EmailCard(props: { class?: string } = {}) {
             <IntegrationRow
               icon={<GmailIcon />}
               title="Connect Google Calendar"
-              description="Sync a Google account's calendar into Macro Calendar."
+              description={`Sync a Google account's calendar into ${APP_NAME} Calendar.`}
             >
               <ConnectAction
                 label="Connect"
@@ -298,7 +299,7 @@ export function EmailCard(props: { class?: string } = {}) {
                   ? 'Connect another Google Workspace account'
                   : 'Connect a Google Workspace account'
               }
-              description="Sync a Gmail or Google Workspace inbox into Macro Email."
+              description={`Sync a Gmail or Google Workspace inbox into ${APP_NAME} Email.`}
             >
               <ConnectAction
                 label="Connect"
@@ -314,7 +315,7 @@ export function EmailCard(props: { class?: string } = {}) {
               icon={<OutlookIcon />}
               title="Connect an Outlook account"
               badge={<OutlookBetaBadge />}
-              description="Sync an Outlook.com or Microsoft 365 inbox into Macro Email."
+              description={`Sync an Outlook.com or Microsoft 365 inbox into ${APP_NAME} Email.`}
             >
               <ConnectAction
                 label="Connect"
@@ -359,8 +360,8 @@ export function EmailCard(props: { class?: string } = {}) {
               >
                 Remove <span class="text-ink">{removeTarget()?.email}</span>?
                 This clears all of its{' '}
-                {removeTarget()?.isMailbox ? 'email' : 'calendar'} data from
-                Macro and cannot be undone.
+                {removeTarget()?.isMailbox ? 'email' : 'calendar'} data from{' '}
+                {APP_NAME} and cannot be undone.
               </Show>
             </Dialog.Description>
             <div class="pt-3 justify-end items-center gap-3 inline-flex">

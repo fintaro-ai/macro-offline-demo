@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { z } from 'zod';
 import { searchFiltersSchema } from '../../next-soup/core/search-filters';
 import { formatRecipientTerms } from './recipients';
@@ -25,7 +26,7 @@ export const intentLabels: Record<Intent, string> = {
 };
 export const actionLabels: Record<Intent, string> = {
   ai: 'Ask AI',
-  search: 'Search Macro',
+  search: `Search ${APP_NAME}`,
   email: 'Send email',
   note: 'Create note',
   task: 'Create task',

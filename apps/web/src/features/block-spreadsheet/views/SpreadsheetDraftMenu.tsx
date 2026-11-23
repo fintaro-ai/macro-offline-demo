@@ -1,6 +1,7 @@
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import type { SplitFileMenuActionGroups } from '@components/app/split-layout/context';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
+import { APP_NAME } from '@core/constant/appName';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import Share from '@icon/share.svg';
@@ -22,7 +23,7 @@ export function SpreadsheetDraftMenu(props: {
   const groups = createMemo<SplitFileMenuActionGroups>(() => ({
     entity: [],
     sender: [],
-    macro: [{ label: 'Ask Macro', icon: Sparkle, action: props.onAsk }],
+    macro: [{ label: `Ask ${APP_NAME}`, icon: Sparkle, action: props.onAsk }],
     notifications: [],
     sharing: [{ label: 'Share', icon: Share, action: props.onShare }],
     file: props.onRename

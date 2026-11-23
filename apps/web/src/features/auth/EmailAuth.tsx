@@ -12,6 +12,7 @@ import { redirectToEmailAuth } from '@core/auth/email';
 import { publishLoginSuccess } from '@core/auth/login-events';
 import { LoadingBlock } from '@core/component/LoadingBlock';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { settingsTabToSlug } from '@core/constant/settingsTabsConfig';
 import { useEmailLinks } from '@core/email-link';
 import {
@@ -224,7 +225,7 @@ function promptForEmailAccess(scopes: ConsentScopes | undefined) {
       titleColor: 'var(--color-failure)',
       dismissLabel: t('common.maybeLater'),
       content: () =>
-        "Macro connects an account's email and calendar together, so keep the email permissions checked. The account was not connected.",
+        `${APP_NAME} connects an account's email and calendar together, so keep the email permissions checked. The account was not connected.`,
       actions: [
         {
           label: 'Try again',
@@ -253,7 +254,7 @@ function promptForCalendarAccess() {
     {
       title: 'Calendar access required',
       content: () =>
-        'Macro needs access to your Google Calendar to connect this account, so keep the calendar permissions checked. The account was not connected.',
+        `${APP_NAME} needs access to your Google Calendar to connect this account, so keep the calendar permissions checked. The account was not connected.`,
       actions: [
         {
           label: 'Try again',

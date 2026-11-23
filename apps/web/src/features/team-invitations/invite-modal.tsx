@@ -1,4 +1,5 @@
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { useReferralCode } from '@core/context/user';
 import { getWebOrigin } from '@core/util/webOrigin';
 import ClipboardIcon from '@icon/system/regular/clipboard.svg';
@@ -74,8 +75,8 @@ export const InviteModal = () => {
 
         <Panel.Body scroll class="p-3 flex flex-col gap-3">
           <p>
-            Invite friends and teammates to Macro. You'll get $10 of AI credit
-            for each person who signs up.
+            Invite friends and teammates to {APP_NAME}. You'll get $10 of AI
+            credit for each person who signs up.
           </p>
           <div class="flex flex-col gap-2">
             <textarea

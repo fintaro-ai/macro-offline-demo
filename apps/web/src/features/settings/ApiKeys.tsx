@@ -1,6 +1,7 @@
 import { CredentialField } from '@channel/Bots/CredentialField';
 import { LoadingSpinner } from '@core/component/LoadingSpinner';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { formatRelativeTimestamp } from '@entity';
 import KeyIcon from '@icon/system/regular/key.svg';
@@ -106,8 +107,8 @@ export function ApiKeys() {
                       Create your first API key
                     </div>
                     <div class="mt-1 max-w-80 text-xs text-ink-muted">
-                      Use a key to call Macro on your behalf. The full secret is
-                      shown only at creation.
+                      Use a key to call {APP_NAME} on your behalf. The full
+                      secret is shown only at creation.
                     </div>
                     <Button
                       class="mt-4"

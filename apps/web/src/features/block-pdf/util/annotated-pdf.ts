@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import {
   type Color,
   degrees,
@@ -620,6 +621,6 @@ function noteText(thread: ThreadPayload) {
   const missing = root
     ? (thread.replyCount ?? loadedReplies) - loadedReplies
     : 0;
-  if (missing > 0) comments.push(`(${missing} more replies in Macro)`);
+  if (missing > 0) comments.push(`(${missing} more replies in ${APP_NAME})`);
   return comments.join('\n\n');
 }

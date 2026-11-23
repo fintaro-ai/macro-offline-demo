@@ -1,5 +1,6 @@
 import { LocalRuntimeSetup } from '@app/features/local-runtime/local-runtime-setup';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isDesktopPlatform } from '@core/util/platform';
 import LaptopIcon from '@icon/system/regular/laptop.svg';
@@ -175,7 +176,7 @@ export function LocalRuntimeCard() {
                 </Show>
               </div>
               <p class="mt-1 text-sm text-ink-muted">
-                Macro runs agents you already have installed — Claude Code,
+                {APP_NAME} runs agents you already have installed — Claude Code,
                 Codex, and more — right here on your machine, using your own
                 subscriptions and your local files.
               </p>
@@ -219,7 +220,7 @@ export function LocalRuntimeCard() {
                           <span class="font-medium text-ink">
                             {snapshot()?.agentName ?? 'Your agent'}
                           </span>{' '}
-                          is connected, but no Macro agent runs on it yet.
+                          is connected, but no {APP_NAME} agent runs on it yet.
                         </p>
                         <Button
                           type="button"

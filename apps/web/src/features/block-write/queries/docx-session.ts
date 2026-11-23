@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import { createAwareness } from '@macro-inc/collaboration/collab/awareness';
@@ -206,7 +207,7 @@ export function createDocxSession(options: DocxSessionOptions): DocxSession {
     if (version !== undefined && version > DOCX_FORMAT_VERSION) {
       setState({
         t: 'error',
-        message: 'This document uses a newer format. Update Macro to open it.',
+        message: `This document uses a newer format. Update ${APP_NAME} to open it.`,
       });
       return;
     }

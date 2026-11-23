@@ -19,6 +19,7 @@ import { useMacroMentionLinkResolver } from '@components/app/split-layout/split-
 import { MarkdownShell } from '@core/component/LexicalMarkdown/builder/MarkdownShell';
 import { RecipientSelector } from '@core/component/RecipientSelector';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { useUserId } from '@core/context/user';
 import { isMobile } from '@core/mobile/isMobile';
 import type { WithCustomUserInput } from '@core/user';
@@ -498,7 +499,10 @@ export function NativeShareSheet() {
       >
         <MobileDrawer.Portal>
           <MobileDrawer.Overlay />
-          <MobileDrawer.Content aria-label="Share to Macro" targetHeight={80}>
+          <MobileDrawer.Content
+            aria-label={`Share to ${APP_NAME}`}
+            targetHeight={80}
+          >
             <MobileDrawer.Handle />
             {/* Keyed on the batch so each incoming share remounts the composer. */}
             <Show when={isOpen() ? shareBatchKey() : undefined} keyed>

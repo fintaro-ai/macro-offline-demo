@@ -27,7 +27,7 @@ export function OnboardingCreateAccount() {
         </p>
         <p class="text-sm/relaxed text-ink-muted">
           This will be your primary email account that you will use to sign in
-          to Macro.
+          to {APP_NAME}.
         </p>
       </div>
 

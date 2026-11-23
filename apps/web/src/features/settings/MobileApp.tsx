@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { APP_NAME } from '@core/constant/appName';
 import { isMobile } from '@core/mobile/isMobile';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { storeListingUrl } from '@core/mobile/native-update-link';
@@ -54,7 +55,7 @@ export function MobileApp() {
     return (
       <NativeAppInfo
         title="Mobile app"
-        description="Your installed version of Macro."
+        description={`Your installed version of ${APP_NAME}.`}
       />
     );
   }

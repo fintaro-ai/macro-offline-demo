@@ -1,4 +1,5 @@
 import { McpSetupCards } from '@core/component/AI/component/McpSetupCards';
+import { APP_NAME } from '@core/constant/appName';
 import { SettingsPage, SettingsSection } from './primitives';
 
 /**
@@ -11,7 +12,7 @@ export function Agent() {
   return (
     <SettingsPage
       title="Macro MCP server"
-      description="Connect other agents and tools to your Macro workspace."
+      description={`Connect other agents and tools to your ${APP_NAME} workspace.`}
     >
       <SettingsSection title="Connect a client">
         <McpSetupCards class="max-w-none" />

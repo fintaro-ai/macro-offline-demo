@@ -1,5 +1,6 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
 import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { APP_NAME } from '@core/constant/appName';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const COMPANIES_TOUR = defineTourTargets('companies', [
@@ -17,7 +18,7 @@ export const companiesTour = defineViewTour({
   },
   video: {
     youtubeId: '5d2K_NYs50k',
-    title: 'Teams and CRM in Macro',
+    title: `Teams and CRM in ${APP_NAME}`,
     duration: '2:33',
   },
   steps: [

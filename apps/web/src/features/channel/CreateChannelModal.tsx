@@ -1,6 +1,7 @@
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { RecipientSelector } from '@core/component/RecipientSelector';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { useUserId } from '@core/context/user';
 import { recipientEntityMapper, type WithCustomUserInput } from '@core/user';
 import { useFocusLock } from '@core/util/createControlledOpenSignal';
@@ -535,8 +536,8 @@ export function CreateChannelModal() {
                     <strong class="font-semibold text-ink">
                       Working with people outside your team?
                     </strong>{' '}
-                    Type their email above and press Enter. If they don’t have a
-                    Macro account, clicking Add emails them an invite.
+                    Type their email above and press Enter. If they don’t have a{' '}
+                    {APP_NAME} account, clicking Add emails them an invite.
                   </>
                 }
               >
