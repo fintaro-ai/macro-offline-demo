@@ -98,6 +98,7 @@ where
             .await?
         }
         "thread" => {
+            let item_id = macro_uuid::string_to_uuid(item_id)?.to_string();
             sqlx::query_scalar!(
                 r#"
                 SELECT tp."sharePermissionId" as "share_permission_id!"
@@ -196,6 +197,10 @@ where
 /// link-share preference intentionally does not apply: link sharing is always
 /// off initially (the insert below writes NULL link-share columns).
 pub async fn ensure_thread_share_permission(pool: &PgPool, thread_id: &str) -> anyhow::Result<()> {
+    // The table keys threads by text, so every spelling of an id must use one.
+    let thread_uuid = macro_uuid::string_to_uuid(thread_id).context("invalid thread id")?;
+    let thread_id = &thread_uuid.to_string();
+
     let existing_share_permission_id = sqlx::query_scalar!(
         r#"
         SELECT "sharePermissionId" as "share_permission_id!"
@@ -212,7 +217,6 @@ pub async fn ensure_thread_share_permission(pool: &PgPool, thread_id: &str) -> a
         return Ok(());
     }
 
-    let thread_uuid = macro_uuid::string_to_uuid(thread_id).context("invalid thread id")?;
     let owner_id = sqlx::query_scalar!(
         r#"
         SELECT l.macro_id as "macro_id!"

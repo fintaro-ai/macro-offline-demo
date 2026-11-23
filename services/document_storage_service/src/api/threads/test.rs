@@ -10,6 +10,13 @@ use axum::{
     http::{Method, Request, StatusCode, header::AUTHORIZATION, request::Builder},
     routing::{get, patch},
 };
+use channels::{
+    domain::{
+        models::{ReferenceShareOutcome, ReferencedShareItem},
+        ports::ChannelReferenceSharePermissions,
+    },
+    outbound::pg_channel_reference_share_permissions::PgChannelReferenceSharePermissions,
+};
 use entity_access::{
     domain::service::EntityAccessServiceImpl, inbound::axum_extractors::ThreadAccessLevelExtractor,
     outbound::PgAccessRepository,
@@ -25,6 +32,7 @@ use model::thread::EmailThreadPermission;
 use models_permissions::share_permission::access_level::{OwnerAccessLevel, ViewAccessLevel};
 use sqlx::PgPool;
 use tower::ServiceExt;
+use uuid::Uuid;
 
 use super::{edit_thread::PatchThreadRequestV2, with_ensured_thread};
 use crate::api::{
@@ -383,6 +391,50 @@ async fn whoever_may_read_a_thread_creates_it_by_reading_its_level(pool: PgPool)
 
     assert_eq!(send(&pool, for_user).await, StatusCode::OK);
     assert_eq!(stored_for_any_thread(&pool).await, (1, 1));
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        path = "../../../../../crates/entity_access/fixtures",
+        scripts("documents_access")
+    )
+)]
+async fn a_thread_shared_under_another_spelling_keeps_one_row(pool: PgPool) {
+    let sharing = PgChannelReferenceSharePermissions::new(
+        pool.clone(),
+        Arc::new(EntityAccessServiceImpl::new(PgAccessRepository::new(
+            pool.clone(),
+        ))),
+    );
+    let actor = macro_user_id::user_id::MacroUserIdStr::try_from(USER.to_owned()).unwrap();
+    let channel = Uuid::parse_str("c0000000-0000-0000-0000-000000000001").unwrap();
+    for spelling in [THREAD.to_uppercase(), THREAD.replace('-', "")] {
+        let item = ReferencedShareItem::from_raw(spelling.clone(), "thread").unwrap();
+        let shared = sharing
+            .update_channel_share_permissions_for_referenced_items(
+                actor.clone(),
+                channel,
+                vec![item],
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            shared[0].outcome,
+            ReferenceShareOutcome::Shared,
+            "{spelling}"
+        );
+
+        for thread in [THREAD.to_owned(), THREAD.to_uppercase()] {
+            let user = signed_in(request(Method::PATCH, &thread));
+            assert_eq!(send(&pool, user).await, StatusCode::OK, "{thread}");
+        }
+    }
+    let keys: Vec<String> = sqlx::query_scalar(r#"SELECT "threadId" FROM "EmailThreadPermission""#)
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(keys, [THREAD]);
 }
 
 /// The project extractor finds a body's project by this key in its serialized form.
