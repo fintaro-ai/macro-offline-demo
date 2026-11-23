@@ -19,11 +19,8 @@ export function createDocxDownload(options: {
 }) {
   const [editor, setEditor] = createSignal<DocxEditor>();
 
-  const save = (bytes: Uint8Array) =>
-    downloadFile(
-      new Blob([bytes.slice().buffer], { type: DOCX_MIME }),
-      options.fileName()
-    );
+  const save = (bytes: Uint8Array, name = options.fileName()) =>
+    downloadFile(new Blob([bytes.slice().buffer], { type: DOCX_MIME }), name);
 
   const download = async () => {
     const current = editor();
@@ -44,7 +41,8 @@ export function createDocxDownload(options: {
   const downloadOriginal = async () => {
     try {
       await save(
-        await downloadExportedDocument({ documentId: options.documentId })
+        await downloadExportedDocument({ documentId: options.documentId }),
+        originalName(options.fileName())
       );
     } catch (error) {
       options.onError(error);
@@ -52,4 +50,11 @@ export function createDocxDownload(options: {
   };
 
   return { setEditor, save, download, downloadOriginal };
+}
+
+/** `Plan.docx` as `Plan (original).docx`, apart from the edited copy. */
+function originalName(fileName: string) {
+  const dot = fileName.lastIndexOf('.');
+  if (dot <= 0) return `${fileName} (original)`;
+  return `${fileName.slice(0, dot)} (original)${fileName.slice(dot)}`;
 }

@@ -77,7 +77,24 @@ describe('createDocxDownload', () => {
     });
     expect(editor.save).not.toHaveBeenCalled();
     expect(savedBlob().size).toBe(1);
-    expect(mocks.downloadFile.mock.calls.at(-1)?.[1]).toBe('Plan.docx');
+    // Named apart from the edited copy, which the same menu saves as Plan.docx.
+    expect(mocks.downloadFile.mock.calls.at(-1)?.[1]).toBe(
+      'Plan (original).docx'
+    );
+  });
+
+  it('names the original after a file name without an extension', async () => {
+    const download = createRoot(() =>
+      createDocxDownload({
+        documentId: 'doc-1',
+        fileName: () => 'Plan',
+        onError: vi.fn(),
+      })
+    );
+
+    await download.downloadOriginal();
+
+    expect(mocks.downloadFile.mock.calls.at(-1)?.[1]).toBe('Plan (original)');
   });
 
   it('reports a failed save instead of rejecting', async () => {
