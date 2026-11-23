@@ -66155,7 +66155,7 @@
         "properties": {
           "how_to_guide_id": {
             "type": "string",
-            "description": "Id of the user's \"Macro how to guide\"."
+            "description": "Id of the user's getting-started guide."
           }
         }
       },

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@core/util/platform', () => ({
   getNativeMobilePlatform: mocks.platform,
+  isTauri: () => false,
 }));
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: async (command: string, args: unknown) =>

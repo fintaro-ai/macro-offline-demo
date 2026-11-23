@@ -1,4 +1,5 @@
 import { PickerSheet } from '@components/app/mobile/PickerSheet';
+import { APP_NAME } from '@core/constant/appName';
 import BellSimpleIcon from '@icon/system/regular/bell-simple.svg';
 import CalendarDotsIcon from '@icon/system/regular/calendar-dots.svg';
 import CalendarXIcon from '@icon/system/regular/calendar-x.svg';
@@ -450,7 +451,7 @@ const MICROSOFT_TEAMS_OPTION: EventComposerConferenceOption = {
 };
 const MACRO_CALL_OPTION: EventComposerConferenceOption = {
   value: 'macro',
-  label: 'Macro call',
+  label: `${APP_NAME} call`,
 };
 const NO_CONFERENCING_OPTION: EventComposerConferenceOption = {
   value: 'none',

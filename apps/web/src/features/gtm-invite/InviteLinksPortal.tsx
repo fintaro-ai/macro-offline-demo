@@ -1,5 +1,6 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { useEmail, useIsAuthenticated } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -73,7 +74,7 @@ export function InviteLinksPortal() {
           <Match when={isAuthenticated() === false}>
             <Gate
               title="Log in to continue"
-              body="This page is for Macro staff."
+              body={`This page is for ${APP_NAME} staff.`}
               action={
                 <Button
                   variant="primary"
@@ -91,7 +92,7 @@ export function InviteLinksPortal() {
           </Match>
           <Match when={isAuthenticated() === true && !isStaff()}>
             <Gate
-              title="Macro staff only"
+              title={`${APP_NAME} staff only`}
               body="Invite links can only be created from a @macro.com account."
             />
           </Match>

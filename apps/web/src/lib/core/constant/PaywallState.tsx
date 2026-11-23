@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { createSignal } from 'solid-js';
 
 const DAILY_LIMIT = 5;
@@ -49,7 +50,7 @@ export const PaywallMessages: Record<PaywallKey, PaywallMessageMetadata> = {
   },
   [PaywallKey.O1_LIMIT]: {
     title: 'Smart models require Pro or Max',
-    description: 'Upgrade to use Macro’s most capable AI models.',
+    description: `Upgrade to use ${APP_NAME}’s most capable AI models.`,
     learnMoreUrl: 'https://docs.macro.com/product/agents',
     learnMoreSubject: 'agents',
   },
@@ -67,8 +68,8 @@ export const PaywallMessages: Record<PaywallKey, PaywallMessageMetadata> = {
     learnMoreSubject: 'saved prompts',
   },
   [PaywallKey.REMOVE_SIGNATURE]: {
-    title: 'Remove the Macro signature',
-    description: 'Upgrade to send emails without the Macro signature.',
+    title: `Remove the ${APP_NAME} signature`,
+    description: `Upgrade to send emails without the ${APP_NAME} signature.`,
     learnMoreUrl: 'https://docs.macro.com/product/email',
     learnMoreSubject: 'email',
   },

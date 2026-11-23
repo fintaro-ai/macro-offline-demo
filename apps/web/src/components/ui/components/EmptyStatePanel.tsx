@@ -1,3 +1,4 @@
+import { ENABLE_UPSTREAM_VENDOR_LINKS } from '@core/constant/featureFlags';
 import { openExternalUrl } from '@core/util/url';
 import { type Component, children, type JSXElement, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
@@ -46,6 +47,9 @@ const DEFAULT_GRAPHIC_CLASS = 'h-48 w-48 text-ink-muted';
 
 export function EmptyStatePanel(props: EmptyStatePanelProps) {
   const primaryActionContent = children(() => props.primaryActionContent);
+  // The docs site belongs to Macro Inc; self-hosted builds show no link to it.
+  const documentationUrl = () =>
+    ENABLE_UPSTREAM_VENDOR_LINKS ? props.documentationUrl : undefined;
   return (
     <div
       role="status"
@@ -113,7 +117,7 @@ export function EmptyStatePanel(props: EmptyStatePanelProps) {
             primaryActionContent() ||
             props.primaryAction ||
             props.secondaryAction ||
-            props.documentationUrl
+            documentationUrl()
           }
         >
           <div
@@ -152,7 +156,7 @@ export function EmptyStatePanel(props: EmptyStatePanelProps) {
                 </PillButton>
               )}
             </Show>
-            <Show when={props.documentationUrl}>
+            <Show when={documentationUrl()}>
               {(url) => (
                 <PillButton
                   tone="subtle"

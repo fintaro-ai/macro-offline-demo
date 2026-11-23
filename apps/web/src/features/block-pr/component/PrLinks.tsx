@@ -3,6 +3,7 @@ import { URL_PARAMS as CHANNEL_URL_PARAMS } from '@block-channel/constants';
 import type { SplitContent } from '@components/app/split-layout/layoutManager';
 import { PopupPreview } from '@core/component/DocumentPreview';
 import { HoverCard } from '@core/component/HoverCard';
+import { APP_NAME } from '@core/constant/appName';
 import { useChannelName } from '@core/context/channels';
 import {
   rowPillClasses,
@@ -408,8 +409,8 @@ export function prOriginDescription(origin: PrOrigin) {
   const tool = PR_ORIGIN_LABELS[origin.tool];
   if (origin.signal === 'agent-session')
     return origin.tool === 'macro'
-      ? 'Started from a Macro agent session'
-      : `Started from ${tool} in a Macro agent session`;
+      ? `Started from a ${APP_NAME} agent session`
+      : `Started from ${tool} in a ${APP_NAME} agent session`;
   return `Started from ${tool}, ${PR_ORIGIN_SIGNAL_LABELS[origin.signal]}`;
 }
 

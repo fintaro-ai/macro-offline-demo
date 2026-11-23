@@ -1,5 +1,6 @@
 import { buildConfig } from '@core/component/LexicalMarkdown/builder/MarkdownConfigBuilder';
 import { MarkdownShell } from '@core/component/LexicalMarkdown/builder/MarkdownShell';
+import { APP_NAME } from '@core/constant/appName';
 import { createSignal, onCleanup } from 'solid-js';
 import { MockAppChrome } from '../components/MockAppChrome';
 import { HotkeyCallout } from '../components-lib';
@@ -18,7 +19,7 @@ function MarkdownMentionsContent(_props: LessonContentProps) {
   return (
     <div class="flex flex-col gap-8 onboarding-stagger">
       <p class="text-ink-muted mt-2">
-        Macro's editor supports rich markdown, mentions, and emoji. Try
+        {APP_NAME}'s editor supports rich markdown, mentions, and emoji. Try
         mentioning someone or something by typing <strong>@</strong> in the
         editor.
       </p>

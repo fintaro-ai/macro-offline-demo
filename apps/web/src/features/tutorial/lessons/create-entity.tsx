@@ -7,6 +7,7 @@ import {
   createSoupState,
   type SoupState,
 } from '@app/features/next-soup/create-soup-state';
+import { APP_NAME } from '@core/constant/appName';
 import { createHotkeyGroup, registerHotkey } from '@core/hotkey/hotkeys';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { Dialog } from '@kobalte/core/dialog';
@@ -110,7 +111,7 @@ function CreateEntityContent(props: LessonContentProps) {
       class="flex flex-col gap-8 outline-none onboarding-stagger"
     >
       <p class="mt-2">
-        The <strong>Create Launcher</strong> lets you create Macro Editor
+        The <strong>Create Launcher</strong> lets you create {APP_NAME} Editor
         quickly, from anywhere.
       </p>
       <div class="flex flex-col gap-3">

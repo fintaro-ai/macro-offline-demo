@@ -14,6 +14,9 @@ import {
   TutorialSidebarItem,
 } from './views/BlockTutorial';
 
+// Tutorials ship switched off; these tests cover the feature as enabled.
+vi.mock('./core/tutorials-enabled', () => ({ TUTORIALS_ENABLED: true }));
+
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@app/lib/analytics', () => ({ analytics: { track } }));
 

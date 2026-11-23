@@ -1,3 +1,5 @@
+import { APP_NAME } from '@core/constant/appName';
+
 export default {
   // Destinations
   home: 'Home',
@@ -73,20 +75,15 @@ export default {
   // App update
   updateAvailable: 'Update available',
   updateNewVersionTitle: 'New version available',
-  updateWebDescription:
-    'A new version of Macro is ready. Reload the page to use it.',
-  updateWebFailedLoadDescription:
-    "Part of Macro couldn't load because a new version is out. Reload the page to use it.",
+  updateWebDescription: `A new version of ${APP_NAME} is ready. Reload the page to use it.`,
+  updateWebFailedLoadDescription: `Part of ${APP_NAME} couldn't load because a new version is out. Reload the page to use it.`,
   updateReload: 'Reload',
   updateReadyTitle: 'Update ready',
-  updateBundleDescription:
-    'A new version of the Macro desktop app has downloaded. Update to start using it.',
+  updateBundleDescription: `A new version of the ${APP_NAME} desktop app has downloaded. Update to start using it.`,
   updateAction: 'Update',
   updateDesktopReadyTitle: 'Desktop app update ready',
-  updateNativeDescription:
-    'Restart Macro to install it, or keep working and it installs when you quit.',
+  updateNativeDescription: `Restart ${APP_NAME} to install it, or keep working and it installs when you quit.`,
   updateRestartAndUpdate: 'Restart and update',
-  updateNativePreparingDescription:
-    'Saving your work before Macro restarts to install the update.',
+  updateNativePreparingDescription: `Saving your work before ${APP_NAME} restarts to install the update.`,
   updatePreparingRestart: 'Preparing to restart…',
 };

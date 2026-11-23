@@ -1,19 +1,23 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
 import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { APP_NAME } from '@core/constant/appName';
 
 export const documentsTour = defineViewTour({
   id: 'documents',
   title: 'Documents',
   connector: { kind: 'mcp', label: 'Notion', tools: ['Notion'] },
-  video: { youtubeId: 'V8wE8Hq5_qw', title: 'Macro Docs', duration: '1:09' },
+  video: {
+    youtubeId: 'V8wE8Hq5_qw',
+    title: `${APP_NAME} Docs`,
+    duration: '1:09',
+  },
   steps: [
     {
       target: VIEW_SHELL_TOUR.aside,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
       entryLabel: 'Show the Documents sidebar to continue',
       title: 'A place for your ideas',
-      description:
-        'Create a document or bring your existing files into Macro. Search and filter to find them again.',
+      description: `Create a document or bring your existing files into ${APP_NAME}. Search and filter to find them again.`,
     },
     {
       target: VIEW_SHELL_TOUR.main,

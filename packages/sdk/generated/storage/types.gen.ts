@@ -22239,7 +22239,7 @@ export type StarterDatabase = {
  */
 export type StarterDocumentsResponse = {
     /**
-     * Id of the user's "Macro how to guide".
+     * Id of the user's getting-started guide.
      */
     how_to_guide_id: string;
 };

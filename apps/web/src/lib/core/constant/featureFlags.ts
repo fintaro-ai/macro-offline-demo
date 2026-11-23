@@ -430,8 +430,26 @@ export const ENABLE_CLIENT_EMAIL_SIGNAL_FILTER = defineFlag({
 /** Desktop download settings rollout on web; native desktop always shows it. */
 export const desktopApp = defineFlag({ key: 'desktop-app' });
 
+/**
+ * Every entry to the upstream App Store and Google Play listings: the Mobile
+ * App settings tab (QR, badges, copy link), the sidebar button that opens it,
+ * and the store button of the native update prompt. Self-hosted builds set
+ * `VITE_ENABLE_APP_STORE_QR_CODE=false`, since those listings are another app.
+ */
 export const ENABLE_APP_STORE_QR_CODE = defineFlag({
   env: 'ENABLE_APP_STORE_QR_CODE',
+  default: true,
+}).enabled;
+
+/**
+ * Contact and documentation links that lead to Macro Inc rather than to the
+ * deployment's own operators: the help menu's demo call and support email,
+ * the billing support mailto, the "Report this form" abuse address, and the
+ * "Documentation" buttons. Self-hosted builds set
+ * `VITE_ENABLE_UPSTREAM_VENDOR_LINKS=false` to hide them.
+ */
+export const ENABLE_UPSTREAM_VENDOR_LINKS = defineFlag({
+  env: 'ENABLE_UPSTREAM_VENDOR_LINKS',
   default: true,
 }).enabled;
 

@@ -21,6 +21,7 @@ import {
 } from '@core/component/LexicalMarkdown/plugins';
 import { createComposerLayout } from '@core/component/LexicalMarkdown/utils/create-composer-layout';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { hapticImpact } from '@core/mobile/haptics';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { useTouchOutsideToDismissKeyboard } from '@core/mobile/useTouchOutsideToDismissKeyboard';
@@ -303,7 +304,7 @@ export function ChatComposer(props: {
         placeholder={
           isTouchDevice()
             ? // Phones are too narrow for the full mention and skills hint.
-              'Message Macro AI'
+              `Message ${APP_NAME} AI`
             : (props.placeholder ??
               'Type @ to mention docs, people, or channels, / for skills')
         }

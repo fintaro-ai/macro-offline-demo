@@ -1,4 +1,5 @@
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ClipboardIcon from '@icon/system/regular/clipboard.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
@@ -500,7 +501,7 @@ export function Appearance() {
       <SettingsPage title="Appearance">
         <SettingsSection
           title="Color Theme"
-          description="Choose how Macro looks on your screen."
+          description={`Choose how ${APP_NAME} looks on your screen.`}
         >
           <div
             class="mx-auto w-full max-w-lg py-2"

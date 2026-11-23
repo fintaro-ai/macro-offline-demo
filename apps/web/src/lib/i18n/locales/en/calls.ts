@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 export default {
   voiceBadge: 'KI',
   voiceDisclosureShort:
@@ -60,8 +61,7 @@ export default {
     'In Firefox, open the permissions beside the address and clear the blocked microphone or camera permission, then try again.',
   permissionHelpSafari:
     'In Safari, open Settings for This Website and allow the microphone or camera, then try again. On iPhone, use Website Settings in the page menu.',
-  permissionHelpNative:
-    'Allow Macro to use this device in your system privacy settings, then try again.',
+  permissionHelpNative: `Allow ${APP_NAME} to use this device in your system privacy settings, then try again.`,
   permissionHelpOther:
     'Allow microphone or camera access in this site’s browser permissions, then try again.',
   layout: 'Layout',
@@ -169,8 +169,7 @@ export default {
   builtInDisplay: 'Built-in display',
   display: 'Display {{number}}',
   noWindows: 'No other windows are open.',
-  screenAccessNeeded:
-    'Macro needs Screen Recording access. Turn on Macro in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen Macro.',
+  screenAccessNeeded: `${APP_NAME} needs Screen Recording access. Turn on ${APP_NAME} in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen ${APP_NAME}.`,
   share: 'Share',
   presenterSharing: '{{name}} is sharing',
   youAreSharing: "You're sharing your screen",
@@ -211,7 +210,7 @@ export default {
   detailNamedGuest: '{{name}} (guest)',
   detailCallAgain: 'Call again',
   detailJoinCall: 'Join call',
-  detailAttribution: 'Written by Macro after the call',
+  detailAttribution: `Written by ${APP_NAME} after the call`,
   detailGeneratingSummary: 'Generating summary…',
   detailLoadingChat: 'Loading chat…',
   detailEmptyChat: 'No messages were sent during this call.',
@@ -260,11 +259,8 @@ export default {
     'Only {{name}}, who started the call, can change this.',
   detailSharingStarter: 'Only the person who started the call can change this.',
   microphoneAccessTitle: 'Microphone access is off',
-  microphoneAccessMobile:
-    'Macro needs the microphone for calls. Turn it on in Settings.',
-  microphoneAccessDesktop:
-    'Macro needs the microphone for calls. Turn it on in your system settings.',
-  microphoneAccessBrowser:
-    'Macro needs the microphone for calls. Allow it in your browser’s site settings.',
+  microphoneAccessMobile: `${APP_NAME} needs the microphone for calls. Turn it on in Settings.`,
+  microphoneAccessDesktop: `${APP_NAME} needs the microphone for calls. Turn it on in your system settings.`,
+  microphoneAccessBrowser: `${APP_NAME} needs the microphone for calls. Allow it in your browser’s site settings.`,
   openSettings: 'Open Settings',
 };

@@ -18,6 +18,12 @@ vi.mock('@core/mobile/virtualKeyboard', () => ({
   virtualKeyboardVisible: () => false,
 }));
 vi.mock('./native-update-link', () => ({ openNativeUpdateLink: vi.fn() }));
+const storeLinks = vi.hoisted(() => ({ enabled: true }));
+vi.mock('@core/constant/featureFlags', () => ({
+  get ENABLE_APP_STORE_QR_CODE() {
+    return storeLinks.enabled;
+  },
+}));
 vi.mock('@ui', async () => ({
   ...(await import('@app/components/ui/components/Button')),
   ...(await import('@app/components/ui/components/Dialog')),
@@ -25,7 +31,9 @@ vi.mock('@ui', async () => ({
 }));
 afterEach(() => {
   cleanup();
+  storeLinks.enabled = true;
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 it('keeps a mobile drawer dismissible after an unavailable store', async () => {
@@ -57,6 +65,31 @@ it('keeps a mobile drawer dismissible after an unavailable store', async () => {
     expect(screen.getByRole('alert').textContent).toContain('Unable to open')
   );
   expect(openNativeUpdateLink).toHaveBeenCalledWith('android');
+  await fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('offers no store link and still closes when store links are disabled', async () => {
+  storeLinks.enabled = false;
+  vi.stubGlobal('scrollTo', vi.fn());
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  const close = vi.fn();
+  render(() => (
+    <NativeAppUpdateRequiredDialog open onClose={close} onRestart={() => {}} />
+  ));
+  expect(screen.queryByRole('button', { name: 'Update app' })).toBeNull();
+  expect(screen.queryByText(/store is unavailable/)).toBeNull();
+  expect(openNativeUpdateLink).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole('button', { name: 'Restart to update' })
+  ).toBeTruthy();
   await fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(close).toHaveBeenCalledOnce();
 });

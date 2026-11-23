@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -117,8 +118,7 @@ export default {
     agentDescription: 'Agent-Sitzung erstellen',
     agentHint: 'Eigene Agent-Sitzung',
     routineLabel: 'Routine',
-    routineDescription:
-      'Modell oder Agent nach Zeitplan oder bei Macro-Aktivität ausführen',
+    routineDescription: `Modell oder Agent nach Zeitplan oder bei Aktivität in ${APP_NAME} ausführen`,
     routineHint: 'Zeitpläne und Aktivitätsauslöser',
     databaseLabel: 'Datenbank',
     databaseDescription: 'Datenbank erstellen',
@@ -323,8 +323,7 @@ export default {
     projectExample3: 'Migration',
     projectShortTagline: 'Aufgaben bündeln',
     reminderTagline: 'Erinnerung zum gewünschten Zeitpunkt',
-    reminderDetails:
-      'An etwas erinnern lassen, das Sie später wieder aufgreifen möchten.\nEine Zeit wählen, und Macro erinnert Sie daran.',
+    reminderDetails: `An etwas erinnern lassen, das Sie später wieder aufgreifen möchten.\nEine Zeit wählen, und ${APP_NAME} erinnert Sie daran.`,
     reminderExample1: 'Zurückrufen',
     reminderExample2: 'Freitag nachhaken',
     reminderExample3: 'Lizenz verlängern',
@@ -406,8 +405,7 @@ export default {
       'Arbeit taggen, um sie projektübergreifend zu organisieren und zu filtern.',
     guideConversation:
       'Eine Unterhaltung mit einem vorhandenen Agenten beginnen.',
-    guideWorkAgent:
-      'Einen Assistenten mit Anweisungen und Zugriff auf Ihren Macro-Workspace erstellen.',
+    guideWorkAgent: `Einen Assistenten mit Anweisungen und Zugriff auf Ihre Inhalte in ${APP_NAME} erstellen.`,
     guideCodingAgent:
       'Einen Agenten erstellen, der in einer verbundenen Coding-Umgebung arbeitet.',
     guideRoutine:
@@ -707,21 +705,16 @@ export default {
     reorderItem: '{{label}} neu anordnen',
     updateAvailable: 'Update verfügbar',
     updateNewVersionTitle: 'Neue Version verfügbar',
-    updateWebDescription:
-      'Eine neue Version von Macro ist bereit. Seite neu laden, um sie zu verwenden.',
-    updateWebFailedLoadDescription:
-      'Ein Teil von Macro konnte nicht geladen werden, da eine neue Version verfügbar ist. Seite neu laden, um sie zu verwenden.',
+    updateWebDescription: `Eine neue Version von ${APP_NAME} ist bereit. Seite neu laden, um sie zu verwenden.`,
+    updateWebFailedLoadDescription: `Ein Teil von ${APP_NAME} konnte nicht geladen werden, da eine neue Version verfügbar ist. Seite neu laden, um sie zu verwenden.`,
     updateReload: 'Neu laden',
     updateReadyTitle: 'Update bereit',
-    updateBundleDescription:
-      'Eine neue Version der Macro-Desktop-App wurde heruntergeladen. Jetzt aktualisieren, um sie zu verwenden.',
+    updateBundleDescription: `Eine neue Version der Desktop-App von ${APP_NAME} wurde heruntergeladen. Jetzt aktualisieren, um sie zu verwenden.`,
     updateAction: 'Aktualisieren',
     updateDesktopReadyTitle: 'Desktop-App-Update bereit',
-    updateNativeDescription:
-      'Macro neu starten, um es zu installieren – oder weiterarbeiten, dann wird es beim Beenden installiert.',
+    updateNativeDescription: `${APP_NAME} neu starten, um es zu installieren – oder weiterarbeiten, dann wird es beim Beenden installiert.`,
     updateRestartAndUpdate: 'Neu starten und aktualisieren',
-    updateNativePreparingDescription:
-      'Arbeit wird gespeichert, bevor Macro zur Installation des Updates neu startet.',
+    updateNativePreparingDescription: `Arbeit wird gespeichert, bevor ${APP_NAME} zur Installation des Updates neu startet.`,
     updatePreparingRestart: 'Neustart wird vorbereitet…',
   },
   settingsLanguage: {
@@ -732,8 +725,7 @@ export default {
     teamLanguageAdminOnly: 'Nur Team-Admins können die Teamsprache ändern.',
     yourLanguage: 'Ihre Sprache',
     yourLanguageDescription: 'Ersetzt die Teamsprache nur für Sie.',
-    yourLanguageNoTeamDescription:
-      'Die Sprache, in der Macro für Sie angezeigt wird. „Automatisch“ folgt Ihrem Browser.',
+    yourLanguageNoTeamDescription: `Die Sprache, in der ${APP_NAME} für Sie angezeigt wird. „Automatisch“ folgt Ihrem Browser.`,
     useTeamLanguage: 'Teamsprache verwenden ({{language}})',
     automatic: 'Automatisch ({{language}})',
     teamAutomatic: 'Automatisch (Browsersprache jeder Person)',

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,8 +117,7 @@ export default {
     agentDescription: 'Opret agentsession',
     agentHint: 'Dedikeret agentsession',
     routineLabel: 'Rutine',
-    routineDescription:
-      'Kør en model eller agent efter en tidsplan eller ved aktivitet i Macro',
+    routineDescription: `Kør en model eller agent efter en tidsplan eller ved aktivitet i ${APP_NAME}`,
     routineHint: 'Tidsplaner og aktivitetsudløsere',
     databaseLabel: 'Database',
     databaseDescription: 'Opret database',
@@ -322,8 +322,7 @@ export default {
     projectExample3: 'Migrering',
     projectShortTagline: 'Organiser relaterede opgaver',
     reminderTagline: 'Påmind dig selv på et valgfrit tidspunkt',
-    reminderDetails:
-      'Opret en påmindelse om noget, du vil vende tilbage til.\nVælg et tidspunkt, så minder Macro dig om det.',
+    reminderDetails: `Opret en påmindelse om noget, du vil vende tilbage til.\nVælg et tidspunkt, så minder ${APP_NAME} dig om det.`,
     reminderExample1: 'Ring tilbage',
     reminderExample2: 'Følg op fredag',
     reminderExample3: 'Forny licens',
@@ -403,8 +402,7 @@ export default {
     guideTag:
       'Mærk arbejde med tags, så du kan organisere og filtrere det på tværs af projekter.',
     guideConversation: 'Start en samtale med en eksisterende agent.',
-    guideWorkAgent:
-      'Opret en assistent med instruktioner og adgang til dit Macro-arbejdsområde.',
+    guideWorkAgent: `Opret en assistent med instruktioner og adgang til dit ${APP_NAME}-arbejdsområde.`,
     guideCodingAgent: 'Opret en agent, der arbejder i et tilknyttet kodemiljø.',
     guideRoutine: 'Lad en agent køre efter en tilbagevendende tidsplan.',
     guideCompany:
@@ -697,21 +695,17 @@ export default {
     reorderItem: 'Skift rækkefølge for {{label}}',
     updateAvailable: 'Opdatering tilgængelig',
     updateNewVersionTitle: 'Ny version tilgængelig',
-    updateWebDescription:
-      'En ny version af Macro er klar. Genindlæs siden for at bruge den.',
-    updateWebFailedLoadDescription:
-      'En del af Macro kunne ikke indlæses, fordi der er kommet en ny version. Genindlæs siden for at bruge den.',
+    updateWebDescription: `En ny version af ${APP_NAME} er klar. Genindlæs siden for at bruge den.`,
+    updateWebFailedLoadDescription: `En del af ${APP_NAME} kunne ikke indlæses, fordi der er kommet en ny version. Genindlæs siden for at bruge den.`,
     updateReload: 'Genindlæs',
     updateReadyTitle: 'Opdatering klar',
     updateBundleDescription:
       'En ny version af Macros skrivebordsapp er downloadet. Opdater for at begynde at bruge den.',
     updateAction: 'Opdater',
     updateDesktopReadyTitle: 'Opdatering af skrivebordsappen er klar',
-    updateNativeDescription:
-      'Genstart Macro for at installere den, eller arbejd videre, så installeres den, når du lukker.',
+    updateNativeDescription: `Genstart ${APP_NAME} for at installere den, eller arbejd videre, så installeres den, når du lukker.`,
     updateRestartAndUpdate: 'Genstart og opdater',
-    updateNativePreparingDescription:
-      'Gemmer dit arbejde, før Macro genstarter for at installere opdateringen.',
+    updateNativePreparingDescription: `Gemmer dit arbejde, før ${APP_NAME} genstarter for at installere opdateringen.`,
     updatePreparingRestart: 'Forbereder genstart…',
   },
   settingsLanguage: {
@@ -722,8 +716,7 @@ export default {
     teamLanguageAdminOnly: 'Kun teamadministratorer kan ændre teamets sprog.',
     yourLanguage: 'Dit sprog',
     yourLanguageDescription: 'Tilsidesætter teamets sprog kun for dig.',
-    yourLanguageNoTeamDescription:
-      'Det sprog, Macro vises på for dig. »Automatisk« følger din browser.',
+    yourLanguageNoTeamDescription: `Det sprog, ${APP_NAME} vises på for dig. »Automatisk« følger din browser.`,
     useTeamLanguage: 'Brug teamets sprog ({{language}})',
     automatic: 'Automatisk ({{language}})',
     teamAutomatic: 'Automatisk (hver persons browsersprog)',

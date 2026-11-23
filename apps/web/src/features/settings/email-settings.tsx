@@ -5,6 +5,7 @@ import {
 } from '@app/features/email-view/primitives/email-row-style';
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useSettingsTabAvailable } from '@core/constant/settingsTabsConfig';
 import { useUserId } from '@core/context/user';
@@ -38,7 +39,7 @@ export function EmailSettings(props: { displayOptions: boolean }) {
     >
       <SettingsSection
         title="Accounts"
-        description="Connect email accounts and manage their sync with Macro."
+        description={`Connect email accounts and manage their sync with ${APP_NAME}.`}
       >
         <Suspense
           fallback={

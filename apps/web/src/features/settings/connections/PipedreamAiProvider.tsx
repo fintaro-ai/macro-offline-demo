@@ -1,6 +1,7 @@
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { linkGithubAccount } from '@core/auth/authorize-github';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { macroConnect } from '@core/constant/featureFlags';
 import { createPipedreamCatalogConnect } from '@core/pipedream/catalog';
 import { connectSlugForPipedreamApp } from '@core/pipedream/slugs';
@@ -142,14 +143,14 @@ export function PipedreamAiProvider(props: {
       if (!url) return;
       if (linksGithub()) {
         setDisconnect({
-          title: 'Disconnect from Macro',
-          body: 'Disconnect GitHub? This unlinks your GitHub account from Macro, which pull request features also use.',
+          title: `Disconnect from ${APP_NAME}`,
+          body: `Disconnect GitHub? This unlinks your GitHub account from ${APP_NAME}, which pull request features also use.`,
           onConfirm: () =>
             unlinkGithub.mutate(undefined, {
               onSuccess: () => {
                 // Any GitHub server added before the link went with it.
                 native.remove.mutate({ url });
-                toast.success('Disconnected GitHub from Macro');
+                toast.success(`Disconnected GitHub from ${APP_NAME}`);
               },
               onError: () => toast.failure('Failed to disconnect'),
             }),
@@ -157,14 +158,14 @@ export function PipedreamAiProvider(props: {
         return;
       }
       setDisconnect({
-        title: 'Disconnect from Macro',
+        title: `Disconnect from ${APP_NAME}`,
         body: `Disconnect ${copy.name}?`,
         onConfirm: () =>
           native.remove.mutate(
             { url },
             {
               onSuccess: () =>
-                toast.success(`Disconnected ${copy.name} from Macro`),
+                toast.success(`Disconnected ${copy.name} from ${APP_NAME}`),
               onError: () => toast.failure('Failed to disconnect'),
             }
           ),
@@ -172,14 +173,14 @@ export function PipedreamAiProvider(props: {
       return;
     }
     setDisconnect({
-      title: 'Disconnect from Macro',
+      title: `Disconnect from ${APP_NAME}`,
       body: `Disconnect ${copy.name}?`,
       onConfirm: () =>
         remove.mutate(
           { app_slug: row()?.appSlug ?? props.provider },
           {
             onSuccess: () =>
-              toast.success(`Disconnected ${copy.name} from Macro`),
+              toast.success(`Disconnected ${copy.name} from ${APP_NAME}`),
             onError: () => toast.failure('Failed to disconnect'),
           }
         ),
@@ -230,7 +231,7 @@ export function PipedreamAiProvider(props: {
       onBack={view.closeProvider}
       backLabel="Integrations"
     >
-      <SettingsSection title="Macro AI">
+      <SettingsSection title={`${APP_NAME} AI`}>
         <SettingsCard>
           <IntegrationRow
             icon={providerIcon(props.provider)}

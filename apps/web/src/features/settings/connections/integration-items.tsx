@@ -1,4 +1,5 @@
 import { SlackImport } from '@app/features/slack-import/slack-import';
+import { APP_NAME } from '@core/constant/appName';
 import { ENABLE_EMAIL } from '@core/constant/featureFlags';
 import { useEmailLinks } from '@core/email-link';
 import { OutlookBetaBadge } from '@core/email-link/OutlookBetaBadge';
@@ -243,8 +244,7 @@ export function useGithubItem(
     kind: 'native',
     icon: providerIcon('github'),
     get description() {
-      const summary =
-        'Pull request reviews and status in Macro, and repository access for agents.';
+      const summary = `Pull request reviews and status in ${APP_NAME}, and repository access for agents.`;
       const username = github.username();
       return username ? `@${username} · ${summary}` : summary;
     },
@@ -429,7 +429,7 @@ export function aiAppItems(hosts: IntegrationItemHosts): IntegrationItem[] {
         <ConnectAction
           label="Set up"
           variant="neutral"
-          ariaLabel="Set up Macro in AI apps"
+          ariaLabel={`Set up ${APP_NAME} in AI apps`}
           onClick={hosts.onOpenMacroMcp}
         />
       ),
@@ -442,8 +442,7 @@ export function aiAppItems(hosts: IntegrationItemHosts): IntegrationItem[] {
       name: 'Coding agents on your computer',
       kind: 'native',
       icon: <DesktopIcon />,
-      description:
-        'Pair your computer so Macro agents run on Claude Code, Codex, OpenCode, OpenClaw, or Hermes there, with each session streamed into Macro.',
+      description: `Pair your computer so ${APP_NAME} agents run on Claude Code, Codex, OpenCode, OpenClaw, or Hermes there, with each session streamed into ${APP_NAME}.`,
       categories: ['AI apps'],
       status: 'available',
       Actions: () => (

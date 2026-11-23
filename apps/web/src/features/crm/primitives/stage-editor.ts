@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { createMemo, createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import type {
@@ -141,7 +142,7 @@ export function createStageEditor(input: {
     resetMutation.mutate(undefined, {
       onSuccess: () => {
         setShowResetModal(false);
-        input.onSuccess('Stages reset to Macro defaults');
+        input.onSuccess(`Stages reset to ${APP_NAME} defaults`);
       },
     });
   };

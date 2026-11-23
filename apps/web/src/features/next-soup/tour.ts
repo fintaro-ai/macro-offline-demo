@@ -1,5 +1,6 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
 import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { APP_NAME } from '@core/constant/appName';
 import { defineTourTargets } from '@ui/components/Tour';
 
 /** Parts of the shared list view that tours can point at. */
@@ -8,7 +9,11 @@ export const SOUP_TOUR = defineTourTargets('soup', ['list']);
 export const callsTour = defineViewTour({
   id: 'calls',
   title: 'Calls',
-  video: { youtubeId: 'MMG00RA7kU0', title: 'Macro Calls', duration: '1:15' },
+  video: {
+    youtubeId: 'MMG00RA7kU0',
+    title: `${APP_NAME} Calls`,
+    duration: '1:15',
+  },
   steps: [
     {
       target: SOUP_TOUR.list,
