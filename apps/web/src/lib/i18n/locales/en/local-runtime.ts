@@ -1,7 +1,7 @@
+import { APP_NAME } from '@core/constant/appName';
 export default {
   title: 'Run agents on this computer',
-  description:
-    'Macro runs the coding agents you already have, like Claude Code and Codex, right here with your own subscriptions and files.',
+  description: `${APP_NAME} runs the coding agents you already have, like Claude Code and Codex, right here with your own subscriptions and files.`,
   scanning: 'Looking for agents on this computer…',
   found: 'Found {{agent}} on this computer.',
   noAgents:
@@ -21,21 +21,19 @@ export default {
   stepDetect: 'Find an agent',
   stepDetectDone: 'Found {{agent}}',
   stepConnect: 'Connect this computer',
-  stepConnectStarting: 'Starting Macro on this computer…',
+  stepConnectStarting: `Starting ${APP_NAME} on this computer…`,
   stepConnectInstalling: 'Installing the {{agent}} connector…',
   stepConnectPairing: 'Linking this computer to your account…',
   stepAgent: 'Create your agent',
   stepAgentDone: '@{{handle}} is ready',
   tryAgain: 'Try again',
   readyTitle: '@{{handle}} is ready',
-  readyDescription:
-    'Mention it in any channel or start a session. It runs on this computer while Macro is open.',
+  readyDescription: `Mention it in any channel or start a session. It runs on this computer while ${APP_NAME} is open.`,
   readyWorkspace: 'Sessions run in {{workspace}}.',
   startSession: 'Start a session',
   done: 'Done',
   close: 'Close',
   later: 'Not now',
   promptTitle: 'Run agents on this computer',
-  promptBody:
-    'Use Claude Code, Codex, and other agents you have installed from Macro, in one click.',
+  promptBody: `Use Claude Code, Codex, and other agents you have installed from ${APP_NAME}, in one click.`,
 };

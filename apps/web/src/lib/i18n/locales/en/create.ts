@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 export default {
   // Creatable entries: label, command description, launcher hint
   emailLabel: 'Email',
@@ -8,7 +9,7 @@ export default {
   agentDescription: 'Create agent session',
   agentHint: 'Dedicated Agent Session',
   routineLabel: 'Routine',
-  routineDescription: 'Run a model or agent on a schedule or Macro activity',
+  routineDescription: `Run a model or agent on a schedule or ${APP_NAME} activity`,
   routineHint: 'Schedules and activity triggers',
   databaseLabel: 'Database',
   databaseDescription: 'Create database',
@@ -223,8 +224,7 @@ export default {
   projectExample3: 'Migration',
   projectShortTagline: 'Organize related tasks',
   reminderTagline: 'Nudge yourself at a time you pick',
-  reminderDetails:
-    'Set a reminder for something you want to revisit.\nChoose a time and let Macro bring it back.',
+  reminderDetails: `Set a reminder for something you want to revisit.\nChoose a time and let ${APP_NAME} bring it back.`,
   reminderExample1: 'Call back',
   reminderExample2: 'Check in Friday',
   reminderExample3: 'Renew license',
@@ -314,8 +314,7 @@ export default {
   guideProject: 'Group related tasks around a shared goal.',
   guideTag: 'Label work so you can organize and filter it across projects.',
   guideConversation: 'Start a conversation with an existing agent.',
-  guideWorkAgent:
-    'Create an assistant with instructions and access to your Macro workspace.',
+  guideWorkAgent: `Create an assistant with instructions and access to your ${APP_NAME} workspace.`,
   guideCodingAgent: 'Create an agent that works in a connected coding harness.',
   guideRoutine: 'Set up an agent to run on a recurring schedule.',
   guideCompany:

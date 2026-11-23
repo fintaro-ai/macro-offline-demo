@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 export default {
   notSpam: 'Not spam',
   restoreEmail: 'Restore',
@@ -18,7 +19,7 @@ export default {
   openInCurrentSplit: 'Open in current split',
   openFullscreen: 'Open fullscreen',
   rename: 'Rename',
-  askMacro: 'Ask Macro',
+  askMacro: `Ask ${APP_NAME}`,
   setChannelPicture: 'Set channel picture',
   removeChannelPicture: 'Remove channel picture',
   favorite: 'Favorite',
