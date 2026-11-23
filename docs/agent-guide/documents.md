@@ -3027,8 +3027,10 @@ file invalidates a digital signature it carried. An item that cannot be drawn
 (an image in another format) is left out with a toast saying some markup is
 missing. When drawing fails as a whole, for example on an encrypted PDF, both
 use the stored file; the download is named `<name> (original).pdf` and a toast
-says the markup is missing. Verify with a text box, a highlight and a
-signature, open the download in another PDF reader, and check a page rotated
+says the markup is missing. A text box wraps at its saved width, which is
+narrower than the viewer shows it at most zoom levels, and keeps every line
+even past its saved height. Verify with a text box longer than its box, a
+highlight and a signature, open the download in another PDF reader, and check a page rotated
 by 90 degrees.
 
 Without the storage job socket, a PDF opens without its preprocess data (term
