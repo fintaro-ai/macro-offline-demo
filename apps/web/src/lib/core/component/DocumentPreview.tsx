@@ -40,6 +40,7 @@ import {
   itemToBlockName,
   resolveBlockAlias,
 } from '@core/constant/allBlocks';
+import { APP_NAME } from '@core/constant/appName';
 import { getDisplayName, tryMacroId } from '@core/user';
 import { copyBranchNameToClipboard } from '@core/util/branchName';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -451,7 +452,7 @@ function CalendarEventPreviewDetails(props: {
                 props.onJoin?.();
               }}
             >
-              Join Macro call
+              Join {APP_NAME} call
               <ArrowSquareOutIcon class="size-3.5 shrink-0" />
             </Button>
           </MetadataInfo>
@@ -911,7 +912,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
             <Show when={canOpenInChat()}>
               <Dropdown.Item onSelect={handleOpenInChat}>
                 <SparkleIcon class="size-4" />
-                Ask Macro
+                Ask {APP_NAME}
               </Dropdown.Item>
             </Show>
             <Dropdown.CopyItem

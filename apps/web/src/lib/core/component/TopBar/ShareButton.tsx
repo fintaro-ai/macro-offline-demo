@@ -43,6 +43,7 @@ import {
 } from '@core/component/UnderlineTabs';
 import { UserIcon } from '@core/component/UserIcon';
 import { resolveBlockAlias } from '@core/constant/allBlocks';
+import { APP_NAME } from '@core/constant/appName';
 import {
   ENABLE_MARKDOWN_COMMENTS,
   ENABLE_MARKDOWN_LIVE_COLLABORATION,
@@ -204,8 +205,7 @@ export function shareLevelsFor(
   return undefined;
 }
 
-const SHARE_LINK_SUBTEXT =
-  'Sending this link in a Macro message will automatically update permissions to include recipients.';
+const SHARE_LINK_SUBTEXT = `Sending this link in a ${APP_NAME} message will automatically update permissions to include recipients.`;
 
 // Only these items' owners (a pipeline's editors) can grant access, so only
 // they may forward. Their links don't grant access to recipients either, so
