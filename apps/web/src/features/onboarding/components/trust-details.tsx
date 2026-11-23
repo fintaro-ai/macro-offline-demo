@@ -43,16 +43,6 @@ const GOOGLE_QUESTIONS: TrustQuestion[] = [
     ),
   },
   {
-    title: 'Is my email used to train AI?',
-    answer: (
-      <>
-        Data received through Google Workspace APIs is not used to develop or
-        train generalized AI models. {APP_NAME} also maintains zero data
-        retention agreements with OpenAI and Anthropic for model processing.
-      </>
-    ),
-  },
-  {
     title: 'How do I revoke access?',
     answer: (
       <>
@@ -106,62 +96,9 @@ const MICROSOFT_QUESTIONS: TrustQuestion[] = [
   },
 ];
 
-const SECURITY_QUESTIONS: TrustQuestion[] = [
-  {
-    title: 'What does zero data retention mean?',
-    answer: (
-      <>
-        When you use an agent, information needed for your request is processed
-        by its model provider. Our agreements with OpenAI and Anthropic provide
-        zero data retention and no training on that data. This concerns model
-        processing: {APP_NAME} still stores the workspace content needed to
-        provide the service.
-      </>
-    ),
-  },
-  {
-    title: 'Who can access production data?',
-    answer: (
-      <>
-        Production access is restricted to authorized engineering staff, and
-        development runs in a separate environment. Personnel who process
-        customer data are bound by confidentiality obligations.
-      </>
-    ),
-  },
-  {
-    title: 'Can my team review the security evidence?',
-    answer: (
-      <>
-        Yes. Our security program includes SOC 2, ISO 27001, and Google CASA
-        Tier 2, with external audits and penetration testing. Visit our{' '}
-        <EvidenceLink href="https://security.macro.com">
-          Trust Center
-        </EvidenceLink>{' '}
-        for security information. Our{' '}
-        <EvidenceLink href="https://macro.com/dpa">
-          Data Processing Agreement
-        </EvidenceLink>{' '}
-        describes confidentiality, safeguards, subprocessors, and data return or
-        deletion.
-      </>
-    ),
-  },
-  {
-    title: 'Is Macro open source?',
-    answer: (
-      <>
-        Macro is open source: you can inspect our{' '}
-        <EvidenceLink href="https://github.com/macro-inc/macro">
-          code on GitHub
-        </EvidenceLink>
-        .
-      </>
-    ),
-  },
-];
+const SECURITY_QUESTIONS: TrustQuestion[] = [];
 
-/** Optional reading, grounded in Macro's privacy policy, DPA, and security material. */
+/** Optional reading, grounded in the privacy policy. */
 export function OnboardingTrustDetails(props: {
   topic: 'security' | 'google';
   /**
@@ -202,22 +139,9 @@ export function OnboardingTrustDetails(props: {
         <Show
           when={google()}
           fallback={
-            <>
-              <p>
-                {APP_NAME} stores your workspace content to provide the service.
-                We do not sell your data.
-              </p>
-              <p>
-                Your data is encrypted in transit and at rest. Production access
-                is restricted to authorized engineering staff. Development runs
-                in a separate environment.
-              </p>
-              <p>
-                Macro is open source. Our security program includes independent
-                audits and penetration testing. The FAQs below link to our code,
-                security information, and data policies.
-              </p>
-            </>
+            <p>
+              {APP_NAME} stores your workspace content to provide the service.
+            </p>
           }
         >
           <p>
@@ -259,32 +183,30 @@ export function OnboardingTrustDetails(props: {
           </p>
         </div>
       </Show>
-      <h3 class="mb-3 mt-12 text-base font-medium text-ink">
-        Frequently asked questions
-      </h3>
-      <div class="border-t border-edge-muted">
-        <For each={questions()}>
-          {(question) => (
-            <details class="group border-b border-edge-muted">
-              <summary class="flex list-none items-start justify-between gap-5 rounded-sm py-5 text-sm font-medium leading-6 text-ink-muted hover:text-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
-                {question.title}
-                <CaretDownIcon
-                  class="mt-1 size-4 shrink-0 text-ink-extra-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                  aria-hidden="true"
-                />
-              </summary>
-              <p class="pb-6 pr-6 font-normal">{question.answer}</p>
-            </details>
-          )}
-        </For>
-      </div>
+      <Show when={questions().length > 0}>
+        <h3 class="mb-3 mt-12 text-base font-medium text-ink">
+          Frequently asked questions
+        </h3>
+        <div class="border-t border-edge-muted">
+          <For each={questions()}>
+            {(question) => (
+              <details class="group border-b border-edge-muted">
+                <summary class="flex list-none items-start justify-between gap-5 rounded-sm py-5 text-sm font-medium leading-6 text-ink-muted hover:text-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
+                  {question.title}
+                  <CaretDownIcon
+                    class="mt-1 size-4 shrink-0 text-ink-extra-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p class="pb-6 pr-6 font-normal">{question.answer}</p>
+              </details>
+            )}
+          </For>
+        </div>
+      </Show>
       <p class="mt-8 text-xs leading-6 text-ink-extra-muted">
         More detail in our{' '}
-        <EvidenceLink href={PRIVACY_URL}>Privacy Policy</EvidenceLink> and{' '}
-        <EvidenceLink href="https://security.macro.com">
-          Trust Center
-        </EvidenceLink>
-        .
+        <EvidenceLink href={PRIVACY_URL}>Privacy Policy</EvidenceLink>.
       </p>
       <Show when={props.legal}>
         <p class="mt-3 text-xs leading-6 text-ink-extra-muted">{props.legal}</p>
