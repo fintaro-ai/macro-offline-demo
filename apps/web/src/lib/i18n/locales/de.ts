@@ -118,7 +118,7 @@ export default {
     agentDescription: 'Agent-Sitzung erstellen',
     agentHint: 'Eigene Agent-Sitzung',
     routineLabel: 'Routine',
-    routineDescription: `Modell oder Agent nach Zeitplan oder bei ${APP_NAME}-Aktivität ausführen`,
+    routineDescription: `Modell oder Agent nach Zeitplan oder bei Aktivität in ${APP_NAME} ausführen`,
     routineHint: 'Zeitpläne und Aktivitätsauslöser',
     databaseLabel: 'Datenbank',
     databaseDescription: 'Datenbank erstellen',
@@ -405,7 +405,7 @@ export default {
       'Arbeit taggen, um sie projektübergreifend zu organisieren und zu filtern.',
     guideConversation:
       'Eine Unterhaltung mit einem vorhandenen Agenten beginnen.',
-    guideWorkAgent: `Einen Assistenten mit Anweisungen und Zugriff auf Ihren ${APP_NAME}-Workspace erstellen.`,
+    guideWorkAgent: `Einen Assistenten mit Anweisungen und Zugriff auf Ihre Inhalte in ${APP_NAME} erstellen.`,
     guideCodingAgent:
       'Einen Agenten erstellen, der in einer verbundenen Coding-Umgebung arbeitet.',
     guideRoutine:
@@ -709,7 +709,7 @@ export default {
     updateWebFailedLoadDescription: `Ein Teil von ${APP_NAME} konnte nicht geladen werden, da eine neue Version verfügbar ist. Seite neu laden, um sie zu verwenden.`,
     updateReload: 'Neu laden',
     updateReadyTitle: 'Update bereit',
-    updateBundleDescription: `Eine neue Version der ${APP_NAME}-Desktop-App wurde heruntergeladen. Jetzt aktualisieren, um sie zu verwenden.`,
+    updateBundleDescription: `Eine neue Version der Desktop-App von ${APP_NAME} wurde heruntergeladen. Jetzt aktualisieren, um sie zu verwenden.`,
     updateAction: 'Aktualisieren',
     updateDesktopReadyTitle: 'Desktop-App-Update bereit',
     updateNativeDescription: `${APP_NAME} neu starten, um es zu installieren – oder weiterarbeiten, dann wird es beim Beenden installiert.`,
