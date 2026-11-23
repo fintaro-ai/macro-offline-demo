@@ -14,8 +14,7 @@ SCRIPT = Path(__file__).with_name('export_source.py')
 
 class ExportTests(unittest.TestCase):
     def setUp(self):
-        Path('/tmp/ida-FIN-13904').mkdir(exist_ok=True)
-        self.temp = tempfile.TemporaryDirectory(dir='/tmp/ida-FIN-13904')
+        self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()
         self.repo = self.root / 'source'
@@ -23,7 +22,7 @@ class ExportTests(unittest.TestCase):
         self.git('init', '-q')
         self.git('config', 'user.name', 'Fixture')
         self.git('config', 'user.email', 'fixture@example.com')
-        (self.repo / 'LICENSE.txt').write_text('Copyright Fixture <fixture@example.com>\n')
+        (self.repo / 'LICENSE.txt').write_text('Copyright 2026 Fixture <fixture@example.com>\n')
         (self.repo / 'main.rs').write_text('fn main() {}\n')
         (self.repo / 'README.md').write_text('Upstream copyright and build instructions\n')
         (self.repo / 'Backlog.md').write_text('private notes\n')
@@ -132,16 +131,16 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual((out / 'keep').read_text(), 'keep')
 
-    def test_licenses_survive_private_directory_exclusion(self):
+    def test_private_license_requires_review_before_any_output(self):
         directory = self.repo / 'reports'
         directory.mkdir()
         (directory / 'NOTICE').write_text('Copyright Fixture\n')
         (directory / 'private.md').write_text('private notes\n')
         self.commit()
         result = self.export()
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual((self.root / 'export/reports/NOTICE').read_text(), 'Copyright Fixture\n')
-        self.assertFalse((self.root / 'export/reports/private.md').exists())
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertFalse((self.root / 'export').exists())
+        self.assertIn('excluded source license requires inventory review', result.stderr)
 
     def test_missing_deploy_input_fails_before_output(self):
         path = next(self.deploy.rglob('*.Dockerfile'))
@@ -209,6 +208,99 @@ class ExportTests(unittest.TestCase):
         self.assertIn('"license_service.rs": email', result.stdout)
         self.assertFalse((self.root / 'export/reports/noticeboard.md').exists())
         self.assertFalse((self.root / 'export/release-build/build/release-notice-internal.md').exists())
+
+    def test_license_bait_cannot_escape_private_roots_or_deploy_inventory(self):
+        source_names = ['reports/license-review.md', '.claude/AUTHORS',
+                        'evidence/license-audit.md', 'reports/NOTICE']
+        deploy_names = ['evidence/license-audit.md', 'env/prod.license',
+                        'env/LICENSE_KEYS.txt', 'k8s/NOTICE', 'overlays/test/COPYING',
+                        'backups/licenses_2026.txt', 'scripts/third-party-notices.md',
+                        'proposals/test-LICENSE.md', 'build/LICENSE']
+        import shutil
+        for repo, names in [(self.repo, source_names), (self.deploy, deploy_names)]:
+            for name in names:
+                with self.subTest(repository=repo.name, path=name):
+                    path = repo / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text('Private note: user@example.com\n')
+                    subprocess.run(['git', '-C', str(repo), 'add', '.'], check=True)
+                    subprocess.run(['git', '-C', str(repo), '-c', 'user.name=Fixture',
+                                    '-c', 'user.email=fixture@example.com', 'commit', '-qm', 'fixture'], check=True)
+                    result = self.export()
+                    tree = self.root / 'export'
+                    prefix = tree if repo == self.repo else tree / 'release-build'
+                    self.assertFalse((prefix / name).exists(), result.stdout + result.stderr)
+                    self.assertIn(result.returncode, {0, 2})
+                    self.assertNotIn('user@example.com', result.stdout + result.stderr)
+                    if tree.exists():
+                        manifest = json.loads((tree / 'manifest.json').read_text())
+                        self.assertTrue(manifest['checks_passed'])
+                        shutil.rmtree(tree)
+                    path.unlink()
+                    subprocess.run(['git', '-C', str(repo), 'add', '-u'], check=True)
+                    subprocess.run(['git', '-C', str(repo), '-c', 'user.name=Fixture',
+                                    '-c', 'user.email=fixture@example.com', 'commit', '-qm', 'fixture'], check=True)
+
+    def test_license_email_exception_only_covers_attribution(self):
+        (self.repo / 'LICENSE.txt').write_text(
+            'Copyright 2026 Fixture <fixture@example.com>\nPrivate note: user@example.com\n')
+        (self.repo / 'main.rs').write_text(
+            '// copyright check: user@example.com\n'
+            '"copyright_contact": "user@example.com"\n')
+        self.commit()
+        result = self.export()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('"LICENSE.txt": email', result.stdout)
+        self.assertIn('"main.rs": email', result.stdout)
+        self.assertEqual((self.root / 'export/LICENSE.txt').read_bytes(),
+                         (self.repo / 'LICENSE.txt').read_bytes())
+
+    def test_private_path_is_not_printed_or_written_to_manifest(self):
+        (self.repo / 'Example Customer.txt').write_text('source input\n')
+        self.commit()
+        result = self.export()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn('Example Customer', result.stdout + result.stderr)
+        self.assertFalse((self.root / 'export').exists())
+        self.assertIn('denylist:2', result.stderr)
+
+    def test_prefixed_deploy_path_is_checked_before_output(self):
+        with self.denylist.open('a') as stream:
+            stream.write('^release-build/build/frontend\n')
+        result = self.export()
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse((self.root / 'export').exists())
+        self.assertIn('path-sha256:', result.stderr)
+        self.assertIn('denylist:3', result.stderr)
+        self.assertNotIn('release-build/build/frontend', result.stdout + result.stderr)
+
+    def test_deploy_sanitization_retains_copyright_and_records_transformation(self):
+        path = self.deploy / 'build/frontend/build-web.sh'
+        original = '// Copyright Fixture private.example.invalid\nregistry=private.example.invalid\n'
+        path.write_text(original)
+        subprocess.run(['git', '-C', str(self.deploy), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(self.deploy), '-c', 'user.name=Fixture',
+                        '-c', 'user.email=fixture@example.com', 'commit', '-qm', 'fixture'], check=True)
+        result = self.export()
+        self.assertEqual(result.returncode, 1, 'retained copyright still matches the denylist')
+        name = 'release-build/build/frontend/build-web.sh'
+        self.assertEqual((self.root / 'export' / name).read_text(),
+                         '// Copyright Fixture private.example.invalid\nregistry=example.invalid\n')
+        manifest = json.loads((self.root / 'export/manifest.json').read_text())
+        self.assertIn(name, manifest['transformed'])
+        self.assertFalse(manifest['checks_passed'])
+        self.assertEqual(path.read_text(), original)
+
+    def test_nix_guest_build_guide_is_preserved(self):
+        directory = self.repo / 'nix/macro-box/files/etc/claude-code'
+        directory.mkdir(parents=True)
+        (directory / 'CLAUDE.md').write_text('Guest runtime instructions\n')
+        self.commit()
+        result = self.export()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        path = self.root / 'export/nix/macro-box/files/etc/claude-code/CLAUDE.md'
+        self.assertTrue(path.is_file())
+        self.assertEqual(path.read_text(), 'Guest runtime instructions\n')
 
     def test_runtime_template_guides_are_preserved(self):
         directory = self.repo / 'packages/starter-agent'

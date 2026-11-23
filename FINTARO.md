@@ -43,7 +43,8 @@ Dateiliste und SHA-256-Prüfsummen.
 
 Vor Veröffentlichung müssen Gitleaks, die Suche nach internen Inhalten und die
 Binärdatei-Prüfung ohne Befund durchlaufen. Befunde werden nur mit Pfad und Regel
-berichtet. Danach Web-Bundle und mindestens einen Rust-Dienst aus dem Export
+berichtet. Trifft die Sperrliste einen Dateipfad, bricht der Export vor dem
+Schreiben ab und nennt nur dessen SHA-256 und die Regel. Danach Web-Bundle und mindestens einen Rust-Dienst aus dem Export
 bauen; Befehle, Exit-Codes und nicht mögliche Prüfungen festhalten. Den Quell-SHA
 mit der Version im Über-Dialog abgleichen.
 

@@ -46,8 +46,14 @@ PRIVATE_ROOTS = {'.agents', '.claude', '.cursor', '.pi', '.mcp.json',
                  'Backlog.md', 'FINTARO.md', 'PERF_REPORT.md', 'PROGRESS.md',
                  'RESULT.json', 'reports', 'evidence', 'backups', 'proposals'}
 LICENSE_NAME = re.compile(
-    r'(?i)^(?:licen[cs]es?(?:[-_][a-z0-9_-]+(?:[.]\d+)*)?|'
-    r'copying(?:[.-](?:lesser|lib|gpl|lgpl))?|copyright|notice|authors|third[-_]?party[-_]?(?:licen[cs]es?|notices?))$')
+    r'(?i)^(?:licen[cs]e(?:-(?:MIT|APACHE(?:-2[.]0)?|BSD-[23]-Clause|'
+    r'(?:A?GPL|LGPL)-[23][.]0(?:-only|-or-later)?))?|'
+    r'copying(?:[.-](?:lesser|lib|gpl|lgpl))?|copyright|notice|authors|third_party_licenses)$')
+COPYRIGHT_LINE = re.compile(
+    r'(?i)^\s*(?:(?://|/\*+|\*|#|<!--)\s*)?'
+    r'(?:copyright\s+(?:(?:\(c\)|©)\s*)?[12]\d{3}\b|'
+    r'SPDX-FileCopyrightText:)')
+AUTHOR_LINE = re.compile(r'(?i)^\s*(?:authors?|contributors?):\s+\S')
 EMAIL = re.compile(r'(?<![\w@])[\w.!#$%&\x27*+/=?^`{|}~-]{1,64}@[a-zA-Z0-9.-]{1,253}\.[a-zA-Z]{2,63}')
 CONTACTS = re.compile(r'^(?:support|info)@fintaro[.]ai$', re.IGNORECASE)
 MAX_BINARY = 10 * 1024 * 1024
@@ -89,20 +95,17 @@ def is_license(path: str) -> bool:
     name = PurePosixPath(path).name
     if name.lower().endswith(('.txt', '.md', '.rst', '.markdown', '.html')):
         name = name.rsplit('.', 1)[0]
-    if name.lower().endswith(('-license', '.license', '-licence', '.licence')):
-        return True
     return bool(LICENSE_NAME.fullmatch(name))
 
 
 def include_source(path: str) -> bool:
-    if is_license(path):
-        return True
     parts = PurePosixPath(path).parts
     if parts[0] in PRIVATE_ROOTS:
         return False
     if parts[-1] in {'AGENTS.md', 'CLAUDE.md'}:
         # agent_git embeds the starter template, including its runtime guides.
-        return path.startswith(('packages/starter-agent/', 'agent-teammates/starter-agent/'))
+        return path.startswith(('packages/starter-agent/', 'agent-teammates/starter-agent/',
+                                'nix/macro-box/files/'))
     if path.startswith('tooling/fintaro/export-source/'):
         return False
     if any(part in {'.git', 'node_modules', 'target'} for part in parts):
@@ -210,8 +213,10 @@ def scan(output: Path, rules: list[tuple[int, re.Pattern[str]]],
             if '@' not in line:
                 continue
             for match in EMAIL.finditer(line):
-                if (not is_license(relative) and not CONTACTS.fullmatch(match.group())
-                        and not re.search(r'(?i)copyright|SPDX-FileCopyrightText', line)):
+                if (not CONTACTS.fullmatch(match.group())
+                        and not COPYRIGHT_LINE.match(line)
+                        and not (is_license(relative) and
+                                 AUTHOR_LINE.match(line))):
                     findings.append((relative, 'email'))
         if len(data) > MAX_BINARY:
             try:
@@ -301,9 +306,25 @@ def main() -> int:
         output = args.output.absolute()
         source = resolve(args.source_repo, args.source_ref)
         deploy = resolve(args.deploy_repo, args.deploy_ref)
-        source_entries = [entry for entry in entries(args.source_repo, source) if include_source(entry[2])]
+        all_source = entries(args.source_repo, source)
+        source_entries = [entry for entry in all_source if include_source(entry[2])]
         all_deploy = entries(args.deploy_repo, deploy)
-        deploy_entries = [entry for entry in all_deploy if entry[2] in DEPLOY_FILES or is_license(entry[2])]
+        deploy_entries = [entry for entry in all_deploy if entry[2] in DEPLOY_FILES]
+        # Fail before writing paths or metadata if a path contains a private value.
+        exported_names = ['README.upstream.md' if name == 'README.md' else name
+                          for _, _, name in source_entries]
+        exported_names += ['release-build/' + name for _, _, name in deploy_entries]
+        for name in exported_names:
+            for line, pattern in rules:
+                if pattern.search(name):
+                    digest = hashlib.sha256(name.encode()).hexdigest()
+                    raise ExportError(f'path-sha256:{digest}: denylist:{line}')
+        # Excluding a licensing input silently could make the snapshot incomplete.
+        # Require an explicit inventory decision rather than copying private files.
+        if any(is_license(name) and not include_source(name) for _, _, name in all_source):
+            raise ExportError('excluded source license requires inventory review')
+        if any(is_license(name) and name not in DEPLOY_FILES for _, _, name in all_deploy):
+            raise ExportError('unlisted deploy license requires inventory review')
         if set(DEPLOY_FILES) - {entry[2] for entry in deploy_entries}:
             raise ExportError('reviewed deploy build file missing')
         names = {entry[2] for entry in source_entries}

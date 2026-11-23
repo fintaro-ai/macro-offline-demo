@@ -21,9 +21,11 @@ numbers are stable rule IDs; never print values in logs or review reports.
 The source snapshot includes tracked build, install and runtime inputs, Docker
 and local infrastructure recipes, lockfiles, SQLx caches, patches and vendored
 code. `PRIVATE_ROOTS` and `include_source` omit internal reports and agent
-instructions, while retaining embedded starter-agent runtime guides.
-License, copyright, author and third-party notice files are kept
-even inside excluded paths. Original README content is retained in
+instructions, while retaining embedded starter-agent and Nix guest runtime guides.
+Licensing files in included source paths remain byte-identical. A recognized
+license in an excluded source path aborts for inventory review, instead of
+copying private content or silently discarding licensing inputs. License names
+never override path exclusions. Original README content is retained in
 `README.upstream.md`. Build-only adaptations are recorded in `transformed`:
 web semver uses the source commit without requiring private Git history;
 private denylist matches in deploy build files become `example.invalid`.
@@ -33,7 +35,8 @@ Licensing files, copyright lines and application source are never sanitized.
 
 `DEPLOY_FILES` is the explicit reviewed inventory with a reason per file.
 Missing inventory entries abort. New deploy files are not silently included.
-All deploy license/notice files are retained as well. The legacy `build-rust`,
+Unlisted deploy license/notice files abort for inventory review; add required
+licensing inputs to the fixed list with a reason. The legacy `build-rust`,
 `build-others`, `build-bump`, `build-recording-images` and desktop release scripts
 are omitted: they mix building with image pushes, obsolete checkout paths or
 release changes. Their build inputs remain in the Dockerfiles and source
@@ -47,9 +50,13 @@ Exit codes:
 - `2`: input, tool or export error; output may be incomplete. Do not publish it.
 
 Checks cover Gitleaks defaults (repository ignore comments/files cannot suppress
-them), local denylist matches in paths and contents, emails except licensing /
-copyright lines and the two public product contact addresses in `CONTACTS`, and
-binary files over 10 MiB. Findings contain only paths and rule IDs. Missing tools
+them), local denylist matches in paths and contents, emails except anchored
+copyright/SPDX attributions, labeled author/contributor lines in recognized
+license files, and the two public product contact addresses in `CONTACTS`, and
+binary files over 10 MiB. License filenames alone never exempt email content.
+Findings contain only paths and rule IDs. A denylist match in a selected path
+aborts before output creation, identifying the path by SHA-256 and the rule ID
+so private path values cannot enter logs or the manifest. Missing tools
 or invalid denylist rules abort. No export is proof that its denylist is complete.
 
 `manifest.json` records resolved source/deploy commits, source commit date,

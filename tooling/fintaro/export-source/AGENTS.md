@@ -1,7 +1,9 @@
 # Source exporter
 
 Exports are private until all checks and publication review pass. Keep the
-explicit deploy file inventory and reasons current. Never log matched values,
+explicit deploy file inventory and reasons current. Never let licensing names
+bypass private path exclusions or the deploy inventory; require review before
+excluding a recognized licensing input. Never log matched values,
 scan reports, local denylist contents or source excerpts. Keep Git object reads
 independent of worktree state. Do not add publishing operations to this tool.
 
