@@ -100,7 +100,7 @@ function StartScreen(props: { onStart: () => void; onSkip: () => void }) {
               Welcome to {APP_NAME}
             </h3>
             <p class="text-base text-ink/60 text-balance">
-              Take a quick tour of Macro’s core features.
+              Take a quick tour of {APP_NAME}’s core features.
             </p>
           </div>
           <div class="w-full max-w-xs flex flex-col gap-2 pt-2">

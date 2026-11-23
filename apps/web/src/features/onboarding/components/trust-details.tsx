@@ -1,3 +1,4 @@
+import { PRIVACY_URL } from '@core/constant/legalLinks';
 import ArrowUpIcon from '@icon/system/regular/arrow-up.svg';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
@@ -57,11 +58,7 @@ const GOOGLE_QUESTIONS: TrustQuestion[] = [
         You can disconnect in Macro’s Settings or revoke access from your Google
         account. Revoking access and deleting data already stored in Macro are
         separate actions. You can request account and data deletion as described
-        in our{' '}
-        <EvidenceLink href="https://macro.com/privacy/">
-          Privacy Policy
-        </EvidenceLink>
-        .
+        in our <EvidenceLink href={PRIVACY_URL}>Privacy Policy</EvidenceLink>.
       </>
     ),
   },
@@ -280,10 +277,7 @@ export function OnboardingTrustDetails(props: {
       </div>
       <p class="mt-8 text-xs leading-6 text-ink-extra-muted">
         More detail in our{' '}
-        <EvidenceLink href="https://macro.com/privacy/">
-          Privacy Policy
-        </EvidenceLink>{' '}
-        and{' '}
+        <EvidenceLink href={PRIVACY_URL}>Privacy Policy</EvidenceLink> and{' '}
         <EvidenceLink href="https://security.macro.com">
           Trust Center
         </EvidenceLink>

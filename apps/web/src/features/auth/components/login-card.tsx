@@ -1,5 +1,6 @@
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
 import { APP_NAME } from '@core/constant/appName';
+import { PRIVACY_URL, TERMS_URL } from '@core/constant/legalLinks';
 import FintaroIcon from '@icon/fintaro-icon.svg';
 import { type JSX, Show } from 'solid-js';
 
@@ -24,11 +25,12 @@ export function LoginCard(props: {
               ? 'Sign up as an agent'
               : `Welcome to ${APP_NAME}`}
           </h1>
-          <p class="mt-4 font-[Inter_Variable] text-sm leading-6 text-ink-muted sm:text-[15px]">
-            {props.agentSignup
-              ? 'Use your own Google account or email address. You get an SDK token next.'
-              : 'The open source workspace'}
-          </p>
+          <Show when={props.agentSignup}>
+            <p class="mt-4 font-[Inter_Variable] text-sm leading-6 text-ink-muted sm:text-[15px]">
+              Use your own Google account or email address. You get an SDK token
+              next.
+            </p>
+          </Show>
         </Show>
         <div
           class={props.compact ? 'w-full text-left' : 'mt-9 w-full text-left'}
@@ -38,14 +40,18 @@ export function LoginCard(props: {
         <p class="mt-8 text-xs leading-5 text-ink-extra-muted [text-wrap:balance]">
           By continuing, you agree to our{' '}
           <a
-            href="/terms"
+            href={TERMS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             class="underline underline-offset-2 hover:text-ink-muted"
           >
             terms
           </a>{' '}
           and{' '}
           <a
-            href="/privacy"
+            href={PRIVACY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             class="underline underline-offset-2 hover:text-ink-muted"
           >
             privacy policy

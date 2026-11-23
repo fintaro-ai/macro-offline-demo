@@ -1,5 +1,6 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
 import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { APP_NAME } from '@core/constant/appName';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const HOME_TOUR = defineTourTargets('home', ['list', 'filter']);
@@ -9,7 +10,7 @@ export const homeTour = defineViewTour({
   title: 'Home',
   video: {
     youtubeId: 'Fn5hdzXsQQ8',
-    title: 'Macro Product Demo',
+    title: `${APP_NAME} Product Demo`,
     duration: '4:45',
   },
   steps: [
