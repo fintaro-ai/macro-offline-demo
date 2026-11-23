@@ -223,6 +223,26 @@ describe('buildAnnotatedPdf', () => {
     expect(await pageContent(out, 0)).toContain(`<${hex('Hallo')}`);
   });
 
+  it('keeps every line of a text box taller than its saved box', async () => {
+    // The viewer draws the box larger than its saved size at most zoom levels,
+    // so text that wraps past the saved height is still on screen there.
+    const { bytes: out } = await buildAnnotatedPdf({
+      bytes: await blankPdf(),
+      highlights: [],
+      placeables: [
+        textBox('Signiert Erste Zweite Dritte', {
+          position: { ...base.position, widthPct: 0.1, heightPct: 0.02 },
+        }),
+      ],
+      threads: [],
+    });
+
+    const content = await pageContent(out, 0);
+    for (const word of ['Signiert', 'Erste', 'Zweite', 'Dritte']) {
+      expect(content).toContain(hex(word));
+    }
+  });
+
   it('keeps German characters and drops characters the font lacks', async () => {
     const { bytes: out } = await buildAnnotatedPdf({
       bytes: await blankPdf(),

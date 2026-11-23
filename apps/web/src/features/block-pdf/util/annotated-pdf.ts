@@ -320,10 +320,11 @@ class PageSurface {
       maxWidth
     );
 
+    // Lines past the saved height stay: the viewer shows the box larger than
+    // its saved size at most zoom levels, so the reader saw them.
     lines.forEach((line, index) => {
       const baseline = index * lineHeight + (lineHeight - size) / 2 + ascent;
       const v = position.yPct + baseline / this.shown.height;
-      if (v > position.yPct + position.heightPct) return;
       const origin = this.at(position.xPct, v);
       this.page.drawText(line, {
         ...origin,
