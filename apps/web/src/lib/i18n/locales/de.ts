@@ -88,6 +88,8 @@ export default {
     license: 'Lizenztext (AGPL-3.0)',
     thirdParty: 'Drittanbieter-Lizenzen',
     close: 'Schließen',
+    loadError:
+      'Lizenz konnte nicht geladen werden. Gehen Sie zurück und versuchen Sie es erneut.',
   },
   channelLabels: {
     newChannel: 'Neuer Kanal',

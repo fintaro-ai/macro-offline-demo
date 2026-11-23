@@ -84,8 +84,10 @@ Release exports use `v<__APP_VERSION__>` tags, including the commit suffix;
 the rail help menu open the same About dialog (a drawer on phones).
 The `appLicenses` Vite plugin emits the unchanged root `LICENSE.txt` and
 `THIRD-PARTY-LICENSES.md`; it supplements Vite's main-bundle notices with worker
-licenses. Keep third-party license files intact. Validate with
-`bunx vitest run scripts/app-licenses.test.ts --maxWorkers=2`.
+licenses. Keep third-party license files intact.
+The About dialog reads license assets in place; never send bundled license URLs
+through native navigation, which can replace the app or route them as app links.
+Validate with `bunx vitest run scripts/app-licenses.test.ts src/features/settings/AboutWorkspace.test.tsx --maxWorkers=2`.
 
 ## Account-scoped source queries
 

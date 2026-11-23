@@ -65,7 +65,10 @@ live-backend release gates and documents staging retention and recovery.
 Open **Settings → Account → About**, or **Help → About** in the desktop rail.
 The same dialog shows the product name, operator, embedded build version and
 full commit, attribution, warranty notice, and links to this version's public
-source, AGPL text, and generated third-party licenses. On phones it opens as a
+source, AGPL text, and generated third-party licenses. License links display the
+complete bundled text inside the dialog without navigating the app; Back returns
+to the overview. Failed loads leave Back and Close available for retry. Source
+code opens externally. On phones the dialog opens as a
 scrollable drawer from Account settings. Escape, backdrop or Close dismiss it
 and restore focus. Release source tags use `v<build version>` including the
 commit suffix; source exports are published separately.

@@ -11,4 +11,5 @@ export default {
   license: 'License text (AGPL-3.0)',
   thirdParty: 'Third-party licenses',
   close: 'Close',
+  loadError: 'Could not load the license. Go back and try again.',
 };
