@@ -204,3 +204,14 @@ fn http_method_only_known() {
     assert_eq!(UsageMethod::from_http("PATCH"), Some(UsageMethod::Patch));
     assert_eq!(UsageMethod::from_http("OPTIONS"), None);
 }
+
+#[test]
+fn a_full_throttle_drops_new_keys_instead_of_letting_them_pass() {
+    let throttle = Throttle::default();
+    let t = 1_000_000;
+    for i in 0..super::THROTTLE_MAX_KEYS {
+        assert!(throttle.allow(&api_event(&format!("u{i}"), "/documents/:id"), t));
+    }
+    assert!(!throttle.allow(&api_event("extra", "/documents/:id"), t));
+    assert!(!throttle.allow(&api_event("u0", "/documents/:id"), t));
+}

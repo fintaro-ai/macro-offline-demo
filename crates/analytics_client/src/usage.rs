@@ -531,8 +531,8 @@ struct ThrottleState {
     day_keys: std::collections::HashSet<String>,
 }
 
-/// Upper bound of remembered keys per window; beyond it events pass
-/// unthrottled rather than growing memory.
+/// Upper bound of remembered keys per window; beyond it new keys are
+/// dropped, so a flood can neither grow memory nor exceed the send limit.
 const THROTTLE_MAX_KEYS: usize = 100_000;
 
 impl Throttle {
@@ -571,8 +571,8 @@ impl Throttle {
         if turned {
             keys.clear();
         }
-        if keys.len() >= THROTTLE_MAX_KEYS {
-            return true;
+        if keys.len() >= THROTTLE_MAX_KEYS && !keys.contains(&key) {
+            return false;
         }
         keys.insert(key)
     }
