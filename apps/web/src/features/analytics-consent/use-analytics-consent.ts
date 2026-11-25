@@ -11,16 +11,11 @@ import {
   type StoredConsent,
   type StoredDecision,
 } from '@app/lib/analytics/consent/policy';
-import {
-  useRecordConsentMutation,
-  useUserConsentQuery,
-} from '@queries/auth/user-consent';
+import { useUserConsentQuery } from '@queries/auth/user-consent';
 import { queryReadyGate } from '@queries/gate';
 import type { ConsentState } from '@service-auth/generated/schemas/consentState';
 import type { PurposeState } from '@service-auth/generated/schemas/purposeState';
 import { createEffect, createMemo, on } from 'solid-js';
-import { signupDecision } from './decisions';
-import { clearSignupConsent, hasSignupConsent } from './signup-intent';
 
 function storedDecision(state: PurposeState | null | undefined) {
   if (!state) return undefined;
@@ -60,9 +55,7 @@ export function useAnalyticsConsent(signedIn: () => boolean) {
 
   const prompt = createMemo(() => {
     const current = stored();
-    return current
-      ? consentPrompt(current, new Date(), HEATMAPS_AVAILABLE)
-      : 'none';
+    return current ? consentPrompt(current, new Date()) : 'none';
   });
 
   /** The pseudonymous id, only while statistics are granted and still valid. */
@@ -72,7 +65,12 @@ export function useAnalyticsConsent(signedIn: () => boolean) {
       : undefined
   );
 
+  /** The Settings switch (or an emailed objection): server counts without an id. */
+  const serverObjection = () =>
+    queryReadyGate(query) ? query.data.serverObjection : false;
+
   return {
+    serverObjection,
     ready: () => stored() !== undefined,
     stored,
     effective,
@@ -82,31 +80,15 @@ export function useAnalyticsConsent(signedIn: () => boolean) {
 }
 
 /**
- * Keeps the analytics layer in step with the person's consent, and records the
- * sign-up checkbox after the first sign-in. Mount once, for every page.
+ * Keeps the analytics layer in step with the person's consent. Mount once, for every page.
  */
 export function useAnalyticsConsentSync(signedIn: () => boolean) {
   const consent = useAnalyticsConsent(signedIn);
-  const record = useRecordConsentMutation();
-
   createEffect(
     on(
       () => [signedIn(), consent.effective()] as const,
       ([isSignedIn, effective]) => {
         analytics.setConsent(isSignedIn ? effective : NO_CONSENT);
-      }
-    )
-  );
-
-  // The sign-up checkbox yes counts once, for an account that has not decided.
-  createEffect(
-    on(
-      () => [consent.ready(), consent.stored()?.statistik] as const,
-      ([ready, statistik]) => {
-        if (!CONSENT_REQUIRED || !ready || !hasSignupConsent()) return;
-        clearSignupConsent();
-        if (statistik) return;
-        record.mutate([signupDecision()]);
       }
     )
   );

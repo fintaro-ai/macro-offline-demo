@@ -15,5 +15,8 @@ export interface ConsentState {
   /** The pseudonymous analytics id; present only while `statistik` is granted. */
   analyticsId?: ConsentStateAnalyticsId;
   heatmaps?: ConsentStateHeatmaps;
+  /** Whether the person objects to the pseudonymous id on server-side usage
+counts: the Settings switch, or an objection received by email. */
+  serverObjection: boolean;
   statistik?: ConsentStateStatistik;
 }

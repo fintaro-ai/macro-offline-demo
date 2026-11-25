@@ -15,15 +15,19 @@ answers whether a person objected to their user id on server events.
   the user id with `ANALYTICS_ID_SECRET`, cut to 32 hex characters. The one
   function for the browser's id and for server events.
 - `src/inbound/axum_router.rs`: the two routes, mounted under `/user`.
-- `apps/web/src/features/analytics-consent/`: dialog, settings, and the
-  sign-up checkbox's pending yes; `apps/web/src/lib/analytics/consent/` holds
+- `apps/web/src/features/analytics-consent/`: the bottom bar (one answer
+  covers `statistik` and `heatmaps`), the two consent switches and the
+  objection switch in Settings; `apps/web/src/lib/analytics/consent/` holds
   the pure policy (re-ask after 6 months of a refusal, confirm after 13
   months of a yes, new text version asks again).
 
 ## Scope
 
-- Owns: `user_consent_event`. Purposes are `statistik` and `heatmaps`;
-  sources `registrierung`, `dialog`, `einstellungen`. Rows are never updated
+- Owns: `user_consent_event`. Purposes are `statistik`, `heatmaps` and
+  `widerspruch` (`granted = true` means the person objects to the id on server
+  counts); sources `leiste`, `einstellungen`, `email` (an objection received by
+  email, entered by an operator as a `widerspruch` row). Older rows may carry
+  `registrierung` or `dialog`. Rows are never updated
   (a trigger refuses it); each grant, refusal and revocation is a new row.
 - Rules enforced here: `heatmaps` can be granted only while `statistik` is
   granted; refusing or revoking `statistik` also ends `heatmaps`.
@@ -33,9 +37,10 @@ answers whether a person objected to their user id on server events.
 
 ## Server events (other services)
 
-Call `UserConsentService::has_objected(user_id)`: `true` when the person last
-refused or revoked `statistik`, which counts as an objection to their user id
-on server events. Never decided is `false`. Send `analytics_id(user_id)`
+Call `UserConsentService::has_objected(user_id)`: `true` only when the
+objection switch in Settings is on or an objection by email was entered.
+Declining or revoking `statistik`/`heatmaps` (the bar, the consent switches)
+is not an objection. Never decided is `false`. Send `analytics_id(user_id)`
 instead of the user id; it is the same value the browser uses.
 
 ## Retention

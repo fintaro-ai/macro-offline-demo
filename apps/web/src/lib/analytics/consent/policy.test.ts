@@ -31,27 +31,19 @@ describe('parseConsentMode', () => {
 describe('consentPrompt', () => {
   it('asks when nothing was decided', () => {
     expect(
-      consentPrompt({ statistik: undefined, heatmaps: undefined }, NOW, true)
+      consentPrompt({ statistik: undefined, heatmaps: undefined }, NOW)
     ).toBe('all');
   });
 
   it('does not ask again within six months of a refusal', () => {
     expect(
-      consentPrompt(
-        { statistik: decision(false, 5), heatmaps: undefined },
-        NOW,
-        true
-      )
+      consentPrompt({ statistik: decision(false, 5), heatmaps: undefined }, NOW)
     ).toBe('none');
   });
 
   it('asks again after six months of a refusal', () => {
     expect(
-      consentPrompt(
-        { statistik: decision(false, 6), heatmaps: undefined },
-        NOW,
-        true
-      )
+      consentPrompt({ statistik: decision(false, 6), heatmaps: undefined }, NOW)
     ).toBe('all');
   });
 
@@ -59,15 +51,13 @@ describe('consentPrompt', () => {
     expect(
       consentPrompt(
         { statistik: decision(true, 12), heatmaps: decision(true, 12) },
-        NOW,
-        true
+        NOW
       )
     ).toBe('none');
     expect(
       consentPrompt(
         { statistik: decision(true, 13), heatmaps: decision(true, 13) },
-        NOW,
-        true
+        NOW
       )
     ).toBe('confirm');
   });
@@ -76,25 +66,14 @@ describe('consentPrompt', () => {
     expect(
       consentPrompt(
         { statistik: decision(true, 1, 'old'), heatmaps: undefined },
-        NOW,
-        true
+        NOW
       )
     ).toBe('all');
   });
 
-  it('asks only for heatmaps after a statistics yes, when they are configured', () => {
-    const stored = { statistik: decision(true, 0), heatmaps: undefined };
-    expect(consentPrompt(stored, NOW, true)).toBe('heatmaps');
-    expect(consentPrompt(stored, NOW, false)).toBe('none');
-  });
-
-  it('keeps a recent heatmaps refusal', () => {
+  it('does not ask again for heatmaps once statistics are granted', () => {
     expect(
-      consentPrompt(
-        { statistik: decision(true, 1), heatmaps: decision(false, 1) },
-        NOW,
-        true
-      )
+      consentPrompt({ statistik: decision(true, 1), heatmaps: undefined }, NOW)
     ).toBe('none');
   });
 });

@@ -55,8 +55,9 @@ pub trait UserConsentService: Send + Sync + 'static {
         decision: ConsentDecision,
     ) -> impl Future<Output = Result<ConsentState, UserConsentError>> + Send;
 
-    /// Whether the person last refused or revoked `statistik`: that is an
-    /// objection to their user id on server events. Never decided is `false`.
+    /// Whether the person objects to their user id on server events: the
+    /// Settings switch is on, or an objection by email was entered. Declining
+    /// or revoking client measurement is not an objection. Never decided is `false`.
     fn has_objected(
         &self,
         user_id: &str,

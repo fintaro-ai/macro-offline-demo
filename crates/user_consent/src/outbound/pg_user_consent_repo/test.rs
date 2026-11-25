@@ -13,7 +13,7 @@ fn decision(purpose: ConsentPurpose, granted: bool) -> ConsentDecision {
         text_version: "v1".into(),
         app_version: "1.0.0".into(),
         client: "web".into(),
-        source: ConsentSource::Dialog,
+        source: ConsentSource::Leiste,
     }
 }
 

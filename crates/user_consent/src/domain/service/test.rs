@@ -93,7 +93,7 @@ async fn granting_statistik_delivers_the_analytics_id() {
             decision(
                 ConsentPurpose::Statistik,
                 true,
-                ConsentSource::Registrierung,
+                ConsentSource::Leiste,
             ),
         )
         .await
@@ -107,16 +107,16 @@ async fn granting_statistik_delivers_the_analytics_id() {
 }
 
 #[tokio::test]
-async fn refusing_and_revoking_each_write_a_proof_and_object() {
+async fn refusing_and_revoking_each_write_a_proof_but_do_not_object() {
     let s = service();
     let u = user("macro|a@example.com");
     s.record(
         &u,
-        decision(ConsentPurpose::Statistik, false, ConsentSource::Dialog),
+        decision(ConsentPurpose::Statistik, false, ConsentSource::Leiste),
     )
     .await
     .unwrap();
-    assert!(s.has_objected("macro|a@example.com").await.unwrap());
+    assert!(!s.has_objected("macro|a@example.com").await.unwrap());
 
     s.record(
         &u,
@@ -128,8 +128,6 @@ async fn refusing_and_revoking_each_write_a_proof_and_object() {
     )
     .await
     .unwrap();
-    assert!(!s.has_objected("macro|a@example.com").await.unwrap());
-
     let state = s
         .record(
             &u,
@@ -142,8 +140,75 @@ async fn refusing_and_revoking_each_write_a_proof_and_object() {
         .await
         .unwrap();
     assert!(state.analytics_id.is_none());
-    assert!(s.has_objected("macro|a@example.com").await.unwrap());
+    assert!(!state.server_objection);
+    assert!(!s.has_objected("macro|a@example.com").await.unwrap());
     assert_eq!(s.repo.log.lock().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn the_objection_switch_and_an_email_objection_object() {
+    let s = service();
+    let u = user("macro|a@example.com");
+    let state = s
+        .record(
+            &u,
+            decision(
+                ConsentPurpose::Widerspruch,
+                true,
+                ConsentSource::Einstellungen,
+            ),
+        )
+        .await
+        .unwrap();
+    assert!(state.server_objection);
+    assert!(s.has_objected("macro|a@example.com").await.unwrap());
+
+    // Switching it off lifts it; it never touched the client consent.
+    let state = s
+        .record(
+            &u,
+            decision(
+                ConsentPurpose::Widerspruch,
+                false,
+                ConsentSource::Einstellungen,
+            ),
+        )
+        .await
+        .unwrap();
+    assert!(!state.server_objection);
+    assert!(!s.has_objected("macro|a@example.com").await.unwrap());
+    assert!(state.statistik.is_none());
+
+    s.record(
+        &u,
+        decision(ConsentPurpose::Widerspruch, true, ConsentSource::Email),
+    )
+    .await
+    .unwrap();
+    assert!(s.has_objected("macro|a@example.com").await.unwrap());
+}
+
+#[tokio::test]
+async fn the_bar_allow_and_decline_write_both_purposes() {
+    let s = service();
+    let u = user("macro|a@example.com");
+    for purpose in [ConsentPurpose::Statistik, ConsentPurpose::Heatmaps] {
+        s.record(&u, decision(purpose, true, ConsentSource::Leiste))
+            .await
+            .unwrap();
+    }
+    let state = s.state(&u).await.unwrap();
+    assert!(state.statistik.unwrap().granted && state.heatmaps.unwrap().granted);
+
+    let v = user("macro|b@example.com");
+    for purpose in [ConsentPurpose::Statistik, ConsentPurpose::Heatmaps] {
+        s.record(&v, decision(purpose, false, ConsentSource::Leiste))
+            .await
+            .unwrap();
+    }
+    let state = s.state(&v).await.unwrap();
+    assert!(!state.statistik.unwrap().granted && !state.heatmaps.unwrap().granted);
+    assert!(!s.has_objected("macro|b@example.com").await.unwrap());
 }
 
 #[tokio::test]
@@ -153,7 +218,7 @@ async fn heatmaps_need_statistik() {
     let err = s
         .record(
             &u,
-            decision(ConsentPurpose::Heatmaps, true, ConsentSource::Dialog),
+            decision(ConsentPurpose::Heatmaps, true, ConsentSource::Leiste),
         )
         .await
         .unwrap_err();
@@ -167,13 +232,13 @@ async fn revoking_statistik_also_ends_heatmaps() {
     let u = user("macro|a@example.com");
     s.record(
         &u,
-        decision(ConsentPurpose::Statistik, true, ConsentSource::Dialog),
+        decision(ConsentPurpose::Statistik, true, ConsentSource::Leiste),
     )
     .await
     .unwrap();
     s.record(
         &u,
-        decision(ConsentPurpose::Heatmaps, true, ConsentSource::Dialog),
+        decision(ConsentPurpose::Heatmaps, true, ConsentSource::Leiste),
     )
     .await
     .unwrap();
@@ -197,13 +262,13 @@ async fn unknown_user_and_blank_versions_are_refused() {
     let err = s
         .record(
             &user("macro|nobody@example.com"),
-            decision(ConsentPurpose::Statistik, true, ConsentSource::Dialog),
+            decision(ConsentPurpose::Statistik, true, ConsentSource::Leiste),
         )
         .await
         .unwrap_err();
     assert!(matches!(err, UserConsentError::UserNotFound));
 
-    let mut blank = decision(ConsentPurpose::Statistik, true, ConsentSource::Dialog);
+    let mut blank = decision(ConsentPurpose::Statistik, true, ConsentSource::Leiste);
     blank.text_version = " ".into();
     let err = s
         .record(&user("macro|a@example.com"), blank)

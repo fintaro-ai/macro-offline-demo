@@ -2,6 +2,30 @@ import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
+  analyticsConsent: {
+    barLabel: 'Nutzungsstatistik',
+    barText: `Dürfen wir messen, wie Sie ${APP_NAME} bedienen (Klicks, Scrollen, Ladezeiten)? Pseudonym und ohne Inhalte. Das hilft uns, Hürden und Fehler zu finden. Jederzeit in den Einstellungen änderbar.`,
+    barObjectionLead: 'Widerspruchsrecht:',
+    barObjection:
+      'Welche Funktionen genutzt werden, zählen wir pseudonym auf unseren Servern (berechtigtes Interesse). Sie können dem jederzeit in den Einstellungen unter „Datenschutz“ widersprechen.',
+    barDetails: 'Details',
+    decline: 'Ablehnen',
+    accept: 'Erlauben',
+    saveFailed:
+      'Ihre Auswahl konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal.',
+    settingsTitle: 'Datenschutz',
+    statistikLabel: 'Nutzungsstatistik',
+    settingsStatistikDescription:
+      'Klicks, Seiten, Ladezeiten, Gerät und ungefährer Ort, pseudonym, bis zu 14 Monate.',
+    heatmapsLabel: 'Heatmaps',
+    settingsHeatmapsDescription:
+      'Klick- und Scrollpositionen je Seitentyp, pseudonym, bis zu 90 Tage. Keine Bildschirmaufzeichnung.',
+    settingsObjectionLabel: 'Server-Statistik ohne Kennung (Widerspruch)',
+    settingsObjectionDescription:
+      'Ist der Schalter an, zählen wir Ihre Schritte auf unseren Servern nur noch ohne Kennung.',
+    signupObjectionLead: 'Widerspruchsrecht:',
+    signupObjectionNotice: `${APP_NAME} zählt pseudonym auf seinen Servern, welche Funktionen genutzt werden (Art. 6 Abs. 1 lit. f DSGVO). Sie können jederzeit widersprechen, in den Einstellungen unter „Datenschutz“ oder per E-Mail an office@fintaro.ai.`,
+  },
   channelLabels: {
     newChannel: 'Neuer Kanal',
     newLabel: 'Neues Label',

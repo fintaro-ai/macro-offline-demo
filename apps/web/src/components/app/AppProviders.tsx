@@ -1,6 +1,6 @@
 import { useAccessRequestInvalidations } from '@app/features/access-requests/use-access-request-invalidations';
 import { AgentNavigationProvider } from '@app/features/agent-navigation/views/agent-navigation';
-import { AnalyticsConsentDialog } from '@app/features/analytics-consent/AnalyticsConsentDialog';
+import { AnalyticsConsentBar } from '@app/features/analytics-consent/AnalyticsConsentBar';
 import { IncomingMeetingInvitationsProvider } from '@app/features/meetings/incoming-meeting-invitations';
 import { quietHoursMute } from '@app/features/notification-sounds/core/quiet-hours';
 import { readNotificationSoundSettings } from '@app/features/notification-sounds/primitives/sound-settings';
@@ -154,9 +154,7 @@ export function AppProviders(props: ParentProps) {
               {/* Ownerless dialogs inherit app state, not a transient menu owner. */}
               <ImperativeDialogHost />
               <Show when={CONSENT_REQUIRED}>
-                <AnalyticsConsentDialog
-                  signedIn={() => userId() !== undefined}
-                />
+                <AnalyticsConsentBar signedIn={() => userId() !== undefined} />
               </Show>
               <AgentNavigationProvider>
                 <RoutineDraftsHost>{props.children}</RoutineDraftsHost>
