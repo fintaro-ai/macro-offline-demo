@@ -75,6 +75,17 @@ function statistikStands(stored: StoredConsent, now: Date): boolean {
   );
 }
 
+/**
+ * Heatmaps are answered for the current choice: the proof has the current text
+ * and belongs to the same or a later decision than the statistics one. An older
+ * proof of the same text does not count (same rule as the server).
+ */
+function heatmapsAnswered(stored: StoredConsent): boolean {
+  const { statistik, heatmaps } = stored;
+  if (!heatmaps || !isCurrentDecision(heatmaps)) return false;
+  return !statistik || heatmaps.decidedAt >= statistik.decidedAt;
+}
+
 export function consentPrompt(stored: StoredConsent, now: Date): ConsentPrompt {
   const { statistik } = stored;
   if (!statistikStands(stored, now)) {
@@ -86,7 +97,7 @@ export function consentPrompt(stored: StoredConsent, now: Date): ConsentPrompt {
   }
   // Statistics answered but heatmaps not for this text: the second write of
   // the bar failed, so the bar stays for a retry.
-  if (!isCurrentDecision(stored.heatmaps)) return 'all';
+  if (!heatmapsAnswered(stored)) return 'all';
   return 'none';
 }
 
@@ -104,7 +115,7 @@ export function barPurposesToWrite(
     stored !== undefined &&
     statistikStands(stored, now) &&
     stored.statistik?.granted === accepted &&
-    !isCurrentDecision(stored.heatmaps);
+    !heatmapsAnswered(stored);
   return skipStatistik ? ['heatmaps'] : ['statistik', 'heatmaps'];
 }
 

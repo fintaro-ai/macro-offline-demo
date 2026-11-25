@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  barPurposesToWrite,
   CONSENT_TEXT_VERSION,
   consentPrompt,
   effectiveConsent,
@@ -84,6 +85,15 @@ describe('consentPrompt', () => {
     expect(
       consentPrompt({ statistik: decision(true, 1), heatmaps: undefined }, NOW)
     ).toBe('all');
+  });
+
+  it('asks again when the heatmaps proof is older than the statistics decision', () => {
+    const stored = {
+      statistik: decision(true, 1),
+      heatmaps: decision(true, 2),
+    };
+    expect(consentPrompt(stored, NOW)).toBe('all');
+    expect(barPurposesToWrite(stored, true, NOW)).toEqual(['heatmaps']);
   });
 
   it('does not ask again once both purposes are answered', () => {
