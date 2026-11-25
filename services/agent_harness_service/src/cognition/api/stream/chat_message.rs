@@ -269,13 +269,6 @@ async fn send_chat_message_inner(
             code: Some(error.code().to_string()),
         })?;
 
-    ctx.analytics.track_with_usage(
-        (*user_id).clone(),
-        "ai_message_sent",
-        serde_json::Map::new(),
-        vec![UsageDetail::Model(UsageModelFamily::from_model_id(&model))],
-    );
-
     let (chat, actual_chat_id, created_new_chat) = match existing_chat {
         Some(chat) => (chat, requested_chat_id, false),
         None => {
@@ -312,6 +305,13 @@ async fn send_chat_message_inner(
             }
         })?;
     let user_message_id = resolved.message_id;
+
+    ctx.analytics.track_with_usage(
+        (*user_id).clone(),
+        "ai_message_sent",
+        serde_json::Map::new(),
+        vec![UsageDetail::Model(UsageModelFamily::from_model_id(&model))],
+    );
 
     if should_auto_rename_chat {
         spawn_initial_chat_rename(

@@ -48,7 +48,8 @@ impl Consumer {
         match self {
             Self::PersonalPlan | Self::TeamSubscription => &SUBSCRIPTION_AND_INVOICE_EVENTS,
             Self::AiCredits => &INVOICE_AND_CHECKOUT_EVENTS,
-            Self::Computers | Self::Analytics | Self::Gtm => &SUBSCRIPTION_EVENTS,
+            Self::Computers | Self::Gtm => &SUBSCRIPTION_EVENTS,
+            Self::Analytics => &SUBSCRIPTION_AND_PAYMENT_FAILED_EVENTS,
         }
     }
 
@@ -81,8 +82,8 @@ impl Consumer {
     /// the invoice's subscription snapshot.
     pub fn reads_invoice_subscription(self) -> bool {
         match self {
-            Self::PersonalPlan | Self::TeamSubscription => true,
-            Self::AiCredits | Self::Computers | Self::Analytics | Self::Gtm => false,
+            Self::PersonalPlan | Self::TeamSubscription | Self::Analytics => true,
+            Self::AiCredits | Self::Computers | Self::Gtm => false,
         }
     }
 
@@ -103,6 +104,15 @@ const SUBSCRIPTION_EVENTS: [EventType; 5] = [
     EventType::CustomerSubscriptionDeleted,
     EventType::CustomerSubscriptionPaused,
     EventType::CustomerSubscriptionResumed,
+];
+
+const SUBSCRIPTION_AND_PAYMENT_FAILED_EVENTS: [EventType; 6] = [
+    EventType::CustomerSubscriptionCreated,
+    EventType::CustomerSubscriptionUpdated,
+    EventType::CustomerSubscriptionDeleted,
+    EventType::CustomerSubscriptionPaused,
+    EventType::CustomerSubscriptionResumed,
+    EventType::InvoicePaymentFailed,
 ];
 
 const SUBSCRIPTION_AND_INVOICE_EVENTS: [EventType; 8] = [
@@ -665,4 +675,24 @@ pub struct CustomerFacts {
     pub email: Option<String>,
     /// Whether Stripe deleted it.
     pub deleted: bool,
+}
+
+#[cfg(test)]
+mod analytics_consumer_test {
+    use super::*;
+
+    #[test]
+    fn analytics_receives_failed_payments_and_reads_their_subscription() {
+        assert!(
+            Consumer::Analytics
+                .events()
+                .contains(&EventType::InvoicePaymentFailed)
+        );
+        assert!(Consumer::Analytics.reads_invoice_subscription());
+        assert!(
+            !Consumer::Computers
+                .events()
+                .contains(&EventType::InvoicePaymentFailed)
+        );
+    }
 }
