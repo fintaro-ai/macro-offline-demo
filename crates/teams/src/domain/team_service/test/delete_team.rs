@@ -666,3 +666,72 @@ async fn namespace_preflight_failure_stops_before_any_team_side_effect_and_retry
             .any(|step| matches!(step, Step::DeleteTeam { .. }))
     );
 }
+
+fn deleting_service_with_feedback(
+    journal: &Journal,
+    hook: &super::feedback_channel::RecordingFeedbackChannel,
+    fail_delete_team: bool,
+) -> impl TeamService {
+    let (mut repo, customer_repo, broker) = team_ports(journal);
+    repo.fail_delete_team = fail_delete_team;
+    TeamServiceImpl::new(
+        repo,
+        customer_repo,
+        RecordingChannelService::default(),
+        MockUserRolesAndPermissionsService::default(),
+        Arc::new(MockNotificationIngress::new(HashSet::new())),
+        NoOpCrmEnqueuer,
+        NoOpTeamCrmSettingsRepository,
+    )
+    .with_event_broker(broker)
+    .with_owned_entity_cleanup(RecordingOwnedEntityCleanup::new(journal))
+    .with_feedback_channel(Arc::new(hook.clone()))
+}
+
+#[tokio::test]
+async fn delete_team_hands_the_feedback_channel_to_the_hook_after_the_team_is_gone() {
+    let channel = Uuid::from_u128(0xfc);
+    let hook = super::feedback_channel::RecordingFeedbackChannel {
+        channel: Some(channel),
+        ..Default::default()
+    };
+
+    deleting_service_with_feedback(&Journal::default(), &hook, false)
+        .delete_team(owner_receipt())
+        .await
+        .unwrap();
+
+    assert_eq!(*hook.log.lock().unwrap(), vec!["deleting", "deleted"]);
+    assert_eq!(
+        *hook.deleted.lock().unwrap(),
+        vec![(TEAM_ID, channel, OWNER.to_string())]
+    );
+}
+
+#[tokio::test]
+async fn delete_team_without_a_feedback_channel_deletes_nothing() {
+    let hook = super::feedback_channel::RecordingFeedbackChannel::default();
+
+    deleting_service_with_feedback(&Journal::default(), &hook, false)
+        .delete_team(owner_receipt())
+        .await
+        .unwrap();
+
+    assert_eq!(*hook.log.lock().unwrap(), vec!["deleting"]);
+    assert!(hook.deleted.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_failed_team_deletion_keeps_the_feedback_channel() {
+    let hook = super::feedback_channel::RecordingFeedbackChannel {
+        channel: Some(Uuid::from_u128(0xfc)),
+        ..Default::default()
+    };
+
+    deleting_service_with_feedback(&Journal::default(), &hook, true)
+        .delete_team(owner_receipt())
+        .await
+        .unwrap_err();
+
+    assert!(hook.deleted.lock().unwrap().is_empty());
+}

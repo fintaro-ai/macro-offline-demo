@@ -9,7 +9,8 @@ use entity_access::domain::{
     ports::EntityAccessService,
 };
 use macro_authorization::{
-    MacroAuthorizationExtractor, MacroAuthorizationService, UserOrInternal, UserOrInternalCaller,
+    InternalOnly, MacroAuthorizationExtractor, MacroAuthorizationService, UserOrInternal,
+    UserOrInternalCaller,
 };
 use model::{
     folder::{UploadFolderRequest, UploadFolderResponseData},
@@ -184,15 +185,12 @@ where
     Ok(())
 }
 
-/// Mark a project tree as uploaded. This handler is mounted only on the internal router.
-#[tracing::instrument(
-    skip(state, user, request),
-    fields(user_id = %user.authorization.user.macro_user_id),
-    err
-)]
+/// Mark a project tree as uploaded, for internal callers: the internal router itself
+/// authenticates nothing, and the change is not scoped to a user.
+#[tracing::instrument(skip(state, _caller, request), err)]
 pub async fn mark_uploaded_handler<T, Svc, Auth>(
     State(state): State<ProjectRouterState<T, Svc, Auth>>,
-    user: MacroAuthorizationExtractor<Auth, UserOrInternal>,
+    _caller: MacroAuthorizationExtractor<Auth, InternalOnly>,
     Json(request): Json<MarkProjectUploadedRequest>,
 ) -> Result<Json<MarkProjectUploadedResponse>, ProjectError>
 where

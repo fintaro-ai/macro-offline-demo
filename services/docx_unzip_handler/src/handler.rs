@@ -9,8 +9,15 @@ use lambda_runtime::{
 use crate::{context::Context, models::DocumentKeyParts, service};
 
 /// Processes the s3 event
-#[tracing::instrument(skip(ctx, event))]
-pub async fn handler(ctx: Context, event: LambdaEvent<S3Event>) -> Result<(), Error> {
+pub fn handler(
+    ctx: Context,
+    event: LambdaEvent<S3Event>,
+) -> impl Future<Output = Result<(), Error>> + Send {
+    handle_event(ctx, event)
+}
+
+#[tracing::instrument(name = "handler", skip(ctx, event))]
+async fn handle_event(ctx: Context, event: LambdaEvent<S3Event>) -> Result<(), Error> {
     tracing::info!(
         "processing s3 records record_count={}",
         event.payload.records.len()

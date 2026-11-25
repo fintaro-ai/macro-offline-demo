@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createSignal, type JSX } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -99,7 +100,7 @@ describe('OwnerLabel', () => {
   });
 
   it('names a first-party bot without requesting its profile', () => {
-    expect(textOf('bot|00000000-0000-0000-0000-00000000a1a1')).toBe('Macro');
+    expect(textOf('bot|00000000-0000-0000-0000-00000000a1a1')).toBe(APP_NAME);
     expect(textOf('00000000-0000-0000-0000-00000000c5c5')).toBe('Cursor');
     expect(mocks.requestedBotIds).toEqual([]);
 

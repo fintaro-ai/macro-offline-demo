@@ -1,4 +1,5 @@
 import { groupChatName } from '@channel/group-chat-name';
+import { APP_NAME } from '@core/constant/appName';
 import {
   getNotificationAction,
   getNotificationContent,
@@ -58,7 +59,7 @@ function actorName(
       { kind: 'agent' },
       (actor) => actor.name ?? getNotificationSenderFallbackName(latest)
     )
-    .with({ kind: 'macro' }, () => 'Macro')
+    .with({ kind: 'macro' }, () => APP_NAME)
     .with({ kind: 'other' }, () => undefined)
     .exhaustive();
 }
@@ -213,7 +214,7 @@ function describeNotification(
       subject: metadata.content.itemName,
     }))
     .with({ tag: 'ai_response' }, () => ({
-      action: 'Macro responded',
+      action: `${APP_NAME} responded`,
       subject: content ?? entityName,
     }))
     .with(

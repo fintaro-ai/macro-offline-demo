@@ -94,6 +94,14 @@ pub async fn process(
 
     let shas: Vec<String> = bom_parts.iter().map(|bp| bp.sha.clone()).collect();
 
+    let save_bom_parts: Vec<SaveBomPart> = bom_parts
+        .iter()
+        .map(|bp| SaveBomPart {
+            sha: bp.sha.clone(),
+            path: bp.path.clone(),
+        })
+        .collect();
+
     // Get a list of shas that do not exist in redis yet
     let bom_parts_to_upload: Vec<String> = ctx
         .redis_client
@@ -107,22 +115,14 @@ pub async fn process(
         service::document::upload_bom_parts(
             ctx.s3_client.clone(),
             ctx.config.document_storage_bucket.as_str(),
-            bom_parts.clone(),
+            bom_parts,
             bom_parts_to_upload,
         )
         .await?
     }
     tracing::trace!("bom parts uploaded");
 
-    let save_bom_parts: Vec<SaveBomPart> = bom_parts
-        .iter()
-        .map(|bp| SaveBomPart {
-            sha: bp.sha.clone(),
-            path: bp.path.clone(),
-        })
-        .collect();
-
-    macro_db_client::docx_unzip::save_bom_parts_to_db(
+    let replaced_shas = macro_db_client::docx_unzip::save_bom_parts_to_db(
         &ctx.db,
         &save_bom_parts,
         document_key_parts.document_bom_id,
@@ -132,7 +132,12 @@ pub async fn process(
 
     tracing::trace!("bom parts saved to db");
 
-    tracing::trace!("incrementing sha counts");
+    // A redelivery replaces the parts an earlier delivery counted. Release
+    // before counting again: stopping in between leaves a count too low, which
+    // the cleanup worker's recount covers, never one too high, which would keep
+    // a deleted document's parts in storage.
+    tracing::trace!("updating sha counts");
+    ctx.redis_client.release_shas(replaced_shas).await?;
     ctx.redis_client.increment_counts(shas).await?;
 
     tracing::info!("complete");

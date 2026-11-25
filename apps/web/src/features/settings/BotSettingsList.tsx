@@ -1,5 +1,6 @@
 import { BotAvatar } from '@channel/Bots/BotAvatar';
 import { LoadingSpinner } from '@core/component/LoadingSpinner';
+import { APP_NAME } from '@core/constant/appName';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import BotIcon from '@icon/system/regular/robot.svg';
@@ -98,7 +99,7 @@ export function BotSettingsList(props: {
                     Create your first bot
                   </div>
                   <div class="mt-1 max-w-80 text-xs text-ink-muted">
-                    Give your program a name and profile in Macro. We’ll
+                    Give your program a name and profile in {APP_NAME}. We’ll
                     generate a token when you create the bot.
                   </div>
                   <Button

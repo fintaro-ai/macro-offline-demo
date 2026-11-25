@@ -1,5 +1,5 @@
 import { WorkspaceTexture } from '@app/components/WorkspaceTexture';
-import Logo from '@icon/macro-logo.svg';
+import { APP_NAME } from '@core/constant/appName';
 import CRM from '@icon/system/regular/buildings.svg';
 import Calendar from '@icon/system/regular/calendar-blank.svg';
 import Chat from '@icon/system/regular/chats-circle.svg';
@@ -19,6 +19,7 @@ import Diagram from '@icon/system/regular/tree-structure.svg';
 import { makePersisted } from '@solid-primitives/storage';
 import { createSignal, createUniqueId, For, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import Logo from '../../../../branding/macro-logo.svg';
 import { ContinueButton } from './controls';
 import './feature-overview.css';
 
@@ -187,7 +188,7 @@ function FeatureConstellation(
           ? 'Features to try first'
           : `${items()
               .map((feature) => feature.label)
-              .join(', ')}, connected in Macro`
+              .join(', ')}, connected in ${APP_NAME}`
       }
     >
       <div class="feature-flow-light" aria-hidden="true">

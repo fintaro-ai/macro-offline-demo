@@ -86,3 +86,23 @@ describe('database CSV files', () => {
     );
   });
 });
+
+describe('exported text cells', () => {
+  it('writes no label for a reference without a name', () => {
+    const column = {
+      id: 'name',
+      name: 'Name',
+      dataType: 'STRING',
+      isMultiSelect: false,
+      options: [],
+      writable: true,
+    } as const;
+    const cell = (documentName: string) =>
+      `<m-document-mention>${JSON.stringify({ documentId: 'doc-1', documentName, blockName: 'md' })}</m-document-mention>`;
+
+    expect(exportedValue({ ...column, options: [] }, cell(''))).toBe('');
+    expect(exportedValue({ ...column, options: [] }, cell('Plan'))).toBe(
+      'Plan'
+    );
+  });
+});

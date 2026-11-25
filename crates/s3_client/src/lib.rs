@@ -61,7 +61,7 @@ impl S3 {
     }
 
     /// Puts the provided content into the bucket at the provided key.
-    #[tracing::instrument(skip(self))]
+    #[tracing::instrument(skip(self, content))]
     pub async fn put(&self, bucket: &str, key: &str, content: &[u8]) -> anyhow::Result<()> {
         put::put(&self.inner, bucket, key, content).await
     }
@@ -117,3 +117,6 @@ impl S3 {
         copy::inner_bucket_copy(&self.inner, bucket, source_key, destination_key).await
     }
 }
+
+#[cfg(test)]
+mod span_test;

@@ -12,6 +12,7 @@ import {
 } from '@components/app/split-layout/components/SplitLabel';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { downloadFile } from '@filesystem/download';
 import IconShared from '@icon/share.svg';
@@ -109,7 +110,7 @@ export default function SpreadsheetDemo() {
       }),
     onSaveFailure: (action) =>
       toast.failure('Could not save spreadsheet', {
-        subtext: `Your changes are still here. Try ${action === 'share' ? 'sharing' : 'Ask Macro'} again.`,
+        subtext: `Your changes are still here. Try ${action === 'share' ? 'sharing' : `Ask ${APP_NAME}`} again.`,
       }),
   });
 
@@ -152,7 +153,7 @@ export default function SpreadsheetDemo() {
             onClick={() => fireAndForget(actions.ask(), 'spreadsheet-draft')}
           >
             <ChatWithAgentIcon class="size-3.5" />
-            Ask Macro
+            Ask {APP_NAME}
           </Button>
           <Button
             variant="secondary"

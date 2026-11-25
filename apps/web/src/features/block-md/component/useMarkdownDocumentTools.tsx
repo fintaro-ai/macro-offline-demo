@@ -8,6 +8,7 @@ import type { FileOperation } from '@components/app/split-layout/components/Spli
 import { Permissions } from '@core/component/SharePermissions';
 import { getShareDrawerRecipientInput } from '@core/component/TopBar/ShareButton';
 import { useShareModal } from '@core/component/TopBar/shareModal';
+import { APP_NAME } from '@core/constant/appName';
 import {
   enableHistoryComponent,
   isFeatureEnabled,
@@ -139,7 +140,7 @@ export function useMarkdownDocumentTools() {
       action: () => setMarkdownWideMode((wide) => !wide),
     },
     askMacro: {
-      label: 'Ask Macro',
+      label: `Ask ${APP_NAME}`,
       icon: ChatWithAgentIcon,
       action: () => openChatWithAgent(chatEntity()),
     },

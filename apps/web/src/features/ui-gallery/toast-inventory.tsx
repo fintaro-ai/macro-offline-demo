@@ -1,7 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { type ToastContent, ToastType } from '@core/component/Toast/Toast';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
-import MacroLogo from '@icon/macro-logo.svg';
 import ArrowCounterClockwise from '@icon/system/regular/arrow-counter-clockwise.svg';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
 import Bell from '@icon/system/regular/bell.svg';
@@ -17,6 +16,7 @@ import ImportIcon from '@icon/system/regular/tray-arrow-down.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import PhoneIncoming from '@phosphor/phone-incoming.svg';
 import type { ComponentProps } from 'solid-js';
+import MacroLogo from '../../../branding/macro-logo.svg';
 
 type PreviewToast = Omit<ComponentProps<typeof ToastContent>, 'toastId'>;
 

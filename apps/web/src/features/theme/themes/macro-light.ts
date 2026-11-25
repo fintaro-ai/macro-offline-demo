@@ -1,9 +1,10 @@
+import { APP_NAME } from '@core/constant/appName';
 import type { ThemeV3 } from '../types/themeTypes';
 
 /** Neutral light surfaces with white controls and the shared Macro blue accent. */
 export const macroLightTheme = {
   id: 'Macro Light',
-  name: 'Macro Light',
+  name: `${APP_NAME} Light`,
   version: 3,
   mode: 'light',
   colorTokens: {
@@ -21,7 +22,7 @@ export const macroLightTheme = {
     'edge-muted': '#ededed',
     'edge-frame': 'var(--color-edge)',
     'edge-button': 'var(--color-edge-muted)',
-    accent: 'oklch(0.7 0.12 250deg)',
+    accent: '#192a6e',
     red: 'oklch(63.7% 0.237 25.331)',
     orange: 'oklch(70.5% 0.213 47.604)',
     amber: 'oklch(76.9% 0.188 70.08)',

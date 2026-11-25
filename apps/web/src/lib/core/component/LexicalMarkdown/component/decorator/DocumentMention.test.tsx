@@ -4,8 +4,13 @@ import type {
   PreviewItem,
 } from '@queries/preview/types';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, onCleanup } from 'solid-js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import {
+  createLexicalWrapper,
+  LexicalWrapperContext,
+} from '../../context/LexicalWrapperContext';
+import { UPDATE_DOCUMENT_NAME_COMMAND } from '../../plugins';
 import { DocumentMention } from './DocumentMention';
 
 const mocks = vi.hoisted(() => ({
@@ -298,3 +303,102 @@ it.each([false, true])(
     expect(mocks.openDocument).not.toHaveBeenCalled();
   }
 );
+
+it.each([
+  ['access', [{ 'document-1': 'Current name' }]],
+  ['no_access', []],
+  ['does_not_exist', []],
+  ['failed', []],
+] as const)(
+  'saves a name on the mention only from a preview with one (%s)',
+  async (access, saved) => {
+    mocks.item =
+      access === 'access'
+        ? {
+            id: 'document-1',
+            type: 'document',
+            access,
+            loading: false,
+            name: 'Current name',
+            rawName: 'Current name',
+          }
+        : ({
+            id: 'document-1',
+            type: 'document',
+            access,
+            loading: false,
+          } as PreviewItem);
+    const wrapper = createLexicalWrapper({
+      type: 'markdown',
+      namespace: `mention-name-${access}`,
+      isInteractable: () => true,
+    });
+    const dispatch = vi.spyOn(wrapper.editor, 'dispatchCommand');
+    render(() => {
+      onCleanup(wrapper.cleanup);
+      return (
+        <LexicalWrapperContext.Provider value={wrapper}>
+          <DocumentMention
+            key="mention-1"
+            documentId="document-1"
+            documentName="Saved name"
+            blockName="md"
+            theme={{}}
+          />
+        </LexicalWrapperContext.Provider>
+      );
+    });
+    // The mention saves the name after its render has settled.
+    await new Promise((resolve) => setTimeout(resolve));
+
+    if (access === 'does_not_exist')
+      expect(screen.getAllByText('Deleted').length).toBeGreaterThan(0);
+    expect(
+      dispatch.mock.calls
+        .filter(([command]) => command === UPDATE_DOCUMENT_NAME_COMMAND)
+        .map(([, names]) => names)
+    ).toEqual(saved);
+  }
+);
+
+it('says when a mention could not load, and opens its card instead of the item', () => {
+  mocks.item = {
+    id: 'document-1',
+    type: 'document',
+    access: 'failed',
+    loading: false,
+  } as unknown as PreviewItem;
+  render(() => (
+    <DocumentMention
+      key="mention-1"
+      documentId="document-1"
+      documentName=""
+      blockName="md"
+      theme={{}}
+    />
+  ));
+
+  expect(screen.queryByText('Loading...')).toBeNull();
+  fireEvent.click(screen.getByText("Couldn't load"));
+  expect(mocks.openDocument).not.toHaveBeenCalled();
+});
+
+it('says when a routine mention could not load', () => {
+  mocks.item = {
+    id: 'routine-1',
+    type: 'routine',
+    access: 'failed',
+    loading: false,
+  } as unknown as PreviewItem;
+  render(() => (
+    <DocumentMention
+      key="mention-1"
+      documentId="routine-1"
+      documentName=""
+      blockName="routine"
+      theme={{}}
+    />
+  ));
+
+  expect(screen.getByText("Couldn't load")).toBeTruthy();
+});

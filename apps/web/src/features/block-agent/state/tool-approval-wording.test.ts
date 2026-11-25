@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { describe, expect, it } from 'vitest';
 import {
   describeStandingApproval,
@@ -19,7 +20,7 @@ describe('describeToolCall', () => {
 
   it('falls back to the tool name in words', () => {
     expect(describeToolCall(macro, 'NewerThanThisBuild', 'your')).toBe(
-      'use your Macro workspace (newer than this build)'
+      `use your ${APP_NAME} workspace (newer than this build)`
     );
     expect(
       describeToolCall(

@@ -192,6 +192,7 @@ function convertFreeTextToPlaceable({
     originalIndex: annotationIndex,
     shouldLockOnSave: false,
     originalPage: pageIndex,
+    sourcePage: pageIndex,
     payload: {
       color: appearancePayload.color,
       fontSize: appearancePayload.size,
@@ -232,9 +233,10 @@ function convertShapeAnnotationToPlaceable({
   const borderColor =
     c && borderWidth ? convertRawRGBToColor(c[0], c[1], c[2]) : DEFAULT_COLOR;
   const ic = annotation.rawInteriorColor;
+  // Without an interior colour the shape is an outline only.
   const fillColor = ic
     ? convertRawRGBToColor(ic[0], ic[1], ic[2])
-    : DEFAULT_COLOR;
+    : { ...DEFAULT_COLOR, alpha: 0 };
   const placeable: IPlaceable = {
     allowableEdits: {
       allowResize: true,
@@ -250,6 +252,7 @@ function convertShapeAnnotationToPlaceable({
     originalIndex: annotationIndex,
     shouldLockOnSave: false,
     originalPage: pageIndex,
+    sourcePage: pageIndex,
     payload: {
       redact: false,
       fillColor,

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 export type SchedulingMode = 'individual' | 'collective' | 'roundRobin';
 export type TimeWindow = { start: string; end: string };
 export type WeeklyDay = {
@@ -257,7 +258,7 @@ export function meetingPlaceLabel(event: {
   googleMeet: boolean;
   location: string;
 }): string {
-  if (event.macroCall) return 'Macro call';
+  if (event.macroCall) return `${APP_NAME} call`;
   if (event.googleMeet) return 'Video meeting';
   return event.location || 'Meeting';
 }

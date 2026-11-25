@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { cleanup, render, screen } from '@solidjs/testing-library';
 import { afterEach, expect, it } from 'vitest';
 import type { PublicProfile } from '../core/types';
@@ -28,8 +29,10 @@ afterEach(cleanup);
 it('carries the Macro name when it is the whole page', () => {
   renderPage();
 
-  expect(screen.getByRole('link', { name: /Macro\s*Scheduling/ })).toBeTruthy();
-  expect(screen.getByText('Scheduling by Macro')).toBeTruthy();
+  expect(
+    screen.getByRole('link', { name: new RegExp(`${APP_NAME}\\s*Scheduling`) })
+  ).toBeTruthy();
+  expect(screen.getByText(`Scheduling by ${APP_NAME}`)).toBeTruthy();
 });
 
 it('leaves the Macro name to the page that embeds it', () => {
@@ -37,5 +40,5 @@ it('leaves the Macro name to the page that embeds it', () => {
 
   expect(screen.getByRole('heading', { name: 'Macro' })).toBeTruthy();
   expect(screen.queryByRole('link')).toBeNull();
-  expect(screen.queryByText('Scheduling by Macro')).toBeNull();
+  expect(screen.queryByText(`Scheduling by ${APP_NAME}`)).toBeNull();
 });

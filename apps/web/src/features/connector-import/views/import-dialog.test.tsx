@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
@@ -94,7 +95,7 @@ describe('connector import dialog', () => {
     await waitFor(() => expect(open()).toBe(false));
     expect(context.startAgentImport).toHaveBeenCalledWith(
       expect.objectContaining({
-        input: 'Import my Jira workspace into Macro.',
+        input: `Import my Jira workspace into ${APP_NAME}.`,
       })
     );
   });
@@ -119,7 +120,7 @@ describe('connector import dialog', () => {
     await waitFor(() => expect(open()).toBe(false));
     expect(context.startAgentImport).toHaveBeenCalledWith(
       expect.objectContaining({
-        input: 'Import my Notion workspace into Macro.',
+        input: `Import my Notion workspace into ${APP_NAME}.`,
         instructions: expect.stringContaining('ImportFromNotion'),
       })
     );

@@ -1,3 +1,5 @@
+import { APP_NAME } from '@core/constant/appName';
+import { PRIVACY_URL } from '@core/constant/legalLinks';
 import ArrowUpIcon from '@icon/system/regular/arrow-up.svg';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
@@ -22,31 +24,21 @@ const GOOGLE_QUESTIONS: TrustQuestion[] = [
     title: 'Why does Google ask for these permissions?',
     answer: (
       <>
-        Gmail access lets Macro read, send, organize, and move messages to
+        Gmail access lets {APP_NAME} read, send, organize, and move messages to
         trash. Contacts help suggest recipients; mail settings support your
-        signature and filters. When you connect Calendar, its permissions let
-        Macro show your calendars and create or update events. Google shows the
-        exact permissions before you approve.
+        signature and filters. When you connect Calendar, its permissions let{' '}
+        {APP_NAME} show your calendars and create or update events. Google shows
+        the exact permissions before you approve.
       </>
     ),
   },
   {
-    title: 'Does Macro get my Google password?',
+    title: `Does ${APP_NAME} get my Google password?`,
     answer: (
       <>
-        No. You sign in and approve access on Google. Google gives Macro
+        No. You sign in and approve access on Google. Google gives {APP_NAME}{' '}
         authorization for the permissions you approve; your Google password
         stays with Google.
-      </>
-    ),
-  },
-  {
-    title: 'Is my email used to train AI?',
-    answer: (
-      <>
-        Data received through Google Workspace APIs is not used to develop or
-        train generalized AI models. Macro also maintains zero data retention
-        agreements with OpenAI and Anthropic for model processing.
       </>
     ),
   },
@@ -54,14 +46,11 @@ const GOOGLE_QUESTIONS: TrustQuestion[] = [
     title: 'How do I revoke access?',
     answer: (
       <>
-        You can disconnect in Macro’s Settings or revoke access from your Google
-        account. Revoking access and deleting data already stored in Macro are
-        separate actions. You can request account and data deletion as described
-        in our{' '}
-        <EvidenceLink href="https://macro.com/privacy/">
-          Privacy Policy
-        </EvidenceLink>
-        .
+        You can disconnect in {APP_NAME}’s Settings or revoke access from your
+        Google account. Revoking access and deleting data already stored in{' '}
+        {APP_NAME} are separate actions. You can request account and data
+        deletion as described in our{' '}
+        <EvidenceLink href={PRIVACY_URL}>Privacy Policy</EvidenceLink>.
       </>
     ),
   },
@@ -70,13 +59,13 @@ const GOOGLE_QUESTIONS: TrustQuestion[] = [
 /** Microsoft sign-in is identity-only; Outlook access is its own consent. */
 const MICROSOFT_QUESTIONS: TrustQuestion[] = [
   {
-    title: 'What does Microsoft sign-in share with Macro?',
+    title: `What does Microsoft sign-in share with ${APP_NAME}?`,
     answer: (
       <>
         Only your identity: your name, email address, and Microsoft account ID.
         Microsoft may describe this as signing you in, viewing your basic
-        profile, and keeping that access. Sign-in alone doesn’t give Macro your
-        mail or calendar.
+        profile, and keeping that access. Sign-in alone doesn’t give {APP_NAME}{' '}
+        your mail or calendar.
       </>
     ),
   },
@@ -84,84 +73,32 @@ const MICROSOFT_QUESTIONS: TrustQuestion[] = [
     title: 'Why does Outlook ask for more permissions?',
     answer: (
       <>
-        After you sign in, Macro asks Microsoft separately for Outlook access.
-        Mail access lets Macro read, send, and organize messages; contacts help
-        suggest recipients; mailbox settings support your inbox rules and time
-        zone; calendar access lets Macro show your calendars and create or
-        update events. Microsoft shows the exact permissions before you approve,
-        and you can skip this step and connect later in Settings.
+        After you sign in, {APP_NAME} asks Microsoft separately for Outlook
+        access. Mail access lets {APP_NAME} read, send, and organize messages;
+        contacts help suggest recipients; mailbox settings support your inbox
+        rules and time zone; calendar access lets {APP_NAME} show your calendars
+        and create or update events. Microsoft shows the exact permissions
+        before you approve, and you can skip this step and connect later in
+        Settings.
       </>
     ),
   },
   {
-    title: 'What if my organization needs an admin to approve Macro?',
+    title: `What if my organization needs an admin to approve ${APP_NAME}?`,
     answer: (
       <>
         Some work and school accounts let only an administrator approve apps. If
         that stops Microsoft sign-in, continue with your email instead. If it
-        stops the Outlook connection, skip it for now; your Macro account still
-        works, and you can connect once an admin approves.
+        stops the Outlook connection, skip it for now; your {APP_NAME} account
+        still works, and you can connect once an admin approves.
       </>
     ),
   },
 ];
 
-const SECURITY_QUESTIONS: TrustQuestion[] = [
-  {
-    title: 'What does zero data retention mean?',
-    answer: (
-      <>
-        When you use an agent, information needed for your request is processed
-        by its model provider. Our agreements with OpenAI and Anthropic provide
-        zero data retention and no training on that data. This concerns model
-        processing: Macro still stores the workspace content needed to provide
-        the service.
-      </>
-    ),
-  },
-  {
-    title: 'Who can access production data?',
-    answer: (
-      <>
-        Production access is restricted to authorized engineering staff, and
-        development runs in a separate environment. Personnel who process
-        customer data are bound by confidentiality obligations.
-      </>
-    ),
-  },
-  {
-    title: 'Can my team review the security evidence?',
-    answer: (
-      <>
-        Yes. Our security program includes SOC 2, ISO 27001, and Google CASA
-        Tier 2, with external audits and penetration testing. Visit our{' '}
-        <EvidenceLink href="https://security.macro.com">
-          Trust Center
-        </EvidenceLink>{' '}
-        for security information. Our{' '}
-        <EvidenceLink href="https://macro.com/dpa">
-          Data Processing Agreement
-        </EvidenceLink>{' '}
-        describes confidentiality, safeguards, subprocessors, and data return or
-        deletion.
-      </>
-    ),
-  },
-  {
-    title: 'Is Macro open source?',
-    answer: (
-      <>
-        Macro is open source: you can inspect our{' '}
-        <EvidenceLink href="https://github.com/macro-inc/macro">
-          code on GitHub
-        </EvidenceLink>
-        .
-      </>
-    ),
-  },
-];
+const SECURITY_QUESTIONS: TrustQuestion[] = [];
 
-/** Optional reading, grounded in Macro's privacy policy, DPA, and security material. */
+/** Optional reading, grounded in the privacy policy. */
 export function OnboardingTrustDetails(props: {
   topic: 'security' | 'google';
   /**
@@ -202,37 +139,24 @@ export function OnboardingTrustDetails(props: {
         <Show
           when={google()}
           fallback={
-            <>
-              <p>
-                Macro stores your workspace content to provide the service. We
-                do not sell your data.
-              </p>
-              <p>
-                Your data is encrypted in transit and at rest. Production access
-                is restricted to authorized engineering staff. Development runs
-                in a separate environment.
-              </p>
-              <p>
-                Macro is open source. Our security program includes independent
-                audits and penetration testing. The FAQs below link to our code,
-                security information, and data policies.
-              </p>
-            </>
+            <p>
+              {APP_NAME} stores your workspace content to provide the service.
+            </p>
           }
         >
           <p>
-            Macro requests Google account access to read, send, and organize
-            email and manage connected calendars. Google lists the permissions
-            before you approve the connection.
+            {APP_NAME} requests Google account access to read, send, and
+            organize email and manage connected calendars. Google lists the
+            permissions before you approve the connection.
           </p>
           <p>
-            Macro’s email agents show you the draft and ask for your approval
-            before sending.
+            {APP_NAME}’s email agents show you the draft and ask for your
+            approval before sending.
           </p>
           <p>
-            You sign in through Google. Macro does not receive your Google
-            password. Your Macro sign-in stays the same; adding a personal
-            account is optional. You can disconnect in Macro’s Settings or
+            You sign in through Google. {APP_NAME} does not receive your Google
+            password. Your {APP_NAME} sign-in stays the same; adding a personal
+            account is optional. You can disconnect in {APP_NAME}’s Settings or
             revoke access from your Google account.
           </p>
         </Show>
@@ -244,8 +168,8 @@ export function OnboardingTrustDetails(props: {
         <div class="space-y-5">
           <p>
             Signing in with Microsoft asks only for your identity: your name,
-            email address, and Microsoft account ID. It doesn’t give Macro your
-            mail or calendar.
+            email address, and Microsoft account ID. It doesn’t give {APP_NAME}{' '}
+            your mail or calendar.
           </p>
           <p>
             Outlook mail and calendar access is a separate Microsoft consent
@@ -253,41 +177,36 @@ export function OnboardingTrustDetails(props: {
             approve, and you can skip it and connect later.
           </p>
           <p>
-            Macro does not receive your Microsoft password. You can disconnect
-            Outlook in Macro’s Settings or remove Macro’s access from your
-            Microsoft account.
+            {APP_NAME} does not receive your Microsoft password. You can
+            disconnect Outlook in {APP_NAME}’s Settings or remove {APP_NAME}’s
+            access from your Microsoft account.
           </p>
         </div>
       </Show>
-      <h3 class="mb-3 mt-12 text-base font-medium text-ink">
-        Frequently asked questions
-      </h3>
-      <div class="border-t border-edge-muted">
-        <For each={questions()}>
-          {(question) => (
-            <details class="group border-b border-edge-muted">
-              <summary class="flex list-none items-start justify-between gap-5 rounded-sm py-5 text-sm font-medium leading-6 text-ink-muted hover:text-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
-                {question.title}
-                <CaretDownIcon
-                  class="mt-1 size-4 shrink-0 text-ink-extra-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                  aria-hidden="true"
-                />
-              </summary>
-              <p class="pb-6 pr-6 font-normal">{question.answer}</p>
-            </details>
-          )}
-        </For>
-      </div>
+      <Show when={questions().length > 0}>
+        <h3 class="mb-3 mt-12 text-base font-medium text-ink">
+          Frequently asked questions
+        </h3>
+        <div class="border-t border-edge-muted">
+          <For each={questions()}>
+            {(question) => (
+              <details class="group border-b border-edge-muted">
+                <summary class="flex list-none items-start justify-between gap-5 rounded-sm py-5 text-sm font-medium leading-6 text-ink-muted hover:text-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
+                  {question.title}
+                  <CaretDownIcon
+                    class="mt-1 size-4 shrink-0 text-ink-extra-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p class="pb-6 pr-6 font-normal">{question.answer}</p>
+              </details>
+            )}
+          </For>
+        </div>
+      </Show>
       <p class="mt-8 text-xs leading-6 text-ink-extra-muted">
         More detail in our{' '}
-        <EvidenceLink href="https://macro.com/privacy/">
-          Privacy Policy
-        </EvidenceLink>{' '}
-        and{' '}
-        <EvidenceLink href="https://security.macro.com">
-          Trust Center
-        </EvidenceLink>
-        .
+        <EvidenceLink href={PRIVACY_URL}>Privacy Policy</EvidenceLink>.
       </p>
       <Show when={props.legal}>
         <p class="mt-3 text-xs leading-6 text-ink-extra-muted">{props.legal}</p>

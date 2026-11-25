@@ -1,7 +1,8 @@
-import { MacroMarkIcon } from '@app/features/onboarding/components/macro-mark-icon';
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
 import { APP_NAME } from '@core/constant/appName';
+import { PRIVACY_URL, TERMS_URL } from '@core/constant/legalLinks';
 import { type JSX, Show } from 'solid-js';
+import FintaroIcon from '../../../../branding/fintaro-icon.svg';
 
 /** The centered sign-in card, framed and styled like onboarding's slides. */
 export function LoginCard(props: {
@@ -15,18 +16,7 @@ export function LoginCard(props: {
     <OnboardingShell>
       <div class="mx-auto flex w-full max-w-sm flex-col items-center text-center">
         <Show when={!props.compact}>
-          <div
-            aria-hidden="true"
-            class="flex size-16 items-center justify-center rounded-[18px] text-ink"
-            style={{
-              background:
-                'var(--onboarding-intro-background, linear-gradient(145deg, #171717, #090909 65%))',
-              'box-shadow':
-                'var(--onboarding-intro-shadow, inset .5px .5px 1px #ffffff1c, inset -.5px -.5px 1px #0008, 0 1px 1px #131313, 0 4px 10px #0005)',
-            }}
-          >
-            <MacroMarkIcon class="h-[22px] w-8" />
-          </div>
+          <FintaroIcon aria-hidden="true" class="size-16 shrink-0" />
           <h1
             tabindex="-1"
             class="mt-8 font-[Roboto_Slab_Variable] text-[30px] font-[315] leading-[1.2] tracking-[-.025em] outline-none [text-wrap:balance] sm:text-[36px]"
@@ -35,11 +25,12 @@ export function LoginCard(props: {
               ? 'Sign up as an agent'
               : `Welcome to ${APP_NAME}`}
           </h1>
-          <p class="mt-4 font-[Inter_Variable] text-sm leading-6 text-ink-muted sm:text-[15px]">
-            {props.agentSignup
-              ? 'Use your own Google account or email address. You get an SDK token next.'
-              : 'The open source workspace'}
-          </p>
+          <Show when={props.agentSignup}>
+            <p class="mt-4 font-[Inter_Variable] text-sm leading-6 text-ink-muted sm:text-[15px]">
+              Use your own Google account or email address. You get an SDK token
+              next.
+            </p>
+          </Show>
         </Show>
         <div
           class={props.compact ? 'w-full text-left' : 'mt-9 w-full text-left'}
@@ -49,14 +40,18 @@ export function LoginCard(props: {
         <p class="mt-8 text-xs leading-5 text-ink-extra-muted [text-wrap:balance]">
           By continuing, you agree to our{' '}
           <a
-            href="/terms"
+            href={TERMS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             class="underline underline-offset-2 hover:text-ink-muted"
           >
             terms
           </a>{' '}
           and{' '}
           <a
-            href="/privacy"
+            href={PRIVACY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             class="underline underline-offset-2 hover:text-ink-muted"
           >
             privacy policy

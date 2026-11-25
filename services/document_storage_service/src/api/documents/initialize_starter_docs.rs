@@ -28,10 +28,13 @@ use properties::{PropertiesService as _, domain::model::TagScope};
 use reqwest::StatusCode;
 use system_properties::{PriorityOption, StatusOption, SystemPropertyKey};
 
-/// Also the name `get_starter_docs` resolves the guide by, so the two stay in
-/// sync from one definition.
-pub(in crate::api) const HOW_TO_GUIDE_NAME: &str = "Macro how to guide";
-const HOW_TO_GUIDE_TEMPLATE: &str = include_str!("./template/macro_how_to_guide.md");
+/// Title of the guide as users see it.
+pub(in crate::api) const HOW_TO_GUIDE_NAME: &str = "Erste Schritte mit Fintaro Workspace";
+/// Key the guide's deterministic id is derived from (and the key
+/// `get_starter_docs` resolves it by). Kept at the original upstream name so
+/// users seeded before the Fintaro rename keep resolving to their guide.
+pub(in crate::api) const HOW_TO_GUIDE_ID_KEY: &str = "Macro how to guide";
+const HOW_TO_GUIDE_TEMPLATE: &str = include_str!("./template/how_to_guide.md");
 
 /// A starter task the templates can mention. Mention tags embed the target's
 /// document id and name, which don't exist at authoring time, so templates
@@ -41,6 +44,9 @@ const HOW_TO_GUIDE_TEMPLATE: &str = include_str!("./template/macro_how_to_guide.
 /// deterministic ids substituted at creation time.
 struct StarterTask {
     name: &'static str,
+    /// Key the task's deterministic id is derived from. Kept at the original
+    /// upstream name so retries for users seeded before the rename dedupe.
+    id_key: &'static str,
     template: &'static str,
     id_placeholder: &'static str,
     name_placeholder: &'static str,
@@ -49,27 +55,22 @@ struct StarterTask {
     priority: PriorityOption,
 }
 
-const STARTER_TASKS: [StarterTask; 3] = [
+const STARTER_TASKS: [StarterTask; 2] = [
     StarterTask {
-        name: "Intro to tasks",
+        name: "Einführung in Aufgaben",
+        id_key: "Intro to tasks",
         template: include_str!("./template/learn_about_tasks.md"),
         id_placeholder: "LEARN_ABOUT_TASKS_ID",
         name_placeholder: "LEARN_ABOUT_TASKS_NAME",
         priority: PriorityOption::High,
     },
     StarterTask {
-        name: "Advanced task features",
+        name: "Aufgaben für Fortgeschrittene",
+        id_key: "Advanced task features",
         template: include_str!("./template/advanced_task_features.md"),
         id_placeholder: "ADVANCED_TASK_FEATURES_ID",
         name_placeholder: "ADVANCED_TASK_FEATURES_NAME",
         priority: PriorityOption::Medium,
-    },
-    StarterTask {
-        name: "How we use tasks at Macro",
-        template: include_str!("./template/how_we_use_tasks.md"),
-        id_placeholder: "HOW_WE_USE_TASKS_ID",
-        name_placeholder: "HOW_WE_USE_TASKS_NAME",
-        priority: PriorityOption::Low,
     },
 ];
 
@@ -181,9 +182,9 @@ pub async fn handler(
     // templates can cross-link before any document has been created.
     let task_ids: Vec<String> = STARTER_TASKS
         .iter()
-        .map(|task| starter_doc_id(user_id, task.name).to_string())
+        .map(|task| starter_doc_id(user_id, task.id_key).to_string())
         .collect();
-    let guide_id = starter_doc_id(user_id, HOW_TO_GUIDE_NAME).to_string();
+    let guide_id = starter_doc_id(user_id, HOW_TO_GUIDE_ID_KEY).to_string();
 
     // The guide needs real tag IDs; independent tasks can still be created
     // if resolution fails. Report incomplete seeding only after publishing
@@ -253,7 +254,7 @@ pub async fn handler(
     let mut documents: Vec<_> = STARTER_TASKS
         .iter()
         .map(|task| {
-            let id = starter_doc_id(user_id, task.name);
+            let id = starter_doc_id(user_id, task.id_key);
             (
                 id,
                 NewMarkdownTextDocument {
@@ -293,7 +294,7 @@ pub async fn handler(
             )
         })
         .collect();
-    let guide_uuid = starter_doc_id(user_id, HOW_TO_GUIDE_NAME);
+    let guide_uuid = starter_doc_id(user_id, HOW_TO_GUIDE_ID_KEY);
     if docs_tag.is_some() {
         documents.push((
             guide_uuid,
@@ -437,4 +438,87 @@ pub async fn handler(
         }),
     )
         .into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every placeholder a template may carry; anything else shaped like one
+    /// would ship to users as literal text.
+    fn unresolved_placeholders(template: &str) -> Vec<String> {
+        let mut filled = template.to_string();
+        for task in &STARTER_TASKS {
+            filled = filled
+                .replace(task.id_placeholder, "")
+                .replace(task.name_placeholder, "");
+        }
+        for placeholder in [
+            "DOCS_TAG_OPTION_ID",
+            "DOCS_TAG_DEFINITION_ID",
+            "DOCS_TAG_LABEL",
+            "DOCS_TAG_COLOR",
+        ] {
+            filled = filled.replace(placeholder, "");
+        }
+        filled
+            .split(|c: char| !(c.is_ascii_uppercase() || c == '_'))
+            .filter(|word| word.ends_with("_ID") || word.ends_with("_NAME"))
+            .map(str::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn starter_tasks_are_intro_and_advanced_only() {
+        let names: Vec<_> = STARTER_TASKS.iter().map(|task| task.name).collect();
+        assert_eq!(
+            names,
+            ["Einführung in Aufgaben", "Aufgaben für Fortgeschrittene"]
+        );
+    }
+
+    /// Ids stay derived from the upstream names, so the rename does not
+    /// orphan the guide or the tasks of users seeded before it.
+    #[test]
+    fn starter_doc_id_keys_keep_upstream_names() {
+        assert_eq!(HOW_TO_GUIDE_ID_KEY, "Macro how to guide");
+        let keys: Vec<_> = STARTER_TASKS.iter().map(|task| task.id_key).collect();
+        assert_eq!(keys, ["Intro to tasks", "Advanced task features"]);
+    }
+
+    #[test]
+    fn templates_do_not_mention_macro() {
+        for (name, template) in STARTER_TASKS
+            .iter()
+            .map(|task| (task.name, task.template))
+            .chain([(HOW_TO_GUIDE_NAME, HOW_TO_GUIDE_TEMPLATE)])
+        {
+            assert!(!template.contains("Macro"), "{name:?} mentions Macro");
+            assert!(!template.contains("macro.com"), "{name:?} links macro.com");
+        }
+    }
+
+    #[test]
+    fn templates_have_no_unresolved_placeholders() {
+        for task in &STARTER_TASKS {
+            assert_eq!(
+                unresolved_placeholders(task.template),
+                Vec::<String>::new(),
+                "template for {:?}",
+                task.name
+            );
+        }
+        assert_eq!(
+            unresolved_placeholders(HOW_TO_GUIDE_TEMPLATE),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn remaining_starter_doc_ids_are_stable() {
+        let user = MacroUserIdStr::parse_from_str("macro|user@example.com").unwrap();
+        let first = starter_doc_id(&user, "Intro to tasks");
+        assert_eq!(first, starter_doc_id(&user, "Intro to tasks"));
+        assert_ne!(first, starter_doc_id(&user, "Advanced task features"));
+    }
 }

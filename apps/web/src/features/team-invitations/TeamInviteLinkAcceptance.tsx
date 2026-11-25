@@ -1,5 +1,6 @@
 import { LoadingBlock } from '@core/component/LoadingBlock';
 import { toast } from '@core/component/Toast/Toast';
+import { APP_NAME } from '@core/constant/appName';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import UsersThreeIcon from '@icon/system/regular/users-three.svg';
@@ -75,7 +76,7 @@ export function TeamInviteLinkAcceptance(props: { token: string }) {
             </h2>
             <p class="text-sm text-ink-muted">
               You've been invited to join{' '}
-              <span class="text-ink">{teamName()}</span> on Macro.
+              <span class="text-ink">{teamName()}</span> on {APP_NAME}.
             </p>
           </div>
           <Button

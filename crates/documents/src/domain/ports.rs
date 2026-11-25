@@ -131,9 +131,11 @@ pub trait DocumentRepo: Send + Sync + 'static {
         document_id: &str,
     ) -> impl Future<Output = Result<(i64, bool), Self::Err>> + Send;
 
-    /// Get document SHAs for a specific document version (BOM parts).
+    /// Get document SHAs for a specific version of this document (BOM parts),
+    /// none if the version is another document's.
     fn get_document_shas(
         &self,
+        document_id: &str,
         document_version_id: i64,
     ) -> impl Future<Output = Result<Vec<String>, Self::Err>> + Send;
 

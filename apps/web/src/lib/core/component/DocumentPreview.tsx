@@ -40,6 +40,7 @@ import {
   itemToBlockName,
   resolveBlockAlias,
 } from '@core/constant/allBlocks';
+import { APP_NAME } from '@core/constant/appName';
 import { getDisplayName, tryMacroId } from '@core/user';
 import { copyBranchNameToClipboard } from '@core/util/branchName';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -72,6 +73,7 @@ import {
   isAccessiblePreviewItem,
   isCalendarEventPreviewItem,
   isChannelPreviewItem,
+  isPreviewItemFailed,
   isPreviewItemNoAccess,
   type PreviewCalendarEventAccess,
 } from '@queries/preview';
@@ -450,7 +452,7 @@ function CalendarEventPreviewDetails(props: {
                 props.onJoin?.();
               }}
             >
-              Join Macro call
+              Join {APP_NAME} call
               <ArrowSquareOutIcon class="size-3.5 shrink-0" />
             </Button>
           </MetadataInfo>
@@ -910,7 +912,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
             <Show when={canOpenInChat()}>
               <Dropdown.Item onSelect={handleOpenInChat}>
                 <SparkleIcon class="size-4" />
-                Ask Macro
+                Ask {APP_NAME}
               </Dropdown.Item>
             </Show>
             <Dropdown.CopyItem
@@ -1151,6 +1153,18 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
             </TaskPropertiesPreviewProvider>
           );
         }}
+      </Match>
+
+      {/* The request failed */}
+      <Match when={isPreviewItemFailed(item())}>
+        <div class="relative text-sm p-4">
+          <Show when={props.convertToText}>
+            <div class="absolute top-3 right-3">{renderActionButtons()}</div>
+          </Show>
+          <p role="status" class="text-ink-muted">
+            {`Couldn't load this ${itemNoun()}`}
+          </p>
+        </div>
       </Match>
 
       {/* No access / does not exist errors */}

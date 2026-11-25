@@ -1,2 +1,2 @@
-/** Product label for self-hosted builds; native and agent identities stay stable. */
-export const APP_NAME = import.meta.env.VITE_APP_NAME?.trim() || 'Macro';
+/** Visible product name shared by the web app and its build metadata. */
+export const APP_NAME = 'Fintaro Workspace';

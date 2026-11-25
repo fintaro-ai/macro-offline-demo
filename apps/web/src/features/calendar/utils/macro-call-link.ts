@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { getWebOrigin } from '@core/util/webOrigin';
 
 interface CalendarCallContent {
@@ -70,9 +71,10 @@ export function removeCalendarMacroCall(
             .replace(/&amp;/g, '&')
             .trim();
           const linkedUrl = calendarMacroCallUrl({ description: paragraph });
-          const textUrl = text.match(/^Join Macro call:\s*(\S+)$/i)?.[1];
+          const textUrl = text.match(/^Join .+? call:\s*(\S+)$/i)?.[1];
           const generated =
             text === 'Join Macro call' ||
+            text === `Join ${APP_NAME} call` ||
             (textUrl !== undefined && macroCallUrl(textUrl) === linkedUrl);
           return generated && linkedUrl ? '' : paragraph;
         }
@@ -98,7 +100,7 @@ export function attachCalendarMacroCall(
 ) {
   const clean = removeCalendarMacroCall(content, existingUrl ?? url);
   return {
-    description: `${clean.description}${clean.description ? '\n' : ''}<p>Join Macro call: <a href="${url}">${url}</a></p>`,
+    description: `${clean.description}${clean.description ? '\n' : ''}<p>Join ${APP_NAME} call: <a href="${url}">${url}</a></p>`,
     location: clean.location.trim() ? clean.location : url,
   };
 }

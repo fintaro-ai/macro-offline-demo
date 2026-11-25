@@ -1,6 +1,7 @@
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { EmojiSelector } from '@core/component/Emoji/EmojiSelector';
 import { recordEmojiUsage } from '@core/component/Emoji/emojiUsage';
+import { APP_NAME } from '@core/constant/appName';
 import { focusInput } from '@core/directive/focusInput';
 import type {
   MessageActionEvent,
@@ -88,7 +89,7 @@ function buildActionItems(
     },
     {
       id: 'ask-macro',
-      label: 'Ask Macro',
+      label: `Ask ${APP_NAME}`,
       icon: SparkleIcon,
       onClick: actions?.onChat,
     },

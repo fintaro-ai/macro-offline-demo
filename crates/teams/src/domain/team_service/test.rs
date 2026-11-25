@@ -71,6 +71,7 @@ use crate::domain::{
 
 mod crm_member_access;
 mod delete_team;
+mod feedback_channel;
 mod invite_link;
 mod team_agent;
 

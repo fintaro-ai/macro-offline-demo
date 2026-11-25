@@ -14,8 +14,7 @@ import {
   type LocationSearchParams,
   URL_PARAMS,
 } from '@block-pdf/signal/location';
-import { useHasModificationData } from '@block-pdf/signal/save';
-import { useHasComments } from '@block-pdf/store/comments/commentStore';
+import { useViewedMarkup } from '@block-pdf/signal/viewed-markup';
 import {
   downloadDocxDocument,
   downloadPdfDocument,
@@ -51,8 +50,7 @@ function PdfDetailContent(props: {
 }) {
   const isAuth = useIsAuthenticated();
   const pdf = usePdfDocument();
-  const hasModificationData = useHasModificationData();
-  const hasComments = useHasComments();
+  const viewedMarkup = useViewedMarkup();
   const fileName =
     props.data.documentMetadata.documentName ?? 'Unknown Filename';
   const auth = () => ({
@@ -64,9 +62,7 @@ function PdfDetailContent(props: {
       await downloadPdfDocument({
         ...auth(),
         documentProxy: pdf.documentProxy(),
-        hasModifications: hasModificationData(),
-        hasComments: hasComments(),
-        documentId: pdf.documentId(),
+        markup: viewedMarkup(),
         fileName,
       });
     } catch (error) {
@@ -83,6 +79,7 @@ function PdfDetailContent(props: {
           printPdfDocument({
             ...auth(),
             documentProxy: pdf.documentProxy(),
+            markup: viewedMarkup(),
           }),
           'pdf-file-actions'
         );

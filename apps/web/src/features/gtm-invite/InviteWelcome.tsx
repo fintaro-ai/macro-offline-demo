@@ -1,8 +1,8 @@
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { NoiseBackground } from '@core/component/NoiseBackground';
+import { APP_NAME } from '@core/constant/appName';
 import { useIsAuthenticated } from '@core/context/user';
-import LogoIcon from '@icon/macro-logo.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import {
   usePublicGtmInviteLinkQuery,
@@ -13,6 +13,7 @@ import { A, useNavigate, useSearchParams } from '@solidjs/router';
 import { Button } from '@ui';
 import { createEffect, createMemo, Match, on, onMount, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
+import LogoIcon from '../../../branding/macro-logo.svg';
 import {
   clearPendingInviteToken,
   INVITE_TOKEN_PARAM,
@@ -154,8 +155,8 @@ export function InviteWelcome() {
                       Welcome, {details().firstName}
                     </h1>
                     <p class="max-w-md text-sm leading-relaxed text-ink-muted">
-                      Your Macro workspace is ready to set up. Bring your email,
-                      docs, and team together in one place — and your{' '}
+                      Your {APP_NAME} workspace is ready to set up. Bring your
+                      email, docs, and team together in one place — and your{' '}
                       {details().freeMonths === 1
                         ? 'first month'
                         : `first ${details().freeMonths} months`}{' '}
@@ -193,21 +194,21 @@ export function InviteWelcome() {
             <Match when={view().kind === 'expired'}>
               <UnavailableInvite
                 title="This invite link has expired"
-                body="Invite links stay open for 48 hours. Ask your Macro contact for a fresh one and we'll pick up right where this one left off."
+                body={`Invite links stay open for 48 hours. Ask your ${APP_NAME} contact for a fresh one and we'll pick up right where this one left off.`}
               />
             </Match>
 
             <Match when={view().kind === 'used'}>
               <UnavailableInvite
                 title="This invite link has already been used"
-                body="If that was you, log in to pick up where you left off. Otherwise, ask your Macro contact for a link of your own."
+                body={`If that was you, log in to pick up where you left off. Otherwise, ask your ${APP_NAME} contact for a link of your own.`}
               />
             </Match>
 
             <Match when={view().kind === 'revoked'}>
               <UnavailableInvite
                 title="This invite link is no longer active"
-                body="Ask your Macro contact for a new link."
+                body={`Ask your ${APP_NAME} contact for a new link.`}
               />
             </Match>
 
@@ -216,7 +217,7 @@ export function InviteWelcome() {
             >
               <UnavailableInvite
                 title="This invite link isn't valid"
-                body="Double-check the link you were sent, or ask your Macro contact for a new one."
+                body={`Double-check the link you were sent, or ask your ${APP_NAME} contact for a new one.`}
               />
             </Match>
           </Switch>

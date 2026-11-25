@@ -4,6 +4,7 @@ import {
   TraceFlow,
   usePending,
 } from '@app/observability/flow';
+import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui';
 import {
@@ -47,7 +48,7 @@ export function FormLoadFailureView(props: {
         <Match when={props.failure.kind === 'sign-in'}>
           <p class="font-medium text-ink">Sign in to respond</p>
           <p class="max-w-md text-sm text-ink-muted">
-            This form takes responses from Macro workspace members.
+            This form takes responses from {APP_NAME} workspace members.
           </p>
         </Match>
         <Match when={props.failure.kind === 'forbidden'}>

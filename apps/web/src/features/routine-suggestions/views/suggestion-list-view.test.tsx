@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
@@ -98,7 +99,7 @@ describe('suggestion cards', () => {
       within(pick!).getByText('You answer most mail within a day.')
     ).toBeTruthy();
     expect(within(macro!).getByText('Template')).toBeTruthy();
-    expect(within(macro!).getByText('From Macro')).toBeTruthy();
+    expect(within(macro!).getByText(`From ${APP_NAME}`)).toBeTruthy();
     expect(within(drafts!).getByText('Draft')).toBeTruthy();
     expect(
       within(drafts!).getByText('Suppliers write every week.')

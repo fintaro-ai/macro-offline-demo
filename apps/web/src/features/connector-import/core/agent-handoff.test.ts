@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { describe, expect, it } from 'vitest';
 import { agentImportHandoff } from './agent-handoff';
 import { IMPORT_CATEGORIES } from './catalog';
@@ -8,7 +9,7 @@ describe('agent import handoff', () => {
     const hubspot = crm.providers.find((p) => p.appSlug === 'hubspot')!;
     const handoff = agentImportHandoff(crm, hubspot);
     expect(handoff.input).toBe(
-      'Import my most recent companies and contacts from HubSpot into the Macro CRM.'
+      `Import my most recent companies and contacts from HubSpot into the ${APP_NAME} CRM.`
     );
     expect(handoff.instructions).toContain('ask which ones to bring over');
     expect(handoff.instructions).toContain('CreateCompany');
@@ -19,7 +20,7 @@ describe('agent import handoff', () => {
     const files = IMPORT_CATEGORIES.files;
     const notion = files.providers.find((p) => p.appSlug === 'notion')!;
     const handoff = agentImportHandoff(files, notion);
-    expect(handoff.input).toBe('Import my Notion workspace into Macro.');
+    expect(handoff.input).toBe(`Import my Notion workspace into ${APP_NAME}.`);
     expect(handoff.instructions).toContain('ImportFromNotion');
     expect(handoff.instructions).not.toContain('CreateImportEntity');
   });

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM \"BomPart\" WHERE \"documentBomId\" = $1 RETURNING sha",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sha",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6368c59f1455e1dbf698a1166e2fb5bba20b1ca4e0e8e8603393b554a8d818a0"
+}

@@ -1,4 +1,5 @@
 import { DOCS_BASE } from '@app/constants/docs-links';
+import { APP_NAME } from '@core/constant/appName';
 import { useAddInboxFlow, useEmailLinksStatus } from '@core/email-link';
 import { fireAndForget } from '@core/util/fireAndForget';
 import EmptyStateEmailGraphic from '@design/empty-state-email.svg';
@@ -110,7 +111,7 @@ export function EmailEmptyState() {
           centered
           graphic={EmptyStateEmailGraphic}
           title="Connect your email"
-          description="Bring your inbox into Macro to triage signal from noise, reply faster, and let agents work alongside your mail."
+          description={`Bring your inbox into ${APP_NAME} to triage signal from noise, reply faster, and let agents work alongside your mail.`}
           primaryAction={{
             label: 'Connect email',
             onClick: () => fireAndForget(startAddInbox(), 'add-inbox'),

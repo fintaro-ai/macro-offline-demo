@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -44,7 +45,7 @@ it('resolves the conflict version the user reviewed even if a newer version arri
   const resolve = vi.fn(async () => {});
   render(() => <MessageOperationRecovery source={{ operation, resolve }} />);
   await fireEvent.click(
-    screen.getByRole('button', { name: 'Keep Macro version' })
+    screen.getByRole('button', { name: `Keep ${APP_NAME} version` })
   );
   setOperation({ ...reviewed, revision: '6', remoteVersion: 'second' });
   await fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 export default {
   priceBreakdown: 'Price breakdown',
   catalogPrice: 'New computers: {{price}}. Your subscribed price is retained.',
@@ -15,7 +16,7 @@ export default {
   computer: 'Computer',
   sizedComputer: '{{size}} computer',
   computerName: '{{name}} · {{size}}',
-  included: 'Included for Macro',
+  included: `Included for ${APP_NAME}`,
   alive: 'Alive',
   settingUp: 'Setting up…',
   failed: 'Failed',

@@ -1,7 +1,12 @@
 //! Handler for batch project previews.
 
+#[cfg(test)]
+mod test;
+
 use axum::{Json, extract::State};
-use entity_access::domain::ports::EntityAccessService;
+use entity_access::{
+    domain::ports::EntityAccessService, inbound::axum_extractors::optional_caller_auth,
+};
 use macro_authorization::{
     MacroAuthorizationService, OptionalMacroAuthorizationExtractor, UserOrInternalService,
 };
@@ -12,7 +17,8 @@ use model::project::{
 use super::ProjectRouterState;
 use crate::domain::{models::ProjectError, ports::ProjectService};
 
-/// Get previews for a batch of project IDs.
+/// Get previews for a batch of project IDs, with details only for those the
+/// caller can view.
 #[utoipa::path(
     tag = "project",
     post,
@@ -42,14 +48,13 @@ where
     if let Some(actor) = user.acting_entity() {
         tracing::Span::current().record("actor", tracing::field::display(actor));
     }
-    let user_id = user
-        .authorization
-        .as_ref()
-        .and_then(|authorization| authorization.acting_user())
-        .map(|user| user.macro_user_id.clone());
     let previews = state
         .service
-        .get_batch_preview(user_id, request.project_ids)
+        .get_batch_preview(
+            optional_caller_auth(user.authorization.as_ref()),
+            state.access_service.as_ref(),
+            request.project_ids,
+        )
         .await?;
     Ok(Json(GetBatchProjectPreviewResponse { previews }))
 }

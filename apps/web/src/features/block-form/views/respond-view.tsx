@@ -4,6 +4,7 @@ import {
   startUiOperation,
   type UiOperation,
 } from '@app/observability/ui-operation';
+import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
@@ -485,7 +486,7 @@ export function RespondView(props: {
                     <p class="px-1 text-xs text-ink-muted">
                       Stored as a row in a database the form owner controls.{' '}
                       {props.detail.form.anonymous
-                        ? 'This form is anonymous: nobody in Macro, its owner included, can see which response is yours, and it can’t be changed.'
+                        ? `This form is anonymous: nobody in ${APP_NAME}, its owner included, can see which response is yours, and it can’t be changed.`
                         : props.detail.form.responsesVisible
                           ? 'Everyone who can open this form sees your answers and your name.'
                           : 'Your answers are visible to the form’s editors.'}
@@ -569,7 +570,7 @@ export function RespondView(props: {
                                 return 'asks for a file';
                               const kind = columnFacts().kind.type;
                               return kind === 'entity' || kind === 'relation'
-                                ? 'picks from Macro'
+                                ? `picks from ${APP_NAME}`
                                 : undefined;
                             };
                             return (

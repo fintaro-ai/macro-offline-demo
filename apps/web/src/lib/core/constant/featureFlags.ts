@@ -280,6 +280,17 @@ export const ENABLE_VIDEO_BLOCK = defineFlag({
   default: true,
 }).enabled;
 
+/**
+ * Word uploads without a storage job. Only for a self-host that runs the docx
+ * unzip worker: the editor waits for the extracted parts itself, and without
+ * that worker an uploaded file would never open. Stays off in dev for the same
+ * reason.
+ */
+export const ENABLE_DOCX_UPLOAD_WITHOUT_JOB = defineFlag({
+  env: 'ENABLE_DOCX_UPLOAD_WITHOUT_JOB',
+  default: false,
+}).enabled;
+
 export const ENABLE_DOCX_TO_PDF = defineFlag({
   env: 'ENABLE_DOCX_TO_PDF',
   default: true,
@@ -419,8 +430,26 @@ export const ENABLE_CLIENT_EMAIL_SIGNAL_FILTER = defineFlag({
 /** Desktop download settings rollout on web; native desktop always shows it. */
 export const desktopApp = defineFlag({ key: 'desktop-app' });
 
+/**
+ * Every entry to the upstream App Store and Google Play listings: the Mobile
+ * App settings tab (QR, badges, copy link), the sidebar button that opens it,
+ * and the store button of the native update prompt. Self-hosted builds set
+ * `VITE_ENABLE_APP_STORE_QR_CODE=false`, since those listings are another app.
+ */
 export const ENABLE_APP_STORE_QR_CODE = defineFlag({
   env: 'ENABLE_APP_STORE_QR_CODE',
+  default: true,
+}).enabled;
+
+/**
+ * Contact and documentation links that lead to Macro Inc rather than to the
+ * deployment's own operators: the help menu's demo call and support email,
+ * the billing support mailto, the "Report this form" abuse address, and the
+ * "Documentation" buttons. Self-hosted builds set
+ * `VITE_ENABLE_UPSTREAM_VENDOR_LINKS=false` to hide them.
+ */
+export const ENABLE_UPSTREAM_VENDOR_LINKS = defineFlag({
+  env: 'ENABLE_UPSTREAM_VENDOR_LINKS',
   default: true,
 }).enabled;
 

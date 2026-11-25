@@ -1,6 +1,7 @@
 import type { ChannelInputProps } from '@channel/Input/ChannelInput';
 import type { InputHandle, InputSnapshot } from '@channel/Input/types';
 import { SidePanel } from '@components/app/side-panel';
+import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
@@ -716,8 +717,7 @@ it('names the community and notes disappearing messages quietly', () => {
   });
   mount(fake);
   expect(screen.getByRole('heading', { name: 'Launch · Design' })).toBeTruthy();
-  const note =
-    'Disappearing messages are on in WhatsApp (7 days). Macro keeps them.';
+  const note = `Disappearing messages are on in WhatsApp (7 days). ${APP_NAME} keeps them.`;
   expect(screen.getByLabelText(note)).toBeTruthy();
   expect(screen.getByText(note)).toBeTruthy();
   // Sending works as in any chat.
@@ -783,7 +783,9 @@ it('opens members, sharing and syncing in the side panel', async () => {
   );
   await waitFor(() => expect(fake.capabilities.stopSync).toHaveBeenCalled());
   expect(
-    await screen.findByText('Syncing stopped. Its history stays in Macro.')
+    await screen.findByText(
+      `Syncing stopped. Its history stays in ${APP_NAME}.`
+    )
   ).toBeTruthy();
   expect(screen.getByText('This chat is no longer syncing')).toBeTruthy();
 });

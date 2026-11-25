@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { staticFileIdEndpoint } from '@core/constant/servers';
 import type { ResultError } from '@core/util/result';
 import { throwOnErr } from '@core/util/result';
@@ -185,7 +186,7 @@ function writeFailure(
         ),
         () => ({
           kind: 'refused',
-          reason: "This chat can't be in Macro, so nothing was sent.",
+          reason: `This chat can't be in ${APP_NAME}, so nothing was sent.`,
         })
       )
       .with(P.union('conflict', 'CONFLICT'), () => ({

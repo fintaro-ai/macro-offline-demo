@@ -509,6 +509,50 @@ describe('Task.summaries', () => {
       ],
     });
   });
+
+  test('asks for at most 500 tasks a request, in the order given', async () => {
+    const sizes: number[] = [];
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      const { document_ids } = (await request.json()) as {
+        document_ids: string[];
+      };
+      sizes.push(document_ids.length);
+      return Response.json({
+        previews: document_ids.reverse().map((id) =>
+          id === ids[500]
+            ? { type: 'no_access', document_id: id }
+            : {
+                type: 'access',
+                document_id: id,
+                document_name: id,
+                owner: 'macro|owner@example.test',
+                updated_at: null,
+                sub_type: null,
+              },
+        ),
+      });
+    }) as typeof fetch;
+    const ids = Array.from(
+      { length: 1001 },
+      (_, index) =>
+        `0198a4cc-e138-7670-a308-${index.toString(16).padStart(12, '0')}`,
+    );
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+
+    const summaries = await macro.tasks.summaries(
+      ids.map((id) => macro.tasks.byId(id)),
+    );
+
+    expect(sizes).toEqual([500, 500, 1]);
+    expect(summaries.map((summary) => summary.task.id)).toEqual(
+      ids.filter((id) => id !== ids[500]),
+    );
+  });
 });
 
 describe('InitiativeNamespace.summaries', () => {

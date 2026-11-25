@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import { MACRO_NEW_BOT_ID } from '@core/constant/macroNew';
 import { useUserId } from '@core/context/user';
 import { type CombinedRecipientItem, recipientEntityMapper } from '@core/user';
@@ -17,9 +18,9 @@ export function useAgentDmRecipients() {
     return [
       recipientEntityMapper('agent')({
         id: MACRO_NEW_BOT_ID,
-        name: 'Macro',
+        name: APP_NAME,
         handle: 'macro',
-        description: 'Your private conversation with Macro',
+        description: `Your private conversation with ${APP_NAME}`,
       }),
       ...visibleAgents
         .filter((agent) =>

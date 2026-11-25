@@ -7,7 +7,6 @@ use macro_user_id::{cowlike::CowLike, user_id::MacroUserIdStr};
 use model::document::FileType;
 use model::folder::{FileSystemNode, FileSystemNodeWithIds, FolderItem};
 use model::item::Item;
-use model::project::ProjectPreviewV2;
 use model_owner::Owner;
 use models_permissions::share_permission::{
     LinkShare, SharePermissionV2, UpdateSharePermissionRequestV2, access_level::AccessLevel,
@@ -288,26 +287,27 @@ async fn children_are_depth_one_filtered_and_type_ordered(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("projects_test_data"))
 )]
-async fn preview_preserves_found_and_missing_input_entries(
+async fn preview_paths_run_root_first_and_skip_missing_projects(
     pool: Pool<Postgres>,
 ) -> anyhow::Result<()> {
     let repo = test_repo(pool);
     let missing = "10000000-0000-0000-0000-000000000099".to_owned();
-    let previews = repo
-        .batch_get_project_preview(&[CHILD_ID.to_owned(), missing.clone()])
+    let entries = repo
+        .batch_get_project_paths(&[CHILD_ID.to_owned(), missing], None)
         .await?;
 
-    match &previews[0] {
-        ProjectPreviewV2::Found(project) => {
-            assert_eq!(project.id, CHILD_ID);
-            assert_eq!(project.path, vec!["Root", "First child"]);
-        }
-        ProjectPreviewV2::DoesNotExist(_) => panic!("child should exist"),
-    }
-    match &previews[1] {
-        ProjectPreviewV2::DoesNotExist(project) => assert_eq!(project.id, missing),
-        ProjectPreviewV2::Found(_) => panic!("missing project should not be found"),
-    }
+    assert!(entries.iter().all(|entry| entry.requested_id == CHILD_ID));
+    assert_eq!(
+        entries
+            .iter()
+            .map(|entry| entry.name.as_str())
+            .collect::<Vec<_>>(),
+        ["Root", "First child"]
+    );
+    assert_eq!(
+        entries.last().map(|entry| entry.id.as_str()),
+        Some(CHILD_ID)
+    );
     Ok(())
 }
 

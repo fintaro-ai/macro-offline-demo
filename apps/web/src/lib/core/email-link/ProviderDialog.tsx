@@ -1,3 +1,4 @@
+import { APP_NAME } from '@core/constant/appName';
 import type { EmailConnectionProviders } from '@service-auth/generated/schemas';
 import {
   Button,
@@ -79,8 +80,8 @@ export function EmailProviderDialog(
           </Show>
           <Show when={google() === 'mailbox'}>
             <p class="text-ink-muted text-sm/tight">
-              Macro connects an account's email and calendar together, so keep
-              the email permissions checked on the provider's screen.
+              {APP_NAME} connects an account's email and calendar together, so
+              keep the email permissions checked on the provider's screen.
             </p>
           </Show>
           <Show when={google() !== 'none'}>

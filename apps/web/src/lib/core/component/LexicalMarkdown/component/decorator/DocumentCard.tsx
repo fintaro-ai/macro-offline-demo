@@ -7,6 +7,7 @@ import { EntityIcon } from '@core/component/EntityIcon';
 import { useItemPreviewData } from '@core/component/ItemPreview';
 import { toast } from '@core/component/Toast/Toast';
 import { resolveBlockAlias, verifyBlockName } from '@core/constant/allBlocks';
+import { APP_NAME } from '@core/constant/appName';
 import { ENABLE_BLOCK_IN_BLOCK } from '@core/constant/featureFlags';
 import { canNestBlock, createBlockInstance } from '@core/orchestrator';
 import { blockElementSignal } from '@core/signal/blockElement';
@@ -38,6 +39,7 @@ import {
 import {
   type AccessiblePreviewItem,
   isAccessiblePreviewItem,
+  isPreviewItemFailed,
   isPreviewItemNoAccess,
 } from '@queries/preview';
 import { blockNameToItemType } from '@service-storage/client';
@@ -480,20 +482,14 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
     }
   };
 
+  // The node is shared, so only a preview with a name changes the one it has:
+  // "Deleted", like "No Access", is how it reads for this viewer alone.
   createEffect(() => {
     const i = item();
     if (!i || i.loading) return;
     if (i.access === 'access') {
       editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
         [props.documentId]: i.name,
-      });
-    } else if (i.access === 'no_access') {
-      editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-        [props.documentId]: 'No Access',
-      });
-    } else if (i.access === 'does_not_exist') {
-      editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-        [props.documentId]: 'Deleted',
       });
     }
   });
@@ -633,7 +629,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                 <Show when={canOpenInChat()}>
                   <Dropdown.Item onSelect={handleOpenInChat}>
                     <Sparkle class="size-4 shrink-0" />
-                    <span class="flex-1 truncate">Ask Macro</span>
+                    <span class="flex-1 truncate">Ask {APP_NAME}</span>
                   </Dropdown.Item>
                 </Show>
                 <Dropdown.CopyItem
@@ -793,6 +789,14 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                 : `This ${cardNoun()} was deleted`}
             </div>
           )}
+        </Match>
+        <Match when={isPreviewItemFailed(item())}>
+          <div
+            role="status"
+            class="flex flex-1 items-center justify-center p-4 text-sm text-ink-muted"
+          >
+            {`Couldn’t load this ${cardNoun()}`}
+          </div>
         </Match>
       </Switch>
     </Card>

@@ -1,8 +1,9 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
-import LogoIcon from '@icon/macro-logo.svg';
+import { APP_NAME } from '@core/constant/appName';
 import { useNavigate } from '@solidjs/router';
 import { Button, Surface } from '@ui';
 import { onMount } from 'solid-js';
+import LogoIcon from '../../../branding/macro-logo.svg';
 
 /**
  * Native-mobile entry screen shown to unauthenticated users (via `/welcome`).
@@ -23,7 +24,7 @@ export function MobileAuthWelcome() {
         <Surface depth={1}>
           <div class="flex flex-col items-center gap-2 py-10">
             <LogoIcon class="size-20 text-ink" />
-            <div class="text-lg font-medium">Welcome to Macro</div>
+            <div class="text-lg font-medium">Welcome to {APP_NAME}</div>
           </div>
           <div class="flex flex-col gap-3 px-8 pb-8">
             <Button

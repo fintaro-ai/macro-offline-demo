@@ -9,6 +9,7 @@ import {
 } from '@components/app/split-layout/components/SplitLabel';
 import { SplitToolbarLeft } from '@components/app/split-layout/components/SplitToolbar';
 import { RecipientSelector } from '@core/component/RecipientSelector';
+import { APP_NAME } from '@core/constant/appName';
 import { ENABLE_AGENT_DMS } from '@core/constant/featureFlags';
 import {
   getDisplayName,
@@ -198,7 +199,7 @@ export function ChannelCompose() {
               placeholder={
                 ENABLE_AGENT_DMS
                   ? 'To: People, agents, or email addresses'
-                  : 'To: Macro users or email addresses'
+                  : `To: ${APP_NAME} users or email addresses`
               }
               triedToSubmit={triedToSubmit}
               focusOnMount
@@ -207,10 +208,10 @@ export function ChannelCompose() {
             <div class="mt-6 p-3 flex flex-row items-center border border-edge-muted text-ink-placeholder rounded-md">
               <InfoIcon class="shrink-0 size-8 mr-4 fill-edge" />
               <p class="text-xs">
-                Send a Macro message to anyone. Share your files, tasks, emails;
-                you can <code>@mention</code> anything. If your message
-                recipient is not already a Macro user, they will receive an
-                email letting them know they received a message on Macro.
+                Send a {APP_NAME} message to anyone. Share your files, tasks,
+                emails; you can <code>@mention</code> anything. If your message
+                recipient is not already a {APP_NAME} user, they will receive an
+                email letting them know they received a message on {APP_NAME}.
               </p>
             </div>
           </div>

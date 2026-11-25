@@ -46,6 +46,7 @@ use crate::domain::{
         TeamInviteRevokedMetadata, TeamJoinMethod, TeamMacroEvent, TeamMemberJoinedMetadata,
         TeamMemberRemovedMetadata, TeamMemberRoleChangedMetadata, TeamUpdatedMetadata,
     },
+    feedback_channel::{NoOpTeamFeedbackChannel, TeamFeedbackChannel},
     invite_rewards::{InviteRewardEvent, InviteRewarder, NoOpInviteRewarder},
     model::{
         CreateTeamError, CustomerError, DeleteTeamError, InviteUsersToTeamError,
@@ -167,6 +168,9 @@ pub struct TeamServiceImpl<
     invite_rewarder: Arc<dyn InviteRewarder>,
     /// Gates preference changes until every membership writer is upgraded.
     crm_access_rollout: Arc<dyn CrmAccessRollout>,
+    /// Gives each new customer team its private feedback channel. Best-effort;
+    /// a no-op unless the composition root configures it.
+    feedback_channel: Arc<dyn TeamFeedbackChannel>,
 }
 
 fn channel_error_to_team_error(error: ChannelMutationErr) -> TeamError {
@@ -205,6 +209,7 @@ where
             owned_entity_cleanup: self.owned_entity_cleanup.clone(),
             invite_rewarder: self.invite_rewarder.clone(),
             crm_access_rollout: self.crm_access_rollout.clone(),
+            feedback_channel: self.feedback_channel.clone(),
         }
     }
 }
@@ -311,6 +316,7 @@ where
             owned_entity_cleanup: UnwiredOwnedEntityCleanup,
             invite_rewarder: Arc::new(NoOpInviteRewarder),
             crm_access_rollout: Arc::new(DisabledCrmAccessRollout),
+            feedback_channel: Arc::new(NoOpTeamFeedbackChannel),
         }
     }
 }
@@ -558,6 +564,8 @@ where
 
         // NOTE: no TeamJoined analytics event here - that event is tied to
         // the team invite that was accepted, and a direct join has none.
+        // Agents are teammates, not customers: they never see the feedback channel.
+        let joined_as_agent = matches!(join_method, TeamJoinMethod::TeamAgent { .. });
         self.publish_team_event(&TeamMacroEvent::member_joined(TeamMemberJoinedMetadata {
             team_id,
             member_id: team_member.user_id.clone().into_owned(),
@@ -565,6 +573,11 @@ where
             role: team_member.role,
             join_method,
         }));
+        if !joined_as_agent {
+            self.feedback_channel
+                .member_joined(team_id, team_member.user_id.clone().into_owned())
+                .await;
+        }
 
         Ok(Some(team_member))
     }
@@ -699,6 +712,7 @@ where
             owned_entity_cleanup: self.owned_entity_cleanup,
             invite_rewarder: self.invite_rewarder,
             crm_access_rollout: self.crm_access_rollout,
+            feedback_channel: self.feedback_channel,
         }
     }
 
@@ -725,6 +739,7 @@ where
             owned_entity_cleanup: self.owned_entity_cleanup,
             invite_rewarder: self.invite_rewarder,
             crm_access_rollout: self.crm_access_rollout,
+            feedback_channel: self.feedback_channel,
         }
     }
 
@@ -751,6 +766,7 @@ where
             owned_entity_cleanup: self.owned_entity_cleanup,
             invite_rewarder: self.invite_rewarder,
             crm_access_rollout: self.crm_access_rollout,
+            feedback_channel: self.feedback_channel,
         }
     }
 
@@ -763,6 +779,13 @@ where
     /// Replaces the rewarder for whoever brought a new member onto a team.
     pub fn with_invite_rewarder(mut self, invite_rewarder: Arc<dyn InviteRewarder>) -> Self {
         self.invite_rewarder = invite_rewarder;
+        self
+    }
+
+    /// Supplies the hook that gives each new team a private feedback channel
+    /// and adds later members to it.
+    pub fn with_feedback_channel(mut self, feedback_channel: Arc<dyn TeamFeedbackChannel>) -> Self {
+        self.feedback_channel = feedback_channel;
         self
     }
 
@@ -814,6 +837,7 @@ where
             owned_entity_cleanup,
             invite_rewarder: self.invite_rewarder,
             crm_access_rollout: self.crm_access_rollout,
+            feedback_channel: self.feedback_channel,
         }
     }
 
@@ -929,10 +953,18 @@ where
                 .map_err(DeleteTeamError::CustomerError)?;
         }
 
+        // The team row holds the marker, so read it before the row goes.
+        let feedback_channel_id = self.feedback_channel.team_deleting(team_id).await;
         self.team_repository
             .delete_team(&cleared)
             .await
             .map_err(DeleteTeamError::TeamError)?;
+        if let Some(channel_id) = feedback_channel_id {
+            // Only the owner deletes a team, and the owner owns the channel.
+            self.feedback_channel
+                .team_deleted(team_id, channel_id, actor_user_id.clone())
+                .await;
+        }
         self.publish_team_event(&TeamMacroEvent::deleted(TeamDeletedMetadata {
             team_id,
             actor_user_id,
@@ -1191,6 +1223,11 @@ where
             removed_by: removed_by_id,
             role: removed_member.member.role,
         }));
+        // Last, after every rollback point: a removal that was undone never
+        // reaches this.
+        self.feedback_channel
+            .member_removed(team_id, user_id.clone().into_owned())
+            .await;
 
         Ok(())
     }
@@ -1573,6 +1610,14 @@ where
             paid: subscription_id.is_some(),
             auto_join_domain,
         }));
+        // Best-effort and last: the team is complete whatever this does.
+        self.feedback_channel
+            .team_created(
+                *team.id(),
+                team.name().to_owned(),
+                user_id.clone().into_owned(),
+            )
+            .await;
 
         Ok(team)
     }
@@ -2223,6 +2268,12 @@ where
                 invited_by: accepted_invite.invite.invited_by,
             },
         }));
+        self.feedback_channel
+            .member_joined(
+                team_member.team_id,
+                team_member.user_id.clone().into_owned(),
+            )
+            .await;
 
         Ok(team_member)
     }

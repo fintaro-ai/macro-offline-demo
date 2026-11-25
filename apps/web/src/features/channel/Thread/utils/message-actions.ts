@@ -3,7 +3,7 @@ import { buildSimpleEntityUrl } from '@core/util/url';
 import {
   buildReplyTargetMarkdown,
   isReplyTargetData,
-  markdownToPlainText,
+  markdownToSavedText,
   type ReplyTargetParent,
   stripLeadingReplyTargetMarkdown,
 } from '@macro-inc/lexical-core';
@@ -108,7 +108,7 @@ export function buildReplyTargetValue(
     }
   }
 
-  const messageText = markdownToPlainText(
+  const messageText = markdownToSavedText(
     stripMagicChipMarkdown(
       stripLeadingReplyTargetMarkdown(input.message.content)
     )

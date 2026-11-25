@@ -372,7 +372,7 @@ pub struct CopyDocumentQueryParams {
 /// How a new document's link share is initialized.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum InitialLinkShare {
-    /// The entity-type default (md is PUBLIC/Edit), overridden only by the owner's team default.
+    /// Link sharing off, unless the owner's team default asks for a scope (md: Edit, chat: View).
     #[default]
     EntityDefault,
     /// Exactly this state, already resolved by the caller. The document never carries the

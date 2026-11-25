@@ -1,4 +1,5 @@
 import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { APP_NAME } from '@core/constant/appName';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const EMAIL_TOUR = defineTourTargets('email', [
@@ -12,7 +13,11 @@ export const emailTour = defineViewTour({
   id: 'mail',
   title: 'Email',
   connector: { kind: 'email', label: 'Google' },
-  video: { youtubeId: 'tnsxkywzTvY', title: 'Macro Mail', duration: '1:24' },
+  video: {
+    youtubeId: 'tnsxkywzTvY',
+    title: `${APP_NAME} Mail`,
+    duration: '1:24',
+  },
   steps: [
     {
       target: EMAIL_TOUR.signalNoise,

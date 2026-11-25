@@ -4,12 +4,12 @@ import {
 } from '@core/component/firstPartyBotMark';
 import { isCodexBotId } from '@core/constant/codexAgent';
 import { isCursorBotId } from '@core/constant/cursorAgent';
-import MacroLogo from '@icon/macro-logo.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
 import ClaudeIcon from '@icon/wide-claude.svg';
 import CodexIcon from '@icon/wide-codex-ide.svg';
 import CursorIcon from '@icon/wide-cursor-ide.svg';
 import type { Component, ComponentProps } from 'solid-js';
+import MacroLogo from '../../../../branding/macro-logo.svg';
 
 /** The mark a session reference wears, and the text color that tints it. */
 export type AgentSessionMark = {
