@@ -1,5 +1,6 @@
 import { useAccessRequestInvalidations } from '@app/features/access-requests/use-access-request-invalidations';
 import { AgentNavigationProvider } from '@app/features/agent-navigation/views/agent-navigation';
+import { AnalyticsConsentDialog } from '@app/features/analytics-consent/AnalyticsConsentDialog';
 import { IncomingMeetingInvitationsProvider } from '@app/features/meetings/incoming-meeting-invitations';
 import { quietHoursMute } from '@app/features/notification-sounds/core/quiet-hours';
 import { readNotificationSoundSettings } from '@app/features/notification-sounds/primitives/sound-settings';
@@ -10,6 +11,7 @@ import {
 import { usePendingNotificationNavigationEffect } from '@app/features/notifications/PendingNotificationNavigationEffect';
 import { RoutineDraftsHost } from '@app/features/routines/routine-drafts-host';
 import { SearchProvider } from '@app/features/soup/search/context';
+import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
 import { usePosthog } from '@app/lib/analytics/posthog';
 import { useInterfaceLanguageSync } from '@app/lib/i18n/use-interface-language-sync';
 import { useCalendarCache } from '@app/lib/queries/calendar/graphql/use-calendar-cache';
@@ -43,7 +45,7 @@ import {
 } from '@service-connection/client';
 import { useResumeFolderUploads } from '@service-storage/util/pendingFolderUploads';
 import { ImperativeDialogHost } from '@ui';
-import type { ParentProps } from 'solid-js';
+import { type ParentProps, Show } from 'solid-js';
 
 function ConfiguredGlobalAppStateProvider(props: ParentProps) {
   const authenticated = useIsAuthenticated();
@@ -151,6 +153,11 @@ export function AppProviders(props: ParentProps) {
             <IncomingMeetingInvitationsProvider>
               {/* Ownerless dialogs inherit app state, not a transient menu owner. */}
               <ImperativeDialogHost />
+              <Show when={CONSENT_REQUIRED}>
+                <AnalyticsConsentDialog
+                  signedIn={() => userId() !== undefined}
+                />
+              </Show>
               <AgentNavigationProvider>
                 <RoutineDraftsHost>{props.children}</RoutineDraftsHost>
               </AgentNavigationProvider>

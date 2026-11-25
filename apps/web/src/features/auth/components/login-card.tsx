@@ -1,6 +1,17 @@
+import {
+  clearSignupConsent,
+  rememberSignupConsent,
+} from '@app/features/analytics-consent/signup-intent';
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
+import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
+import { t } from '@app/lib/i18n';
 import { APP_NAME } from '@core/constant/appName';
-import { PRIVACY_URL, TERMS_URL } from '@core/constant/legalLinks';
+import {
+  PRIVACY_URL as CONSENT_DETAILS_URL,
+  PRIVACY_URL,
+  TERMS_URL,
+} from '@core/constant/legalLinks';
+import { Checkbox } from '@ui';
 import { type JSX, Show } from 'solid-js';
 import FintaroIcon from '../../../../branding/fintaro-icon.svg';
 
@@ -12,6 +23,8 @@ export function LoginCard(props: {
   agentSignup?: boolean;
   children: JSX.Element;
 }) {
+  // A new form starts unchecked, so a yes left by an abandoned form is dropped.
+  clearSignupConsent();
   return (
     <OnboardingShell>
       <div class="mx-auto flex w-full max-w-sm flex-col items-center text-center">
@@ -37,6 +50,32 @@ export function LoginCard(props: {
         >
           {props.children}
         </div>
+        <Show when={CONSENT_REQUIRED}>
+          {/* Its own optional box: not preselected, apart from the terms. */}
+          <div class="mt-6 flex w-full items-start gap-2 text-left text-xs text-ink-muted">
+            <Checkbox
+              size="sm"
+              class="gap-2"
+              onChange={(checked) => rememberSignupConsent(checked)}
+            >
+              <Checkbox.Control />
+              <Checkbox.Label>
+                {t('analyticsConsent.signupCheckbox')}
+                <span class="block text-ink-extra-muted">
+                  {t('analyticsConsent.signupCheckboxDescription')}{' '}
+                  <a
+                    href={CONSENT_DETAILS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline underline-offset-2"
+                  >
+                    {t('analyticsConsent.signupCheckboxLink')}
+                  </a>
+                </span>
+              </Checkbox.Label>
+            </Checkbox>
+          </div>
+        </Show>
         <p class="mt-8 text-xs leading-5 text-ink-extra-muted [text-wrap:balance]">
           By continuing, you agree to our{' '}
           <a

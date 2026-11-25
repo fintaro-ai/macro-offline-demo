@@ -8,6 +8,10 @@ interface ImportMetaEnv {
 
   readonly VITE_SEGMENT_WRITE_KEY: string;
   readonly VITE_POSTHOG_API_KEY: string;
+  /** `required`: no analytics before a yes. Default `none`. */
+  readonly VITE_ANALYTICS_CONSENT?: string;
+  /** `true` when heatmaps are configured, which shows their consent switch. */
+  readonly VITE_ANALYTICS_HEATMAPS?: string;
 
   /** `true` in bundles `just stack` builds, which count as local (`LOCAL_ONLY`). */
   readonly VITE_LOCAL_ONLY?: string;

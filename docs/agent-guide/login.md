@@ -550,3 +550,7 @@ then verify the registered signed-out return and a new login prompt.
 
 A failed local logout cleanup releases only its own document intent. Mounted
 expiry recovery resumes, and older superseded recovery attempts cannot act.
+
+With `VITE_ANALYTICS_CONSENT=required` the sign-in card also shows an optional,
+unchecked "Allow usage statistics" box next to the terms notice; see
+[analytics consent](settings.md#analytics-consent-account--privacy).

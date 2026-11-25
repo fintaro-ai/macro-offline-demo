@@ -62,6 +62,7 @@ import {
   Switch,
 } from 'solid-js';
 import { Transition } from 'solid-transition-group';
+import { ConsentSettings } from '../analytics-consent/ConsentSettings';
 import {
   ACCOUNT_DELETION_FEEDBACK_MAX_LENGTH,
   ACCOUNT_DELETION_REASON_OPTIONS,
@@ -497,6 +498,8 @@ export function Account() {
           </Show>
         </SettingsCard>
       </SettingsSection>
+
+      <ConsentSettings />
 
       <Show when={isSettingsTabAvailable('Billing')}>
         <AccountPlanCard />

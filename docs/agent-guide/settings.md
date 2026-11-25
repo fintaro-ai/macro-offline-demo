@@ -1253,3 +1253,20 @@ Open an existing bot to edit its profile, channels, and tokens. Its Agent contro
 also lives under a collapsed **Advanced** section. Verify that expanding and
 collapsing Advanced preserves selected options and does not submit the form.
 After creation, copy the **Bot token** before leaving; it is shown only once.
+
+## Analytics consent (Account → Privacy)
+
+With `VITE_ANALYTICS_CONSENT=required` (default `none`: no consent UI, analytics
+as before), no analytics provider loads and no event is sent until the person
+says yes. After sign-in a dialog asks once: **Usage statistics** (off by
+default) and, only with `VITE_ANALYTICS_HEATMAPS=true`, **Heatmaps**, which
+needs statistics. Decline and Accept are the same size. Account settings show
+the same switches in a **Privacy** section; turning statistics off unloads the
+providers, resets analytics and also objects to the pseudonymous id on
+server-side events. The sign-in card has its own unchecked "Allow usage
+statistics" box, recorded after the first sign-in as source `registrierung`.
+A refusal is asked again after 6 months, a yes is confirmed after 13 months,
+and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
+decision is one row in `user_consent_event` (`crates/user_consent`). With
+consent required, PostHog does not start before a yes, so its feature flags
+stay off until then.
