@@ -2,6 +2,7 @@ import {
   CONSENT_REQUIRED,
   HEATMAPS_AVAILABLE,
 } from '@app/lib/analytics/consent/config';
+import { isCurrentDecision } from '@app/lib/analytics/consent/policy';
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useRecordConsentMutation } from '@queries/auth/user-consent';
@@ -31,7 +32,11 @@ export function ConsentSettings() {
   ) => {
     const decisions = [settingsDecision(purpose, granted)];
     // Every purpose gets an answer, so the bar does not ask again.
-    if (purpose === 'statistik' && granted && !consent.stored()?.heatmaps) {
+    if (
+      purpose === 'statistik' &&
+      granted &&
+      !isCurrentDecision(consent.stored()?.heatmaps)
+    ) {
       decisions.push(settingsDecision('heatmaps', false));
     }
     fireAndForget(

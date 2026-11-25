@@ -57,22 +57,55 @@ function monthsBefore(now: Date, months: number): Date {
   return date;
 }
 
+/** A stored answer for the current text, whatever it said. */
+export function isCurrentDecision(decision: StoredDecision | undefined) {
+  return decision?.textVersion === CONSENT_TEXT_VERSION;
+}
+
+/** The statistics answer still stands: current text, not yet due again. */
+function statistikStands(stored: StoredConsent, now: Date): boolean {
+  const { statistik } = stored;
+  if (!statistik || !isCurrentDecision(statistik)) return false;
+  return (
+    statistik.decidedAt >
+    monthsBefore(
+      now,
+      statistik.granted ? CONFIRM_AFTER_MONTHS : REASK_AFTER_REFUSAL_MONTHS
+    )
+  );
+}
+
 export function consentPrompt(stored: StoredConsent, now: Date): ConsentPrompt {
   const { statistik } = stored;
-  if (!statistik || statistik.textVersion !== CONSENT_TEXT_VERSION) {
-    return 'all';
+  if (!statistikStands(stored, now)) {
+    return statistik?.granted &&
+      isCurrentDecision(statistik) &&
+      statistik.decidedAt <= monthsBefore(now, CONFIRM_AFTER_MONTHS)
+      ? 'confirm'
+      : 'all';
   }
-  if (!statistik.granted) {
-    return statistik.decidedAt <= monthsBefore(now, REASK_AFTER_REFUSAL_MONTHS)
-      ? 'all'
-      : 'none';
-  }
-  if (statistik.decidedAt <= monthsBefore(now, CONFIRM_AFTER_MONTHS)) {
-    return 'confirm';
-  }
-  // A yes without an answer for heatmaps: the second write of the bar failed.
-  if (!stored.heatmaps) return 'all';
+  // Statistics answered but heatmaps not for this text: the second write of
+  // the bar failed, so the bar stays for a retry.
+  if (!isCurrentDecision(stored.heatmaps)) return 'all';
   return 'none';
+}
+
+/**
+ * The purposes the bar still has to write for this answer. A statistics proof
+ * that already stands and says the same is not written twice; a retry after a
+ * partial save writes only what is missing.
+ */
+export function barPurposesToWrite(
+  stored: StoredConsent | undefined,
+  accepted: boolean,
+  now: Date
+): ('statistik' | 'heatmaps')[] {
+  const skipStatistik =
+    stored !== undefined &&
+    statistikStands(stored, now) &&
+    stored.statistik?.granted === accepted &&
+    !isCurrentDecision(stored.heatmaps);
+  return skipStatistik ? ['heatmaps'] : ['statistik', 'heatmaps'];
 }
 
 /** The consent the analytics layer may act on: only what is currently granted and valid. */

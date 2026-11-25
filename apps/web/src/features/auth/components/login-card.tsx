@@ -46,20 +46,19 @@ export function LoginCard(props: {
           </p>
         </Show>
         <p class="mt-8 text-xs leading-5 text-ink-extra-muted [text-wrap:balance]">
-          By continuing, you agree to our{' '}
-          <a
-            href={TERMS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline underline-offset-2 hover:text-ink-muted"
-          >
-            terms
-          </a>
           <Show
             when={CONSENT_REQUIRED}
             fallback={
               <>
-                {' '}
+                By continuing, you agree to our{' '}
+                <a
+                  href={TERMS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline underline-offset-2 hover:text-ink-muted"
+                >
+                  terms
+                </a>{' '}
                 and{' '}
                 <a
                   href={PRIVACY_URL}
@@ -73,16 +72,25 @@ export function LoginCard(props: {
               </>
             }
           >
-            . Our{' '}
+            {t('analyticsConsent.signupTermsLead')}
+            <a
+              href={TERMS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline underline-offset-2 hover:text-ink-muted"
+            >
+              {t('analyticsConsent.signupTermsLink')}
+            </a>
+            {t('analyticsConsent.signupTermsMid')}
             <a
               href={PRIVACY_URL}
               target="_blank"
               rel="noopener noreferrer"
               class="underline underline-offset-2 hover:text-ink-muted"
             >
-              privacy notice
-            </a>{' '}
-            explains how we process your data.
+              {t('analyticsConsent.signupPrivacyLink')}
+            </a>
+            {t('analyticsConsent.signupTermsTail')}
           </Show>
         </p>
       </div>

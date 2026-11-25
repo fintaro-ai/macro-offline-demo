@@ -37,8 +37,17 @@ describe('consentPrompt', () => {
 
   it('does not ask again within six months of a refusal', () => {
     expect(
-      consentPrompt({ statistik: decision(false, 5), heatmaps: undefined }, NOW)
+      consentPrompt(
+        { statistik: decision(false, 5), heatmaps: decision(false, 5) },
+        NOW
+      )
     ).toBe('none');
+  });
+
+  it('asks again when a refusal has no heatmaps answer for this text', () => {
+    expect(
+      consentPrompt({ statistik: decision(false, 1), heatmaps: undefined }, NOW)
+    ).toBe('all');
   });
 
   it('asks again after six months of a refusal', () => {
