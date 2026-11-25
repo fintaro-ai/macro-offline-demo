@@ -818,6 +818,55 @@ async fn create_uses_grapheme_limit_and_orchestrates_parent_side_effects() {
     );
 }
 
+#[derive(Default)]
+struct RecordingCreationObserver(Mutex<Vec<MacroUserIdStr<'static>>>);
+
+impl ProjectCreationObserver for RecordingCreationObserver {
+    fn created(&self, user: Option<&MacroUserIdStr<'static>>) {
+        self.0.lock().unwrap().extend(user.cloned());
+    }
+}
+
+#[tokio::test]
+async fn only_direct_project_creation_is_observed() {
+    let user = user_id("macro|actor@example.com");
+    let principal = CreationPrincipal::User(user.clone());
+    let mut repo = MockProjectRepo::new();
+    repo.expect_get_team_default_link_share()
+        .returning(|_| Box::pin(async { Ok(None) }));
+    repo.expect_create_project().times(2).returning(|_| {
+        Box::pin(async {
+            Ok(project(
+                &Uuid::new_v4().to_string(),
+                "macro|actor@example.com",
+                None,
+            ))
+        })
+    });
+    let observer = Arc::new(RecordingCreationObserver::default());
+    let service = mutation_service(repo, RecordingEam::default(), RecordingIndexer::default())
+        .with_creation_observer(Some(observer.clone()));
+    let request = CreateProjectRequest {
+        name: "Project".to_string(),
+        project_parent_id: None,
+    };
+
+    service
+        .create_project_copy(
+            &principal,
+            CreateProjectRequest {
+                name: "Project copy".to_string(),
+                project_parent_id: None,
+            },
+        )
+        .await
+        .unwrap();
+    assert!(observer.0.lock().unwrap().is_empty());
+
+    service.create_project(&principal, request).await.unwrap();
+    assert_eq!(*observer.0.lock().unwrap(), [user]);
+}
+
 #[tokio::test]
 async fn create_project_publishes_repository_metadata_after_success() {
     let project_id = Uuid::new_v4();

@@ -659,26 +659,50 @@ async fn run_server() -> anyhow::Result<()> {
             entity_access_management_service.clone(),
         ));
 
-    let project_service = Arc::new(ProjectServiceImpl::new(
-        PgProjectRepo::new(db.clone(), owned_entity_registrar.clone()),
-        S3ProjectUploadAdapter::new(
-            macro_aws_config::s3_client().await,
-            config.document_storage_bucket.as_ref(),
-            config.docx_document_upload_bucket.as_ref(),
-            config.upload_staging_bucket.as_ref(),
+    let umami = config.umami();
+    let umami_enabled = umami.is_some();
+    let analytics_client = Arc::new(AnalyticsClient::new(AnalyticsClientConfig {
+        google_analytics: None,
+        meta: MetaConfig::from_optional(
+            config.meta_pixel_id.value(),
+            config.meta_access_token.value(),
+            config.meta_test_event_code.value(),
         ),
-        DynamoBulkUploadAdapter::new(dynamodb_client.clone()),
-        ShaCountAdapter::new(Redis::new(redis_client.clone())),
-        entity_access_management_service.clone(),
-        SqsProjectSearchIndexer::new(Arc::new(sqs_client.clone()), macro_event_broker.clone()),
-        crate::outbound::filed_items::FiledItemsUnfilerAdapter::new(db.clone()),
-        if cfg!(feature = "local") {
-            Some(uuid::uuid!("d50676e2-0a12-4c62-bc07-4b1cb6d8e9bc"))
-        } else {
-            None
-        },
-        macro_event_broker.clone(),
-    ));
+        posthog: None,
+        umami,
+    }));
+
+    let usage_analytics = umami_enabled.then(|| {
+        Arc::new(crate::outbound::usage_analytics::UsageAnalytics::new(
+            analytics_client.as_ref().clone(),
+        ))
+    });
+
+    let project_service = Arc::new(
+        ProjectServiceImpl::new(
+            PgProjectRepo::new(db.clone(), owned_entity_registrar.clone()),
+            S3ProjectUploadAdapter::new(
+                macro_aws_config::s3_client().await,
+                config.document_storage_bucket.as_ref(),
+                config.docx_document_upload_bucket.as_ref(),
+                config.upload_staging_bucket.as_ref(),
+            ),
+            DynamoBulkUploadAdapter::new(dynamodb_client.clone()),
+            ShaCountAdapter::new(Redis::new(redis_client.clone())),
+            entity_access_management_service.clone(),
+            SqsProjectSearchIndexer::new(Arc::new(sqs_client.clone()), macro_event_broker.clone()),
+            crate::outbound::filed_items::FiledItemsUnfilerAdapter::new(db.clone()),
+            if cfg!(feature = "local") {
+                Some(uuid::uuid!("d50676e2-0a12-4c62-bc07-4b1cb6d8e9bc"))
+            } else {
+                None
+            },
+            macro_event_broker.clone(),
+        )
+        .with_creation_observer(usage_analytics.clone().map(|analytics| {
+            analytics as Arc<dyn projects_hex::domain::service::ProjectCreationObserver>
+        })),
+    );
 
     let document_service = Arc::new(DocumentServiceImpl::new(
         document_repo,
@@ -796,16 +820,6 @@ async fn run_server() -> anyhow::Result<()> {
     let cal_event_type_content_names_secret = secretsmanager_client
         .get_maybe_secret_value(env, CalEventTypeContentNamesKey::new()?)
         .await?;
-
-    let analytics_client = Arc::new(AnalyticsClient::new(AnalyticsClientConfig {
-        google_analytics: None,
-        meta: MetaConfig::from_optional(
-            config.meta_pixel_id.value(),
-            config.meta_access_token.value(),
-            config.meta_test_event_code.value(),
-        ),
-        posthog: None,
-    }));
 
     let cal_event_type_meta: std::collections::HashMap<u64, CalEventMeta> =
         serde_json::from_str(cal_event_type_content_names_secret.as_ref())
@@ -1955,7 +1969,10 @@ async fn run_server() -> anyhow::Result<()> {
             db.clone(),
             lexical_client.clone(),
         ),
-    );
+    )
+    .with_creation_observer(usage_analytics.clone().map(|analytics| {
+        analytics as Arc<dyn documents_hex::domain::create::DocumentCreationObserver>
+    }));
     // Forms' ids are their surfaces' ids, so the public surface API asks the
     // forms domain which ids are taken.
     let collab_surface_service = Arc::new(
@@ -1992,14 +2009,20 @@ async fn run_server() -> anyhow::Result<()> {
     );
 
     // Shared by the databases router and the unified entity-mutation router.
-    let databases_service = Arc::new(databases::wiring::build_service(
-        db.clone(),
-        entity_access_service.clone(),
-        databases::outbound::gateway_event_publisher::GatewayTableEventPublisher::new(
-            conn_gateway_client.as_ref().clone(),
-        ),
-        macro_event_broker.clone(),
-    ));
+    let databases_service =
+        Arc::new(
+            databases::wiring::build_service(
+                db.clone(),
+                entity_access_service.clone(),
+                databases::outbound::gateway_event_publisher::GatewayTableEventPublisher::new(
+                    conn_gateway_client.as_ref().clone(),
+                ),
+                macro_event_broker.clone(),
+            )
+            .with_row_creation_observer(usage_analytics.clone().map(|analytics| {
+                analytics as Arc<dyn databases::domain::service::RowCreationObserver>
+            })),
+        );
     let pipeline_service = Arc::new(crm::domain::pipelines::PipelineServiceImpl::new(
         crm::outbound::pipelines::PgPipelineRepo::new(
             db.clone(),
@@ -2662,6 +2685,9 @@ async fn run_server() -> anyhow::Result<()> {
     ));
     let api_context = ApiContext {
         search_term_matching,
+        search_observer: usage_analytics.map(|analytics| {
+            analytics as Arc<dyn search_service::SearchObserver>
+        }),
         saved_views,
         sync_sessions,
         dictation_state,

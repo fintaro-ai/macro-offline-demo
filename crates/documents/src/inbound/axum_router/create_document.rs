@@ -18,7 +18,7 @@ use super::DocumentRouterState;
 use crate::domain::models::{
     DocumentError, ImportEmailAttachmentRepoArgs, InitialLinkShare, NewDocument,
 };
-use crate::domain::ports::DocumentService;
+use crate::domain::ports::{DocumentService, create::DocumentCreationService};
 use crate::domain::response::CreateDocumentResponse;
 
 /// Handler for `POST /documents`.
@@ -42,7 +42,7 @@ use crate::domain::response::CreateDocumentResponse;
 )]
 #[tracing::instrument(skip(state, project))]
 pub async fn create_document_handler<
-    T: DocumentService,
+    T: DocumentService + DocumentCreationService,
     Svc: EntityAccessService,
     Auth: MacroAuthorizationService,
 >(
@@ -58,8 +58,8 @@ pub async fn create_document_handler<
 
     let job_id = req.job_id.clone();
     let response_data = state
-        .service
-        .create_document(&principal, new_document(req), job_id)
+        .creator
+        .register_document(&principal, new_document(req), job_id)
         .await?;
 
     Ok(Json(CreateDocumentResponse {
@@ -74,7 +74,7 @@ pub async fn create_document_handler<
 /// caller may import an email attachment.
 #[tracing::instrument(skip(state, caller, project), fields(user_id=?caller.authorization.user.macro_user_id))]
 pub async fn create_document_internal_handler<
-    T: DocumentService,
+    T: DocumentService + DocumentCreationService,
     Svc: EntityAccessService,
     Auth: MacroAuthorizationService,
 >(
@@ -101,8 +101,8 @@ pub async fn create_document_internal_handler<
         None => {
             let job_id = req.job_id.clone();
             state
-                .service
-                .create_document(&CreationPrincipal::User(user), new_document(req), job_id)
+                .creator
+                .register_document(&CreationPrincipal::User(user), new_document(req), job_id)
                 .await?
         }
     };

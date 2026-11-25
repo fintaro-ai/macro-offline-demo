@@ -489,6 +489,14 @@ pub trait ProjectService: Send + Sync + 'static {
         args: CreateProjectRequest,
     ) -> impl Future<Output = Result<Project, ProjectError>> + Send;
 
+    /// Create one folder during a tree duplication, whose owner will either
+    /// complete the entire copy or clean up all the folders it created.
+    fn create_project_copy(
+        &self,
+        principal: &CreationPrincipal,
+        args: CreateProjectRequest,
+    ) -> impl Future<Output = Result<Project, ProjectError>> + Send;
+
     /// Create a project that takes its last-edit time from what is put in
     /// it: it starts never edited and does not mark its parent updated, and
     /// documents created in it with their own dates date it and the projects

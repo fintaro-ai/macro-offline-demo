@@ -187,6 +187,14 @@ impl ProjectService for FakeProjectService {
         Ok(project())
     }
 
+    async fn create_project_copy(
+        &self,
+        _principal: &CreationPrincipal,
+        _args: CreateProjectRequest,
+    ) -> Result<Project, ProjectError> {
+        unreachable!("the creation route does not duplicate folders")
+    }
+
     async fn create_project_dated_by_contents(
         &self,
         _principal: &CreationPrincipal,

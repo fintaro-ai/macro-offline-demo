@@ -1,6 +1,9 @@
 //! Concrete project service composition.
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
 
 use entity_access::domain::batch_view::{MAX_BATCH_PREVIEW_IDS, viewable_ids};
 use entity_access::domain::models::{
@@ -75,6 +78,12 @@ fn event_actor_user_id(auth: &EntityAccessAuth) -> Option<MacroUserIdStr<'static
     }
 }
 
+/// Receives successful project creations.
+pub trait ProjectCreationObserver: Send + Sync {
+    /// Records a new project.
+    fn created(&self, user: Option<&MacroUserIdStr<'static>>);
+}
+
 /// Concrete project service backed by repository and external-system ports.
 pub struct ProjectServiceImpl<R, U, D, Sha, Eam, Idx, Unf, B>
 where
@@ -105,6 +114,7 @@ where
     pub macro_event_broker: B,
     /// Optional deterministic upload request ID used by local development.
     pub fixed_upload_request_id: Option<Uuid>,
+    creation_observer: Option<Arc<dyn ProjectCreationObserver>>,
 }
 
 impl<R, U, D, Sha, Eam, Idx, Unf, B> ProjectServiceImpl<R, U, D, Sha, Eam, Idx, Unf, B>
@@ -141,7 +151,17 @@ where
             filed_items_unfiler,
             macro_event_broker,
             fixed_upload_request_id,
+            creation_observer: None,
         }
+    }
+
+    /// Observe successful creations through this service.
+    pub fn with_creation_observer(
+        mut self,
+        observer: Option<Arc<dyn ProjectCreationObserver>>,
+    ) -> Self {
+        self.creation_observer = observer;
+        self
     }
 
     /// Publish a project lifecycle event; failures are logged and dropped.
@@ -456,6 +476,18 @@ where
     }
 
     async fn create_project(
+        &self,
+        principal: &CreationPrincipal,
+        args: CreateProjectRequest,
+    ) -> Result<Project, ProjectError> {
+        let project = self.insert_project(principal, args, None).await?;
+        if let Some(observer) = &self.creation_observer {
+            observer.created(principal.user());
+        }
+        Ok(project)
+    }
+
+    async fn create_project_copy(
         &self,
         principal: &CreationPrincipal,
         args: CreateProjectRequest,

@@ -735,6 +735,17 @@ impl BootStubEnv {
     fn write(&self, env: &mut BTreeMap<String, String>) {
         // DSS requires a project key at boot; real flag evaluation needs Doppler.
         env.insert("POSTHOG_API_KEY".into(), "local-posthog-project-key".into());
+        // Blank optional values keep Umami inactive in a stack without Doppler.
+        for key in [
+            "UMAMI_HOST",
+            "UMAMI_WEBSITE_ID",
+            "UMAMI_SERVER_IDS",
+            "ANALYTICS_ID_SECRET",
+            "ANALYTICS_TEAM_SECRET",
+            "UMAMI_INTERNAL_DOMAINS",
+        ] {
+            env.insert(key.into(), String::new());
+        }
         // The email focus worker polls its flag with this; a placeholder fails
         // each poll, so a local worker classifies nothing without Doppler.
         env.insert(

@@ -14,6 +14,10 @@ Server-side analytics: Google Analytics, Meta Conversions, PostHog, and Umami
   the validated `RouteTemplate` (no ids, no query) and `AppVersion` (digits and
   dots). Never add a free-text field. `api` is sent once per user, route and
   minute, `aktiv` once per user and day (in-memory `Throttle`).
+- `search_executed` buckets the number of results on the returned page into
+  `0`, `1-9`, or `>=10`. `file_uploaded` accepts the original MIME type and byte
+  length and emits only a file group and one of four decimal size buckets
+  starting at 0, 100,000, 5,000,000, and 50,000,000 bytes.
 - `src/bin/analytics_ids.rs`: `analytics_ids user|team <id>` prints the
   pseudonym for deletion requests; reads `ANALYTICS_ID_SECRET` and
   `ANALYTICS_TEAM_SECRET` from the environment (e.g. via Doppler).

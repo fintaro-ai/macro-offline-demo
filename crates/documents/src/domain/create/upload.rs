@@ -124,6 +124,7 @@ where
         let principal = principal.clone();
         let document_service = self.document_service.clone();
         let bytes_uploader = self.bytes_uploader.clone();
+        let creation_observer = self.creation_observer.clone();
         // Own the entire write so dropping the caller cannot interrupt metadata
         // creation before we know its ID, the upload, or failure cleanup.
         tokio::spawn(agent_correlation::context::capture(
@@ -172,6 +173,9 @@ where
                         .cleanup_created_document(created.document_id())
                         .await;
                     return Err(error);
+                }
+                if let Some(observer) = creation_observer {
+                    observer.created(principal.user(), false);
                 }
                 Ok(created)
             }

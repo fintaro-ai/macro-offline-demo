@@ -108,6 +108,18 @@ maybe_env_vars! {
     /// egress workers. When set, buckets are addressed path-style
     /// (`endpoint/bucket/key`). Unset uploads to AWS S3.
     pub struct CallRecordingS3Endpoint;
+    /// Umami host for server-side usage events. Off when unset.
+    pub struct UmamiHost;
+    /// Umami website id of the server events site.
+    pub struct UmamiWebsiteId;
+    /// `an` sends pseudonymous user id and team hash; default off.
+    pub struct UmamiServerIds;
+    /// Key of the pseudonymous user id.
+    pub struct AnalyticsIdSecret;
+    /// Key of the pseudonymous team hash.
+    pub struct AnalyticsTeamSecret;
+    /// Comma-separated email domains counted as own accounts.
+    pub struct UmamiInternalDomains;
     /// Optional Meta Pixel ID; Meta tracking of cal.com bookings is off unless
     /// this and [`MetaAccessToken`] both hold real values.
     pub struct MetaPixelId;
@@ -131,6 +143,18 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// PostHog host (optional)
     pub posthog_host: PosthogHost,
+    /// Umami host (optional).
+    pub umami_host: UmamiHost,
+    /// Umami website id (optional).
+    pub umami_website_id: UmamiWebsiteId,
+    /// Umami ids switch (optional, default off).
+    pub umami_server_ids: UmamiServerIds,
+    /// User id key (optional).
+    pub analytics_id_secret: AnalyticsIdSecret,
+    /// Team hash key (optional).
+    pub analytics_team_secret: AnalyticsTeamSecret,
+    /// Own-account email domains (optional).
+    pub umami_internal_domains: UmamiInternalDomains,
     /// Default-off quota admission and prospective usage counting.
     #[macro_config_default(ai_usage::AiUsageEnforcement::Disabled)]
     pub enable_ai_usage_enforcement: ai_usage::AiUsageEnforcement,
@@ -296,6 +320,20 @@ pub struct Config {
 }
 
 impl Config {
+    /// The Umami configuration, or `None` when `UMAMI_HOST` or
+    /// `UMAMI_WEBSITE_ID` is unset.
+    pub fn umami(&self) -> Option<analytics_client::UmamiConfig> {
+        analytics_client::UmamiConfig::from_optional(
+            self.umami_host.value(),
+            self.umami_website_id.value(),
+            self.umami_server_ids.value(),
+            self.analytics_id_secret.value(),
+            self.analytics_team_secret.value(),
+            self.umami_internal_domains.value(),
+            self.environment,
+        )
+    }
+
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {
