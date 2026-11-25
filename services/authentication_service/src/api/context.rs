@@ -164,6 +164,9 @@ pub(crate) type ReferralServiceType =
 
 pub(crate) type GtmInviteServiceType = GtmInviteServiceImpl<PgGtmInviteRepo>;
 
+pub(crate) type UserConsentServiceType = user_consent::domain::service::UserConsentServiceImpl<
+    user_consent::outbound::pg_user_consent_repo::PgUserConsentRepo,
+>;
 pub(crate) type UserLanguageServiceType = UserLanguageServiceImpl<PgUserLanguageRepo>;
 pub(crate) type SystemStatusServiceType =
     SystemStatusServiceImpl<PgSystemStatusRepo, ConnectionGatewayStatusBroadcaster>;
@@ -320,6 +323,7 @@ pub(crate) struct ApiContext {
     pub referral_service: Arc<ReferralServiceType>,
     pub gtm_invite_service: Arc<GtmInviteServiceType>,
     pub user_language_service: Arc<UserLanguageServiceType>,
+    pub user_consent_service: Arc<UserConsentServiceType>,
     pub system_status_service: Arc<SystemStatusServiceType>,
     pub rate_limit_service: RateLimiter,
     /// Publishes user profile events such as `user.picture_changed`.

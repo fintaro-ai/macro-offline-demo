@@ -6,6 +6,7 @@ import {
 import {
   initializeGoogleAnalytics,
   initializeMetaPixel,
+  removeProviderElements,
 } from '@app/lib/analytics/providers';
 import { frontendInstanceId } from '@app/observability/frontend-instance';
 import {
@@ -25,6 +26,8 @@ import type { Language } from '@service-auth/generated/schemas/language';
 import type { Team } from '@service-auth/generated/schemas/team';
 import { type CaptureOptions, PostHog } from 'posthog-js';
 import { match } from 'ts-pattern';
+import { CONSENT_REQUIRED } from './consent/config';
+import type { AnalyticsConsent } from './consent/policy';
 import { isIgnorableException, rewriteNativeFrameUrls } from './exceptionList';
 import { normalizeAnalyticsEmail } from './mobileCaptureIdentity';
 import { getPlanAnalyticsProperties } from './planProperties';
@@ -182,7 +185,7 @@ function setFlagEnvironment(
   );
 }
 
-const initializePosthog = (instance: PostHog) => {
+const initializePosthog = (instance: PostHog, consent: AnalyticsConsent) => {
   const key = import.meta.env.VITE_POSTHOG_API_KEY;
   if (!key) return;
 
@@ -197,6 +200,10 @@ const initializePosthog = (instance: PostHog) => {
     // PostHog captures utm_* and click ids on its own. `signup_flow` is added
     // on the mobile-email desktop link so that path is its own campaign field.
     custom_campaign_params: ['signup_flow'],
+    // With consent required, heatmaps follow their own yes and nothing is recorded.
+    ...(CONSENT_REQUIRED
+      ? { capture_heatmaps: consent.heatmaps, disable_session_recording: true }
+      : {}),
     // Runs before the first `/flags` request.
     loaded: setFlagEnvironment,
     prepare_external_dependency_script: (script) => {
@@ -255,14 +262,72 @@ const createAnalytics = () => {
   // can mistake those loads for external links and open the system browser.
   const metaPixelEnabled = !isTauri();
 
+  let consent: AnalyticsConsent = {
+    statistik: !CONSENT_REQUIRED,
+    heatmaps: false,
+  };
+  // Whether this page ever initialized PostHog, so a later yes opts back in
+  // instead of initializing twice.
+  let posthogInitialized = false;
+  let providersRunning = false;
+
+  /** No provider call of any kind while this is true. */
+  const blocked = () => disabled || !consent.statistik;
+
   const initializeProviders = () => {
-    if (disabled) return;
+    if (blocked() || providersRunning) return;
+    providersRunning = true;
 
     if (!isPrivateCallPage()) {
       tryInitialize(initializeGoogleAnalytics);
       if (metaPixelEnabled) tryInitialize(initializeMetaPixel);
     }
-    tryInitialize(() => initializePosthog(posthog));
+    if (posthogInitialized) {
+      tryInitialize(() => posthog.opt_in_capturing());
+    } else {
+      posthogInitialized = true;
+      tryInitialize(() => initializePosthog(posthog, consent));
+    }
+  };
+
+  const stopProviders = () => {
+    if (!providersRunning) return;
+    providersRunning = false;
+    tryInitialize(() => {
+      if (posthogInitialized) {
+        posthog.opt_out_capturing();
+        posthog.reset();
+      }
+      (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
+        true;
+      if (typeof fbq === 'function') fbq('consent', 'revoke');
+      removeProviderElements();
+    });
+  };
+
+  /**
+   * Applies the person's consent. A no unloads the providers and resets their
+   * identity; a yes starts them. Without `VITE_ANALYTICS_CONSENT=required`
+   * this does nothing.
+   */
+  const setConsent = (next: AnalyticsConsent) => {
+    if (!CONSENT_REQUIRED) return;
+    const previous = consent;
+    consent = next;
+    if (previous.statistik && !next.statistik) {
+      stopProviders();
+      return;
+    }
+    if (!previous.statistik && next.statistik) {
+      (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
+        false;
+      initializeProviders();
+    }
+    if (previous.heatmaps !== next.heatmaps && posthogInitialized) {
+      tryInitialize(() =>
+        posthog.set_config({ capture_heatmaps: next.heatmaps })
+      );
+    }
   };
 
   initializeProviders();
@@ -273,7 +338,7 @@ const createAnalytics = () => {
     data?: Record<string, unknown>,
     options?: TrackOptions & { eventID?: string }
   ) => {
-    if (disabled || isPrivateCallPage()) return;
+    if (blocked() || isPrivateCallPage()) return;
 
     const enriched = {
       ...data,
@@ -366,7 +431,7 @@ const createAnalytics = () => {
     action: GoogleConversionAction,
     data?: { value?: number; currency?: string; transaction_id?: string }
   ) => {
-    if (disabled) return;
+    if (blocked()) return;
 
     try {
       gtag('event', 'conversion', {
@@ -394,7 +459,7 @@ const createAnalytics = () => {
     userId: string,
     email: string | null | undefined
   ) => {
-    if (disabled) return;
+    if (blocked()) return;
     const normalized = normalizeAnalyticsEmail(email);
     if (!normalized || normalized === userId) return;
     if (readMergedEmail(userId) === normalized) return;
@@ -416,7 +481,7 @@ const createAnalytics = () => {
   };
 
   const identify = (userID: string, info: Partial<UserIdentifyInfo>) => {
-    if (disabled) return;
+    if (blocked()) return;
 
     const { setOnce, email: rawEmail, ...rest } = info;
     const email = normalizeAnalyticsEmail(rawEmail);
@@ -460,7 +525,7 @@ const createAnalytics = () => {
   };
 
   const setPlanProperties = (licenseStatus: string | undefined) => {
-    if (disabled) return;
+    if (blocked()) return;
 
     try {
       const properties = getPlanAnalyticsProperties(licenseStatus);
@@ -477,7 +542,7 @@ const createAnalytics = () => {
   let reportedInterfaceLanguage: Language | undefined;
 
   const setInterfaceLanguage = (language: Language) => {
-    if (disabled || reportedInterfaceLanguage === language) return;
+    if (blocked() || reportedInterfaceLanguage === language) return;
 
     try {
       posthog.setPersonProperties({ [INTERFACE_LANGUAGE_PROPERTY]: language });
@@ -492,7 +557,7 @@ const createAnalytics = () => {
   let syncedTeamGroupKey: string | undefined;
 
   const setTeamGroup = (team: TeamGroupInfo) => {
-    if (disabled) return;
+    if (blocked()) return;
 
     const key = `${team.id}:${team.name}:${team.enterprise}`;
     if (syncedTeamGroupKey === key) return;
@@ -509,7 +574,7 @@ const createAnalytics = () => {
   };
 
   const clearTeamGroup = () => {
-    if (disabled) return;
+    if (blocked()) return;
 
     syncedTeamGroupKey = undefined;
     try {
@@ -523,7 +588,7 @@ const createAnalytics = () => {
   };
 
   const reset = () => {
-    if (disabled) return;
+    if (blocked()) return;
 
     try {
       gtag('config', GA_ID, { user_id: undefined });
@@ -542,7 +607,7 @@ const createAnalytics = () => {
   };
 
   const pageView = (pageTitle: string, opts?: PageViewOptions) => {
-    if (disabled) return;
+    if (blocked()) return;
 
     if (isPrivateCallPage()) return;
     const pagePath = redactLinkTokens(opts?.path ?? window.location.pathname);
@@ -584,6 +649,7 @@ const createAnalytics = () => {
   return {
     posthog,
     initializeProviders,
+    setConsent,
     track,
     trackMeta,
     trackGoogleConversion,
@@ -600,6 +666,8 @@ const createAnalytics = () => {
 
 export type AnalyticsInterface = {
   posthog: PostHog;
+  /** Applies the person's analytics consent; see `VITE_ANALYTICS_CONSENT`. */
+  setConsent: (consent: AnalyticsConsent) => void;
   track: TrackFn;
   trackMeta: (
     event: MetaStandardEvent,

@@ -1,4 +1,5 @@
 import accountManager from './en/account-manager';
+import analyticsConsent from './en/analytics-consent';
 import agentAutoArchive from './en/agent-auto-archive';
 import agentControls from './en/agent-controls';
 import agentNavigation from './en/agent-navigation';
@@ -88,6 +89,7 @@ export default {
   settingsEmail,
   runtimeSharing,
   settingsLanguage,
+  analyticsConsent,
   settingsMobileApp,
   settingsNav,
   splitMenu,

@@ -25,6 +25,7 @@ fn config_values() -> serde_json::Value {
         "GITHUB_CLIENT_SECRET",
         "GITHUB_IDP_ID",
         "ACCOUNT_LINK_STATE_SECRET",
+        "ANALYTICS_ID_SECRET",
         "STRIPE_PRICE_ID",
         "INTERNAL_API_KEY",
         "KAFKA_BROKERS",
@@ -648,4 +649,25 @@ fn the_computers_agents_worker_is_off_unless_turned_on() {
     values["COMPUTERS_AGENT_EFFECTS"] = serde_json::json!("yes");
     let config: Config = serde_json::from_value(values).unwrap();
     assert!(config.computer_agent_effects().is_err());
+}
+
+#[test]
+fn the_analytics_id_secret_is_mandatory_and_not_blank() {
+    let mut missing = config_values();
+    missing
+        .as_object_mut()
+        .unwrap()
+        .remove("ANALYTICS_ID_SECRET");
+    let Err(error) = serde_json::from_value::<Config>(missing) else {
+        panic!("ANALYTICS_ID_SECRET must be mandatory");
+    };
+    assert!(error.to_string().contains("ANALYTICS_ID_SECRET"));
+
+    let mut blank = config_values();
+    blank["ANALYTICS_ID_SECRET"] = serde_json::json!("  ");
+    let config: Config = serde_json::from_value(blank).unwrap();
+    assert!(config.validate_analytics_id_secret().is_err());
+
+    let config: Config = serde_json::from_value(config_values()).unwrap();
+    config.validate_analytics_id_secret().unwrap();
 }

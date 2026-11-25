@@ -235,6 +235,9 @@ use model::user::{
                 /// /user/language
                 user_language::inbound::axum_router::get_user_language_handler::<crate::api::context::UserLanguageServiceType, crate::api::context::AuthorizationService>,
                 user_language::inbound::axum_router::put_user_language_handler::<crate::api::context::UserLanguageServiceType, crate::api::context::AuthorizationService>,
+                /// /user/consent
+                user_consent::inbound::axum_router::get_user_consent_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
+                user_consent::inbound::axum_router::post_user_consent_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
                 /// /referral
                 referral::inbound::axum_router::get_referral_code_handler::<crate::api::context::ReferralServiceType, crate::api::context::RateLimiter, crate::api::context::AuthorizationService>,
                 referral::inbound::axum_router::post_referral_invite_handler::<crate::api::context::ReferralServiceType, crate::api::context::RateLimiter, crate::api::context::AuthorizationService>,
@@ -279,6 +282,11 @@ use model::user::{
                         PutUserNameQueryParams,
                         UserName,
                         UserLanguage,
+                        user_consent::domain::models::ConsentState,
+                        user_consent::domain::models::PurposeState,
+                        user_consent::domain::models::ConsentDecision,
+                        user_consent::domain::models::ConsentPurpose,
+                        user_consent::domain::models::ConsentSource,
                         Language,
                         UserNames,
                         GetNamesWithEmailRequestBody,
