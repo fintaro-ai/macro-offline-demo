@@ -36,6 +36,33 @@ export function useRecordConsentMutation() {
       }
       return state;
     },
+    // A withdrawal counts the moment it is made, not when the server answers.
+    onMutate: async (decisions: ConsentDecision[]) => {
+      const key = authKeys.userConsent.queryKey;
+      await queryClient.cancelQueries({ queryKey: key });
+      const withdrawn = new Set(
+        decisions.filter((d) => !d.granted).map((d) => d.purpose)
+      );
+      if (withdrawn.size === 0) return;
+      queryClient.setQueryData<ConsentState>(key, (state) => {
+        if (!state) return state;
+        const decidedAt = new Date().toISOString();
+        const off = (purpose: 'statistik' | 'heatmaps') => {
+          const current = state[purpose];
+          return current ? { ...current, granted: false, decidedAt } : current;
+        };
+        const statistikOff = withdrawn.has('statistik');
+        return {
+          ...state,
+          statistik: statistikOff ? off('statistik') : state.statistik,
+          heatmaps:
+            statistikOff || withdrawn.has('heatmaps')
+              ? off('heatmaps')
+              : state.heatmaps,
+          analyticsId: statistikOff ? null : state.analyticsId,
+        };
+      });
+    },
     onSuccess: (state) => {
       if (state) {
         queryClient.setQueryData(authKeys.userConsent.queryKey, state);

@@ -1,4 +1,7 @@
-import { rememberSignupConsent } from '@app/features/analytics-consent/signup-intent';
+import {
+  clearSignupConsent,
+  rememberSignupConsent,
+} from '@app/features/analytics-consent/signup-intent';
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
 import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
 import { t } from '@app/lib/i18n';
@@ -20,6 +23,8 @@ export function LoginCard(props: {
   agentSignup?: boolean;
   children: JSX.Element;
 }) {
+  // A new form starts unchecked, so a yes left by an abandoned form is dropped.
+  clearSignupConsent();
   return (
     <OnboardingShell>
       <div class="mx-auto flex w-full max-w-sm flex-col items-center text-center">
