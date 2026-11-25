@@ -534,7 +534,12 @@ class MultiUserTranscriber:
         self.ctx = ctx
         self.http_client = http_client
         self._sessions: dict[str, AgentSession] = {}
+        self._starting: set[str] = set()
         self._tasks: set[asyncio.Task] = set()
+        # LiveKit allows one primary (recorded) AgentSession per job. Claim it
+        # synchronously: participants already in the room when the agent joins
+        # connect back to back, before any session start has finished.
+        self._primary_claimed = False
 
     def start(self):
         self.ctx.room.on("participant_connected", self.on_participant_connected)
@@ -547,18 +552,32 @@ class MultiUserTranscriber:
         self.ctx.room.off("participant_disconnected", self.on_participant_disconnected)
 
     def on_participant_connected(self, participant: rtc.RemoteParticipant):
-        if participant.identity in self._sessions:
+        identity = participant.identity
+        if identity in self._sessions or identity in self._starting:
             return
 
-        logger.info(f"starting transcription session for {participant.identity}")
-        task = asyncio.create_task(self._start_session(participant))
+        primary = not self._primary_claimed
+        self._primary_claimed = True
+        self._starting.add(identity)
+        logger.info(f"starting transcription session for {identity}")
+        task = asyncio.create_task(self._start_session(participant, primary))
         self._tasks.add(task)
 
         def on_done(t: asyncio.Task):
-            try:
-                self._sessions[participant.identity] = t.result()
-            finally:
-                self._tasks.discard(t)
+            self._tasks.discard(t)
+            self._starting.discard(identity)
+            if t.cancelled():
+                return
+            if t.exception() is not None:
+                if primary:
+                    self._primary_claimed = False
+                logger.error(
+                    "failed to start transcription session for %s",
+                    identity,
+                    exc_info=t.exception(),
+                )
+                return
+            self._sessions[identity] = t.result()
 
         task.add_done_callback(on_done)
 
@@ -572,9 +591,10 @@ class MultiUserTranscriber:
         self._tasks.add(task)
         task.add_done_callback(lambda t: self._tasks.discard(t))
 
-    async def _start_session(self, participant: rtc.RemoteParticipant) -> AgentSession:
+    async def _start_session(
+        self, participant: rtc.RemoteParticipant, primary: bool
+    ) -> AgentSession:
         session = AgentSession(vad=self.ctx.proc.userdata["vad"])
-        is_first = len(self._sessions) == 0
         await session.start(
             agent=Transcriber(
                 participant_identity=participant.identity,
@@ -590,7 +610,7 @@ class MultiUserTranscriber:
                 audio_output=False,
                 participant_identity=participant.identity,
             ),
-            record=is_first,
+            record=primary,
         )
         return session
 
