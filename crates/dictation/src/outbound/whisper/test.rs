@@ -103,3 +103,46 @@ async fn maps_provider_rejections_to_a_content_free_error() {
 
     assert_eq!(error, DictationError::Provider);
 }
+
+async fn upload_body(webm: &'static [u8]) -> Vec<u8> {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "duration": 0.2,
+            "text": "Hallo.",
+            "segments": []
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let recording = Recording::new(Bytes::from_static(webm), None).unwrap();
+    assert_eq!(recording.format(), AudioFormat::Webm);
+    transcriber(&server).transcribe(recording).await.unwrap();
+    server.received_requests().await.unwrap()[0].body.clone()
+}
+
+fn contains(haystack: &[u8], needle: &[u8]) -> bool {
+    haystack
+        .windows(needle.len())
+        .any(|window| window == needle)
+}
+
+#[tokio::test]
+async fn uploads_webm_remuxed_as_ogg_opus() {
+    let body = upload_body(include_bytes!("../../../tests/fixtures/chrome.webm")).await;
+    assert!(contains(&body, b"filename=\"dictation.ogg\""));
+    assert!(contains(&body, b"OpusHead"));
+    assert!(
+        !contains(&body, b"\x1a\x45\xdf\xa3"),
+        "EBML header must not be uploaded"
+    );
+}
+
+#[tokio::test]
+async fn uploads_unremuxable_webm_unchanged_but_named_ogg() {
+    let webm = include_bytes!("../../../tests/fixtures/tone.webm");
+    let body = upload_body(&webm[..48]).await;
+    assert!(contains(&body, b"filename=\"dictation.ogg\""));
+    assert!(contains(&body, b"\x1a\x45\xdf\xa3"));
+}

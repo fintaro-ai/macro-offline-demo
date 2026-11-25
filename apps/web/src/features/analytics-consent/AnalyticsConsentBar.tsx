@@ -1,3 +1,4 @@
+import { barPurposesToWrite } from '@app/lib/analytics/consent/policy';
 import { t } from '@app/lib/i18n';
 import { PRIVACY_URL } from '@core/constant/legalLinks';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -20,7 +21,12 @@ export function AnalyticsConsentBar(props: { signedIn: () => boolean }) {
 
   const answer = async (accepted: boolean) => {
     try {
-      await record.mutateAsync(barDecisions(accepted));
+      await record.mutateAsync(
+        barDecisions(
+          accepted,
+          barPurposesToWrite(consent.stored(), accepted, new Date())
+        )
+      );
     } catch {
       // The mutation already told the person; the bar stays for a retry.
     }

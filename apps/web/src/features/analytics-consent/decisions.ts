@@ -22,11 +22,11 @@ function decision(
  * The proof entries for an answer to the bar. One answer covers both purposes:
  * Allow records a yes for each, Decline a refusal for each.
  */
-export function barDecisions(accepted: boolean): ConsentDecision[] {
-  return [
-    decision('statistik', accepted, 'leiste'),
-    decision('heatmaps', accepted, 'leiste'),
-  ];
+export function barDecisions(
+  accepted: boolean,
+  purposes: ('statistik' | 'heatmaps')[] = ['statistik', 'heatmaps']
+): ConsentDecision[] {
+  return purposes.map((purpose) => decision(purpose, accepted, 'leiste'));
 }
 
 /** The proof entry for one switch in Settings. */

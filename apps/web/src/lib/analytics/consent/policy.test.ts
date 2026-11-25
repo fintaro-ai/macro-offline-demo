@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  barPurposesToWrite,
   CONSENT_TEXT_VERSION,
   consentPrompt,
   effectiveConsent,
@@ -37,8 +38,17 @@ describe('consentPrompt', () => {
 
   it('does not ask again within six months of a refusal', () => {
     expect(
-      consentPrompt({ statistik: decision(false, 5), heatmaps: undefined }, NOW)
+      consentPrompt(
+        { statistik: decision(false, 5), heatmaps: decision(false, 5) },
+        NOW
+      )
     ).toBe('none');
+  });
+
+  it('asks again when a refusal has no heatmaps answer for this text', () => {
+    expect(
+      consentPrompt({ statistik: decision(false, 1), heatmaps: undefined }, NOW)
+    ).toBe('all');
   });
 
   it('asks again after six months of a refusal', () => {
@@ -71,9 +81,27 @@ describe('consentPrompt', () => {
     ).toBe('all');
   });
 
-  it('does not ask again for heatmaps once statistics are granted', () => {
+  it('asks again when a yes has no answer for heatmaps', () => {
     expect(
       consentPrompt({ statistik: decision(true, 1), heatmaps: undefined }, NOW)
+    ).toBe('all');
+  });
+
+  it('asks again when the heatmaps proof is older than the statistics decision', () => {
+    const stored = {
+      statistik: decision(true, 1),
+      heatmaps: decision(true, 2),
+    };
+    expect(consentPrompt(stored, NOW)).toBe('all');
+    expect(barPurposesToWrite(stored, true, NOW)).toEqual(['heatmaps']);
+  });
+
+  it('does not ask again once both purposes are answered', () => {
+    expect(
+      consentPrompt(
+        { statistik: decision(true, 1), heatmaps: decision(false, 1) },
+        NOW
+      )
     ).toBe('none');
   });
 });

@@ -57,20 +57,66 @@ function monthsBefore(now: Date, months: number): Date {
   return date;
 }
 
+/** A stored answer for the current text, whatever it said. */
+export function isCurrentDecision(decision: StoredDecision | undefined) {
+  return decision?.textVersion === CONSENT_TEXT_VERSION;
+}
+
+/** The statistics answer still stands: current text, not yet due again. */
+function statistikStands(stored: StoredConsent, now: Date): boolean {
+  const { statistik } = stored;
+  if (!statistik || !isCurrentDecision(statistik)) return false;
+  return (
+    statistik.decidedAt >
+    monthsBefore(
+      now,
+      statistik.granted ? CONFIRM_AFTER_MONTHS : REASK_AFTER_REFUSAL_MONTHS
+    )
+  );
+}
+
+/**
+ * Heatmaps are answered for the current choice: the proof has the current text
+ * and belongs to the same or a later decision than the statistics one. An older
+ * proof of the same text does not count (same rule as the server).
+ */
+function heatmapsAnswered(stored: StoredConsent): boolean {
+  const { statistik, heatmaps } = stored;
+  if (!heatmaps || !isCurrentDecision(heatmaps)) return false;
+  return !statistik || heatmaps.decidedAt >= statistik.decidedAt;
+}
+
 export function consentPrompt(stored: StoredConsent, now: Date): ConsentPrompt {
   const { statistik } = stored;
-  if (!statistik || statistik.textVersion !== CONSENT_TEXT_VERSION) {
-    return 'all';
+  if (!statistikStands(stored, now)) {
+    return statistik?.granted &&
+      isCurrentDecision(statistik) &&
+      statistik.decidedAt <= monthsBefore(now, CONFIRM_AFTER_MONTHS)
+      ? 'confirm'
+      : 'all';
   }
-  if (!statistik.granted) {
-    return statistik.decidedAt <= monthsBefore(now, REASK_AFTER_REFUSAL_MONTHS)
-      ? 'all'
-      : 'none';
-  }
-  if (statistik.decidedAt <= monthsBefore(now, CONFIRM_AFTER_MONTHS)) {
-    return 'confirm';
-  }
+  // Statistics answered but heatmaps not for this text: the second write of
+  // the bar failed, so the bar stays for a retry.
+  if (!heatmapsAnswered(stored)) return 'all';
   return 'none';
+}
+
+/**
+ * The purposes the bar still has to write for this answer. A statistics proof
+ * that already stands and says the same is not written twice; a retry after a
+ * partial save writes only what is missing.
+ */
+export function barPurposesToWrite(
+  stored: StoredConsent | undefined,
+  accepted: boolean,
+  now: Date
+): ('statistik' | 'heatmaps')[] {
+  const skipStatistik =
+    stored !== undefined &&
+    statistikStands(stored, now) &&
+    stored.statistik?.granted === accepted &&
+    !heatmapsAnswered(stored);
+  return skipStatistik ? ['heatmaps'] : ['statistik', 'heatmaps'];
 }
 
 /** The consent the analytics layer may act on: only what is currently granted and valid. */
