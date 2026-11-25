@@ -15,6 +15,7 @@ macro_aws_config = { path = "../../crates/macro_aws_config" }
 macro_entrypoint = { path = "../../crates/macro_entrypoint" }
 macro_env_var = { path = "../../crates/macro_env_var" }
 macro_service_urls = { path = "../../crates/macro_service_urls" }
+model = { path = "../../crates/model" }
 s3_key = { path = "../../crates/s3_key" }
 serde_json = { workspace = true }
 sqs_worker = { path = "../../crates/sqs_worker" }

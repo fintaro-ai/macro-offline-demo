@@ -514,6 +514,7 @@ pub trait DocumentContentEventService: Send + Sync + 'static {
         document_id: &str,
         file_type: FileType,
         document_version_id: Option<String>,
+        original_upload: Option<OriginalUpload<'_>>,
     ) -> impl Future<Output = Result<(), DocumentError>> + Send;
 
     /// Resolve the stored file type and publish a sync-content event. Sync callers
@@ -523,6 +524,20 @@ pub trait DocumentContentEventService: Send + Sync + 'static {
         document_id: &str,
         editors: Vec<crate::domain::events::DocumentSyncEditor>,
     ) -> impl Future<Output = Result<(), DocumentError>> + Send;
+}
+
+/// Metadata from the original uploaded file, for usage analytics only.
+pub struct OriginalUpload<'a> {
+    /// MIME type from the stored document's file type.
+    pub mime_type: &'a str,
+    /// Original size, if reported by the storage event.
+    pub size_bytes: Option<u64>,
+}
+
+/// Receives successful content uploads with original file metadata.
+pub trait DocumentUploadObserver: Send + Sync {
+    /// Observe a confirmed upload after its content event has been published.
+    fn uploaded(&self, document_id: &str, original: OriginalUpload<'_>);
 }
 
 /// Service interface for document operations.

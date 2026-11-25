@@ -19032,6 +19032,7 @@ dependencies = [
  "macro_entrypoint",
  "macro_env_var",
  "macro_service_urls",
+ "model",
  "s3_key",
  "serde_json",
  "sqs_worker",

@@ -697,6 +697,7 @@ async fn run_server() -> anyhow::Result<()> {
     let usage_analytics = umami_enabled.then(|| {
         Arc::new(crate::outbound::usage_analytics::UsageAnalytics::new(
             analytics_client.as_ref().clone(),
+            redis_client.clone(),
         ))
     });
 
@@ -726,21 +727,26 @@ async fn run_server() -> anyhow::Result<()> {
         })),
     );
 
-    let document_service = Arc::new(DocumentServiceImpl::new(
-        document_repo,
-        cloudfront_config,
-        sync_service_client.as_ref().clone(),
-        s3_upload_adapter,
-        TaskPropertiesAdapter {
-            system_properties: system_properties_service.clone(),
-            properties: properties_service.clone(),
-            entity_access_service: entity_access_service.clone(),
-        },
-        connection_service,
-        entity_access_management_service.clone(),
-        ForeignEntityServiceImpl::new(PgForeignEntityRepo::new(db.clone())),
-        macro_event_broker.clone(),
-    ));
+    let document_service = Arc::new(
+        DocumentServiceImpl::new(
+            document_repo,
+            cloudfront_config,
+            sync_service_client.as_ref().clone(),
+            s3_upload_adapter,
+            TaskPropertiesAdapter {
+                system_properties: system_properties_service.clone(),
+                properties: properties_service.clone(),
+                entity_access_service: entity_access_service.clone(),
+            },
+            connection_service,
+            entity_access_management_service.clone(),
+            ForeignEntityServiceImpl::new(PgForeignEntityRepo::new(db.clone())),
+            macro_event_broker.clone(),
+        )
+        .with_upload_observer(usage_analytics.clone().map(|analytics| {
+            analytics as Arc<dyn documents_hex::domain::ports::DocumentUploadObserver>
+        })),
+    );
 
     let foreign_entity_service = Arc::new(ForeignEntityServiceImpl::new(PgForeignEntityRepo::new(
         db.clone(),

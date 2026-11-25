@@ -7,23 +7,16 @@ use axum::{
 };
 use entity_access::domain::ports::EntityAccessService;
 use macro_authorization::{InternalOnly, MacroAuthorizationExtractor, MacroAuthorizationService};
-use model::document::FileType;
-use serde::Deserialize;
+use model::document_storage_service_internal::ContentUploadedRequest;
 
 use super::{DocumentRouterState, Params};
-use crate::domain::{models::DocumentError, ports::DocumentContentEventService};
-
-/// Request body describing the uploaded document content.
-#[derive(Debug, Deserialize)]
-pub struct ContentUploadedRequest {
-    /// File type of the uploaded object.
-    pub file_type: FileType,
-    /// Uploaded version or converted-file marker, when present.
-    pub document_version_id: Option<String>,
-}
+use crate::domain::{
+    models::DocumentError,
+    ports::{DocumentContentEventService, OriginalUpload},
+};
 
 /// Publishes a content-uploaded event for an existing document.
-#[tracing::instrument(err, skip(state, _internal_authorization))]
+#[tracing::instrument(err, skip(state, _internal_authorization, request))]
 pub async fn content_uploaded_handler<
     T: DocumentContentEventService,
     Svc: EntityAccessService,
@@ -34,9 +27,21 @@ pub async fn content_uploaded_handler<
     Path(Params { document_id }): Path<Params>,
     Json(request): Json<ContentUploadedRequest>,
 ) -> Result<StatusCode, DocumentError> {
+    let original_upload = request
+        .original_mime_type
+        .as_deref()
+        .map(|mime_type| OriginalUpload {
+            mime_type,
+            size_bytes: request.original_size_bytes,
+        });
     state
         .service
-        .publish_content_uploaded(&document_id, request.file_type, request.document_version_id)
+        .publish_content_uploaded(
+            &document_id,
+            request.file_type,
+            request.document_version_id,
+            original_upload,
+        )
         .await?;
 
     Ok(StatusCode::OK)

@@ -1811,7 +1811,7 @@ async fn content_uploaded_publishes_document_event_with_owner_and_version() {
     let (service, event_broker) = make_test_service_with_event_broker(repo);
 
     service
-        .publish_content_uploaded("doc-1", FileType::Pdf, Some("convert".to_string()))
+        .publish_content_uploaded("doc-1", FileType::Pdf, Some("convert".to_string()), None)
         .await
         .unwrap();
 
@@ -1837,7 +1837,7 @@ async fn content_uploaded_preserves_an_absent_version() {
     let (service, event_broker) = make_test_service_with_event_broker(repo);
 
     service
-        .publish_content_uploaded("doc-1", FileType::Pdf, None)
+        .publish_content_uploaded("doc-1", FileType::Pdf, None, None)
         .await
         .unwrap();
 
@@ -1847,6 +1847,60 @@ async fn content_uploaded_preserves_an_absent_version() {
         published[0].payload["metadata"]["document_version_id"],
         serde_json::Value::Null
     );
+}
+
+#[tokio::test]
+async fn content_uploaded_observes_only_notifications_with_original_metadata() {
+    #[derive(Default)]
+    struct Uploads(std::sync::Mutex<Vec<(String, Option<u64>)>>);
+
+    impl DocumentUploadObserver for Uploads {
+        fn uploaded(&self, _document_id: &str, original: crate::domain::ports::OriginalUpload<'_>) {
+            self.0
+                .lock()
+                .unwrap()
+                .push((original.mime_type.into(), original.size_bytes));
+        }
+    }
+
+    let mut repo = make_mock_repo();
+    repo.expect_get_basic_document()
+        .times(2)
+        .returning(|_| Box::pin(std::future::ready(Ok(task_document_context("doc-1")))));
+    let (service, event_broker) = make_test_service_with_event_broker(repo);
+    let uploads = Arc::new(Uploads::default());
+    let service = service.with_upload_observer(Some(uploads.clone()));
+
+    service
+        .publish_content_uploaded("doc-1", FileType::Docx, Some("converted".into()), None)
+        .await
+        .unwrap();
+    assert!(uploads.0.lock().unwrap().is_empty());
+    service
+        .publish_content_uploaded(
+            "doc-1",
+            FileType::Docx,
+            Some("converted".into()),
+            Some(crate::domain::ports::OriginalUpload {
+                mime_type: FileType::Docx.mime_type(),
+                size_bytes: None,
+            }),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        *uploads.0.lock().unwrap(),
+        [(FileType::Docx.mime_type().to_owned(), None)]
+    );
+    let events = event_broker.published();
+    let events = events.lock().unwrap();
+    assert_eq!(events.len(), 2);
+    assert_eq!(
+        events[0].payload["event_type"],
+        events[1].payload["event_type"]
+    );
+    assert_eq!(events[0].payload["metadata"], events[1].payload["metadata"]);
 }
 
 #[tokio::test]
@@ -1860,7 +1914,7 @@ async fn content_uploaded_maps_a_missing_document_to_not_found() {
 
     let (service, event_broker) = make_test_service_with_event_broker(repo);
     let result = service
-        .publish_content_uploaded("missing-doc", FileType::Pdf, None)
+        .publish_content_uploaded("missing-doc", FileType::Pdf, None, None)
         .await;
 
     assert!(matches!(
@@ -1880,7 +1934,7 @@ async fn content_uploaded_maps_an_immediate_broker_failure_to_internal() {
         make_test_service_with_configured_event_broker(repo, event_broker);
 
     let result = service
-        .publish_content_uploaded("doc-1", FileType::Pdf, None)
+        .publish_content_uploaded("doc-1", FileType::Pdf, None, None)
         .await;
 
     assert!(matches!(result, Err(DocumentError::Internal(_))));

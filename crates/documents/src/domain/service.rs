@@ -21,6 +21,7 @@ use models_properties::api::SetPropertyValue;
 use models_properties::service::property_change_source::PropertyChangeSource;
 use std::borrow::Cow;
 use std::str::FromStr;
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -76,8 +77,8 @@ use super::models::{
 #[cfg(feature = "document_create")]
 use super::ports::create::DocumentCreationService;
 use super::ports::{
-    DocumentContentEventService, DocumentRepo, DocumentService, PresignedUploadUrlPort,
-    TaskPropertiesPort,
+    DocumentContentEventService, DocumentRepo, DocumentService, DocumentUploadObserver,
+    PresignedUploadUrlPort, TaskPropertiesPort,
 };
 use super::response::{
     CreateDocumentResponseData, DocumentMetadataWithContent, DocumentResponse,
@@ -114,6 +115,7 @@ pub struct DocumentServiceImpl<
     pub foreign_entity_service: F,
     /// Macro event broker for publishing document lifecycle events
     pub macro_event_broker: B,
+    upload_observer: Option<Arc<dyn DocumentUploadObserver>>,
 }
 
 /// Blank native spreadsheets have no object upload; importing workbook bytes is
@@ -382,7 +384,28 @@ impl<
             entity_access_management_service,
             foreign_entity_service,
             macro_event_broker,
+            upload_observer: None,
         }
+    }
+
+    /// Attach an observer for confirmed original-file uploads.
+    pub fn with_upload_observer(
+        mut self,
+        observer: Option<Arc<dyn DocumentUploadObserver>>,
+    ) -> Self {
+        self.upload_observer = observer;
+        self
+    }
+
+    /// Resolve the first stored version for best-effort upload analytics.
+    pub async fn initial_version_id(&self, document_id: &str) -> Option<i64> {
+        self.upload_observer.as_ref()?;
+        self.repo
+            .get_document_version_id(document_id)
+            .await
+            .inspect_err(|error| tracing::warn!(%document_id, ?error, "could not resolve initial upload version"))
+            .ok()
+            .map(|(version_id, _uploaded)| version_id)
     }
 
     async fn authorize_document_team_share(

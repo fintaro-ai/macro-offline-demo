@@ -93,7 +93,13 @@ async fn handle_body(client: &DocumentStorageServiceClient, body: &str) -> anyho
             let encoded_key = key.replace('+', " ");
             let key =
                 urlencoding::decode(&encoded_key).context("invalid S3 object key encoding")?;
-            relay_content_upload(client, &key).await
+            let is_copy = event_name == "ObjectCreated:Copy";
+            let object_size = record
+                .s3
+                .object
+                .size
+                .and_then(|size| u64::try_from(size).ok());
+            relay_content_upload(client, &key, is_copy, object_size).await
         }
         .await
         {
