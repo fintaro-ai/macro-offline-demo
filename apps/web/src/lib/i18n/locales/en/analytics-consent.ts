@@ -1,24 +1,25 @@
 import { APP_NAME } from '@core/constant/appName';
 
 export default {
-  dialogTitle: 'Usage statistics',
-  dialogTitleHeatmaps: 'Heatmaps',
-  dialogIntro: `${APP_NAME} works fully without them. You decide, and you can change it in Settings at any time.`,
-  statistikLabel: 'Usage statistics',
-  statistikDescription: `Allow ${APP_NAME} to count which features are used, with a pseudonymous ID instead of your name or email.`,
-  heatmapsLabel: 'Heatmaps (click and scroll positions)',
-  heatmapsDescription:
-    'Shows where people click and scroll. Needs usage statistics. Nothing is recorded as a video.',
-  serverNotice: `${APP_NAME} also counts usage events on its servers, with the same pseudonymous ID. Declining objects to that as well.`,
-  privacyLink: 'Privacy policy',
+  barLabel: 'Usage statistics',
+  barText: `May we measure how you use ${APP_NAME} (clicks, scrolling, loading times)? Pseudonymous and without content. It helps us find obstacles and errors. You can change this in Settings at any time.`,
+  barObjectionLead: 'Right to object:',
+  barObjection:
+    'We count pseudonymously on our servers which features are used (legitimate interest). You can object at any time in Settings under “Privacy”.',
+  barDetails: 'Details',
   decline: 'Decline',
-  accept: 'Accept',
-  saveFailed: 'Could not save your choice. Try again.',
+  accept: 'Allow',
+  saveFailed: 'Your choice could not be saved. Please try again.',
   settingsTitle: 'Privacy',
-  settingsStatistikDescription: `Counts which features are used, with a pseudonymous ID. Turning this off takes effect at once and also objects to the pseudonymous ID on ${APP_NAME}'s server-side usage events.`,
+  statistikLabel: 'Usage statistics',
+  settingsStatistikDescription:
+    'Clicks, pages, loading times, device and approximate location, pseudonymous, up to 14 months.',
+  heatmapsLabel: 'Heatmaps',
   settingsHeatmapsDescription:
-    'Click and scroll positions. Needs usage statistics.',
-  signupCheckbox: 'Allow usage statistics',
-  signupCheckboxDescription: 'Optional. You can change it in Settings.',
-  signupCheckboxLink: 'Details',
+    'Click and scroll positions per page type, pseudonymous, up to 90 days. No screen recording.',
+  settingsObjectionLabel: 'Server statistics without ID (objection)',
+  settingsObjectionDescription:
+    'If this is on, we count your steps on our servers without an ID.',
+  signupObjectionLead: 'Right to object:',
+  signupObjectionNotice: `${APP_NAME} counts pseudonymously on its servers which features are used (Art. 6(1)(f) GDPR). You can object at any time in Settings under “Privacy” or by email to office@fintaro.ai.`,
 };

@@ -12,6 +12,9 @@ pub enum ConsentPurpose {
     Statistik,
     /// Click and scroll position heatmaps.
     Heatmaps,
+    /// Objection to the pseudonymous id on server-side usage counts.
+    /// `granted = true` means the person objects.
+    Widerspruch,
 }
 
 impl ConsentPurpose {
@@ -20,6 +23,7 @@ impl ConsentPurpose {
         match self {
             Self::Statistik => "statistik",
             Self::Heatmaps => "heatmaps",
+            Self::Widerspruch => "widerspruch",
         }
     }
 
@@ -28,6 +32,7 @@ impl ConsentPurpose {
         match value {
             "statistik" => Some(Self::Statistik),
             "heatmaps" => Some(Self::Heatmaps),
+            "widerspruch" => Some(Self::Widerspruch),
             _ => None,
         }
     }
@@ -38,21 +43,21 @@ impl ConsentPurpose {
 #[cfg_attr(feature = "inbound", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum ConsentSource {
-    /// The checkbox on the sign-up form.
-    Registrierung,
-    /// The dialog after sign-in.
-    Dialog,
+    /// The bar at the bottom of the app, shown after the first sign-in.
+    Leiste,
     /// Settings.
     Einstellungen,
+    /// An objection received by email and entered by an operator.
+    Email,
 }
 
 impl ConsentSource {
     /// The stored spelling.
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Registrierung => "registrierung",
-            Self::Dialog => "dialog",
+            Self::Leiste => "leiste",
             Self::Einstellungen => "einstellungen",
+            Self::Email => "email",
         }
     }
 }
@@ -100,6 +105,9 @@ pub struct ConsentState {
     pub heatmaps: Option<PurposeState>,
     /// The pseudonymous analytics id; present only while `statistik` is granted.
     pub analytics_id: Option<String>,
+    /// Whether the person objects to the pseudonymous id on server-side usage
+    /// counts: the Settings switch, or an objection received by email.
+    pub server_objection: bool,
 }
 
 /// Errors returned by the consent service.

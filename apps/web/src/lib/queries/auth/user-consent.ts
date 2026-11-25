@@ -48,7 +48,9 @@ export function useRecordConsentMutation() {
       const key = authKeys.userConsent.queryKey;
       await queryClient.cancelQueries({ queryKey: key });
       const withdrawn = new Set(
-        decisions.filter((d) => !d.granted).map((d) => d.purpose)
+        decisions
+          .filter((d) => !d.granted && d.purpose !== 'widerspruch')
+          .map((d) => d.purpose)
       );
       if (withdrawn.size === 0) return;
       queryClient.setQueryData<ConsentState>(key, (state) => {

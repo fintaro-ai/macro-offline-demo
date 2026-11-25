@@ -18,10 +18,10 @@ export const NO_CONSENT: AnalyticsConsent = {
 };
 
 /**
- * Version of the dialog and settings text. A new version asks everyone again.
+ * Version of the bar and settings text. A new version asks everyone again.
  * Draft: the final wording comes from the privacy task.
  */
-export const CONSENT_TEXT_VERSION = '2026-11-entwurf-1';
+export const CONSENT_TEXT_VERSION = '2026-11-leiste-1';
 
 /** After a refusal, ask again no sooner than this. */
 export const REASK_AFTER_REFUSAL_MONTHS = 6;
@@ -46,11 +46,10 @@ export interface StoredConsent {
 
 /**
  * - `none`: nothing to ask.
- * - `all`: ask for statistics (and heatmaps, when configured).
- * - `heatmaps`: statistics are already granted; ask only for heatmaps.
- * - `confirm`: a yes older than 13 months; ask for the same choices again.
+ * - `all`: show the bar; one answer covers statistics and heatmaps.
+ * - `confirm`: a yes older than 13 months; show the bar again.
  */
-export type ConsentPrompt = 'none' | 'all' | 'heatmaps' | 'confirm';
+export type ConsentPrompt = 'none' | 'all' | 'confirm';
 
 function monthsBefore(now: Date, months: number): Date {
   const date = new Date(now);
@@ -58,12 +57,8 @@ function monthsBefore(now: Date, months: number): Date {
   return date;
 }
 
-export function consentPrompt(
-  stored: StoredConsent,
-  now: Date,
-  heatmapsAvailable: boolean
-): ConsentPrompt {
-  const { statistik, heatmaps } = stored;
+export function consentPrompt(stored: StoredConsent, now: Date): ConsentPrompt {
+  const { statistik } = stored;
   if (!statistik || statistik.textVersion !== CONSENT_TEXT_VERSION) {
     return 'all';
   }
@@ -74,16 +69,6 @@ export function consentPrompt(
   }
   if (statistik.decidedAt <= monthsBefore(now, CONFIRM_AFTER_MONTHS)) {
     return 'confirm';
-  }
-  if (!heatmapsAvailable) return 'none';
-  if (!heatmaps || heatmaps.textVersion !== CONSENT_TEXT_VERSION) {
-    return 'heatmaps';
-  }
-  if (
-    !heatmaps.granted &&
-    heatmaps.decidedAt <= monthsBefore(now, REASK_AFTER_REFUSAL_MONTHS)
-  ) {
-    return 'heatmaps';
   }
   return 'none';
 }

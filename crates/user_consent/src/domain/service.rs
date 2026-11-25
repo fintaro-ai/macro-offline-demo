@@ -36,6 +36,7 @@ impl<R: UserConsentRepo> UserConsentServiceImpl<R> {
             .latest(user_id, ConsentPurpose::Heatmaps)
             .await
             .map_err(|e| rootcause::Report::new(e).into_dynamic())?;
+        let server_objection = self.objects(user_id).await?;
         let analytics_id = statistik
             .as_ref()
             .filter(|s| s.granted)
@@ -44,7 +45,17 @@ impl<R: UserConsentRepo> UserConsentServiceImpl<R> {
             statistik,
             heatmaps,
             analytics_id,
+            server_objection,
         })
+    }
+
+    async fn objects(&self, user_id: &str) -> Result<bool, UserConsentError> {
+        let latest = self
+            .repo
+            .latest(user_id, ConsentPurpose::Widerspruch)
+            .await
+            .map_err(|e| rootcause::Report::new(e).into_dynamic())?;
+        Ok(latest.is_some_and(|s| s.granted))
     }
 
     async fn append(
@@ -102,6 +113,8 @@ impl<R: UserConsentRepo> UserConsentService for UserConsentServiceImpl<R> {
         let statistik_granted = current.statistik.as_ref().is_some_and(|s| s.granted);
 
         match (decision.purpose, decision.granted) {
+            // The objection switch stands alone, apart from the client consent.
+            (ConsentPurpose::Widerspruch, _) => {}
             // Heatmaps need the statistics session.
             (ConsentPurpose::Heatmaps, true) if !statistik_granted => {
                 return Err(UserConsentError::Invalid(
@@ -131,12 +144,7 @@ impl<R: UserConsentRepo> UserConsentService for UserConsentServiceImpl<R> {
 
     #[tracing::instrument(err, skip_all)]
     async fn has_objected(&self, user_id: &str) -> Result<bool, UserConsentError> {
-        let latest = self
-            .repo
-            .latest(user_id, ConsentPurpose::Statistik)
-            .await
-            .map_err(|e| rootcause::Report::new(e).into_dynamic())?;
-        Ok(latest.is_some_and(|s| !s.granted))
+        self.objects(user_id).await
     }
 
     fn analytics_id(&self, user_id: &str) -> String {

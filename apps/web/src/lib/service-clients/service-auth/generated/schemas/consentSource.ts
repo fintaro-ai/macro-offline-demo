@@ -12,7 +12,7 @@ export type ConsentSource = (typeof ConsentSource)[keyof typeof ConsentSource];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ConsentSource = {
-  registrierung: 'registrierung',
-  dialog: 'dialog',
+  leiste: 'leiste',
   einstellungen: 'einstellungen',
+  email: 'email',
 } as const;

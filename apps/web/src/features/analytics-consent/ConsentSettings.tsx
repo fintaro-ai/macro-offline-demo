@@ -16,15 +16,19 @@ import { settingsDecision } from './decisions';
 import { useAnalyticsConsent } from './use-analytics-consent';
 
 /**
- * The same choices as the dialog, changeable at any time. Turning statistics
- * off takes effect at once and objects to the pseudonymous id on server events.
+ * The same choices as the bar, changeable at any time, plus the objection to
+ * the pseudonymous id on server-side counts. Turning statistics off takes
+ * effect at once and is not an objection.
  * Shown only with `VITE_ANALYTICS_CONSENT=required`.
  */
 export function ConsentSettings() {
   const consent = useAnalyticsConsent(() => true);
   const record = useRecordConsentMutation();
 
-  const change = (purpose: 'statistik' | 'heatmaps', granted: boolean) => {
+  const change = (
+    purpose: 'statistik' | 'heatmaps' | 'widerspruch',
+    granted: boolean
+  ) => {
     fireAndForget(
       record.mutateAsync([settingsDecision(purpose, granted)]).catch(() => {}),
       'analytics-consent'
@@ -70,6 +74,19 @@ export function ConsentSettings() {
               />
             </SettingsRow>
           </Show>
+          <SettingsRow
+            label={t('analyticsConsent.settingsObjectionLabel')}
+            description={t('analyticsConsent.settingsObjectionDescription')}
+          >
+            <ToggleSwitch
+              size="md"
+              label={t('analyticsConsent.settingsObjectionLabel')}
+              labelClass="sr-only"
+              checked={consent.serverObjection()}
+              disabled={!consent.ready() || record.isPending}
+              onChange={(on) => change('widerspruch', on)}
+            />
+          </SettingsRow>
         </SettingsCard>
       </SettingsSection>
     </Show>

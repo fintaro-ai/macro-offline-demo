@@ -15,4 +15,5 @@ export type ConsentPurpose =
 export const ConsentPurpose = {
   statistik: 'statistik',
   heatmaps: 'heatmaps',
+  widerspruch: 'widerspruch',
 } as const;
