@@ -86,6 +86,8 @@ fn route_templates_refuse_ids_and_free_text() {
     assert!(RouteTemplate::new("/documents/:id/versions").is_some());
     assert!(RouteTemplate::new("/documents/{document_id}").is_some());
     assert!(RouteTemplate::new("/documents/123").is_none());
+    assert!(RouteTemplate::new("/user/stripe/checkoutv2").is_some());
+    assert!(RouteTemplate::new("/documents/deadbeef12").is_none());
     assert!(RouteTemplate::new("/documents/3f2504e0-4f89-11d3-9a0c-0305e82c3301").is_none());
     assert!(RouteTemplate::new("/search?q=secret").is_none());
     assert!(RouteTemplate::new("/mail/a@example.com").is_none());

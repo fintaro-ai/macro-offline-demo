@@ -19,6 +19,7 @@ fn api_event_carries_only_closed_values() {
         404,
         120,
         UsageClient::Web,
+        true,
     );
     assert_eq!(events.len(), 2);
     assert_eq!(events[0].name, "api");
@@ -45,6 +46,7 @@ fn success_has_no_error_code() {
         200,
         2500,
         UsageClient::Api,
+        true,
     );
     assert!(
         !events[0]
@@ -61,7 +63,17 @@ fn success_has_no_error_code() {
 
 #[test]
 fn redirects_are_not_counted() {
-    assert!(events(route("/login"), UsageMethod::Get, 302, 5, UsageClient::Web).is_empty());
+    assert!(
+        events(
+            route("/login"),
+            UsageMethod::Get,
+            302,
+            5,
+            UsageClient::Web,
+            true
+        )
+        .is_empty()
+    );
 }
 
 #[test]
@@ -107,6 +119,7 @@ async fn passes_the_response_through_when_umami_is_off() {
     let state = UsageState {
         analytics: Arc::new(AnalyticsClient::noop()),
         jwt: JwtValidationArgs::new_testing(),
+        report_active: true,
     };
     let app = Router::new()
         .route("/ping", get(|| async { StatusCode::IM_A_TEAPOT }))
@@ -116,4 +129,18 @@ async fn passes_the_response_through_when_umami_is_off() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::IM_A_TEAPOT);
+}
+
+#[test]
+fn active_is_left_out_when_the_service_does_not_report_it() {
+    let events = events(
+        route("/ping"),
+        UsageMethod::Get,
+        200,
+        5,
+        UsageClient::Web,
+        false,
+    );
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].name, "api");
 }

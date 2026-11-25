@@ -2891,6 +2891,7 @@ async fn run_server() -> anyhow::Result<()> {
         usage_state: macro_middleware::usage::UsageState {
             analytics: analytics_client.clone(),
             jwt: jwt_validation_args.clone(),
+            report_active: true,
         },
         jwt_validation_args,
         dss_auth_key,

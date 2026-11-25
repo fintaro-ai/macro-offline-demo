@@ -70,6 +70,8 @@ pub(crate) async fn setup_and_serve(state: ApiContext, port: usize) -> anyhow::R
     let usage_state = macro_middleware::usage::UsageState {
         analytics: state.analytics_client.clone(),
         jwt: state.jwt_args.clone(),
+        // document_storage sends `aktiv`; one sender avoids a double count.
+        report_active: false,
     };
 
     let app = api_router(state.clone())

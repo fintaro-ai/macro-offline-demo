@@ -388,7 +388,7 @@ pub struct RouteTemplate(String);
 impl RouteTemplate {
     const MAX_LEN: usize = 100;
 
-    /// Accepts a template of at most 100 characters made of letters, `_`,
+    /// Accepts a template of at most 100 characters made of letters, digits, `_`,
     /// `-`, `/`, and `:param`/`{param}` placeholders. A segment that looks
     /// like an id (digits, a UUID, a long hex run) is refused.
     pub fn new(template: &str) -> Option<Self> {
@@ -396,12 +396,15 @@ impl RouteTemplate {
             return None;
         }
         let ok_chars = template.chars().all(|c| {
-            c.is_ascii_alphabetic() || matches!(c, '/' | '_' | '-' | ':' | '{' | '}' | '*')
+            c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | ':' | '{' | '}' | '*')
         });
         if !ok_chars {
             return None;
         }
-        if template.split('/').any(|segment| segment.len() > 32) {
+        if template
+            .split('/')
+            .any(|segment| segment.len() > 32 || looks_like_id(segment))
+        {
             return None;
         }
         Some(Self(template.to_owned()))
@@ -410,6 +413,20 @@ impl RouteTemplate {
     fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+/// A fixed segment that is only digits, or a hex/UUID run of 8+ characters
+/// with a digit in it, is an id and not part of a template. Placeholders
+/// (`:id`, `{id}`, `*rest`) and names such as `checkoutv2` are fine.
+fn looks_like_id(segment: &str) -> bool {
+    if segment.starts_with([':', '{', '*']) || segment.is_empty() {
+        return false;
+    }
+    let all_digits = segment.chars().all(|c| c.is_ascii_digit());
+    let hex_run = segment.len() >= 8
+        && segment.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+        && segment.chars().any(|c| c.is_ascii_digit());
+    all_digits || hex_run
 }
 
 /// An app version: digits and dots only.

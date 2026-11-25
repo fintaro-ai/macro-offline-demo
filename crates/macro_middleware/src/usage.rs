@@ -32,6 +32,10 @@ pub struct UsageState {
     pub analytics: Arc<AnalyticsClient>,
     /// The service's own token verifier.
     pub jwt: JwtValidationArgs,
+    /// Whether this service also sends the daily `aktiv`. Set it on one
+    /// service only: the throttle lives in each process, so two services
+    /// that both send it would count the same user twice a day.
+    pub report_active: bool,
 }
 
 /// Axum middleware: `from_fn_with_state(UsageState, track_api_usage)`.
@@ -71,6 +75,7 @@ pub async fn track_api_usage(
             response.status().as_u16(),
             started.elapsed().as_millis(),
             client,
+            state.report_active,
         );
         let analytics = state.analytics.clone();
         tokio::spawn(async move {
@@ -105,6 +110,7 @@ fn events(
     status: u16,
     millis: u128,
     client: UsageClient,
+    report_active: bool,
 ) -> Vec<PendingEvent> {
     let Some(class) = UsageStatusClass::from_status(status) else {
         return Vec::new();
@@ -119,18 +125,19 @@ fn events(
     if let Some(code) = UsageErrorCode::from_status(status) {
         api.push(UsageDetail::Error(code));
     }
-    vec![
-        PendingEvent {
-            name: "api",
-            client,
-            details: api,
-        },
-        PendingEvent {
+    let mut events = vec![PendingEvent {
+        name: "api",
+        client,
+        details: api,
+    }];
+    if report_active {
+        events.push(PendingEvent {
             name: "aktiv",
             client,
             details: Vec::new(),
-        },
-    ]
+        });
+    }
+    events
 }
 
 /// The user of a request whose Macro token verifies: the one it
