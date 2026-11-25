@@ -23,7 +23,7 @@ import { useOpenWorkItem } from './open-work-item';
 /** How long the active work prompt stays over the call. */
 const WORK_PROMPT_DURATION_MS = 8_000;
 
-type CallPanelTab = 'chat' | 'participants' | 'work';
+type CallPanelTab = 'chat' | 'participants' | 'work' | 'transcript';
 
 /** The Work state of a call: who has work, and what its panel should show. */
 export function createCallWork(options: {
@@ -43,6 +43,7 @@ export function createCallWork(options: {
   const activeTab = (): CallPanelTab => {
     const tab = options.selectedTab();
     if (tab === 'work' && hasWork()) return 'work';
+    if (tab === 'transcript') return 'transcript';
     if (!options.canChat()) return 'participants';
     return tab === 'work' ? 'chat' : tab;
   };

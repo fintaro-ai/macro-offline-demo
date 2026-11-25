@@ -23,6 +23,7 @@ import CaretRight from '@icon/system/regular/caret-right.svg';
 import CaretUp from '@icon/system/regular/caret-up.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
+import { useLiveCallTranscriptQuery } from '@queries/call/call';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { Avatar, Button, cn, Dropdown } from '@ui';
 import {
@@ -58,6 +59,7 @@ import { createCallPanel } from './primitives/create-call-panel';
 import { createCallReactions } from './primitives/create-call-reactions';
 import { createCallStage } from './primitives/create-call-stage';
 import { useActiveCallTeamShare } from './use-toggle-share-with-team';
+import { CallLiveTranscript } from './views/CallLiveTranscript';
 import {
   LocalParticipantTile,
   LocalScreenShareTile,
@@ -229,6 +231,20 @@ export function CallOverlay(props: {
         isSpeaking={isAccountSpeaking}
       />
     );
+  });
+  // Guests have no access to the call record, so only members read the transcript.
+  const liveRecord = useLiveCallTranscriptQuery(
+    () => (props.accessMode === 'guest' ? '' : (callCtx.activeCallId() ?? '')),
+    () => panelOpen() && activeTab() === 'transcript'
+  );
+  // Keyed on presence only, so each poll updates the open transcript in place
+  // instead of remounting it and losing the reader's scroll position.
+  const hasTranscript = createMemo(
+    () => liveRecord.isSuccess && liveRecord.data.transcript.length > 0
+  );
+  const transcriptTab = createMemo(() => {
+    if (!hasTranscript()) return undefined;
+    return <CallLiveTranscript record={liveRecord.data!} />;
   });
   const openWork = () => {
     workArrivals.dismiss();
@@ -888,6 +904,7 @@ export function CallOverlay(props: {
               }
               work={workTab()}
               workDot={callWork.showTabDot()}
+              transcript={transcriptTab()}
               sidebarMount={widePanel() ? sidebarMount() : undefined}
               overlayMount={overlayMount()}
               returnFocus={panelButton}
