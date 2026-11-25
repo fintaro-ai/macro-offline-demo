@@ -62,9 +62,35 @@ pub struct Config {
     pub posthog_api_key: agent_harness_service::cognition::config::PosthogApiKey,
     /// PostHog ingestion origin. Falls back to the US origin when unset.
     pub posthog_host: agent_harness_service::cognition::config::PosthogHost,
+    /// Umami host (optional).
+    pub umami_host: agent_harness_service::cognition::config::UmamiHost,
+    /// Umami website id (optional).
+    pub umami_website_id: agent_harness_service::cognition::config::UmamiWebsiteId,
+    /// Umami ids switch (optional, default off).
+    pub umami_server_ids: agent_harness_service::cognition::config::UmamiServerIds,
+    /// User id key (optional).
+    pub analytics_id_secret: agent_harness_service::cognition::config::AnalyticsIdSecret,
+    /// Team hash key (optional).
+    pub analytics_team_secret: agent_harness_service::cognition::config::AnalyticsTeamSecret,
+    /// Own-account email domains (optional).
+    pub umami_internal_domains: agent_harness_service::cognition::config::UmamiInternalDomains,
 }
 
 impl Config {
+    /// The Umami configuration, or `None` when `UMAMI_HOST` or
+    /// `UMAMI_WEBSITE_ID` is unset.
+    pub fn umami(&self) -> Option<analytics_client::UmamiConfig> {
+        analytics_client::UmamiConfig::from_optional(
+            self.umami_host.value(),
+            self.umami_website_id.value(),
+            self.umami_server_ids.value(),
+            self.analytics_id_secret.value(),
+            self.analytics_team_secret.value(),
+            self.umami_internal_domains.value(),
+            self.environment,
+        )
+    }
+
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {

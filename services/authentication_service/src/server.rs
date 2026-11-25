@@ -3,6 +3,7 @@
 
 use analytics_client::{
     AnalyticsClient, AnalyticsClientConfig, GoogleAnalyticsConfig, MetaConfig, PostHogConfig,
+    UmamiConfig,
 };
 use anyhow::{Context, anyhow};
 use bots::outbound::pg_bots_repo::PgBotsRepo;
@@ -382,6 +383,18 @@ async fn run_server() -> anyhow::Result<()> {
                     .unwrap_or(DEFAULT_POSTHOG_HOST)
                     .to_string(),
             }
+        }),
+        umami: UmamiConfig::from_optional(
+            config.umami_host.value(),
+            config.umami_website_id.value(),
+            config.umami_server_ids.value(),
+            config.analytics_id_secret.value(),
+            config.analytics_team_secret.value(),
+            config.umami_internal_domains.value(),
+            config.environment,
+        )
+        .inspect(|umami| {
+            tracing::info!(server_ids = umami.server_ids, "configuring Umami");
         }),
     }));
     tracing::trace!("initialized analytics client");

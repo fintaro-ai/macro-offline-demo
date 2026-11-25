@@ -68,6 +68,18 @@ maybe_env_vars!(
     pub struct PosthogApiKey;
     /// PostHog ingestion origin. Falls back to the US origin when unset.
     pub struct PosthogHost;
+    /// Umami host for server-side usage events. Off when unset.
+    pub struct UmamiHost;
+    /// Umami website id of the server events site.
+    pub struct UmamiWebsiteId;
+    /// `an` sends pseudonymous user id and team hash; default off.
+    pub struct UmamiServerIds;
+    /// Key of the pseudonymous user id.
+    pub struct AnalyticsIdSecret;
+    /// Key of the pseudonymous team hash.
+    pub struct AnalyticsTeamSecret;
+    /// Comma-separated email domains counted as own accounts.
+    pub struct UmamiInternalDomains;
     /// Macro's customer key for the Macro Connect API. When unset, Connect
     /// is off and every connection goes through Pipedream.
     pub struct ConnectCustomerKey;
@@ -155,6 +167,18 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// PostHog ingestion origin for integration analytics.
     pub posthog_host: PosthogHost,
+    /// Umami host (optional).
+    pub umami_host: UmamiHost,
+    /// Umami website id (optional).
+    pub umami_website_id: UmamiWebsiteId,
+    /// Umami ids switch (optional, default off).
+    pub umami_server_ids: UmamiServerIds,
+    /// User id key (optional).
+    pub analytics_id_secret: AnalyticsIdSecret,
+    /// Team hash key (optional).
+    pub analytics_team_secret: AnalyticsTeamSecret,
+    /// Own-account email domains (optional).
+    pub umami_internal_domains: UmamiInternalDomains,
     /// Customer key for Macro Connect, which serves the apps it has in its
     /// catalog to users in the `macro-connect` rollout.
     pub connect_customer_key: ConnectCustomerKey,
@@ -172,6 +196,20 @@ pub struct Config {
 }
 
 impl Config {
+    /// The Umami configuration, or `None` when `UMAMI_HOST` or
+    /// `UMAMI_WEBSITE_ID` is unset.
+    pub fn umami(&self) -> Option<analytics_client::UmamiConfig> {
+        analytics_client::UmamiConfig::from_optional(
+            self.umami_host.value(),
+            self.umami_website_id.value(),
+            self.umami_server_ids.value(),
+            self.analytics_id_secret.value(),
+            self.analytics_team_secret.value(),
+            self.umami_internal_domains.value(),
+            self.environment,
+        )
+    }
+
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {
@@ -261,6 +299,12 @@ impl Config {
             pipedream_webhook_secret: PipedreamWebhookSecret::Unset,
             posthog_api_key: PosthogApiKey::Unset,
             posthog_host: PosthogHost::Unset,
+            umami_host: UmamiHost::Unset,
+            umami_website_id: UmamiWebsiteId::Unset,
+            umami_server_ids: UmamiServerIds::Unset,
+            analytics_id_secret: AnalyticsIdSecret::Unset,
+            analytics_team_secret: AnalyticsTeamSecret::Unset,
+            umami_internal_domains: UmamiInternalDomains::Unset,
             connect_customer_key: ConnectCustomerKey::Unset,
             internal_api_key: InternalApiKey::Comptime(""),
             ai_editing_worker_url: AiEditingWorkerUrl::unwrap_new().to_string(),
