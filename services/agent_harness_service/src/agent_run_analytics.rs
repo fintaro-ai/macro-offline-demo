@@ -68,18 +68,21 @@ impl AgentRunTracker {
             AgentSessionLifecycleEvent::TurnStarted(_) => {
                 // A session opened before this process started has no entry;
                 // track it from its first turn so the end still has a duration.
-                // Its model family is unknown (only `Opened` names the model).
+                // Its model family is `Unknown` (only `Opened` names the model).
                 let tracked =
                     sessions.len() < MAX_TRACKED_SESSIONS || sessions.contains_key(&session_id);
                 let run = tracked.then(|| sessions.entry(session_id).or_default());
-                let model = run.as_deref().and_then(|run| run.model);
+                let model = run
+                    .as_deref()
+                    .and_then(|run| run.model)
+                    .unwrap_or(UsageModelFamily::Unknown);
                 if let Some(run) = run {
                     run.turn_started = Some(Instant::now());
                 }
                 Some(AgentRunEvent {
                     owner,
                     name: "agent_run_started",
-                    details: model.map(UsageDetail::Model).into_iter().collect(),
+                    details: vec![UsageDetail::Model(model)],
                 })
             }
             AgentSessionLifecycleEvent::TurnEnded(ended) => {
@@ -122,7 +125,9 @@ fn finished(
     started: Option<Instant>,
     class: Option<UsageErrorClass>,
 ) -> AgentRunEvent {
-    let mut details: Vec<UsageDetail> = model.map(UsageDetail::Model).into_iter().collect();
+    let mut details = vec![UsageDetail::Model(
+        model.unwrap_or(UsageModelFamily::Unknown),
+    )];
     details.extend(
         started
             .map(|at| UsageDetail::Duration(UsageDuration::from_millis(at.elapsed().as_millis()))),

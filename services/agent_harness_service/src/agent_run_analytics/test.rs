@@ -141,7 +141,10 @@ fn no_detail_can_carry_names_prompts_or_reasons() {
 fn a_turn_of_a_session_opened_before_a_restart_still_has_a_duration() {
     let tracker = AgentRunTracker::default();
     let started_event = tracker.observe(&started()).expect("an event");
-    assert!(started_event.details.is_empty());
+    assert_eq!(
+        started_event.details,
+        vec![UsageDetail::Model(UsageModelFamily::Unknown)]
+    );
     let event = tracker.observe(&ended("end_turn")).expect("an event");
     assert!(
         event

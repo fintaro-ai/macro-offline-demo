@@ -316,6 +316,8 @@ closed_enum!(
     Standard => "standard",
     /// Large reasoning models.
     Reasoning => "reasoning",
+    /// The model is not known, e.g. a session opened before the service restarted.
+    Unknown => "unknown",
 });
 
 closed_enum!(
