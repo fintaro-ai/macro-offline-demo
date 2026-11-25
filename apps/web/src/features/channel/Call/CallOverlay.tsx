@@ -210,12 +210,27 @@ export function CallOverlay(props: {
       isVisibleCallParticipant(p, callCtx.voice?.expectedParticipant())
     );
 
+  // Guests have no access to the call record, so only members read the transcript.
+  const liveRecord = useLiveCallTranscriptQuery(
+    () => (props.accessMode === 'guest' ? '' : (callCtx.activeCallId() ?? '')),
+    () => panelOpen() && selectedTab() === 'transcript'
+  );
+  // Keyed on presence only, so each poll updates the open transcript in place
+  // instead of remounting it and losing the reader's scroll position. A failed
+  // refetch keeps the last transcript on screen.
+  const hasTranscript = createMemo(
+    () =>
+      liveRecord.status !== 'pending' &&
+      (liveRecord.data?.transcript.length ?? 0) > 0
+  );
+
   const callWork = createCallWork({
     accountIds: () =>
       participants().map((participant) => tryMacroId(participant.identity)),
     selectedTab,
     panelOpen,
     canChat,
+    hasTranscript,
   });
   const work = callWork.work;
   const hasWork = callWork.hasWork;
@@ -232,16 +247,6 @@ export function CallOverlay(props: {
       />
     );
   });
-  // Guests have no access to the call record, so only members read the transcript.
-  const liveRecord = useLiveCallTranscriptQuery(
-    () => (props.accessMode === 'guest' ? '' : (callCtx.activeCallId() ?? '')),
-    () => panelOpen() && activeTab() === 'transcript'
-  );
-  // Keyed on presence only, so each poll updates the open transcript in place
-  // instead of remounting it and losing the reader's scroll position.
-  const hasTranscript = createMemo(
-    () => liveRecord.isSuccess && liveRecord.data.transcript.length > 0
-  );
   const transcriptTab = createMemo(() => {
     if (!hasTranscript()) return undefined;
     return <CallLiveTranscript record={liveRecord.data!} />;
