@@ -1,7 +1,10 @@
 //! Duplicate judge adapters.
 
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
 use agent::structured_output::{DynamicSchema, dynamic_structured_completion};
-use agent::{Message, PredefinedModel};
+use agent::{AgentError, Message, PredefinedModel};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -36,13 +39,50 @@ Reason: false because Task A is time-based email grouping, while Task B is keybo
 
 In the reason, briefly compare the concrete categories that matter most for the decision."#;
 
+/// Failures closer together than this belong to one burst: the judge runs once
+/// per candidate, so a missing key would otherwise warn on every candidate.
+const FAILURE_BURST_GAP: Duration = Duration::from_secs(60);
+
+/// Tells the first failure of a burst from the rest, so the warning is logged
+/// once per burst.
+#[derive(Default)]
+struct FailureBursts {
+    last_failure: Mutex<Option<Instant>>,
+}
+
+impl FailureBursts {
+    /// Records a failure at `now`; true when it starts a new burst.
+    fn starts_burst(&self, now: Instant) -> bool {
+        let mut last_failure = self
+            .last_failure
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let starts_burst = last_failure
+            .is_none_or(|previous| now.saturating_duration_since(previous) >= FAILURE_BURST_GAP);
+        *last_failure = Some(now);
+
+        starts_burst
+    }
+}
+
+/// Why a model request failed, in words that carry no task text and no key.
+fn failure_reason(error: &anyhow::Error) -> &'static str {
+    match error.downcast_ref::<AgentError>() {
+        Some(AgentError::ProviderNotConfigured(_)) => "the model's provider has no API key",
+        Some(AgentError::EnvVar(_)) => "a required model API key is not set",
+        _ => "the model request failed",
+    }
+}
+
 /// Judge that decides duplicates via the agent structured completion path.
 ///
 /// When the model call fails it defaults to *not* a duplicate, so an outage
-/// can't fabricate matches.
+/// can't fabricate matches. The first failure of a burst is logged as a
+/// warning, so a deployment without the model's key is visible.
 pub struct AgentDuplicateJudge {
     model: PredefinedModel,
     recorder: std::sync::Arc<dyn ai_usage::UsageRecorder>,
+    failures: FailureBursts,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -57,6 +97,7 @@ impl AgentDuplicateJudge {
         Self {
             model: PredefinedModel::Fast,
             recorder,
+            failures: FailureBursts::default(),
         }
     }
 
@@ -65,7 +106,25 @@ impl AgentDuplicateJudge {
         model: PredefinedModel,
         recorder: std::sync::Arc<dyn ai_usage::UsageRecorder>,
     ) -> Self {
-        Self { model, recorder }
+        Self {
+            model,
+            recorder,
+            failures: FailureBursts::default(),
+        }
+    }
+
+    /// The not-a-duplicate answer for a failed judgement, warning on the first
+    /// failure of a burst. `now` is when the failure happened.
+    fn failed(&self, cause: &'static str, reason: &str, now: Instant) -> JudgeResult {
+        if self.failures.starts_burst(now) {
+            tracing::warn!(
+                model = %self.model,
+                cause,
+                "duplicate judge unavailable; treating tasks as not duplicates"
+            );
+        }
+
+        self.unavailable(reason)
     }
 
     fn unavailable(&self, reason: &str) -> JudgeResult {
@@ -114,8 +173,15 @@ impl TaskDuplicateJudge for AgentDuplicateJudge {
         )
         .await;
 
-        let Ok(value) = value else {
-            return self.unavailable("judge request failed; treated as not duplicate");
+        let value = match value {
+            Ok(value) => value,
+            Err(error) => {
+                return self.failed(
+                    failure_reason(&error),
+                    "judge request failed; treated as not duplicate",
+                    Instant::now(),
+                );
+            }
         };
 
         match serde_json::from_value::<DuplicateJudgeOutput>(value) {
@@ -124,7 +190,11 @@ impl TaskDuplicateJudge for AgentDuplicateJudge {
                 model: Some(model_name),
                 reason: Some(parsed.reason),
             },
-            Err(_) => self.unavailable("judge JSON parse failed; treated as not duplicate"),
+            Err(_) => self.failed(
+                "the model answered in an unexpected format",
+                "judge JSON parse failed; treated as not duplicate",
+                Instant::now(),
+            ),
         }
     }
 }
@@ -169,3 +239,6 @@ impl TaskDuplicateJudge for LocalDuplicateJudge {
         }
     }
 }
+
+#[cfg(test)]
+mod test;

@@ -32,20 +32,20 @@ use std::sync::{Arc, Mutex};
 /// Records request bodies and answers each with the next scripted SSE body,
 /// or fails the request once the script runs out.
 #[derive(Clone, Debug, Default)]
-struct ScriptedProvider {
+pub(super) struct ScriptedProvider {
     bodies: Arc<Mutex<Vec<Value>>>,
     responses: Arc<Mutex<VecDeque<String>>>,
 }
 
 impl ScriptedProvider {
-    fn new(responses: impl IntoIterator<Item = String>) -> Self {
+    pub(super) fn new(responses: impl IntoIterator<Item = String>) -> Self {
         Self {
             bodies: Arc::default(),
             responses: Arc::new(Mutex::new(responses.into_iter().collect())),
         }
     }
 
-    fn bodies(&self) -> Vec<Value> {
+    pub(super) fn bodies(&self) -> Vec<Value> {
         self.bodies.lock().unwrap().clone()
     }
 }
@@ -112,7 +112,7 @@ fn tool_use_response(id: &str, name: &str, input: Value) -> String {
     ])
 }
 
-fn text_response(text: &str) -> String {
+pub(super) fn text_response(text: &str) -> String {
     sse(&[
         json!({"type": "message_start", "message": {"id": "msg_2", "type": "message", "role": "assistant", "model": "claude-opus-4-8", "content": [], "stop_reason": null, "usage": {"input_tokens": 1, "output_tokens": 0}}}),
         json!({"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}),
@@ -198,7 +198,7 @@ impl AiToolSet<()> for DeferringToolSet {
     }
 }
 
-fn router(transport: &ScriptedProvider) -> ModelRouter<ScriptedProvider> {
+pub(super) fn router(transport: &ScriptedProvider) -> ModelRouter<ScriptedProvider> {
     let anthropic = anthropic::Client::builder()
         .api_key("test-anthropic-key")
         .http_client(AnthropicPromptLayout::new(transport.clone()))
@@ -214,7 +214,7 @@ fn router(transport: &ScriptedProvider) -> ModelRouter<ScriptedProvider> {
 
 /// Run one session of `model` over `transport`: what it sent, and what it
 /// streamed back.
-async fn run_session(
+pub(super) async fn run_session(
     transport: &ScriptedProvider,
     model: &str,
     system_prompt: impl Into<SystemPrompt>,
