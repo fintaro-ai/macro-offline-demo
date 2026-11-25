@@ -89,6 +89,8 @@ export const authExcluded = [
   // Introductory offers belong to the app's subscription checkout flow.
   'getTrialEligibility',
   'getUserInvites',
+  // Analytics consent is an app setting, not SDK surface.
+  'getUserConsent',
   // The interface language is an app setting, not SDK surface.
   'getUserLanguage',
   'getUserLinkExists',
@@ -128,6 +130,7 @@ export const authExcluded = [
   'putProfilePicture',
   // Internal to the web app's agent signup; the token is shown in its modal.
   'agentSetup',
+  'postUserConsent',
   'putUserLanguage',
   'redeemGtmInviteLink',
   'refresh',

@@ -1,4 +1,5 @@
 import { ROUTER_BASE } from '@app/constants/routerBase';
+import { useAnalyticsConsentSync } from '@app/features/analytics-consent/use-analytics-consent';
 import { usePendingInviteRedemption } from '@app/features/gtm-invite/usePendingInviteRedemption';
 import { GlobalShareInboxConflictDialog } from '@app/features/inbox/ShareInboxConflictDialog';
 import { MeetingSessionProvider } from '@app/features/meetings/meeting-session-provider';
@@ -7,6 +8,7 @@ import {
   AnalyticsContextProvider,
   useAnalytics,
 } from '@app/lib/analytics/analytics-context';
+import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
 import { PosthogProvider, usePosthog } from '@app/lib/analytics/posthog';
 import { rememberMobileEmailAttribution } from '@app/lib/analytics/signupAttribution';
 import { trackSignupCompletion } from '@app/lib/analytics/signupCompletion';
@@ -128,6 +130,12 @@ function useUserInfoSideEffects() {
   // Keep the active theme following the OS color scheme when auto-detect is on.
   systemThemeEffect();
 
+  // With consent required, providers start only after a yes, and the person
+  // is known to them by the pseudonymous analytics id, never by id or email.
+  const consent = useAnalyticsConsentSync(
+    () => userInfo()?.authenticated === true
+  );
+
   let identified = false;
   let syncedPlanKey: string | undefined;
   createEffect(
@@ -143,6 +151,9 @@ function useUserInfoSideEffects() {
         syncedPlanKey = undefined;
         return;
       }
+
+      // With consent required the pseudonymous identity is set in the effect below.
+      if (CONSENT_REQUIRED) return;
 
       if (!posthog.instance._isIdentified() && !identified) {
         identified = true;
@@ -170,6 +181,28 @@ function useUserInfoSideEffects() {
       // session as a freshly created account (signed_up=true redirect param).
       trackSignupCompletion(analytics, { id: user.id });
     })
+  );
+
+  createEffect(
+    on(
+      () => [userInfo(), consent.analyticsId()] as const,
+      ([user, analyticsId]) => {
+        if (!CONSENT_REQUIRED || !user?.authenticated || !analyticsId) return;
+        if (!identified) {
+          identified = true;
+          const platform = detect(navigator.userAgent);
+          analytics.identify(analyticsId, {
+            os: platform?.os?.replaceAll(' ', ''),
+          });
+        }
+        const planKey = `${analyticsId}:${user.licenseStatus}`;
+        if (syncedPlanKey !== planKey) {
+          syncedPlanKey = planKey;
+          analytics.setPlanProperties(user.licenseStatus);
+        }
+        trackSignupCompletion(analytics, { id: analyticsId });
+      }
+    )
   );
 }
 

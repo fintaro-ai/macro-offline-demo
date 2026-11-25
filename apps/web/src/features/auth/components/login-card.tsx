@@ -1,4 +1,6 @@
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
+import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
+import { t } from '@app/lib/i18n';
 import { APP_NAME } from '@core/constant/appName';
 import { PRIVACY_URL, TERMS_URL } from '@core/constant/legalLinks';
 import { type JSX, Show } from 'solid-js';
@@ -37,26 +39,59 @@ export function LoginCard(props: {
         >
           {props.children}
         </div>
+        <Show when={CONSENT_REQUIRED}>
+          <p class="mt-6 text-left text-xs leading-5 text-ink-extra-muted">
+            <strong>{t('analyticsConsent.signupObjectionLead')}</strong>{' '}
+            {t('analyticsConsent.signupObjectionNotice')}
+          </p>
+        </Show>
         <p class="mt-8 text-xs leading-5 text-ink-extra-muted [text-wrap:balance]">
-          By continuing, you agree to our{' '}
-          <a
-            href={TERMS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline underline-offset-2 hover:text-ink-muted"
+          <Show
+            when={CONSENT_REQUIRED}
+            fallback={
+              <>
+                By continuing, you agree to our{' '}
+                <a
+                  href={TERMS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline underline-offset-2 hover:text-ink-muted"
+                >
+                  terms
+                </a>{' '}
+                and{' '}
+                <a
+                  href={PRIVACY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline underline-offset-2 hover:text-ink-muted"
+                >
+                  privacy policy
+                </a>
+                .
+              </>
+            }
           >
-            terms
-          </a>{' '}
-          and{' '}
-          <a
-            href={PRIVACY_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline underline-offset-2 hover:text-ink-muted"
-          >
-            privacy policy
-          </a>
-          .
+            {t('analyticsConsent.signupTermsLead')}
+            <a
+              href={TERMS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline underline-offset-2 hover:text-ink-muted"
+            >
+              {t('analyticsConsent.signupTermsLink')}
+            </a>
+            {t('analyticsConsent.signupTermsMid')}
+            <a
+              href={PRIVACY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline underline-offset-2 hover:text-ink-muted"
+            >
+              {t('analyticsConsent.signupPrivacyLink')}
+            </a>
+            {t('analyticsConsent.signupTermsTail')}
+          </Show>
         </p>
       </div>
     </OnboardingShell>

@@ -21,6 +21,8 @@ import type {
   ComputerRollout,
   ComputerStatus,
   ComputerUsage,
+  ConsentDecision,
+  ConsentState,
   CreateAccountMergeRequest,
   CreateCheckoutSessionV2Request,
   CreatedTeamInviteLinkResponse,
@@ -7358,6 +7360,131 @@ export const agentSetup = async (
     status: res.status,
     headers: res.headers,
   } as agentSetupResponse;
+};
+
+/**
+ * @summary Get the caller's analytics consent. The analytics id is present only while
+usage statistics are granted.
+ */
+export type getUserConsentResponse200 = {
+  data: ConsentState;
+  status: 200;
+};
+
+export type getUserConsentResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getUserConsentResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getUserConsentResponseSuccess = getUserConsentResponse200 & {
+  headers: Headers;
+};
+export type getUserConsentResponseError = (
+  | getUserConsentResponse401
+  | getUserConsentResponse500
+) & {
+  headers: Headers;
+};
+
+export type getUserConsentResponse =
+  | getUserConsentResponseSuccess
+  | getUserConsentResponseError;
+
+export const getGetUserConsentUrl = () => {
+  return `/user/consent`;
+};
+
+export const getUserConsent = async (
+  options?: RequestInit
+): Promise<getUserConsentResponse> => {
+  const res = await fetch(getGetUserConsentUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getUserConsentResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getUserConsentResponse;
+};
+
+/**
+ * @summary Record one analytics consent decision (grant, refusal or revocation) and
+return the new state.
+ */
+export type postUserConsentResponse200 = {
+  data: ConsentState;
+  status: 200;
+};
+
+export type postUserConsentResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type postUserConsentResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type postUserConsentResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type postUserConsentResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type postUserConsentResponseSuccess = postUserConsentResponse200 & {
+  headers: Headers;
+};
+export type postUserConsentResponseError = (
+  | postUserConsentResponse400
+  | postUserConsentResponse401
+  | postUserConsentResponse404
+  | postUserConsentResponse500
+) & {
+  headers: Headers;
+};
+
+export type postUserConsentResponse =
+  | postUserConsentResponseSuccess
+  | postUserConsentResponseError;
+
+export const getPostUserConsentUrl = () => {
+  return `/user/consent`;
+};
+
+export const postUserConsent = async (
+  consentDecision: ConsentDecision,
+  options?: RequestInit
+): Promise<postUserConsentResponse> => {
+  const res = await fetch(getPostUserConsentUrl(), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(consentDecision),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postUserConsentResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as postUserConsentResponse;
 };
 
 /**
