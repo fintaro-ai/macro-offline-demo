@@ -965,6 +965,7 @@ pub(crate) type DssDictationState = dictation::inbound::axum_router::DictationRo
     dictation::domain::DictationServiceImpl<
         dictation::outbound::WhisperTranscriber,
         dictation::outbound::SymphoniaRecordingInspector,
+        dictation::outbound::PgLanguagePreferences,
     >,
     DssWebhookRateLimiter,
     AuthorizationService,

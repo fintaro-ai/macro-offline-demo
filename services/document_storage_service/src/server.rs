@@ -1477,7 +1477,8 @@ async fn run_server() -> anyhow::Result<()> {
             )?,
             dictation::outbound::SymphoniaRecordingInspector,
             ai_usage::pg_recorder_with_enforcement(db.clone(), config.enable_ai_usage_enforcement),
-        ),
+        )
+        .with_language_preferences(dictation::outbound::PgLanguagePreferences::new(db.clone())),
         RateLimitServiceImpl {
             repo: RedisRateLimitAdapter {
                 redis: redis_client.clone(),

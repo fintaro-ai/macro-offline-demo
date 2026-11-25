@@ -170,6 +170,9 @@ impl TranscriptionProvider for WhisperTranscriber {
 /// provider detects the container from the content, so transcription still
 /// works, only gateway metering sees no duration.
 async fn upload(format: AudioFormat, bytes: bytes::Bytes) -> (String, bytes::Bytes) {
+    if format == AudioFormat::Mp4 {
+        return (format.filename(), mp4_upload(bytes).await);
+    }
     if format != AudioFormat::Webm {
         return (format.filename(), bytes);
     }
@@ -194,6 +197,36 @@ async fn upload(format: AudioFormat, bytes: bytes::Bytes) -> (String, bytes::Byt
                 "WebM remux task failed; uploading original bytes"
             );
             (ogg, original)
+        }
+    }
+}
+
+/// Declare the duration of fragmented MP4 so the gateway can meter it. The
+/// provider decodes the fragments either way, so any failure keeps the bytes.
+async fn mp4_upload(bytes: bytes::Bytes) -> bytes::Bytes {
+    let span = tracing::Span::current();
+    let original = bytes.clone();
+    match tokio::task::spawn_blocking(move || super::media::mp4_with_duration(bytes)).await {
+        Ok(Ok(Some(patched))) => {
+            span.record("audio.upload", "mp4_duration_declared");
+            patched
+        }
+        Ok(Ok(None)) => {
+            span.record("audio.upload", "mp4_unchanged");
+            original
+        }
+        Ok(Err(error)) => {
+            span.record("audio.upload", "mp4_unchanged");
+            tracing::warn!(%error, "MP4 duration fill failed; uploading original bytes");
+            original
+        }
+        Err(error) => {
+            span.record("audio.upload", "mp4_unchanged");
+            tracing::warn!(
+                panicked = error.is_panic(),
+                "MP4 duration task failed; uploading original bytes"
+            );
+            original
         }
     }
 }

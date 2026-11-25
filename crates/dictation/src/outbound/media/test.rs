@@ -124,3 +124,42 @@ fn refuses_to_remux_truncated_webm() {
     let webm = include_bytes!("../../../tests/fixtures/tone.webm");
     assert!(webm_opus_to_ogg(Bytes::copy_from_slice(&webm[..48])).is_err());
 }
+
+/// The `mvhd` duration in seconds, as a gateway reading only that box sees it.
+fn declared_seconds(mp4: &[u8]) -> f64 {
+    let moov = find_box(mp4, 0..mp4.len(), b"moov").unwrap();
+    let mvhd = find_box(mp4, moov, b"mvhd").unwrap();
+    let body = &mp4[mvhd];
+    assert_eq!(body[0], 0, "fixture uses a version 0 mvhd");
+    let timescale = u32::from_be_bytes(body[12..16].try_into().unwrap());
+    let duration = u32::from_be_bytes(body[16..20].try_into().unwrap());
+    f64::from(duration) / f64::from(timescale)
+}
+
+#[test]
+fn declares_the_duration_of_fragmented_mp4_in_place() {
+    let mp4 = include_bytes!("../../../tests/fixtures/tone.mp4");
+    assert_eq!(declared_seconds(mp4), 0.0, "fixture declares no duration");
+    let patched = mp4_with_duration(Bytes::from_static(mp4)).unwrap().unwrap();
+    assert_eq!(patched.len(), mp4.len());
+    let inspected = inspect(Recording::new(patched.clone(), None).unwrap())
+        .unwrap()
+        .as_secs_f64();
+    assert!((declared_seconds(&patched) - inspected).abs() < 0.001);
+    let changed = mp4
+        .iter()
+        .zip(patched.iter())
+        .filter(|(a, b)| a != b)
+        .count();
+    assert!(changed <= 4, "only the mvhd duration field changes");
+    assert!(
+        mp4_with_duration(patched).unwrap().is_none(),
+        "a declared duration is kept"
+    );
+}
+
+#[test]
+fn refuses_to_declare_a_duration_without_mvhd() {
+    let mp4 = include_bytes!("../../../tests/fixtures/tone.mp4");
+    assert!(mp4_with_duration(Bytes::copy_from_slice(&mp4[..40])).is_err());
+}

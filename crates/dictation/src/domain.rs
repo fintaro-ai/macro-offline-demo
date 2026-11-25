@@ -9,5 +9,8 @@ pub use models::{
     AudioFormat, DictationError, LanguageHint, MAX_AUDIO_BYTES, MAX_AUDIO_DURATION, Recording,
     Transcript,
 };
-pub use ports::{DictationService, RecordingInspector, TranscriptionProvider};
+pub use ports::{
+    ClientLanguageOnly, DictationService, LanguagePreferences, RecordingInspector,
+    TranscriptionProvider,
+};
 pub use service::DictationServiceImpl;
