@@ -685,13 +685,13 @@ mod analytics_consumer_test {
     fn analytics_receives_failed_payments_and_reads_their_subscription() {
         assert!(
             Consumer::Analytics
-                .events()
+                .event_types()
                 .contains(&EventType::InvoicePaymentFailed)
         );
         assert!(Consumer::Analytics.reads_invoice_subscription());
         assert!(
             !Consumer::Computers
-                .events()
+                .event_types()
                 .contains(&EventType::InvoicePaymentFailed)
         );
     }
