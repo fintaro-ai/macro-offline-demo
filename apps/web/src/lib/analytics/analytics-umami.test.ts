@@ -227,3 +227,16 @@ describe('Umami', () => {
     ).toBe(true);
   });
 });
+
+describe('umami identity guard (FIN-14115 S1)', () => {
+  it('ignores an account id or email passed to identify under consent', async () => {
+    vi.stubGlobal('fetch', mocks.fetch);
+    const analytics = await load();
+    analytics.identify('macro|probe@example.test', {
+      email: 'probe@example.test',
+    });
+    analytics.identify('probe@example.test', {});
+    await flush();
+    expect(JSON.stringify(mocks.fetch.mock.calls)).not.toContain('probe@');
+  });
+});

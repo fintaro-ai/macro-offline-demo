@@ -496,6 +496,11 @@ const createAnalytics = () => {
   const identify = (userID: string, info: Partial<UserIdentifyInfo>) => {
     if (blocked()) return;
 
+    // With consent required only the pseudonymous analytics id may identify
+    // a person. An account id (`macro|<email>`) or an email would reach
+    // Umami and PostHog in clear text, so refuse it.
+    if (CONSENT_REQUIRED && /[@|]/.test(userID)) return;
+
     // With consent required, `userID` is the pseudonymous analytics id.
     if (CONSENT_REQUIRED && umamiId !== userID) {
       if (umamiId !== undefined) tryInitialize(() => umami.disarm());
