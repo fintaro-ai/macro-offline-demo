@@ -168,7 +168,9 @@ async function uploadWithProgress(
   // Determine file type and mime type
   let fileTypeOrExtension =
     options?.fileType || blockAcceptedMimetypeToFileExtension[mimeType];
-  const fileExtension = file.name.split('.').pop()?.toLowerCase();
+  const fileExtension = file.name.includes('.')
+    ? file.name.split('.').pop()?.toLowerCase()
+    : undefined;
 
   // Many file types have "" as the mimeType on upload
   // In that case, we default to the file extension as the fileType
