@@ -1,3 +1,4 @@
+use agent_fold::domain::model::TurnId;
 use agent_runtime_protocol::domain::action::AgentActionId;
 use agent_session::domain::events::{
     InFlightTurnSummary, SessionIdentity, SessionOpenedMetadata, SessionStoppedMetadata,
@@ -38,7 +39,7 @@ fn opened(model: &str) -> AgentSessionLifecycleEvent {
 fn started() -> AgentSessionLifecycleEvent {
     AgentSessionLifecycleEvent::TurnStarted(TurnStartedMetadata {
         identity: identity(),
-        turn: Default::default(),
+        turn: TurnId(0),
         action_id: AgentActionId::mint(),
         actor: Some(owner()),
         announcement_message_id: None,
@@ -48,7 +49,7 @@ fn started() -> AgentSessionLifecycleEvent {
 fn ended(stop_reason: &str) -> AgentSessionLifecycleEvent {
     AgentSessionLifecycleEvent::TurnEnded(TurnEndedMetadata {
         identity: identity(),
-        turn: Default::default(),
+        turn: TurnId(0),
         action_id: AgentActionId::mint(),
         actor: Some(owner()),
         announcement_message_id: None,
@@ -108,7 +109,7 @@ fn a_stop_during_a_turn_is_a_failed_run_and_forgets_the_session() {
         identity: identity(),
         reason: "transport lost for secret-person".to_owned(),
         turn_in_flight: Some(InFlightTurnSummary {
-            turn: Default::default(),
+            turn: TurnId(0),
             action_id: AgentActionId::mint(),
             actor: None,
             announcement_message_id: None,
@@ -134,4 +135,17 @@ fn no_detail_can_carry_names_prompts_or_reasons() {
     assert!(!shown.contains("secret-person"));
     assert!(!shown.contains("private"));
     assert!(!shown.contains("merger"));
+}
+
+#[test]
+fn a_turn_of_a_session_opened_before_a_restart_still_has_a_duration() {
+    let tracker = AgentRunTracker::default();
+    let started_event = tracker.observe(&started()).expect("an event");
+    assert!(started_event.details.is_empty());
+    let event = tracker.observe(&ended("end_turn")).expect("an event");
+    assert!(
+        event
+            .details
+            .contains(&UsageDetail::Duration(UsageDuration::Under100Ms))
+    );
 }

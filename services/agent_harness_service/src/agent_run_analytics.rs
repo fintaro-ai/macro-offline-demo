@@ -66,7 +66,12 @@ impl AgentRunTracker {
                 None
             }
             AgentSessionLifecycleEvent::TurnStarted(_) => {
-                let run = sessions.get_mut(&session_id);
+                // A session opened before this process started has no entry;
+                // track it from its first turn so the end still has a duration.
+                // Its model family is unknown (only `Opened` names the model).
+                let tracked =
+                    sessions.len() < MAX_TRACKED_SESSIONS || sessions.contains_key(&session_id);
+                let run = tracked.then(|| sessions.entry(session_id).or_default());
                 let model = run.as_deref().and_then(|run| run.model);
                 if let Some(run) = run {
                     run.turn_started = Some(Instant::now());

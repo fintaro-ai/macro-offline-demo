@@ -728,7 +728,11 @@ fn stream_and_save_message(
                     if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                         yield json;
                     }
-                    error_class = Some(UsageErrorClass::ModelError);
+                    error_class = Some(if e.is_tool_error() {
+                        UsageErrorClass::ToolError
+                    } else {
+                        UsageErrorClass::ModelError
+                    });
                     break;
                 }
             }
