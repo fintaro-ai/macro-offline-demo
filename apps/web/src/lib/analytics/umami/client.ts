@@ -16,6 +16,7 @@
  */
 
 import { fireAndForget } from '@core/util/fireAndForget';
+import { allowedProperties } from './properties';
 
 export interface UmamiClientConfig {
   hostUrl: string;
@@ -142,7 +143,10 @@ export function createUmamiClient(
     },
     async event(pattern, name, data) {
       await identify(pattern);
-      await send({ ...payload(pattern), name, data }, 'event');
+      await send(
+        { ...payload(pattern), name, data: allowedProperties(data) },
+        'event'
+      );
     },
     sessionCache: () => cache,
     stop() {

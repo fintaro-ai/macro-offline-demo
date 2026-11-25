@@ -201,7 +201,7 @@ describe('Umami', () => {
     ).toBe(false);
   });
 
-  it('asks for the recorder config only with the build switch and the heatmaps yes', async () => {
+  it('never fetches a recorder config, with or without the heatmaps yes', async () => {
     const analytics = await load({ VITE_UMAMI_HEATMAPS: 'on' });
     analytics.setConsent({ statistik: true, heatmaps: false });
     analytics.identify(ANALYTICS_ID, {});
@@ -212,8 +212,11 @@ describe('Umami', () => {
 
     analytics.setConsent({ statistik: true, heatmaps: true });
     await flush();
+    // Only POST collection endpoints leave the app, never a config GET.
     expect(
-      mocks.fetch.mock.calls.some(([url]) => String(url).includes('/recorder'))
+      mocks.fetch.mock.calls.every(
+        ([, options]) => (options as RequestInit | undefined)?.method === 'POST'
+      )
     ).toBe(true);
   });
 });

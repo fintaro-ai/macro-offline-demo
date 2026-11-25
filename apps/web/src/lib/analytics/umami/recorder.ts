@@ -58,7 +58,6 @@ async function postHeatmap(
 export function startUmamiRecorder(config: UmamiRecorderConfig): () => void {
   const hostBase = config.hostUrl.replace(/\/$/, '');
   const endpoint = `${hostBase}/api/record`;
-  const configEndpoint = `${hostBase}/api/websites/${config.websiteId}/recorder`;
 
   let stopped = false;
   let teardown: (() => void) | undefined;
@@ -157,6 +156,14 @@ export function startUmamiRecorder(config: UmamiRecorderConfig): () => void {
       if (scrollTimer) return;
       scrollTimer = setTimeout(() => {
         scrollTimer = undefined;
+        // A new route pattern closes the old scroll record first.
+        const pattern = config.currentPattern();
+        if (pattern !== scrollPattern) {
+          flushScroll();
+          scrollPattern = pattern;
+          maxScrollPct = 0;
+          flushedScrollPct = 0;
+        }
         const { pageH, scrollTop } = page();
         const pct = Math.max(
           0,
@@ -168,13 +175,6 @@ export function startUmamiRecorder(config: UmamiRecorderConfig): () => void {
           )
         );
         if (pct > maxScrollPct) maxScrollPct = pct;
-        // A new route pattern starts a new scroll record.
-        const pattern = config.currentPattern();
-        if (pattern !== scrollPattern) {
-          flushScroll();
-          scrollPattern = pattern;
-          flushedScrollPct = 0;
-        }
         flushScroll();
       }, SCROLL_DELAY_MS);
     };
@@ -216,28 +216,9 @@ export function startUmamiRecorder(config: UmamiRecorderConfig): () => void {
     setTimeout(() => waitForSession(attempts + 1), 100);
   };
 
-  const bootstrap = async () => {
-    try {
-      const response = await fetch(configEndpoint, { credentials: 'omit' });
-      if (!response.ok) return;
-      const data = (await response.json()) as {
-        enabled?: boolean;
-        heatmapEnabled?: boolean;
-        heatmapSampleRate?: number;
-      } | null;
-      if (!data?.enabled || data.heatmapEnabled !== true) return;
-      const rate =
-        typeof data.heatmapSampleRate === 'number'
-          ? data.heatmapSampleRate
-          : 0.15;
-      if (rate < 1 && Math.random() > rate) return;
-    } catch {
-      return;
-    }
-    waitForSession();
-  };
-
-  fireAndForget(bootstrap(), 'umami.recorder');
+  // No config GET: only POST /api/send, /api/batch and /api/record leave the
+  // app. The server drops records for a site without heatmaps.
+  waitForSession();
 
   return () => {
     stopped = true;

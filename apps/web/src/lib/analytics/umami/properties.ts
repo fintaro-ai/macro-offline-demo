@@ -66,6 +66,8 @@ const ALLOWED_PROPERTY_KEYS: ReadonlySet<string> = new Set([
 
 /** A short lowercase token: `md`, `mobile_dock`, `sign-up`, `ai.chat`. */
 const TOKEN = /^[a-z][a-z0-9_.:-]{0,39}$/i;
+/** Values: lowercase-first, so capitalized words (names, titles) never pass. */
+const VALUE_TOKEN = /^[a-z][A-Za-z0-9_.:-]{0,39}$/;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 /** Long hex, base32 or base64 runs: ULIDs, hashes, tokens, short ids. */
 const OPAQUE_RUN = /[0-9a-z]{16,}/i;
@@ -84,7 +86,9 @@ export function isSafeToken(value: string): boolean {
 function isSafeValue(value: unknown): value is string | number | boolean {
   if (typeof value === 'boolean') return true;
   if (typeof value === 'number') return Number.isFinite(value);
-  return typeof value === 'string' && isSafeToken(value);
+  return (
+    typeof value === 'string' && VALUE_TOKEN.test(value) && isSafeToken(value)
+  );
 }
 
 /** The event name Umami receives: a safe token, cut to Umami's limit. */
