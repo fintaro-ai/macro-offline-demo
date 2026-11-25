@@ -518,6 +518,14 @@ pub(crate) enum ThrottleWindow {
 
 /// Remembers which `(event, user, route)` keys were already sent in the
 /// current window. In memory only; cleared when the window turns over.
+///
+/// Known limit (accepted, decision of 25.11.): the table is per process.
+/// With several replicas, `api` and `aktiv` can arrive once per replica
+/// instead of once per user, route and minute (or day). `aktiv` is sent
+/// by document_storage only; a user who calls only authentication is not
+/// an active user in the sense of the measurement. Evaluation counts
+/// distinct `id`, which stays correct; only event sums are inflated and
+/// are not used as a metric. No shared store (Redis) by design.
 #[derive(Debug, Default)]
 pub(crate) struct Throttle {
     state: std::sync::Mutex<ThrottleState>,
