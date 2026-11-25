@@ -116,6 +116,19 @@ maybe_env_vars! {
     /// Optional Meta test event code — routes events to Meta's test events
     /// view instead of production tracking.
     pub struct MetaTestEventCode;
+    /// Umami host for server-side usage events (optional; off when unset).
+    pub struct UmamiHost;
+    /// Umami website id of "Macro · Server" (optional).
+    pub struct UmamiWebsiteId;
+    /// `an` sends the pseudonymous user id and team hash with each event.
+    /// Anything else, or unset, sends neither.
+    pub struct UmamiServerIds;
+    /// Key of the pseudonymous user id, shared with the consent flow.
+    pub struct AnalyticsIdSecret;
+    /// Key of the pseudonymous team hash.
+    pub struct AnalyticsTeamSecret;
+    /// Comma-separated email domains whose accounts count as `intern`.
+    pub struct UmamiInternalDomains;
     /// PostHog host; defaults to the project's US region.
     pub struct PosthogHost;
 }
@@ -293,6 +306,18 @@ pub struct Config {
     pub call_recording_s3_secret: CallRecordingS3Secret,
     pub call_recording_s3_endpoint: CallRecordingS3Endpoint,
     pub meta_test_event_code: MetaTestEventCode,
+    /// Umami host (optional)
+    pub umami_host: UmamiHost,
+    /// Umami website id (optional)
+    pub umami_website_id: UmamiWebsiteId,
+    /// Umami pseudonymous ids switch (optional, default off)
+    pub umami_server_ids: UmamiServerIds,
+    /// User id key (optional)
+    pub analytics_id_secret: AnalyticsIdSecret,
+    /// Team hash key (optional)
+    pub analytics_team_secret: AnalyticsTeamSecret,
+    /// Email domains counted as our own accounts (optional)
+    pub umami_internal_domains: UmamiInternalDomains,
 }
 
 impl Config {

@@ -220,6 +220,77 @@ closed_enum!(
     Other => "other",
 });
 
+impl UsageMethod {
+    /// Maps an HTTP method; `None` for methods we do not count.
+    pub fn from_http(method: &str) -> Option<Self> {
+        match method {
+            "GET" => Some(Self::Get),
+            "POST" => Some(Self::Post),
+            "PUT" => Some(Self::Put),
+            "PATCH" => Some(Self::Patch),
+            "DELETE" => Some(Self::Delete),
+            _ => None,
+        }
+    }
+}
+
+impl UsageStatusClass {
+    /// Buckets a status code; `None` for 1xx and 3xx, which are not counted.
+    pub fn from_status(status: u16) -> Option<Self> {
+        match status {
+            200..=299 => Some(Self::Success),
+            400..=499 => Some(Self::ClientError),
+            500..=599 => Some(Self::ServerError),
+            _ => None,
+        }
+    }
+}
+
+impl UsageErrorCode {
+    /// The code for a failed status; `None` for a success.
+    pub fn from_status(status: u16) -> Option<Self> {
+        match status {
+            400 => Some(Self::BadRequest),
+            401 => Some(Self::Unauthorized),
+            403 => Some(Self::Forbidden),
+            404 => Some(Self::NotFound),
+            409 => Some(Self::Conflict),
+            429 => Some(Self::RateLimited),
+            408 | 504 => Some(Self::Timeout),
+            402 | 405..=407 | 410..=428 | 430..=499 => Some(Self::Other),
+            500..=599 => Some(Self::Internal),
+            _ => None,
+        }
+    }
+}
+
+impl UsageRouteGroup {
+    /// The group of a route template, from its first segment. A gateway
+    /// prefix (`/auth`, `/dss`) is skipped. Unknown segments are `other`.
+    pub fn from_template(route: &RouteTemplate) -> Self {
+        let mut segments = route.as_str().split('/').filter(|s| !s.is_empty());
+        let mut first = segments.next().unwrap_or_default();
+        if matches!(first, "auth" | "dss") {
+            first = segments.next().unwrap_or_default();
+        }
+        match first {
+            "documents" | "document" | "items" | "files" | "upload" | "recents" | "pins"
+            | "history" | "annotations" | "threads" => Self::Documents,
+            "tasks" | "task" | "projects" | "project" | "databases" | "database" => Self::Tasks,
+            "channels" | "channel" | "messages" | "message" | "chat" | "chats" | "calls"
+            | "call" => Self::Messages,
+            "email" | "emails" | "mail" | "calendar" | "contacts" => Self::Email,
+            "search" => Self::Search,
+            "agent" | "agents" | "ai" | "mcp" | "cognition" => Self::Ai,
+            "login" | "logout" | "session" | "oauth" | "oauth2" | "user" | "users" | "team"
+            | "teams" | "organization" | "organizations" | "link" | "signup" => Self::Account,
+            "billing" | "stripe" | "subscription" | "subscriptions" | "checkout" => Self::Billing,
+            "integrations" | "integration" | "connections" | "connection" => Self::Integrations,
+            _ => Self::Other,
+        }
+    }
+}
+
 closed_enum!(
     /// File type group, never the file name or extension.
     UsageFileGroup, "dateityp_gruppe", {

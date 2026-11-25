@@ -15,6 +15,15 @@ by several services, each piece gated behind its own Cargo feature.
   `macro_db_client`/`entity_access_db_utils`/`model_user`.
 - `src/tracking/mod.rs` (feature `tracking`): request tracking via
   `ip_extractor`.
+- `src/usage.rs` (feature `usage`): `track_api_usage` counts each call with a
+  verified Macro token as the Umami event `api` (route template from
+  `MatchedPath`, group, method, status class, error code, duration bucket,
+  client) plus `aktiv`; throttling lives in `analytics_client`. Add it with
+  `Router::layer` on the routes so `MatchedPath` is set. Desktop apps cannot
+  be told from web by user agent, so they count as `web`. Calls without a
+  verified token, 1xx/3xx responses and routes whose template holds a digit
+  are not counted. Wired in `document_storage_service` and
+  `authentication_service`; other services are follow-ups.
 - `src/error_handler.rs` (feature `cloud_storage`): shared error-response
   mapping.
 
@@ -27,6 +36,7 @@ by several services, each piece gated behind its own Cargo feature.
 ## Boundaries
 
 - Depends on: `agent_correlation` (to keep attribution across the spawned task).
+- Depends on (feature `usage`): `analytics_client`, `macro_auth`.
 - Depends on (feature-gated): `macro_db_client`, `entity_access_db_utils`,
   `ip_extractor`, `macro_user_id`, `model_user`.
 - Used by: `document_storage_service`, `notification_service`,

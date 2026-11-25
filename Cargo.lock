@@ -13148,10 +13148,12 @@ name = "macro_middleware"
 version = "0.1.0"
 dependencies = [
  "agent_correlation",
+ "analytics_client",
  "anyhow",
  "axum",
  "entity_access_db_utils",
  "ip_extractor",
+ "macro_auth",
  "macro_db_client",
  "macro_user_id",
  "macro_uuid",
@@ -13161,6 +13163,7 @@ dependencies = [
  "serde",
  "sqlx",
  "tokio",
+ "tower 0.5.3",
  "tracing",
  "workspace-hack",
 ]

@@ -67,8 +67,17 @@ pub(crate) async fn setup_and_serve(state: ApiContext, port: usize) -> anyhow::R
     let correlation =
         agent_correlation::inbound::CorrelationState::new(state.db.clone(), state.jwt_args.clone());
 
+    let usage_state = macro_middleware::usage::UsageState {
+        analytics: state.analytics_client.clone(),
+        jwt: state.jwt_args.clone(),
+    };
+
     let app = api_router(state.clone())
         .with_state(state)
+        .layer(axum::middleware::from_fn_with_state(
+            usage_state,
+            macro_middleware::usage::track_api_usage,
+        ))
         .layer(axum::middleware::from_fn_with_state(
             correlation,
             agent_correlation::inbound::propagate,

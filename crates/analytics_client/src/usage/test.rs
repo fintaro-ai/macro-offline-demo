@@ -157,3 +157,48 @@ fn duration_buckets() {
     assert_eq!(UsageDuration::from_millis(1999), UsageDuration::Under2S);
     assert_eq!(UsageDuration::from_millis(2000), UsageDuration::Over2S);
 }
+
+#[test]
+fn status_and_error_buckets() {
+    assert_eq!(
+        UsageStatusClass::from_status(204),
+        Some(UsageStatusClass::Success)
+    );
+    assert_eq!(UsageStatusClass::from_status(302), None);
+    assert_eq!(
+        UsageStatusClass::from_status(503),
+        Some(UsageStatusClass::ServerError)
+    );
+    assert_eq!(UsageErrorCode::from_status(200), None);
+    assert_eq!(
+        UsageErrorCode::from_status(404),
+        Some(UsageErrorCode::NotFound)
+    );
+    assert_eq!(
+        UsageErrorCode::from_status(504),
+        Some(UsageErrorCode::Timeout)
+    );
+    assert_eq!(
+        UsageErrorCode::from_status(500),
+        Some(UsageErrorCode::Internal)
+    );
+    assert_eq!(
+        UsageErrorCode::from_status(422),
+        Some(UsageErrorCode::Other)
+    );
+}
+
+#[test]
+fn route_group_skips_gateway_prefix() {
+    let group = |t: &str| UsageRouteGroup::from_template(&RouteTemplate::new(t).unwrap());
+    assert_eq!(group("/documents/:document_id"), UsageRouteGroup::Documents);
+    assert_eq!(group("/dss/documents/{id}"), UsageRouteGroup::Documents);
+    assert_eq!(group("/auth/login/passwordless"), UsageRouteGroup::Account);
+    assert_eq!(group("/something/else"), UsageRouteGroup::Other);
+}
+
+#[test]
+fn http_method_only_known() {
+    assert_eq!(UsageMethod::from_http("PATCH"), Some(UsageMethod::Patch));
+    assert_eq!(UsageMethod::from_http("OPTIONS"), None);
+}

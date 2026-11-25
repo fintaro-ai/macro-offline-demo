@@ -14,6 +14,8 @@ Server-side analytics: Google Analytics, Meta Conversions, PostHog, and Umami
   the validated `RouteTemplate` (no ids, no query) and `AppVersion` (digits and
   dots). Never add a free-text field. `api` is sent once per user, route and
   minute, `aktiv` once per user and day (in-memory `Throttle`).
+- `AnalyticsClient::umami_enabled()` lets hot paths (the `api` middleware in
+  `macro_middleware::usage`) skip all work when Umami is off.
 - `src/bin/analytics_ids.rs`: `analytics_ids user|team <id>` prints the
   pseudonym for deletion requests; reads `ANALYTICS_ID_SECRET` and
   `ANALYTICS_TEAM_SECRET` from the environment (e.g. via Doppler).
