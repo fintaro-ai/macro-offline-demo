@@ -169,6 +169,8 @@ fn the_part_two_events_are_on_the_allowlist() {
         "ai_message_sent",
         "ai_run_started",
         "ai_run_finished",
+        "agent_run_started",
+        "agent_run_finished",
         "integration_connected",
         "integration_disconnected",
         "mcp_initialize",
@@ -270,5 +272,50 @@ fn model_family_comes_from_the_id_and_the_id_is_not_sent() {
     assert_eq!(
         UsageModelFamily::from_model_id("custom-x"),
         UsageModelFamily::Standard
+    );
+}
+
+#[test]
+fn an_error_class_is_a_fixed_word_never_a_message() {
+    let event = UsageEvent::new("agent_run_finished", Some("macro|a@example.com"))
+        .detail(UsageDetail::ErrorClass(UsageErrorClass::ToolError));
+    assert!(payload(&event).contains(r#""fehlerklasse":"tool_error""#));
+}
+
+#[test]
+fn stop_reasons_map_to_classes() {
+    assert_eq!(UsageErrorClass::from_stop_reason("end_turn"), None);
+    assert_eq!(
+        UsageErrorClass::from_stop_reason("cancelled"),
+        Some(UsageErrorClass::Cancelled)
+    );
+    assert_eq!(
+        UsageErrorClass::from_stop_reason("error"),
+        Some(UsageErrorClass::ModelError)
+    );
+    // A reason the runtime made up cannot reach the payload.
+    assert_eq!(
+        UsageErrorClass::from_stop_reason("secret@example.com"),
+        Some(UsageErrorClass::Other)
+    );
+}
+
+#[test]
+fn http_statuses_map_to_classes() {
+    assert_eq!(
+        UsageErrorClass::from_http_status(401),
+        UsageErrorClass::Auth
+    );
+    assert_eq!(
+        UsageErrorClass::from_http_status(429),
+        UsageErrorClass::RateLimited
+    );
+    assert_eq!(
+        UsageErrorClass::from_http_status(503),
+        UsageErrorClass::ProviderUnavailable
+    );
+    assert_eq!(
+        UsageErrorClass::from_http_status(418),
+        UsageErrorClass::Other
     );
 }

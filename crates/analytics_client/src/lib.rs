@@ -13,9 +13,9 @@ pub use product_event::ProductEventProperties;
 pub use providers::{MetaActionSource, MetaUserData};
 pub use usage::{
     AppVersion, RouteTemplate, UsageClient, UsageConnectionType, UsageContentType, UsageDetail,
-    UsageDuration, UsageErrorCode, UsageEvent, UsageFileGroup, UsageHits, UsageMethod,
-    UsageModelFamily, UsageOutcome, UsagePlan, UsageProvider, UsageRouteGroup, UsageSize,
-    UsageStatusClass, UsageSubscriptionStep, UsageSyncKind, UsageTool,
+    UsageDuration, UsageErrorClass, UsageErrorCode, UsageEvent, UsageFileGroup, UsageHits,
+    UsageMethod, UsageModelFamily, UsageOutcome, UsagePlan, UsageProvider, UsageRouteGroup,
+    UsageSize, UsageStatusClass, UsageSubscriptionStep, UsageSyncKind, UsageTool,
 };
 
 use macro_env::Environment;

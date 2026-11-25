@@ -36,6 +36,8 @@ pub(crate) const ALLOWED_EVENTS: &[&str] = &[
     "ai_message_sent",
     "ai_run_started",
     "ai_run_finished",
+    "agent_run_started",
+    "agent_run_finished",
     "integration_connected",
     "integration_disconnected",
     "sync_finished",
@@ -169,6 +171,52 @@ closed_enum!(
     /// Any other failure.
     Other => "other",
 });
+
+closed_enum!(
+    /// Why an AI run or a sync ended badly: a fixed list, never an error
+    /// message.
+    UsageErrorClass, "fehlerklasse", {
+    /// It took too long or went quiet.
+    Timeout => "timeout",
+    /// The model or its provider failed.
+    ModelError => "model_error",
+    /// The user or the system stopped it.
+    Cancelled => "cancelled",
+    /// A tool failed.
+    ToolError => "tool_error",
+    /// The account or its connection was not allowed in.
+    Auth => "auth",
+    /// The provider asked us to slow down.
+    RateLimited => "rate_limited",
+    /// The provider was not reachable or answered with a server error.
+    ProviderUnavailable => "provider_unavailable",
+    /// Any other failure.
+    Other => "other",
+});
+
+impl UsageErrorClass {
+    /// Class of an ACP stop reason. `None` for the reasons that are not a
+    /// failure (`end_turn`, `max_tokens`, `max_turn_requests`).
+    pub fn from_stop_reason(reason: &str) -> Option<Self> {
+        match reason {
+            "end_turn" | "max_tokens" | "max_turn_requests" => None,
+            "cancelled" => Some(Self::Cancelled),
+            "refusal" | "error" => Some(Self::ModelError),
+            _ => Some(Self::Other),
+        }
+    }
+
+    /// Class of an HTTP status a provider answered with.
+    pub fn from_http_status(status: u16) -> Self {
+        match status {
+            401 | 403 => Self::Auth,
+            408 | 504 => Self::Timeout,
+            429 => Self::RateLimited,
+            500..=599 => Self::ProviderUnavailable,
+            _ => Self::Other,
+        }
+    }
+}
 
 closed_enum!(
     /// How long a call took.
@@ -492,6 +540,8 @@ pub enum UsageDetail {
     Status(UsageStatusClass),
     /// Error code.
     Error(UsageErrorCode),
+    /// Error class of an AI run, agent run or sync.
+    ErrorClass(UsageErrorClass),
     /// Duration bucket.
     Duration(UsageDuration),
     /// Route group.
@@ -530,6 +580,7 @@ impl UsageDetail {
             Self::Method(v) => v.pair(),
             Self::Status(v) => v.pair(),
             Self::Error(v) => v.pair(),
+            Self::ErrorClass(v) => v.pair(),
             Self::Duration(v) => v.pair(),
             Self::RouteGroup(v) => v.pair(),
             Self::Route(v) => ("route", v.as_str()),
