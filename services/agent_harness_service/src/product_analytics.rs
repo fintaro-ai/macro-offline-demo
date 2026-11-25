@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use analytics_client::{
-    AnalyticsClient, AnalyticsClientConfig, BackgroundSender, PostHogConfig, ProductEventProperties,
+    AnalyticsClient, AnalyticsClientConfig, BackgroundSender, PostHogConfig,
+    ProductEventProperties, UmamiConfig, UsageEvent,
 };
 use entity_access::{domain::ports::AccessRepository, outbound::PgAccessRepository};
 use macro_env::Environment;
@@ -35,17 +36,19 @@ impl ProductAnalytics {
     pub fn new(
         api_key: Option<&str>,
         host: Option<&str>,
+        umami: Option<UmamiConfig>,
         environment: Environment,
         db: &PgPool,
     ) -> Self {
-        let Some(api_key) = api_key else {
+        if api_key.is_none() && umami.is_none() {
             return Self { sink: None };
-        };
+        }
         let client = AnalyticsClient::new(AnalyticsClientConfig {
-            posthog: Some(PostHogConfig {
+            posthog: api_key.map(|api_key| PostHogConfig {
                 api_key: api_key.to_owned(),
                 host: host.unwrap_or("https://us.i.posthog.com").to_owned(),
             }),
+            umami,
             ..AnalyticsClientConfig::default()
         });
         Self {
@@ -98,6 +101,13 @@ impl PostHogSink {
             .ok()
             .flatten()
             .map(|team| team.team_id);
+        let team = team_id.map(|team| team.to_string());
+        let _ = posthog
+            .track_umami(&UsageEvent::new(event, Some(user_id.as_ref())).team(team.as_deref()))
+            .await
+            .inspect_err(|error| {
+                tracing::warn!(error=?error, event, "failed to track Umami usage event");
+            });
         let properties = ProductEventProperties::new(properties, self.environment, team_id);
         let _ = posthog
             .track_posthog(user_id.as_ref(), event, &properties)

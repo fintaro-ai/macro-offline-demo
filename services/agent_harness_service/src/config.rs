@@ -66,6 +66,18 @@ macro_env_var::maybe_env_vars!(
     pub struct McpExtraAllowedHosts;
     /// Regional PostHog ingestion origin; defaults to the US origin.
     pub struct PosthogHost;
+    /// Umami host for server-side usage events. Off when unset.
+    pub struct UmamiHost;
+    /// Umami website id of the server events site.
+    pub struct UmamiWebsiteId;
+    /// `an` sends pseudonymous user id and team hash; default off.
+    pub struct UmamiServerIds;
+    /// Key of the pseudonymous user id.
+    pub struct AnalyticsIdSecret;
+    /// Key of the pseudonymous team hash.
+    pub struct AnalyticsTeamSecret;
+    /// Comma-separated email domains counted as own accounts.
+    pub struct UmamiInternalDomains;
     /// Macro's customer key for the Macro Connect API. When unset, Connect
     /// is off and every connection goes through Pipedream.
     pub struct ConnectCustomerKey;
@@ -137,6 +149,18 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// Same regional origin as the frontend's PostHog project.
     pub posthog_host: PosthogHost,
+    /// Umami host (optional).
+    pub umami_host: UmamiHost,
+    /// Umami website id (optional).
+    pub umami_website_id: UmamiWebsiteId,
+    /// Umami ids switch (optional, default off).
+    pub umami_server_ids: UmamiServerIds,
+    /// User id key (optional).
+    pub analytics_id_secret: AnalyticsIdSecret,
+    /// Team hash key (optional).
+    pub analytics_team_secret: AnalyticsTeamSecret,
+    /// Own-account email domains (optional).
+    pub umami_internal_domains: UmamiInternalDomains,
     /// Customer key for Macro Connect; sandboxes reach Connect-held grants
     /// through its MCP gateway.
     pub connect_customer_key: ConnectCustomerKey,
@@ -325,6 +349,20 @@ pub struct Config {
 }
 
 impl Config {
+    /// The Umami configuration, or `None` when `UMAMI_HOST` or
+    /// `UMAMI_WEBSITE_ID` is unset.
+    pub fn umami(&self) -> Option<analytics_client::UmamiConfig> {
+        analytics_client::UmamiConfig::from_optional(
+            self.umami_host.value(),
+            self.umami_website_id.value(),
+            self.umami_server_ids.value(),
+            self.analytics_id_secret.value(),
+            self.analytics_team_secret.value(),
+            self.umami_internal_domains.value(),
+            self.environment,
+        )
+    }
+
     /// Validate exact additional public MCP hosts at startup and in config checks.
     pub fn mcp_extra_allowed_hosts(&self) -> anyhow::Result<Vec<String>> {
         mcp_hosts::parse(self.mcp_extra_allowed_hosts.value())

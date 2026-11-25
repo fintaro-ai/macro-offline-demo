@@ -5,7 +5,7 @@ mod test;
 
 use std::sync::Arc;
 
-use analytics_client::AnalyticsClient;
+use analytics_client::{AnalyticsClient, UsageEvent};
 use serde::Serialize;
 
 use crate::domain::team_analytics::{TeamAnalytics, TeamAnalyticsEvent};
@@ -145,6 +145,14 @@ impl TeamAnalytics for AnalyticsClientTeamAnalytics {
     async fn track_team_event(&self, event: TeamAnalyticsEvent) -> Result<(), Self::Err> {
         let posthog_event = PostHogTeamAnalyticsEvent::from_team_event(event);
         let event_name = posthog_event.event_name;
+
+        let team_id = posthog_event.properties.team_id.to_string();
+        let usage =
+            UsageEvent::new(event_name, Some(&posthog_event.distinct_id)).team(Some(&team_id));
+        // Umami is best effort: its failure never fails the team operation.
+        let _ = self.client.track_umami(&usage).await.inspect_err(|error| {
+            tracing::warn!(?error, event_name, "failed to track Umami team event")
+        });
 
         self.client
             .track_posthog(

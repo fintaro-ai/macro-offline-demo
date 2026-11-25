@@ -1,17 +1,22 @@
 #![deny(missing_docs)]
-//! Analytics client for tracking events to GA, Meta, and PostHog.
+//! Analytics client for tracking events to GA, Meta, PostHog, and Umami.
 
 mod background;
+mod identity;
 mod product_event;
 mod providers;
+mod usage;
 
 pub use background::BackgroundSender;
+pub use identity::AnalyticsIdKeys;
 pub use product_event::ProductEventProperties;
 pub use providers::{MetaActionSource, MetaUserData};
+pub use usage::{UsageClient, UsageEvent, UsageKey};
 
-use providers::{GoogleAnalyticsProvider, MetaProvider, PostHogProvider};
+use macro_env::Environment;
+use providers::{GoogleAnalyticsProvider, MetaProvider, PostHogProvider, UmamiProvider};
 use serde::Serialize;
-use std::sync::Arc;
+use std::{future::Future, pin::Pin, sync::Arc};
 
 /// Configuration for Google Analytics.
 #[derive(Clone)]
@@ -75,6 +80,88 @@ pub struct PostHogConfig {
     pub host: String,
 }
 
+/// Answers whether a user objected to being measured (Art. 21 GDPR).
+///
+/// Implementations should cache: the answer is asked once per event.
+pub trait ConsentLookup: Send + Sync {
+    /// `true` when the user's last decision rejects statistics.
+    fn objected<'a>(&'a self, user_id: &'a str) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
+}
+
+/// No objection is known for anyone. Used until the consent store is wired.
+pub struct NoObjections;
+
+impl ConsentLookup for NoObjections {
+    fn objected<'a>(
+        &'a self,
+        _user_id: &'a str,
+    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(async { false })
+    }
+}
+
+/// Configuration for Umami.
+#[derive(Clone)]
+pub struct UmamiConfig {
+    /// Umami host, e.g. `https://t.example.org`.
+    pub host: String,
+    /// Id of the "Macro · Server" website.
+    pub website_id: String,
+    /// The environment the service runs in, sent as `env`.
+    pub environment: Environment,
+    /// `UMAMI_SERVER_IDS=an`: send pseudonymous `id` and `team`. Off sends
+    /// neither.
+    pub server_ids: bool,
+    /// Keys for the pseudonyms. Needed only when `server_ids` is on.
+    pub id_keys: Option<AnalyticsIdKeys>,
+    /// Answers whether a user objected.
+    pub consent: Arc<dyn ConsentLookup>,
+    /// Email domains of our own accounts (`intern`). Lowercase, no `@`.
+    pub internal_domains: Vec<String>,
+}
+
+impl UmamiConfig {
+    /// Builds the Umami configuration from raw settings, or `None` when Umami
+    /// must stay off: host and website id must both be set. Ids stay off
+    /// unless `server_ids` is `an` and both secrets are set.
+    pub fn from_optional(
+        host: Option<&str>,
+        website_id: Option<&str>,
+        server_ids: Option<&str>,
+        user_secret: Option<&str>,
+        team_secret: Option<&str>,
+        internal_domains: Option<&str>,
+        environment: Environment,
+    ) -> Option<Self> {
+        fn nonblank(v: Option<&str>) -> Option<&str> {
+            v.map(str::trim).filter(|v| !v.is_empty())
+        }
+        let host = nonblank(host)?;
+        let website_id = nonblank(website_id)?;
+        let id_keys = nonblank(user_secret)
+            .zip(nonblank(team_secret))
+            .map(|(user, team)| AnalyticsIdKeys::new(user, team));
+        let server_ids =
+            nonblank(server_ids).is_some_and(|v| v.eq_ignore_ascii_case("an")) && id_keys.is_some();
+        Some(Self {
+            host: host.to_string(),
+            website_id: website_id.to_string(),
+            environment,
+            server_ids,
+            id_keys,
+            consent: Arc::new(NoObjections),
+            internal_domains: nonblank(internal_domains)
+                .map(|list| {
+                    list.split(',')
+                        .map(|d| d.trim().trim_start_matches('@').to_lowercase())
+                        .filter(|d| !d.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default(),
+        })
+    }
+}
+
 /// Configuration for the analytics client.
 #[derive(Clone, Default)]
 pub struct AnalyticsClientConfig {
@@ -84,6 +171,8 @@ pub struct AnalyticsClientConfig {
     pub meta: Option<MetaConfig>,
     /// PostHog configuration (optional)
     pub posthog: Option<PostHogConfig>,
+    /// Umami configuration (optional)
+    pub umami: Option<UmamiConfig>,
 }
 
 /// Analytics client for tracking events to GA, Meta, and PostHog.
@@ -92,6 +181,16 @@ pub struct AnalyticsClient {
     google: Option<Arc<GoogleAnalyticsProvider>>,
     meta: Option<Arc<MetaProvider>>,
     posthog: Option<Arc<PostHogProvider>>,
+    umami: Option<Arc<Umami>>,
+}
+
+struct Umami {
+    provider: UmamiProvider,
+    environment: Environment,
+    server_ids: bool,
+    id_keys: Option<AnalyticsIdKeys>,
+    consent: Arc<dyn ConsentLookup>,
+    internal_domains: Vec<String>,
 }
 
 impl AnalyticsClient {
@@ -113,10 +212,22 @@ impl AnalyticsClient {
             .posthog
             .map(|c| Arc::new(PostHogProvider::new(c.api_key, c.host)));
 
+        let umami = config.umami.map(|c| {
+            Arc::new(Umami {
+                provider: UmamiProvider::new(c.host, c.website_id),
+                environment: c.environment,
+                server_ids: c.server_ids,
+                id_keys: c.id_keys,
+                consent: c.consent,
+                internal_domains: c.internal_domains,
+            })
+        });
+
         Self {
             google,
             meta,
             posthog,
+            umami,
         }
     }
 
@@ -126,6 +237,7 @@ impl AnalyticsClient {
             google: None,
             meta: None,
             posthog: None,
+            umami: None,
         }
     }
 
@@ -196,10 +308,64 @@ impl AnalyticsClient {
                 .capture(distinct_id, event_name, properties)
                 .await?;
         } else {
-            tracing::warn!("posthog not configured")
+            tracing::debug!("posthog not configured")
         }
 
         Ok(())
+    }
+}
+
+impl AnalyticsClient {
+    /// Tracks a usage event to Umami. Does nothing when Umami is not
+    /// configured, without a log line per event.
+    ///
+    /// The event carries `id` and `team` only when `UMAMI_SERVER_IDS` is on
+    /// and the user has not objected.
+    #[tracing::instrument(skip_all, fields(event = event.name), err)]
+    pub async fn track_umami(&self, event: &UsageEvent<'_>) -> Result<(), reqwest::Error> {
+        let Some(umami) = &self.umami else {
+            return Ok(());
+        };
+        let objected = match (umami.server_ids, event.user_id) {
+            (true, Some(user)) => umami.consent.objected(user).await,
+            _ => false,
+        };
+        let pseudonyms = match &umami.id_keys {
+            Some(keys) => usage::pseudonyms(event, keys, umami.server_ids, objected),
+            None => usage::Pseudonyms {
+                id: None,
+                team: None,
+            },
+        };
+        let data = usage::data(
+            event,
+            umami.environment,
+            &pseudonyms,
+            usage::is_internal(event.user_id, &umami.internal_domains),
+        );
+        umami
+            .provider
+            .send(event.name, pseudonyms.id.as_deref(), data)
+            .await
+    }
+
+    /// Tracks one event to every configured provider that takes it: Umami
+    /// with `usage`, and PostHog with `posthog` when given. A provider that
+    /// fails does not stop the other; the first error is returned.
+    pub async fn track(
+        &self,
+        usage: &UsageEvent<'_>,
+        posthog: Option<(&str, impl Serialize)>,
+    ) -> Result<(), reqwest::Error> {
+        let posthog = match posthog {
+            Some((distinct_id, properties)) => {
+                self.track_posthog(distinct_id, usage.name, properties)
+                    .await
+            }
+            None => Ok(()),
+        };
+        let umami = self.track_umami(usage).await;
+        posthog.and(umami)
     }
 }
 

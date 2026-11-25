@@ -66,3 +66,132 @@ fn blank_test_event_code_is_dropped() {
 
     assert_eq!(config.test_event_code, None);
 }
+
+mod umami_client {
+    use super::*;
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+
+    fn config(host: &str, server_ids: &str) -> UmamiConfig {
+        UmamiConfig::from_optional(
+            Some(host),
+            Some("site"),
+            Some(server_ids),
+            Some("u"),
+            Some("t"),
+            Some("example.org"),
+            Environment::Local,
+        )
+        .unwrap()
+    }
+
+    async fn sent_body(
+        config: UmamiConfig,
+        server: &MockServer,
+        event: UsageEvent<'_>,
+    ) -> serde_json::Value {
+        Mock::given(method("POST"))
+            .and(path("/api/send"))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(server)
+            .await;
+        AnalyticsClient::new(AnalyticsClientConfig {
+            umami: Some(config),
+            ..Default::default()
+        })
+        .track_umami(&event)
+        .await
+        .unwrap();
+        let requests = server.received_requests().await.unwrap();
+        serde_json::from_slice(&requests[0].body).unwrap()
+    }
+
+    struct Objects;
+    impl ConsentLookup for Objects {
+        fn objected<'a>(&'a self, _: &'a str) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+            Box::pin(async { true })
+        }
+    }
+
+    #[test]
+    fn stays_off_without_host_or_website() {
+        let env = Environment::Local;
+        assert!(UmamiConfig::from_optional(None, Some("s"), None, None, None, None, env).is_none());
+        assert!(
+            UmamiConfig::from_optional(Some("h"), Some(" "), None, None, None, None, env).is_none()
+        );
+    }
+
+    #[test]
+    fn ids_default_to_off_and_need_both_secrets() {
+        let env = Environment::Local;
+        let on = |ids, u, t| {
+            UmamiConfig::from_optional(Some("h"), Some("s"), ids, u, t, None, env)
+                .unwrap()
+                .server_ids
+        };
+        assert!(!on(None, Some("u"), Some("t")));
+        assert!(!on(Some("aus"), Some("u"), Some("t")));
+        assert!(!on(Some("an"), Some("u"), None));
+        assert!(on(Some("an"), Some("u"), Some("t")));
+    }
+
+    #[tokio::test]
+    async fn without_configuration_nothing_is_sent() {
+        let client = AnalyticsClient::noop();
+        client
+            .track_umami(&UsageEvent::new("login", Some("macro|a@example.com")))
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn with_ids_on_the_event_has_hashed_id_and_team_but_no_plaintext() {
+        let server = MockServer::start().await;
+        let event = UsageEvent::new("team_join", Some("macro|a@example.com")).team(Some("team-1"));
+        let body = sent_body(config(&server.uri(), "an"), &server, event).await;
+        let text = body.to_string();
+        assert_eq!(body["payload"]["id"].as_str().unwrap().len(), 32);
+        assert_eq!(body["payload"]["data"]["team"].as_str().unwrap().len(), 64);
+        assert!(!text.contains("a@example.com") && !text.contains("team-1"));
+    }
+
+    #[tokio::test]
+    async fn with_ids_off_there_is_neither_id_nor_team() {
+        let server = MockServer::start().await;
+        let event = UsageEvent::new("team_join", Some("macro|a@example.com")).team(Some("team-1"));
+        let body = sent_body(config(&server.uri(), "aus"), &server, event).await;
+        assert!(body["payload"].get("id").is_none());
+        assert!(body["payload"]["data"].get("team").is_none());
+    }
+
+    #[tokio::test]
+    async fn after_an_objection_the_event_counts_without_id_and_team() {
+        let server = MockServer::start().await;
+        let mut config = config(&server.uri(), "an");
+        config.consent = Arc::new(Objects);
+        let event = UsageEvent::new("team_join", Some("macro|a@example.com")).team(Some("team-1"));
+        let body = sent_body(config, &server, event).await;
+        assert_eq!(body["payload"]["name"], "team_join");
+        assert!(body["payload"].get("id").is_none());
+        assert!(body["payload"]["data"].get("team").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_dead_host_returns_an_error_without_hanging() {
+        let client = AnalyticsClient::new(AnalyticsClientConfig {
+            umami: Some(config("http://127.0.0.1:1", "an")),
+            ..Default::default()
+        });
+        let started = std::time::Instant::now();
+        assert!(
+            client
+                .track_umami(&UsageEvent::new("login", Some("u")))
+                .await
+                .is_err()
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    }
+}

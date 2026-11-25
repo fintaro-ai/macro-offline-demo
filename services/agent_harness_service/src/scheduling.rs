@@ -689,6 +689,7 @@ pub async fn build<Ingress: notification::domain::service::NotificationIngress>(
             agent_harness_service::product_analytics::ProductAnalytics::new(
                 config.posthog_api_key.value(),
                 config.posthog_host.value(),
+                config.umami(),
                 environment,
                 &db,
             ),
