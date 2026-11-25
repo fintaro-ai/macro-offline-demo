@@ -12,6 +12,12 @@ interface ImportMetaEnv {
   readonly VITE_ANALYTICS_CONSENT?: string;
   /** `true` when heatmaps are configured, which shows their consent switch. */
   readonly VITE_ANALYTICS_HEATMAPS?: string;
+  /** Umami host (`https://…`); empty turns Umami off. */
+  readonly VITE_UMAMI_HOST_URL?: string;
+  /** Umami website id; empty turns Umami off. */
+  readonly VITE_UMAMI_WEBSITE_ID?: string;
+  /** `on` lets the person's heatmaps consent start the Umami heatmap recorder. */
+  readonly VITE_UMAMI_HEATMAPS?: string;
 
   /** `true` in bundles `just stack` builds, which count as local (`LOCAL_ONLY`). */
   readonly VITE_LOCAL_ONLY?: string;

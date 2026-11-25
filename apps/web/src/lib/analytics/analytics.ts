@@ -35,6 +35,7 @@ import {
   clearMobileEmailAttribution,
   mobileEmailPersonProperties,
 } from './signupAttribution';
+import { createUmamiProvider } from './umami/provider';
 
 /**
  * Resolves the user's device context for analytics enrichment.
@@ -82,9 +83,9 @@ function getDeviceType():
   return isTouchDevice() ? 'mobile-web' : 'desktop-web';
 }
 
-export type AnalyticsProvider = 'ga' | 'meta-pixel' | 'posthog';
+export type AnalyticsProvider = 'ga' | 'meta-pixel' | 'posthog' | 'umami';
 
-const DEFAULT_ANALYTICS_PROVIDERS: AnalyticsProvider[] = ['posthog'];
+const DEFAULT_ANALYTICS_PROVIDERS: AnalyticsProvider[] = ['posthog', 'umami'];
 
 type EventName = AppEventNames | (string & {});
 
@@ -256,6 +257,9 @@ const tryInitialize = (callback: VoidFunction) => {
 
 const createAnalytics = () => {
   const posthog = new PostHog();
+  // Umami runs only with consent and the pseudonymous id; see `identify`.
+  const umami = createUmamiProvider();
+  let umamiId: string | undefined;
 
   const disabled = import.meta.env.DEV === true;
   // Meta can submit events through hidden frames. Native navigation handlers
@@ -288,11 +292,14 @@ const createAnalytics = () => {
       posthogInitialized = true;
       tryInitialize(() => initializePosthog(posthog, consent));
     }
+    if (CONSENT_REQUIRED) umami.arm();
   };
 
   const stopProviders = () => {
     if (!providersRunning) return;
     providersRunning = false;
+    umamiId = undefined;
+    tryInitialize(() => umami.disarm());
     tryInitialize(() => {
       if (posthogInitialized) {
         posthog.opt_out_capturing();
@@ -322,6 +329,9 @@ const createAnalytics = () => {
       (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
         false;
       initializeProviders();
+    }
+    if (previous.heatmaps !== next.heatmaps) {
+      tryInitialize(() => umami.setHeatmaps(next.heatmaps));
     }
     if (previous.heatmaps !== next.heatmaps && posthogInitialized) {
       tryInitialize(() =>
@@ -365,6 +375,9 @@ const createAnalytics = () => {
         })
         .with('posthog', () => {
           posthog.capture(event, enriched, options?.posthog);
+        })
+        .with('umami', () => {
+          umami.track(event, enriched);
         })
         .exhaustive();
     } catch (e) {
@@ -483,6 +496,16 @@ const createAnalytics = () => {
   const identify = (userID: string, info: Partial<UserIdentifyInfo>) => {
     if (blocked()) return;
 
+    // With consent required, `userID` is the pseudonymous analytics id.
+    if (CONSENT_REQUIRED && umamiId !== userID) {
+      if (umamiId !== undefined) tryInitialize(() => umami.disarm());
+      umamiId = userID;
+      tryInitialize(() => {
+        umami.arm();
+        umami.start(userID);
+      });
+    }
+
     const { setOnce, email: rawEmail, ...rest } = info;
     const email = normalizeAnalyticsEmail(rawEmail);
     const properties = {
@@ -590,6 +613,9 @@ const createAnalytics = () => {
   const reset = () => {
     if (blocked()) return;
 
+    umamiId = undefined;
+    tryInitialize(() => umami.disarm());
+
     try {
       gtag('config', GA_ID, { user_id: undefined });
 
@@ -633,6 +659,8 @@ const createAnalytics = () => {
           content_name: pageTitle,
         });
       }
+
+      umami.pageView();
 
       posthog.capture('$pageview', {
         [DEVICE_PROPERTY]: deviceType,

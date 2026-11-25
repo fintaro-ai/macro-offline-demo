@@ -1270,3 +1270,20 @@ and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
 decision is one row in `user_consent_event` (`crates/user_consent`). With
 consent required, PostHog does not start before a yes, so its feature flags
 stay off until then.
+
+### Umami
+
+Umami is a fourth analytics provider (`apps/web/src/lib/analytics/umami/`). It
+needs `VITE_ANALYTICS_CONSENT=required`, `VITE_UMAMI_HOST_URL` and
+`VITE_UMAMI_WEBSITE_ID` (either empty turns it off), a yes to statistics and the
+pseudonymous id, which arrives with `analytics.identify`. Until then events
+wait (at most 20); withdrawing consent or signing out drops them. The tracker
+(`client.ts`) and the heatmap recorder (`recorder.ts`) are adapted copies of
+Umami v3.5.0 shipped in the bundle; no script is loaded from the Umami host,
+because script code in the desktop app can reach Tauri IPC. Every event carries
+the channel as its tag (`web`, `windows`, `macos`, `linux`), the route pattern
+(`/channel/:id`, from the route definitions via `routePatternPath`) instead of
+the URL, and no title or referrer. Event properties pass `allowedProperties`
+(`properties.ts`): listed keys with short label values only. Heatmaps need
+`VITE_UMAMI_HEATMAPS=on` and the heatmaps yes; they send click positions and
+scroll depth per route pattern. There is no session replay.
