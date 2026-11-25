@@ -902,9 +902,13 @@ async fn run_server() -> anyhow::Result<()> {
         recording_storage,
         config.livekit_server_url.as_ref(),
     )
-    .with_summarizer(AiCallSummarizer::new(
-        ai_usage::pg_recorder_with_enforcement(db.clone(), config.enable_ai_usage_enforcement),
-    ));
+    .with_summarizer(
+        AiCallSummarizer::new(ai_usage::pg_recorder_with_enforcement(
+            db.clone(),
+            config.enable_ai_usage_enforcement,
+        ))
+        .with_host_language(db.clone()),
+    );
     if let Some(secret) = internal_call_secret {
         call_service_builder = call_service_builder.with_internal_call_secret(secret);
     }
