@@ -94,6 +94,7 @@ export function createUmamiProvider() {
           tag: umamiChannel(),
           hostname: reportedHostname(),
           distinctId,
+          appVersion: import.meta.env.__APP_VERSION__ ?? 'unknown',
           performance: true,
         },
         currentRoutePattern

@@ -65,7 +65,10 @@ describe('FIN-14115', () => {
     const upload = fetchMock.mock.calls
       .map(([, options]) => JSON.parse(String(options?.body)))
       .find((body) => body.payload.name === 'upload_file');
-    expect(upload?.payload.data).toEqual({ destination: 'dss' });
+    expect(upload?.payload.data).toEqual({
+      destination: 'dss',
+      appVersion: 'unknown',
+    });
   });
 
   it('does not record scroll under the default build setting even with consent', async () => {

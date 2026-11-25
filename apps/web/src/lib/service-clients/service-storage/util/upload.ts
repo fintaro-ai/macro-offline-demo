@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { analyticsFileType } from '@app/lib/analytics/umami/properties';
 import type { FileTypeString, MimeType } from '@core/block';
 import { getFolderZipSha256 } from '@core/client/zipWorkerClient';
 import { toast } from '@core/component/Toast/Toast';
@@ -181,7 +182,7 @@ async function uploadWithProgress(
 
   if (!options?.skipAnalytics) {
     analytics.track('upload_file', {
-      fileType: fileTypeOrExtension,
+      fileType: analyticsFileType(fileTypeOrExtension),
       fileName: file.name,
       fileSize: getUploadFileSize(file),
       destination: 'dss',

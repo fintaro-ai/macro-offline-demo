@@ -120,7 +120,13 @@ describe('Umami', () => {
       id: ANALYTICS_ID,
       url: '/(other)',
     });
-    expect(event?.payload.data).toEqual({ source: 'launcher' });
+    expect(event?.payload.data).toEqual({
+      source: 'launcher',
+      appVersion: expect.stringMatching(/^[\w.+-]+$/),
+    });
+    expect(page?.payload.data).toEqual({
+      appVersion: event?.payload.data.appVersion,
+    });
   });
 
   it('puts no email, title, referrer or page URL on the wire', async () => {

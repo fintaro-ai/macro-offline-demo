@@ -64,6 +64,82 @@ const ALLOWED_PROPERTY_KEYS: ReadonlySet<string> = new Set([
   'environment',
 ]);
 
+/**
+ * Closed value sets for keys whose values come from user-controlled text, such
+ * as a file name. A value outside the set is dropped; spelling never decides.
+ */
+export const UPLOAD_FILE_TYPES: ReadonlySet<string> = new Set([
+  'unknown',
+  'zip',
+  'pdf',
+  'docx',
+  'doc',
+  'pptx',
+  'ppt',
+  'xlsx',
+  'xls',
+  'csv',
+  'tsv',
+  'txt',
+  'md',
+  'rtf',
+  'json',
+  'xml',
+  'html',
+  'yaml',
+  'yml',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'svg',
+  'webp',
+  'heic',
+  'bmp',
+  'tiff',
+  'psd',
+  'psb',
+  'fig',
+  'canvas',
+  'ai',
+  'mp4',
+  'mov',
+  'webm',
+  'mkv',
+  'avi',
+  'mp3',
+  'wav',
+  'm4a',
+  'ogg',
+  'js',
+  'ts',
+  'tsx',
+  'jsx',
+  'py',
+  'rs',
+  'go',
+  'java',
+  'c',
+  'cpp',
+  'h',
+  'css',
+  'sh',
+  'sql',
+  'toml',
+  'eml',
+  'ics',
+]);
+
+const VALUE_SETS: Readonly<Record<string, ReadonlySet<string>>> = {
+  fileType: UPLOAD_FILE_TYPES,
+};
+
+/** The upload file type Umami may receive: a known type, else `unknown`. */
+export function analyticsFileType(value: string | undefined): string {
+  const lower = value?.toLowerCase() ?? '';
+  return UPLOAD_FILE_TYPES.has(lower) ? lower : 'unknown';
+}
+
 /** A short lowercase token: `md`, `mobile_dock`, `sign-up`, `ai.chat`. */
 const TOKEN = /^[a-z][a-z0-9_.:-]{0,39}$/i;
 /** Values: lowercase-first, so capitalized words (names, titles) never pass. */
@@ -105,6 +181,10 @@ export function allowedProperties(
   for (const [key, value] of Object.entries(data)) {
     if (Object.keys(kept).length >= UMAMI_MAX_PROPERTIES) break;
     if (!ALLOWED_PROPERTY_KEYS.has(key)) continue;
+    const closedSet = VALUE_SETS[key];
+    if (closedSet && !(typeof value === 'string' && closedSet.has(value))) {
+      continue;
+    }
     if (isSafeValue(value)) kept[key] = value;
   }
   return kept;

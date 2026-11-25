@@ -27,6 +27,8 @@ export interface UmamiClientConfig {
   hostname: string;
   /** Pseudonymous id; never an email or the plain account id. */
   distinctId: string;
+  /** The build's version, so usage can be split by release. */
+  appVersion: string;
   /** Collect Web Vitals. */
   performance: boolean;
 }
@@ -64,6 +66,9 @@ export function createUmamiClient(
 ): UmamiClient {
   const endpoint = `${config.hostUrl.replace(/\/$/, '')}/api/send`;
   const screenSize = `${window.screen.width}x${window.screen.height}`;
+  const appVersion = /^[\w.+-]{1,50}$/.test(config.appVersion)
+    ? config.appVersion
+    : 'unknown';
   let cache: string | undefined;
   let disabled = false;
   let stopped = false;
@@ -77,6 +82,7 @@ export function createUmamiClient(
     url: pattern,
     tag: config.tag,
     id: config.distinctId,
+    data: { appVersion },
   });
 
   const send = async (body: Payload, type: string): Promise<void> => {
@@ -144,7 +150,11 @@ export function createUmamiClient(
     async event(pattern, name, data) {
       await identify(pattern);
       await send(
-        { ...payload(pattern), name, data: allowedProperties(data) },
+        {
+          ...payload(pattern),
+          name,
+          data: { ...allowedProperties(data), appVersion },
+        },
         'event'
       );
     },
