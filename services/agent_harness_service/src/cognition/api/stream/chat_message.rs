@@ -1,4 +1,5 @@
 //! HTTP endpoint for sending chat messages with streaming responses.
+use analytics_client::{UsageDetail, UsageDuration, UsageModelFamily, UsageOutcome};
 use super::util::chat_message::ai_request::build_chat_messages;
 use super::util::chat_message::{store_conversation_messages, store_incoming_message};
 use super::util::chat_permissions;
@@ -267,6 +268,13 @@ async fn send_chat_message_inner(
             status: Some(admission_status(error)),
             code: Some(error.code().to_string()),
         })?;
+
+    ctx.analytics.track_with_usage(
+        (*user_id).clone(),
+        "ai_message_sent",
+        serde_json::Map::new(),
+        vec![UsageDetail::Model(UsageModelFamily::from_model_id(&model))],
+    );
 
     let (chat, actual_chat_id, created_new_chat) = match existing_chat {
         Some(chat) => (chat, requested_chat_id, false),
@@ -632,6 +640,7 @@ fn stream_and_save_message(
         let mut is_first_token = false;
         let idle_timeout = std::time::Duration::from_secs(3 * 60);
         let mut was_cancelled = false;
+        let mut stream_failed = false;
         let mut accumulator = StreamAccumulator::new();
 
         loop {
@@ -659,6 +668,7 @@ fn stream_and_save_message(
                             if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                                 yield json;
                             }
+                            stream_failed = true;
                             break
                         }
                     }
@@ -704,12 +714,28 @@ fn stream_and_save_message(
                     if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                         yield json;
                     }
+                    stream_failed = true;
                     break;
                 }
             }
         }
 
         drop(ai_stream);
+
+        ctx.analytics.track_with_usage(
+            user_id.clone(),
+            "ai_run_finished",
+            serde_json::Map::new(),
+            vec![
+                UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
+                UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
+                UsageDetail::Outcome(if stream_failed {
+                    UsageOutcome::Failure
+                } else {
+                    UsageOutcome::Success
+                }),
+            ],
+        );
 
         // Send stream end message
         let end_msg = ChatStream::StreamEnd {

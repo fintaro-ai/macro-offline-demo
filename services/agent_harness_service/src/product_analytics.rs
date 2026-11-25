@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use analytics_client::{
     AnalyticsClient, AnalyticsClientConfig, BackgroundSender, PostHogConfig,
-    ProductEventProperties, UmamiConfig, UsageEvent,
+    ProductEventProperties, UmamiConfig, UsageDetail, UsageEvent,
 };
 use entity_access::{domain::ports::AccessRepository, outbound::PgAccessRepository};
 use macro_env::Environment;
@@ -60,6 +60,11 @@ impl ProductAnalytics {
         }
     }
 
+    /// Analytics that record nothing.
+    pub fn disabled() -> Self {
+        Self { sink: None }
+    }
+
     /// Whether events are sent anywhere.
     pub fn is_enabled(&self) -> bool {
         self.sink.is_some()
@@ -71,13 +76,26 @@ impl ProductAnalytics {
     where
         P: Serialize + Send + Sync + 'static,
     {
+        self.track_with_usage(user_id, event, properties, Vec::new());
+    }
+
+    /// Like [`Self::track`], and sends `details` (closed enums only) to Umami.
+    pub fn track_with_usage<P>(
+        &self,
+        user_id: MacroUserIdStr<'static>,
+        event: &'static str,
+        properties: P,
+        details: Vec<UsageDetail>,
+    ) where
+        P: Serialize + Send + Sync + 'static,
+    {
         let Some(sink) = &self.sink else {
             return;
         };
         let task_sink = sink.clone();
         sink.sender.spawn(move |posthog| async move {
             task_sink
-                .capture(&posthog, user_id, event, properties)
+                .capture(&posthog, user_id, event, properties, details)
                 .await;
         });
     }
@@ -90,6 +108,7 @@ impl PostHogSink {
         user_id: MacroUserIdStr<'static>,
         event: &'static str,
         properties: P,
+        details: Vec<UsageDetail>,
     ) {
         let team_id = self
             .teams
@@ -102,8 +121,10 @@ impl PostHogSink {
             .flatten()
             .map(|team| team.team_id);
         let team = team_id.map(|team| team.to_string());
+        let mut usage = UsageEvent::new(event, Some(user_id.as_ref())).team(team.as_deref());
+        usage.details = details;
         let _ = posthog
-            .track_umami(&UsageEvent::new(event, Some(user_id.as_ref())).team(team.as_deref()))
+            .track_umami(&usage)
             .await
             .inspect_err(|error| {
                 tracing::warn!(error=?error, event, "failed to track Umami usage event");

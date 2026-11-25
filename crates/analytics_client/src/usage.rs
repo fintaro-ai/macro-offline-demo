@@ -309,6 +309,126 @@ closed_enum!(
     Canceled => "canceled",
 });
 
+closed_enum!(
+    /// How an app is connected.
+    UsageConnectionType, "verbindung", {
+    /// Through Pipedream Connect.
+    Pipedream => "pipedream",
+    /// A native MCP server.
+    McpServer => "mcp_server",
+});
+
+closed_enum!(
+    /// What a sync handled.
+    UsageSyncKind, "sync", {
+    /// An email sync.
+    Email => "email",
+    /// A calendar sync.
+    Calendar => "calendar",
+});
+
+closed_enum!(
+    /// A public MCP tool, from a fixed list. Any other name is `other`.
+    UsageTool, "werkzeug", {
+    /// `ContentSearch`.
+    ContentSearch => "ContentSearch",
+    /// `NameSearch`.
+    NameSearch => "NameSearch",
+    /// `ReadContent`.
+    ReadContent => "ReadContent",
+    /// `ReadMetadata`.
+    ReadMetadata => "ReadMetadata",
+    /// `ReadAgentSession`.
+    ReadAgentSession => "ReadAgentSession",
+    /// `ReadChannelMessages`.
+    ReadChannelMessages => "ReadChannelMessages",
+    /// `ReadChannelThread`.
+    ReadChannelThread => "ReadChannelThread",
+    /// `ReadChannelMessageContext`.
+    ReadChannelMessageContext => "ReadChannelMessageContext",
+    /// `CreateDocument`.
+    CreateDocument => "CreateDocument",
+    /// `EditDocument`.
+    EditDocument => "EditDocument",
+    /// `ListEntities`.
+    ListEntities => "ListEntities",
+    /// `ListSkills`.
+    ListSkills => "ListSkills",
+    /// `ReadSkill`.
+    ReadSkill => "ReadSkill",
+    /// `RenderCanvas`.
+    RenderCanvas => "RenderCanvas",
+    /// `ExecuteCode`.
+    ExecuteCode => "ExecuteCode",
+    /// `DescribeCodeTools`.
+    DescribeCodeTools => "DescribeCodeTools",
+    /// `ReadCodeDocs`.
+    ReadCodeDocs => "ReadCodeDocs",
+    /// Any tool not on this list.
+    Other => "other",
+});
+
+impl UsageTool {
+    /// Maps a tool name to the fixed list; unknown names become `Other`, so
+    /// a client-chosen string never reaches Umami.
+    pub fn from_name(name: &str) -> Self {
+        [
+            Self::ContentSearch,
+            Self::NameSearch,
+            Self::ReadContent,
+            Self::ReadMetadata,
+            Self::ReadAgentSession,
+            Self::ReadChannelMessages,
+            Self::ReadChannelThread,
+            Self::ReadChannelMessageContext,
+            Self::CreateDocument,
+            Self::EditDocument,
+            Self::ListEntities,
+            Self::ListSkills,
+            Self::ReadSkill,
+            Self::RenderCanvas,
+            Self::ExecuteCode,
+            Self::DescribeCodeTools,
+            Self::ReadCodeDocs,
+        ]
+        .into_iter()
+        .find(|tool| tool.pair().1 == name)
+        .unwrap_or(Self::Other)
+    }
+}
+
+impl UsageModelFamily {
+    /// The family of a model id. The id itself is never sent; an unknown id
+    /// is `Standard`.
+    pub fn from_model_id(model: &str) -> Self {
+        let model = model.to_ascii_lowercase();
+        let has = |parts: &[&str]| parts.iter().any(|part| model.contains(part));
+        if has(&["haiku", "flash", "mini", "nano", "lite"]) {
+            Self::Fast
+        } else if has(&["opus", "thinking", "reason", "-o1", "-o3", "-o4"]) {
+            Self::Reasoning
+        } else {
+            Self::Standard
+        }
+    }
+}
+
+impl UsageProvider {
+    /// Maps an app slug or MCP host to the fixed list; anything else is
+    /// `Other`.
+    pub fn from_slug(slug: &str) -> Self {
+        let slug = slug.to_ascii_lowercase();
+        match slug.as_str() {
+            "gmail" | "google_gmail" => Self::Gmail,
+            "google_calendar" | "googlecalendar" => Self::GoogleCalendar,
+            "outlook" | "microsoft_outlook" => Self::Outlook,
+            "slack" => Self::Slack,
+            "github" | "api.githubcopilot.com" => Self::Github,
+            _ => Self::Other,
+        }
+    }
+}
+
 /// A route template such as `/documents/:id`. Built only from a template
 /// without ids, so a concrete URL cannot get in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -394,6 +514,12 @@ pub enum UsageDetail {
     Outcome(UsageOutcome),
     /// Subscription step.
     Step(UsageSubscriptionStep),
+    /// Connection type.
+    Connection(UsageConnectionType),
+    /// Sync kind.
+    Sync(UsageSyncKind),
+    /// MCP tool.
+    Tool(UsageTool),
 }
 
 impl UsageDetail {
@@ -415,6 +541,9 @@ impl UsageDetail {
             Self::Provider(v) => v.pair(),
             Self::Outcome(v) => v.pair(),
             Self::Step(v) => v.pair(),
+            Self::Connection(v) => v.pair(),
+            Self::Sync(v) => v.pair(),
+            Self::Tool(v) => v.pair(),
         }
     }
 }
