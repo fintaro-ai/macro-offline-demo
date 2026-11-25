@@ -633,6 +633,16 @@ fn stream_and_save_message(
                 if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                     yield json;
                 }
+                ctx.analytics.track_with_usage(
+                    user_id.clone(),
+                    "ai_run_finished",
+                    serde_json::Map::new(),
+                    vec![
+                        UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
+                        UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
+                        UsageDetail::Outcome(UsageOutcome::Failure),
+                    ],
+                );
                 return;
             }
         };
@@ -729,7 +739,7 @@ fn stream_and_save_message(
             vec![
                 UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
                 UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
-                UsageDetail::Outcome(if stream_failed {
+                UsageDetail::Outcome(if stream_failed || was_cancelled {
                     UsageOutcome::Failure
                 } else {
                     UsageOutcome::Success
