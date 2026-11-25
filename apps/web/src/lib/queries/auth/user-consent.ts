@@ -6,6 +6,11 @@ import { authServiceClient } from '@service-auth/client';
 import type { ConsentDecision } from '@service-auth/generated/schemas/consentDecision';
 import type { ConsentState } from '@service-auth/generated/schemas/consentState';
 import { queryOptions, useMutation, useQuery } from '@tanstack/solid-query';
+import {
+  currentQueryAccount,
+  isCurrentQueryAccount,
+  mutationQueryAccount,
+} from './account-scope';
 import { authKeys } from './keys';
 
 function userConsentQueryOptions(enabled: boolean) {
@@ -27,6 +32,8 @@ export function useUserConsentQuery(enabled: () => boolean) {
 /** Records decisions in order; each one is its own proof entry. */
 export function useRecordConsentMutation() {
   return useMutation(() => ({
+    // Captured at mutate time: a reply for an earlier account must not touch the cache.
+    meta: { queryAccount: currentQueryAccount() },
     mutationFn: async (decisions: ConsentDecision[]) => {
       let state: ConsentState | undefined;
       for (const decision of decisions) {
@@ -63,17 +70,19 @@ export function useRecordConsentMutation() {
         };
       });
     },
-    onSuccess: (state) => {
-      if (state) {
+    onSuccess: (state, _decisions, _result, context) => {
+      if (state && isCurrentQueryAccount(mutationQueryAccount(context))) {
         queryClient.setQueryData(authKeys.userConsent.queryKey, state);
       }
     },
     onError: () => {
       toast.failure(t('analyticsConsent.saveFailed'));
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({
+    onSettled: (_state, _error, _decisions, _result, context) => {
+      if (!isCurrentQueryAccount(mutationQueryAccount(context))) return;
+      return queryClient.invalidateQueries({
         queryKey: authKeys.userConsent.queryKey,
-      }),
+      });
+    },
   }));
 }
