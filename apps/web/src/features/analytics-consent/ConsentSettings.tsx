@@ -29,8 +29,13 @@ export function ConsentSettings() {
     purpose: 'statistik' | 'heatmaps' | 'widerspruch',
     granted: boolean
   ) => {
+    const decisions = [settingsDecision(purpose, granted)];
+    // Every purpose gets an answer, so the bar does not ask again.
+    if (purpose === 'statistik' && granted && !consent.stored()?.heatmaps) {
+      decisions.push(settingsDecision('heatmaps', false));
+    }
     fireAndForget(
-      record.mutateAsync([settingsDecision(purpose, granted)]).catch(() => {}),
+      record.mutateAsync(decisions).catch(() => {}),
       'analytics-consent'
     );
   };

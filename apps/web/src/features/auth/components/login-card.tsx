@@ -54,17 +54,36 @@ export function LoginCard(props: {
             class="underline underline-offset-2 hover:text-ink-muted"
           >
             terms
-          </a>{' '}
-          and{' '}
-          <a
-            href={PRIVACY_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline underline-offset-2 hover:text-ink-muted"
-          >
-            privacy policy
           </a>
-          .
+          <Show
+            when={CONSENT_REQUIRED}
+            fallback={
+              <>
+                {' '}
+                and{' '}
+                <a
+                  href={PRIVACY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline underline-offset-2 hover:text-ink-muted"
+                >
+                  privacy policy
+                </a>
+                .
+              </>
+            }
+          >
+            . Our{' '}
+            <a
+              href={PRIVACY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline underline-offset-2 hover:text-ink-muted"
+            >
+              privacy notice
+            </a>{' '}
+            explains how we process your data.
+          </Show>
         </p>
       </div>
     </OnboardingShell>

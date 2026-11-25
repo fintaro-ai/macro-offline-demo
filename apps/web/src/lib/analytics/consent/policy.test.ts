@@ -71,9 +71,18 @@ describe('consentPrompt', () => {
     ).toBe('all');
   });
 
-  it('does not ask again for heatmaps once statistics are granted', () => {
+  it('asks again when a yes has no answer for heatmaps', () => {
     expect(
       consentPrompt({ statistik: decision(true, 1), heatmaps: undefined }, NOW)
+    ).toBe('all');
+  });
+
+  it('does not ask again once both purposes are answered', () => {
+    expect(
+      consentPrompt(
+        { statistik: decision(true, 1), heatmaps: decision(false, 1) },
+        NOW
+      )
     ).toBe('none');
   });
 });

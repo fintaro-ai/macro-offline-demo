@@ -70,6 +70,8 @@ export function consentPrompt(stored: StoredConsent, now: Date): ConsentPrompt {
   if (statistik.decidedAt <= monthsBefore(now, CONFIRM_AFTER_MONTHS)) {
     return 'confirm';
   }
+  // A yes without an answer for heatmaps: the second write of the bar failed.
+  if (!stored.heatmaps) return 'all';
   return 'none';
 }
 

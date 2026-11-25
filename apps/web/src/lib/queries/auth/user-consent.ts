@@ -7,6 +7,7 @@ import type { ConsentDecision } from '@service-auth/generated/schemas/consentDec
 import type { ConsentState } from '@service-auth/generated/schemas/consentState';
 import { queryOptions, useMutation, useQuery } from '@tanstack/solid-query';
 import {
+  assertQueryAccount,
   currentQueryAccount,
   isCurrentQueryAccount,
   mutationQueryAccount,
@@ -34,9 +35,12 @@ export function useRecordConsentMutation() {
   return useMutation(() => ({
     // Captured at mutate time: a reply for an earlier account must not touch the cache.
     meta: { queryAccount: currentQueryAccount() },
-    mutationFn: async (decisions: ConsentDecision[]) => {
+    mutationFn: async (decisions: ConsentDecision[], context) => {
+      const account = mutationQueryAccount(context);
       let state: ConsentState | undefined;
-      for (const decision of decisions) {
+      for (const [index, decision] of decisions.entries()) {
+        // A later proof entry is written only for the account that made the choice.
+        if (index > 0) assertQueryAccount(account);
         state = await throwOnErr(() =>
           authServiceClient.postUserConsent(decision)
         );

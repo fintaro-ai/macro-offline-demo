@@ -36,6 +36,15 @@ impl<R: UserConsentRepo> UserConsentServiceImpl<R> {
             .latest(user_id, ConsentPurpose::Heatmaps)
             .await
             .map_err(|e| rootcause::Report::new(e).into_dynamic())?;
+        // Heatmaps hold only while statistics were granted and not decided
+        // again since; ending statistik ends heatmaps without a second entry.
+        let heatmaps = heatmaps.map(|mut h| {
+            let carried = statistik
+                .as_ref()
+                .is_some_and(|s| s.granted && h.decided_at >= s.decided_at);
+            h.granted = h.granted && carried;
+            h
+        });
         let server_objection = self.objects(user_id).await?;
         let analytics_id = statistik
             .as_ref()
@@ -120,20 +129,6 @@ impl<R: UserConsentRepo> UserConsentService for UserConsentServiceImpl<R> {
                 return Err(UserConsentError::Invalid(
                     "heatmaps require statistik consent",
                 ));
-            }
-            // Ending statistik ends heatmaps with it.
-            (ConsentPurpose::Statistik, false)
-                if current.heatmaps.as_ref().is_some_and(|h| h.granted) =>
-            {
-                self.append(
-                    user_id,
-                    &ConsentDecision {
-                        purpose: ConsentPurpose::Heatmaps,
-                        granted: false,
-                        ..decision.clone()
-                    },
-                )
-                .await?;
             }
             _ => {}
         }

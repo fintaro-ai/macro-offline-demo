@@ -472,12 +472,12 @@ export type ConsentDecision = {
 /**
  * What a person consents to.
  */
-export type ConsentPurpose = 'statistik' | 'heatmaps';
+export type ConsentPurpose = 'statistik' | 'heatmaps' | 'widerspruch';
 
 /**
  * Where the decision was made.
  */
-export type ConsentSource = 'registrierung' | 'dialog' | 'einstellungen';
+export type ConsentSource = 'leiste' | 'einstellungen' | 'email';
 
 /**
  * A person's current consent.
@@ -488,6 +488,11 @@ export type ConsentState = {
      */
     analyticsId?: string | null;
     heatmaps?: null | PurposeState;
+    /**
+     * Whether the person objects to the pseudonymous id on server-side usage
+     * counts: the Settings switch, or an objection received by email.
+     */
+    serverObjection: boolean;
     statistik?: null | PurposeState;
 };
 
