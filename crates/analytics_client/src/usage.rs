@@ -1,0 +1,606 @@
+//! Usage events for Umami: what happened, never who or what it was about.
+//!
+//! A [`UsageEvent`] can only carry values the code itself names: the event
+//! name is a `&'static str`, every detail is a closed enum (key and value), and the person and team reach Umami only as pseudonyms made
+//! by [`crate::AnalyticsIdKeys`].
+
+#[cfg(test)]
+mod test;
+
+use macro_env::Environment;
+use serde_json::{Map, Value};
+
+use crate::identity::AnalyticsIdKeys;
+
+/// Event names Umami may receive. Anything else is dropped before it leaves.
+pub(crate) const ALLOWED_EVENTS: &[&str] = &[
+    "api",
+    "aktiv",
+    "sign_up",
+    "login",
+    "logout",
+    "team_create",
+    "team_invite",
+    "team_join",
+    "team_leave",
+    "document_created",
+    "task_created",
+    "channel_created",
+    "channel_message_sent",
+    "project_created",
+    "db_row_created",
+    "email_sent",
+    "call_started",
+    "file_uploaded",
+    "search_executed",
+    "ai_message_sent",
+    "ai_run_started",
+    "ai_run_finished",
+    "integration_connected",
+    "integration_disconnected",
+    "sync_finished",
+    "subscription_created",
+    "subscription_canceled",
+    "subscription_step",
+    "mcp_initialize",
+    "mcp_tool_call",
+    "routine_run_finished",
+];
+
+/// Whether `name` is on the fixed event list.
+pub(crate) fn is_allowed_event(name: &str) -> bool {
+    ALLOWED_EVENTS.contains(&name)
+}
+
+/// The kind of app that caused an event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UsageClient {
+    /// The web app.
+    Web,
+    /// The macOS desktop app.
+    DesktopMacos,
+    /// The Windows desktop app.
+    DesktopWindows,
+    /// The Linux desktop app.
+    DesktopLinux,
+    /// The mobile app.
+    Mobile,
+    /// An MCP connection.
+    Mcp,
+    /// A direct API call.
+    Api,
+}
+
+impl UsageClient {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Web => "web",
+            Self::DesktopMacos => "desktop-macos",
+            Self::DesktopWindows => "desktop-windows",
+            Self::DesktopLinux => "desktop-linux",
+            Self::Mobile => "mobile",
+            Self::Mcp => "mcp",
+            Self::Api => "api",
+        }
+    }
+}
+
+macro_rules! closed_enum {
+    ($(#[$meta:meta])* $name:ident, $key:literal, { $($(#[$vmeta:meta])* $variant:ident => $value:literal),+ $(,)? }) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum $name {
+            $($(#[$vmeta])* $variant),+
+        }
+
+        impl $name {
+            fn pair(self) -> (&'static str, &'static str) {
+                match self {
+                    $(Self::$variant => ($key, $value)),+
+                }
+            }
+        }
+    };
+}
+
+closed_enum!(
+    /// Subscription plan: a closed list, never free text.
+    UsagePlan, "plan", {
+    /// A personal subscription.
+    Personal => "personal",
+    /// A team subscription.
+    Team => "team",
+});
+
+closed_enum!(
+    /// Kind of content: a closed list, never free text.
+    UsageContentType, "typ", {
+    /// A document.
+    Document => "document",
+    /// A task.
+    Task => "task",
+});
+
+closed_enum!(
+    /// HTTP method of an API call.
+    UsageMethod, "methode", {
+    /// GET.
+    Get => "GET",
+    /// POST.
+    Post => "POST",
+    /// PUT.
+    Put => "PUT",
+    /// PATCH.
+    Patch => "PATCH",
+    /// DELETE.
+    Delete => "DELETE",
+});
+
+closed_enum!(
+    /// Class of the response status.
+    UsageStatusClass, "status", {
+    /// 2xx.
+    Success => "2xx",
+    /// 4xx.
+    ClientError => "4xx",
+    /// 5xx.
+    ServerError => "5xx",
+});
+
+closed_enum!(
+    /// Why a call failed: a fixed list, never an error message.
+    UsageErrorCode, "fehler", {
+    /// 400.
+    BadRequest => "bad_request",
+    /// 401.
+    Unauthorized => "unauthorized",
+    /// 403.
+    Forbidden => "forbidden",
+    /// 404.
+    NotFound => "not_found",
+    /// 409.
+    Conflict => "conflict",
+    /// 429.
+    RateLimited => "rate_limited",
+    /// 5xx other than timeout.
+    Internal => "internal",
+    /// 504 or a timeout.
+    Timeout => "timeout",
+    /// Any other failure.
+    Other => "other",
+});
+
+closed_enum!(
+    /// How long a call took.
+    UsageDuration, "dauer", {
+    /// Under 100 ms.
+    Under100Ms => "<100ms",
+    /// Under 500 ms.
+    Under500Ms => "<500ms",
+    /// Under 2 s.
+    Under2S => "<2s",
+    /// 2 s or more.
+    Over2S => ">=2s",
+});
+
+impl UsageDuration {
+    /// Buckets a duration in milliseconds.
+    pub fn from_millis(ms: u128) -> Self {
+        match ms {
+            0..=99 => Self::Under100Ms,
+            100..=499 => Self::Under500Ms,
+            500..=1999 => Self::Under2S,
+            _ => Self::Over2S,
+        }
+    }
+}
+
+closed_enum!(
+    /// Group of a route: where in the product a call lands.
+    UsageRouteGroup, "gruppe", {
+    /// Documents and files.
+    Documents => "documents",
+    /// Tasks and projects.
+    Tasks => "tasks",
+    /// Channels and messages.
+    Messages => "messages",
+    /// Email and calendar.
+    Email => "email",
+    /// Search.
+    Search => "search",
+    /// AI chat and agents.
+    Ai => "ai",
+    /// Accounts, login and teams.
+    Account => "account",
+    /// Billing.
+    Billing => "billing",
+    /// Integrations.
+    Integrations => "integrations",
+    /// Everything else.
+    Other => "other",
+});
+
+closed_enum!(
+    /// File type group, never the file name or extension.
+    UsageFileGroup, "dateityp_gruppe", {
+    /// Text and office documents.
+    Document => "document",
+    /// Images.
+    Image => "image",
+    /// Audio and video.
+    Media => "media",
+    /// Archives.
+    Archive => "archive",
+    /// Everything else.
+    Other => "other",
+});
+
+closed_enum!(
+    /// File size bucket.
+    UsageSize, "groesse", {
+    /// Under 100 KB.
+    Small => "<100kb",
+    /// Under 5 MB.
+    Medium => "<5mb",
+    /// Under 50 MB.
+    Large => "<50mb",
+    /// 50 MB or more.
+    Huge => ">=50mb",
+});
+
+closed_enum!(
+    /// Result count bucket of a search.
+    UsageHits, "treffer", {
+    /// No hit.
+    None => "0",
+    /// One to nine hits.
+    Few => "1-9",
+    /// Ten or more hits.
+    Many => ">=10",
+});
+
+closed_enum!(
+    /// Model family, never the model id.
+    UsageModelFamily, "modellklasse", {
+    /// Small, fast models.
+    Fast => "fast",
+    /// Standard models.
+    Standard => "standard",
+    /// Large reasoning models.
+    Reasoning => "reasoning",
+});
+
+closed_enum!(
+    /// Integration or tool provider.
+    UsageProvider, "anbieter", {
+    /// Gmail.
+    Gmail => "gmail",
+    /// Google Calendar.
+    GoogleCalendar => "google_calendar",
+    /// Outlook.
+    Outlook => "outlook",
+    /// Slack.
+    Slack => "slack",
+    /// GitHub.
+    Github => "github",
+    /// Another provider.
+    Other => "other",
+});
+
+closed_enum!(
+    /// Result of a unit of work.
+    UsageOutcome, "ergebnis", {
+    /// It worked.
+    Success => "success",
+    /// It failed.
+    Failure => "failure",
+});
+
+closed_enum!(
+    /// Step of a subscription or payment flow. No amount.
+    UsageSubscriptionStep, "schritt", {
+    /// Checkout started.
+    CheckoutStarted => "checkout_started",
+    /// Subscription created.
+    Created => "created",
+    /// Payment failed.
+    PaymentFailed => "payment_failed",
+    /// Subscription canceled.
+    Canceled => "canceled",
+});
+
+/// A route template such as `/documents/:id`. Built only from a template
+/// without ids, so a concrete URL cannot get in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RouteTemplate(String);
+
+impl RouteTemplate {
+    const MAX_LEN: usize = 100;
+
+    /// Accepts a template of at most 100 characters made of letters, `_`,
+    /// `-`, `/`, and `:param`/`{param}` placeholders. A segment that looks
+    /// like an id (digits, a UUID, a long hex run) is refused.
+    pub fn new(template: &str) -> Option<Self> {
+        if template.is_empty() || template.len() > Self::MAX_LEN || !template.starts_with('/') {
+            return None;
+        }
+        let ok_chars = template.chars().all(|c| {
+            c.is_ascii_alphabetic() || matches!(c, '/' | '_' | '-' | ':' | '{' | '}' | '*')
+        });
+        if !ok_chars {
+            return None;
+        }
+        if template.split('/').any(|segment| segment.len() > 32) {
+            return None;
+        }
+        Some(Self(template.to_owned()))
+    }
+
+    fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// An app version: digits and dots only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppVersion(String);
+
+impl AppVersion {
+    /// Accepts up to 20 characters of digits and dots.
+    pub fn new(version: &str) -> Option<Self> {
+        let ok = !version.is_empty()
+            && version.len() <= 20
+            && version.chars().all(|c| c.is_ascii_digit() || c == '.')
+            && !version.starts_with('.')
+            && !version.ends_with('.');
+        ok.then(|| Self(version.to_owned()))
+    }
+}
+
+/// A detail an event may carry. Key and value are both fixed by the code
+/// or validated (route template, app version): there is no way to put a
+/// caller-supplied free string into the payload.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UsageDetail {
+    /// Subscription plan.
+    Plan(UsagePlan),
+    /// Kind of content.
+    Type(UsageContentType),
+    /// HTTP method.
+    Method(UsageMethod),
+    /// Status class.
+    Status(UsageStatusClass),
+    /// Error code.
+    Error(UsageErrorCode),
+    /// Duration bucket.
+    Duration(UsageDuration),
+    /// Route group.
+    RouteGroup(UsageRouteGroup),
+    /// Route template.
+    Route(RouteTemplate),
+    /// App version.
+    Version(AppVersion),
+    /// File type group.
+    FileGroup(UsageFileGroup),
+    /// File size bucket.
+    Size(UsageSize),
+    /// Search hit bucket.
+    Hits(UsageHits),
+    /// Model family.
+    Model(UsageModelFamily),
+    /// Provider.
+    Provider(UsageProvider),
+    /// Outcome.
+    Outcome(UsageOutcome),
+    /// Subscription step.
+    Step(UsageSubscriptionStep),
+}
+
+impl UsageDetail {
+    fn pair(&self) -> (&'static str, &str) {
+        match self {
+            Self::Plan(v) => v.pair(),
+            Self::Type(v) => v.pair(),
+            Self::Method(v) => v.pair(),
+            Self::Status(v) => v.pair(),
+            Self::Error(v) => v.pair(),
+            Self::Duration(v) => v.pair(),
+            Self::RouteGroup(v) => v.pair(),
+            Self::Route(v) => ("route", v.as_str()),
+            Self::Version(v) => ("version", v.0.as_str()),
+            Self::FileGroup(v) => v.pair(),
+            Self::Size(v) => v.pair(),
+            Self::Hits(v) => v.pair(),
+            Self::Model(v) => v.pair(),
+            Self::Provider(v) => v.pair(),
+            Self::Outcome(v) => v.pair(),
+            Self::Step(v) => v.pair(),
+        }
+    }
+}
+
+/// Window over which an event name is kept to one send per key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ThrottleWindow {
+    /// One per key and minute.
+    Minute,
+    /// One per key and day.
+    Day,
+}
+
+/// Remembers which `(event, user, route)` keys were already sent in the
+/// current window. In memory only; cleared when the window turns over.
+#[derive(Debug, Default)]
+pub(crate) struct Throttle {
+    state: std::sync::Mutex<ThrottleState>,
+}
+
+#[derive(Debug, Default)]
+struct ThrottleState {
+    minute: i64,
+    minute_keys: std::collections::HashSet<String>,
+    day: i64,
+    day_keys: std::collections::HashSet<String>,
+}
+
+/// Upper bound of remembered keys per window; beyond it events pass
+/// unthrottled rather than growing memory.
+const THROTTLE_MAX_KEYS: usize = 100_000;
+
+impl Throttle {
+    /// `true` when the event may be sent. `now` is Unix seconds.
+    pub(crate) fn allow(&self, event: &UsageEvent<'_>, now: i64) -> bool {
+        let window = match event.name {
+            "api" => ThrottleWindow::Minute,
+            "aktiv" => ThrottleWindow::Day,
+            _ => return true,
+        };
+        let Some(user) = event.user_id else {
+            return true;
+        };
+        let route = event
+            .details
+            .iter()
+            .find_map(|d| match d {
+                UsageDetail::Route(r) => Some(r.as_str()),
+                _ => None,
+            })
+            .unwrap_or_default();
+        let key = format!("{}|{user}|{route}", event.name);
+        let Ok(mut state) = self.state.lock() else {
+            return true;
+        };
+        let (current, slot) = match window {
+            ThrottleWindow::Minute => (now.div_euclid(60), &mut state.minute),
+            ThrottleWindow::Day => (now.div_euclid(86_400), &mut state.day),
+        };
+        let turned = *slot != current;
+        *slot = current;
+        let keys = match window {
+            ThrottleWindow::Minute => &mut state.minute_keys,
+            ThrottleWindow::Day => &mut state.day_keys,
+        };
+        if turned {
+            keys.clear();
+        }
+        if keys.len() >= THROTTLE_MAX_KEYS {
+            return true;
+        }
+        keys.insert(key)
+    }
+}
+
+/// One event for the "Macro · Server" Umami website.
+#[derive(Debug, Clone)]
+pub struct UsageEvent<'a> {
+    /// Event name, e.g. `sign_up`. A code literal.
+    pub name: &'static str,
+    /// The acting user's id. Hashed before it leaves; never sent as is.
+    pub user_id: Option<&'a str>,
+    /// The user's team id. Hashed before it leaves; never sent as is.
+    pub team_id: Option<&'a str>,
+    /// The kind of app that caused the event.
+    pub client: UsageClient,
+    /// Allowlisted details with fixed values.
+    pub details: Vec<UsageDetail>,
+}
+
+impl<'a> UsageEvent<'a> {
+    /// An event from `user_id`, from the API, with no details.
+    pub fn new(name: &'static str, user_id: Option<&'a str>) -> Self {
+        Self {
+            name,
+            user_id,
+            team_id: None,
+            client: UsageClient::Api,
+            details: Vec::new(),
+        }
+    }
+
+    /// Attributes the event to a team.
+    pub fn team(mut self, team_id: Option<&'a str>) -> Self {
+        self.team_id = team_id;
+        self
+    }
+
+    /// Sets the kind of app.
+    pub fn client(mut self, client: UsageClient) -> Self {
+        self.client = client;
+        self
+    }
+
+    /// Adds a detail.
+    pub fn detail(mut self, detail: UsageDetail) -> Self {
+        self.details.push(detail);
+        self
+    }
+}
+
+/// What identifies an event once the privacy rules ran.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Pseudonyms {
+    pub id: Option<String>,
+    pub team: Option<String>,
+}
+
+/// Decides the pseudonyms: none unless ids are on and the user has not
+/// objected.
+pub(crate) fn pseudonyms(
+    event: &UsageEvent<'_>,
+    keys: &AnalyticsIdKeys,
+    server_ids: bool,
+    objected: bool,
+) -> Pseudonyms {
+    if !server_ids || objected {
+        return Pseudonyms {
+            id: None,
+            team: None,
+        };
+    }
+    Pseudonyms {
+        id: event.user_id.map(|user| keys.user_id(user)),
+        team: event.team_id.map(|team| keys.team_hash(team)),
+    }
+}
+
+/// The `data` object of the Umami payload.
+pub(crate) fn data(
+    event: &UsageEvent<'_>,
+    environment: Environment,
+    pseudonyms: &Pseudonyms,
+    internal: bool,
+) -> Map<String, Value> {
+    let mut data = Map::new();
+    for detail in &event.details {
+        let (key, value) = detail.pair();
+        data.insert(key.to_owned(), value.into());
+    }
+    data.insert("env".to_owned(), env_name(environment).into());
+    data.insert("client".to_owned(), event.client.as_str().into());
+    data.insert("intern".to_owned(), internal.into());
+    if let Some(team) = &pseudonyms.team {
+        data.insert("team".to_owned(), team.clone().into());
+    }
+    data
+}
+
+/// Whether `user_id` (`macro|<email>`, or a bare email) belongs to one of the
+/// `domains` (lowercase, no `@`). Decided before hashing; the address itself
+/// is never sent.
+pub(crate) fn is_internal(user_id: Option<&str>, domains: &[String]) -> bool {
+    let Some(email) = user_id.map(|id| id.rsplit('|').next().unwrap_or(id)) else {
+        return false;
+    };
+    let Some((_, domain)) = email.rsplit_once('@') else {
+        return false;
+    };
+    domains.iter().any(|d| d.eq_ignore_ascii_case(domain))
+}
+
+fn env_name(environment: Environment) -> &'static str {
+    match environment {
+        Environment::Production => "prod",
+        Environment::Develop => "dev",
+        Environment::Local => "local",
+    }
+}

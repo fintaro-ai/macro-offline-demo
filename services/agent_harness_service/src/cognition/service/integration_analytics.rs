@@ -93,6 +93,7 @@ impl IntegrationAnalytics {
         let analytics = ProductAnalytics::new(
             config.posthog_api_key.value(),
             config.posthog_host.value(),
+            config.umami(),
             config.environment,
             db,
         );

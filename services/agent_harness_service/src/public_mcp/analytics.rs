@@ -15,7 +15,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use analytics_client::{AnalyticsClient, BackgroundSender, ProductEventProperties};
+use analytics_client::{
+    AnalyticsClient, BackgroundSender, ProductEventProperties, UsageClient, UsageEvent,
+};
 use entity_access::{domain::ports::AccessRepository, outbound::PgAccessRepository};
 use lru::LruCache;
 use macro_env::Environment;
@@ -128,6 +130,14 @@ pub enum McpAnalyticsEvent {
 }
 
 impl McpAnalyticsEvent {
+    /// The Umami event name: the PostHog name without its `$`.
+    fn umami_name(&self) -> &'static str {
+        match self {
+            Self::Initialize { .. } => "mcp_initialize",
+            Self::ToolCall { .. } => "mcp_tool_call",
+        }
+    }
+
     fn name(&self) -> &'static str {
         match self {
             Self::Initialize { .. } => "$mcp_initialize",
@@ -280,6 +290,17 @@ impl PostHogSink {
         event: McpAnalyticsEvent,
     ) {
         let team_id = self.team_id(&user_id).await;
+        let team = team_id.map(|team| team.to_string());
+        let _ = posthog
+            .track_umami(
+                &UsageEvent::new(event.umami_name(), Some(user_id.as_ref()))
+                    .team(team.as_deref())
+                    .client(UsageClient::Mcp),
+            )
+            .await
+            .inspect_err(|error| {
+                tracing::warn!(error=?error, event = event.name(), "failed to track Umami MCP event");
+            });
         let properties = ProductEventProperties::new(
             EventProperties::new(&event, &client),
             self.environment,

@@ -11,7 +11,7 @@ use ai_billing::outbound::stripe_gateway::{
     PAYER_METADATA_KEY, PURPOSE_AI_CREDIT_RELOAD, PURPOSE_AI_CREDITS, PURPOSE_AI_OVERAGE,
     PURPOSE_METADATA_KEY, RELOAD_METADATA_KEY,
 };
-use analytics_client::{AnalyticsClient, MetaActionSource, MetaUserData};
+use analytics_client::{AnalyticsClient, MetaActionSource, MetaUserData, UsageEvent};
 use gtm_invite::domain::ports::GtmInviteService;
 use macro_user_id::cowlike::CowLike;
 use macro_user_id::user_id::MacroUserIdStr;
@@ -634,6 +634,16 @@ where
             .track_posthog(user.as_ref(), posthog_name, &posthog_event)
             .await
             .inspect_err(|error| tracing::warn!(error = ?error, "failed to track PostHog subscription event"));
+        let team_id = subscription.team_id.map(|team| team.to_string());
+        let _ = self
+            .analytics
+            .track_umami(
+                &UsageEvent::new(posthog_name, Some(user.as_ref())).team(team_id.as_deref()),
+            )
+            .await
+            .inspect_err(
+                |error| tracing::warn!(error = ?error, "failed to track Umami subscription event"),
+            );
         Ok(())
     }
 
