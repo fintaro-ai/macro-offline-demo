@@ -11,7 +11,12 @@ pub use background::BackgroundSender;
 pub use identity::AnalyticsIdKeys;
 pub use product_event::ProductEventProperties;
 pub use providers::{MetaActionSource, MetaUserData};
-pub use usage::{UsageClient, UsageContentType, UsageDetail, UsageEvent, UsagePlan};
+pub use usage::{
+    AppVersion, RouteTemplate, UsageClient, UsageContentType, UsageDetail, UsageDuration,
+    UsageErrorCode, UsageEvent, UsageFileGroup, UsageHits, UsageMethod, UsageModelFamily,
+    UsageOutcome, UsagePlan, UsageProvider, UsageRouteGroup, UsageSize, UsageStatusClass,
+    UsageSubscriptionStep,
+};
 
 use macro_env::Environment;
 use providers::{GoogleAnalyticsProvider, MetaProvider, PostHogProvider, UmamiProvider};
@@ -84,7 +89,9 @@ pub struct PostHogConfig {
 ///
 /// Implementations should cache: the answer is asked once per event.
 pub trait ConsentLookup: Send + Sync {
-    /// `true` when the user's last decision rejects statistics.
+    /// `true` only when the user set the objection switch in settings or an
+    /// objection was recorded by email. Declining the client consent banner is
+    /// not an objection to server-side counting.
     fn objected<'a>(&'a self, user_id: &'a str) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
 }
 
@@ -191,6 +198,7 @@ struct Umami {
     id_keys: Option<AnalyticsIdKeys>,
     consent: Arc<dyn ConsentLookup>,
     internal_domains: Vec<String>,
+    throttle: usage::Throttle,
 }
 
 impl AnalyticsClient {
@@ -220,6 +228,7 @@ impl AnalyticsClient {
                 id_keys: c.id_keys,
                 consent: c.consent,
                 internal_domains: c.internal_domains,
+                throttle: usage::Throttle::default(),
             })
         });
 
@@ -326,6 +335,9 @@ impl AnalyticsClient {
         let Some(umami) = &self.umami else {
             return Ok(());
         };
+        if !usage::is_allowed_event(event.name) || !umami.throttle.allow(event, now_unix()) {
+            return Ok(());
+        }
         let objected = match (umami.server_ids, event.user_id) {
             (true, Some(user)) => umami.consent.objected(user).await,
             _ => false,
@@ -367,6 +379,10 @@ impl AnalyticsClient {
         let umami = self.track_umami(usage).await;
         posthog.and(umami)
     }
+}
+
+fn now_unix() -> i64 {
+    chrono::Utc::now().timestamp()
 }
 
 #[cfg(test)]

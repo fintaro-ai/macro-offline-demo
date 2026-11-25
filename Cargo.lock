@@ -1478,6 +1478,7 @@ dependencies = [
  "hex",
  "hmac 0.12.1",
  "macro_env",
+ "macro_env_var",
  "reqwest 0.13.4",
  "serde",
  "serde_json",

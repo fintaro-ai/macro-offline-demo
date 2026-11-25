@@ -66,3 +66,94 @@ fn internal_is_decided_by_the_domain_list() {
     assert!(!is_internal(None, &domains));
     assert!(!is_internal(Some("a@example.test"), &[]));
 }
+
+fn api_event(user: &str, route: &str) -> UsageEvent<'static> {
+    let user: &'static str = Box::leak(user.to_owned().into_boxed_str());
+    UsageEvent::new("api", Some(user))
+        .detail(UsageDetail::Route(RouteTemplate::new(route).unwrap()))
+}
+
+#[test]
+fn event_names_are_a_fixed_list() {
+    assert!(is_allowed_event("api"));
+    assert!(is_allowed_event("sign_up"));
+    assert!(!is_allowed_event("search_for_secret_plans"));
+    assert!(!is_allowed_event(""));
+}
+
+#[test]
+fn route_templates_refuse_ids_and_free_text() {
+    assert!(RouteTemplate::new("/documents/:id/versions").is_some());
+    assert!(RouteTemplate::new("/documents/{document_id}").is_some());
+    assert!(RouteTemplate::new("/documents/123").is_none());
+    assert!(RouteTemplate::new("/documents/3f2504e0-4f89-11d3-9a0c-0305e82c3301").is_none());
+    assert!(RouteTemplate::new("/search?q=secret").is_none());
+    assert!(RouteTemplate::new("/mail/a@example.com").is_none());
+    assert!(RouteTemplate::new("documents").is_none());
+    assert!(RouteTemplate::new(&format!("/{}", "a".repeat(120))).is_none());
+    assert!(RouteTemplate::new(&format!("/{}", "a".repeat(40))).is_none());
+}
+
+#[test]
+fn app_version_is_digits_and_dots() {
+    assert!(AppVersion::new("1.42.0").is_some());
+    assert!(AppVersion::new("1.42.0-beta").is_none());
+    assert!(AppVersion::new("a@b.c").is_none());
+    assert!(AppVersion::new("").is_none());
+}
+
+#[test]
+fn api_events_are_sent_once_per_user_route_and_minute() {
+    let throttle = Throttle::default();
+    let t = 60 * 16_667;
+    assert!(throttle.allow(&api_event("u1", "/documents/:id"), t));
+    assert!(!throttle.allow(&api_event("u1", "/documents/:id"), t + 30));
+    assert!(throttle.allow(&api_event("u1", "/tasks/:id"), t + 30));
+    assert!(throttle.allow(&api_event("u2", "/documents/:id"), t + 30));
+    assert!(throttle.allow(&api_event("u1", "/documents/:id"), t + 60));
+}
+
+#[test]
+fn active_is_sent_once_per_day() {
+    let throttle = Throttle::default();
+    let t = 86_400 * 10;
+    let active = || UsageEvent::new("aktiv", Some("u1"));
+    assert!(throttle.allow(&active(), t));
+    assert!(!throttle.allow(&active(), t + 3_600));
+    assert!(throttle.allow(&active(), t + 86_400));
+}
+
+#[test]
+fn other_events_are_not_throttled() {
+    let throttle = Throttle::default();
+    let e = UsageEvent::new("login", Some("u1"));
+    assert!(throttle.allow(&e, 5));
+    assert!(throttle.allow(&e, 5));
+}
+
+#[test]
+fn api_payload_holds_only_allowlisted_values() {
+    let event = api_event("macro|a@example.com", "/documents/:id")
+        .client(UsageClient::DesktopMacos)
+        .detail(UsageDetail::Method(UsageMethod::Get))
+        .detail(UsageDetail::Status(UsageStatusClass::ClientError))
+        .detail(UsageDetail::Error(UsageErrorCode::NotFound))
+        .detail(UsageDetail::Duration(UsageDuration::from_millis(250)))
+        .detail(UsageDetail::Version(AppVersion::new("1.2.3").unwrap()));
+    let p = pseudonyms(&event, &keys(), true, true);
+    let data = serde_json::to_string(&data(&event, Environment::Local, &p, false)).unwrap();
+    assert!(data.contains(r#""route":"/documents/:id""#));
+    assert!(data.contains(r#""client":"desktop-macos""#));
+    assert!(data.contains(r#""dauer":"<500ms""#));
+    assert!(data.contains(r#""status":"4xx""#));
+    assert!(!data.contains("example.com"));
+    assert!(!data.contains(r#""team""#));
+}
+
+#[test]
+fn duration_buckets() {
+    assert_eq!(UsageDuration::from_millis(99), UsageDuration::Under100Ms);
+    assert_eq!(UsageDuration::from_millis(100), UsageDuration::Under500Ms);
+    assert_eq!(UsageDuration::from_millis(1999), UsageDuration::Under2S);
+    assert_eq!(UsageDuration::from_millis(2000), UsageDuration::Over2S);
+}
