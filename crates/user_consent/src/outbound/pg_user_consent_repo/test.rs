@@ -17,6 +17,10 @@ fn decision(purpose: ConsentPurpose, granted: bool) -> ConsentDecision {
     }
 }
 
+#[allow(
+    clippy::disallowed_methods,
+    reason = "raw SQL to prove the trigger and to age rows"
+)]
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("consent_users"))
@@ -59,6 +63,10 @@ async fn latest_follows_the_last_decision_and_rows_are_append_only(pool: Pool<Po
     assert!(update.is_err(), "history must be append-only");
 }
 
+#[allow(
+    clippy::disallowed_methods,
+    reason = "raw SQL to prove the trigger and to age rows"
+)]
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("consent_users"))
