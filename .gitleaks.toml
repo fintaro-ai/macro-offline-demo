@@ -1,5 +1,3 @@
-title = "Release source scan"
-
 # Gitleaks, run on every commit by tooling/pii/scan.py: its default rules,
 # plus the false positives below.
 [extend]

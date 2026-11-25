@@ -112,9 +112,7 @@ pub(crate) async fn fetch_ownerless_link_ids(
     .await
 }
 
-/// Fetch link IDs that were created > X days ago and have never viewed a thread.
-/// A Google account connected for its calendar alone (no Gmail history cursor)
-/// has no threads to view, so it is never unused in this sense.
+/// Fetch link IDs that were created > X days ago and have never viewed a thread
 pub(crate) async fn fetch_unused_link_ids(
     pool: &Pool<Postgres>,
     delete_unused_after_days: i32,
@@ -130,10 +128,6 @@ pub(crate) async fn fetch_unused_link_ids(
             WHERE
                 l.macro_id NOT LIKE '%@macro.com'
                 AND l.created_at < NOW() - (make_interval(days => $1))
-                AND (
-                    l.provider <> 'GMAIL'
-                    OR EXISTS (SELECT 1 FROM email_gmail_histories gh WHERE gh.link_id = l.id)
-                )
             GROUP BY
                 l.id
             HAVING

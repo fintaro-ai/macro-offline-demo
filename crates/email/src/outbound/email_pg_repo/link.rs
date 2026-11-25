@@ -257,8 +257,6 @@ struct DbInboxDetailsRow {
     calendar_disabled: bool,
     /// Whether a calendar account has been provisioned for the inbox.
     has_calendar_data: bool,
-    /// Whether the inbox syncs mail.
-    has_mailbox: bool,
 }
 
 impl DbInboxDetailsRow {
@@ -292,7 +290,6 @@ impl DbInboxDetailsRow {
                 .has_calendar_capability(),
             calendar_disabled: self.calendar_disabled,
             has_calendar_data: self.has_calendar_data,
-            has_mailbox: self.has_mailbox,
             created_at: self.created_at,
             updated_at: self.updated_at,
         })
@@ -333,10 +330,7 @@ pub(super) async fn inbox_details_for_macro_id(
                (g.calendar_disabled_at IS NOT NULL) AS "calendar_disabled!",
                EXISTS (
                    SELECT 1 FROM calendar_accounts ca WHERE ca.email_link_id = l.id
-               ) AS "has_calendar_data!",
-               (l.provider = 'OUTLOOK' OR EXISTS (
-                   SELECT 1 FROM email_gmail_histories gh WHERE gh.link_id = l.id
-               )) AS "has_mailbox!"
+               ) AS "has_calendar_data!"
         FROM (
             SELECT el.id, el.macro_id, el.email_address, el.provider,
                    el.is_sync_active, el.needs_reauth, el.is_primary,

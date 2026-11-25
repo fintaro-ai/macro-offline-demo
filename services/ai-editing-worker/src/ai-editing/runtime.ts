@@ -62,7 +62,7 @@ export type RunEditorCodeArgs = {
   typingAnimations?: boolean;
   /** Once aborted, no further op or animation step is applied. */
   signal?: AbortSignal;
-  /** Collect operations that applied successfully. */
+  /** Called with the raw ops before they are queued/applied -- use to collect them. */
   onOps?: (ops: DocumentOp[]) => void;
   /** Annotated (never created/ended here) with sandbox timing, op counts, and
    *  a failure classification (`error.kind`). */
@@ -103,6 +103,7 @@ export async function runEditorCode(args: RunEditorCodeArgs): Promise<string> {
     if (!(e instanceof Error)) throw new Error(String(e));
     return `error: ${e.message}`;
   }
+  args.onOps?.(ops);
   span?.setAttr('ops.count', ops.length);
   span?.setAttr('animated', args.typingAnimations !== false);
   if (ops.length === 0) {
@@ -136,9 +137,7 @@ export async function runEditorCode(args: RunEditorCodeArgs): Promise<string> {
           sleep: args.sleep,
           signal: args.signal,
         });
-  const applied = results.filter((r) => r.ok);
-  args.onOps?.(applied.map((r) => r.op));
-  const failed = results.length - applied.length;
+  const failed = results.filter((r) => !r.ok).length;
   span?.setAttr('ops.failed', failed);
   if (failed > 0) span?.setAttr('error.kind', 'apply');
   const after = snapshotNodes(serializeWithXml(args.session));

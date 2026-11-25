@@ -138,11 +138,9 @@ pub trait DocumentRepo: Send + Sync + 'static {
         document_id: &str,
     ) -> impl Future<Output = Result<(i64, bool), Self::Err>> + Send;
 
-    /// Get document SHAs for a specific version of this document (BOM parts),
-    /// none if the version is another document's.
+    /// Get document SHAs for a specific document version (BOM parts).
     fn get_document_shas(
         &self,
-        document_id: &str,
         document_version_id: i64,
     ) -> impl Future<Output = Result<Vec<String>, Self::Err>> + Send;
 
@@ -388,15 +386,6 @@ pub trait PresignedUploadUrlPort: Send + Sync + 'static {
         destination_key: &str,
     ) -> impl Future<Output = anyhow::Result<()>> + Send;
 
-    /// Generate a presigned GET URL for an object in the document storage bucket.
-    /// Serves downloads where no CloudFront distribution exists (S3-compatible
-    /// object storage), since such stores reject unsigned reads.
-    fn get_document_storage_presigned_url(
-        &self,
-        key: &str,
-        expires_in: std::time::Duration,
-    ) -> impl Future<Output = anyhow::Result<String>> + Send;
-
     /// Remove a destination object when a multi-part document copy fails.
     fn delete_object(&self, key: &str) -> impl Future<Output = anyhow::Result<()>> + Send;
 
@@ -521,7 +510,6 @@ pub trait DocumentContentEventService: Send + Sync + 'static {
         document_id: &str,
         file_type: FileType,
         document_version_id: Option<String>,
-        original_upload: Option<OriginalUpload<'_>>,
     ) -> impl Future<Output = Result<(), DocumentError>> + Send;
 
     /// Resolve the stored file type and publish a sync-content event. Sync callers
@@ -531,20 +519,6 @@ pub trait DocumentContentEventService: Send + Sync + 'static {
         document_id: &str,
         editors: Vec<crate::domain::events::DocumentSyncEditor>,
     ) -> impl Future<Output = Result<(), DocumentError>> + Send;
-}
-
-/// Metadata from the original uploaded file, for usage analytics only.
-pub struct OriginalUpload<'a> {
-    /// MIME type from the stored document's file type.
-    pub mime_type: &'a str,
-    /// Original size, if reported by the storage event.
-    pub size_bytes: Option<u64>,
-}
-
-/// Receives successful content uploads with original file metadata.
-pub trait DocumentUploadObserver: Send + Sync {
-    /// Observe a confirmed upload after its content event has been published.
-    fn uploaded(&self, document_id: &str, original: OriginalUpload<'_>);
 }
 
 /// Service interface for document operations.

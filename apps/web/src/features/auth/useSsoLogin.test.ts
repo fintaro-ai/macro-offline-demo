@@ -39,8 +39,7 @@ vi.mock('@core/auth/native-auth', () => ({
   openDesktopAuthSession: mocks.openDesktopAuthSession,
   DESKTOP_AUTH_CALLBACK_URL: 'macro:///login',
 }));
-vi.mock('@core/util/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@core/util/platform')>()),
+vi.mock('@core/util/platform', () => ({
   isPlatform: (target: string) => mocks.platform === target,
 }));
 vi.mock('@core/util/postLoginRedirect', () => ({
@@ -68,10 +67,6 @@ vi.mock('@core/util/reloadForNewerBuild', () => ({
 }));
 vi.mock('@queries/auth/user-info', () => ({
   invalidateAllAfterLogin: mocks.invalidateAllAfterLogin,
-}));
-vi.mock('@core/auth/login-idp', () => ({
-  LOGIN_IDP: 'login-idp',
-  LOGIN_IDP_ID: 'idp-0001',
 }));
 vi.mock('@service-auth/client', () => ({
   authServiceClient: { sessionLogin: mocks.sessionLogin },
@@ -109,16 +104,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('useSsoLogin', () => {
-  it('names the self-hosted sign-in provider by id', async () => {
-    await useSsoLogin()('login-idp');
-
-    const redirect = new URL(window.location.href);
-    expect(redirect.searchParams.get('idp_id')).toBe('idp-0001');
-    expect(redirect.searchParams.get('idp_name')).toBeNull();
-  });
-
-  // A local frontend may use a different hostname from the callback, so it
-  // redeems a session code on its own origin.
+  // A local stack's callback runs on the auth service's own port, whose
+  // cookies its proxy ignores, so it redeems a session code instead.
   it.each([
     { host: proxyAuthHost, localStack: false, mobile: 'true' },
     { host: 'https://localhost:28009/auth', localStack: true, mobile: 'true' },
@@ -176,21 +163,6 @@ describe('useSsoLogin', () => {
       { method: 'google' },
       ['posthog']
     );
-  });
-
-  it('round-trips a nested web destination through the legacy auth service', async () => {
-    const target = '/tasks?tag=a%26b&tag=c%20d#section';
-    const login = new URL('https://localhost:3003/app/welcome');
-    login.searchParams.set('redirect', target);
-    window.location.href = login.href;
-
-    await useSsoLogin()('google');
-
-    const authUrl = new URL(window.location.href);
-    const original = authUrl.searchParams.get('original_url') ?? '';
-    const callback = new URL(decodeURIComponent(original));
-    expect(callback.pathname).toBe('/app/welcome');
-    expect(callback.searchParams.get('redirect')).toBe(target);
   });
 
   // The desktop shell must not depend on the native navigation plugin

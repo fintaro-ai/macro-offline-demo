@@ -1,5 +1,3 @@
-import { policySafeImageUrl } from '@core/util/imageProxy';
-import { createNativeImageSrc } from '@core/util/nativeImageSrc';
 import {
   type Accessor,
   createContext,
@@ -202,11 +200,6 @@ type AvatarImageProps = {
 function AvatarImage(props: AvatarImageProps) {
   const [failed, setFailed] = createSignal(false);
   const context = useAvatarContext();
-  // The image proxy needs the session cookie, which the native apps keep out of
-  // the webview, so there the picture is fetched natively and shown as a blob.
-  const src = createNativeImageSrc(() => policySafeImageUrl(props.src), {
-    onError: () => setFailed(true),
-  });
 
   const size = () => props.size ?? context.size();
   const shape = () => props.shape ?? context.shape();
@@ -228,7 +221,7 @@ function AvatarImage(props: AvatarImageProps) {
       onLoad={() => setFailed(false)}
       alt={props.alt}
       ref={props.ref}
-      src={src() || undefined}
+      src={props.src}
     />
   );
 }

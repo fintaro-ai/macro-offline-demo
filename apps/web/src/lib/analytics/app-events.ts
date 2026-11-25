@@ -29,35 +29,16 @@ export type AccountDeletionReason =
   | 'privacy_or_security_concerns'
   | 'other';
 
-/** What a friction signal is named after: observed behaviour only. */
-export type FrictionKind =
-  | 'rage_click'
-  | 'dead_click'
-  | 'disabled_click'
-  | 'form_error'
-  | 'field_abandon'
-  | 'field_retry'
-  | 'hover_hesitation'
-  | 'mouse_shake'
-  | 'back_and_forth'
-  | 'long_dwell';
-
-/** Behaviour signal for Umami: no text, values, coordinates or class names. */
-export type FrictionEvent = {
-  kind: FrictionKind;
-  /** Screen id (route pattern). */
-  page: string;
-  /** `data-friction-id`, `id`, field `name` or tag name. */
-  target: string;
-  field?: string;
-  count?: number;
-};
-
 export type AppEvents = {
-  /** Behaviour signals; Umami only, behind `VITE_UMAMI_FRICTION=on`. */
-  friction: FrictionEvent;
-
   // --- Acquisition & auth -------------------------------------------------
+  /**
+   * Account creation, browser side (GA only). The authoritative PostHog
+   * `sign_up` is emitted server-side from the create-user webhook; the
+   * browser fires this GA event plus the ad conversions when the backend
+   * flags the session via the `signed_up=true` redirect param. See
+   * signupCompletion.ts.
+   */
+  sign_up: Record<string, unknown>;
   /** Signup intent: user clicked a sign-up CTA (pre-redirect, may not convert). */
   sign_up_click: { method?: string } & Record<string, unknown>;
   login: Record<string, unknown>; // payload - include link status
@@ -310,7 +291,6 @@ export type AppEvents = {
       | 'identity_conflict'
       | 'changed'
       | 'gmail_not_granted'
-      | 'calendar_not_granted'
       | 'failed'
       | 'exception'
       | 'missing_link_id';

@@ -107,7 +107,7 @@ impl<B: MacroEventBroker> EntityLifecycleService for DssEntityLifecycleAdapter<B
         macro_db_client::share_permission::edit::edit_thread_permission(
             &mut transaction,
             &thread_id,
-            &permission.0,
+            &permission.share_permission_id,
             &policy,
         )
         .await

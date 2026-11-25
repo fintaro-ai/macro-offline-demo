@@ -1272,373 +1272,6 @@ export const createAnchorResponse = zod
   );
 
 /**
- * @summary Create an artifact: a document of file type `artifact`, and its version 1
-when files are given.
- */
-export const createArtifactBody = zod
-  .object({
-    files: zod
-      .array(
-        zod
-          .object({
-            content_base64: zod
-              .string()
-              .nullish()
-              .describe(
-                'The bytes, base64. Omit when the object is already stored for this\nartifact (uploaded through `\/uploads`, or in an earlier version).'
-              ),
-            content_type: zod
-              .string()
-              .describe('One of the allowed content types.'),
-            path: zod
-              .string()
-              .describe(
-                'Relative `\/`-separated path, e.g. `scenes\/empty.html`.'
-              ),
-            sha256: zod.string().describe('Hex SHA-256 of the bytes.'),
-          })
-          .describe('A file of a version as sent.')
-      )
-      .optional()
-      .describe(
-        'Files of version 1, each with its content. Omit to create the\nartifact without a version, upload through `\/uploads`, then publish.'
-      ),
-    message: zod.string().nullish().describe('What it is.'),
-    name: zod.string().describe('Name.'),
-    project_id: zod
-      .uuid()
-      .nullish()
-      .describe('Folder to create it in; needs edit access to it.'),
-    scenes: zod
-      .array(
-        zod
-          .object({
-            id: zod
-              .string()
-              .describe('Slug: lowercase letters, digits and dashes.'),
-            path: zod
-              .string()
-              .describe("The page, one of the version's files."),
-            title: zod.string().describe('Display title.'),
-          })
-          .describe('A named page of a version.')
-      )
-      .optional()
-      .describe('Scenes.'),
-  })
-  .describe('Create an artifact with its first version.');
-
-/**
- * @summary The artifact with its current version.
- */
-export const getArtifactParams = zod.object({
-  document_id: zod.string().describe('Artifact document ID'),
-});
-
-export const getArtifactResponseCurrentFilesItemSizeMin = 0;
-
-export const getArtifactResponse = zod
-  .object({
-    current: zod.union([
-      zod.null(),
-      zod
-        .object({
-          created_at: zod.iso.datetime({}).describe('Publish time.'),
-          created_by: zod.string().describe('The user who published it.'),
-          created_by_agent: zod
-            .string()
-            .nullish()
-            .describe('The bot that published it for them.'),
-          files: zod
-            .array(
-              zod
-                .object({
-                  content_type: zod.string().describe('Content type.'),
-                  path: zod.string().describe('Path.'),
-                  sha256: zod.string().describe('Hex SHA-256.'),
-                  size: zod
-                    .number()
-                    .min(getArtifactResponseCurrentFilesItemSizeMin)
-                    .describe('Size in bytes.'),
-                })
-                .describe('A file of a version.')
-            )
-            .describe('Files by path.'),
-          message: zod.string().nullish().describe('What changed.'),
-          number: zod.number().describe('1, 2, 3 … per artifact.'),
-          scenes: zod
-            .array(
-              zod
-                .object({
-                  id: zod
-                    .string()
-                    .describe('Slug: lowercase letters, digits and dashes.'),
-                  path: zod
-                    .string()
-                    .describe("The page, one of the version's files."),
-                  title: zod.string().describe('Display title.'),
-                })
-                .describe('A named page of a version.')
-            )
-            .describe('Scenes in order.'),
-        })
-        .describe('A published version.'),
-    ]),
-    document_id: zod.string().describe('The artifact document.'),
-    name: zod.string().describe('Name.'),
-    owner: zod.string().describe('Owner.'),
-  })
-  .describe('An artifact with its current version.');
-
-/**
- * @summary Presigned uploads for the objects not yet stored for this artifact.
- */
-export const createArtifactUploadsParams = zod.object({
-  document_id: zod.string().describe('Artifact document ID'),
-});
-
-export const createArtifactUploadsBodyFilesItemSizeMin = 0;
-
-export const createArtifactUploadsBody = zod
-  .object({
-    files: zod
-      .array(
-        zod
-          .object({
-            content_type: zod.string().describe('Content type.'),
-            sha256: zod.string().describe('Hex SHA-256 of the bytes.'),
-            size: zod
-              .number()
-              .min(createArtifactUploadsBodyFilesItemSizeMin)
-              .describe('Size in bytes.'),
-          })
-          .describe('An object to upload.')
-      )
-      .describe('The objects.'),
-  })
-  .describe('Objects a publisher wants to upload.');
-
-export const createArtifactUploadsResponse = zod
-  .object({
-    uploads: zod
-      .array(
-        zod
-          .object({
-            headers: zod
-              .record(zod.string(), zod.string())
-              .describe('Headers the `PUT` must carry.'),
-            sha256: zod.string().describe("The object's digest."),
-            url: zod.string().describe('Presigned URL.'),
-          })
-          .describe('Where to `PUT` one object.')
-      )
-      .describe('One per missing object.'),
-  })
-  .describe(
-    'Uploads for the objects not yet stored. Stored ones are left out.'
-  );
-
-/**
- * @summary Version history, newest first.
- */
-export const listArtifactVersionsParams = zod.object({
-  document_id: zod.string().describe('Artifact document ID'),
-});
-
-export const listArtifactVersionsResponseVersionsItemFileCountMin = 0;
-
-export const listArtifactVersionsResponseVersionsItemTotalSizeMin = 0;
-
-export const listArtifactVersionsResponse = zod
-  .object({
-    versions: zod
-      .array(
-        zod
-          .object({
-            created_at: zod.iso.datetime({}).describe('Publish time.'),
-            created_by: zod.string().describe('The user who published it.'),
-            created_by_agent: zod
-              .string()
-              .nullish()
-              .describe('The bot that published it for them.'),
-            file_count: zod
-              .number()
-              .min(listArtifactVersionsResponseVersionsItemFileCountMin)
-              .describe('Number of files.'),
-            message: zod.string().nullish().describe('What changed.'),
-            number: zod.number().describe('Version number.'),
-            total_size: zod
-              .number()
-              .min(listArtifactVersionsResponseVersionsItemTotalSizeMin)
-              .describe("All files' bytes together."),
-          })
-          .describe('A version in the history.')
-      )
-      .describe('Newest first.'),
-  })
-  .describe('Version history.');
-
-/**
- * @summary Publish a new version.
- */
-export const publishArtifactVersionParams = zod.object({
-  document_id: zod.string().describe('Artifact document ID'),
-});
-
-export const publishArtifactVersionBody = zod
-  .object({
-    base_version: zod
-      .number()
-      .nullish()
-      .describe(
-        'The version this one builds on, 0 when none is published yet;\npublishing fails with 409 when the artifact has moved past it.'
-      ),
-    files: zod
-      .array(
-        zod
-          .object({
-            content_base64: zod
-              .string()
-              .nullish()
-              .describe(
-                'The bytes, base64. Omit when the object is already stored for this\nartifact (uploaded through `\/uploads`, or in an earlier version).'
-              ),
-            content_type: zod
-              .string()
-              .describe('One of the allowed content types.'),
-            path: zod
-              .string()
-              .describe(
-                'Relative `\/`-separated path, e.g. `scenes\/empty.html`.'
-              ),
-            sha256: zod.string().describe('Hex SHA-256 of the bytes.'),
-          })
-          .describe('A file of a version as sent.')
-      )
-      .describe('Files.'),
-    message: zod.string().nullish().describe('What changed.'),
-    scenes: zod
-      .array(
-        zod
-          .object({
-            id: zod
-              .string()
-              .describe('Slug: lowercase letters, digits and dashes.'),
-            path: zod
-              .string()
-              .describe("The page, one of the version's files."),
-            title: zod.string().describe('Display title.'),
-          })
-          .describe('A named page of a version.')
-      )
-      .optional()
-      .describe('Scenes.'),
-  })
-  .describe('Publish a version.');
-
-/**
- * @summary One version.
- */
-export const getArtifactVersionParams = zod.object({
-  document_id: zod.string().describe('Artifact document ID'),
-  number: zod.number().describe('Version number'),
-});
-
-export const getArtifactVersionResponseFilesItemSizeMin = 0;
-
-export const getArtifactVersionResponse = zod
-  .object({
-    created_at: zod.iso.datetime({}).describe('Publish time.'),
-    created_by: zod.string().describe('The user who published it.'),
-    created_by_agent: zod
-      .string()
-      .nullish()
-      .describe('The bot that published it for them.'),
-    files: zod
-      .array(
-        zod
-          .object({
-            content_type: zod.string().describe('Content type.'),
-            path: zod.string().describe('Path.'),
-            sha256: zod.string().describe('Hex SHA-256.'),
-            size: zod
-              .number()
-              .min(getArtifactVersionResponseFilesItemSizeMin)
-              .describe('Size in bytes.'),
-          })
-          .describe('A file of a version.')
-      )
-      .describe('Files by path.'),
-    message: zod.string().nullish().describe('What changed.'),
-    number: zod.number().describe('1, 2, 3 … per artifact.'),
-    scenes: zod
-      .array(
-        zod
-          .object({
-            id: zod
-              .string()
-              .describe('Slug: lowercase letters, digits and dashes.'),
-            path: zod
-              .string()
-              .describe("The page, one of the version's files."),
-            title: zod.string().describe('Display title.'),
-          })
-          .describe('A named page of a version.')
-      )
-      .describe('Scenes in order.'),
-  })
-  .describe('A published version.');
-
-/**
- * @summary Publish an old version again as the newest one.
- */
-export const restoreArtifactVersionParams = zod.object({
-  document_id: zod.string().describe('Artifact document ID'),
-  number: zod.number().describe('Version to restore'),
-});
-
-/**
- * @summary A URL rendering a version (or one scene) on the artifact's own origin.
- */
-export const getArtifactViewUrlParams = zod.object({
-  document_id: zod.string().describe('Artifact document ID'),
-});
-
-export const getArtifactViewUrlBody = zod
-  .object({
-    scene: zod
-      .string()
-      .nullish()
-      .describe('Scene to open instead of `index.html`.'),
-    theme: zod
-      .union([
-        zod.null(),
-        zod
-          .enum(['light', 'dark'])
-          .describe('Color scheme for the rendered page.'),
-      ])
-      .optional(),
-    version: zod
-      .number()
-      .nullish()
-      .describe('Version; the current one when omitted.'),
-  })
-  .describe('Ask for a URL rendering a version.');
-
-export const getArtifactViewUrlResponse = zod
-  .object({
-    expires_at: zod.iso.datetime({}).describe('When the URL stops working.'),
-    origin: zod
-      .string()
-      .describe(
-        "The artifact's origin; frame messages must come from exactly this."
-      ),
-    url: zod.string().describe('The URL, for an iframe `src`.'),
-    version: zod.number().describe('The version it renders.'),
-  })
-  .describe("A URL rendering a version on the artifact's own origin.");
-
-/**
  * @summary Handler for `GET /bots`: the bots the caller can manage.
  */
 export const listBotsResponseItem = zod
@@ -4443,16 +4076,6 @@ export const meetingLookupResponse = zod
   })
   .describe(
     'Persistent meeting metadata. No channel contents or archived media are exposed.'
-  )
-  .and(
-    zod.object({
-      recordingEnabled: zod
-        .boolean()
-        .describe('Whether this deployment records and transcribes calls.'),
-    })
-  )
-  .describe(
-    'Public meeting metadata plus the capture notice shown before joining.'
   );
 
 /**
@@ -4480,9 +4103,6 @@ export const meetingGuestJoinResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
-    recordingEnabled: zod
-      .boolean()
-      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -4780,9 +4400,6 @@ export const meetingJoinResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
-    recordingEnabled: zod
-      .boolean()
-      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -5107,33 +4724,6 @@ export const getCallRecordResponse = zod
           )
       )
       .describe('Macro-account participants (both active and historic).'),
-    recordingPhases: zod
-      .array(
-        zod
-          .object({
-            endedAt: zod.iso
-              .datetime({})
-              .nullish()
-              .describe('When capture ended, when known.'),
-            id: zod
-              .string()
-              .describe(
-                'LiveKit egress ID, or a stable identifier for a legacy recording.'
-              ),
-            recordingUrl: zod
-              .string()
-              .nullish()
-              .describe('Presigned playback URL for viewers.'),
-            startedAt: zod.iso
-              .datetime({})
-              .describe(
-                'Wall-clock instant corresponding to the start of playback.'
-              ),
-          })
-          .describe('A continuous native recording within a call.')
-      )
-      .optional()
-      .describe('Native recording phases in capture order.'),
     recordingPreviewUrl: zod
       .string()
       .nullish()
@@ -5225,12 +4815,6 @@ export const getCallRecordResponse = zod
               .datetime({})
               .nullish()
               .describe('When the speaker stopped (if known).'),
-            recordingPhaseId: zod
-              .string()
-              .nullish()
-              .describe(
-                'Recording phase containing the beginning of this segment.'
-              ),
             segmentId: zod
               .string()
               .nullish()
@@ -5401,9 +4985,6 @@ export const joinCallResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
-    recordingEnabled: zod
-      .boolean()
-      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -5604,348 +5185,6 @@ export const editCallTranscriptBody = zod
   );
 
 /**
- * @summary Read current generation and observed controls.
- */
-export const getVoiceParticipantParams = zod.object({
-  call_id: zod.uuid(),
-});
-
-export const getVoiceParticipantResponse = zod
-  .object({
-    botIdentity: zod
-      .string()
-      .nullish()
-      .describe(
-        "Server-selected bot identity, never an inviting human's identity."
-      ),
-    controlVersion: zod
-      .number()
-      .describe(
-        'Monotonically increasing command version, including across re-add.'
-      ),
-    expiresAt: zod.iso
-      .datetime({})
-      .nullish()
-      .describe('Absolute hard stop for this generation.'),
-    failure: zod
-      .union([
-        zod.null(),
-        zod
-          .enum([
-            'startup_timeout',
-            'worker_lost',
-            'provider_error',
-            'expired',
-            'no_humans',
-            'dispatch_error',
-          ])
-          .describe(
-            'Allowlisted operational failure categories; never provider error payloads.'
-          ),
-      ])
-      .optional(),
-    generation: zod
-      .uuid()
-      .nullish()
-      .describe('Current fencing generation; absent before the first add.'),
-    muted: zod
-      .boolean()
-      .describe(
-        'Global output mute closes provider and media; resume starts fresh context.'
-      ),
-    paused: zod
-      .boolean()
-      .describe(
-        'Whether provider work is paused; resume starts fresh context.'
-      ),
-    providerAvailable: zod
-      .boolean()
-      .describe(
-        'Operational gateway admission has been explicitly configured.'
-      ),
-    status: zod
-      .enum([
-        'unavailable',
-        'absent',
-        'connecting',
-        'listening',
-        'speaking',
-        'paused',
-        'stopping',
-        'stopped',
-        'error',
-      ])
-      .describe('Content-free worker observation and public lifecycle status.'),
-  })
-  .describe('Public projection of the durable lifecycle.');
-
-/**
- * @summary Add one explicit named participant.
- */
-export const addVoiceParticipantParams = zod.object({
-  call_id: zod.uuid(),
-});
-
-export const addVoiceParticipantBody = zod
-  .object({
-    generation: zod
-      .uuid()
-      .nullish()
-      .describe(
-        'Required when re-adding a stopped generation; omitted only for first add.'
-      ),
-  })
-  .describe('Add or idempotently return the current participant.');
-
-export const addVoiceParticipantResponse = zod
-  .object({
-    botIdentity: zod
-      .string()
-      .nullish()
-      .describe(
-        "Server-selected bot identity, never an inviting human's identity."
-      ),
-    controlVersion: zod
-      .number()
-      .describe(
-        'Monotonically increasing command version, including across re-add.'
-      ),
-    expiresAt: zod.iso
-      .datetime({})
-      .nullish()
-      .describe('Absolute hard stop for this generation.'),
-    failure: zod
-      .union([
-        zod.null(),
-        zod
-          .enum([
-            'startup_timeout',
-            'worker_lost',
-            'provider_error',
-            'expired',
-            'no_humans',
-            'dispatch_error',
-          ])
-          .describe(
-            'Allowlisted operational failure categories; never provider error payloads.'
-          ),
-      ])
-      .optional(),
-    generation: zod
-      .uuid()
-      .nullish()
-      .describe('Current fencing generation; absent before the first add.'),
-    muted: zod
-      .boolean()
-      .describe(
-        'Global output mute closes provider and media; resume starts fresh context.'
-      ),
-    paused: zod
-      .boolean()
-      .describe(
-        'Whether provider work is paused; resume starts fresh context.'
-      ),
-    providerAvailable: zod
-      .boolean()
-      .describe(
-        'Operational gateway admission has been explicitly configured.'
-      ),
-    status: zod
-      .enum([
-        'unavailable',
-        'absent',
-        'connecting',
-        'listening',
-        'speaking',
-        'paused',
-        'stopping',
-        'stopped',
-        'error',
-      ])
-      .describe('Content-free worker observation and public lifecycle status.'),
-  })
-  .describe('Public projection of the durable lifecycle.');
-
-/**
- * @summary Invalidate the generation before deleting its dispatch and participant.
- */
-export const removeVoiceParticipantParams = zod.object({
-  call_id: zod.uuid(),
-});
-
-export const removeVoiceParticipantBody = zod
-  .object({
-    generation: zod.uuid().describe('Generation shown by the client.'),
-  })
-  .describe('Remove only the specified generation.');
-
-export const removeVoiceParticipantResponse = zod
-  .object({
-    botIdentity: zod
-      .string()
-      .nullish()
-      .describe(
-        "Server-selected bot identity, never an inviting human's identity."
-      ),
-    controlVersion: zod
-      .number()
-      .describe(
-        'Monotonically increasing command version, including across re-add.'
-      ),
-    expiresAt: zod.iso
-      .datetime({})
-      .nullish()
-      .describe('Absolute hard stop for this generation.'),
-    failure: zod
-      .union([
-        zod.null(),
-        zod
-          .enum([
-            'startup_timeout',
-            'worker_lost',
-            'provider_error',
-            'expired',
-            'no_humans',
-            'dispatch_error',
-          ])
-          .describe(
-            'Allowlisted operational failure categories; never provider error payloads.'
-          ),
-      ])
-      .optional(),
-    generation: zod
-      .uuid()
-      .nullish()
-      .describe('Current fencing generation; absent before the first add.'),
-    muted: zod
-      .boolean()
-      .describe(
-        'Global output mute closes provider and media; resume starts fresh context.'
-      ),
-    paused: zod
-      .boolean()
-      .describe(
-        'Whether provider work is paused; resume starts fresh context.'
-      ),
-    providerAvailable: zod
-      .boolean()
-      .describe(
-        'Operational gateway admission has been explicitly configured.'
-      ),
-    status: zod
-      .enum([
-        'unavailable',
-        'absent',
-        'connecting',
-        'listening',
-        'speaking',
-        'paused',
-        'stopping',
-        'stopped',
-        'error',
-      ])
-      .describe('Content-free worker observation and public lifecycle status.'),
-  })
-  .describe('Public projection of the durable lifecycle.');
-
-/**
- * @summary Apply fenced pause and global output controls.
- */
-export const updateVoiceParticipantParams = zod.object({
-  call_id: zod.uuid(),
-});
-
-export const updateVoiceParticipantBody = zod
-  .object({
-    expectedControlVersion: zod
-      .number()
-      .describe(
-        'Control snapshot version shown by the client; stale snapshots are rejected.'
-      ),
-    generation: zod.uuid().describe('Generation shown by the client.'),
-    muted: zod
-      .boolean()
-      .describe(
-        'Cancel the current response and close provider and media while globally muted.'
-      ),
-    paused: zod
-      .boolean()
-      .describe(
-        'Close provider work and stop both media directions while paused.'
-      ),
-  })
-  .describe('Explicit global desired controls, fenced against stale tabs.');
-
-export const updateVoiceParticipantResponse = zod
-  .object({
-    botIdentity: zod
-      .string()
-      .nullish()
-      .describe(
-        "Server-selected bot identity, never an inviting human's identity."
-      ),
-    controlVersion: zod
-      .number()
-      .describe(
-        'Monotonically increasing command version, including across re-add.'
-      ),
-    expiresAt: zod.iso
-      .datetime({})
-      .nullish()
-      .describe('Absolute hard stop for this generation.'),
-    failure: zod
-      .union([
-        zod.null(),
-        zod
-          .enum([
-            'startup_timeout',
-            'worker_lost',
-            'provider_error',
-            'expired',
-            'no_humans',
-            'dispatch_error',
-          ])
-          .describe(
-            'Allowlisted operational failure categories; never provider error payloads.'
-          ),
-      ])
-      .optional(),
-    generation: zod
-      .uuid()
-      .nullish()
-      .describe('Current fencing generation; absent before the first add.'),
-    muted: zod
-      .boolean()
-      .describe(
-        'Global output mute closes provider and media; resume starts fresh context.'
-      ),
-    paused: zod
-      .boolean()
-      .describe(
-        'Whether provider work is paused; resume starts fresh context.'
-      ),
-    providerAvailable: zod
-      .boolean()
-      .describe(
-        'Operational gateway admission has been explicitly configured.'
-      ),
-    status: zod
-      .enum([
-        'unavailable',
-        'absent',
-        'connecting',
-        'listening',
-        'speaking',
-        'paused',
-        'stopping',
-        'stopped',
-        'error',
-      ])
-      .describe('Content-free worker observation and public lifecycle status.'),
-  })
-  .describe('Public projection of the durable lifecycle.');
-
-/**
  * Reports whether the authenticated user should keep ringing for the call.
 Polled by native clients while the CallKit incoming-call UI is showing, so
 a ring can be cancelled when the user answers on another device
@@ -5998,9 +5237,6 @@ export const getOrCreateCallResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
-    recordingEnabled: zod
-      .boolean()
-      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -6046,9 +5282,6 @@ export const startCallResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
-    recordingEnabled: zod
-      .boolean()
-      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -19556,26 +18789,6 @@ export const putCrmTeamStagesResponse = zod
   .describe("The team's custom stage set.");
 
 /**
- * @summary The origins the web app's CSP must allow for `connect-src` and `media-src`.
- */
-export const getCspOriginsResponse = zod
-  .object({
-    connectOrigins: zod
-      .array(zod.string())
-      .describe(
-        'Origins fetched, uploaded to or connected to by script: presigned S3\nhosts, CloudFront downloads, and LiveKit over `wss`\/`https`.'
-      ),
-    mediaOrigins: zod
-      .array(zod.string())
-      .describe(
-        'Origins audio and video elements load from: presigned S3 hosts and\nCloudFront (documents, email attachments, call recordings).'
-      ),
-  })
-  .describe(
-    "Origins for the web app's `connect-src` and `media-src` directives.\n\nEvery entry is `scheme:\/\/host[:port]`: lowercase, no path, no default\nport, no wildcard. Both lists are sorted and free of duplicates."
-  );
-
-/**
  * @summary List the caller's databases.
  */
 export const listDatabasesResponseItem = zod
@@ -27710,10 +26923,6 @@ export const presaveDocumentHandlerResponse = zod.object({
   error: zod.boolean().describe('Indicates if an error occurred'),
 });
 
-/**
- * @summary Previews of the given documents, with details only for those the caller can
-view.
- */
 export const getBatchPreviewHandlerBody = zod.object({
   document_ids: zod.array(zod.string()),
 });
@@ -28089,7 +27298,7 @@ export const handlerResponse = zod
   .object({
     how_to_guide_id: zod
       .string()
-      .describe("Id of the user's getting-started guide."),
+      .describe('Id of the user\'s \"Macro how to guide\".'),
   })
   .describe('The deterministic starter document ids for the current user.');
 
@@ -28606,7 +27815,6 @@ export const editDocumentBody = zod
                     'md',
                     'spreadsheet',
                     'canvas',
-                    'artifact',
                     'coffee',
                     'cson',
                     'iced',
@@ -43122,7 +42330,7 @@ export const externalChatResponse = zod
   .describe('Full chat detail and current viewer capabilities.');
 
 /**
- * @summary Delete the chat with its messages and media, for everyone it is shared with. Owner only; cannot be undone.
+ * @summary Stop syncing the chat, locally. Owner only, in their own session.
  */
 export const externalChatRemoveParams = zod.object({
   chat_id: zod.uuid(),
@@ -49947,17 +49155,6 @@ export const getFormTallyResponse = zod
       ),
   })
   .describe("How the table's rows answer each choice question.");
-
-/**
- * @summary The public star count of the Macro repository, cached for an hour.
- */
-export const getGithubStarsResponseStarsMin = 0;
-
-export const getGithubStarsResponse = zod
-  .object({
-    stars: zod.number().min(getGithubStarsResponseStarsMin),
-  })
-  .describe('The star count of the repository.');
 
 /**
  * @summary List the repositories and authors among the GitHub pull requests visible to the caller.
@@ -84334,8 +83531,7 @@ export const getPendingProjectsHandlerResponse = zod.object({
 });
 
 /**
- * @summary Get previews for a batch of project IDs, with details only for those the
-caller can view.
+ * @summary Get previews for a batch of project IDs.
  */
 export const getBatchProjectPreviewBody = zod.object({
   projectIds: zod.array(zod.string()),
@@ -84396,7 +83592,6 @@ export const uploadFolderHandlerBody = zod.object({
                 'md',
                 'spreadsheet',
                 'canvas',
-                'artifact',
                 'coffee',
                 'cson',
                 'iced',
@@ -84903,7 +84098,6 @@ export const uploadFolderHandlerResponse = zod.object({
                     'md',
                     'spreadsheet',
                     'canvas',
-                    'artifact',
                     'coffee',
                     'cson',
                     'iced',

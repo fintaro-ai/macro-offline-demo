@@ -12,13 +12,10 @@ export const AGENT_PUBLIC_URLS = {
 export enum ServiceUrl {
   APP_SERVICE_URL = 'APP_SERVICE_URL',
   PREVIEW_GATEWAY_URL = 'PREVIEW_GATEWAY_URL',
-  /** Host artifact pages are served under, one subdomain per artifact. */
-  ARTIFACT_CONTENT_URL = 'ARTIFACT_CONTENT_URL',
   SYNC_SERVICE_URL = 'SYNC_SERVICE_URL',
   EMAIL_SERVICE_URL = 'EMAIL_SERVICE_URL',
   STATIC_FILE_SERVICE_URL = 'STATIC_FILE_SERVICE_URL',
   NOTIFICATION_SERVICE_URL = 'NOTIFICATION_SERVICE_URL',
-  NOTIFICATION_PUBLIC_URL = 'NOTIFICATION_PUBLIC_URL',
   AUTHENTICATION_SERVICE_URL = 'AUTHENTICATION_SERVICE_URL',
   DOCUMENT_STORAGE_SERVICE_URL = 'DOCUMENT_STORAGE_SERVICE_URL',
   CONNECTION_GATEWAY_URL = 'CONNECTION_GATEWAY_URL',
@@ -46,16 +43,12 @@ type ServiceUrlMap = {
 const DEV_SERVICE_URLS: ServiceUrlMap = {
   [ServiceUrl.APP_SERVICE_URL]: 'https://dev.macro.com',
   [ServiceUrl.PREVIEW_GATEWAY_URL]: 'https://dev-gateway.macro.com/preview',
-  [ServiceUrl.ARTIFACT_CONTENT_URL]:
-    'https://artifacts.dev.macro-agent-gateway.com',
   [ServiceUrl.SYNC_SERVICE_URL]:
     'https://sync-service-dev3.macroverse.workers.dev',
   [ServiceUrl.EMAIL_SERVICE_URL]: 'https://dev-gateway.macro.com/email',
   [ServiceUrl.STATIC_FILE_SERVICE_URL]:
     'https://static-file-service-dev.macro.com',
   [ServiceUrl.NOTIFICATION_SERVICE_URL]:
-    'https://dev-gateway.macro.com/notification',
-  [ServiceUrl.NOTIFICATION_PUBLIC_URL]:
     'https://dev-gateway.macro.com/notification',
   [ServiceUrl.AUTHENTICATION_SERVICE_URL]: 'https://dev-gateway.macro.com/auth',
   [ServiceUrl.DOCUMENT_STORAGE_SERVICE_URL]:
@@ -78,23 +71,18 @@ const DEV_SERVICE_URLS: ServiceUrlMap = {
   [ServiceUrl.CONNECT_API_URL]: 'https://connect-dev.macro.com',
 };
 
-const PROD_APP_ORIGIN = 'https://workspace.fintaro.ai';
-
 /**
  * Prod Service URLs
  */
 const PROD_SERVICE_URLS: ServiceUrlMap = {
-  [ServiceUrl.APP_SERVICE_URL]: PROD_APP_ORIGIN,
+  [ServiceUrl.APP_SERVICE_URL]: 'https://macro.com',
   [ServiceUrl.PREVIEW_GATEWAY_URL]: 'https://gateway.macro.com/preview',
-  [ServiceUrl.ARTIFACT_CONTENT_URL]:
-    'https://artifacts.macro-agent-gateway.com',
   [ServiceUrl.SYNC_SERVICE_URL]:
     'https://sync-service-prod2.macroverse.workers.dev',
   [ServiceUrl.EMAIL_SERVICE_URL]: 'https://gateway.macro.com/email',
   [ServiceUrl.STATIC_FILE_SERVICE_URL]: 'https://static-file-service.macro.com',
   [ServiceUrl.NOTIFICATION_SERVICE_URL]:
     'https://gateway.macro.com/notification',
-  [ServiceUrl.NOTIFICATION_PUBLIC_URL]: `${PROD_APP_ORIGIN}/notification`,
   [ServiceUrl.AUTHENTICATION_SERVICE_URL]: 'https://gateway.macro.com/auth',
   [ServiceUrl.DOCUMENT_STORAGE_SERVICE_URL]: 'https://gateway.macro.com/dss',
   [ServiceUrl.CONNECTION_GATEWAY_URL]:

@@ -3,7 +3,6 @@ import {
   getMeetingUrl,
 } from '@app/features/channel/Call/call-link';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { writeClipboardData } from '@core/util/dataTransfer';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
@@ -67,7 +66,7 @@ export function ManageMeetingsDialog(props: { onClose: () => void }) {
         </Panel.Header>
         <Panel.Body class="px-6 pb-6">
           <Dialog.Description class="text-sm text-ink-muted mb-2">
-            Anyone with a link can join, including guests without a {APP_NAME}{' '}
+            Anyone with a link can join, including guests without a Macro
             account. Manage scheduled events in Calendar.
           </Dialog.Description>
           <div class="max-h-[60vh] overflow-y-auto">
@@ -88,8 +87,7 @@ export function ManageMeetingsDialog(props: { onClose: () => void }) {
               </Match>
               <Match when={list().length === 0}>
                 <p class="py-8 text-sm text-ink-muted">
-                  Add a {APP_NAME} call to a calendar event to get your first
-                  link.
+                  Add a Macro call to a calendar event to get your first link.
                 </p>
               </Match>
               <Match when={list().length > 0}>

@@ -17,8 +17,7 @@ const SNAPSHOT_TIMEOUT: Duration = Duration::from_secs(5);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_RESPONSE_BYTES: usize = 64 * 1024;
 
-#[derive(Clone, Copy, PartialEq, Eq, strum::AsRefStr)]
-#[strum(serialize_all = "snake_case")]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Operation {
     Validate,
     Prepare,
@@ -56,47 +55,6 @@ impl Operation {
             RoutineSessionError::OperationFailed
         }
     }
-}
-
-// These fields are deliberately closed: reqwest errors can contain URLs and
-// upstream bodies can contain credentials or prompt content.
-#[derive(Clone, Copy, strum::AsRefStr)]
-#[strum(serialize_all = "snake_case")]
-enum Phase {
-    BuildRequest,
-    Request,
-    ResponseBody,
-    ResponseDecode,
-    ErrorEnvelope,
-    HttpResponse,
-}
-
-#[derive(Debug, Clone, Copy, strum::AsRefStr)]
-#[strum(serialize_all = "snake_case")]
-enum Failure {
-    Configuration,
-    Timeout,
-    ConnectTimeout,
-    Connect,
-    Request,
-    BodyRead,
-    BodyTooLarge,
-    Decode,
-    InvalidEnvelope,
-    DomainError,
-    RemoteDeadline,
-}
-
-fn diagnose(operation: Operation, phase: Phase, failure: Failure, status: Option<StatusCode>) {
-    tracing::warn!(
-        operation = operation.as_ref(),
-        phase = phase.as_ref(),
-        failure_class = failure.as_ref(),
-        http_status = status.map(|status| i64::from(status.as_u16())),
-        timeout_ms = operation.timeout().as_millis() as i64,
-        connect_timeout_ms = CONNECT_TIMEOUT.as_millis() as i64,
-        "routine session transport failed"
-    );
 }
 
 /// No user credentials, runtime provisioning, usage accounting, or execution retries.
@@ -143,16 +101,15 @@ impl AgentSessionClient {
         })
     }
 
-    #[tracing::instrument(name = "routine_session.transport", skip_all, fields(operation = operation.as_ref(), timeout_ms = operation.timeout().as_millis() as i64), err)]
     async fn send(
         &self,
         operation: Operation,
         command: &impl Serialize,
     ) -> Result<Response, RoutineSessionError> {
-        let url = self.base_url.join(operation.path()).map_err(|_| {
-            diagnose(operation, Phase::BuildRequest, Failure::Configuration, None);
-            RoutineSessionError::OperationFailed
-        })?;
+        let url = self
+            .base_url
+            .join(operation.path())
+            .map_err(|_| RoutineSessionError::OperationFailed)?;
         // The harness continues this trace, so a run is one trace end to end.
         let mut headers = reqwest::header::HeaderMap::new();
         macro_tower_layers::inject_trace_headers(&mut headers);
@@ -165,42 +122,16 @@ impl AgentSessionClient {
             .json(command)
             .send()
             .await
-            .map_err(|error| {
-                let failure = if error.is_timeout() && error.is_connect() {
-                    Failure::ConnectTimeout
-                } else if error.is_timeout() {
-                    Failure::Timeout
-                } else if error.is_connect() {
-                    Failure::Connect
-                } else {
-                    Failure::Request
-                };
-                diagnose(operation, Phase::Request, failure, None);
-                operation.uncertain_error()
-            })?;
+            .map_err(|_| operation.uncertain_error())?;
         if response.status().is_success() {
             return Ok(response);
         }
         let status = response.status();
-        match bounded_body(response).await {
-            Ok(body) => match serde_json::from_slice::<ErrorResponse>(&body) {
-                Ok(error) => {
-                    let failure = if status == StatusCode::GATEWAY_TIMEOUT {
-                        Failure::RemoteDeadline
-                    } else {
-                        Failure::DomainError
-                    };
-                    diagnose(operation, Phase::HttpResponse, failure, Some(status));
-                    return Err(error.code);
-                }
-                Err(_) => diagnose(
-                    operation,
-                    Phase::ErrorEnvelope,
-                    Failure::InvalidEnvelope,
-                    Some(status),
-                ),
-            },
-            Err(failure) => diagnose(operation, Phase::ResponseBody, failure, Some(status)),
+        let body = bounded_body(response).await;
+        if let Ok(body) = body
+            && let Ok(error) = serde_json::from_slice::<ErrorResponse>(&body)
+        {
+            return Err(error.code);
         }
         // Authentication/proxy failures may not use the domain error envelope.
         // Never return their body (which may contain credentials or content).
@@ -221,27 +152,16 @@ impl AgentSessionClient {
         Err(error)
     }
 
-    #[tracing::instrument(name = "routine_session.command", skip_all, fields(operation = operation.as_ref()), err)]
     async fn command<T: DeserializeOwned>(
         &self,
         operation: Operation,
         command: &impl Serialize,
     ) -> Result<T, RoutineSessionError> {
         let response = self.send(operation, command).await?;
-        let status = response.status();
-        let body = bounded_body(response).await.map_err(|failure| {
-            diagnose(operation, Phase::ResponseBody, failure, Some(status));
-            operation.uncertain_error()
-        })?;
-        serde_json::from_slice(&body).map_err(|_| {
-            diagnose(
-                operation,
-                Phase::ResponseDecode,
-                Failure::Decode,
-                Some(status),
-            );
-            operation.uncertain_error()
-        })
+        let body = bounded_body(response)
+            .await
+            .map_err(|_| operation.uncertain_error())?;
+        serde_json::from_slice(&body).map_err(|_| operation.uncertain_error())
     }
 }
 
@@ -250,18 +170,15 @@ struct ErrorResponse {
     code: RoutineSessionError,
 }
 
-#[tracing::instrument(name = "routine_session.response_body", skip_all, err(Debug))]
-async fn bounded_body(mut response: Response) -> Result<Vec<u8>, Failure> {
+async fn bounded_body(mut response: Response) -> Result<Vec<u8>, RoutineSessionError> {
     let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|error| {
-        if error.is_timeout() {
-            Failure::Timeout
-        } else {
-            Failure::BodyRead
-        }
-    })? {
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| RoutineSessionError::OperationFailed)?
+    {
         if body.len() + chunk.len() > MAX_RESPONSE_BYTES {
-            return Err(Failure::BodyTooLarge);
+            return Err(RoutineSessionError::OperationFailed);
         }
         body.extend_from_slice(&chunk);
     }

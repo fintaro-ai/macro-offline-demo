@@ -32,7 +32,6 @@ use serde::Serialize;
 use soup_filter_cache_adapter::WritePassStep;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 use uuid::Uuid;
 mod abandon;
 mod access;
@@ -404,8 +403,6 @@ struct EngineState {
     selections: RecordSelectionCache,
 }
 
-const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(10);
-
 /// Cheaply-clonable handle to the shared engine. Foreground methods serialize
 /// through the async mutex. Hydration yields and refetches when superseded.
 /// Errors are stringified for the IPC boundary
@@ -521,29 +518,10 @@ impl EngineHandle {
     /// An idle checkpoint holding the engine is waited for, up to
     /// [`SHUTDOWN_IDLE_WAIT`]; none starts after this.
     pub fn shutdown(self) -> Result<(), String> {
-        self.shutdown_within(Duration::ZERO)
-    }
-
-    /// Like [`Self::shutdown`], but waits up to `timeout` for command handles
-    /// that still hold the engine. An idle checkpoint is waited for as in
-    /// `shutdown`, up to [`SHUTDOWN_IDLE_WAIT`].
-    pub(crate) fn shutdown_within(self, timeout: Duration) -> Result<(), String> {
-        let started = Instant::now();
-        let idle_deadline = started + SHUTDOWN_IDLE_WAIT;
-        let mut inner = self.inner;
-        let access = loop {
-            match access::unwrap_after_idle(inner, idle_deadline) {
-                Ok(access) => break access,
-                Err(shared) => inner = shared,
-            }
-
-            let remaining = timeout.saturating_sub(started.elapsed());
-            if remaining.is_zero() {
-                return Err("graphql cache still has active command handles".to_string());
-            }
-            std::thread::sleep(SHUTDOWN_POLL_INTERVAL.min(remaining));
+        let deadline = std::time::Instant::now() + SHUTDOWN_IDLE_WAIT;
+        let Ok(access) = access::unwrap_after_idle(self.inner, deadline) else {
+            return Err("graphql cache still has active command handles".to_string());
         };
-
         let state = access.into_inner();
         let outcome = state
             .engine

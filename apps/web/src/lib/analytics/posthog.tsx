@@ -27,7 +27,7 @@ export const [PosthogProvider, usePosthog] = createAssertedContextProvider(
       cachedFlags,
       { equals: false }
     );
-    // A build that never starts PostHog (missing host or key, or Vite serve)
+    // A build that never starts PostHog (no API key, or the Vite dev server)
     // never fetches flags, so no answer will come: it starts where an
     // unreachable PostHog ends up, every flag without an override off.
     const posthogStarted = analytics.posthog.__loaded;

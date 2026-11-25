@@ -23,7 +23,6 @@ use std::{
 
 mod auto_join;
 mod deletion;
-mod participant_policy;
 
 fn empty_repo() -> MockChannelRepo {
     let mut repo = MockChannelRepo::new();

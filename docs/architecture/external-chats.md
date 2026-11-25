@@ -35,40 +35,11 @@ The database holds the one view rule, `external_chat_access_level(chat_id,
 sources)`; `external_chat_can_view` and `entity_access`
 (`ExternalChatAccessLevelExtractor`, path parameter `chat_id`) both call it.
 Only the person who added the chat owns it: they change team and link
-sharing and remove it (see [Deleting](#deleting-chats)). Mentioning a chat in a channel message shares it with
+sharing and remove it. Mentioning a chat in a channel message shares it with
 the channel's current members (View) through the reference-sharing path
 (`ReferencedShareItemType::ExternalChat`). Viewing never needs an account at
 the provider. Deleting a chat (`cleanup_external_chat`) deletes its grants,
 entity record and sharing settings.
-
-## Deleting chats
-
-Fork behaviour: this fork deliberately differs from upstream here. Upstream's
-`DELETE /external-chats/{chat_id}` only detaches a chat (state `detached`,
-history stays readable) and disconnecting the account keeps every chat; the
-fork deletes.
-
-- **Remove chat** (`DELETE /external-chats/{chat_id}`, owner only, in their
-  own session: a person it is shared with, an API token or an automation
-  cannot) deletes the `external_chat` row. Messages, reactions, poll votes,
-  attachments, staged media bytes (`external_chat_media_blob`), people,
-  identity aliases, sends, read state and the provider's membership go with
-  it by `ON DELETE CASCADE`; `cleanup_external_chat` deletes the grants, the
-  entity record and the sharing settings. The chat is gone for everyone it was
-  shared with. It cannot be undone, and nothing changes at the provider.
-- **Disconnecting** the WhatsApp account (`POST /whatsapp/disconnect`, after
-  the web app's confirmation) deletes every chat the person added the same
-  way (any state, including legacy `detached` ones) and the account's profile
-  pictures. Chats other people added from the same WhatsApp group are theirs
-  and stay.
-- WhatsApp ending the session itself (state `logged_out`, "Reconnect") deletes
-  nothing: chats, history, files and pictures stay, and the same number links
-  again to the same state.
-- Files: an attachment's static file is queued in `external_chat_file_deletion`
-  by the attachment's delete trigger, which fires for cascaded deletes too, and
-  DSS's drain deletes it from the static file service. Unimported bytes in
-  `external_chat_media_blob` are deleted with the chat. Profile picture files
-  are queued the same way by `whatsapp_profile_picture`'s trigger.
 
 ## API
 
@@ -79,7 +50,7 @@ DSS serves the generic API at `/external-chats` (operation ids
 | --- | --- |
 | `GET /external-chats` | chats the caller can view, with unread counts and send eligibility |
 | `POST /external-chats` | add `{provider, remoteId, kind}` from the caller's own provider account |
-| `GET`, `DELETE /external-chats/{chat_id}` | detail (`members`, sharing, limits); delete the chat for everyone (owner), see [Deleting](#deleting-chats) |
+| `GET`, `DELETE /external-chats/{chat_id}` | detail (`members`, sharing, limits); stop syncing (owner) |
 | `GET /external-chats/{chat_id}/messages[/{message_id}]` | newest-first pages (`before` cursor) |
 | `POST /external-chats/{chat_id}/messages/attachments` | attachment states by message id |
 | `POST /external-chats/{chat_id}/read` | advance the viewer's read position |
@@ -128,8 +99,7 @@ staged for a send) and DSS stores them as a static file owned by the chat's
 owner or the uploader, like Chat's media: anyone holding the file id can read
 it, and unsharing doesn't take back an id already seen. A file no attachment
 references any more is queued in `external_chat_file_deletion` by a trigger
-and deleted from the static file service by DSS's drain, also when the whole
-chat is deleted.
+and deleted from the static file service by DSS's drain.
 
 ## Code
 

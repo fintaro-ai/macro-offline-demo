@@ -18,9 +18,6 @@ use crate::cognition::service::notification::notify;
 use agent::types::{AssistantMessagePart, ChatMessage, ChatMessageContent};
 use agent::{AgentLoop, ModelSpeed, StreamAccumulator};
 use ai_billing::inbound::admission::admission_status;
-use analytics_client::{
-    UsageDetail, UsageDuration, UsageErrorClass, UsageModelFamily, UsageOutcome,
-};
 use async_stream::stream;
 use attachment::FormattedParts;
 use axum::Json;
@@ -310,13 +307,6 @@ async fn send_chat_message_inner(
         })?;
     let user_message_id = resolved.message_id;
 
-    ctx.analytics.track_with_usage(
-        (*user_id).clone(),
-        "ai_message_sent",
-        serde_json::Map::new(),
-        vec![UsageDetail::Model(UsageModelFamily::from_model_id(&model))],
-    );
-
     if should_auto_rename_chat {
         spawn_initial_chat_rename(
             ctx.clone(),
@@ -424,7 +414,7 @@ async fn create_new_chat(
     stream_id: &str,
 ) -> Result<(crate::cognition::model::chats::ChatResponse, String), ChatMessageError> {
     // The owner's team default link-share preference decides the initial
-    // share permission; without a team link sharing stays off.
+    // share permission; without a team the chat default (public/view) applies.
     let team_default =
         share_permission_db_utils::get_team_default_link_share(&ctx.db, (**user_id).as_ref())
             .await
@@ -637,17 +627,6 @@ fn stream_and_save_message(
                 if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                     yield json;
                 }
-                ctx.analytics.track_with_usage(
-                    user_id.clone(),
-                    "ai_run_finished",
-                    serde_json::Map::new(),
-                    vec![
-                        UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
-                        UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
-                        UsageDetail::Outcome(UsageOutcome::Failure),
-                        UsageDetail::ErrorClass(UsageErrorClass::ModelError),
-                    ],
-                );
                 return;
             }
         };
@@ -655,7 +634,6 @@ fn stream_and_save_message(
         let mut is_first_token = false;
         let idle_timeout = std::time::Duration::from_secs(3 * 60);
         let mut was_cancelled = false;
-        let mut error_class: Option<UsageErrorClass> = None;
         let mut accumulator = StreamAccumulator::new();
 
         loop {
@@ -669,7 +647,6 @@ fn stream_and_save_message(
                 _ = user_cancellsation.cancelled(), if !cancel.is_cancelled() => {
                     cancel.cancel();
                     was_cancelled = true;
-                    error_class = Some(UsageErrorClass::Cancelled);
                     continue;
                 }
                 timed = tokio::time::timeout(idle_timeout, ai_stream.next()) => {
@@ -684,7 +661,6 @@ fn stream_and_save_message(
                             if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                                 yield json;
                             }
-                            error_class = Some(UsageErrorClass::Timeout);
                             break
                         }
                     }
@@ -730,34 +706,12 @@ fn stream_and_save_message(
                     if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                         yield json;
                     }
-                    error_class = Some(if e.is_tool_error() {
-                        UsageErrorClass::ToolError
-                    } else {
-                        UsageErrorClass::ModelError
-                    });
                     break;
                 }
             }
         }
 
         drop(ai_stream);
-
-        let mut run_details = vec![
-            UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
-            UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
-            UsageDetail::Outcome(if error_class.is_some() {
-                UsageOutcome::Failure
-            } else {
-                UsageOutcome::Success
-            }),
-        ];
-        run_details.extend(error_class.map(UsageDetail::ErrorClass));
-        ctx.analytics.track_with_usage(
-            user_id.clone(),
-            "ai_run_finished",
-            serde_json::Map::new(),
-            run_details,
-        );
 
         // Send stream end message
         let end_msg = ChatStream::StreamEnd {

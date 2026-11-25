@@ -1,5 +1,4 @@
 import { type PaidPlanTier, PLAN_BY_TIER } from '@app/features/paywall/plans';
-import { ENABLE_UPSTREAM_VENDOR_LINKS } from '@core/constant/featureFlags';
 import { plural } from '@core/util/string';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg';
@@ -45,18 +44,16 @@ export function BillingSettingsView(props: {
     <SettingsPage
       title="Billing"
       description={
-        ENABLE_UPSTREAM_VENDOR_LINKS ? (
-          <>
-            For questions about billing,{' '}
-            <a
-              class="text-link hover:text-link-hover visited:text-link-visited inline-flex items-center"
-              href="mailto:support@macro.com"
-            >
-              contact us
-              <EnvelopeIcon class="size-4 inline mx-1" />
-            </a>
-          </>
-        ) : undefined
+        <>
+          For questions about billing,{' '}
+          <a
+            class="text-link hover:text-link-hover visited:text-link-visited inline-flex items-center"
+            href="mailto:support@macro.com"
+          >
+            contact us
+            <EnvelopeIcon class="size-4 inline mx-1" />
+          </a>
+        </>
       }
     >
       {props.controls}

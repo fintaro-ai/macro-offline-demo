@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
 import { createSignal, Show } from 'solid-js';
@@ -211,9 +210,7 @@ export function BookingReceiptView(props: {
           )}
         </Show>
       </div>
-      <p class="mt-7 text-center text-xs text-ink-muted">
-        Scheduling by {APP_NAME}
-      </p>
+      <p class="mt-7 text-center text-xs text-ink-muted">Scheduling by Macro</p>
     </main>
   );
 }

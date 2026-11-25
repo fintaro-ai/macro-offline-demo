@@ -19,33 +19,6 @@
           "appLink": false
         },
         {
-          "host": "workspace.fintaro.ai",
-          "path": [
-            "/app"
-          ],
-          "pathPrefix": [
-            "/app/"
-          ]
-        },
-        {
-          "host": "macro.fintaro.ai",
-          "path": [
-            "/app"
-          ],
-          "pathPrefix": [
-            "/app/"
-          ]
-        },
-        {
-          "host": "macro.servas.ai",
-          "path": [
-            "/app"
-          ],
-          "pathPrefix": [
-            "/app/"
-          ]
-        },
-        {
           "host": "macro.com",
           "path": [
             "/app"

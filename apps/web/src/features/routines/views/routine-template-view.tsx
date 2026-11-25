@@ -7,7 +7,6 @@ import { Badge, Button, Layer } from '@ui';
 import { For, type JSX, Show } from 'solid-js';
 import { TemplateReferenceChip } from '../components/template-reference';
 import { formatDateTime } from '../core/routine-draft';
-import { needsDecision } from '../core/template';
 import type { TemplateReference } from '../primitives/template-activation';
 
 /**
@@ -27,8 +26,10 @@ export function RoutineTemplateView(props: {
   onBack(): void;
 }) {
   const decisions = () =>
-    props.references.filter((reference) => needsDecision(reference.state))
-      .length;
+    props.references.filter(
+      (reference) =>
+        reference.state === 'unavailable' || reference.state === 'choose'
+    ).length;
   return (
     <ViewBreadcrumbs.Root
       value="template"
@@ -152,8 +153,8 @@ export function RoutineTemplateView(props: {
                   Dashed references fill in as you.
                   <Show when={decisions() > 0}>
                     {' '}
-                    Amber ones you can't open or couldn't be checked, so you'll
-                    decide what to do with them.
+                    Amber ones you can't open, so you'll decide what to do with
+                    them.
                   </Show>
                 </p>
               </section>

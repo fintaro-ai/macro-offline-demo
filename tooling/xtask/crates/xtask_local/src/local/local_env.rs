@@ -53,8 +53,6 @@ pub struct LocalEnv {
     /// Browser-facing origin for post-login redirects and Pipedream CORS.
     /// Both attached and headless frontends are exposed through HTTPS.
     frontend_origin: String,
-    /// Exact loopback return origins for browser and desktop sign-in.
-    frontend_return_origins: Vec<String>,
     /// Browser-facing route to document cognition's MCP OAuth callback.
     mcp_client_public_url: String,
     /// Browser-facing base the static file service stamps into permalinks
@@ -65,11 +63,6 @@ pub struct LocalEnv {
     /// single-instance CDN port, which nothing on a named instance serves;
     /// the proxy's `/static-file/*` block is what does.
     static_file_public_url: String,
-    /// Host artifact pages are served under, as
-    /// `OVERRIDE_ARTIFACT_CONTENT_URL`. Browsers open
-    /// `<document_id>.artifacts.localhost` on this instance's published
-    /// document storage port, which `*.localhost` resolves to.
-    artifact_content_url: String,
     infra: InfraEnv,
     storage: StorageEnv,
     queues: QueueEnv,
@@ -108,14 +101,6 @@ impl LocalEnv {
         } else {
             public_origin.clone()
         };
-        let mut frontend_return_origins = vec![
-            proxy::url(instance),
-            "http://tauri.localhost".into(),
-            "https://tauri.localhost".into(),
-        ];
-        if !static_frontend {
-            frontend_return_origins.push(format!("http://localhost:{frontend_port}"));
-        }
         // Presigned file URLs are opened by a browser that may be on another
         // machine (a laptop on the tailnet), so they use this machine's name,
         // which the proxy certificate covers in both flavors, not localhost.
@@ -127,12 +112,7 @@ impl LocalEnv {
             frontend_port,
             mcp_client_public_url: format!("{frontend_origin}/cognition"),
             static_file_public_url: format!("{public_origin}/static-file"),
-            artifact_content_url: format!(
-                "http://artifacts.localhost:{}",
-                instance.port(Port::DocStorage)
-            ),
             frontend_origin,
-            frontend_return_origins,
             external_egress_url: tunnels.egress.map(str::to_owned).unwrap_or_else(|| {
                 format!(
                     "http://localhost:{}",
@@ -167,11 +147,6 @@ impl LocalEnv {
         env.insert("PORT".into(), "8080".into());
         env.insert("FRONTEND_PORT".into(), self.frontend_port.to_string());
         env.insert("FRONTEND_ORIGIN".into(), self.frontend_origin.clone());
-        env.insert(
-            "FRONTEND_ORIGINS".into(),
-            serde_json::json!(self.frontend_return_origins).to_string(),
-        );
-        env.insert("APP_RETURN_SCHEMES".into(), r#"["macro","tauri"]"#.into());
         env.insert("APP_BASE_URL".into(), self.frontend_origin.clone());
         env.insert(
             "OVERRIDE_COGNITION_PUBLIC_URL".into(),
@@ -188,10 +163,6 @@ impl LocalEnv {
             "OVERRIDE_STATIC_FILE_PUBLIC_URL".into(),
             self.static_file_public_url.clone(),
         );
-        env.insert(
-            "OVERRIDE_ARTIFACT_CONTENT_URL".into(),
-            self.artifact_content_url.clone(),
-        );
         // Pipedream's hosted Connect UI refuses to be opened from an origin
         // outside this list, and document_cognition's own local default only
         // names port 3000 - a named instance's frontend lives on a derived
@@ -204,10 +175,6 @@ impl LocalEnv {
         // deployed envs); local stacks keep it on for development.
         env.insert("CALENDAR_SYNC_ENABLED".into(), "true".into());
         env.insert("CALENDAR_SCOPE_ENABLED".into(), "true".into());
-        // Google accounts connect for their calendar alone unless a stack opts
-        // into the restricted Gmail mailbox scopes; the local FusionAuth
-        // `google_gmail` sign-in asks for no Gmail scope either.
-        env.insert("GMAIL_MAILBOX_ENABLED".into(), "false".into());
         // Calendar search ships dark too: off in deployed envs until each has
         // its calendar index created and backfilled.
         env.insert("CALENDAR_SEARCH_ENABLED".into(), "true".into());
@@ -693,8 +660,9 @@ impl ServiceAuthEnv {
 struct FusionAuthEnv {
     oauth_redirect_uri: String,
     public_url: String,
-    /// The auth service's public address (`BASE_URL`) for email verification
-    /// links and account-link callbacks. Doppler supplies it for dev; the
+    /// The auth service's own public origin (`BASE_URL`): OAuth callbacks and
+    /// email verification links are built on it. Same host-port convention as
+    /// [`identity::oauth_redirect_uri`]. Doppler supplies it for dev; the
     /// code-owned env must too, or a `--no-doppler` stack's auth service dies
     /// at startup on the missing required value.
     base_url: String,
@@ -703,7 +671,7 @@ struct FusionAuthEnv {
 impl FusionAuthEnv {
     fn for_instance(instance: &Instance) -> Self {
         FusionAuthEnv {
-            oauth_redirect_uri: format!("{}/auth/oauth/redirect", super::proxy::url(instance)),
+            oauth_redirect_uri: identity::oauth_redirect_uri(instance.port(Port::Auth)),
             public_url: format!("http://localhost:{}", instance.port(Port::FusionAuth)),
             base_url: format!("http://localhost:{}", instance.port(Port::Auth)),
         }
@@ -763,26 +731,6 @@ impl BootStubEnv {
     fn write(&self, env: &mut BTreeMap<String, String>) {
         // DSS requires a project key at boot; real flag evaluation needs Doppler.
         env.insert("POSTHOG_API_KEY".into(), "local-posthog-project-key".into());
-        // No operator contacts are provisioned in a stack without Doppler.
-        env.insert("TEAM_FEEDBACK_CHANNEL_CONTACTS".into(), String::new());
-        // Keep the upstream starter set and disable optional support provisioning.
-        env.insert("STARTER_DOCUMENTS_JSON".into(), String::new());
-        env.insert("SIGNUP_SUPPORT_CHANNEL_ENABLED".into(), "true".into());
-        env.insert("SIGNUP_SUPPORT_CHANNEL_CONTACTS".into(), String::new());
-        env.insert("SIGNUP_SUPPORT_CHANNEL_WELCOME".into(), String::new());
-        env.insert("SIGNUP_SUPPORT_CHANNEL_NAME".into(), String::new());
-        env.insert("WORKSPACE_TERMS_VERSION".into(), String::new());
-        // Blank optional values keep Umami inactive in a stack without Doppler.
-        for key in [
-            "UMAMI_HOST",
-            "UMAMI_WEBSITE_ID",
-            "UMAMI_SERVER_IDS",
-            "ANALYTICS_ID_SECRET",
-            "ANALYTICS_TEAM_SECRET",
-            "UMAMI_INTERNAL_DOMAINS",
-        ] {
-            env.insert(key.into(), String::new());
-        }
         // The email focus worker polls its flag with this; a placeholder fails
         // each poll, so a local worker classifies nothing without Doppler.
         env.insert(
@@ -792,7 +740,6 @@ impl BootStubEnv {
         // The worker is opt-in and ships paused; an explicit env-file can enable it.
         env.insert("SLACK_IMPORT_ENABLED".into(), "false".into());
         env.insert("SLACK_IMPORT_CONCURRENCY".into(), "1".into());
-        env.insert("DIGEST_EMAIL_ENABLED".into(), "false".into());
         // connection_gateway config reads `REDIS_HOST` (a Redis URL, not a
         // hostname — see `redis::Client::open`).
         env.insert("REDIS_HOST".into(), "redis://redis:6379".into());
@@ -868,10 +815,6 @@ impl BootStubEnv {
         env.insert(
             "ACCOUNT_LINK_STATE_SECRET".into(),
             "local-account-link-state-secret-0123456789".into(),
-        );
-        env.insert(
-            "ANALYTICS_ID_SECRET".into(),
-            "local-analytics-id-secret".into(),
         );
         env.insert("STRIPE_SECRET_KEY".into(), "local-stripe-secret".into());
         env.insert("STRIPE_PRICE_ID".into(), "price_local".into());
@@ -1005,12 +948,15 @@ impl BootStubEnv {
         env.insert("LIVEKIT_SERVER_URL".into(), "http://localhost:7880".into());
         env.insert("LIVEKIT_API_KEY".into(), "local-livekit-key".into());
         env.insert("LIVEKIT_API_SECRET".into(), "local-livekit-secret".into());
-        env.insert("CALL_RECORDING_ENABLED".into(), "false".into());
-        env.insert("CALL_VOICE_GATEWAY_QUOTA_APPROVED".into(), "false".into());
-        env.insert("CALL_VOICE_MAX_SESSIONS".into(), "2".into());
-        // Voice worker/provider credentials are deliberately absent. Local
-        // synthetic transport tests supply their own isolated mock credentials.
         env.insert("OPENAI_API_KEY".into(), "local-openai-key".into());
+        // Required by the agent router. Present so it builds on a stack with no
+        // Doppler; real provider calls still fail on the dummy keys.
+        // Doppler's shared_ai name is singular: FIREWORK_API_KEY.
+        env.insert("FIREWORK_API_KEY".into(), "local-firework-key".into());
+        // Empty turns the harness's CAPTCHA solving off (`notConfigured`): a
+        // placeholder key would send real tasks to CapSolver and fail them.
+        env.insert("CAPSOLVER_API_KEY".into(), String::new());
+        env.insert("CEREBRAS_API_KEY".into(), "local-cerebras-key".into());
         env.insert(
             super::model_emulator::API_KEY_VAR.into(),
             super::model_emulator::PLACEHOLDER_API_KEY.into(),
@@ -1024,6 +970,10 @@ impl BootStubEnv {
             "CAL_EVENT_TYPE_CONTENT_NAMES_KEY".into(),
             r#"{"1":{"content_name":"local","value":0}}"#.into(),
         );
+        // Meta (Facebook) tracking pixel config. Required by the config loader;
+        // the pixel is inert locally.
+        env.insert("META_PIXEL_ID".into(), "local-meta-pixel".into());
+        env.insert("META_ACCESS_TOKEN".into(), "local-meta-access-token".into());
     }
 }
 

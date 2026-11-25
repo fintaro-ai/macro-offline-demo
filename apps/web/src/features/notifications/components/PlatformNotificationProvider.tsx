@@ -14,7 +14,6 @@ import type {
   PlatformNotificationData,
   PlatformNotificationHandle,
 } from '../notification-platform';
-import { disableBrowserWebPush } from '../web-push-browser';
 
 type NotGranted = 'not-granted';
 
@@ -47,16 +46,16 @@ function createDefaultBrowserInterface(
 ): PlatformNotificationInterface | NotificationUnsupported {
   if (!('Notification' in window)) return 'not-supported';
 
-  const isLeader = createTabLeaderSignal(ELECTION_NAMESPACE, {
-    preferVisibleTab: true,
-  });
+  const isLeader = createTabLeaderSignal(ELECTION_NAMESPACE);
 
   function getCurrentPermission(): Promise<NotificationPermission> {
     return new Promise((res) => res(window.Notification.permission));
   }
 
   return {
-    requestPermission: () => window.Notification.requestPermission(),
+    requestPermission: () => {
+      return window.Notification.requestPermission();
+    },
     getCurrentPermission,
     showNotification: async (data: PlatformNotificationData) => {
       if (!isLeader()) {
@@ -70,14 +69,7 @@ function createDefaultBrowserInterface(
 
       return createBrowserNotification(data);
     },
-    unregisterNotifications: async () => {
-      try {
-        await disableBrowserWebPush();
-      } catch {
-        console.error('Could not disable browser push');
-      }
-      await unregisterNotifications();
-    },
+    unregisterNotifications,
   };
 }
 
@@ -88,8 +80,8 @@ export function createBrowserNotification(
   try {
     notif = new Notification(data.title, data.options);
   } catch (error) {
-    // Chrome on Android rejects the page Notification constructor.
-    // A hidden tab leaves the alert to the push worker.
+    // Chrome on Android only shows notifications through a service worker,
+    // which this app does not register.
     if (error instanceof TypeError) return 'not-granted';
     throw error;
   }

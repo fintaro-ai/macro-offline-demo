@@ -49,17 +49,6 @@ impl S3 {
         get::get(&self.inner, bucket, key).await
     }
 
-    /// Downloads an object only if its payload fits within `max_bytes`.
-    #[tracing::instrument(skip(self, key), err)]
-    pub async fn get_limited(
-        &self,
-        bucket: &str,
-        key: &str,
-        max_bytes: usize,
-    ) -> anyhow::Result<Vec<u8>> {
-        get::get_limited(&self.inner, bucket, key, max_bytes).await
-    }
-
     /// Gets a presigned url for the provided key.
     #[tracing::instrument(skip(self))]
     pub async fn get_presigned_url(
@@ -72,7 +61,7 @@ impl S3 {
     }
 
     /// Puts the provided content into the bucket at the provided key.
-    #[tracing::instrument(skip(self, content))]
+    #[tracing::instrument(skip(self))]
     pub async fn put(&self, bucket: &str, key: &str, content: &[u8]) -> anyhow::Result<()> {
         put::put(&self.inner, bucket, key, content).await
     }
@@ -128,6 +117,3 @@ impl S3 {
         copy::inner_bucket_copy(&self.inner, bucket, source_key, destination_key).await
     }
 }
-
-#[cfg(test)]
-mod span_test;

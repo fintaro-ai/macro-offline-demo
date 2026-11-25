@@ -37,10 +37,3 @@ fn recording_requires_an_explicit_valid_export_destination() {
         .record_memory
     );
 }
-
-#[test]
-fn the_login_item_argument_is_accepted() {
-    let options = LaunchOptions::try_parse_from(["macro", "--background"]).unwrap();
-    assert!(options.background);
-    assert!(!options.record_memory);
-}

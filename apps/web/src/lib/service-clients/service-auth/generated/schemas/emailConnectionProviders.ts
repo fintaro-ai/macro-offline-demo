@@ -10,13 +10,7 @@ import type { EmailConnectionProvidersOutlookAdminConsentUrl } from './emailConn
  * What the provider selector offers the requesting user.
  */
 export interface EmailConnectionProviders {
-  /** Whether a Google account can be connected as a mailbox: the deployment
-requests the Gmail mailbox scopes (`GMAIL_MAILBOX_ENABLED`). */
   gmail: boolean;
-  /** Whether a Google account can be connected for its calendar
-(`CALENDAR_SCOPE_ENABLED`). Without `gmail`, that is the only way a
-Google account connects, and it brings no mailbox. */
-  google_calendar: boolean;
   /** Whether this user may start a new Outlook connection: the deployment
 switch and their `enable-outlook` flag. */
   outlook: boolean;

@@ -1,5 +1,4 @@
 import { analytics } from '@app/lib/analytics';
-import { makePersistedState } from '@app/lib/persistence';
 import { loadedChannel, useChannelDirectory } from '@core/context/channels';
 import { useUserId } from '@core/context/user';
 import {
@@ -18,7 +17,6 @@ import {
   requestStartCallToken,
   useLeaveCallMutation,
 } from '@queries/call/call';
-import { useVoiceParticipant } from '@queries/call/voice';
 import { makePersisted } from '@solid-primitives/storage';
 import type {
   AudioCaptureOptions,
@@ -26,7 +24,6 @@ import type {
   LocalAudioTrack,
   LocalTrack,
   RemoteParticipant,
-  RemoteTrackPublication,
   Room,
   ScreenShareCaptureOptions,
 } from 'livekit-client';
@@ -49,20 +46,6 @@ import { type CallLifecycleState, createCallLifecycle } from './call-lifecycle';
 import { traceCallMedia } from './call-media-telemetry';
 import { publishCallResolution } from './call-resolution';
 import { createCallSoundPlayer } from './call-sound-player';
-import {
-  applyShareMode,
-  CAMERA_CAPTURE,
-  createViewQualityController,
-  isShareMode,
-  isShareQuality,
-  isViewQuality,
-  type ShareMode,
-  type ShareQuality,
-  screenSharePublishOptions,
-  screenShareResolution,
-  shareContentHint,
-  type ViewQuality,
-} from './call-video-quality';
 import { CallVolumeProvider } from './context/call-volume';
 import { createLatestAsyncRequestQueue } from './latest-async-request-queue';
 import {
@@ -84,7 +67,6 @@ import {
 } from './native-call-state';
 import { createCallMediaPermissions } from './primitives/call-media-permissions';
 import { createCallPin } from './primitives/create-call-pin';
-import { createRecordingNoticeState } from './recording-notice-state';
 import { ScreenShareError } from './screen-share-error';
 import {
   isNativeCallEnabled,
@@ -221,18 +203,10 @@ function microphoneCaptureOptions(
 }
 
 function screenShareCaptureOptions(
-  includeAudio: boolean,
-  quality: ShareQuality,
-  mode: ShareMode
+  includeAudio: boolean
 ): ScreenShareCaptureOptions {
-  const resolution = screenShareResolution(quality, mode);
-  const sized = {
-    contentHint: shareContentHint(mode),
-    ...(resolution ? { resolution } : {}),
-  };
-  if (!includeAudio) return { audio: false, ...sized };
+  if (!includeAudio) return { audio: false };
   return {
-    ...sized,
     // Shared audio is usually music or video, which voice processing mangles.
     audio: {
       echoCancellation: false,
@@ -422,50 +396,7 @@ const [persistedShareScreenAudio, setPersistedShareScreenAudio] = makePersisted(
   { name: 'call.shareScreenAudio' }
 );
 
-// Per device, like the device choices. Full HD and the best layer by default.
-const SHARE_QUALITY_KEY = 'call.shareQuality';
-const VIEW_QUALITY_KEY = 'call.viewQuality';
-const SHARE_MODE_KEY = 'call.shareMode';
-const [persistedShareMode, setPersistedShareMode] = makePersistedState(
-  createSignal<ShareMode>('motion'),
-  {
-    storages: {
-      restore: () => {
-        const stored = localStorage.getItem(SHARE_MODE_KEY);
-        return isShareMode(stored) ? stored : undefined;
-      },
-      write: (value) => localStorage.setItem(SHARE_MODE_KEY, value),
-    },
-  }
-);
-const [persistedShareQuality, setPersistedShareQuality] = makePersistedState(
-  createSignal<ShareQuality>('1080p60'),
-  {
-    storages: {
-      restore: () => {
-        const stored = localStorage.getItem(SHARE_QUALITY_KEY);
-        return isShareQuality(stored) ? stored : undefined;
-      },
-      write: (value) => localStorage.setItem(SHARE_QUALITY_KEY, value),
-    },
-  }
-);
-const [persistedViewQuality, setPersistedViewQuality] = makePersistedState(
-  createSignal<ViewQuality>('auto'),
-  {
-    storages: {
-      restore: () => {
-        const stored = localStorage.getItem(VIEW_QUALITY_KEY);
-        return isViewQuality(stored) ? stored : undefined;
-      },
-      write: (value) => localStorage.setItem(VIEW_QUALITY_KEY, value),
-    },
-  }
-);
-
 export type CallState = {
-  /** One account/call-scoped lifecycle query owns controls and media trust. */
-  voice: ReturnType<typeof useVoiceParticipant>;
   /** Media connection owned by the meeting session; channel calls use callLifecycle. */
   meetingSession: Pick<
     CallSessionController,
@@ -524,22 +455,6 @@ export type CallState = {
   shareScreenAudio: () => boolean;
   /** Choose whether the next screen share captures tab or system audio */
   setShareScreenAudio: (value: boolean) => void;
-  /** Resolution and frame rate the next screen share sends at */
-  shareQuality: () => ShareQuality;
-  /** Choose the next screen share's quality tier */
-  setShareQuality: (value: ShareQuality) => void;
-  /** Whether screen shares favour frame rate or sharp text */
-  shareMode: () => ShareMode;
-  /** Choose motion or text; applies to a running share at once */
-  setShareMode: (value: ShareMode) => Promise<void>;
-  /** Which layer this viewer receives of other people's video */
-  viewQuality: () => ViewQuality;
-  setScreenShareZoomed: (
-    publication: RemoteTrackPublication,
-    zoomed: boolean
-  ) => void;
-  /** Choose the received layer; applies to the current call at once */
-  setViewQuality: (value: ViewQuality) => void;
   /** Switch active audio input device */
   switchAudioInput: (deviceId: string) => Promise<void>;
   /** Switch active audio output device */
@@ -575,8 +490,6 @@ export type CallState = {
   setBackgroundEffect: (effect: BackgroundEffect) => Promise<void>;
   /** Whether the active call is currently shared with the creator's team */
   isSharedWithTeam: () => boolean;
-  /** The active call token's recording flag; undefined = unknown (the notice stays visible) */
-  recordingEnabled: () => boolean | undefined;
   /** Update the locally-cached team-sharing flag (after a record load, an edit, or a sync event) */
   setSharedWithTeam: (value: boolean) => void;
 };
@@ -608,7 +521,6 @@ function createCallState() {
     onGranted: (device) =>
       device === 'microphone' ? toggleAudio(true) : toggleVideo(true),
   });
-  const recordingNotice = createRecordingNoticeState();
   const [room, setRoom] = createSignal<Room | null>(null);
   const [store, setStore] = createStore<CallStoreState>({
     ...initialState,
@@ -968,7 +880,6 @@ function createCallState() {
   }
 
   function resetState() {
-    recordingNotice.reset();
     // Preserve joinError across room teardown — LiveKit can emit Disconnected
     // when the network drops or reconnects; wiping joinError would hide the
     // "Try again" UI while the user is still not in the call (empty ChannelCallTab).
@@ -1248,8 +1159,6 @@ function createCallState() {
     (currentNativeCallSnapshot() === null &&
       store.optimisticJoinChannelId !== null);
 
-  const voice = useVoiceParticipant(currentActiveCallId, currentIsInCall);
-
   const currentIsConnecting = () =>
     (currentNativeCallSnapshot() === null &&
       (nativeCall?.bootstrapChannelId() ?? null) !== null) ||
@@ -1332,10 +1241,7 @@ function createCallState() {
     }
     const livekit = getLivekit();
     if (!livekit) throw new Error('LiveKit is not loaded');
-    const track = await livekit.createLocalVideoTrack({
-      ...CAMERA_CAPTURE,
-      ...capture,
-    });
+    const track = await livekit.createLocalVideoTrack(capture);
     track.source = LK_TRACK_SOURCE.Camera;
     await publishPreparedTrack(targetRoom, track);
   }
@@ -1510,10 +1416,7 @@ function createCallState() {
     return livekitJsPromise;
   }
 
-  const viewQualityController =
-    createViewQualityController(persistedViewQuality);
   const livekitJsOptions: LivekitJsCallControllerOptions = {
-    expectedVoiceParticipant: voice.expectedParticipant,
     room,
     setRoom,
     state: () => ({
@@ -1522,7 +1425,6 @@ function createCallState() {
       connectionState: store.connectionState,
     }),
     currentMicrophoneCaptureOptions,
-    viewQuality: viewQualityController.qualityFor,
     isActiveConnectionState: isActiveCallConnectionState,
     cancelPendingMediaSetup,
     nextMediaSetupVersion,
@@ -1530,10 +1432,9 @@ function createCallState() {
     destroyProcessors: destroyRoomProcessors,
     resetState,
     setConnectionState: (state) => setStore('connectionState', state),
-    setActiveCall: (channelId, callId, recordingEnabled) => {
+    setActiveCall: (channelId, callId) => {
       setStore('activeChannelId', channelId);
       setStore('activeCallId', callId);
-      recordingNotice.set(recordingEnabled);
     },
     setDuplicateConnectCallId: (callId) => {
       setStore('activeCallId', callId);
@@ -1578,7 +1479,6 @@ function createCallState() {
 
   const callSession = createCallSessionController({
     nativeCall,
-    setRecordingEnabled: recordingNotice.set,
     jsConnect: async (tokenResponse, metadata) => {
       const generation = ++browserConnectGeneration;
       let handedOff = false;
@@ -1751,25 +1651,10 @@ function createCallState() {
           if (newSharing) {
             // The picker stays out of the startup bundle CallProvider is in.
             const { startScreenShare } = await import('./screen-share');
-            const quality = persistedShareQuality();
-            const mode = persistedShareMode();
-            span.setAttr('call.media.screen_share.quality', quality);
-            span.setAttr('call.media.screen_share.mode', mode);
             return startScreenShare(
               r,
               span,
-              screenShareCaptureOptions(
-                persistedShareScreenAudio(),
-                quality,
-                mode
-              ),
-              screenSharePublishOptions(
-                quality,
-                Math.round(
-                  Math.min(window.screen.width, window.screen.height) *
-                    window.devicePixelRatio
-                )
-              )
+              screenShareCaptureOptions(persistedShareScreenAudio())
             );
           }
           await r.localParticipant.setScreenShareEnabled(false);
@@ -1987,7 +1872,6 @@ function createCallState() {
   // --- public API ---
 
   const state: CallState = {
-    voice,
     meetingSession: {
       connectWithToken: callSession.connectWithToken,
       disconnect: callSession.disconnect,
@@ -2056,23 +1940,6 @@ function createCallState() {
     toggleScreenShare,
     shareScreenAudio: persistedShareScreenAudio,
     setShareScreenAudio: (value) => setPersistedShareScreenAudio(value),
-    shareQuality: persistedShareQuality,
-    setShareQuality: (value) => setPersistedShareQuality(value),
-    shareMode: persistedShareMode,
-    setShareMode: async (value) => {
-      setPersistedShareMode(value);
-      const r = room();
-      if (r && store.isScreenSharing) {
-        await applyShareMode(r, persistedShareQuality(), value);
-      }
-    },
-    viewQuality: persistedViewQuality,
-    setScreenShareZoomed: viewQualityController.setScreenShareZoomed,
-    setViewQuality: (value) => {
-      setPersistedViewQuality(value);
-      const r = room();
-      if (r) viewQualityController.applyViewQuality(r);
-    },
     switchAudioInput,
     switchAudioOutput,
     switchVideoInput,
@@ -2093,7 +1960,6 @@ function createCallState() {
     backgroundEffect: () => store.backgroundEffect,
     setBackgroundEffect,
     isSharedWithTeam: () => store.isSharedWithTeam,
-    recordingEnabled: recordingNotice.recordingEnabled,
     setSharedWithTeam,
   };
 

@@ -296,7 +296,6 @@ export default defineConfig({
             'src/lib/i18n/**/*.{test,spec}.{ts,tsx}',
             'src/lib/persistence/**/*.{test,spec}.{ts,tsx}',
             'src/lib/utils/**/*.{test,spec}.{ts,tsx}',
-            'src/lib/workers/mermaid/**/*.{test,spec}.{ts,tsx}',
             'src/lib/workers/slack-import/**/*.{test,spec}.{ts,tsx}',
             'src/routes/**/*.{test,spec}.{ts,tsx}',
             'src/observability/**/*.{test,spec}.{ts,tsx}',

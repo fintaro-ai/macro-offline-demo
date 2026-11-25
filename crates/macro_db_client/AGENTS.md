@@ -56,13 +56,6 @@ with their `email_links` row; `user_id` and `list_key` on them repeat the link's
 owner and provider on purpose, so reads never join `email_links`. List rows have no
 foreign key: the contacts worker removes them on account deletion.
 
-Workspace terms use the append-only `user_consent_event` store. The partial
-unique index on `(user_id, text_version)` applies to `nutzungsbedingungen`
-and preserves one proof for each accepted version.
-
-Browser push subscriptions follow the owning user profile. The foreign key
-uses the subscription table's user index to remove rows on profile deletion.
-
 ## Boundaries
 
 - Depends on: `entity_access_db_utils`, `entity_registry_db_utils`,
@@ -123,10 +116,6 @@ owner-only Notion mirror. No existing folders or import rows are backfilled.
   its items' `source_items` rows at commit while holding their buckets; update
   in small committed batches, or remove the triggers, update, and backfill
   (`docs/runbooks/source-items.md`). Writers must use READ COMMITTED.
-- New `"User"` rows start with a disabled digest email preference. The
-  account lifecycle trigger creates that preference and removes it when
-  the profile is deleted. Profile updates do not reseed the preference.
-
 - `document_email` has a statement-level `AFTER DELETE` trigger
   (`document_email_release`, migration `20261116200143`) that queues each
   document a statement unlinks in `released_email_attachment_documents`, even
@@ -217,10 +206,6 @@ owner-only Notion mirror. No existing folders or import rows are backfilled.
   invalid index (`DROP INDEX CONCURRENTLY macro_user_links_link_primary_idx`)
   before retrying: the migration has no `IF NOT EXISTS`, so the old index is
   never dropped while the new one is unusable.
-- Apply `macro_try_parse_thread_uuid` and `idx_email_thread_permission_uuid`
-  before deploying thread sharing readers or writers. Use a short session
-  `lock_timeout` for the concurrent build. If it stops, check
-  `pg_index.indisvalid` and drop only an invalid build before retrying.
 - Quote and alias camelCase columns to Rust field names
   (`SELECT "userId" AS user_id`); don't guess spelling — check `migrations/`.
 - Saved-view sharing uses current team membership and chronological owner/team indexes.
@@ -289,8 +274,6 @@ its membership, mailbox and thread foreign keys cascade deletion. The CRM domain
 owns writes and owner-only listing; `crm_email_thread_excluded` is the independent
 veto used by the shared eligibility function and mirrored in set-based ingestion
 and the inline Team reader, including selected contribution.
-
-- Direct-auth identity/session epochs have constant-zero defaults for existing writers; refresh-hash inserts reject stale identity epochs under a shared identity-row lock. Apply the additive epoch migration before the epoch-aware binary, and retain its trigger during rollback. Older direct-auth writers fail closed for fenced identities; older session lookups are not epoch-aware.
 
 `import_entity_notion_review_sources_idx` bounds review dependency reconciliation
 by `(review_id, user_id)` for staged Notion data sources. Keep those literal

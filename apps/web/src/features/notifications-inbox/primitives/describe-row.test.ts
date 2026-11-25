@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { UnifiedNotification } from '@notifications/types';
 import { describe, expect, it } from 'vitest';
 import type { NotificationInboxRow } from '../context/notifications-inbox-context';
@@ -73,7 +72,7 @@ describe('describeInboxRow', () => {
     expect(action({ kind: 'agent', name: 'Builder' })).toBe(
       'Builder assigned you a task'
     );
-    expect(action({ kind: 'macro' })).toBe(`${APP_NAME} assigned you a task`);
+    expect(action({ kind: 'macro' })).toBe('Macro assigned you a task');
   });
 
   it('keeps the sender a notification names itself, such as a GitHub login', () => {

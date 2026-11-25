@@ -9,7 +9,6 @@ import {
 import { TutorialSupportLip } from '../components/TutorialSupportLip';
 import { TutorialVideoDialog } from '../components/TutorialVideoDialog';
 import { TUTORIAL_IDS, type TutorialId } from '../core/tutorial-id';
-import { TUTORIALS_ENABLED } from '../core/tutorials-enabled';
 import { createSupportLink } from '../primitives/create-support-link';
 import {
   createTutorialState,
@@ -102,13 +101,12 @@ function Entry(props: {
 }
 
 /**
- * The block's tutorial, if tutorials are enabled, it has one and this isn't a
- * touch device. Tutorials are currently switched off, so this is `undefined`
- * and no entry, dialog or video mounts. Phones, tablets and the native apps
- * never show them either way.
+ * The block's tutorial, if it has one and this isn't a touch device. Phones,
+ * tablets and the native apps never show tutorials, so on them no entry,
+ * dialog or video mounts.
  */
 function availableTutorial(id: TutorialId): Tutorial | undefined {
-  if (!TUTORIALS_ENABLED || isTouchDevice()) return undefined;
+  if (isTouchDevice()) return undefined;
   return TUTORIALS[id];
 }
 

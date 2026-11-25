@@ -6,7 +6,6 @@
  */
 import type { CallRecordTranscriptSegmentDiarizedSpeakerId } from './callRecordTranscriptSegmentDiarizedSpeakerId';
 import type { CallRecordTranscriptSegmentEndedAt } from './callRecordTranscriptSegmentEndedAt';
-import type { CallRecordTranscriptSegmentRecordingPhaseId } from './callRecordTranscriptSegmentRecordingPhaseId';
 import type { CallRecordTranscriptSegmentSegmentId } from './callRecordTranscriptSegmentSegmentId';
 
 /**
@@ -21,8 +20,6 @@ return a speaker label. */
   diarizedSpeakerId?: CallRecordTranscriptSegmentDiarizedSpeakerId;
   /** When the speaker stopped (if known). */
   endedAt?: CallRecordTranscriptSegmentEndedAt;
-  /** Recording phase containing the beginning of this segment. */
-  recordingPhaseId?: CallRecordTranscriptSegmentRecordingPhaseId;
   /** LiveKit segment ID (nullable for archived records). */
   segmentId?: CallRecordTranscriptSegmentSegmentId;
   /** Ordering within the call. */

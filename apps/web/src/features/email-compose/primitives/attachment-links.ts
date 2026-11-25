@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { getUploadFileSize } from '@core/mobile/nativeStagedUpload';
 import {
   $createDocumentMentionNode,
@@ -102,8 +101,8 @@ export function createAttachmentLinkOffer(options: {
       const confirmed = await options.notices.confirm({
         title: `Attachments exceed ${limitLabel}`,
         body: single
-          ? `"${files[0].name}" won't fit as an attachment. Upload it to ${APP_NAME} and share a view-only link instead?`
-          : `${files.length} files won't fit as attachments. Upload them to ${APP_NAME} and share view-only links instead?`,
+          ? `"${files[0].name}" won't fit as an attachment. Upload it to Macro and share a view-only link instead?`
+          : `${files.length} files won't fit as attachments. Upload them to Macro and share view-only links instead?`,
         confirmLabel: single ? 'Share link' : 'Share links',
       });
       span.setAttr('email.attachment_links.confirmed', confirmed);

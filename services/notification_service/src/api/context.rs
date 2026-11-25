@@ -21,11 +21,6 @@ pub(crate) type ChannelSettings =
         notification::outbound::channel_settings::PgChannelNotificationSettingsRepository,
     >;
 
-pub(crate) type RecentNotifications =
-    notification::domain::recent_notifications::RecentNotificationService<
-        notification::outbound::repository::PgRecentNotificationRepository,
-    >;
-
 #[derive(Clone, FromRef)]
 pub struct ApiContext {
     /// Signed invocation validation and propagation.
@@ -33,7 +28,6 @@ pub struct ApiContext {
     pub item_preferences: ItemPreferences,
     pub channel_settings: ChannelSettings,
     pub section_settings: SectionSettings,
-    pub recent_notifications: RecentNotifications,
     pub db: PgPool,
     pub sns_client: Arc<sns_client::SNS>,
     pub config: Arc<Config>,

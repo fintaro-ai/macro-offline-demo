@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { Telemetry } from '@macro-inc/observability';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TEST_AUTHORITY_GENERATION, testAuthority } from '../authority-fixture';
@@ -435,7 +434,7 @@ describe('createTauriCacheHost', () => {
     ).rejects.toBeInstanceOf(NativeCacheUpgradeRequiredError);
     expect(onInitializationError).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: expect.stringContaining(`Update ${APP_NAME}`),
+        message: expect.stringContaining('Update Macro'),
       })
     );
     expect(invokeMock.mock.calls.map(([command]) => command)).toEqual([

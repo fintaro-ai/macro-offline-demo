@@ -32,9 +32,3 @@ To click through by hand, run
   login cleanup, then retry local completion in the same mounted view. The fake
   server rejects an already-consumed code; changing the email or sending a new
   code starts a new verification attempt.
-
-The workspace terms fixture mounts the real gate with a synthetic signed-in
-session and a mocked `/user/terms` response. Run the same Playwright config
-with `workspace-terms` as the file filter to check first sign-in, explicit
-acceptance, reloading, version changes, and the registration source. The
-test saves German screenshots under `test-results/`.

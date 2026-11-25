@@ -3,12 +3,12 @@ import { URL_PARAMS as CHANNEL_URL_PARAMS } from '@block-channel/constants';
 import type { SplitContent } from '@components/app/split-layout/layoutManager';
 import { PopupPreview } from '@core/component/DocumentPreview';
 import { HoverCard } from '@core/component/HoverCard';
-import { APP_NAME } from '@core/constant/appName';
 import { useChannelName } from '@core/context/channels';
 import {
   rowPillClasses,
   rowPillTriggerClasses,
 } from '@entity/components/row-pill';
+import MacroIcon from '@icon/macro-logo.svg';
 import BuildingsIcon from '@icon/system/regular/buildings.svg';
 import HashIcon from '@icon/system/regular/hash.svg';
 import ListChecksIcon from '@icon/system/regular/list-checks.svg';
@@ -24,7 +24,6 @@ import { cn, Surface, Tooltip } from '@ui';
 import { type Component, For, type JSX, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { match } from 'ts-pattern';
-import MacroIcon from '../../../../branding/macro-logo.svg';
 import {
   PR_PRIORITY_LABELS,
   type PrChannelOrigin,
@@ -409,8 +408,8 @@ export function prOriginDescription(origin: PrOrigin) {
   const tool = PR_ORIGIN_LABELS[origin.tool];
   if (origin.signal === 'agent-session')
     return origin.tool === 'macro'
-      ? `Started from a ${APP_NAME} agent session`
-      : `Started from ${tool} in a ${APP_NAME} agent session`;
+      ? 'Started from a Macro agent session'
+      : `Started from ${tool} in a Macro agent session`;
   return `Started from ${tool}, ${PR_ORIGIN_SIGNAL_LABELS[origin.signal]}`;
 }
 

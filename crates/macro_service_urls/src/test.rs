@@ -140,65 +140,6 @@ fn notification_service_url_parses() {
 }
 
 #[test]
-fn notification_public_url_parses() {
-    assert_parses_for_all_environments(NotificationPublicUrl::default_for_environment);
-}
-
-#[test]
-fn notification_public_url_uses_self_hosted_app_without_its_own_override()
--> Result<(), ServiceUrlVarErr> {
-    with_mock_override_env(
-        |name| match name {
-            AppServiceUrl::OVERRIDE_ENV_VAR_NAME => Ok("https://workspace.example.com/".to_owned()),
-            _ => Err(std::env::VarError::NotPresent),
-        },
-        || {
-            let url = NotificationPublicUrl::new_for_environment(Environment::Production)?;
-            assert_eq!(url.as_str(), "https://workspace.example.com/notification");
-            assert_eq!(NotificationPublicUrl::new()?.as_str(), url.as_str());
-            assert_eq!(
-                ServiceUrls::new_for_environment(Environment::Production)?
-                    .notification_public_url
-                    .as_str(),
-                url.as_str()
-            );
-            Ok(())
-        },
-    )
-}
-
-#[test]
-fn notification_public_url_uses_production_app_default_without_overrides()
--> Result<(), ServiceUrlVarErr> {
-    with_mock_override_env(
-        |_| Err(std::env::VarError::NotPresent),
-        || {
-            let url = NotificationPublicUrl::new_for_environment(Environment::Production)?;
-            let expected = format!("{}/notification", AppServiceUrl::prod());
-            assert_eq!(url.as_str(), expected);
-            Ok(())
-        },
-    )
-}
-
-#[test]
-fn notification_public_url_override_takes_precedence() -> Result<(), ServiceUrlVarErr> {
-    with_mock_override_env(
-        |name| match name {
-            NotificationPublicUrl::OVERRIDE_ENV_VAR_NAME => {
-                Ok("https://notifications.example.com".to_owned())
-            }
-            _ => panic!("read {name} despite an explicit notification URL"),
-        },
-        || {
-            let url = NotificationPublicUrl::new_for_environment(Environment::Production)?;
-            assert_eq!(url.as_str(), "https://notifications.example.com");
-            Ok(())
-        },
-    )
-}
-
-#[test]
 fn static_file_service_url_parses() {
     assert_parses_for_all_environments(StaticFileServiceUrl::default_for_environment);
 }
@@ -744,10 +685,7 @@ fn exported_service_urls_match_dev_values() {
 fn exported_service_urls_match_prod_values() {
     let service_urls = ServiceUrls::default_for_environment(macro_env::Environment::Production);
 
-    assert_eq!(
-        service_urls.app_service_url.as_ref(),
-        "https://workspace.fintaro.ai"
-    );
+    assert_eq!(service_urls.app_service_url.as_ref(), "https://macro.com");
     assert_eq!(
         service_urls.auth_service_url.as_ref(),
         "https://gateway.macro.com/auth",
@@ -865,10 +803,6 @@ fn exported_service_url_override_names_are_derived_from_env_var_names() {
         "OVERRIDE_NOTIFICATION_SERVICE_URL",
     );
     assert_eq!(
-        NotificationPublicUrl::local().override_env_var_name(),
-        "OVERRIDE_NOTIFICATION_PUBLIC_URL",
-    );
-    assert_eq!(
         StaticFileServiceUrl::local().override_env_var_name(),
         "OVERRIDE_STATIC_FILE_SERVICE_URL",
     );
@@ -921,11 +855,6 @@ fn service_url_converts_to_string() {
 #[test]
 fn connect_api_url_parses() {
     assert_parses_for_all_environments(ConnectApiUrl::default_for_environment);
-}
-
-#[test]
-fn artifact_content_url_parses() {
-    assert_parses_for_all_environments(ArtifactContentUrl::default_for_environment);
 }
 
 #[test]

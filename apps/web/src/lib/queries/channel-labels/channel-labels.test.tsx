@@ -20,11 +20,10 @@ import {
   useSetChannelLabelMutation,
   useSmartTagPreviewQuery,
 } from './channel-labels';
-import { channelLabelKeys, channelSectionKeys } from './keys';
+import { channelLabelKeys } from './keys';
 
 const mocks = vi.hoisted(() => ({
   enabled: (): boolean => false,
-  sections: (): boolean => false,
   userId: (): string => 'viewer',
   list: vi.fn(),
   preview: vi.fn(),
@@ -34,9 +33,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@app/lib/analytics/posthog', () => ({
   useFeatureFlag: (flag: { key: string }) => () => ({
     enabled:
-      flag.key === 'enable-chat-sidebar-sections'
-        ? mocks.sections()
-        : mocks.enabled(),
+      flag.key === 'enable-chat-sidebar-sections' ? false : mocks.enabled(),
   }),
 }));
 vi.mock('@core/context/user', () => ({
@@ -45,10 +42,6 @@ vi.mock('@core/context/user', () => ({
 }));
 vi.mock('@service-storage/client', () => ({
   storageServiceClient: {
-    channelSections: {
-      list: mocks.list,
-      setChannelLabel: mocks.assign,
-    },
     channelLabels: {
       list: mocks.list,
       preview: mocks.preview,
@@ -79,7 +72,6 @@ const labels: ChannelLabelsList = {
 let client: QueryClient;
 
 beforeEach(() => {
-  mocks.sections = () => false;
   mocks.userId = () => 'viewer';
   mocks.assign.mockReset().mockResolvedValue(ok(undefined));
   mocks.rename.mockReset();
@@ -463,100 +455,6 @@ describe('channel tag query rollout', () => {
 
     expect(client.getQueryData<ChannelLabelsList>(personalKey)).toEqual(labels);
     expect(client.getQueryData<ChannelLabelsList>(teamKey)?.labels).toEqual([]);
-  });
-
-  it('publishes a saved section move before the refresh finishes', async () => {
-    mocks.enabled = () => true;
-    mocks.sections = () => true;
-    const original: ChannelLabelsList = {
-      ...labels,
-      labels: [
-        { ...labels.labels[0], explicitChannelIds: ['channel-1'] },
-        {
-          ...labels.labels[0],
-          id: 'destination',
-          channelIds: [],
-          explicitChannelIds: [],
-          channelCount: 0,
-        },
-      ],
-    };
-    const saved: ChannelLabelsList = {
-      ...original,
-      labels: [
-        {
-          ...original.labels[0],
-          channelIds: [],
-          explicitChannelIds: [],
-          channelCount: 0,
-        },
-        {
-          ...original.labels[1],
-          channelIds: ['channel-1'],
-          explicitChannelIds: ['channel-1'],
-          channelCount: 1,
-        },
-      ],
-    };
-    mocks.list.mockResolvedValueOnce(ok(original));
-    let finishRefresh!: (result: Ok<ChannelLabelsList, never>) => void;
-    mocks.list.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finishRefresh = resolve;
-        })
-    );
-    let data!: ReturnType<typeof useChannelLabelsData>;
-    let assign!: ReturnType<typeof useSetChannelLabelMutation>;
-    const Probe = () => {
-      data = useChannelLabelsData('personal');
-      assign = useSetChannelLabelMutation('personal');
-      return null;
-    };
-    render(() => (
-      <QueryClientProvider client={client}>
-        <Probe />
-      </QueryClientProvider>
-    ));
-    await waitFor(() => expect(data()).toEqual(original.labels));
-
-    const saving = assign.mutateAsync({
-      actorId: 'viewer',
-      sectionMode: true,
-      channelId: 'channel-1',
-      labelId: 'destination',
-    });
-    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
-    try {
-      expect(
-        data()?.map(({ channelIds, explicitChannelIds, channelCount }) => ({
-          channelIds,
-          explicitChannelIds,
-          channelCount,
-        }))
-      ).toEqual([
-        { channelIds: [], explicitChannelIds: [], channelCount: 0 },
-        {
-          channelIds: ['channel-1'],
-          explicitChannelIds: ['channel-1'],
-          channelCount: 1,
-        },
-      ]);
-      expect(
-        client.getQueryData(
-          channelLabelKeys.list('personal', 'viewer').queryKey
-        )
-      ).toBeUndefined();
-      expect(
-        client.getQueryData(
-          channelSectionKeys.list('personal', 'viewer').queryKey
-        )
-      ).toBeDefined();
-    } finally {
-      finishRefresh(ok(saved));
-      await saving;
-    }
-    expect(data()).toEqual(saved.labels);
   });
 
   it('rejects queued assignments after an account change', async () => {

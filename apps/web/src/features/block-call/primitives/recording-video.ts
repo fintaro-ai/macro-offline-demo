@@ -21,8 +21,6 @@ type RecordingVideoOptions = {
     seconds: number,
     source: 'playback' | 'seeking' | 'seeked'
   ) => void;
-  onLoadedMetadata?: (element: HTMLVideoElement) => void;
-  onEnded?: () => void;
   setVideoRef?: (element: HTMLVideoElement) => void;
 };
 
@@ -183,14 +181,11 @@ export function createRecordingVideo(options: RecordingVideoOptions) {
       onEnded: (event: VideoEvent) => {
         stopTicking();
         options.onTimeUpdate?.(event.currentTarget.duration, 'playback');
-        options.onEnded?.();
       },
       onTimeUpdate: (event: VideoEvent) =>
         options.onTimeUpdate?.(event.currentTarget.currentTime, 'playback'),
-      onLoadedMetadata: (event: VideoEvent) => {
-        options.onTimeUpdate?.(event.currentTarget.currentTime, 'playback');
-        options.onLoadedMetadata?.(event.currentTarget);
-      },
+      onLoadedMetadata: (event: VideoEvent) =>
+        options.onTimeUpdate?.(event.currentTarget.currentTime, 'playback'),
     },
   };
 }

@@ -1,11 +1,7 @@
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
-import { APP_NAME } from '@core/constant/appName';
-import {
-  ENABLE_UPSTREAM_BILLING,
-  enableAgentTeammates,
-} from '@core/constant/featureFlags';
+import { enableAgentTeammates } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { getDisplayName, tryMacroId } from '@core/user';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg';
@@ -65,7 +61,6 @@ export function useCanInviteAgents(isAdminOrOwner: () => boolean) {
   const agentFlag = useFeatureFlag(enableAgentTeammates);
   const computersFlag = useMacroComputersRollout();
   return () =>
-    ENABLE_UPSTREAM_BILLING &&
     isAdminOrOwner() &&
     !agentFlag().loading &&
     agentFlag().enabled &&
@@ -503,9 +498,7 @@ export function InviteToTeamDialog(props: {
   const inviteToTeamMutation = useInviteToTeamMutation();
   // A rollout or role change that revokes agents falls back to people.
   const kind = (): InviteKind =>
-    ENABLE_UPSTREAM_BILLING && props.kind === 'agent' && props.canInviteAgents
-      ? 'agent'
-      : 'people';
+    props.kind === 'agent' && props.canInviteAgents ? 'agent' : 'people';
   // The addresses just invited; set once sending succeeds to show the
   // heads-up step.
   const [sent, setSent] = createSignal<string[]>();
@@ -673,9 +666,8 @@ function InviteHeadsUpStep(props: {
               </Show>
             </div>
             <div class="text-sm text-ink-muted">
-              Invite emails from {APP_NAME} are easy to miss. Send the invite
-              link in Slack, a text, or your own email so they know to look for
-              it.
+              Invite emails from Macro are easy to miss. Send the invite link in
+              Slack, a text, or your own email so they know to look for it.
             </div>
           </div>
           <Show when={props.emails.length > 1}>

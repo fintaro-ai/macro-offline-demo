@@ -38,11 +38,6 @@ service and gateway, resolved from `macro_env::Environment` with an
 
 ## Agent service URLs
 
-`AppServiceUrl` uses the workspace origin in production; its standard process
-override still wins. Public OAuth identities keep their separately registered
-defaults and overrides. See `docs/guides/app-domain-migration.md` for the copies
-and operator checklist.
-
 Cognition, scheduling, preview control, and public MCP have distinct API base
 paths but share the agent harness process. `McpPublicUrl` and
 `CognitionPublicUrl` separately preserve the registered public OAuth identities;
@@ -64,7 +59,3 @@ process; the harness's OAuth broker accepts its `/mcp` URL as a token resource.
 
 - Rules: `.agents/rules/config-and-service-urls.md` ·
   Docs: `docs/guides/new-service.md` (§5 Service discovery)
-
-`NotificationPublicUrl` uses the app URL with the `/notification` prefix
-in production or when `OVERRIDE_APP_SERVICE_URL` is set. A dedicated
-`OVERRIDE_NOTIFICATION_PUBLIC_URL` takes precedence.

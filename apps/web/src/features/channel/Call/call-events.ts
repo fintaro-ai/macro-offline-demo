@@ -82,7 +82,6 @@ export type CallShareWithTeamToggledEvent = {
 };
 
 export type CallEvent =
-  | { type: 'call_voice_changed'; callId: string }
   | ({ type: 'call_started' } & CallStartedEvent)
   | ({ type: 'call_ended' } & CallEndedEvent)
   | ({ type: 'call_answered' } & CallAnsweredEvent)
@@ -94,7 +93,6 @@ export type CallEvent =
 export type CallEventType = CallEvent['type'];
 
 const CALL_EVENT_TYPES = new Set<string>([
-  'call_voice_changed',
   'call_started',
   'call_ended',
   'call_answered',
@@ -121,15 +119,6 @@ export function parseCallEvent(
   if (!payload || typeof payload !== 'object') return null;
 
   return match(type)
-    .with('call_voice_changed', (eventType) => {
-      if (
-        !('call_id' in payload) ||
-        typeof payload.call_id !== 'string' ||
-        !payload.call_id
-      )
-        return null;
-      return { type: eventType, callId: payload.call_id };
-    })
     .with('call_started', (eventType) => {
       const {
         channel_id: channelId,
@@ -202,7 +191,6 @@ export function parseCallEvent(
 }
 
 type CallEventHandlers = {
-  onVoiceChanged?: (event: { callId: string }) => void;
   /**
    * `isFromSelf` is true when this client's user started the call, i.e. a
    * multi-device echo. The event is still delivered so consumers can update
@@ -235,9 +223,6 @@ export function createCallEventsEffect(handlers: CallEventHandlers) {
     if (!event) return;
 
     match(event)
-      .with({ type: 'call_voice_changed' }, (event) => {
-        handlers.onVoiceChanged?.({ callId: event.callId });
-      })
       .with({ type: 'call_started' }, (event) => {
         handlers.onCallStarted?.({
           channelId: event.channelId,

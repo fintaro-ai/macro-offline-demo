@@ -104,8 +104,7 @@ function createCanvasView(props: CanvasViewProps) {
     return item?.type === 'image' ? item : undefined;
   };
   const imageSource = useCanvasMediaSource(
-    () => selectedImage()?.geometry.source,
-    () => 'image'
+    () => selectedImage()?.geometry.source
   );
   const imageActions = createImageActions({
     src: imageSource.url,
@@ -143,7 +142,7 @@ function createCanvasView(props: CanvasViewProps) {
       insertAt((world) => {
         if (mode === 'media')
           fireAndForget(props.assets.media(asset, world), 'canvas-assets');
-        else props.assets.document(asset, world);
+        else props.assets.document(asset, world, 'preview');
       }),
     /** Files dropped on the menu that `at` was open for. */
     files: (files: File[], at?: CanvasInsertLocation) =>

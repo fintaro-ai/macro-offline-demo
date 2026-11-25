@@ -8,14 +8,6 @@ threads, pins, recents, notifications, folders, activity.
 
 ## Start here
 
-- The internal `content-uploaded` route relays search events. It also queues
-  anonymous `file_uploaded` analytics when the sender includes the original
-  MIME type. DSS uses a seven-day Redis claim per document for best-effort
-  duplicate suppression.
-
-- `src/call_media.rs`: bootstrap capture opt-in, retaining playback storage while
-  disabling both Egress configuration and legacy transcription dispatch.
-
 - `src/api/sync.rs`: dedicated authenticated `/sync/ws` endpoint; `crates/sync_router`
   owns multiplex routing and cancellation. Sync-service still owns document state
   and validates scoped tokens. DSS shutdown drains these upgraded sockets.
@@ -24,13 +16,6 @@ threads, pins, recents, notifications, folders, activity.
 - `src/api.rs`: route module list — `documents`, `items`, `entity`,
   `folders_query`, `graphql_soup`, `threads`, `annotations`, `history`,
   `pins`, `recents`, `notification`, `instructions`, `internal`.
-- `src/csp_origins.rs`: public `GET /csp/origins` (also under `/dss`) returning `connectOrigins` and `mediaOrigins` for the web app's CSP. `derive_origins` is a pure function over config (virtual-hosted presigned S3 host per bucket, CloudFront URLs, LiveKit `wss`+`https` (for a `<project>.livekit.cloud` server also that project's exact `<project>.<region>.rtc.livekit.cloud` failover hosts, never a `*.livekit.cloud` wildcard), LocalStack locally; no wildcard, a bucket name with a dot or any other bad value stops startup); `server.rs` computes it once. The sources are config keys of other services (`STATIC_STORAGE_BUCKET`, `ATTACHMENT_BUCKET`, `EMAIL_SERVICE_CLOUDFRONT_DISTRIBUTION_URL`), so a new bucket or distribution the browser reaches needs its key added there and to Doppler.
-- `src/github_stars.rs`: public `GET /github/stars` (also under `/dss`) returning `{ stars }` for the onboarding view, so the web CSP does not allow `api.github.com`. One cached GitHub request an hour; the last count is served when GitHub fails, 502 when none is known.
-- `/artifacts` mounts `crates/artifacts`' API; `src/outbound/artifacts.rs`
-  adapts the documents creator and artifact content tokens to its ports.
-  `api.rs` dispatches by `Host` first: `<document_id>.<ArtifactContentUrl host>`
-  goes only to the artifact content router, every other host to the API.
-  See [artifacts](../../docs/architecture/artifacts.md).
 - `/databases/query` mounts the `databases_sql` HTTP adapter, sharing the database/access services and the primary Soup reader; SQL authorization stays in its domain service. Browser people SQL executes separately in local Turso; there is no dedicated `/databases/read` endpoint or deployment prerequisite for browser execution.
 - `src/service/task_templates.rs`: composes task-template policy with primary-backed Teams roles; `src/api/task_templates.rs` exposes versioned REST routes, including replay-safe client creation IDs. See `docs/guides/task-templates.md`.
 - `/channel-labels` retains legacy participant-only label semantics; additive `/channel-sections` mounts `channel_labels` with `for_sections` services for exclusive manual or name-rule membership and visible unjoined team channels.
@@ -49,11 +34,6 @@ threads, pins, recents, notifications, folders, activity.
   notification/withdrawal/realtime ports. Policy lives in `crates/access_requests`.
   It also builds the attention feeds (Home's work feed and the notifications
   inbox) from one set of `attention_feed` adapters, triggers and viewer lookup.
-- `src/outbound/usage_analytics.rs` sends Umami events for successful document,
-  task, project, and database row creation and for completed search responses.
-  The sender is inactive without both `UMAMI_HOST` and `UMAMI_WEBSITE_ID` and
-  caps background sends at 32 tasks. A database row batch uses one task for up
-  to three seconds.
 - `src/external_chat.rs`: composes `ExternalChatService<WhatsAppProvider>`,
   mounts `/external-chats` (`crates/external_chat`) and `/whatsapp`
   (`crates/whatsapp_linked`) and runs the notification/import worker (LISTEN
@@ -65,19 +45,9 @@ threads, pins, recents, notifications, folders, activity.
   No backend switch: the web flag `enable-whatsapp-linked` gates rollout.
 - Guest call chat is mounted outside account auth at `/call/guest-chat/{call_id}`;
   `call` verifies the RTC session and `messages` owns the shared discussion.
-- `src/outbound/call_transcript_documents.rs`: after a call's summary and name,
-  saves its transcript as a markdown note in the host's "Call-Transkripte"
-  folder (owner only, nothing shared). The document id is a UUIDv5 of the call
-  id, so a call gets at most one, and one in the trash is not recreated.
 - Authenticated call routes are composed from `crates/call` under `/call`;
   `src/api/swagger.rs` lists their OpenAPI paths and schemas, while
   `src/server.rs` supplies the per-caller start limiter.
-- Speaking participant admission/control stays in `crates/call`; `server.rs`
-  supplies shared storage, default-off new-admission gates and the dedicated worker
-  credential. Existing status/removal retains current-human authorization when
-  rollout evaluation is off or unavailable.
-  Optional public `CALL_VOICE_VCD_BINDING` pins the approved regular vcd owner, OIDC/JWKS and configured target; absent binding disables admission. Room-grants stay on the dedicated internal worker route and never expose JWTs through browser status.
-  See `docs/runbooks/call-voice.md`; never forward worker credentials to browsers.
 - `src/service/entity_mutation.rs`: generic entity-mutation plumbing used
   across item types. Folder duplication, trash, restore and permanent delete
   run on their own task (`run_on_own_task`), so a dropped request cannot stop
@@ -149,8 +119,6 @@ threads, pins, recents, notifications, folders, activity.
   `ConnectionManager` built at startup, so a burst of draws shares one
   connection; it connects on the first draw and adds no startup dependency of
   its own (startup still awaits Redis for `RedisLogStreamConsumer::connect`).
-- Dictation requires `DICTATION_BASE_URL` or `OPENAI_BASE_URL`. The dedicated
-  endpoint takes precedence, with a distinct shared endpoint as fallback.
 - The REST `/items` routes and `/search` hide Macro's own sign-in emails from a program (`hide_sign_in_emails_from_programs` in `src/api.rs`), so a code-mode run cannot read a sign-in code from workspace previews or search hits. GraphQL (`/items/soup/graphql` and its websocket) refuses programs outright: a query picks its own fields, so no rewrite can find the email. Nothing program-side calls it.
 - Inject the shared PostHog client into CRM's thread-exclusion gate; missing or
   failed `enable-crm-thread-exclusions` evaluation must refuse API writes.
@@ -175,10 +143,7 @@ threads, pins, recents, notifications, folders, activity.
   `graphql_time_report_context` serves `timeSummary` from the same service.
 - Provision required `POSTHOG_API_KEY` before startup; the flag client
   evaluates `enable-programmatic-calls` per caller for the explicit call start,
-  join, and leave routes, including nonhuman join-by-ID requests; failures
-  disable those routes.
-- `CALL_RECORDING_ENABLED` defaults false; S3 configuration alone only configures
-  playback storage. Explicit capture also permits legacy transcription dispatch.
+  join, and leave routes; failures disable those routes.
 
 - Compose Soup without a separate property-definition reader; REST and GraphQL validate DATE range inputs before calling the service.
 
@@ -205,22 +170,16 @@ threads, pins, recents, notifications, folders, activity.
   tasks allow 60 replica sessions, or 120 while a rolling deployment overlaps
   all three. Production's keeps 10–50, so 7 tasks allow 350 and a deployment
   700. Both pools wait 30 s for a connection.
-- Sync session permission checks use a dedicated pool to the primary database.
-  Each DSS task opens connections on demand, permits up to eight, and waits
-  up to one second for a connection.
-- The internal session-access endpoint returns HTTP 503 when it times out
-  finding the session. A timeout checking one principal returns `unavailable`
-  for that principal in the response.
 - A read is never retried on the primary. The only fallback is at startup: a
   task that cannot reach the replica reads the primary for its lifetime and
   reports no `readonly` pool metrics.
-- Sessions carry the application name `document_storage_service`.
-  The dedicated session access pool uses `document_storage_service_session_access`.
+- Sessions carry the application name `document_storage_service`, so
+  `pg_stat_activity` and database monitoring can attribute them.
 - Each pool reports `db.client.connection.count` (state `idle`/`used`),
   `db.client.connection.max`, `db.client.connection.used` (a histogram of the
   in-use count sampled every second, for peaks the once-a-minute gauges miss)
   and `db.client.connection.wait_time`, tagged
-  `db.client.connection.pool.name` (`primary`, `readonly`, or `session_access`). The wait is a
+  `db.client.connection.pool.name` (`primary`/`readonly`). The wait is a
   once-a-second probe, not a per-query timing: sqlx acquires inside each query.
   It reports zero while a connection is idle. When none is, it waits like a
   query: in the queue at the limit, or for a new connection below it. It does
@@ -234,15 +193,10 @@ threads, pins, recents, notifications, folders, activity.
   (`agent_correlation::context::refuse_sharing`, 403); a new sharing field
   joins that check. Every agent session scope is refused `/soup/graphql` and
   its WebSocket (`agent_correlation::scope`).
-- The thread edit and access-level routes verify access before initializing
-  sharing state and carry that same access receipt into the handler.
 
 ## Related
 
 - Rules: `.agents/rules/rust/db.md`, `.agents/rules/observability.md`
-- Configure `TEAM_FEEDBACK_CHANNEL_CONTACTS` with the same contacts as authentication.
-  The shared feedback policy uses the primary database for channel and bot mutations,
-  including mutations from the channel-bot tools.
 
 - Negotiate Mail cache profiles through `x-macro-mail-cache-profile` (CORS-enabled HTTP) and `mailCacheProfile` (WebSocket connection init); preserve authenticated connection data and default unknown capabilities to v2.
 
@@ -274,5 +228,3 @@ RPC only on authoritative empty metadata rechecked under the existing team lease
 the returned guard stays in the deletion proof through team-row deletion. Retained
 state requires acknowledged purge before ordinary cleanup; release the guard before RPC.
 - The Soup GraphQL request context supplies session activity subscriptions with the realtime activity consumer and a primary-backed correlation repository; GraphQL checks session visibility before streaming.
-
-Configure starter titles and Markdown at startup with `STARTER_DOCUMENTS_JSON`. Keep the deterministic document keys stable. See the [JSON contract](../../docs/development/product-configuration.md#starter-documents).

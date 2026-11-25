@@ -10,7 +10,6 @@ import { readEntityAppearance } from '@app/features/entity-appearance/core/appea
 import { scheduleToEntity } from '@app/features/routines/queries/entities';
 import { useSchedulesQuery } from '@app/features/routines/queries/schedules';
 import { itemToSafeName } from '@core/constant/allBlocks';
-import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import {
   useChannelDirectory,
   useDmActivityByUserId,
@@ -950,8 +949,6 @@ export function createQuickAccessValue(): QuickAccessContextValue {
 
   // Routines have no view history; their last change is the closest signal.
   const routineEntries = createLazyMemo(() => {
-    if (!ENABLE_SCHEDULED_ACTIONS) return [];
-
     const entries: IndexEntry[] = [];
     const schedules = schedulesQuery.isSuccess ? schedulesQuery.data : [];
     for (const schedule of schedules) {

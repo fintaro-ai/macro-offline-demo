@@ -58,7 +58,6 @@ mod design_files;
 #[cfg(feature = "ai_tools")]
 mod presentation;
 mod sync_content;
-mod token_scope;
 mod upload_file;
 #[cfg(feature = "ai_tools")]
 mod word_document;
@@ -85,7 +84,6 @@ use crate::{
 };
 
 const JWT_TOKEN: &str = "valid-jwt";
-const AGENT_JWT_TOKEN: &str = "valid-agent-jwt";
 const JWT_USER_ID: &str = "macro|jwt-user@example.com";
 const STANDARD_INTERNAL_KEY: &str = "standard-internal-key";
 const STANDARD_INTERNAL_USER_ID: &str = "macro|standard-internal@example.com";
@@ -120,7 +118,6 @@ struct ContentUploadedCall {
     document_id: String,
     file_type: FileType,
     document_version_id: Option<String>,
-    original_upload: Option<(String, Option<u64>)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -605,7 +602,6 @@ impl DocumentContentEventService for FakeDocumentService {
         document_id: &str,
         file_type: FileType,
         document_version_id: Option<String>,
-        original_upload: Option<crate::domain::ports::OriginalUpload<'_>>,
     ) -> Result<(), DocumentError> {
         self.content_uploaded_calls
             .lock()
@@ -614,8 +610,6 @@ impl DocumentContentEventService for FakeDocumentService {
                 document_id: document_id.to_string(),
                 file_type,
                 document_version_id,
-                original_upload: original_upload
-                    .map(|upload| (upload.mime_type.to_owned(), upload.size_bytes)),
             });
         Ok(())
     }
@@ -632,7 +626,7 @@ impl DocumentCreationService for FakeDocumentService {
     }
 
     async fn initialize_canvas(&self, _document_id: &str) -> Result<(), DocumentError> {
-        Ok(())
+        panic!("unexpected Canvas initialization")
     }
 
     async fn handle_task_properties(
@@ -641,7 +635,7 @@ impl DocumentCreationService for FakeDocumentService {
         _document_id: &str,
         _request: &CreateTaskRequest,
     ) -> Result<(), DocumentError> {
-        Ok(())
+        panic!("unexpected creation handle_task_properties call")
     }
 
     async fn mark_document_uploaded(&self, _document_id: &str) -> Result<(), DocumentError> {
@@ -981,12 +975,9 @@ impl MacroAuthorizationService for FakeAuthorizationService {
         &self,
         jwt: &str,
     ) -> Result<macro_authorization::ValidatedCredential, Report<MacroAuthorizationError>> {
-        let agent = (jwt == AGENT_JWT_TOKEN).then_some(BotId::TEST_A);
-        let jwt = if agent.is_some() { JWT_TOKEN } else { jwt };
-        let context = self.authorize(jwt).await?;
-        let mut credential = macro_authorization::ValidatedCredential::session(context);
-        credential.identity.agent_id = agent;
-        Ok(credential)
+        self.authorize(jwt)
+            .await
+            .map(macro_authorization::ValidatedCredential::session)
     }
 
     async fn authorize_internal(
@@ -1553,7 +1544,6 @@ async fn content_uploaded_requires_internal_authentication_and_forwards_request(
             document_id: "content-document".to_string(),
             file_type: FileType::Pdf,
             document_version_id: Some("convert".to_string()),
-            original_upload: None,
         }]
     );
     assert_eq!(
@@ -1565,31 +1555,6 @@ async fn content_uploaded_requires_internal_authentication_and_forwards_request(
                 claims: InternalIdentityClaims::default(),
             },
         ]
-    );
-}
-
-#[tokio::test]
-async fn content_uploaded_accepts_an_original_mime_without_a_size() {
-    let (router, document_service, _, _) = test_router();
-    let request = Request::post("/content-document/content-uploaded")
-        .header(INTERNAL_API_KEY_HEADER, STANDARD_INTERNAL_KEY)
-        .header("content-type", "application/json")
-        .body(Body::from(json!({
-            "file_type": "docx",
-            "document_version_id": "converted",
-            "original_mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        }).to_string()))
-        .expect("request should build");
-
-    assert_eq!(send_status(&router, request).await, StatusCode::OK);
-    assert_eq!(
-        document_service.content_uploaded_calls(),
-        [ContentUploadedCall {
-            document_id: "content-document".to_string(),
-            file_type: FileType::Docx,
-            document_version_id: Some("converted".to_string()),
-            original_upload: Some((FileType::Docx.mime_type().into(), None)),
-        }]
     );
 }
 
@@ -2369,37 +2334,4 @@ async fn a_scoped_session_edits_a_document_but_not_its_sharing() {
     let (status, _) = send(&router, edit(share)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(*documents.edit_calls.lock().unwrap(), [false, true]);
-}
-
-/// The project extractor finds a body's project by this key in its serialized form.
-#[test]
-fn document_request_bodies_serialize_their_project_as_project_id() {
-    use crate::domain::models::{
-        CreateCanvasDocumentRequest, CreateMarkdownDocumentRequest, CreateSkillRequest,
-        CreateSnippetRequest,
-    };
-
-    fn project_of<V: serde::de::DeserializeOwned + serde::Serialize>(
-        body: &serde_json::Value,
-    ) -> serde_json::Value {
-        let typed: V = serde_json::from_value(body.clone()).expect("body should parse");
-        serde_json::to_value(typed).expect("body should serialize")["projectId"].clone()
-    }
-
-    let project = "0000000a-0000-0000-0000-00000000000a";
-    let body = json!({
-        "documentName": "d", "snippetName": "s", "taskName": "t", "skillName": "k",
-        "description": "Use when testing", "projectId": project
-    });
-    for serialized in [
-        project_of::<CreateCanvasDocumentRequest>(&body),
-        project_of::<CreateMarkdownDocumentRequest>(&body),
-        project_of::<CreateSkillRequest>(&body),
-        project_of::<CreateSnippetRequest>(&body),
-        project_of::<CreateTaskRequest>(&body),
-        project_of::<EditDocumentServiceArgs>(&body),
-        project_of::<super::spreadsheet::CreateSpreadsheetRequest>(&body),
-    ] {
-        assert_eq!(serialized, project);
-    }
 }

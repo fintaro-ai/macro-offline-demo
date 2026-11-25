@@ -19,8 +19,6 @@ pub async fn build_tool_service_context(
 ) -> anyhow::Result<ToolServiceContext> {
     let recorder =
         ai_usage::pg_recorder_with_enforcement(pool.clone(), config.enable_ai_usage_enforcement);
-    let participant_policy =
-        teams::outbound::feedback_channel_repo::participant_policy(pool.clone(), None);
     build_tool_service_context_from_env(
         pool,
         event_task_tracker,
@@ -32,7 +30,6 @@ pub async fn build_tool_service_context(
         // one), and the email tools cannot look up send-as aliases.
         None,
         email::domain::senders::UnavailableEmailSenderProvider,
-        participant_policy,
     )
     .await
 }

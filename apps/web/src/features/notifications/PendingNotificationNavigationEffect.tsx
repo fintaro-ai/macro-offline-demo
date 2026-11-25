@@ -150,10 +150,6 @@ export function usePendingNotificationNavigationEffect(
           ) {
             return;
           }
-          if (error.tag === 'NotFoundError' && intent.quietNotFound) {
-            finishNotificationNavigation(intent, 'missing');
-            return;
-          }
           if (error.tag === 'NavigationFailedError') {
             Telemetry.error(error.cause, {
               surface: 'notification-navigation',

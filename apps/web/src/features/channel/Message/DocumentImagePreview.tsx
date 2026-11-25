@@ -1,7 +1,6 @@
 import type { MediaItem } from '@channel/Media/media-items';
 import { fileTypeToResolvedBlockName } from '@core/constant/allBlocks';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { createImageBlobUrl } from '@core/util/imageBlobUrl';
 import { isAccessiblePreviewItem, useItemPreview } from '@queries/preview';
 import {
   fetchBinaryDocumentBlob,
@@ -48,6 +47,22 @@ export function DocumentImagePreview(props: { documentId: string }) {
     return shown;
   });
 
+  const items = createMemo<MediaItem[]>(() => {
+    const url = shownUrl();
+    if (!url || gaveUp()) return [];
+
+    const documentId = props.documentId;
+    return [
+      {
+        id: documentId,
+        src: url,
+        fullSrc: url,
+        kind: 'image',
+        getBlob: () => fetchBinaryDocumentBlob(documentId),
+      },
+    ];
+  });
+
   const retryWithFreshUrl = () => {
     const url = shownUrl();
     const failed = failedUrl();
@@ -62,28 +77,6 @@ export function DocumentImagePreview(props: { documentId: string }) {
     setFailedUrl(url);
     fireAndForget(location.refetch(), 'document-image-refetch');
   };
-
-  // The image CSP does not list the storage host, so the image is shown from
-  // a blob URL; a failed fetch counts like a failed load of the signed URL.
-  const blobUrl = createImageBlobUrl(shownUrl, {
-    onError: retryWithFreshUrl,
-  });
-
-  const items = createMemo<MediaItem[]>(() => {
-    const url = blobUrl();
-    if (!url || gaveUp()) return [];
-
-    const documentId = props.documentId;
-    return [
-      {
-        id: documentId,
-        src: url,
-        fullSrc: url,
-        kind: 'image',
-        getBlob: () => fetchBinaryDocumentBlob(documentId),
-      },
-    ];
-  });
 
   return (
     <Show when={items().length > 0}>

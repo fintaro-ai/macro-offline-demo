@@ -101,8 +101,9 @@ pub const INTERNAL_AUTH_KEY: &str = "local";
 
 /// Localhost OAuth redirect URI for a service published on `port`.
 ///
-/// FusionAuth's kickstart retains the direct auth-port registration.
-/// Browser SSO and agent MCP callbacks use the instance's HTTPS proxy.
+/// FusionAuth's kickstart authorizes authentication_service at the instance's
+/// auth port. Agent MCP callbacks instead use the instance's HTTPS proxy.
+/// Auth-service reads this value as `FUSIONAUTH_OAUTH_REDIRECT_URI`.
 pub fn oauth_redirect_uri(port: u16) -> String {
     format!("http://localhost:{port}/oauth/redirect")
 }

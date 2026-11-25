@@ -1521,7 +1521,6 @@ fn built_router() -> Router {
     mcp_router(
         Harness::new().service,
         JwtValidationArgs::new_testing(),
-        std::sync::Arc::new(crate::test_support::FakeOwnAgents),
         Router::new().route("/", get(ok)),
     )
 }
@@ -1609,7 +1608,6 @@ async fn mounted_mcp_preserves_process_readiness_and_bearer_protection() {
         None,
         Harness::new().service,
         JwtValidationArgs::new_testing(),
-        std::sync::Arc::new(crate::test_support::FakeOwnAgents),
         Router::new().route("/", get(ok)),
     )
     .merge(Router::new().route("/health", get(|| async { StatusCode::SERVICE_UNAVAILABLE })));
@@ -1677,7 +1675,6 @@ async fn user_key_authenticates_its_owner_rejects_managed_keys_and_honors_revoca
         )),
         Harness::new().service,
         JwtValidationArgs::new_testing(),
-        Arc::new(crate::test_support::FakeOwnAgents),
         Router::new().route(
             "/",
             get(|request: axum::extract::Request| async move {
@@ -1758,7 +1755,6 @@ async fn jwt_bearer_still_authenticates_its_user_with_api_key_support_enabled() 
         )),
         Harness::new().service,
         JwtValidationArgs::new_testing(),
-        Arc::new(crate::test_support::FakeOwnAgents),
         Router::new().route(
             "/",
             get(|request: axum::extract::Request| async move {

@@ -103,7 +103,6 @@ pub async fn main() -> anyhow::Result<()> {
 
         let digest_failure_sm =
             ::notification::domain::models::email_notification_digest::StateMachineDriverC {
-                digest_email_enabled: config.digest_email_enabled,
                 message_receipt_repo:
                     ::notification::outbound::message_receipt_repository::DbMessageReceiptRepository::new(
                         db.clone(),
@@ -206,7 +205,6 @@ pub async fn main() -> anyhow::Result<()> {
         sns_endpoint: sns_endpoint_manager,
         platform_config,
         realtime: reader_realtime_adapter,
-        vapid_public_key: config.web_push_public_key().context("web push")?,
     };
     let ingress_state = ::notification::inbound::http::NotificationRouterState::new(
         reader_service,
@@ -235,18 +233,14 @@ pub async fn main() -> anyhow::Result<()> {
         voip_bundle_id: None,
     };
 
-    // `from_env` routes to local SMTP (Mailpit) when SMTP_HOST is set, else SES.
-    let ses_client = ses_client::SesClient::from_env(
-        aws_sdk_sesv2::Client::new(&aws_config),
-        &config.environment.to_string(),
-    );
+    let ses_client = aws_sdk_sesv2::Client::new(&aws_config);
     let email_adapter = SignedUnsubscribeLinks::new(
         EmailAdapter::new(
             ses_client,
             crate::env::SENDER_ADDRESS.clone(),
             config.ses_configuration_set.value().map(str::to_owned),
         ),
-        macro_service_urls::NotificationPublicUrl::new_for_environment(config.environment)?
+        macro_service_urls::NotificationServiceUrl::new_for_environment(config.environment)?
             .parse_url()?,
         hmac_key.clone(),
     );
@@ -303,7 +297,6 @@ pub async fn main() -> anyhow::Result<()> {
 
     let egress_state_machine =
         ::notification::domain::models::email_notification_digest::StateMachineDriverB {
-            digest_email_enabled: config.digest_email_enabled,
             message_receipt_repo:
                 ::notification::outbound::message_receipt_repository::DbMessageReceiptRepository::new(
                     db.clone(),
@@ -317,25 +310,7 @@ pub async fn main() -> anyhow::Result<()> {
     let egress_digest_batcher =
         ::notification::outbound::digest_batcher::RedisDigestBatcher::new(redis_multiplexed_conn);
 
-    let web_push: Option<Arc<dyn ::notification::domain::ports::WebPushSender>> =
-        if config.web_push_enabled {
-            let key = config
-                .vapid_private_key
-                .value()
-                .context("missing VAPID key")?;
-            Some(Arc::new(
-                ::notification::outbound::web_push::HttpWebPushSender::new(
-                    key,
-                    macro_service_urls::AppServiceUrl::new()?.to_string(),
-                )
-                .map_err(|error| anyhow::anyhow!("web push sender: {error}"))?,
-            ))
-        } else {
-            None
-        };
-
     let egress_service = NotificationEgressService {
-        digest_email_enabled: config.digest_email_enabled,
         queue: notification_queue,
         repository: egress_repository,
         realtime: realtime_adapter,
@@ -344,7 +319,6 @@ pub async fn main() -> anyhow::Result<()> {
         rate_limiter: rate_limit_adapter,
         state_machine: egress_state_machine,
         digest_batcher: egress_digest_batcher,
-        web_push,
     };
 
     let worker = Arc::new(NotificationWorker::new(egress_service));
@@ -361,10 +335,7 @@ pub async fn main() -> anyhow::Result<()> {
     };
 
     tokio::spawn(async move {
-        tracing::info!(
-            digest_email_enabled = config.digest_email_enabled,
-            "starting digest worker"
-        );
+        tracing::info!("starting digest worker");
         worker.run_digests(digest_batch_to_email).await
     });
 
@@ -379,11 +350,11 @@ pub async fn main() -> anyhow::Result<()> {
 
     let last_online_redis_conn = redis::Client::open(config.last_online_redis_uri.as_ref())
         .expect("failed to create redis client for last online checker")
-        .get_connection_manager()
+        .get_multiplexed_async_connection()
         .await
         .context("failed to get redis connection for last online checker")?;
 
-    let mut ingress_state_machine =
+    let ingress_state_machine =
         ::notification::domain::models::email_notification_digest::StateMachineDriverA::new_with_defaults(
             ::notification::outbound::user_existence_checker::DbUserExistenceChecker::new(
                 db.clone(),
@@ -402,7 +373,6 @@ pub async fn main() -> anyhow::Result<()> {
             ::notification::outbound::digest_batcher::RedisDigestBatcher::new(ingress_redis_conn),
             model_notifications::digest_state::digest_email_block_list(),
         );
-    ingress_state_machine.digest_email_enabled = config.digest_email_enabled;
 
     let ingress_repository =
         ::notification::outbound::repository::DbNotificationRepository::new(db.clone());
@@ -417,8 +387,7 @@ pub async fn main() -> anyhow::Result<()> {
     )
     .with_channel_sections(
         channel_labels::outbound::section_membership::PgChannelSectionMembership(db.clone()),
-    )
-    .with_web_push(config.web_push_enabled);
+    );
 
     let ingress_queue = ::notification::outbound::queue::SqsQueue::new(
         aws_sdk_sqs::Client::new(&aws_config),
@@ -443,9 +412,6 @@ pub async fn main() -> anyhow::Result<()> {
             ),
             section_settings: ::notification::domain::section_settings::SectionNotificationSettingsService::new(
                 ::notification::outbound::section_settings::PgSectionNotificationSettingsRepository(db.clone()),
-            ),
-            recent_notifications: ::notification::domain::recent_notifications::RecentNotificationService(
-                ::notification::outbound::repository::PgRecentNotificationRepository(db.clone()),
             ),
             internal_api_key: config.internal_api_key.clone(),
             db,

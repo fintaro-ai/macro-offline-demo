@@ -8,7 +8,6 @@ fn document_grants_enforce_scope_and_minimum_permission() {
         document_id: "document-a".into(),
         access_level: AccessLevel::View,
         actor: None,
-        bot_scope: None,
         session_kind: SessionKind::Document,
         expires_at: None,
     };
@@ -40,7 +39,6 @@ fn admin_grants_cannot_cross_document_scope_on_atomic_operations() {
         document_id: "document-a".into(),
         access_level: AccessLevel::Admin,
         actor: None,
-        bot_scope: None,
         session_kind: SessionKind::Document,
         expires_at: None,
     };

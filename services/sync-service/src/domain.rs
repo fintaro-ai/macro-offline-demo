@@ -3,4 +3,3 @@
 pub mod document;
 pub mod models;
 pub mod permissions;
-pub mod session_access;

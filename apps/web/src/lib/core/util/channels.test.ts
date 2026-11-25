@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   direct: vi.fn(),
   group: vi.fn(),
   goTo: vi.fn(),
-  replaceSplit: vi.fn(),
 }));
 vi.mock('@block-channel/constants', () => ({
   URL_PARAMS: { message: 'message' },
@@ -20,7 +19,7 @@ vi.mock('@components/app/GlobalAppState', () => ({
   }),
 }));
 vi.mock('@components/app/split-layout/layout', () => ({
-  useSplitLayout: () => ({ replaceSplit: mocks.replaceSplit }),
+  useSplitLayout: () => ({ replaceSplit: vi.fn() }),
 }));
 vi.mock('@core/component/Toast/Toast', () => ({ toast: { failure: vi.fn() } }));
 vi.mock('@core/context/user', () => ({ useUserId: () => () => 'owner' }));
@@ -175,27 +174,6 @@ it('mints a message id when none is supplied', async () => {
   await sendToChannel({ channelId: 'channel', content: '', mentions: [] });
 
   expect(postedIds()).toEqual(['019f694c-d7c0-7000-8000-000000000001']);
-});
-
-it('carries a newly named channel into the conversation after sending', async () => {
-  const { sendToChannel } = useSendMessageToPeople();
-  const entryState = {
-    channelName: 'Release planning',
-    channelNameAccount: { userId: 'owner', session: 0 },
-  };
-
-  await sendToChannel({
-    channelId: 'channel',
-    content: 'Have a look',
-    mentions: [],
-    navigate: { navigate: true, entryState },
-  });
-
-  expect(mocks.replaceSplit).toHaveBeenCalledWith(
-    expect.objectContaining({
-      content: { type: 'channel', id: 'channel', state: entryState },
-    })
-  );
 });
 
 it('resolves a failed send to nothing', async () => {

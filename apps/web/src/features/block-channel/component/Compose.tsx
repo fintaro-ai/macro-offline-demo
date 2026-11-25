@@ -13,14 +13,12 @@ import {
 } from '@components/app/split-layout/components/SplitLabel';
 import { SplitToolbarLeft } from '@components/app/split-layout/components/SplitToolbar';
 import { RecipientSelector } from '@core/component/RecipientSelector';
-import { APP_NAME } from '@core/constant/appName';
 import { ENABLE_AGENT_DMS } from '@core/constant/featureFlags';
 import { getDisplayName, tryMacroId } from '@core/user';
 import { useSendMessageToPeople } from '@core/util/channels';
 import { getDestinationFromOptions } from '@core/util/destination';
 import { fireAndForget } from '@core/util/fireAndForget';
 import InfoIcon from '@icon/system/regular/info.svg';
-import { currentQueryAccount } from '@queries/auth/account-scope';
 import { useCreateChannelMutation } from '@queries/channel/channels';
 import { useGetOrCreateDirectMessageMutation } from '@queries/channel/get-or-create-dm';
 import { createEffect, createMemo, createSignal, on } from 'solid-js';
@@ -143,16 +141,14 @@ export function ChannelCompose() {
         );
       return;
     }
-    const submittedName = channelName();
     if (
       destination.type === 'users' &&
-      submittedName &&
+      channelName() &&
       destination.users.length > 1
     ) {
-      const account = currentQueryAccount();
       const { id } = await createChannelMutation.mutateAsync({
         channel_type: 'private',
-        name: submittedName,
+        name: channelName() ?? null,
         participants: destination.users,
       });
       await sendToChannel({
@@ -160,14 +156,7 @@ export function ChannelCompose() {
         content,
         mentions,
         attachments,
-        navigate: {
-          navigate: true,
-          mergeHistory: true,
-          entryState: {
-            channelName: submittedName,
-            channelNameAccount: account,
-          },
-        },
+        navigate: { navigate: true, mergeHistory: true },
       });
     } else {
       await sendToUsers({
@@ -225,7 +214,7 @@ export function ChannelCompose() {
               placeholder={
                 ENABLE_AGENT_DMS
                   ? 'To: People, agents, channels, or email addresses'
-                  : `To: ${APP_NAME} users, channels, or email addresses`
+                  : 'To: Macro users, channels, or email addresses'
               }
               triedToSubmit={triedToSubmit}
               focusOnMount
@@ -234,10 +223,10 @@ export function ChannelCompose() {
             <div class="mt-6 p-3 flex flex-row items-center border border-edge-muted text-ink-placeholder rounded-md">
               <InfoIcon class="shrink-0 size-8 mr-4 fill-edge" />
               <p class="text-xs">
-                Send a {APP_NAME} message to anyone. Share your files, tasks,
-                emails; you can <code>@mention</code> anything. If your message
-                recipient is not already a {APP_NAME} user, they will receive an
-                email letting them know they received a message on {APP_NAME}.
+                Send a Macro message to anyone. Share your files, tasks, emails;
+                you can <code>@mention</code> anything. If your message
+                recipient is not already a Macro user, they will receive an
+                email letting them know they received a message on Macro.
               </p>
             </div>
           </div>

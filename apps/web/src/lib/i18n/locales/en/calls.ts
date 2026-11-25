@@ -1,42 +1,4 @@
-import { APP_NAME } from '@core/constant/appName';
 export default {
-  recordingNotice: 'Recording and transcription are running.',
-  recordingPrivacyLink: 'Privacy information',
-  voiceBadge: 'KI',
-  voiceDisclosureShort:
-    'AI participant: microphone audio is processed externally while listening.',
-  voiceParticipant: 'AI participant',
-  voiceAdd: 'Add AI participant',
-  voicePause: 'Pause AI participant',
-  voiceResume: 'Resume AI participant',
-  voiceMute: 'Mute AI output for everyone',
-  voiceUnmute: 'Unmute AI output for everyone',
-  voiceRemove: 'Remove AI participant',
-  voiceDisclosure:
-    'AI processes microphone audio externally while listening. No speaker attribution.',
-  voiceReset:
-    'Pause and global mute stop listening and reset context. Resume or unmute starts fresh.',
-  voiceUnavailable: 'AI provider unavailable',
-  voiceConnecting: 'Connecting',
-  voiceListening: 'Listening',
-  voiceSpeaking: 'Speaking',
-  voicePaused: 'Paused',
-  voiceMuted: 'Output muted for everyone; listening stopped',
-  voiceStopping: 'Stopping',
-  voiceStopped: 'Stopped',
-  voiceError: 'AI participant stopped after an error.',
-  voiceRestart: 'Restart AI participant',
-  voiceStartupTimeout: 'Connection timed out',
-  voiceWorkerLost: 'Worker disconnected',
-  voiceProviderError: 'AI provider failed',
-  voiceExpired: 'Session time limit reached',
-  voiceNoHumans: 'No eligible participants remain',
-  voiceDispatchError: 'Connection failed',
-  voiceCommandError:
-    'Unable to update AI participant. Refresh its status and try again.',
-  voiceLoading: 'Loading AI status',
-  voiceRetry: 'Refresh AI status',
-
   unmuteMicrophone: 'Unmute microphone',
   muteMicrophone: 'Mute microphone',
   turnOnCamera: 'Turn on camera',
@@ -63,7 +25,8 @@ export default {
     'In Firefox, open the permissions beside the address and clear the blocked microphone or camera permission, then try again.',
   permissionHelpSafari:
     'In Safari, open Settings for This Website and allow the microphone or camera, then try again. On iPhone, use Website Settings in the page menu.',
-  permissionHelpNative: `Allow ${APP_NAME} to use this device in your system privacy settings, then try again.`,
+  permissionHelpNative:
+    'Allow Macro to use this device in your system privacy settings, then try again.',
   permissionHelpOther:
     'Allow microphone or camera access in this site’s browser permissions, then try again.',
   layout: 'Layout',
@@ -171,30 +134,14 @@ export default {
   builtInDisplay: 'Built-in display',
   display: 'Display {{number}}',
   noWindows: 'No other windows are open.',
-  screenAccessNeeded: `${APP_NAME} needs Screen Recording access. Turn on ${APP_NAME} in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen ${APP_NAME}.`,
+  screenAccessNeeded:
+    'Macro needs Screen Recording access. Turn on Macro in System Settings › Privacy & Security › Screen & System Audio Recording, then reopen Macro.',
   share: 'Share',
   presenterSharing: '{{name}} is sharing',
   youAreSharing: "You're sharing your screen",
   everyoneCanSee: 'Everyone in the call can see it',
   stopSharing: 'Stop sharing',
   shareFailed: "Couldn't share your screen. Try again.",
-  shareQuality: 'Screen share quality',
-  shareQualityFullHd: 'Full HD · 60 fps',
-  shareQualityWqhd: 'WQHD · 60 fps',
-  shareQuality4k: '4K · 30 fps',
-  shareQualityHint:
-    'Viewers on slower connections automatically get a lower resolution.',
-  shareMode: 'Optimize for',
-  shareModeMotion: 'Smooth motion',
-  shareModeText: 'Sharp text',
-  shareModeHint:
-    'Sharp text sends 15 fps with the full bitrate. You can switch while sharing.',
-  viewQuality: 'Video you receive',
-  viewQualityAuto: 'Best available',
-  viewQualityMedium: 'Data saver',
-  viewQualityLow: 'Low',
-  openedInBrowser:
-    'Calls open in your browser: this app cannot connect calls on Linux.',
   maximizeScreenShare: 'Maximize screen share',
   restoreScreenShare: 'Show participants',
   detailFallbackName: 'Call Recording',
@@ -212,7 +159,7 @@ export default {
   detailNamedGuest: '{{name}} (guest)',
   detailCallAgain: 'Call again',
   detailJoinCall: 'Join call',
-  detailAttribution: `Written by ${APP_NAME} after the call`,
+  detailAttribution: 'Written by Macro after the call',
   detailGeneratingSummary: 'Generating summary…',
   detailLoadingChat: 'Loading chat…',
   detailEmptyChat: 'No messages were sent during this call.',
@@ -230,7 +177,6 @@ export default {
   detailSkipBack: 'Skip back',
   detailSkipForward: 'Skip forward',
   detailPlayback: 'Recording playback',
-  detailRecordingPart: 'Part {{part}}',
   detailPosition: 'Recording position',
   detailSpeed: 'Playback speed',
   detailVolume: 'Volume',
@@ -262,8 +208,11 @@ export default {
     'Only {{name}}, who started the call, can change this.',
   detailSharingStarter: 'Only the person who started the call can change this.',
   microphoneAccessTitle: 'Microphone access is off',
-  microphoneAccessMobile: `${APP_NAME} needs the microphone for calls. Turn it on in Settings.`,
-  microphoneAccessDesktop: `${APP_NAME} needs the microphone for calls. Turn it on in your system settings.`,
-  microphoneAccessBrowser: `${APP_NAME} needs the microphone for calls. Allow it in your browser’s site settings.`,
+  microphoneAccessMobile:
+    'Macro needs the microphone for calls. Turn it on in Settings.',
+  microphoneAccessDesktop:
+    'Macro needs the microphone for calls. Turn it on in your system settings.',
+  microphoneAccessBrowser:
+    'Macro needs the microphone for calls. Allow it in your browser’s site settings.',
   openSettings: 'Open Settings',
 };

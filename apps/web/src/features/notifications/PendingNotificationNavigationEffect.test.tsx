@@ -17,13 +17,11 @@ import type {
   SplitEventWithType,
   SplitManager,
 } from '@components/app/split-layout/layoutManager';
-import { toast } from '@core/component/Toast/Toast';
 import { batch, createRoot, createSignal } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   pendingNotificationNavigationId,
   receiveNotificationTap,
-  setPendingNotificationNavigation,
   setPendingNotificationNavigationId,
 } from './notification-navigation-intent';
 import type { NotificationSource } from './notification-source';
@@ -183,23 +181,6 @@ describe('usePendingNotificationNavigationEffect', () => {
       source,
       { canOpen: expect.any(Function), onApplied: expect.any(Function) }
     );
-  });
-
-  it('stays on the inbox without a toast when a web push row is gone', async () => {
-    const host = managerHarness(true);
-    mount();
-    setGlobalSplitManager(host.manager);
-    setPendingNotificationNavigation({
-      notificationId: 'missing',
-      quietNotFound: true,
-    });
-    await Promise.resolve();
-    attempts[0]?.fail({
-      tag: 'NotFoundError',
-      notificationId: 'missing',
-    } as never);
-    expect(toast.failure).not.toHaveBeenCalled();
-    expect(pendingNotificationNavigationId()).toBeUndefined();
   });
 
   it('passes an account-bound destination without waiting for notification hydration', async () => {

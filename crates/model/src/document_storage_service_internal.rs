@@ -1,38 +1,8 @@
-use crate::{
-    document::{DocumentBasic, FileType},
-    item::{ShareableItem, UserAccessibleItem},
-};
+use crate::item::{ShareableItem, UserAccessibleItem};
 use macro_user_id::user_id::MacroUserIdStr;
 use models_permissions::share_permission::channel_share_permission::UpdateOperation;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
-
-/// Opt in to the initial version lookup on the internal basic document route.
-#[derive(Debug, Default, Deserialize, Serialize)]
-pub struct DocumentBasicQuery {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub include_initial_version: Option<bool>,
-}
-
-/// Basic document metadata with the initial version, if requested and available.
-#[derive(Debug, Deserialize, Serialize)]
-pub struct DocumentBasicResponse {
-    #[serde(flatten)]
-    pub document: DocumentBasic,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub initial_version_id: Option<i64>,
-}
-
-/// Request body for the internal content-uploaded notification.
-#[derive(Debug, Deserialize, Serialize)]
-pub struct ContentUploadedRequest {
-    pub file_type: FileType,
-    pub document_version_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub original_mime_type: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub original_size_bytes: Option<u64>,
-}
 
 #[derive(serde::Serialize, serde::Deserialize, Eq, PartialEq, Debug, Clone)]
 #[serde(rename_all = "snake_case")]

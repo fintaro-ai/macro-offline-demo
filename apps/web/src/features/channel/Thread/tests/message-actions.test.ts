@@ -248,22 +248,4 @@ describe('message-actions helpers', () => {
     expect(parsed.searchParams.get(URL_PARAMS.message)).toBe('msg-123');
     expect(parsed.searchParams.get(URL_PARAMS.thread)).toBe('thread-456');
   });
-
-  it('saves no label in a quote of a reference without a name', () => {
-    const mention =
-      '<m-document-mention>{"documentId":"doc-1","documentName":"","blockName":"md"}</m-document-mention>';
-    const quote = (content: string) =>
-      buildReplyTargetValue({
-        channelId: 'channel-1',
-        message: {
-          id: 'message-1',
-          thread_id: 'thread-1',
-          content,
-          sender_id: 'user-1',
-        },
-      } as Parameters<typeof buildReplyTargetValue>[0]);
-
-    expect(quote(mention)).toContain('"displayText":""');
-    expect(quote(`See ${mention}`)).toContain('"displayText":"See"');
-  });
 });

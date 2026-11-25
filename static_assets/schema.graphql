@@ -5011,11 +5011,6 @@ type GraphqlEmailLink {
 	"""
 	hasCalendarData: Boolean!
 	"""
-	Whether the inbox syncs mail. False for a Google account connected for
-	its calendar alone.
-	"""
-	hasMailbox: Boolean!
-	"""
 	Link creation timestamp in RFC 3339 format.
 	"""
 	createdAt: String!

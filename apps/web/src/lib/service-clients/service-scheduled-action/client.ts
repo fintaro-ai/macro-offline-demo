@@ -1,13 +1,11 @@
-import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import {
   type FetchWithTokenErrorCode,
-  type FetchWithTokenInit,
   fetchWithToken,
 } from '@core/util/fetchWithToken';
 import type { ObjectLike, ResultError } from '@core/util/result';
 import { type SafeFetchInit, statusError } from '@core/util/safeFetch';
-import { err, ok, type Result } from 'neverthrow';
+import { ok, type Result } from 'neverthrow';
 import {
   type AI_USAGE_LIMIT_ERROR,
   aiUsageErrorResponseHandler,
@@ -87,22 +85,6 @@ export type RegenerateAnswer =
 
 const scheduledActionHost: string = SERVER_HOSTS['scheduled-action'];
 
-export async function fetchScheduledAction<
-  T extends ObjectLike,
-  ErrorCode extends string = never,
->(
-  path: string,
-  init?: FetchWithTokenInit<ErrorCode>
-): Promise<Result<T, ResultError<FetchWithTokenErrorCode | ErrorCode>[]>> {
-  if (!ENABLE_SCHEDULED_ACTIONS) {
-    return err([
-      { code: 'HTTP_ERROR', message: 'Scheduled actions are disabled' },
-    ]);
-  }
-
-  return fetchWithToken<T, ErrorCode>(`${scheduledActionHost}${path}`, init);
-}
-
 function scheduledActionFetch(
   url: string,
   init?: SafeFetchInit
@@ -117,7 +99,7 @@ function scheduledActionFetch<T extends ObjectLike = never>(
 ):
   | Promise<Result<T, ResultError<FetchWithTokenErrorCode>[]>>
   | Promise<Result<void, ResultError<FetchWithTokenErrorCode>[]>> {
-  return fetchScheduledAction<T>(url, init);
+  return fetchWithToken<T>(`${scheduledActionHost}${url}`, init);
 }
 
 export const scheduledActionClient = {
@@ -213,8 +195,8 @@ export const scheduledActionClient = {
   },
 
   runNow: async (args: { scheduleId: string }) =>
-    fetchScheduledAction<InProgressExecution, typeof AI_USAGE_LIMIT_ERROR>(
-      `/scheduled-actions/${args.scheduleId}/execute`,
+    fetchWithToken<InProgressExecution, typeof AI_USAGE_LIMIT_ERROR>(
+      `${scheduledActionHost}/scheduled-actions/${args.scheduleId}/execute`,
       { method: 'POST', errorResponseHandler: aiUsageErrorResponseHandler }
     ),
 
@@ -258,11 +240,14 @@ export const scheduledActionClient = {
 
   /** Have AI draft a routine or one of its steps, its code checked as saving would. */
   draftRoutine: async (body: DraftRoutineRequest) =>
-    fetchScheduledAction<Draft, DraftErrorCode>(`/scheduled-actions/drafts`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-      errorResponseHandler: draftErrorResponseHandler,
-    }),
+    fetchWithToken<Draft, DraftErrorCode>(
+      `${scheduledActionHost}/scheduled-actions/drafts`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+        errorResponseHandler: draftErrorResponseHandler,
+      }
+    ),
 
   /**
    * Start drafting in the background; the answer comes once drafting is
@@ -270,8 +255,8 @@ export const scheduledActionClient = {
    * that start began.
    */
   startRoutineDraftJob: async (body: StartDraftJobRequest) =>
-    fetchScheduledAction<DraftJob, DraftJobErrorCode>(
-      `/scheduled-actions/draft-jobs`,
+    fetchWithToken<DraftJob, DraftJobErrorCode>(
+      `${scheduledActionHost}/scheduled-actions/draft-jobs`,
       {
         method: 'POST',
         body: JSON.stringify(body),
@@ -348,8 +333,8 @@ export const scheduledActionClient = {
     Result<{ changed?: Suggestion }, ResultError<FetchWithTokenErrorCode>[]>
   > => {
     let changed: SuggestionChanged | undefined;
-    const result = await fetchScheduledAction<{}>(
-      getAcceptSuggestionUrl(args.suggestionId),
+    const result = await fetchWithToken<{}>(
+      `${scheduledActionHost}${getAcceptSuggestionUrl(args.suggestionId)}`,
       {
         method: 'POST',
         body: JSON.stringify(args.body),
@@ -383,8 +368,8 @@ export const scheduledActionClient = {
     Result<RegenerateAnswer, ResultError<FetchWithTokenErrorCode>[]>
   > => {
     let refusal: RegenerateAnswer | undefined;
-    const result = await fetchScheduledAction<{}>(
-      getRegenerateSuggestionsUrl(args),
+    const result = await fetchWithToken<{}>(
+      `${scheduledActionHost}${getRegenerateSuggestionsUrl(args)}`,
       {
         method: 'POST',
         errorResponseHandler: async (response) => {

@@ -11,7 +11,7 @@ use crate::model::usage_amount::usage_amount;
 use crate::telemetry::{ChatSpanHook, GenAiContext, TracedModel};
 use ai_usage::{UsageContext, UsageRecorder};
 use genai_telemetry::ContentPolicy;
-use rig_agent::agent::{AgentBuilder, OutputMode, PromptResponse};
+use rig_agent::agent::{AgentBuilder, PromptResponse};
 use rig_agent::completion::{Prompt, PromptError};
 use rig_core::OneOrMany;
 use rig_core::completion::{CompletionError, CompletionModel};
@@ -41,8 +41,8 @@ pub async fn complete<M: ToString>(
     let metering = MeteringContext::for_operation(recorder, &ctx);
     MeteringContext::carry(metering, async {
         let model = model.to_string();
-        let routed = ModelRouter::shared()?.route_or_default(&model)?;
-        let telemetry = telemetry_for(&ctx, &routed, ContentPolicy::current());
+        let routed = ModelRouter::shared()?.route_or_default(&model);
+        let telemetry = telemetry_for(&ctx, &routed);
         let protocol = routed.protocol();
         let response = match routed {
             RoutedModel::Anthropic(m) => {
@@ -121,8 +121,8 @@ pub async fn complete_with_history_and_params<M: ToString>(
     let metering = MeteringContext::for_operation(recorder, &ctx);
     MeteringContext::carry(metering, async {
         let model = model.to_string();
-        let routed = ModelRouter::shared()?.route_or_default(&model)?;
-        let telemetry = telemetry_for(&ctx, &routed, ContentPolicy::current());
+        let routed = ModelRouter::shared()?.route_or_default(&model);
+        let telemetry = telemetry_for(&ctx, &routed);
         let protocol = routed.protocol();
         let response = match routed {
             RoutedModel::Anthropic(m) => {
@@ -172,85 +172,6 @@ pub async fn complete_with_history_and_params<M: ToString>(
     .await
 }
 
-/// Send a one-shot request through the configured OpenAI gateway.
-///
-/// A missing gateway or a model from another provider fails before any request.
-/// When supplied, the JSON schema is sent as a strict Responses API text format.
-#[tracing::instrument(skip_all, err)]
-pub async fn complete_with_openai_gateway(
-    model: &str,
-    system_prompt: &str,
-    user_message: &str,
-    max_tokens: u64,
-    schema: Option<(&str, serde_json::Value)>,
-    recorder: &dyn UsageRecorder,
-    ctx: UsageContext,
-) -> anyhow::Result<String> {
-    MeteringContext::require_usage(&ctx)?;
-    let metering = MeteringContext::for_operation(recorder, &ctx);
-    MeteringContext::carry(metering, async {
-        let routed = ModelRouter::shared()?.route_openai_gateway(model)?;
-        let telemetry = telemetry_for(&ctx, &routed, ContentPolicy::disabled());
-        let RoutedModel::OpenAiResponses(routed) = routed else {
-            anyhow::bail!("OpenAI gateway must use the Responses API");
-        };
-        let response = prompt_openai_gateway(
-            TracedModel::new(routed.completion(), telemetry.clone()),
-            system_prompt,
-            user_message,
-            max_tokens,
-            schema,
-            telemetry,
-        )
-        .await
-        // Provider errors can include content from the request.
-        .map_err(|_| anyhow::anyhow!("OpenAI gateway completion failed"))?;
-        record(
-            recorder,
-            ctx,
-            model.to_owned(),
-            WireProtocol::Responses,
-            &response,
-        );
-        Ok(response.output)
-    })
-    .await
-}
-
-async fn prompt_openai_gateway<M: CompletionModel + 'static>(
-    completion_model: M,
-    system_prompt: &str,
-    user_message: &str,
-    max_tokens: u64,
-    schema: Option<(&str, serde_json::Value)>,
-    telemetry: GenAiContext,
-) -> anyhow::Result<PromptResponse> {
-    let mut builder = AgentBuilder::new(completion_model)
-        .name(telemetry.agent_name())
-        .record_content_telemetry(false)
-        .preamble(system_prompt)
-        .max_tokens(max_tokens)
-        .additional_params(serde_json::json!({
-            "reasoning": { "effort": "none" },
-            "store": false,
-        }));
-    if let Some((name, schema)) = schema {
-        let mut schema = schemars::Schema::try_from(schema)?;
-        schema.insert("title".into(), serde_json::json!(name));
-        // Let Rig translate schema constructs to the Responses API subset.
-        builder = builder
-            .output_schema_raw(schema)
-            .output_mode(OutputMode::Native);
-    }
-
-    Ok(builder
-        .build()
-        .prompt(user_message)
-        .extended_details()
-        .add_hook(ChatSpanHook(telemetry))
-        .await?)
-}
-
 /// Ask `model` to answer `instruction` about one image and return its text.
 ///
 /// `image_bytes` are the original file. They are downscaled to WebP before the
@@ -292,12 +213,13 @@ pub(crate) fn image_user_message(
 
 /// GenAI telemetry for a one-shot completion: named after the feature making
 /// it, reporting the routed model, with no conversation (a one-shot has none).
-fn telemetry_for(
-    ctx: &UsageContext,
-    routed: &RoutedModel<'_>,
-    content_policy: ContentPolicy,
-) -> GenAiContext {
-    let telemetry = GenAiContext::new(None, ctx.feature.to_string(), content_policy, true);
+fn telemetry_for(ctx: &UsageContext, routed: &RoutedModel<'_>) -> GenAiContext {
+    let telemetry = GenAiContext::new(
+        None,
+        ctx.feature.to_string(),
+        ContentPolicy::current(),
+        true,
+    );
     telemetry.set_model(routed.provider(), routed.model_name());
     telemetry
 }

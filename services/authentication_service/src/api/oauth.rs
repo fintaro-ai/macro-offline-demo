@@ -33,5 +33,3 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
                 .layer(ServiceBuilder::new().layer(CookieManagerLayer::new())),
         )
 }
-
-mod signup_support;

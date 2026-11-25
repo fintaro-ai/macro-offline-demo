@@ -9,7 +9,6 @@ mod meeting_invites;
 mod meetings;
 mod orphan_rooms;
 mod reconcile;
-mod voice_participant;
 
 use connection::domain::ports::ConnectionService;
 use entity_access::domain::models::{
@@ -55,13 +54,12 @@ use crate::domain::notification_events::{
 
 use super::meetings::{
     ActiveMeeting, CreateMeetingRequest, GuestJoinRequest, InviteMeetingUsersRequest, Meeting,
-    MeetingInvitePermissions, MeetingLookup, MeetingPreparation, MeetingToken,
-    UpdateMeetingRequest,
+    MeetingInvitePermissions, MeetingPreparation, MeetingToken, UpdateMeetingRequest,
 };
 use super::models::{
     ActiveCallsResponse, AddParticipantError, ArchivedCall, Call, CallActiveResponse, CallError,
-    CallPeople, CallRecord, CallRecordTranscriptSegment, CallRecordingCompletion,
-    CallTokenResponse, CallTranscriptCustomSpeakerResult, EgressS3Config, EnrichedCallTranscript,
+    CallPeople, CallRecord, CallRecordTranscriptSegment, CallTokenResponse,
+    CallTranscriptCustomSpeakerResult, EgressS3Config, EnrichedCallTranscript,
     GetBatchCallRecordPreviewRequest, GetBatchCallRecordPreviewResponse, GetCallRecordsRequest,
     JoinCallRequest, LeaveCallResponse, LiveCallKind, LiveCallParticipantsResponse,
     LiveCallSummary, LiveCallsResponse, OnOtherCall, RingStatus, RingStatusResponse,
@@ -101,10 +99,8 @@ pub struct CallServiceImpl<
     ring_status_base_url: Option<String>,
     event_broker: B,
     channel_threads: Option<Arc<dyn crate::domain::ports::ChannelThreads>>,
-    transcript_documents: Option<Arc<dyn crate::domain::ports::CallTranscriptDocuments>>,
     start_limiter: Option<Arc<dyn CallStartLimiter>>,
     programmatic_call_gate: Option<Arc<dyn ProgrammaticCallGate>>,
-    speaking_participant: Option<Arc<super::voice_participant::SpeakingParticipant>>,
 }
 
 impl<
@@ -143,10 +139,8 @@ impl<
             ring_status_base_url: None,
             event_broker: NoopMacroEventBroker,
             channel_threads: None,
-            transcript_documents: None,
             start_limiter: None,
             programmatic_call_gate: None,
-            speaking_participant: None,
         }
     }
 }
@@ -173,15 +167,6 @@ impl<
         self
     }
 
-    /// Save each finished call's transcript as a document its host owns.
-    pub fn with_transcript_documents(
-        mut self,
-        transcript_documents: Arc<dyn crate::domain::ports::CallTranscriptDocuments>,
-    ) -> Self {
-        self.transcript_documents = Some(transcript_documents);
-        self
-    }
-
     /// Attach a per-account budget for calls that ring others.
     pub fn with_start_limiter(mut self, limiter: impl CallStartLimiter + 'static) -> Self {
         self.start_limiter = Some(Arc::new(limiter));
@@ -192,12 +177,6 @@ impl<
     pub fn with_programmatic_call_gate(mut self, gate: impl ProgrammaticCallGate) -> Self {
         self.programmatic_call_gate = Some(Arc::new(gate));
         self
-    }
-
-    /// Whether calls are recorded and transcribed: DSS configures egress only
-    /// when `CALL_RECORDING_ENABLED` is set and recording storage exists.
-    pub(super) fn recording_enabled(&self) -> bool {
-        self.egress_s3_config.is_some()
     }
 
     /// Enable auto-recording with the given S3 configuration.
@@ -249,10 +228,8 @@ impl<
             ring_status_base_url: self.ring_status_base_url,
             event_broker: self.event_broker,
             channel_threads: self.channel_threads,
-            transcript_documents: self.transcript_documents,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
-            speaking_participant: self.speaking_participant,
         }
     }
 
@@ -277,10 +254,8 @@ impl<
             ring_status_base_url: self.ring_status_base_url,
             event_broker: self.event_broker,
             channel_threads: self.channel_threads,
-            transcript_documents: self.transcript_documents,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
-            speaking_participant: self.speaking_participant,
         }
     }
 
@@ -305,10 +280,8 @@ impl<
             ring_status_base_url: self.ring_status_base_url,
             event_broker,
             channel_threads: self.channel_threads,
-            transcript_documents: self.transcript_documents,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
-            speaking_participant: self.speaking_participant,
         }
     }
 
@@ -751,81 +724,6 @@ impl<
     B: MacroEventBroker + Clone,
 > CallService for CallServiceImpl<R, C, Cn, E, N, S, Sm, V, Vr, B>
 {
-    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
-    async fn get_voice_participant(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'_>,
-        session_human: bool,
-    ) -> Result<super::voice_participant::VoiceParticipantStatus, CallError> {
-        self.voice_get(call_id, user_id, session_human).await
-    }
-    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
-    async fn add_voice_participant(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'_>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantAddRequest,
-    ) -> Result<super::voice_participant::VoiceParticipantStatus, CallError> {
-        self.voice_add(call_id, user_id, session_human, request)
-            .await
-    }
-    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
-    async fn update_voice_participant(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'_>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantUpdateRequest,
-    ) -> Result<super::voice_participant::VoiceParticipantStatus, CallError> {
-        self.voice_update(call_id, user_id, session_human, request)
-            .await
-    }
-    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
-    async fn remove_voice_participant(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'_>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantRemoveRequest,
-    ) -> Result<super::voice_participant::VoiceParticipantStatus, CallError> {
-        self.voice_remove(call_id, user_id, session_human, request)
-            .await
-    }
-    fn validate_voice_worker(&self, token: &str) -> bool {
-        self.speaking_participant
-            .as_ref()
-            .is_some_and(|dependencies| {
-                !dependencies.worker_secret.is_empty()
-                    && bool::from(
-                        dependencies
-                            .worker_secret
-                            .as_bytes()
-                            .ct_eq(token.as_bytes()),
-                    )
-            })
-    }
-    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
-    async fn control_voice_worker(
-        &self,
-        call_id: Uuid,
-        request: super::voice_participant::VoiceWorkerRequest,
-        operation: super::voice_participant::VoiceWorkerOperation,
-    ) -> Result<super::voice_participant::VoiceWorkerControl, CallError> {
-        self.voice_worker(call_id, request, operation).await
-    }
-
-    #[tracing::instrument(skip_all, err)]
-    async fn voice_room_grant(
-        &self,
-        call_id: Uuid,
-        request: super::voice_participant::VoiceWorkerRequest,
-        owner_token: &str,
-    ) -> Result<super::voice_bridge::VoiceRoomGrant, CallError> {
-        self.voice_grant(call_id, request, owner_token).await
-    }
-
     async fn programmatic_calls_enabled(&self, caller: MacroUserIdStr<'_>) -> bool {
         match &self.programmatic_call_gate {
             Some(gate) => gate.enabled_for(caller).await,
@@ -918,12 +816,8 @@ impl<
     ) -> Result<Meeting, CallError> {
         self.share_invitation(receipt).await
     }
-    async fn get_meeting(&self, token: MeetingToken) -> Result<MeetingLookup, CallError> {
-        let meeting = self.resolve_invitation(&token).await?;
-        Ok(MeetingLookup {
-            meeting,
-            recording_enabled: self.recording_enabled(),
-        })
+    async fn get_meeting(&self, token: MeetingToken) -> Result<Meeting, CallError> {
+        self.resolve_invitation(&token).await
     }
     async fn get_meeting_participants(
         &self,
@@ -1011,14 +905,6 @@ impl<
 
     #[tracing::instrument(err, skip(self))]
     async fn reconcile_stale_calls(&self) -> Result<(), CallError> {
-        if let Some(voice) = &self.speaking_participant {
-            voice
-                .repo
-                .prune()
-                .await
-                .inspect_err(|_| tracing::warn!("voice metadata retention sweep failed"))
-                .ok();
-        }
         let now = chrono::Utc::now();
         let calls = self
             .repo
@@ -1117,7 +1003,7 @@ impl<
                                         channel_id: call.channel_id,
                                         created_by: created_by.into_owned(),
                                         created_at: call.created_at,
-                                        recording_enabled: self.recording_enabled(),
+                                        recording_enabled: self.egress_s3_config.is_some(),
                                     },
                                 ));
                                 let mut metadata =
@@ -1233,7 +1119,6 @@ impl<
             token,
             room_name: call.room_name,
             server_url: self.server_url.clone(),
-            recording_enabled: self.recording_enabled(),
         })
     }
 
@@ -1480,7 +1365,6 @@ impl<
             token,
             room_name: call.room_name,
             server_url: self.server_url.clone(),
-            recording_enabled: self.recording_enabled(),
         })
     }
 
@@ -1762,7 +1646,6 @@ impl<
             self.link_meeting_recording_webhook(
                 event.room_name.as_deref(),
                 event.egress_id.as_deref(),
-                event.egress_started_at,
             )
             .await?;
         }
@@ -1983,55 +1866,52 @@ impl<
                     room_name = ?event.room_name,
                     "egress event"
                 );
-                if event.event == "egress_started"
-                    && let Some(egress_id) = &event.egress_id
-                    && let Some(started_at) = event
-                        .egress_started_at
-                        .or_else(|| chrono::DateTime::from_timestamp(event.created_at, 0))
-                {
-                    self.repo
-                        .set_recording_started_at_by_egress_id(
-                            egress_id,
-                            started_at,
-                            event.egress_started_at.is_some(),
-                        )
-                        .await
-                        .map_err(|e| CallError::Internal(e.into()))?;
+                // `egress_started` carries the wall-clock instant the encoder
+                // actually began capturing. Persist it so the frontend can
+                // anchor transcript-to-audio sync to the recording's true
+                // origin instead of the call-creation timestamp (which lags
+                // the recording start by the egress bootstrap window).
+                if event.event == "egress_started" {
+                    if let Some(egress_id) = &event.egress_id {
+                        let started_at =
+                            chrono::DateTime::<chrono::Utc>::from_timestamp(event.created_at, 0);
+                        if let Some(started_at) = started_at {
+                            self.repo
+                                .set_recording_started_at_by_egress_id(egress_id, started_at)
+                                .await
+                                .map_err(|e| CallError::Internal(e.into()))?;
+                        } else {
+                            tracing::warn!(
+                                egress_id,
+                                created_at = event.created_at,
+                                "egress_started webhook had unparseable created_at",
+                            );
+                        }
+                    } else {
+                        tracing::warn!("egress_started webhook missing egress_id");
+                    }
                 }
             }
             "egress_ended" => {
-                let (Some(egress_id), Some(ended_at)) = (
-                    &event.egress_id,
-                    event
-                        .egress_ended_at
-                        .or_else(|| chrono::DateTime::from_timestamp(event.created_at, 0)),
-                ) else {
-                    tracing::warn!("egress_ended webhook missing egress ID or end time");
+                let (Some(egress_id), Some(file_url)) = (&event.egress_id, &event.file_url) else {
+                    tracing::warn!("egress_ended webhook missing egress_id or file_url");
                     return Ok(());
                 };
-                if let Some(started_at) = event.egress_started_at {
+
+                let recording_key = extract_recording_key(file_url);
+                tracing::info!(egress_id, recording_key, "egress recording completed");
+
+                // Find the archived call record by egress_id and update the recording key.
+                if let Some((call_id, channel_id)) = self
+                    .repo
+                    .get_call_record_by_egress_id(egress_id)
+                    .await
+                    .map_err(|e| CallError::Internal(e.into()))?
+                {
                     self.repo
-                        .set_recording_started_at_by_egress_id(egress_id, started_at, true)
+                        .set_recording_key(&call_id, recording_key)
                         .await
                         .map_err(|e| CallError::Internal(e.into()))?;
-                }
-                let recording_key = event
-                    .file_url
-                    .as_deref()
-                    .map(extract_recording_key)
-                    .map(str::to_owned);
-                let completion = self
-                    .repo
-                    .complete_recording_phase(egress_id, recording_key, ended_at)
-                    .await
-                    .map_err(|e| CallError::Internal(e.into()))?;
-
-                if let Some(CallRecordingCompletion {
-                    call_id,
-                    channel_id,
-                    archived: true,
-                }) = completion
-                {
                     self.publish_call_event(&CallMacroEvent::recording_ready(
                         CallRecordingReadyMetadata {
                             call_id,
@@ -2041,6 +1921,20 @@ impl<
                     self.publish_call_notification(CallNotificationEvent::RecordingReady(
                         CallNotificationMetadata::new(call_id, None),
                     ));
+                } else {
+                    // Call not yet archived — store on the active call so
+                    // archive_call can carry it forward.
+                    let updated = self
+                        .repo
+                        .set_active_call_recording_key(egress_id, recording_key)
+                        .await
+                        .map_err(|e| CallError::Internal(e.into()))?;
+                    if !updated {
+                        tracing::warn!(
+                            egress_id,
+                            "no active call or call record found for egress_id"
+                        );
+                    }
                 }
             }
             _ => {
@@ -2061,33 +1955,7 @@ impl<
             .get_authenticated_user()
             .map_err(|_| CallError::Auth)?;
 
-        for phase in &mut record.recording_phases {
-            if let Some(recording_key) = &phase.recording_key {
-                phase.recording_url = self
-                    .recording_storage
-                    .presign_recording_url(recording_key)
-                    .await
-                    .inspect_err(|e| tracing::error!(error=?e, "failed to presign recording URL"))
-                    .ok();
-            }
-        }
-
-        if let Some(phase) = record
-            .recording_phases
-            .iter()
-            .find(|phase| {
-                phase.recording_key.is_some() && phase.recording_key == record.recording_key
-            })
-            .or_else(|| {
-                record
-                    .recording_phases
-                    .iter()
-                    .find(|phase| phase.recording_url.is_some())
-            })
-        {
-            record.recording_url.clone_from(&phase.recording_url);
-            record.recording_started_at = Some(phase.started_at);
-        } else if let Some(recording_key) = &record.recording_key {
+        if let Some(recording_key) = &record.recording_key {
             record.recording_url = self
                 .recording_storage
                 .presign_recording_url(recording_key)
@@ -2129,12 +1997,6 @@ impl<
         let record = authorized_call_record(&self.repo, &receipt).await?;
         let key = record
             .recording_key
-            .or_else(|| {
-                record
-                    .recording_phases
-                    .into_iter()
-                    .find_map(|phase| phase.recording_key)
-            })
             .ok_or_else(|| CallError::NotFound(record.call_id.to_string()))?;
 
         self.recording_storage
@@ -2185,12 +2047,7 @@ impl<
         }
 
         if let Some(storage_keys) = storage_keys {
-            let mut recording_keys = storage_keys.recording_phase_keys;
-            recording_keys.extend(storage_keys.recording_key.iter().cloned());
-            recording_keys.sort_unstable();
-            recording_keys.dedup();
-
-            for key in &recording_keys {
+            if let Some(key) = storage_keys.recording_key.as_deref() {
                 self.recording_storage
                     .delete_recording(key)
                     .await
@@ -2200,17 +2057,14 @@ impl<
                     .ok();
             }
 
-            let mut preview_keys: Vec<_> = recording_keys
-                .iter()
-                .filter(|key| {
-                    storage_keys.preview_key.is_none()
-                        || Some(*key) != storage_keys.recording_key.as_ref()
-                })
-                .flat_map(|key| derive_preview_keys_from_recording_key(key))
-                .chain(storage_keys.preview_key.iter().cloned())
-                .collect();
-            preview_keys.sort_unstable();
-            preview_keys.dedup();
+            let preview_keys = match storage_keys.preview_key {
+                Some(preview_key) => vec![preview_key],
+                None => storage_keys
+                    .recording_key
+                    .as_deref()
+                    .map(derive_preview_keys_from_recording_key)
+                    .unwrap_or_default(),
+            };
 
             for preview_key in preview_keys {
                 self.recording_storage
@@ -2636,23 +2490,88 @@ impl<
     /// Called after the `call_records` row is persisted so that summarization
     /// can run off the request path without blocking call completion. The
     /// spawned task owns cloned handles to `repo`, `summarizer`, and the event
-    /// broker; errors are logged, never propagated. Afterwards it saves the
-    /// transcript as the host's document, so the document carries the summary
-    /// and the generated name. With neither configured no task is spawned.
+    /// broker; errors are logged, never propagated. When no summarizer is
+    /// configured this is a no-op and no task is spawned.
     fn spawn_summarize_call(&self, call_id: Uuid) {
-        let summarizer = self.summarizer.clone();
-        let transcript_documents = self.transcript_documents.clone();
-        if summarizer.is_none() && transcript_documents.is_none() {
+        let Some(summarizer) = self.summarizer.clone() else {
             return;
-        }
+        };
         let repo = self.repo.clone();
         let event_broker = self.event_broker.clone();
         tokio::spawn(async move {
-            if let Some(summarizer) = summarizer {
-                summarize_on_completion(&repo, &summarizer, &event_broker, call_id).await;
+            if let Err(e) = generate_and_persist_custom_speakers(&repo, &summarizer, &call_id).await
+            {
+                tracing::error!(error=?e, %call_id, "failed to generate custom speakers before summarization");
             }
-            if let Some(transcript_documents) = transcript_documents {
-                save_transcript_document(&repo, transcript_documents.as_ref(), call_id).await;
+
+            let record = match repo.get_call_record_by_call_id(&call_id).await {
+                Ok(Some(record)) => record,
+                Ok(None) => {
+                    tracing::warn!(%call_id, "call record not found for summarization; skipping");
+                    return;
+                }
+                Err(e) => {
+                    tracing::error!(error=?e, %call_id, "failed to load call record for summarization");
+                    return;
+                }
+            };
+
+            if record.transcript.is_empty() {
+                tracing::info!(%call_id, "call has empty transcript; skipping summarization");
+                return;
+            }
+
+            let summary = match summarizer
+                .summarize_call(
+                    &call_id,
+                    summary_transcript(record.transcript, &record.guests),
+                )
+                .await
+            {
+                Ok(Some(summary)) => summary,
+                Ok(None) => {
+                    tracing::info!(
+                        %call_id,
+                        "summarizer returned no summary (uninformative transcript); skipping persistence"
+                    );
+                    return;
+                }
+                Err(e) => {
+                    tracing::error!(error=?e, %call_id, "failed to summarize call on completion");
+                    return;
+                }
+            };
+
+            let summary_persisted = match repo.insert_call_summary(&call_id, &summary).await {
+                Ok(persisted) => persisted,
+                Err(e) => {
+                    tracing::error!(error=?e, %call_id, "failed to persist call summary");
+                    return;
+                }
+            };
+
+            let ai_name_generated = generate_and_persist_call_name(
+                &repo,
+                &summarizer,
+                &call_id,
+                &summary,
+                record.custom_name.is_none(),
+            )
+            .await;
+
+            if summary_persisted {
+                publish_call_event(
+                    &event_broker,
+                    &CallMacroEvent::record_summarized(CallRecordSummarizedMetadata {
+                        call_id,
+                        channel_id: record.channel_id,
+                        ai_name_generated,
+                    }),
+                );
+                publish_call_notification(
+                    &event_broker,
+                    CallNotificationEvent::Summarized(CallNotificationMetadata::new(call_id, None)),
+                );
             }
         });
     }
@@ -2670,116 +2589,6 @@ impl<
         tokio::spawn(async move {
             enroll_stable_speaker_voices_for_call_record(&repo, &voice_repo, call_record_id).await;
         });
-    }
-}
-
-/// Speaker naming, summary and AI call name for a call that just ended.
-async fn summarize_on_completion<R, Sm, B>(
-    repo: &R,
-    summarizer: &Sm,
-    event_broker: &B,
-    call_id: Uuid,
-) where
-    R: CallRepository,
-    Sm: CallSummarizer,
-    B: MacroEventBroker,
-{
-    if let Err(e) = generate_and_persist_custom_speakers(repo, summarizer, &call_id).await {
-        tracing::error!(error=?e, %call_id, "failed to generate custom speakers before summarization");
-    }
-
-    let record = match repo.get_call_record_by_call_id(&call_id).await {
-        Ok(Some(record)) => record,
-        Ok(None) => {
-            tracing::warn!(%call_id, "call record not found for summarization; skipping");
-            return;
-        }
-        Err(e) => {
-            tracing::error!(error=?e, %call_id, "failed to load call record for summarization");
-            return;
-        }
-    };
-
-    if record.transcript.is_empty() {
-        tracing::info!(%call_id, "call has empty transcript; skipping summarization");
-        return;
-    }
-
-    let summary = match summarizer
-        .summarize_call(
-            &call_id,
-            summary_transcript(record.transcript, &record.guests),
-        )
-        .await
-    {
-        Ok(Some(summary)) => summary,
-        Ok(None) => {
-            tracing::info!(
-                %call_id,
-                "summarizer returned no summary (uninformative transcript); skipping persistence"
-            );
-            return;
-        }
-        Err(e) => {
-            tracing::error!(error=?e, %call_id, "failed to summarize call on completion");
-            return;
-        }
-    };
-
-    let summary_persisted = match repo.insert_call_summary(&call_id, &summary).await {
-        Ok(persisted) => persisted,
-        Err(e) => {
-            tracing::error!(error=?e, %call_id, "failed to persist call summary");
-            return;
-        }
-    };
-
-    let ai_name_generated = generate_and_persist_call_name(
-        repo,
-        summarizer,
-        &call_id,
-        &summary,
-        record.custom_name.is_none(),
-    )
-    .await;
-
-    if summary_persisted {
-        publish_call_event(
-            event_broker,
-            &CallMacroEvent::record_summarized(CallRecordSummarizedMetadata {
-                call_id,
-                channel_id: record.channel_id,
-                ai_name_generated,
-            }),
-        );
-        publish_call_notification(
-            event_broker,
-            CallNotificationEvent::Summarized(CallNotificationMetadata::new(call_id, None)),
-        );
-    }
-}
-
-/// Save the finished call's transcript as the host's document. Reloads the
-/// record so the document sees the summary and name written just before.
-#[tracing::instrument(name = "call.transcript_document", skip(repo, transcript_documents))]
-async fn save_transcript_document<R: CallRepository>(
-    repo: &R,
-    transcript_documents: &dyn crate::domain::ports::CallTranscriptDocuments,
-    call_id: Uuid,
-) {
-    let record = match repo.get_call_record_by_call_id(&call_id).await {
-        Ok(Some(record)) => record,
-        Ok(None) => return,
-        Err(e) => {
-            tracing::error!(error=?e, %call_id, "failed to load call record for its transcript document");
-            return;
-        }
-    };
-    if record.transcript.is_empty() || record.is_active {
-        return;
-    }
-    if let Err(error) = transcript_documents.save(&record).await {
-        tracing::error!(error=?error, %call_id, "failed to save call transcript document");
     }
 }
 
@@ -2968,17 +2777,13 @@ async fn enroll_stable_speaker_voices_for_call_record<R: CallRepository, Vr: Voi
 /// Extract the recording key from a full S3 URL.
 ///
 /// Given `https://bucket.s3.amazonaws.com/calls/UUID/TIMESTAMP.mp4`,
-/// returns `UUID/TIMESTAMP.mp4`. Path-style locations from custom endpoints
-/// (`https://host/bucket/calls/UUID/TIMESTAMP.mp4`) work too, including buckets
-/// whose name ends in `calls` or is `calls`: the key prefix is the last
-/// `/calls/` segment boundary. Falls back to the full URL if it does not
-/// contain the `calls/` prefix.
+/// returns `UUID/TIMESTAMP.mp4`. Falls back to the full URL if it does
+/// not contain the `calls/` prefix.
 fn extract_recording_key(file_url: &str) -> &str {
-    const PREFIX: &str = "calls/";
-    if let Some(idx) = file_url.rfind("/calls/") {
-        return &file_url[idx + 1 + PREFIX.len()..];
-    }
-    file_url.strip_prefix(PREFIX).unwrap_or(file_url)
+    file_url
+        .find("calls/")
+        .map(|idx| &file_url[idx + "calls/".len()..])
+        .unwrap_or(file_url)
 }
 
 fn recording_key_parent_and_file_name(recording_key: &str) -> Option<(&str, &str)> {

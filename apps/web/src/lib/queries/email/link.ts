@@ -1,5 +1,4 @@
 import { useUserId } from '@core/context/user';
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import { Telemetry } from '@macro-inc/observability';
@@ -98,35 +97,24 @@ export function useEmailLinksQuery(enabled: Accessor<boolean> = queryEnabled) {
 /**
  * The link id of the user's primary inbox — their own `is_primary` link.
  * Delegated inboxes are primary for their own account, hence the macro_id
- * guard. `undefined` until links load or if none match. Pass `isMailbox` from
- * mail surfaces: a calendar-only link is no primary inbox.
+ * guard. `undefined` until links load or if none match.
  */
-export function findPrimaryEmailLinkId<
-  T extends { id: string; is_primary: boolean; macro_id: string },
->(
-  links: readonly T[],
-  userId: string | undefined,
-  isMailbox: (link: T) => boolean = () => true
+export function findPrimaryEmailLinkId(
+  links: readonly { id: string; is_primary: boolean; macro_id: string }[],
+  userId: string | undefined
 ): string | undefined {
   if (!userId) return undefined;
-  return links.find(
-    (link) => link.is_primary && link.macro_id === userId && isMailbox(link)
-  )?.id;
+  return links.find((link) => link.is_primary && link.macro_id === userId)?.id;
 }
 
 export function usePrimaryEmailLinkId() {
   const linksQuery = useEmailLinksQuery();
   const userId = useUserId();
-  const isMailbox = useIsMailboxLink();
   return createMemo(() => {
     // Offline GraphQL mail can render before this REST lookup completes.
     // Reading its pending resource would suspend the surrounding email view.
     if (!queryReadyGate(linksQuery)) return undefined;
-    return findPrimaryEmailLinkId(
-      linksQuery.data.links ?? [],
-      userId(),
-      isMailbox
-    );
+    return findPrimaryEmailLinkId(linksQuery.data.links ?? [], userId());
   });
 }
 

@@ -19,10 +19,7 @@ mod undo;
 mod views;
 
 use models_databases::MAX_OPTION_LABEL_LEN;
-use std::{
-    collections::{HashMap, HashSet},
-    sync::Arc,
-};
+use std::collections::{HashMap, HashSet};
 
 use activity::Actor;
 use chrono::Utc;
@@ -31,7 +28,6 @@ use entity_access::domain::models::{
     OwnerAccessLevel, RequiredPermission, ViewAccessLevel,
 };
 use macro_event_broker::MacroEventBroker;
-use macro_user_id::user_id::MacroUserIdStr;
 use models_properties::service::property_option::PropertyOptionValue;
 use models_properties::service::property_value::PropertyValue;
 use models_properties::shared::DataType;
@@ -66,12 +62,6 @@ const MAX_NAME_LEN: usize = 200;
 /// Most rows a schema operation converts in one go.
 const MAX_CONVERTED_ROWS: usize = 200_000;
 
-/// Receives newly inserted rows in committed database operations.
-pub trait RowCreationObserver: std::fmt::Debug + Send + Sync {
-    /// Records the given number of rows as new.
-    fn rows_created(&self, user: &MacroUserIdStr<'static>, count: usize);
-}
-
 /// Concrete databases service backed by its ports.
 ///
 /// `Events` is the best-effort liveness fan-out to open clients; `Broker`
@@ -85,7 +75,6 @@ pub struct DatabasesServiceImpl<Repository, Definitions, Cells, Events, Access, 
     events: Events,
     access: Access,
     broker: Broker,
-    row_creation_observer: Option<Arc<dyn RowCreationObserver>>,
 }
 
 fn repository_error<E: std::error::Error + Send + Sync + 'static>(e: E) -> DatabaseError {
@@ -269,17 +258,7 @@ where
             events,
             access,
             broker,
-            row_creation_observer: None,
         }
-    }
-
-    /// Observe committed row inserts through this service.
-    pub fn with_row_creation_observer(
-        mut self,
-        observer: Option<Arc<dyn RowCreationObserver>>,
-    ) -> Self {
-        self.row_creation_observer = observer;
-        self
     }
 
     /// Publish one domain event. The write it describes already committed,
@@ -841,9 +820,7 @@ where
         viewer: Viewer,
         batch: OpBatch,
     ) -> Result<Vec<models_databases::OpResult>, DatabaseError> {
-        self.apply_database_ops(receipt, viewer, batch)
-            .await
-            .map(|applied| applied.results)
+        self.apply_database_ops(receipt, viewer, batch).await
     }
 
     #[tracing::instrument(skip(self, receipt, viewer, batch), err)]
@@ -853,7 +830,13 @@ where
         viewer: Viewer,
         batch: OpBatch,
     ) -> Result<crate::domain::models::AppliedOps, DatabaseError> {
-        self.apply_database_ops(receipt, viewer, batch).await
+        self.apply_batch(
+            &receipt,
+            &viewer,
+            &batch,
+            &crate::domain::journal::Restoration::default(),
+        )
+        .await
     }
 
     #[tracing::instrument(skip(self, receipt, viewer), err)]

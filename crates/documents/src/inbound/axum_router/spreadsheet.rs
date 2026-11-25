@@ -34,7 +34,7 @@ use macro_authorization::MacroAuthorizationService;
 use model_error_response::ErrorResponse;
 
 /// Request to create a blank native spreadsheet.
-#[derive(Debug, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateSpreadsheetRequest {
     /// Spreadsheet name.

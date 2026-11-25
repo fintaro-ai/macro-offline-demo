@@ -534,16 +534,6 @@
               }
             }
           },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "",
             "content": {
@@ -605,16 +595,6 @@
             }
           },
           "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -693,16 +673,6 @@
             }
           },
           "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -947,613 +917,6 @@
             }
           },
           "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/artifacts": {
-      "post": {
-        "tags": ["artifacts"],
-        "summary": "Create an artifact: a document of file type `artifact`, and its version 1\nwhen files are given.",
-        "operationId": "create_artifact",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateArtifactRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/artifacts/{document_id}": {
-      "get": {
-        "tags": ["artifacts"],
-        "summary": "The artifact with its current version.",
-        "operationId": "get_artifact",
-        "parameters": [
-          {
-            "name": "document_id",
-            "in": "path",
-            "description": "Artifact document ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/artifacts/{document_id}/uploads": {
-      "post": {
-        "tags": ["artifacts"],
-        "summary": "Presigned uploads for the objects not yet stored for this artifact.",
-        "operationId": "create_artifact_uploads",
-        "parameters": [
-          {
-            "name": "document_id",
-            "in": "path",
-            "description": "Artifact document ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ArtifactUploadsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactUploadsResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/artifacts/{document_id}/versions": {
-      "get": {
-        "tags": ["artifacts"],
-        "summary": "Version history, newest first.",
-        "operationId": "list_artifact_versions",
-        "parameters": [
-          {
-            "name": "document_id",
-            "in": "path",
-            "description": "Artifact document ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactVersionsResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": ["artifacts"],
-        "summary": "Publish a new version.",
-        "operationId": "publish_artifact_version",
-        "parameters": [
-          {
-            "name": "document_id",
-            "in": "path",
-            "description": "Artifact document ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PublishVersionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactVersionResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The artifact moved past `base_version`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/artifacts/{document_id}/versions/{number}": {
-      "get": {
-        "tags": ["artifacts"],
-        "summary": "One version.",
-        "operationId": "get_artifact_version",
-        "parameters": [
-          {
-            "name": "document_id",
-            "in": "path",
-            "description": "Artifact document ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "number",
-            "in": "path",
-            "description": "Version number",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactVersionResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/artifacts/{document_id}/versions/{number}/restore": {
-      "post": {
-        "tags": ["artifacts"],
-        "summary": "Publish an old version again as the newest one.",
-        "operationId": "restore_artifact_version",
-        "parameters": [
-          {
-            "name": "document_id",
-            "in": "path",
-            "description": "Artifact document ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "number",
-            "in": "path",
-            "description": "Version to restore",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactVersionResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/artifacts/{document_id}/view_url": {
-      "post": {
-        "tags": ["artifacts"],
-        "summary": "A URL rendering a version (or one scene) on the artifact's own origin.",
-        "operationId": "get_artifact_view_url",
-        "parameters": [
-          {
-            "name": "document_id",
-            "in": "path",
-            "description": "Artifact document ID",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ArtifactViewUrlRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactViewUrlResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -3162,7 +2525,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MeetingLookup"
+                  "$ref": "#/components/schemas/Meeting"
                 }
               }
             }
@@ -4790,177 +4153,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/call/record/{call_id}/voice": {
-      "get": {
-        "tags": ["call::inbound::axum_router::voice"],
-        "summary": "Read current generation and observed controls.",
-        "operationId": "get_voice_participant",
-        "parameters": [
-          {
-            "name": "call_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceParticipantStatus"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        }
-      },
-      "put": {
-        "tags": ["call::inbound::axum_router::voice"],
-        "summary": "Add one explicit named participant.",
-        "operationId": "add_voice_participant",
-        "parameters": [
-          {
-            "name": "call_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VoiceParticipantAddRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceParticipantStatus"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": ""
-          },
-          "409": {
-            "description": ""
-          },
-          "429": {
-            "description": ""
-          }
-        }
-      },
-      "delete": {
-        "tags": ["call::inbound::axum_router::voice"],
-        "summary": "Invalidate the generation before deleting its dispatch and participant.",
-        "operationId": "remove_voice_participant",
-        "parameters": [
-          {
-            "name": "call_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VoiceParticipantRemoveRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceParticipantStatus"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": ""
-          },
-          "409": {
-            "description": ""
-          }
-        }
-      },
-      "patch": {
-        "tags": ["call::inbound::axum_router::voice"],
-        "summary": "Apply fenced pause and global output controls.",
-        "operationId": "update_voice_participant",
-        "parameters": [
-          {
-            "name": "call_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VoiceParticipantUpdateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VoiceParticipantStatus"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": ""
-          },
-          "409": {
-            "description": ""
           }
         }
       }
@@ -7848,16 +7040,6 @@
               }
             }
           },
-          "403": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "404": {
             "description": "",
             "content": {
@@ -7930,16 +7112,6 @@
             }
           },
           "401": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -12766,25 +11938,6 @@
         }
       }
     },
-    "/csp/origins": {
-      "get": {
-        "tags": ["macro cloud storage service"],
-        "summary": "The origins the web app's CSP must allow for `connect-src` and `media-src`.",
-        "operationId": "get_csp_origins",
-        "responses": {
-          "200": {
-            "description": "Origins for connect-src and media-src; public and cacheable for a few minutes",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CspOrigins"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/databases": {
       "get": {
         "tags": ["databases"],
@@ -15883,7 +15036,6 @@
     "/documents/preview": {
       "post": {
         "tags": ["document"],
-        "summary": "Previews of the given documents, with details only for those the caller can\nview.",
         "operationId": "get_batch_preview_handler",
         "requestBody": {
           "content": {
@@ -20091,7 +19243,7 @@
       },
       "delete": {
         "tags": ["whatsapp_linked::inbound::router"],
-        "summary": "Delete the chat with its messages and media, for everyone it is shared with. Owner only; cannot be undone.",
+        "summary": "Stop syncing the chat, locally. Owner only, in their own session.",
         "operationId": "external_chat_remove",
         "parameters": [
           {
@@ -22186,28 +21338,6 @@
           },
           "401": {
             "description": "Authentication failed"
-          }
-        }
-      }
-    },
-    "/github/stars": {
-      "get": {
-        "tags": ["macro cloud storage service"],
-        "summary": "The public star count of the Macro repository, cached for an hour.",
-        "operationId": "get_github_stars",
-        "responses": {
-          "200": {
-            "description": "Star count; public and cacheable for an hour",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GithubStarsResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "GitHub could not be reached and no earlier count is known"
           }
         }
       }
@@ -28803,7 +27933,7 @@
     "/projects/preview": {
       "post": {
         "tags": ["project"],
-        "summary": "Get previews for a batch of project IDs, with details only for those the\ncaller can view.",
+        "summary": "Get previews for a batch of project IDs.",
         "operationId": "get_batch_project_preview",
         "requestBody": {
           "content": {
@@ -35502,273 +34632,6 @@
           }
         }
       },
-      "ArtifactFileResponse": {
-        "type": "object",
-        "description": "A file of a version.",
-        "required": ["path", "sha256", "size", "content_type"],
-        "properties": {
-          "content_type": {
-            "type": "string",
-            "description": "Content type."
-          },
-          "path": {
-            "type": "string",
-            "description": "Path."
-          },
-          "sha256": {
-            "type": "string",
-            "description": "Hex SHA-256."
-          },
-          "size": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Size in bytes.",
-            "minimum": 0
-          }
-        }
-      },
-      "ArtifactResponse": {
-        "type": "object",
-        "description": "An artifact with its current version.",
-        "required": ["document_id", "name", "owner", "current"],
-        "properties": {
-          "current": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ArtifactVersionResponse",
-                "description": "The current version; null until the first publish."
-              }
-            ]
-          },
-          "document_id": {
-            "type": "string",
-            "description": "The artifact document."
-          },
-          "name": {
-            "type": "string",
-            "description": "Name."
-          },
-          "owner": {
-            "type": "string",
-            "description": "Owner."
-          }
-        }
-      },
-      "ArtifactTheme": {
-        "type": "string",
-        "description": "Color scheme for the rendered page.",
-        "enum": ["light", "dark"]
-      },
-      "ArtifactUploadResponse": {
-        "type": "object",
-        "description": "Where to `PUT` one object.",
-        "required": ["sha256", "url", "headers"],
-        "properties": {
-          "headers": {
-            "type": "object",
-            "description": "Headers the `PUT` must carry.",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "propertyNames": {
-              "type": "string"
-            }
-          },
-          "sha256": {
-            "type": "string",
-            "description": "The object's digest."
-          },
-          "url": {
-            "type": "string",
-            "description": "Presigned URL."
-          }
-        }
-      },
-      "ArtifactUploadsRequest": {
-        "type": "object",
-        "description": "Objects a publisher wants to upload.",
-        "required": ["files"],
-        "properties": {
-          "files": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UploadFileBody"
-            },
-            "description": "The objects."
-          }
-        }
-      },
-      "ArtifactUploadsResponse": {
-        "type": "object",
-        "description": "Uploads for the objects not yet stored. Stored ones are left out.",
-        "required": ["uploads"],
-        "properties": {
-          "uploads": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArtifactUploadResponse"
-            },
-            "description": "One per missing object."
-          }
-        }
-      },
-      "ArtifactVersionResponse": {
-        "type": "object",
-        "description": "A published version.",
-        "required": ["number", "files", "scenes", "created_by", "created_at"],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Publish time."
-          },
-          "created_by": {
-            "type": "string",
-            "description": "The user who published it."
-          },
-          "created_by_agent": {
-            "type": ["string", "null"],
-            "description": "The bot that published it for them."
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArtifactFileResponse"
-            },
-            "description": "Files by path."
-          },
-          "message": {
-            "type": ["string", "null"],
-            "description": "What changed."
-          },
-          "number": {
-            "type": "integer",
-            "format": "int32",
-            "description": "1, 2, 3 … per artifact."
-          },
-          "scenes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneBody"
-            },
-            "description": "Scenes in order."
-          }
-        }
-      },
-      "ArtifactVersionSummaryResponse": {
-        "type": "object",
-        "description": "A version in the history.",
-        "required": [
-          "number",
-          "created_by",
-          "created_at",
-          "file_count",
-          "total_size"
-        ],
-        "properties": {
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Publish time."
-          },
-          "created_by": {
-            "type": "string",
-            "description": "The user who published it."
-          },
-          "created_by_agent": {
-            "type": ["string", "null"],
-            "description": "The bot that published it for them."
-          },
-          "file_count": {
-            "type": "integer",
-            "description": "Number of files.",
-            "minimum": 0
-          },
-          "message": {
-            "type": ["string", "null"],
-            "description": "What changed."
-          },
-          "number": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Version number."
-          },
-          "total_size": {
-            "type": "integer",
-            "format": "int64",
-            "description": "All files' bytes together.",
-            "minimum": 0
-          }
-        }
-      },
-      "ArtifactVersionsResponse": {
-        "type": "object",
-        "description": "Version history.",
-        "required": ["versions"],
-        "properties": {
-          "versions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArtifactVersionSummaryResponse"
-            },
-            "description": "Newest first."
-          }
-        }
-      },
-      "ArtifactViewUrlRequest": {
-        "type": "object",
-        "description": "Ask for a URL rendering a version.",
-        "properties": {
-          "scene": {
-            "type": ["string", "null"],
-            "description": "Scene to open instead of `index.html`."
-          },
-          "theme": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ArtifactTheme",
-                "description": "Color scheme, passed to the page as `?theme=`."
-              }
-            ]
-          },
-          "version": {
-            "type": ["integer", "null"],
-            "format": "int32",
-            "description": "Version; the current one when omitted."
-          }
-        }
-      },
-      "ArtifactViewUrlResponse": {
-        "type": "object",
-        "description": "A URL rendering a version on the artifact's own origin.",
-        "required": ["url", "origin", "version", "expires_at"],
-        "properties": {
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the URL stops working."
-          },
-          "origin": {
-            "type": "string",
-            "description": "The artifact's origin; frame messages must come from exactly this."
-          },
-          "url": {
-            "type": "string",
-            "description": "The URL, for an iframe `src`."
-          },
-          "version": {
-            "type": "integer",
-            "format": "int32",
-            "description": "The version it renders."
-          }
-        }
-      },
       "AttachmentChange": {
         "oneOf": [
           {
@@ -37657,13 +36520,6 @@
             },
             "description": "Macro-account participants (both active and historic)."
           },
-          "recordingPhases": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CallRecordingPhase"
-            },
-            "description": "Native recording phases in capture order."
-          },
           "recordingPreviewUrl": {
             "type": ["string", "null"],
             "description": "Presigned URL for the call recording preview image, if available."
@@ -37914,10 +36770,6 @@
             "format": "date-time",
             "description": "When the speaker stopped (if known)."
           },
-          "recordingPhaseId": {
-            "type": ["string", "null"],
-            "description": "Recording phase containing the beginning of this segment."
-          },
           "segmentId": {
             "type": ["string", "null"],
             "description": "LiveKit segment ID (nullable for archived records)."
@@ -37943,31 +36795,6 @@
           }
         }
       },
-      "CallRecordingPhase": {
-        "type": "object",
-        "description": "A continuous native recording within a call.",
-        "required": ["id", "startedAt"],
-        "properties": {
-          "endedAt": {
-            "type": ["string", "null"],
-            "format": "date-time",
-            "description": "When capture ended, when known."
-          },
-          "id": {
-            "type": "string",
-            "description": "LiveKit egress ID, or a stable identifier for a legacy recording."
-          },
-          "recordingUrl": {
-            "type": ["string", "null"],
-            "description": "Presigned playback URL for viewers."
-          },
-          "startedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Wall-clock instant corresponding to the start of playback."
-          }
-        }
-      },
       "CallStatus": {
         "type": "string",
         "description": "Viewer-relative attendance status for a call record.\nSerializes as `ATTENDED`, `MISSED`, or `UNATTENDED`.",
@@ -37982,8 +36809,7 @@
           "callId",
           "token",
           "roomName",
-          "serverUrl",
-          "recordingEnabled"
+          "serverUrl"
         ],
         "properties": {
           "callId": {
@@ -37999,10 +36825,6 @@
           "participantId": {
             "type": "string",
             "description": "RTC participant identity."
-          },
-          "recordingEnabled": {
-            "type": "boolean",
-            "description": "Whether this deployment records and transcribes calls."
           },
           "roomName": {
             "type": "string",
@@ -41307,40 +40129,6 @@
           }
         }
       },
-      "CreateArtifactRequest": {
-        "type": "object",
-        "description": "Create an artifact with its first version.",
-        "required": ["name"],
-        "properties": {
-          "files": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FileInputBody"
-            },
-            "description": "Files of version 1, each with its content. Omit to create the\nartifact without a version, upload through `/uploads`, then publish."
-          },
-          "message": {
-            "type": ["string", "null"],
-            "description": "What it is."
-          },
-          "name": {
-            "type": "string",
-            "description": "Name."
-          },
-          "project_id": {
-            "type": ["string", "null"],
-            "format": "uuid",
-            "description": "Folder to create it in; needs edit access to it."
-          },
-          "scenes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneBody"
-            },
-            "description": "Scenes."
-          }
-        }
-      },
       "CreateBotRequest": {
         "type": "object",
         "description": "Request to create a bot.",
@@ -43180,27 +41968,6 @@
         "type": "string",
         "description": "How `cropPicture` fits a picture's image to its frame.",
         "enum": ["fill", "fit"]
-      },
-      "CspOrigins": {
-        "type": "object",
-        "description": "Origins for the web app's `connect-src` and `media-src` directives.\n\nEvery entry is `scheme://host[:port]`: lowercase, no path, no default\nport, no wildcard. Both lists are sorted and free of duplicates.",
-        "required": ["connectOrigins", "mediaOrigins"],
-        "properties": {
-          "connectOrigins": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Origins fetched, uploaded to or connected to by script: presigned S3\nhosts, CloudFront downloads, and LiveKit over `wss`/`https`."
-          },
-          "mediaOrigins": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Origins audio and video elements load from: presigned S3 hosts and\nCloudFront (documents, email attachments, call recordings)."
-          }
-        }
       },
       "CustomSpeakerAssignment": {
         "type": "object",
@@ -51456,29 +50223,6 @@
         "description": "What happened to a file, on the wire.",
         "enum": ["added", "modified", "deleted", "renamed"]
       },
-      "FileInputBody": {
-        "type": "object",
-        "description": "A file of a version as sent.",
-        "required": ["path", "content_type", "sha256"],
-        "properties": {
-          "content_base64": {
-            "type": ["string", "null"],
-            "description": "The bytes, base64. Omit when the object is already stored for this\nartifact (uploaded through `/uploads`, or in an earlier version)."
-          },
-          "content_type": {
-            "type": "string",
-            "description": "One of the allowed content types."
-          },
-          "path": {
-            "type": "string",
-            "description": "Relative `/`-separated path, e.g. `scenes/empty.html`."
-          },
-          "sha256": {
-            "type": "string",
-            "description": "Hex SHA-256 of the bytes."
-          }
-        }
-      },
       "FileSystemNodeWithIds": {
         "oneOf": [
           {
@@ -51530,7 +50274,6 @@
           "md",
           "spreadsheet",
           "canvas",
-          "artifact",
           "coffee",
           "cson",
           "iced",
@@ -54314,18 +53057,6 @@
           }
         }
       },
-      "GithubStarsResponse": {
-        "type": "object",
-        "description": "The star count of the repository.",
-        "required": ["stars"],
-        "properties": {
-          "stars": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          }
-        }
-      },
       "GithubUserFacet": {
         "type": "object",
         "description": "A GitHub user among the visible pull requests, as an author or an assignee.",
@@ -56663,25 +55394,6 @@
             "description": "True for the owner of an uncancelled standalone meeting."
           }
         }
-      },
-      "MeetingLookup": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Meeting",
-            "description": "The meeting metadata."
-          },
-          {
-            "type": "object",
-            "required": ["recordingEnabled"],
-            "properties": {
-              "recordingEnabled": {
-                "type": "boolean",
-                "description": "Whether this deployment records and transcribes calls."
-              }
-            }
-          }
-        ],
-        "description": "Public meeting metadata plus the capture notice shown before joining."
       },
       "MeetingParticipant": {
         "type": "object",
@@ -62747,36 +61459,6 @@
         ],
         "description": "Property value (service representation).\n\nRepresents the actual value stored for an entity property.\nThis is serialized to/from JSONB in the database."
       },
-      "PublishVersionRequest": {
-        "type": "object",
-        "description": "Publish a version.",
-        "required": ["files"],
-        "properties": {
-          "base_version": {
-            "type": ["integer", "null"],
-            "format": "int32",
-            "description": "The version this one builds on, 0 when none is published yet;\npublishing fails with 409 when the artifact has moved past it."
-          },
-          "files": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FileInputBody"
-            },
-            "description": "Files."
-          },
-          "message": {
-            "type": ["string", "null"],
-            "description": "What changed."
-          },
-          "scenes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SceneBody"
-            },
-            "description": "Scenes."
-          }
-        }
-      },
       "QueryDefinition": {
         "type": "object",
         "description": "A versioned query definition.",
@@ -64115,25 +62797,6 @@
           "teamId": {
             "type": ["string", "null"],
             "format": "uuid"
-          }
-        }
-      },
-      "SceneBody": {
-        "type": "object",
-        "description": "A named page of a version.",
-        "required": ["id", "title", "path"],
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Slug: lowercase letters, digits and dashes."
-          },
-          "path": {
-            "type": "string",
-            "description": "The page, one of the version's files."
-          },
-          "title": {
-            "type": "string",
-            "description": "Display title."
           }
         }
       },
@@ -69149,7 +67812,7 @@
         "properties": {
           "how_to_guide_id": {
             "type": "string",
-            "description": "Id of the user's getting-started guide."
+            "description": "Id of the user's \"Macro how to guide\"."
           }
         }
       },
@@ -72131,27 +70794,6 @@
           }
         }
       },
-      "UploadFileBody": {
-        "type": "object",
-        "description": "An object to upload.",
-        "required": ["sha256", "size", "content_type"],
-        "properties": {
-          "content_type": {
-            "type": "string",
-            "description": "Content type."
-          },
-          "sha256": {
-            "type": "string",
-            "description": "Hex SHA-256 of the bytes."
-          },
-          "size": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Size in bytes.",
-            "minimum": 0
-          }
-        }
-      },
       "UploadFileResponse": {
         "type": "object",
         "description": "The document created from the uploaded bytes.",
@@ -72975,148 +71617,6 @@
           }
         }
       },
-      "VoiceDesiredStatus": {
-        "type": "string",
-        "description": "Desired provider lifecycle; scalar wire format is shared with the worker protocol.",
-        "enum": ["running", "paused", "removed"]
-      },
-      "VoiceFailure": {
-        "type": "string",
-        "description": "Allowlisted operational failure categories; never provider error payloads.",
-        "enum": [
-          "startup_timeout",
-          "worker_lost",
-          "provider_error",
-          "expired",
-          "no_humans",
-          "dispatch_error"
-        ]
-      },
-      "VoiceParticipantAddRequest": {
-        "type": "object",
-        "description": "Add or idempotently return the current participant.",
-        "properties": {
-          "generation": {
-            "type": ["string", "null"],
-            "format": "uuid",
-            "description": "Required when re-adding a stopped generation; omitted only for first add."
-          }
-        },
-        "additionalProperties": false
-      },
-      "VoiceParticipantPhase": {
-        "type": "string",
-        "description": "Content-free worker observation and public lifecycle status.",
-        "enum": [
-          "unavailable",
-          "absent",
-          "connecting",
-          "listening",
-          "speaking",
-          "paused",
-          "stopping",
-          "stopped",
-          "error"
-        ]
-      },
-      "VoiceParticipantRemoveRequest": {
-        "type": "object",
-        "description": "Remove only the specified generation.",
-        "required": ["generation"],
-        "properties": {
-          "generation": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Generation shown by the client."
-          }
-        },
-        "additionalProperties": false
-      },
-      "VoiceParticipantStatus": {
-        "type": "object",
-        "description": "Public projection of the durable lifecycle.",
-        "required": [
-          "controlVersion",
-          "status",
-          "paused",
-          "muted",
-          "providerAvailable"
-        ],
-        "properties": {
-          "botIdentity": {
-            "type": ["string", "null"],
-            "description": "Server-selected bot identity, never an inviting human's identity."
-          },
-          "controlVersion": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Monotonically increasing command version, including across re-add."
-          },
-          "expiresAt": {
-            "type": ["string", "null"],
-            "format": "date-time",
-            "description": "Absolute hard stop for this generation."
-          },
-          "failure": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/VoiceFailure",
-                "description": "Sanitized category, never provider payloads."
-              }
-            ]
-          },
-          "generation": {
-            "type": ["string", "null"],
-            "format": "uuid",
-            "description": "Current fencing generation; absent before the first add."
-          },
-          "muted": {
-            "type": "boolean",
-            "description": "Global output mute closes provider and media; resume starts fresh context."
-          },
-          "paused": {
-            "type": "boolean",
-            "description": "Whether provider work is paused; resume starts fresh context."
-          },
-          "providerAvailable": {
-            "type": "boolean",
-            "description": "Operational gateway admission has been explicitly configured."
-          },
-          "status": {
-            "$ref": "#/components/schemas/VoiceParticipantPhase",
-            "description": "Connecting, listening, speaking, paused, stopping, stopped, error, absent or unavailable."
-          }
-        }
-      },
-      "VoiceParticipantUpdateRequest": {
-        "type": "object",
-        "description": "Explicit global desired controls, fenced against stale tabs.",
-        "required": ["generation", "expectedControlVersion", "paused", "muted"],
-        "properties": {
-          "expectedControlVersion": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Control snapshot version shown by the client; stale snapshots are rejected."
-          },
-          "generation": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Generation shown by the client."
-          },
-          "muted": {
-            "type": "boolean",
-            "description": "Cancel the current response and close provider and media while globally muted."
-          },
-          "paused": {
-            "type": "boolean",
-            "description": "Close provider work and stop both media directions while paused."
-          }
-        },
-        "additionalProperties": false
-      },
       "WaitingForInputMetadata": {
         "type": "object",
         "description": "The agent asked its owner a question and is blocked on the answer.",
@@ -73922,10 +72422,6 @@
     {
       "name": "forms",
       "description": "Macro Forms: questionnaires over a database table"
-    },
-    {
-      "name": "artifacts",
-      "description": "Agent-published web pages"
     }
   ]
 }

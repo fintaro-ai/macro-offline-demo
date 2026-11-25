@@ -13,7 +13,7 @@ export type AuthSession =
   | { t: 'signed-out' }
   | { t: 'signed-in'; user: AuthUser };
 
-export type SsoProvider = 'google' | 'microsoft' | 'apple' | 'login-idp';
+export type SsoProvider = 'google' | 'microsoft' | 'apple';
 export type AuthIntent = 'login' | 'signup' | 'agent-signup';
 
 export type SendCodeResult =

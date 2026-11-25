@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 export default {
   addToMessage: 'Add to message',
   mention: 'Mention',
@@ -10,7 +9,7 @@ export default {
   newPoll: 'New poll',
   newForm: 'New form',
   newDocument: 'New document',
-  askMacro: `Ask ${APP_NAME}`,
+  askMacro: 'Ask Macro',
   joinCall: 'Join call',
   startCall: 'Start a call',
   microphone: 'Dictate or record',

@@ -1,10 +1,9 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
-import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { useEmail, useIsAuthenticated } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
 import { fireAndForget } from '@core/util/fireAndForget';
+import LogoIcon from '@icon/macro-logo.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
 import XIcon from '@icon/system/regular/x.svg';
@@ -14,7 +13,7 @@ import {
   useGtmInviteLinksQuery,
   useRevokeGtmInviteLinkMutation,
 } from '@queries/gtm-invite/links';
-import { Navigate, useNavigate } from '@solidjs/router';
+import { useNavigate } from '@solidjs/router';
 import { Button, cn } from '@ui';
 import {
   createMemo,
@@ -26,7 +25,6 @@ import {
   Show,
   Switch,
 } from 'solid-js';
-import LogoIcon from '../../../branding/macro-logo.svg';
 import {
   buildInviteLinkUrl,
   describeInviteStatus,
@@ -45,7 +43,6 @@ const STAFF_EMAIL_DOMAIN = '@macro.com';
  * gate just keeps everyone else from seeing an empty shell.
  */
 export function InviteLinksPortal() {
-  if (!ENABLE_UPSTREAM_BILLING) return <Navigate href="/" />;
   const isAuthenticated = useIsAuthenticated();
   const email = useEmail();
   const navigate = useNavigate();
@@ -76,7 +73,7 @@ export function InviteLinksPortal() {
           <Match when={isAuthenticated() === false}>
             <Gate
               title="Log in to continue"
-              body={`This page is for ${APP_NAME} staff.`}
+              body="This page is for Macro staff."
               action={
                 <Button
                   variant="primary"
@@ -94,7 +91,7 @@ export function InviteLinksPortal() {
           </Match>
           <Match when={isAuthenticated() === true && !isStaff()}>
             <Gate
-              title={`${APP_NAME} staff only`}
+              title="Macro staff only"
               body="Invite links can only be created from a @macro.com account."
             />
           </Match>

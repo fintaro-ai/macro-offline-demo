@@ -11,11 +11,7 @@ import { HomeRouteView } from '@app/features/home/route-views';
 import { parseProjectRoute } from '@app/features/projects/core/route';
 import { NOT_FOUND_ROUTE_ID } from '@app/routes/app-route';
 import { LoadingBlock } from '@core/component/LoadingBlock';
-import {
-  DEV_MODE_ENV,
-  ENABLE_SCHEDULED_ACTIONS,
-  LOCAL_ONLY,
-} from '@core/constant/featureFlags';
+import { DEV_MODE_ENV, LOCAL_ONLY } from '@core/constant/featureFlags';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { ViewId } from '@core/types/view';
 import { lazy } from '@core/util/lazy';
@@ -399,21 +395,15 @@ registerComponent('email-compose', (params) => {
     />
   );
 });
-registerComponent('routine-compose', (params) => {
-  if (!ENABLE_SCHEDULED_ACTIONS) {
-    return <RedirectSplit to={{ type: 'component', id: 'agents' }} />;
-  }
-
-  return (
-    <RoutineCreator
-      onStart={
-        typeof params.onStart === 'function'
-          ? (params.onStart as () => void)
-          : undefined
-      }
-    />
-  );
-});
+registerComponent('routine-compose', (params) => (
+  <RoutineCreator
+    onStart={
+      typeof params.onStart === 'function'
+        ? (params.onStart as () => void)
+        : undefined
+    }
+  />
+));
 registerComponent('document-compose', (params) => {
   usePageViewTracking('document-compose');
   return <ComposeDocument {...params} />;

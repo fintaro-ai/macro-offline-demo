@@ -63,9 +63,6 @@ DMs, and the shared message store other domains discuss things on.
 
 ## Gotchas
 
-- Hosts wire `ParticipantPolicy` to enforce additional membership and lifecycle rules for
-  feedback channels. Apply it before the first write, including approval of an access
-  request. The upstream default preserves ordinary channel behavior.
 - Deletion is authorized in `ChannelServiceImpl::delete_channel`: the channel
   participant owner may delete it; a team owner/admin may delete only a `team`
   channel whose `team_id` matches their membership. Membership in a channel or
@@ -74,8 +71,6 @@ DMs, and the shared message store other domains discuss things on.
   It reads the active members before the delete removes them, and
   `channel.deleted` carries them so `soup_realtime` can drop the channel from
   their open lists.
-  Marked feedback channels are deleted in the team deletion transaction, even if the owner
-  left earlier. The lifecycle hook announces the committed deletion.
 
 - `match_channel_names.sql` starts from the viewer's memberships and looks
   every channel, participant, person and bot up by key behind `OFFSET 0`
@@ -169,9 +164,6 @@ DMs, and the shared message store other domains discuss things on.
   Every host wraps the contacts ingress in `contacts::domain::list_writes::ListWritesGate`,
   so these sends wait for the `contacts-list-writes` flag; the legacy
   `enqueue_contacts` sync is unchanged.
-- The thread reference adapter uses the shared transaction in
-  `share_permission_db_utils::thread` to preserve existing grants across
-  UUID spellings and write any new channel grant to one permission row.
 - DM invitation emails must stay distinguishable from channel invites (#7964) —
   don't collapse the two email templates.
 - Legacy document/CRM/channel message paths were removed (#6732); don't

@@ -1,8 +1,4 @@
 import { SERVER_HOSTS } from '../constant/servers';
-import {
-  currentImageCspOptions,
-  isImageOriginAllowed,
-} from '../security/image-csp';
 
 /**
  * GitHub blob and `/raw/` links are HTML redirect pages, not image bytes.
@@ -71,15 +67,4 @@ export function displayImageUrl(src: string): string {
  */
 export function isImageProxyUrl(src: string): boolean {
   return src.startsWith(`${SERVER_HOSTS['image-proxy-service']}/proxy?`);
-}
-
-/**
- * `src` as an image the page's `img-src` policy lets load: unchanged when its
- * origin is allowed, else through the image proxy. For avatars and other
- * pictures whose URL comes from an external service or a user.
- */
-export function policySafeImageUrl(src: string): string {
-  return isImageOriginAllowed(src, currentImageCspOptions())
-    ? src
-    : proxyImageUrl(src);
 }

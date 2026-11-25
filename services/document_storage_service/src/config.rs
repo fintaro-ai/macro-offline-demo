@@ -30,16 +30,6 @@ env_vars! {
     pub struct RedisUri;
     pub struct BulkUploadRequestsTable;
     pub struct UploadStagingBucket;
-    /// S3 bucket of static-file-service (`STATIC_STORAGE_BUCKET` there). Read
-    /// here only to tell the web app which storage hosts its CSP must allow.
-    pub struct StaticStorageBucket;
-    /// S3 bucket of email-service's attachments (`ATTACHMENT_BUCKET` there).
-    /// Read here only for the web app's CSP origins.
-    pub struct AttachmentBucket;
-    /// CloudFront distribution of email-service downloads
-    /// (`EMAIL_SERVICE_CLOUDFRONT_DISTRIBUTION_URL` there). Read here only for
-    /// the web app's CSP origins.
-    pub struct EmailServiceCloudfrontDistributionUrl;
     pub struct SyncServiceAuthKey;
     /// Existing authentication-service internal credential, also used by email-service.
     pub struct AuthenticationServiceSecretKey;
@@ -70,42 +60,25 @@ env_vars! {
     pub struct GithubSyncAppPemSecretKey;
     pub struct CalWebhookSecretKey;
     pub struct CalEventTypeContentNamesKey;
+    pub struct MetaPixelId;
+    pub struct MetaAccessToken;
     #[derive(Clone)]
     pub struct DocumentStorageServiceAuthKey;
 }
 
 maybe_env_vars! {
-    /// Operator contacts whose team has access to feedback channels.
-    pub struct TeamFeedbackChannelContacts;
-    /// Operator-supplied starter document titles and Markdown.
-    pub struct StarterDocumentsJson;
     /// Passwords vault endpoint; provision together with issuer and signing key.
     pub struct OpenbaoAddress;
     /// Issuer accepted by the namespace-scoped OpenBao JWT role.
     pub struct PasswordsJwtIssuer;
     /// PEM RSA key minting short-lived team-bound OpenBao service JWTs.
     pub struct PasswordsJwtSigningKey;
-    /// OpenAI-compatible API base (e.g. an LLM gateway such as New API, with
-    /// `/v1`) for task-dedup embeddings. Unset uses the public OpenAI API.
-    pub struct OpenaiBaseUrl;
-    /// Preferred OpenAI-compatible API base for dictation. Only an explicit
-    /// `OPENAI_BASE_URL` can serve as an alternative. Dictation needs at least
-    /// one of the two endpoints.
-    pub struct DictationBaseUrl;
-    /// Cohere-compatible rerank endpoint for task dedup. Unset uses Cohere.
-    pub struct CohereRerankUrl;
     /// Rollout gate for entities owned by bots or teams.
     pub struct EnableNonUserOwners;
     /// Optional name of the LiveKit agent to dispatch for call transcription.
     pub struct LivekitTranscriptionAgentName;
     /// Shared secret for internal call endpoints (e.g. transcript ingestion from the agent).
     pub struct InternalCallSecret;
-    /// Explicit named dispatch target for the optional speaking participant.
-    pub struct CallVoiceAgentName;
-    /// Dedicated worker-only admission credential, never issued to browsers.
-    pub struct CallVoiceWorkerSecret;
-    /// Public pinned OIDC/JWKS and approved regular vcd owner binding.
-    pub struct CallVoiceVcdBinding;
     /// Public base URL of this service (e.g. `https://gateway.macro.com/dss`),
     /// used to build the ring-status URL included in VoIP push payloads.
     /// When unset, payloads omit the URL and native ring-status polling is off.
@@ -118,28 +91,6 @@ maybe_env_vars! {
     pub struct CallRecordingS3AccessKey;
     /// AWS secret key for call recording S3 uploads.
     pub struct CallRecordingS3Secret;
-    /// Optional S3-compatible endpoint URL (for example a self-hosted gateway)
-    /// that LiveKit Egress uploads recordings to. It must be reachable from the
-    /// egress workers. When set, buckets are addressed path-style
-    /// (`endpoint/bucket/key`). Unset uploads to AWS S3.
-    pub struct CallRecordingS3Endpoint;
-    /// Umami host for server-side usage events. Off when unset.
-    pub struct UmamiHost;
-    /// Umami website id of the server events site.
-    pub struct UmamiWebsiteId;
-    /// `an` sends pseudonymous user id and team hash; default off.
-    pub struct UmamiServerIds;
-    /// Key of the pseudonymous user id.
-    pub struct AnalyticsIdSecret;
-    /// Key of the pseudonymous team hash.
-    pub struct AnalyticsTeamSecret;
-    /// Comma-separated email domains counted as own accounts.
-    pub struct UmamiInternalDomains;
-    /// Optional Meta Pixel ID; Meta tracking of cal.com bookings is off unless
-    /// this and [`MetaAccessToken`] both hold real values.
-    pub struct MetaPixelId;
-    /// Optional Meta Conversions API access token.
-    pub struct MetaAccessToken;
     /// Optional Meta test event code — routes events to Meta's test events
     /// view instead of production tracking.
     pub struct MetaTestEventCode;
@@ -151,10 +102,6 @@ maybe_env_vars! {
 #[derive(macro_config::MacroConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
-    /// Contacts used to resolve the operator team for feedback channels.
-    pub team_feedback_channel_contacts: TeamFeedbackChannelContacts,
-    /// Optional starter document overrides.
-    pub starter_documents_json: StarterDocumentsJson,
     pub openbao_address: OpenbaoAddress,
     pub passwords_jwt_issuer: PasswordsJwtIssuer,
     pub passwords_jwt_signing_key: PasswordsJwtSigningKey,
@@ -162,18 +109,6 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// PostHog host (optional)
     pub posthog_host: PosthogHost,
-    /// Umami host (optional).
-    pub umami_host: UmamiHost,
-    /// Umami website id (optional).
-    pub umami_website_id: UmamiWebsiteId,
-    /// Umami ids switch (optional, default off).
-    pub umami_server_ids: UmamiServerIds,
-    /// User id key (optional).
-    pub analytics_id_secret: AnalyticsIdSecret,
-    /// Team hash key (optional).
-    pub analytics_team_secret: AnalyticsTeamSecret,
-    /// Own-account email domains (optional).
-    pub umami_internal_domains: UmamiInternalDomains,
     /// Default-off quota admission and prospective usage counting.
     #[macro_config_default(ai_usage::AiUsageEnforcement::Disabled)]
     pub enable_ai_usage_enforcement: ai_usage::AiUsageEnforcement,
@@ -201,9 +136,6 @@ pub struct Config {
     pub redis_uri: RedisUri,
     pub bulk_upload_requests_table: BulkUploadRequestsTable,
     pub upload_staging_bucket: UploadStagingBucket,
-    pub static_storage_bucket: StaticStorageBucket,
-    pub attachment_bucket: AttachmentBucket,
-    pub email_service_cloudfront_distribution_url: EmailServiceCloudfrontDistributionUrl,
     pub sync_service_auth_key: LocalOrRemoteSecret<SyncServiceAuthKey>,
     /// Credential for resolving the selected inbox's Google grant.
     pub authentication_service_secret_key: LocalOrRemoteSecret<AuthenticationServiceSecretKey>,
@@ -223,15 +155,7 @@ pub struct Config {
     pub livekit_api_secret: LivekitApiSecret,
     /// Shared server credential for task embeddings and Whisper, supplied by Doppler.
     pub openai_api_key: OpenaiApiKey,
-    pub openai_base_url: OpenaiBaseUrl,
-    pub dictation_base_url: DictationBaseUrl,
     pub cohere_api_key: CohereApiKey,
-    pub cohere_rerank_url: CohereRerankUrl,
-    /// Rerank task-dedup candidates with Cohere. When `false`, candidates keep
-    /// their vector-similarity order and the LLM judge alone confirms
-    /// duplicates; `COHERE_API_KEY` is then not used.
-    #[macro_config_default(true)]
-    pub task_dedup_rerank_enabled: bool,
     pub github_webhook_secret_key: LocalOrRemoteSecret<GithubWebhookSecretKey>,
     pub github_sync_app_pem_secret_key: LocalOrRemoteSecret<GithubSyncAppPemSecretKey>,
     pub cal_webhook_secret_key: CalWebhookSecretKey,
@@ -320,47 +244,15 @@ pub struct Config {
 
     pub livekit_transcription_agent_name: LivekitTranscriptionAgentName,
     pub internal_call_secret: InternalCallSecret,
-    pub call_voice_agent_name: CallVoiceAgentName,
-    pub call_voice_worker_secret: CallVoiceWorkerSecret,
-    pub call_voice_vcd_binding: CallVoiceVcdBinding,
-    /// Operational gateway cost/privacy clearance, independent of rollout flags.
-    #[macro_config_default(false)]
-    pub call_voice_gateway_quota_approved: bool,
-    /// Shared maximum of admitted voice sessions across DSS replicas.
-    #[macro_config_default(2)]
-    pub call_voice_max_sessions: u16,
-    /// Explicit capture policy; storage credentials alone never enable capture.
-    #[macro_config_default(false)]
-    pub call_recording_enabled: bool,
     pub call_ring_status_base_url: CallRingStatusBaseUrl,
     pub call_recording_s3_bucket: CallRecordingS3Bucket,
     pub call_recording_s3_region: CallRecordingS3Region,
     pub call_recording_s3_access_key: CallRecordingS3AccessKey,
     pub call_recording_s3_secret: CallRecordingS3Secret,
-    pub call_recording_s3_endpoint: CallRecordingS3Endpoint,
     pub meta_test_event_code: MetaTestEventCode,
 }
 
 impl Config {
-    /// The Umami configuration, or `None` when `UMAMI_HOST` or
-    /// `UMAMI_WEBSITE_ID` is unset. `consent` answers who objected to the
-    /// pseudonymous id; pass `user_consent::objection_lookup::pg_objection_lookup`.
-    pub fn umami(
-        &self,
-        consent: std::sync::Arc<dyn analytics_client::ConsentLookup>,
-    ) -> Option<analytics_client::UmamiConfig> {
-        analytics_client::UmamiConfig::from_optional(
-            self.umami_host.value(),
-            self.umami_website_id.value(),
-            self.umami_server_ids.value(),
-            self.analytics_id_secret.value(),
-            self.analytics_team_secret.value(),
-            self.umami_internal_domains.value(),
-            self.environment,
-            consent,
-        )
-    }
-
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {

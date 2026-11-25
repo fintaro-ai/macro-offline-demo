@@ -37,11 +37,7 @@ pub async fn create_canvas_handler<
     Auth: MacroAuthorizationService,
 >(
     State(state): State<DocumentRouterState<T, Svc, Auth>>,
-    CreationPrincipalExtractor {
-        principal,
-        authorization,
-        ..
-    }: CreationPrincipalExtractor<Auth>,
+    CreationPrincipalExtractor { principal, .. }: CreationPrincipalExtractor<Auth>,
     project: ProjectBodyAccessLevelExtractorV2<
         EditAccessLevel,
         CreateCanvasDocumentRequest,
@@ -71,7 +67,6 @@ pub async fn create_canvas_handler<
 
     let token = encode_principal_permission_token(
         &principal,
-        super::caller_token_scope(&authorization),
         document_id.clone(),
         AccessLevel::Edit,
         &state.document_permission_jwt_secret,

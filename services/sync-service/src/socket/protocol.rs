@@ -172,7 +172,10 @@ pub async fn process_message(
 ) -> Result<()> {
     // Loading the document after hibernation can yield to a revocation. Check
     // the surface grant again immediately before handling any protocol message.
-    if !dss.validate_sockets(Some(sender.websocket())).await? {
+    if !dss
+        .validate_surface_sockets(Some(sender.websocket()))
+        .await?
+    {
         return Ok(());
     }
     trace!(

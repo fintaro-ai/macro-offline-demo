@@ -6,7 +6,6 @@ import {
   withAuth,
 } from '@components/app/split-layout/split-router/app-route-shell';
 import { useViewRestoration } from '@components/app/split-layout/view-restoration';
-import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import { Show } from 'solid-js';
 import { AgentsViewSkeleton } from './agents-view-skeleton';
 import { parseAgentsRoute } from './core/route';
@@ -27,33 +26,23 @@ export const AgentsRouteView = withAuth(() => {
     return parseAgentsRoute(requested);
   };
   usePageViewTracking('agents');
-  const routinesDisabled = () => {
-    if (ENABLE_SCHEDULED_ACTIONS) return false;
-    const content = panel.handle.content();
-    return content.type === 'component' && content.id === 'routines';
-  };
   return (
     <Show
-      when={!routinesDisabled()}
-      fallback={<RedirectSplit to={{ type: 'component', id: 'agents' }} />}
+      when={!inlinePreviewLayout() && route()}
+      fallback={<AgentsView route={route()} />}
     >
-      <Show
-        when={!inlinePreviewLayout() && route()}
-        fallback={<AgentsView route={route()} />}
-      >
-        {(current) => (
-          <RedirectSplit
-            mergeHistory
-            to={{
-              type:
-                current().conversation.type === 'agent_session'
-                  ? 'agent'
-                  : 'chat',
-              id: current().conversation.id,
-            }}
-          />
-        )}
-      </Show>
+      {(current) => (
+        <RedirectSplit
+          mergeHistory
+          to={{
+            type:
+              current().conversation.type === 'agent_session'
+                ? 'agent'
+                : 'chat',
+            id: current().conversation.id,
+          }}
+        />
+      )}
     </Show>
   );
 }, AgentsViewSkeleton);

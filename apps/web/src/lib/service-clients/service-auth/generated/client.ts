@@ -5,7 +5,6 @@
  * OpenAPI spec version: 0.1.0
  */
 import type {
-  AcceptWorkspaceTerms,
   AgentApiKey,
   AgentSetupResponse,
   AgentVoice,
@@ -22,8 +21,6 @@ import type {
   ComputerRollout,
   ComputerStatus,
   ComputerUsage,
-  ConsentDecision,
-  ConsentState,
   CreateAccountMergeRequest,
   CreateCheckoutSessionV2Request,
   CreatedTeamInviteLinkResponse,
@@ -79,7 +76,6 @@ import type {
   PasswordlessRequest,
   PasswordlessStartedResponse,
   PasswordRequest,
-  PatchTaskStandardRequest,
   PatchTeamCrmSettingsRequest,
   PatchTeamCrmSettingsResponse,
   PatchTeamMemberPlanRequest,
@@ -122,7 +118,6 @@ import type {
   SubscriptionStatus,
   SystemStatus,
   SystemStatusHistory,
-  TaskStandardResponse,
   Team,
   TeamAgent,
   TeamAgentErrorBody,
@@ -147,7 +142,6 @@ import type {
   UserOrganizationResponse,
   UserQuota,
   UserTokensResponse,
-  WorkspaceTermsStatus,
 } from './schemas';
 
 /**
@@ -3015,11 +3009,6 @@ export type initGmailLinkResponse402 = {
   status: 402;
 };
 
-export type initGmailLinkResponse403 = {
-  data: ErrorResponse;
-  status: 403;
-};
-
 export type initGmailLinkResponse429 = {
   data: ErrorResponse;
   status: 429;
@@ -3037,7 +3026,6 @@ export type initGmailLinkResponseError = (
   | initGmailLinkResponse400
   | initGmailLinkResponse401
   | initGmailLinkResponse402
-  | initGmailLinkResponse403
   | initGmailLinkResponse429
   | initGmailLinkResponse500
 ) & {
@@ -6257,16 +6245,6 @@ export type joinTeamResponse401 = {
   status: 401;
 };
 
-export type joinTeamResponse403 = {
-  data: ErrorResponse;
-  status: 403;
-};
-
-export type joinTeamResponse404 = {
-  data: ErrorResponse;
-  status: 404;
-};
-
 export type joinTeamResponse500 = {
   data: ErrorResponse;
   status: 500;
@@ -6278,8 +6256,6 @@ export type joinTeamResponseSuccess = joinTeamResponse200 & {
 export type joinTeamResponseError = (
   | joinTeamResponse400
   | joinTeamResponse401
-  | joinTeamResponse403
-  | joinTeamResponse404
   | joinTeamResponse500
 ) & {
   headers: Headers;
@@ -6581,147 +6557,6 @@ export const removeUserFromTeam = async (
     status: res.status,
     headers: res.headers,
   } as removeUserFromTeamResponse;
-};
-
-/**
- * @summary The skill AI agents follow when they create or change the caller's team's
-tasks. Any team member may read it; `skill` is `null` when the caller has
-no team, the team has none, or the skill is no longer an active skill.
- */
-export type getTeamTaskStandardResponse200 = {
-  data: TaskStandardResponse;
-  status: 200;
-};
-
-export type getTeamTaskStandardResponse401 = {
-  data: ErrorResponse;
-  status: 401;
-};
-
-export type getTeamTaskStandardResponse403 = {
-  data: ErrorResponse;
-  status: 403;
-};
-
-export type getTeamTaskStandardResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type getTeamTaskStandardResponseSuccess =
-  getTeamTaskStandardResponse200 & {
-    headers: Headers;
-  };
-export type getTeamTaskStandardResponseError = (
-  | getTeamTaskStandardResponse401
-  | getTeamTaskStandardResponse403
-  | getTeamTaskStandardResponse500
-) & {
-  headers: Headers;
-};
-
-export type getTeamTaskStandardResponse =
-  | getTeamTaskStandardResponseSuccess
-  | getTeamTaskStandardResponseError;
-
-export const getGetTeamTaskStandardUrl = () => {
-  return `/team/task-standard`;
-};
-
-export const getTeamTaskStandard = async (
-  options?: RequestInit
-): Promise<getTeamTaskStandardResponse> => {
-  const res = await fetch(getGetTeamTaskStandardUrl(), {
-    ...options,
-    method: 'GET',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: getTeamTaskStandardResponse['data'] = body
-    ? JSON.parse(body)
-    : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as getTeamTaskStandardResponse;
-};
-
-/**
- * @summary Set the skill AI agents follow when they create or change the team's
-tasks, or clear it with `documentId: null`. The document must be an active
-markdown skill the caller can view; share it with the team so every
-member's agents can read it. Requires the caller to be an Admin or Owner
-of the team.
- */
-export type patchTeamTaskStandardResponse200 = {
-  data: TaskStandardResponse;
-  status: 200;
-};
-
-export type patchTeamTaskStandardResponse400 = {
-  data: ErrorResponse;
-  status: 400;
-};
-
-export type patchTeamTaskStandardResponse401 = {
-  data: ErrorResponse;
-  status: 401;
-};
-
-export type patchTeamTaskStandardResponse403 = {
-  data: ErrorResponse;
-  status: 403;
-};
-
-export type patchTeamTaskStandardResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type patchTeamTaskStandardResponseSuccess =
-  patchTeamTaskStandardResponse200 & {
-    headers: Headers;
-  };
-export type patchTeamTaskStandardResponseError = (
-  | patchTeamTaskStandardResponse400
-  | patchTeamTaskStandardResponse401
-  | patchTeamTaskStandardResponse403
-  | patchTeamTaskStandardResponse500
-) & {
-  headers: Headers;
-};
-
-export type patchTeamTaskStandardResponse =
-  | patchTeamTaskStandardResponseSuccess
-  | patchTeamTaskStandardResponseError;
-
-export const getPatchTeamTaskStandardUrl = () => {
-  return `/team/task-standard`;
-};
-
-export const patchTeamTaskStandard = async (
-  patchTaskStandardRequest: PatchTaskStandardRequest,
-  options?: RequestInit
-): Promise<patchTeamTaskStandardResponse> => {
-  const res = await fetch(getPatchTeamTaskStandardUrl(), {
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(patchTaskStandardRequest),
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: patchTeamTaskStandardResponse['data'] = body
-    ? JSON.parse(body)
-    : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as patchTeamTaskStandardResponse;
 };
 
 /**
@@ -7374,131 +7209,6 @@ export const agentSetup = async (
     status: res.status,
     headers: res.headers,
   } as agentSetupResponse;
-};
-
-/**
- * @summary Get the caller's analytics consent. The analytics id is present only while
-usage statistics are granted.
- */
-export type getUserConsentResponse200 = {
-  data: ConsentState;
-  status: 200;
-};
-
-export type getUserConsentResponse401 = {
-  data: ErrorResponse;
-  status: 401;
-};
-
-export type getUserConsentResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type getUserConsentResponseSuccess = getUserConsentResponse200 & {
-  headers: Headers;
-};
-export type getUserConsentResponseError = (
-  | getUserConsentResponse401
-  | getUserConsentResponse500
-) & {
-  headers: Headers;
-};
-
-export type getUserConsentResponse =
-  | getUserConsentResponseSuccess
-  | getUserConsentResponseError;
-
-export const getGetUserConsentUrl = () => {
-  return `/user/consent`;
-};
-
-export const getUserConsent = async (
-  options?: RequestInit
-): Promise<getUserConsentResponse> => {
-  const res = await fetch(getGetUserConsentUrl(), {
-    ...options,
-    method: 'GET',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: getUserConsentResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as getUserConsentResponse;
-};
-
-/**
- * @summary Record one analytics consent decision (grant, refusal or revocation) and
-return the new state.
- */
-export type postUserConsentResponse200 = {
-  data: ConsentState;
-  status: 200;
-};
-
-export type postUserConsentResponse400 = {
-  data: ErrorResponse;
-  status: 400;
-};
-
-export type postUserConsentResponse401 = {
-  data: ErrorResponse;
-  status: 401;
-};
-
-export type postUserConsentResponse404 = {
-  data: ErrorResponse;
-  status: 404;
-};
-
-export type postUserConsentResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type postUserConsentResponseSuccess = postUserConsentResponse200 & {
-  headers: Headers;
-};
-export type postUserConsentResponseError = (
-  | postUserConsentResponse400
-  | postUserConsentResponse401
-  | postUserConsentResponse404
-  | postUserConsentResponse500
-) & {
-  headers: Headers;
-};
-
-export type postUserConsentResponse =
-  | postUserConsentResponseSuccess
-  | postUserConsentResponseError;
-
-export const getPostUserConsentUrl = () => {
-  return `/user/consent`;
-};
-
-export const postUserConsent = async (
-  consentDecision: ConsentDecision,
-  options?: RequestInit
-): Promise<postUserConsentResponse> => {
-  const res = await fetch(getPostUserConsentUrl(), {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(consentDecision),
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: postUserConsentResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as postUserConsentResponse;
 };
 
 /**
@@ -9002,144 +8712,6 @@ export const getTrialEligibility = async (
     status: res.status,
     headers: res.headers,
   } as getTrialEligibilityResponse;
-};
-
-/**
- * @summary Get the signed-in user's acceptance status for the current workspace terms.
- */
-export type getWorkspaceTermsResponse200 = {
-  data: WorkspaceTermsStatus;
-  status: 200;
-};
-
-export type getWorkspaceTermsResponse401 = {
-  data: ErrorResponse;
-  status: 401;
-};
-
-export type getWorkspaceTermsResponse403 = {
-  data: ErrorResponse;
-  status: 403;
-};
-
-export type getWorkspaceTermsResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type getWorkspaceTermsResponseSuccess = getWorkspaceTermsResponse200 & {
-  headers: Headers;
-};
-export type getWorkspaceTermsResponseError = (
-  | getWorkspaceTermsResponse401
-  | getWorkspaceTermsResponse403
-  | getWorkspaceTermsResponse500
-) & {
-  headers: Headers;
-};
-
-export type getWorkspaceTermsResponse =
-  | getWorkspaceTermsResponseSuccess
-  | getWorkspaceTermsResponseError;
-
-export const getGetWorkspaceTermsUrl = () => {
-  return `/user/terms`;
-};
-
-export const getWorkspaceTerms = async (
-  options?: RequestInit
-): Promise<getWorkspaceTermsResponse> => {
-  const res = await fetch(getGetWorkspaceTermsUrl(), {
-    ...options,
-    method: 'GET',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: getWorkspaceTermsResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as getWorkspaceTermsResponse;
-};
-
-/**
- * @summary Accept the terms version shown to the signed-in user.
- */
-export type acceptWorkspaceTermsResponse200 = {
-  data: WorkspaceTermsStatus;
-  status: 200;
-};
-
-export type acceptWorkspaceTermsResponse400 = {
-  data: ErrorResponse;
-  status: 400;
-};
-
-export type acceptWorkspaceTermsResponse401 = {
-  data: ErrorResponse;
-  status: 401;
-};
-
-export type acceptWorkspaceTermsResponse403 = {
-  data: ErrorResponse;
-  status: 403;
-};
-
-export type acceptWorkspaceTermsResponse404 = {
-  data: ErrorResponse;
-  status: 404;
-};
-
-export type acceptWorkspaceTermsResponse500 = {
-  data: ErrorResponse;
-  status: 500;
-};
-
-export type acceptWorkspaceTermsResponseSuccess =
-  acceptWorkspaceTermsResponse200 & {
-    headers: Headers;
-  };
-export type acceptWorkspaceTermsResponseError = (
-  | acceptWorkspaceTermsResponse400
-  | acceptWorkspaceTermsResponse401
-  | acceptWorkspaceTermsResponse403
-  | acceptWorkspaceTermsResponse404
-  | acceptWorkspaceTermsResponse500
-) & {
-  headers: Headers;
-};
-
-export type acceptWorkspaceTermsResponse =
-  | acceptWorkspaceTermsResponseSuccess
-  | acceptWorkspaceTermsResponseError;
-
-export const getAcceptWorkspaceTermsUrl = () => {
-  return `/user/terms`;
-};
-
-export const acceptWorkspaceTerms = async (
-  acceptWorkspaceTerms: AcceptWorkspaceTerms,
-  options?: RequestInit
-): Promise<acceptWorkspaceTermsResponse> => {
-  const res = await fetch(getAcceptWorkspaceTermsUrl(), {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(acceptWorkspaceTerms),
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: acceptWorkspaceTermsResponse['data'] = body
-    ? JSON.parse(body)
-    : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as acceptWorkspaceTermsResponse;
 };
 
 /**

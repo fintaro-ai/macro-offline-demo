@@ -21,7 +21,6 @@ const RETRY_INTERVAL: Duration = Duration::from_secs(60);
 const MAX_RETRY_INTERVAL: Duration = Duration::from_secs(60 * 60);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15 * 60);
-const CACHE_SHUTDOWN_WAIT: Duration = Duration::from_secs(10);
 
 mod download;
 #[cfg(test)]
@@ -207,8 +206,6 @@ pub fn setup<R: Runtime>(
     let Some(store) = store else {
         return Ok(());
     };
-    #[cfg(target_os = "macos")]
-    install_exit_quit_item(app.handle())?;
     app.handle()
         .plugin(tauri_plugin_updater::Builder::new().build())?;
     let notify = coordinator.clone();
@@ -259,50 +256,6 @@ pub fn setup<R: Runtime>(
                 _ = tokio::time::sleep(delay.saturating_sub(RETRY_INTERVAL)) => {}
                 _ = coordinator.check.notified() => {}
             }
-        }
-    });
-    Ok(())
-}
-
-/// The default macOS app menu quits through `NSApp terminate:`. Tao 0.37 only
-/// handles that in `applicationWillTerminate`, which never raises
-/// `RunEvent::ExitRequested`, so a downloaded update was never installed on
-/// Cmd+Q. Replace that item with one that quits through `AppHandle::exit`,
-/// the same path as the restart button.
-#[cfg(target_os = "macos")]
-fn install_exit_quit_item<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    use tauri::menu::{Menu, MenuItem, MenuItemKind};
-    const QUIT_ID: &str = "macro-quit-via-exit";
-    let menu = Menu::default(app)?;
-    let Some(MenuItemKind::Submenu(app_menu)) = menu.items()?.into_iter().next() else {
-        tracing::warn!("default macOS menu has no app submenu; keeping the native quit item");
-        return Ok(());
-    };
-    let mut label = None;
-    for item in app_menu.items()? {
-        if let MenuItemKind::Predefined(predefined) = &item {
-            let text = predefined.text()?;
-            if text.starts_with("Quit") {
-                app_menu.remove(predefined)?;
-                label = Some(text);
-            }
-        }
-    }
-    let Some(label) = label else {
-        tracing::warn!("default macOS app menu has no quit item; keeping it as is");
-        return Ok(());
-    };
-    app_menu.append(&MenuItem::with_id(
-        app,
-        QUIT_ID,
-        label,
-        true,
-        Some("CmdOrCtrl+Q"),
-    )?)?;
-    app.set_menu(menu)?;
-    app.on_menu_event(|app, event| {
-        if event.id() == QUIT_ID {
-            app.exit(0);
         }
     });
     Ok(())
@@ -645,10 +598,9 @@ fn install<R: Runtime>(
                 tracing::error!(error=?error, "saved native update did not verify before install");
                 Failure::from(&error)
             })?;
-        // Give active cache commands time to finish before closing the native
-        // database and handing control to the installer.
+        // Close the native database before handing control to an installer.
         if let Some(cache) = app.try_state::<graphql_cache_plugin::CacheState>() {
-            cache.shutdown_within(CACHE_SHUTDOWN_WAIT).map_err(|error| {
+            cache.shutdown().map_err(|error| {
                 tracing::error!(error=%error, "native cache shutdown failed before update install");
                 Failure::new(FailureKind::CacheShutdown)
             })?;

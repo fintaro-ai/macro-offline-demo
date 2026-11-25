@@ -2,9 +2,6 @@
 
 ## Settings — `/app/settings/<section>`
 
-An unknown section opens Account. A known section that is unavailable shows
-a message and leaves the available sections in the settings navigation.
-
 ### Slack archive import
 
 Temporary message storage recovers closed IndexedDB connections without restarting
@@ -60,19 +57,6 @@ open through websocket disconnect/reconnect to verify polling remains usable.
 The [runbook](../runbooks/slack-archive-import.md) distinguishes fixture tests from
 live-backend release gates and documents staging retention and recovery.
 
-### About the workspace
-
-Open **Settings → Account → About**, or **Help → About** in the desktop rail.
-The same dialog shows the product name, operator, embedded build version and
-full commit, attribution, warranty notice, and links to this version's public
-source, AGPL text, and generated third-party licenses. License links display the
-complete bundled text inside the dialog without navigating the app; Back returns
-to the overview. Failed loads leave Back and Close available for retry. Source
-code opens externally. On phones the dialog opens as a
-scrollable drawer from Account settings. Escape, backdrop or Close dismiss it
-and restore focus. Release source tags use `v<build version>` including the
-commit suffix; source exports are published separately.
-
 ### Email signatures
 
 Open **Settings → Email → Signatures**. Each inbox you can send from, shared
@@ -98,11 +82,7 @@ survive switching settings pages. On phones, the signature preview, replies/forw
 toggle, and clear action are available; editing and import remain desktop-only.
 Accounts list each inbox as its own row, followed by **Connect another Google
 Workspace account** and **Connect an Outlook account**; Integrations shows the
-same rows. With Gmail mailboxes off for the deployment (`gmail: false` from
-`/link/email/providers`) the Google row becomes **Connect Google Calendar** (when
-`google_calendar` is true), a Google account connected that way is listed as
-`Calendar only` with no sync status, force sync or signature, and an older Gmail
-inbox is listed as `Mailbox disconnected` while its calendar keeps working. Outlook appears only once `/link/email/providers` offers it to the
+same rows. Outlook appears only once `/link/email/providers` offers it to the
 account (the `enable-outlook` flag); Integrations keeps an Outlook row with
 Manage alone for an account that already has an Outlook inbox. Its **Email settings**
 gear opens the dedicated page, and Email links to Notifications and Calendar.
@@ -485,21 +465,15 @@ download is checked again, or downloaded again if it is gone, the action reads
 **Downloading…** and is disabled (the popover can still be dismissed); then the
 popover opens again with **Try again**, which restarts to install it.
 
-In self-hosted builds, Billing and the plan card are hidden by default. Old
-Billing links open Account. The Billing sections below apply to builds with
-`VITE_ENABLE_UPSTREAM_BILLING=true`.
-
-With billing enabled, below Profile, **Account** shows a card naming the current plan (**Free plan**,
+Below Profile, **Account** shows a card naming the current plan (**Free plan**,
 **Pro plan**, or **Max plan**; **Loading plan…** until the billing summary
 arrives). Clicking it opens **Billing** settings.
 
-Below the plan card, a **Log out** card signs out. On phones, scroll inside the
-Account sheet to reach this card. The labels and controls stack on narrow
-screens, and the scroll area includes space above the home indicator. Under
-the sign-out card, **Delete account** opens a two-step dialog with an
-irreversibility warning, optional feedback and a **Log out instead** link.
-In the final step, hold **Hold to delete my account** for 5 seconds (pointer
-or Space/Enter). Releasing early cancels.
+Below the plan card, a **Log out** card signs out. Under it, outside any card,
+**Delete account** opens a two-step dialog: an irreversibility warning with
+optional feedback (and a **Log out instead** link), then a final step whose
+**Hold to delete my account** button deletes only after it is held for 5
+seconds (pointer, or Space/Enter); releasing early cancels.
 
 Left nav (feature and platform gates still apply):
 
@@ -650,9 +624,7 @@ language has loaded, PostHog stores it on the person as `interface_language`
 Existing settings URLs remain valid; `connections` still opens Integrations,
 `agent-connections` aliases Integrations, and `harness` aliases Machines (tab id `Harness`, slug `runtimes`).
 
-`Usage` remains available with billing hidden and shows the monthly usage meter.
-With billing enabled it appears directly above Billing, including for Free
-accounts. The
+`Usage` appears directly above Billing, including for Free accounts. The
 usage-limit dialog's
 **Monthly limit** meter displays a percentage using the backend's current-period
 usage and allowance. The info button explains AI agent chat and AI document
@@ -862,9 +834,8 @@ dot sits beside the name.
 
 - **Gmail** and **Outlook**: one row each; connected accounts appear as the
   description. **Connect** (or **Add account** with multi-inbox) starts that
-  provider's flow; Outlook checks availability first. With Gmail mailboxes off,
-  the Gmail row reads **Google Calendar** and connects calendar access alone.
-  **Manage** opens Email settings, where each inbox is managed.
+  provider's flow; Outlook checks availability first. **Manage** opens Email
+  settings, where each inbox is managed.
 - **GitHub**: one row for pull request reviews and status and agent tools.
   Its status is the server's (`app/github`), not the account link's; the link
   only adds the username and, when linked, **Configure GitHub App** to the
@@ -882,12 +853,6 @@ dot sits beside the name.
   Apps Macro can import from show **Import** beside **Connect**; a held app
   shows **Import** only when the server says its connection can be imported
   from (`importAvailable`).
-
-The app's MCP setup URL follows the hosted app origin at `/mcp`; native builds
-use their configured web origin. Local development retains its selected backend
-or proxy endpoint. Previously published app links remain recognized after a
-domain migration. See the [operator checklist](../guides/app-domain-migration.md)
-for discovery, callback and ingress configuration.
 
 The search filters every row by name, description and category and also searches
 the catalog. **Add custom** sits beside it. Gmail, Google Calendar and Google
@@ -1337,53 +1302,3 @@ Open an existing bot to edit its profile, channels, and tokens. Its Agent contro
 also lives under a collapsed **Advanced** section. Verify that expanding and
 collapsing Advanced preserves selected options and does not submit the form.
 After creation, copy the **Bot token** before leaving; it is shown only once.
-
-## Analytics consent (Account → Privacy)
-
-With `VITE_ANALYTICS_CONSENT=required`, analytics collect events only after the
-person says yes. After sign-in, the consent bar offers one choice for usage
-statistics and, when `VITE_ANALYTICS_HEATMAPS=true`, heatmaps. Decline and
-Accept are the same size. The **Privacy** section in account settings has
-separate switches. Heatmaps need statistics. Turning statistics off stops
-collection and resets analytics. The objection to the pseudonymous id on
-server-side events has its own switch. Turning statistics back on records a
-heatmaps decision in the same action. After withdrawal or expiry, heatmaps
-stay off until enabled again. The bar closes once both decisions are saved.
-The sign-in card has its own unchecked "Allow usage statistics" box, recorded
-after the first sign-in as source `registrierung`.
-A refusal is asked again after 6 months, a yes is confirmed after 13 months,
-and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
-decision is one row in `user_consent_event` (`crates/user_consent`). In this
-mode, PostHog starts after a yes if a build key is configured. The default
-mode, `none`, hides the consent UI and starts PostHog if its key is configured
-and the build has `DEV=false`. The Vite dev server disables analytics. A
-self-hosted bundle that preserves `DEV=true` can collect analytics with
-`VITE_ANALYTICS_CONSENT=required` after the person agrees.
-Google Analytics, Tag Manager and Meta Pixel have been removed from the app.
-
-### Umami
-
-Umami is an analytics provider (`apps/web/src/lib/analytics/umami/`). It
-needs `VITE_ANALYTICS_CONSENT=required`, `VITE_UMAMI_HOST_URL` and
-`VITE_UMAMI_WEBSITE_ID` (either empty turns it off), a yes to statistics and the
-pseudonymous id, which arrives with `analytics.identify`. If the id arrives
-first, it stays in memory until statistics consent is applied. Declining,
-withdrawing consent, or signing out clears the id. After consent, up to 20
-events can wait for the id. The tracker
-(`client.ts`) and the heatmap recorder (`recorder.ts`) are adapted copies of
-Umami v3.5.0 shipped in the bundle; no script is loaded from the Umami host,
-because script code in the desktop app can reach Tauri IPC. Every event carries
-the channel as its tag (`web`, `windows`, `macos`, `linux`), the route pattern
-(`/channel/:id`, from the route definitions via `routePatternPath`) instead of
-the URL, and no title or referrer. Event properties pass `allowedProperties`
-(`properties.ts`): listed keys with short label values only. Heatmaps need
-`VITE_UMAMI_HEATMAPS=on` and the heatmaps yes; they send click positions and
-scroll depth per route pattern. There is no session replay.
-Behaviour signals (`friction` events: rage, dead and disabled clicks, form
-errors, abandoned or retried fields, hover hesitation, pointer shake, back and
-forth, long dwell) need `VITE_UMAMI_FRICTION=on` (default off) and the
-statistics yes. `apps/web/src/lib/analytics/friction.ts` listens only while
-consent and the pseudonymous id hold, sends to Umami only, and stops the moment
-consent is withdrawn. Events carry `{kind, page, target, field?, count?}`; the
-target is `data-friction-id`, else `id`, else the field name, else the tag name,
-never text, values or coordinates. Put `data-friction-id` on main actions.

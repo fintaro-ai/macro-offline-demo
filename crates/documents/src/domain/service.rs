@@ -21,8 +21,7 @@ use models_properties::api::SetPropertyValue;
 use models_properties::service::property_change_source::PropertyChangeSource;
 use std::borrow::Cow;
 use std::str::FromStr;
-use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 use unicode_segmentation::UnicodeSegmentation;
 
 use activity::{Actor, AppearanceUpdate, Attribution};
@@ -77,8 +76,8 @@ use super::models::{
 #[cfg(feature = "document_create")]
 use super::ports::create::DocumentCreationService;
 use super::ports::{
-    DocumentContentEventService, DocumentRepo, DocumentService, DocumentUploadObserver,
-    PresignedUploadUrlPort, TaskPropertiesPort,
+    DocumentContentEventService, DocumentRepo, DocumentService, PresignedUploadUrlPort,
+    TaskPropertiesPort,
 };
 use super::response::{
     CreateDocumentResponseData, DocumentMetadataWithContent, DocumentResponse,
@@ -115,7 +114,6 @@ pub struct DocumentServiceImpl<
     pub foreign_entity_service: F,
     /// Macro event broker for publishing document lifecycle events
     pub macro_event_broker: B,
-    upload_observer: Option<Arc<dyn DocumentUploadObserver>>,
 }
 
 /// Blank native spreadsheets have no object upload; importing workbook bytes is
@@ -384,28 +382,7 @@ impl<
             entity_access_management_service,
             foreign_entity_service,
             macro_event_broker,
-            upload_observer: None,
         }
-    }
-
-    /// Attach an observer for confirmed original-file uploads.
-    pub fn with_upload_observer(
-        mut self,
-        observer: Option<Arc<dyn DocumentUploadObserver>>,
-    ) -> Self {
-        self.upload_observer = observer;
-        self
-    }
-
-    /// Resolve the first stored version for best-effort upload analytics.
-    pub async fn initial_version_id(&self, document_id: &str) -> Option<i64> {
-        self.upload_observer.as_ref()?;
-        self.repo
-            .get_document_version_id(document_id)
-            .await
-            .inspect_err(|error| tracing::warn!(%document_id, ?error, "could not resolve initial upload version"))
-            .ok()
-            .map(|(version_id, _uploaded)| version_id)
     }
 
     async fn authorize_document_team_share(
@@ -461,22 +438,17 @@ impl<
         )
     }
 
-    /// The URL a browser downloads a document-storage object from: a signed
-    /// CloudFront URL in AWS, or an S3 presigned GET on S3-compatible object
-    /// storage, which has no CloudFront and rejects unsigned reads.
-    async fn make_presigned_url(&self, key: &str) -> anyhow::Result<String> {
-        if macro_aws_config::is_local_aws() {
-            return self
-                .upload_url_service
-                .get_document_storage_presigned_url(
-                    key,
-                    Duration::from_secs(self.cloudfront_config.presigned_url_expiry_seconds),
-                )
-                .await;
-        }
+    fn make_presigned_url(&self, key: &str) -> anyhow::Result<String> {
         let constructed_url = self.cloudfront_url_for_key(key);
         let options = self.get_signed_options();
-        Ok(get_signed_url(&constructed_url, &options)?)
+
+        let signed_url = if !macro_aws_config::is_local_aws() {
+            get_signed_url(&constructed_url, &options)?
+        } else {
+            constructed_url
+        };
+
+        Ok(signed_url)
     }
 
     async fn get_editable_url(
@@ -499,7 +471,7 @@ impl<
         let document_key =
             build_cloud_storage_bucket_document_key(owner, document_id, document_version_id);
 
-        let signed_url = self.make_presigned_url(&document_key).await?;
+        let signed_url = self.make_presigned_url(&document_key)?;
         Ok(LocationResponseData::PresignedUrl(signed_url))
     }
 
@@ -518,7 +490,7 @@ impl<
         let document_key =
             build_cloud_storage_bucket_document_key(owner, document_id, document_version_id);
 
-        let signed_url = self.make_presigned_url(&document_key).await?;
+        let signed_url = self.make_presigned_url(&document_key)?;
         Ok(LocationResponseData::PresignedUrl(signed_url))
     }
 
@@ -529,7 +501,7 @@ impl<
     ) -> anyhow::Result<LocationResponseData> {
         let document_key = build_docx_to_pdf_converted_document_key(owner, document_id);
 
-        let signed_url = self.make_presigned_url(&document_key).await?;
+        let signed_url = self.make_presigned_url(&document_key)?;
         Ok(LocationResponseData::PresignedUrl(signed_url))
     }
 
@@ -540,7 +512,7 @@ impl<
     ) -> anyhow::Result<LocationResponseData> {
         let shas: Vec<String> = if let Some(version_id) = document_version_id {
             self.repo
-                .get_document_shas(document_id, version_id)
+                .get_document_shas(version_id)
                 .await
                 .map_err(Into::into)?
         } else {
@@ -549,16 +521,6 @@ impl<
                 .await
                 .map_err(Into::into)?
         };
-
-        if macro_aws_config::is_local_aws() {
-            let presigned_urls =
-                futures::future::try_join_all(shas.into_iter().map(|sha| async move {
-                    let presigned_url = self.make_presigned_url(&sha).await?;
-                    anyhow::Ok(PresignedUrl { presigned_url, sha })
-                }))
-                .await?;
-            return Ok(LocationResponseData::PresignedUrls(presigned_urls));
-        }
 
         let options = self.get_signed_options();
         let distribution_url = &self.cloudfront_config.distribution_url;
@@ -749,31 +711,6 @@ impl<
         });
     }
 
-    /// A task number is allocated in the task's team, so a user may only name their own.
-    async fn refuse_foreign_task_team(
-        &self,
-        creator: &MacroUserIdStr<'static>,
-        document: &NewDocument,
-    ) -> Result<(), DocumentError> {
-        let Some(team) = document
-            .team_id
-            .filter(|_| document.sub_type == Some(DocumentSubType::Task))
-        else {
-            return Ok(());
-        };
-        let teams = self
-            .repo
-            .get_team_ids_for_user(creator.as_ref())
-            .await
-            .map_err(|e| DocumentError::Internal(e.into()))?;
-        if !teams.contains(&team) {
-            return Err(DocumentError::BadRequest(
-                "task team must be one of the creator's teams".to_string(),
-            ));
-        }
-        Ok(())
-    }
-
     async fn import_email_attachment_unlogged(
         &self,
         args: ImportEmailAttachmentRepoArgs,
@@ -792,8 +729,6 @@ impl<
                 "email attachment imports cannot choose a document id".to_string(),
             ));
         }
-        self.refuse_foreign_task_team(&args.owner, &args.document)
-            .await?;
 
         let file_type = args.document.file_type;
         let project_id = args.document.project_id;
@@ -947,20 +882,6 @@ impl<
         let mime_type = content_type.mime_type().to_string();
 
         let presigned_url = match file_type {
-            // Artifact bytes are content-addressed per version by the artifacts
-            // domain; the document itself has no upload.
-            Some(FileType::Artifact) => {
-                initial_content = DocumentContent::ready(DocumentContentLocation::ObjectStorage);
-                if let Err(error) = self
-                    .repo
-                    .set_document_content(&document_id, initial_content.clone())
-                    .await
-                {
-                    self.cleanup_document(&document_id).await;
-                    return Err(DocumentError::Internal(error.into()));
-                }
-                Ok(None)
-            }
             Some(FileType::Spreadsheet) => {
                 if let Err(error) = self
                     .sync_service_client
@@ -1367,12 +1288,6 @@ impl<
             .file_type
             .as_deref()
             .and_then(|f| FileType::from_str(f).ok());
-
-        if file_type == Some(FileType::Artifact) {
-            return Err(DocumentError::BadRequest(
-                "artifact content is served through /artifacts/{document_id}/view_url".to_string(),
-            ));
-        }
 
         let document_id = entity_access_receipt.entity().entity_id.clone();
         let content = self.content_for_document(&document_id, file_type).await?;
@@ -1837,9 +1752,6 @@ impl<
             }
             document.team_id = Some(*team);
         }
-        if let Some(user) = principal.user() {
-            self.refuse_foreign_task_team(user, &document).await?;
-        }
         self.refuse_existing_session(document.id).await?;
 
         let owner = principal.owner();
@@ -2139,14 +2051,6 @@ impl<
             .file_type
             .as_deref()
             .and_then(|f| FileType::from_str(f).ok());
-
-        // An artifact's body is its version history, which a document copy
-        // does not carry.
-        if file_type == Some(FileType::Artifact) {
-            return Err(DocumentError::BadRequest(
-                "artifacts cannot be copied".to_string(),
-            ));
-        }
 
         let native_canvas = if file_type == Some(FileType::Canvas) {
             self.repo

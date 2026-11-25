@@ -122,23 +122,10 @@ pub struct Link {
     /// as the integration narrows, stranding data behind a capability check
     /// that no longer recognizes an older grant.
     pub has_calendar_data: bool,
-    /// Whether the inbox syncs mail. False for a Google account connected for
-    /// its calendar alone: it has no Gmail sync, so mail surfaces leave it out.
-    pub has_mailbox: bool,
     pub settings: Settings,
     pub is_primary: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
-}
-
-/// What a link can do beyond its mail sync state; see the matching [`Link`]
-/// fields.
-#[derive(Debug, Clone, Copy)]
-pub struct LinkCapabilities {
-    pub needs_calendar_permission: bool,
-    pub calendar_disabled: bool,
-    pub has_calendar_data: bool,
-    pub has_mailbox: bool,
 }
 
 impl Link {
@@ -147,14 +134,10 @@ impl Link {
         settings: Settings,
         sync_status: SyncStatus,
         photo_url: Option<String>,
-        capabilities: LinkCapabilities,
+        needs_calendar_permission: bool,
+        calendar_disabled: bool,
+        has_calendar_data: bool,
     ) -> Self {
-        let LinkCapabilities {
-            needs_calendar_permission,
-            calendar_disabled,
-            has_calendar_data,
-            has_mailbox,
-        } = capabilities;
         Link {
             id: source.id,
             macro_id: source.macro_id,
@@ -168,7 +151,6 @@ impl Link {
             needs_calendar_permission,
             calendar_disabled,
             has_calendar_data,
-            has_mailbox,
             settings,
             is_primary: source.is_primary,
             created_at: source.created_at,

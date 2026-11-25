@@ -5,7 +5,7 @@
 Serves Notifications across the product: a deployable service that composes
 the `notification` domain crate into a running process. Exposes an HTTP API
 for reading/unsubscribing from notifications, plus the Kafka-driven egress
-worker that sends email, mobile push, browser push, and websocket notifications.
+worker that sends email/mobile-push/websocket notifications.
 
 ## Start here
 
@@ -14,18 +14,12 @@ worker that sends email, mobile push, browser push, and websocket notifications.
   (`EmailAdapter`, `MobilePushAdapter`, `WebSocketGatewayAdapter`,
   `Kafka*RealtimePublisher`, `RedisRateLimitAdapter`) from `crates/notification`.
 - `src/api.rs` + `src/api/context.rs`: HTTP routes — `user_notification.rs`
-  (list/read, including the read-only `GET /user_notifications/recent` that
-  skips invalid metadata), `unsubscribe.rs` (single and atomic bulk item mute/snooze, and a
+  (list/read), `unsubscribe.rs` (single and atomic bulk item mute/snooze, and a
   channel's `mentions_only` level on the single route),
   `notification_settings.rs` (a user's per-channel notification settings:
   list, update to its own full set of kinds or back to inheriting, and reset;
   `sections.rs` for Chat section settings),
   `health.rs`.
-- Browser subscriptions use `UserOnly` HTTP routes under `/v1/web_push`.
-  Ingress and egress both use `WEB_PUSH_ENABLED`, which defaults to off.
-  Enable the channel after migrating the database and updating all consumers
-  to understand Web Push queue messages. Provide `VAPID_PRIVATE_KEY` from the
-  runtime secret store and use the configured app origin as VAPID contact.
 - The ingress worker reads Chat section membership through
   `channel_labels::outbound::section_membership`, wired in `main.rs`.
 - `src/ping.rs` + `src/api/ping.rs`: pings
@@ -56,7 +50,8 @@ worker that sends email, mobile push, browser push, and websocket notifications.
 - `src/model/notification.rs`: service-local request/response shapes.
 - Push payload schemas come from `notification::domain::models::apple`; keep the
   frontend push validators generated from those same OpenAPI components.
-- `README.md`: local DB setup.
+- `README.md`: local DB setup (`sqlx database setup` from
+  `crates/notification_db_client`).
 
 ## Scope
 
@@ -75,7 +70,8 @@ worker that sends email, mobile push, browser push, and websocket notifications.
 ## Checks
 
 - `cargo test -p notification_service` (`SQLX_OFFLINE` unset; needs local
-  MacroDB — `just run_dbs -d`, then `just setup_macrodb`).
+  MacroDB — `just run_dbs -d`, then `sqlx database setup` from
+  `crates/notification_db_client`).
 
 ## Gotchas
 
@@ -99,8 +95,6 @@ worker that sends email, mobile push, browser push, and websocket notifications.
   Postgres's JIT threshold, a probe cost about 225 ms at 50,000 pending).
 - The feed check's Soup needs the real CRM service: the no-op one lists no
   companies or contacts, so every CRM link would be skipped.
-- `DIGEST_EMAIL_ENABLED` defaults to `false`. Keep the digest worker running
-  so it consumes and discards ready batches while delivery is disabled.
 
 - PostgreSQL delete forwarding emits `notification.delete.publish` spans and
   logs publication failures. The retention Lambda is a separate binary/role;

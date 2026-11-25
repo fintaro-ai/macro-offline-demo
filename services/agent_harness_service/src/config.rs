@@ -13,7 +13,6 @@ use macro_uuid::Uuid;
 
 use secretsmanager_client::LocalOrRemoteSecret;
 
-pub(crate) mod mcp_hosts;
 #[cfg(test)]
 pub(crate) mod test;
 
@@ -46,27 +45,11 @@ macro_env_var::env_vars!(
 );
 
 macro_env_var::maybe_env_vars!(
-    /// Operator contacts whose team has access to feedback channels.
-    pub struct TeamFeedbackChannelContacts;
     /// PostHog project token for feature flags and public MCP analytics. When
     /// unset, both are off.
     pub struct PosthogApiKey;
-    /// JSON array of exact additional HTTP Host authorities for public MCP.
-    pub struct McpExtraAllowedHosts;
     /// Regional PostHog ingestion origin; defaults to the US origin.
     pub struct PosthogHost;
-    /// Umami host for server-side usage events. Off when unset.
-    pub struct UmamiHost;
-    /// Umami website id of the server events site.
-    pub struct UmamiWebsiteId;
-    /// `an` sends pseudonymous user id and team hash; default off.
-    pub struct UmamiServerIds;
-    /// Key of the pseudonymous user id.
-    pub struct AnalyticsIdSecret;
-    /// Key of the pseudonymous team hash.
-    pub struct AnalyticsTeamSecret;
-    /// Comma-separated email domains counted as own accounts.
-    pub struct UmamiInternalDomains;
     /// Dedicated KMS key for encrypted per-owner Codex OAuth state.
     pub struct CodexOauthKmsKeyId;
     /// Rollout gate for sessions owned by a bot.
@@ -89,14 +72,10 @@ pub const MIN_AGENT_SESSION_IDLE_TIMEOUT_SECS: u64 = 30;
 #[derive(macro_config::MacroConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
-    /// Contacts used to resolve the operator team for feedback channels.
-    pub team_feedback_channel_contacts: TeamFeedbackChannelContacts,
-    /// Exact MCP transport authorities and resource aliases; the canonical OAuth broker stays unchanged.
-    pub mcp_extra_allowed_hosts: McpExtraAllowedHosts,
     /// Optional TypeSafe key for Command K classification and for routing
     /// unmentioned thread replies to agents.
     pub typesafe_api_key: jev::outbound::TypesafeApiKey,
-    /// Optional Workers AI account for Auto mode's Clef Flash.
+    /// Optional Workers AI account for Clairic extraction and Auto mode's Clef Flash.
     pub cloudflare_account_id: universal_input::outbound::clairic::CloudflareAccountId,
     /// Workers AI token paired with the account ID.
     pub cloudflare_api_token: universal_input::outbound::clairic::CloudflareApiToken,
@@ -136,18 +115,6 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// Same regional origin as the frontend's PostHog project.
     pub posthog_host: PosthogHost,
-    /// Umami host (optional).
-    pub umami_host: UmamiHost,
-    /// Umami website id (optional).
-    pub umami_website_id: UmamiWebsiteId,
-    /// Umami ids switch (optional, default off).
-    pub umami_server_ids: UmamiServerIds,
-    /// User id key (optional).
-    pub analytics_id_secret: AnalyticsIdSecret,
-    /// Team hash key (optional).
-    pub analytics_team_secret: AnalyticsTeamSecret,
-    /// Own-account email domains (optional).
-    pub umami_internal_domains: UmamiInternalDomains,
     /// Pinned Deno executable. Unset hosts do not advertise code execution.
     pub deno_binary: Option<String>,
     /// Default-off quota admission and prospective usage counting.
@@ -320,34 +287,6 @@ pub struct Config {
 }
 
 impl Config {
-    /// The Umami configuration, or `None` when `UMAMI_HOST` or
-    /// `UMAMI_WEBSITE_ID` is unset. `consent` answers who objected to the
-    /// pseudonymous id; pass `user_consent::objection_lookup::pg_objection_lookup`.
-    pub fn umami(
-        &self,
-        consent: std::sync::Arc<dyn analytics_client::ConsentLookup>,
-    ) -> Option<analytics_client::UmamiConfig> {
-        analytics_client::UmamiConfig::from_optional(
-            self.umami_host.value(),
-            self.umami_website_id.value(),
-            self.umami_server_ids.value(),
-            self.analytics_id_secret.value(),
-            self.analytics_team_secret.value(),
-            self.umami_internal_domains.value(),
-            self.environment,
-            consent,
-        )
-    }
-
-    /// Validate exact additional public MCP hosts at startup and in config checks.
-    #[allow(
-        dead_code,
-        reason = "wired into the public MCP router by the app-origin change"
-    )]
-    pub fn mcp_extra_allowed_hosts(&self) -> anyhow::Result<Vec<String>> {
-        mcp_hosts::parse(self.mcp_extra_allowed_hosts.value())
-    }
-
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {

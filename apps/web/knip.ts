@@ -49,6 +49,8 @@ const config: KnipConfig = {
     '@fontsource-variable/inter',
     '@fontsource-variable/roboto-mono',
     '@inkibra/tauri-plugins',
+    '@types/facebook-pixel',
+    '@types/gtag.js',
     '@types/ws',
     '@types/wicg-file-system-access',
     'bebop-tools',

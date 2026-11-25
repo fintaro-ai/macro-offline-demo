@@ -404,7 +404,7 @@ async fn a_picture_whose_import_failed_is_never_offered_as_unchanged(pool: PgPoo
 }
 
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
-async fn disconnecting_deletes_the_pictures_the_account_saw(pool: PgPool) {
+async fn ending_consent_drops_what_the_account_saw_and_checks_again(pool: PgPool) {
     let (linked, session, repository, _, alice, _) = adopted(&pool).await;
     let checks = session.claim_picture_checks(alice, 10).await.unwrap();
     session
@@ -442,9 +442,10 @@ async fn disconnecting_deletes_the_pictures_the_account_saw(pool: PgPool) {
         .await
         .unwrap();
 
-    assert!(
-        pictures(&pool, alice.account_id).await.is_empty(),
-        "the chats are gone, so nothing shows a picture"
+    assert_eq!(
+        pictures(&pool, alice.account_id).await,
+        vec![(GROUP.to_owned(), "due".to_owned(), None, None)],
+        "a relink, perhaps with another number, sees for itself"
     );
     assert_eq!(released_files(&pool).await, vec![file]);
 }
@@ -585,7 +586,7 @@ async fn the_backfill_tracks_added_chats_and_their_people_as_live_tracking_would
 
     linked
         .chats
-        .remove(
+        .detach(
             &receipt::<MessageView>(ALICE, binding.id),
             SendAuthority::Human,
         )
@@ -649,7 +650,7 @@ async fn detaching_a_chat_stops_checks_only_it_needed_and_releases_their_files(p
 
     linked
         .chats
-        .remove(
+        .detach(
             &receipt::<MessageView>(ALICE, second.id),
             SendAuthority::Human,
         )
@@ -672,7 +673,7 @@ async fn detaching_a_chat_stops_checks_only_it_needed_and_releases_their_files(p
 
     linked
         .chats
-        .remove(
+        .detach(
             &receipt::<MessageView>(ALICE, binding.id),
             SendAuthority::Human,
         )

@@ -4,9 +4,10 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { CrmDiscussionReason } from './crmDiscussionReason';
+
 import type { CrmDiscussionMetadataSenderDisplayName } from './crmDiscussionMetadataSenderDisplayName';
 import type { CrmDiscussionMetadataSenderProfilePictureUrl } from './crmDiscussionMetadataSenderProfilePictureUrl';
+import type { CrmDiscussionReason } from './crmDiscussionReason';
 
 /**
  * CRM discussion metadata. The notification entity identifies the company or

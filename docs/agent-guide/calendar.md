@@ -227,9 +227,9 @@ new session from the same meeting link must start a separate chat thread.
 
 
 Calendar event creation and editing open in a bottom sheet on touch devices,
-with scrollable content above the keyboard. `Create event`, `Connect calendar`,
-or `Save` sits at the top right of the sheet's pinned chrome, below the handle,
-so it stays in reach while the form scrolls. The title and description come first, then
+with scrollable content above the keyboard. `Create event` or `Save` sits at
+the top right of the sheet's pinned chrome, below the handle, so it stays in
+reach while the form scrolls. The title and description come first, then
 `Event` and `Out of office` as selectable labels. A section of rows holds
 All-day (switch on the right), Starts and Ends (date and time), and Repeat; a
 second has one row each for Calendar, Guests, Call, Location, and Reminders
@@ -264,9 +264,7 @@ Failures appear below the buttons inside the padded footer and allow retrying.
 Calendar connections live in **Settings → Calendar** (`/app/settings/calendar`).
 Connected calendars offers Connect account (pick Gmail or Outlook / Microsoft 365,
 then consent; Outlook is offered only to accounts with the `enable-outlook` flag,
-and without it Connect account goes straight to Google; with Gmail mailboxes off
-for the deployment, Google connects for its calendar alone and the chooser reads
-Google Calendar), Connect calendar for accounts missing calendar permission (consent
+and without it Connect account goes straight to Google), Connect calendar for accounts missing calendar permission (consent
 again for that account at its own provider with its address preselected, as
 Settings → Email's Enable calendar does), and Disconnect with confirmation. When
 the only linked account lacks calendar permission, the Calendar accounts row
@@ -560,11 +558,8 @@ providers open their own join links. A failed upcoming-list request has a `Retry
 action and does not prevent creating a call.
 Working locations (such as `Office` or `Home`) stay on the calendar grid but are
 excluded from Upcoming events, including both all-day and hourly locations.
-Creating an event requires a writable calendar. When none is available, the
-event composer offers `Connect calendar`. The connection flow offers the
-providers enabled for the account.
-
-The `Calendar settings` (gear) menu has an `Accounts`
+Events require connecting a Google account (`Connect calendar`). The
+`Calendar settings` (gear) menu has an `Accounts`
 section listing each connected account with a per-account `Enable` (grant calendar),
 `Reconnect` (expired Google authorization, with or without calendar access, as
 the calendar view says), or `Turn off` action, plus

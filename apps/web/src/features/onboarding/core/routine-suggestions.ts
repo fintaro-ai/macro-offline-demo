@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type {
   GenerationStatus,
   RoutineSuggestion,
@@ -62,7 +61,7 @@ export function suggestionByline(
 
 /** The line under a suggestion's name that says who suggests it. */
 export function bylineText(byline: SuggestionByline): string {
-  if (byline.from === 'macro') return `Template from ${APP_NAME}`;
+  if (byline.from === 'macro') return 'Template from Macro';
   return byline.reason ? `For you · ${byline.reason}` : 'For you';
 }
 

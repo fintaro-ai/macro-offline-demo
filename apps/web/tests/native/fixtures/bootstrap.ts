@@ -1,5 +1,4 @@
 import type { AiUsageSnapshot } from '../../../src/lib/service-clients/service-auth/ai-billing-types';
-import type { WorkspaceTermsStatus } from '../../../src/lib/service-clients/service-auth/generated/schemas/workspaceTermsStatus';
 import type { Link } from '../../../src/lib/service-clients/service-email/generated/schemas/link';
 import type { ListChannelNotificationSettingsResponse } from '../../../src/lib/service-clients/service-notification/generated/schemas/listChannelNotificationSettingsResponse';
 import type { ListSectionNotificationSettingsResponse } from '../../../src/lib/service-clients/service-notification/generated/schemas/listSectionNotificationSettingsResponse';
@@ -51,11 +50,6 @@ const SECTION_NOTIFICATION_SETTINGS: ListSectionNotificationSettingsResponse = {
   sections: [],
 };
 const name = { id: USER_ID, first_name: 'Offline', last_name: 'Fixture' };
-const workspaceTerms: WorkspaceTermsStatus = {
-  userId: USER_ID,
-  textVersion: '2026-11-26',
-  accepted: true,
-};
 
 /** Empty, unrelated app-chrome resources. Unlisted requests remain errors. */
 export const bootstrapResponses = new Map<
@@ -64,7 +58,6 @@ export const bootstrapResponses = new Map<
 >([
   ['GET /auth/user/legacy_user_permissions', { body: identity }],
   ['GET /auth/user/me', { body: { user_id: USER_ID, permissions: [] } }],
-  ['GET /auth/user/terms', { body: workspaceTerms }],
   ['GET /auth/user/language', { body: { language: null } }],
   ['GET /auth/system-status', { body: { status: 'operational' } }],
   ['GET /auth/ai-billing/summary', { body: aiBilling }],

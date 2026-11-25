@@ -1,6 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { t } from '@app/lib/i18n';
-import { ENABLE_APP_STORE_QR_CODE } from '@core/constant/featureFlags';
 import { storeListingUrl } from '@core/mobile/native-update-link';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isPlatform } from '@core/util/platform';
@@ -94,28 +93,23 @@ export function Downloads() {
     <SettingsPage
       title={t('settingsDownloads.title')}
       description={
-        ENABLE_APP_STORE_QR_CODE
-          ? inDesktopApp
-            ? t('settingsDownloads.descriptionInDesktopApp')
-            : t('settingsDownloads.description')
-          : t('settingsDownloads.descriptionComputerOnly')
+        inDesktopApp
+          ? t('settingsDownloads.descriptionInDesktopApp')
+          : t('settingsDownloads.description')
       }
     >
       <Show when={!inDesktopApp}>
         <DesktopDownload />
       </Show>
-      {/* Self-hosted builds hide the upstream App Store and Google Play listings. */}
-      <Show when={ENABLE_APP_STORE_QR_CODE}>
-        <SettingsSection
-          title={t('settingsDownloads.mobileTitle')}
-          target="Mobile app"
-          description={t('settingsDownloads.scanDescription')}
-        >
-          <SettingsCard>
-            <StoreQrCode />
-          </SettingsCard>
-        </SettingsSection>
-      </Show>
+      <SettingsSection
+        title={t('settingsDownloads.mobileTitle')}
+        target="Mobile app"
+        description={t('settingsDownloads.scanDescription')}
+      >
+        <SettingsCard>
+          <StoreQrCode />
+        </SettingsCard>
+      </SettingsSection>
     </SettingsPage>
   );
 }

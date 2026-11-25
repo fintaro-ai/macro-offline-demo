@@ -105,7 +105,6 @@ pub async fn build(
     event_broker_tracker: TaskTracker,
     import_jobs: ai_tools::ImportJobs,
     composed: &connectors::composition::Composed,
-    participant_policy: Arc<dyn channels::domain::participant_policy::ParticipantPolicy>,
 ) -> anyhow::Result<CognitionRuntime> {
     let public_url = macro_service_urls::CognitionPublicUrl::new()?;
     let aws_config = macro_aws_config::get_macro_aws_config().await;
@@ -237,7 +236,6 @@ pub async fn build(
             apns_voip_platform_arn: String::new(),
         },
         realtime: notification::domain::ports::NoopNotificationRealtimePublisher,
-        vapid_public_key: None,
     };
     let notification_tool_context =
         notification::inbound::ai_tool::NotificationToolContext::new(notification_reader_service);
@@ -529,7 +527,6 @@ pub async fn build(
         db.clone(),
         lexical_client.clone(),
         &side_effect_clients,
-        participant_policy.clone(),
     );
     let user_permissions_service = Arc::new(
         roles_and_permissions::domain::service::UserRolesAndPermissionsServiceImpl::new(
@@ -839,7 +836,6 @@ pub async fn build(
             entity_access_service.clone(),
             DocumentStorageServiceUrl::new()?.to_string(),
             Some(composed.connectors.clone()),
-            participant_policy,
         ),
         read_agent_session_context: ai_tools::build_read_agent_session_context(
             db.clone(),
@@ -871,7 +867,6 @@ pub async fn build(
         recorder,
         usage_context: ai_usage::UsageContext::system(ai_usage::AiFeature::Chat),
     };
-    let tool_service_context = tool_service_context.with_team_task_standard(db.clone());
     let all_tools = ai_tools::tools_for(ai_tools::AiHost::Chat);
     let all_tools_toolset = all_tools.toolset.clone();
     let all_tools_prompt: Arc<dyn std::fmt::Display + Send + Sync> =
@@ -906,7 +901,6 @@ pub async fn build(
     // The `/connectors` routes and the public callbacks over the process's
     // connectors, recording connects and disconnects for product analytics.
     let integration_analytics = IntegrationAnalytics::from_config(&config, &db);
-    let integration_analytics_for_chat = integration_analytics.product_analytics();
     let connectors_state = connectors::inbound::axum_router::ConnectorsRouterState::new(
         composed.connectors.clone(),
         composed.catalog.clone(),
@@ -962,7 +956,6 @@ pub async fn build(
         authorization_state,
         user_permissions_service,
         non_user_owners,
-        analytics: integration_analytics_for_chat,
         ai_admission: tool_service_context.admission.clone(),
         decisions,
         tool_free_completions,

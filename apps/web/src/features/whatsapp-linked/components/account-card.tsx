@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import DotsThreeIcon from '@phosphor/dots-three.svg';
 import LinkBreakIcon from '@phosphor/link-break.svg';
 import WhatsappIcon from '@phosphor/whatsapp-logo.svg';
@@ -8,7 +7,7 @@ import type { WhatsAppAccount } from '../core/account';
 import { WhatsAppTile } from './whatsapp-tile';
 
 /**
- * Nothing linked yet: what linking means, its risk, and Connect. A phone
+ * Nothing linked yet: what linking means, and Connect. A phone
  * can't scan its own screen, so on one it says to link from a computer.
  */
 export function ConnectCard(props: {
@@ -26,20 +25,12 @@ export function ConnectCard(props: {
         <Item.Description>
           {props.reconnect
             ? 'WhatsApp signed this device out. Link it again to keep your chats syncing.'
-            : `Link your personal WhatsApp as a linked device. Only chats you choose come into ${APP_NAME}.`}
+            : 'Link your personal WhatsApp as a linked device. Only chats you choose come into Macro.'}
         </Item.Description>
-        <Item.Metadata>
-          {APP_NAME} connects as an unofficial WhatsApp client. WhatsApp may
-          restrict or ban accounts that use one. {APP_NAME} keeps the messages,
-          media, names and profile pictures of the chats you add, including
-          disappearing messages. People you share a chat with can read it.
-          Disconnecting WhatsApp in {APP_NAME} deletes those chats, with their
-          history and media, for everyone they are shared with.
-        </Item.Metadata>
         <Show when={props.phone}>
           <Item.Description>
-            To link, open {APP_NAME} on a computer, go to External → WhatsApp,
-            and scan the code it shows with this phone.
+            To link, open Macro on a computer, go to External → WhatsApp, and
+            scan the code it shows with this phone.
           </Item.Description>
         </Show>
       </Item.Content>

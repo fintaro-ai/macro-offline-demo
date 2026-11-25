@@ -1,5 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
-
 process.env.TZ = 'UTC';
 
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
@@ -124,7 +122,7 @@ describe('BookingPicker', () => {
         onReceipt={vi.fn()}
       />
     ));
-    expect(screen.getByText(`${APP_NAME} call`)).toBeTruthy();
+    expect(screen.getByText('Macro call')).toBeTruthy();
     expect(screen.queryByText('Google Meet')).toBeNull();
   });
 

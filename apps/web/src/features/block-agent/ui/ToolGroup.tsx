@@ -18,8 +18,6 @@ import { DisclosureCaret } from './DisclosureCaret';
 export interface ToolGroupProps {
   /** The steps the run shows when open. */
   count: number;
-  /** A presentation step could not show its optional preview. */
-  previewUnavailable?: boolean;
   /**
    * The turn is in this run: the row is its live line over these steps. A
    * turn has at most one live run.
@@ -58,13 +56,8 @@ export function ToolGroup(props: ToolGroupProps) {
         <Show
           when={props.live}
           fallback={
-            <span class="flex min-w-0 flex-wrap">
-              <span class="min-w-0 truncate">
-                {`Used ${props.count} ${props.count === 1 ? 'tool' : 'tools'}`}
-              </span>
-              <Show when={props.previewUnavailable}>
-                <span class="whitespace-pre">{' · Preview unavailable'}</span>
-              </Show>
+            <span class="min-w-0 truncate">
+              {`Used ${props.count} ${props.count === 1 ? 'tool' : 'tools'}`}
             </span>
           }
         >

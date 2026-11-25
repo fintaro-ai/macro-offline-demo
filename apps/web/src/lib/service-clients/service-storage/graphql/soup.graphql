@@ -905,7 +905,6 @@ fragment MailAccountFields on GraphqlEmailLink {
   photoUrl
   isPrimary
   needsReauth
-  hasMailbox
   draftIsSignal
   settings { signature signatureOnRepliesForwards }
 }

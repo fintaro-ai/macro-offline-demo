@@ -186,7 +186,7 @@ pub async fn handler(
         .replace("{{VERIFICATION_ID}}", &link_id.to_string());
     ctx.ses_client
         .send_email(
-            &ctx.auth_email_sender,
+            "auth@macro.com",
             &req.email,
             "Verify your email address",
             &content,

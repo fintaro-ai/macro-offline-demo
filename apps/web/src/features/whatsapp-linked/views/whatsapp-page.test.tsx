@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
@@ -127,13 +126,11 @@ const chats = [
 ];
 
 describe('not connected', () => {
-  it('explains the account risk and links WhatsApp through a QR dialog', async () => {
+  it('links WhatsApp through a QR dialog', async () => {
     const fake = createFakeWhatsApp({ account: null });
     mount(fake);
 
-    expect(
-      screen.getByText(/unofficial WhatsApp client/, { exact: false })
-    ).toBeTruthy();
+    expect(screen.queryByText(/unofficial|ban accounts/i)).toBeNull();
     expect(fake.chatsEnabled[0]?.()).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
@@ -398,7 +395,7 @@ describe('connected', () => {
     const list = within(screen.getByRole('list', { name: 'Groups' }));
     expect(list.getAllByRole('listitem').map((row) => row.textContent)).toEqual(
       [
-        `Launch War RoomGroupAdd to ${APP_NAME}Mar 5, 2025`,
+        'Launch War RoomGroupAdd to MacroMar 5, 2025',
         'Ana, Ben, +2GroupShared with you by Ana SilvaOpen',
       ]
     );
@@ -440,19 +437,13 @@ describe('connected', () => {
     );
     const confirm = within(await screen.findByRole('dialog'));
     expect(confirm.getByText('Disconnect WhatsApp?')).toBeTruthy();
-    expect(
-      confirm.getByText(
-        `${APP_NAME} stops syncing and sending from this account and deletes every chat you added, with its messages, reactions, attachments, media and profile pictures, also for everyone those chats are shared with. This can't be undone.`
-      )
-    ).toBeTruthy();
-    expect(fake.capabilities.disconnect).not.toHaveBeenCalled();
     fireEvent.click(confirm.getByRole('button', { name: 'Disconnect' }));
     await waitFor(() =>
       expect(fake.capabilities.disconnect).toHaveBeenCalledWith(3)
     );
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        `Disconnected in ${APP_NAME}. To finish, remove ${APP_NAME} under WhatsApp → Linked devices on your phone.`
+        'Disconnected in Macro. To finish, remove Macro under WhatsApp → Linked devices on your phone.'
       )
     );
     fake.setAccount(null);
@@ -530,7 +521,7 @@ describe('connected', () => {
     });
     mount(fake);
 
-    fireEvent.click(screen.getByRole('button', { name: `Add to ${APP_NAME}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Macro' }));
     await waitFor(() =>
       expect(fake.capabilities.add).toHaveBeenCalledWith(
         expect.objectContaining({ jid: '120363003@g.us', kind: 'group' })
@@ -559,7 +550,7 @@ describe('connected', () => {
         .closest('li') as HTMLElement
     );
     expect(row.getByText('Direct chat')).toBeTruthy();
-    fireEvent.click(row.getByRole('button', { name: `Add to ${APP_NAME}` }));
+    fireEvent.click(row.getByRole('button', { name: 'Add to Macro' }));
     await waitFor(() =>
       expect(fake.capabilities.add).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -642,7 +633,7 @@ describe('connected', () => {
     expect(design.getByText('Community group')).toBeTruthy();
     expect(launchList.getByText('Announcement group')).toBeTruthy();
     expect(
-      screen.getAllByRole('button', { name: `Add to ${APP_NAME}` })
+      screen.getAllByRole('button', { name: 'Add to Macro' })
     ).toHaveLength(5);
 
     // Folding a community is remembered.
@@ -680,16 +671,14 @@ describe('connected', () => {
     );
     mount(fake);
 
-    fireEvent.click(screen.getByRole('button', { name: `Add to ${APP_NAME}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Macro' }));
     const row = within(
       screen.getByText('Launch War Room').closest('li') as HTMLElement
     );
     expect((await row.findByRole('alert')).textContent).toBe(
       'Your WhatsApp is disconnected. Reconnect it, then add the chat.'
     );
-    expect(
-      row.getByRole('button', { name: `Add to ${APP_NAME}` })
-    ).toBeTruthy();
+    expect(row.getByRole('button', { name: 'Add to Macro' })).toBeTruthy();
   });
 });
 
@@ -764,7 +753,7 @@ describe('passkey', () => {
     fake.setPairing({ kind: 'passkey', challenge: { rpId: 'whatsapp.com' } });
 
     const link = dialog.getByRole('link', {
-      name: `Continue in ${APP_NAME} desktop`,
+      name: 'Continue in Macro desktop',
     });
     expect(link.getAttribute('href')).toBe(
       'macro:///external?whatsappPairing=pairing-1'

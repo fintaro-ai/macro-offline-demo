@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import {
   createLoroSeed,
   readLoroGraphicsDocument,
@@ -53,7 +52,7 @@ export function readSharedCanvas(
     typeof file !== 'string'
   )
     throw new Error(
-      `This canvas uses an unsupported shared format. Update ${APP_NAME} to open it.`
+      'This canvas uses an unsupported shared format. Update Macro to open it.'
     );
   return readCanvasFile({
     ...JSON.parse(file),

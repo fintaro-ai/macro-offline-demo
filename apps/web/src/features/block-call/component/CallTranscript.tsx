@@ -29,8 +29,6 @@ type TranscriptRootProps = {
   playing?: boolean;
   videoSeekGeneration?: number;
   onSeekToSeconds?: (seconds: number) => void;
-  canSeekToSeconds?: (seconds: number) => boolean;
-  onSeekToSegment?: (transcriptId: string) => void;
   active?: boolean;
   messages?: MessageData[];
   /** Inline transcripts share the page scroller; cards own one. */
@@ -117,23 +115,13 @@ function TranscriptContent() {
                         <ChatIcon class="size-3" />
                         {t('calls.detailChat')}
                       </span>
-                      <Show
-                        when={
-                          props.onSeekToSeconds &&
-                          (props.canSeekToSeconds?.(item.seconds) ?? true)
-                        }
-                        fallback={
-                          <span>{formatVideoTimestamp(item.seconds)}</span>
-                        }
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => props.onSeekToSeconds?.(item.seconds)}
                       >
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => props.onSeekToSeconds?.(item.seconds)}
-                        >
-                          {formatVideoTimestamp(item.seconds)}
-                        </Button>
-                      </Show>
+                        {formatVideoTimestamp(item.seconds)}
+                      </Button>
                     </div>
                     <Message.Content />
                     <Message.Attachments />
@@ -177,11 +165,8 @@ function TranscriptContent() {
                       type="button"
                       class="grid w-full grid-cols-[24px_minmax(0,1fr)] gap-x-4 gap-y-0.5 rounded-xl px-3 py-3 text-left"
                       onClick={() => {
-                        if (props.onSeekToSegment) {
-                          props.onSeekToSegment(segment().transcriptId);
-                        } else if (item.seconds !== null) {
+                        if (item.seconds !== null)
                           props.onSeekToSeconds?.(item.seconds);
-                        }
                       }}
                     >
                       <span class="row-span-2">

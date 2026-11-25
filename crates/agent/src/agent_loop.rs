@@ -56,9 +56,6 @@ pub struct AgentLoop {
     /// The router this loop's model calls use instead of the shared one, when
     /// a caller-supplied key pays for them (see [`Self::with_provider_api_key`]).
     router: Option<ModelRouter<MeteredHttpClient>>,
-    /// The team task standard skill named in the prompt (see
-    /// [`Self::with_task_standard`]).
-    task_standard: Option<prompt::task_standard::TaskStandardSkill>,
 }
 
 impl AgentLoop {
@@ -85,7 +82,6 @@ impl AgentLoop {
             genai_telemetry: true,
             stream_tool_calls: false,
             router: None,
-            task_standard: None,
         }
     }
 
@@ -202,17 +198,6 @@ impl AgentLoop {
         self
     }
 
-    /// Name the user's team task standard skill in the system prompt, so the
-    /// agent reads it before it creates or changes tasks. `None` adds
-    /// nothing.
-    pub fn with_task_standard(
-        mut self,
-        skill: Option<prompt::task_standard::TaskStandardSkill>,
-    ) -> Self {
-        self.task_standard = skill;
-        self
-    }
-
     /// Report each tool call as soon as the model names it, then its
     /// arguments as they stream ([`StreamPart::ToolCallStarted`],
     /// [`StreamPart::ToolCallArgs`]), before the finished
@@ -261,11 +246,7 @@ impl AgentLoop {
                     Some(router) => router,
                     None => ModelRouter::shared().expect("failed to initialize model router"),
                 };
-                // A provider left unconfigured fails the turn when it runs;
-                // it never reroutes to another provider.
-                let Ok(routed) = router.route_or_default(&self.model) else {
-                    return ProviderAgent::Unavailable(self.model.clone());
-                };
+                let routed = router.route_or_default(&self.model);
                 telemetry.set_model(routed.provider(), routed.model_name());
                 routed.into_agent(
                     self.reasoning_effort,
@@ -436,14 +417,6 @@ impl AgentLoop {
                 &format!("\n\n{section}"),
             );
         }
-        // The team's task standard is per user; only its name and id go in
-        // the prompt, and the agent reads the skill when it writes a task.
-        if let Some(skill) = &self.task_standard {
-            system_prompt.push(
-                PromptSection::TaskStandard,
-                &format!("\n\n{}", prompt::task_standard::render(skill)),
-            );
-        }
 
         // Session-scoped GenAI telemetry: the conversation id ties the spans of
         // every turn of this session together, the agent name labels them and
@@ -558,9 +531,7 @@ impl AgentLoop {
             system_prompt,
             usage_ctx,
             |handle, prompt, tool_search, max_turns, max_tokens, telemetry| {
-                let Ok(routed) = router.route_or_default(&self.model) else {
-                    return ProviderAgent::Unavailable(self.model.clone());
-                };
+                let routed = router.route_or_default(&self.model);
                 telemetry.set_model(routed.provider(), routed.model_name());
                 ProviderAgent::Test(Box::new(routed.into_agent(
                     self.reasoning_effort,

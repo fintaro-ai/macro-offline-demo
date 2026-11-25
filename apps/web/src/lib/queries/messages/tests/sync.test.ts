@@ -20,18 +20,11 @@ vi.mock('../../client', () => ({
   },
 }));
 const mocks = vi.hoisted(() => ({ thread: vi.fn() }));
-const directory = vi.hoisted(() => ({
-  refreshChannelDirectory: vi.fn(async (_ids?: readonly string[]) => {}),
-}));
-vi.mock('../../channel/directory', () => ({
-  refreshChannelDirectory: directory.refreshChannelDirectory,
-}));
 vi.mock('@service-storage/messages', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   entityMessagesClient: { thread: mocks.thread },
 }));
 
-import { channelKeys } from '../../channel/keys';
 import { registerNonce } from '../../nonce';
 import { MessageNonceKeys, messageKeys } from '../keys';
 import {
@@ -81,7 +74,6 @@ const item = (parent: MessageParent): MessageListItem => ({
   thread: { reply_count: 0, latest_reply_at: null, preview: [] },
 });
 beforeEach(() => {
-  directory.refreshChannelDirectory.mockClear();
   testQueryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -774,48 +766,6 @@ describe('live timeline activity', () => {
             : entry.message.id
         )
       );
-
-  it('refreshes the channel directory for the renamed channel after another member renames it', () => {
-    handleTimelineActivity({ parent, activities: [activity] });
-    expect(directory.refreshChannelDirectory).toHaveBeenCalledExactlyOnceWith([
-      parent.id,
-    ]);
-  });
-
-  it('does not refresh the channel directory for activity that is not a rename', () => {
-    handleTimelineActivity({
-      parent,
-      activities: [
-        {
-          ...activity,
-          action: 'participant_added',
-          payload: { participant: 'macro|third@example.com' },
-        },
-      ],
-    });
-    expect(directory.refreshChannelDirectory).not.toHaveBeenCalled();
-  });
-
-  it('invalidates the roster when another member adds a participant', () => {
-    const roster = channelKeys.participants(parent.id).queryKey;
-    testQueryClient.setQueryData(roster, [
-      { user_id: 'macro|first@example.com' },
-      { user_id: 'macro|second@example.com' },
-    ]);
-
-    handleTimelineActivity({
-      parent,
-      activities: [
-        {
-          ...activity,
-          action: 'participant_added',
-          payload: { participant: 'macro|third@example.com' },
-        },
-      ],
-    });
-
-    expect(testQueryClient.getQueryState(roster)?.isInvalidated).toBe(true);
-  });
 
   it('refetches a bottom page that is still loading when activity arrives', async () => {
     const latest = getMessageTimelineQueryKey(parent);

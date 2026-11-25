@@ -17,13 +17,6 @@ pub(crate) async fn webhook_handler(
     headers: HeaderMap,
     extract::Json(req): extract::Json<GmailInboxSyncPayload>,
 ) -> Result<Response, Response> {
-    // Without the Gmail mailbox no inbox syncs mail. A watch opened before
-    // the switch was turned off keeps pushing until it expires; acknowledge
-    // those pushes so Pub/Sub stops redelivering them.
-    if !ctx.config.gmail_mailbox_enabled {
-        return Ok(Json(StatusCode::ACCEPTED).into_response());
-    }
-
     let authorization = headers
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok());

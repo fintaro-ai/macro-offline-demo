@@ -17,8 +17,6 @@ import { UserIcon } from '@core/component/UserIcon';
 import { useUserId } from '@core/context/user';
 import { getDisplayName, tryMacroId } from '@core/user';
 import { formatRelativeDay } from '@core/util/dateParser';
-import { proxyImageUrl } from '@core/util/imageProxy';
-import { createNativeImageSrc } from '@core/util/nativeImageSrc';
 import { plural } from '@core/util/string';
 import {
   DraftBadge,
@@ -136,17 +134,11 @@ const getGithubSender = (entity: EntityData, notification?: Notification) => {
   const login = content?.senderGithubLogin ?? pr?.authorLogin ?? undefined;
   let imageUrl: string | undefined;
   if (content?.senderGithubLogin) {
-    imageUrl = proxyImageUrl(
-      `https://github.com/${encodeURIComponent(content.senderGithubLogin)}.png?size=80`
-    );
+    imageUrl = `https://github.com/${encodeURIComponent(content.senderGithubLogin)}.png?size=80`;
   } else if (pr?.authorId) {
-    imageUrl = proxyImageUrl(
-      `https://avatars.githubusercontent.com/u/${pr.authorId}?s=80&v=4`
-    );
+    imageUrl = `https://avatars.githubusercontent.com/u/${pr.authorId}?s=80&v=4`;
   } else if (login) {
-    imageUrl = proxyImageUrl(
-      `https://github.com/${encodeURIComponent(login)}.png?size=80`
-    );
+    imageUrl = `https://github.com/${encodeURIComponent(login)}.png?size=80`;
   }
 
   return { id: login, fallbackName: login, imageUrl };
@@ -229,16 +221,7 @@ function InboxAvatar(props: {
       }
     >
       <Match when={props.imageUrl}>
-        {(url) => {
-          const src = createNativeImageSrc(url, { onError: () => {} });
-          return (
-            <img
-              src={src() || undefined}
-              alt=""
-              class="size-full object-cover"
-            />
-          );
-        }}
+        {(url) => <img src={url()} alt="" class="size-full object-cover" />}
       </Match>
       <Match when={botMark()} keyed>
         {(mark) => (

@@ -1,16 +1,16 @@
-//! The gateway model extracts source facts; calendar arithmetic remains in the domain.
+//! Nemotron extracts source facts; calendar arithmetic remains in the domain.
 use crate::domain::temporal::{TemporalExpressions, TemporalExtractor};
 use crate::domain::{ExtractInputRequest, InputError, InputIntent};
 mod wire;
-use agent::complete_with_openai_gateway;
 use agent::structured_output::{DynamicSchema, validate_schema};
+use agent::{Message, complete_with_history_and_params};
 use ai_usage::{UsageContext, UsageRecorder};
 use schemars::generate::SchemaSettings;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use wire::Facts;
 
-/// Temporal expressions through the OpenAI gateway and usage recorder.
+/// Nemotron temporal expressions through the shared model router and usage recorder.
 pub struct AgentTemporalExtractor {
     recorder: Arc<dyn UsageRecorder>,
 }
@@ -129,17 +129,12 @@ impl TemporalExtractor for AgentTemporalExtractor {
             description: None,
         })
         .map_err(|_| InputError::Extraction)?;
-        let result = complete_with_openai_gateway(
-            super::EXTRACTION_MODEL,
-            &system,
-            &json!({"draft": input.text}).to_string(),
-            1_500,
-            Some(("TemporalExpression", schema)),
-            self.recorder.as_ref(),
-            usage,
-        )
-        .await
-        .map_err(|_| InputError::Extraction)?;
+        let result = complete_with_history_and_params(super::EXTRACTION_MODEL, &system,
+            vec![Message::user(json!({"draft":input.text}).to_string())],
+            Some(json!({ "reasoning_effort":"none", "temperature":0, "max_tokens":1500,
+                "response_format":{"type":"json_schema","json_schema":{"name":"TemporalExpression","strict":true,"schema":schema}}
+            })), self.recorder.as_ref(), usage,
+        ).await.map_err(|_| InputError::Extraction)?;
         let value: Value = serde_json::from_str(&result).map_err(|_| InputError::Extraction)?;
         validator
             .validate(&value)

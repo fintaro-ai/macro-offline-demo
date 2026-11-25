@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { ReminderMetadata } from './reminderMetadata';
+
 import type { NotifEventOneOfThreefiveTag } from './notifEventOneOfThreefiveTag';
+import type { ReminderMetadata } from './reminderMetadata';
 
 /**
  * A reminder the user set for themselves came due.

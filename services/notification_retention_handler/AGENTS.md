@@ -3,17 +3,13 @@
 ## What it is
 
 Internal scheduled notification cleanup. The owning notification domain enforces
-30-day retention and bounded transactions. This package builds the hosted Lambda
-and the self-hosted hourly worker.
+30-day retention and bounded transactions; this binary only composes it for Lambda.
 
 ## Start here
 
-- `src/main.rs`: hosted Lambda entry point, retained telemetry provider, post-invocation
+- `src/main.rs`: one-connection pool, retained telemetry provider, post-invocation
   flush. Close handler spans before flushing; never shut down warm providers.
 - `src/handler.rs`: explicit dry-run default, invocation deadline and request ID.
-- `src/bin/local_worker.rs`: immediate first sweep, hourly retries, and `/health`
-  on port 8080. The probe requires a recent successful sweep.
-- `src/lib.rs`: shared bounded maintenance pool.
 - `infra/stacks/notification-service/retention.ts`: configurable schedule, pinned
   Datadog extension, scoped key access and nonduplicated log forwarding.
 

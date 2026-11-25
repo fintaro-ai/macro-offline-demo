@@ -27,78 +27,12 @@
   and the ast-grep rules `ts-browser-floor-apis` and `tsx-browser-floor-apis`
   ban APIs that turned out to be newer; add one there when it bites, or raise
   the floor.
-- A push worker at `public/web-push-sw.js` may be registered after the desktop
-  notification opt-in. It has no fetch handler and no cache. Keep `public/sw.js`
-  as the retirement endpoint for existing installations; see the
-  [startup bundle rule](../../.agents/rules/web/startup-bundle.md).
-  Only events eligible for browser push suppress the existing hidden-tab popup.
+- The app does not register a service worker. Keep `public/sw.js` as a retirement
+  endpoint for existing installations; see the [startup bundle rule](../../.agents/rules/web/startup-bundle.md).
   Loro uses async WASM loading and HTML preloads independently of service workers.
 - Web asset publication and cache headers are covered by
   [web-app delivery](../../infra/stacks/web-app/README.md); its publisher tests
   are backend-free, and its Pulumi tests must not run real staging/cloud commands.
-
-## Optional services in self-hosted builds
-
-PostHog analytics and flags require both `VITE_POSTHOG_API_KEY` and
-`VITE_POSTHOG_HOST` at build time.
-
-Set `VITE_ENABLE_SCHEDULED_ACTIONS=false` at build time to hide For you and the
-routine surfaces, and skip requests to the scheduling service. Set
-`VITE_ENABLE_GITHUB_LINK_STATUS=false` to skip GitHub account status checks.
-Each switch defaults to true. Deployments that run the scheduler still use
-the existing PostHog flags for individual features.
-
-Set `VITE_ENABLE_STORAGE_WEBSOCKET=false` at build time when the host has no
-storage job socket backend. It defaults to true and only controls the storage
-job socket. PDF export draws markup in the browser. PDF preprocessing can use
-stored results and otherwise opens the PDF without optional overlays.
-
-## Product identity
-
-Build app links with `getWebOrigin()` and MCP setup URLs with `SERVER_HOSTS`.
-Keep published origins in the shared editor's `LEGACY_APP_ORIGINS` and native
-app-link lists; see [app domain migration](../../docs/guides/app-domain-migration.md).
-
-Set `VITE_APP_NAME` at build time to override the default name, Macro.
-The Vite `appBranding` plugin and runtime use this same value for HTML,
-manifest, and app labels. Set `BRANDING_ASSET_DIR` to a build-host directory
-of replacement files with the same basenames as `branding/`. The default
-files come from upstream. The build applies replacements to imported SVGs,
-static HTML, the manifest, and the older public asset aliases. Keep those
-aliases intact. See the [deployment settings](../../docs/development/product-configuration.md).
-
-Preserve internal asset
-filenames, stored theme IDs, native identifiers/deep links and agent IDs.
-
-Configure the [iOS display name and icon](../../docs/development/product-configuration.md#native-ios)
-through Xcode build settings. Keep `gen/apple/project.yml` and the checked-in
-Xcode project and plists in sync.
-
-## Workspace terms
-
-`WorkspaceTermsGate` sits above signed-in routes. It reads `/user/terms` for
-the confirmed account session and holds workspace content until the current
-version is accepted. With `WORKSPACE_TERMS_VERSION` unset, the service
-returns a satisfied gate with an empty version. Keep logout available while
-loading or after a failure.
-Only completed Macro registration uses `registrierung`. Direct identity
-provider sign-in uses `dialog`. The auth browser fixture exercises both.
-The native offline fixture supplies an accepted status for its test account.
-`just local-e2e` creates a local passwordless session, records acceptance for
-its seeded account when required, and loads that session into each browser context.
-
-## License notices
-
-Keep the public source repository in `src/lib/core/constant/workspaceSource.ts`.
-Release exports use `v<__APP_VERSION__>` tags, including the commit suffix;
-`__APP_COMMIT__` embeds the full Git commit at build time. Account settings and
-the rail help menu open the same About dialog (a drawer on phones).
-The `appLicenses` Vite plugin emits the unchanged root `LICENSE.txt` and
-`THIRD-PARTY-LICENSES.md`; it supplements Vite's main-bundle notices with worker
-licenses. Keep third-party license files intact.
-The About dialog reads license assets in place; never send bundled license URLs
-through native navigation, which can replace the app or route them as app links.
-Validate with `bunx vitest run scripts/app-licenses.test.ts src/features/settings/AboutWorkspace.test.tsx --maxWorkers=2`.
 
 ## Account-scoped source queries
 
@@ -262,8 +196,6 @@ Call `initializeLexical()` before mounting isolated editor fixtures so decorator
 ID-only user mention rendering, name lookup failure, and composer save/reopen
 are covered on desktop/tablet/phone by `user-mentions.browser.e2e.ts` in the
 LexicalMarkdown core browser suite (see its README).
-
-Feature demo videos (mp4 with subtitles, step screenshots, `steps.json`, trace) from a Playwright spec, with no backend or Nix: `bun run feature-video <spec>`; see `tests/e2e/feature/README.md`.
 
 During iterative visual tweaks, use focused browser verification; defer full typechecks and CI checks until the batch is ready or the user requests them.
 
@@ -472,10 +404,6 @@ verify wrapped-thread reading gaps, drafts, fullscreen navigation, and local-vol
 indicators across call surfaces. Verify call-panel changes in the full call host
 with screenshots; list signed-in call checks separately instead of blocking on
 authentication.
-The full call host also exercises wheel zoom, drag, double-click reset, and
-touch pinch with two remote screen shares. Keep zoom state per tile and request
-the highest layer for that share until reset or teardown.
-Gate new speaking-agent admission with `enable-speaking-call-participant`; keep the shared account/call-scoped lifecycle query and existing-generation controls available when the flag is off or unavailable. Trust only the lifecycle's exact bot identity and generation together with the reserved server voice role; vcd is STANDARD and additionally requires the server bot attribute and owner-hashed UUIDv4 identity. Hide stale vcd identities even though they are not AGENT participants, preserve transcription-agent exclusion, and carry the observed generation and control version through authenticated controls. Refresh a stale-version conflict without replaying the command. Pause and global output mute stop listening and reset context. Verify controls and attached synthetic playback with `Call/discussion/browser-test/voice.playwright.config.ts` under the isolated network namespace; this fixture is not a provider or RTC transport acceptance test.
 Keep participant-volume fills inside their stationary track and desktop media-permission badges above the device-settings arrow; place avatar microphone-mute badges at bottom-right and personal-volume mute badges at bottom-left, with each bounded to half the avatar width so both stay visible. Verify these in the full call host.
 Keep participant-volume popovers limited to the slider and volume readout, and render inline mute statuses as bare icons so tile labels retain their height.
 Keep phone audio settings reachable from the microphone caret; supported participant volume uses a touch sheet, while unsupported output/volume controls stay hidden behind capability checks.
@@ -1230,14 +1158,9 @@ resolved session ID; keep the existing `AgentSessionProvider` subscription to
   Review current toast specimens under **Current app toasts** at `/app/component/ui?ui=toast`; keep the gallery's actions inert, regions isolated, and account details synthetic.
 - Keep signed-out Drive document routes on the shared detail viewer without
   mounting private list/sidebar sources; let document access checks decide visibility.
-  Copy Markdown links as `/app/drive/md/<id>` and route legacy `/app/md/<id>`
-  links to that viewer on touch too. Serve those app URLs without automatic SSO
-  so the viewer can check document access.
 - Gate account-only queries, comment readers, and account WebSockets on confirmed
   authentication; keep public document loading independent of those services
   and distinguish unresolved identity from confirmed sign-out in UI prompts.
-  The multiplexed DSS sync socket also needs an account. Public readers use
-  the direct document socket with a scoped token even when its rollout flag is on.
 - Probe identity on deploy-preview origins even without a local login hint;
   shared HttpOnly dev cookies are not visible to JavaScript or localStorage.
 - Leave the login hint (`syncLoginStorage(true)`) before a full-page hosted
@@ -1440,7 +1363,6 @@ resolved session ID; keep the existing `AgentSessionProvider` subscription to
   `bunx playwright test --config src/features/block-pr/browser-test/playwright.config.ts`; the same config's
   `changes-split.browser.e2e.ts` checks that a narrow PR split opens Changes over the PR, never as a split inside it.
 - Passive PR mentions must not retry initial GitHub status failures on remount; preserve confirmed status through refetch errors and keep pending data reads out of their parent Suspense boundary.
-- The app limits where images, fonts and stylesheets load from with a CSP (`img-src`, `font-src`, `style-src`) that `installImageCsp()` (`src/lib/core/security/image-csp.ts`, called first in `src/index.tsx`) adds as a `<meta>` tag: own origin, `data:`, `blob:`, the image-proxy, unfurl and static-file origins, the Klipy CDN, and in Tauri the asset protocol; this list is for `img-src` only. A new remote image source goes through `proxyImageUrl`/`proxyResource`; `Avatar.Image` does this for any foreign URL (`policySafeImageUrl`). Add an origin to `image-csp.ts` only for a fixed provider the app picks, with the reason in a comment, never for a user, document or email URL. A stored document's presigned storage URL is such a URL (its host differs per deployment): fetch it and show a `blob:` URL (`createImageBlobUrl` in `src/lib/core/util/imageBlobUrl.ts`), never put it in an `<img>`. `ENABLE_PROXY_EMAIL_IMAGES=false` leaves email images unproxied, so the policy blocks them. `font-src` allows own, `data:` and `fonts.gstatic.com` (the `FontFace` loads of the font pickers); `style-src` allows `'self' 'unsafe-inline'`, so a new font host or a `<link>`/`@import` of a foreign stylesheet is blocked: add a source to `image-csp.ts` only for a fixed provider, with its file in the comment. Fetching a stylesheet as text (Google css2) is `connect-src`, not `style-src`. The policy also covers `srcdoc` previews (HtmlPreview) and email HTML, where foreign web fonts and stylesheets are blocked on purpose. `tests/functional/image-csp.spec.ts` checks it in a browser. `connect-src` and `media-src` are a second `<meta>` from `installConnectMediaCsp()` (`src/lib/core/security/connect-media-csp.ts`, called in `src/index.tsx`): fixed hosts from `SERVER_HOSTS`, `SYNC_SERVICE_HOSTS`, `SYNC_PERMISSION_TOKEN_DSS_HOST`, `AI_EDITING_WORKER_HOST` (`ai-editing-worker/host.ts`), the desktop trace sink, `VITE_POSTHOG_HOST`/`VITE_UMAMI_HOST_URL`/`VITE_OTEL_EXPORTER_URL` and the listed third parties, plus the storage, CDN and LiveKit origins that `GET /csp/origins` of the document storage service returns (they differ per deployment). The tag is set once. The last answer is kept in `localStorage`, so a later boot installs from it at once and refreshes it for the next boot (the cache is script-writable, so a differing fresh answer is stored and the page reloads to boot with it, `csp.cache_stale`); only a first boot waits for the answer, and if it cannot be fetched within 3 s the policy has only the fixed sources, so uploads, downloads and calls fail. The star count in onboarding comes from `GET /github/stars` of the same service, so `api.github.com` is not allowed. Every host passes the same strict origin check; a third-party host with a stable path (`storage.googleapis.com/mediapipe-models/`) is bound to it. A new host the app fetches, opens a socket to, or plays media from goes into that file with the file that uses it; never `https:`, `wss:` or `*`. An `<audio>`/`<video>` `src` from a document or message URL on a foreign host is blocked (`media-src`). `tests/functional/connect-media-csp.spec.ts` checks it in a browser.
 - PR description and comment images are remote URL images: rewrite GitHub blob/`raw` links to `raw.githubusercontent.com` and load them through the image proxy so COEP does not block github.com. Load Macro's own static-file URLs and public Klipy GIFs directly with anonymous CORS, including in the image viewer. The proxy authenticates by session cookie, so a proxied `<img>` uses `crossorigin="use-credentials"` and a fetch of it `credentials: 'include'` (`isImageProxyUrl`); `anonymous` drops the cookie cross-origin and the proxy answers 401. The native apps keep that cookie in the native HTTP client's jar, not the webview's, so there `MarkdownImage` fetches proxied images through `platformFetch` and shows a blob URL (`createNativeImageSrc`); email does the same (`fetchImagesViaPlatform`).
 - Download selected GIFs without re-encoding through the shared abortable static-file uploader, and insert an `sfs` image only after success; preserve the caret, discard failed or unaccepted uploads, reject stale completions, and keep failure retry in the picker. Give explicit GIF picker opens precedence over formatting and link menus, and anchor to the editor when the browser selection is missing or has no rendered geometry.
 - Keep native booking exit navigation in the route shell, outside page loading boundaries, and use the router so the native hash route stays intact.
@@ -1591,7 +1513,7 @@ resolved session ID; keep the existing `AgentSessionProvider` subscription to
   Keep every joined team channel in the team section regardless of custom-section assignments; use the same complete membership for bulk notification actions.
   Keep available channel rows visible on desktop and phone during section hydration and refetches; retain each by-ID batch's resolved rows while pending, discard snapshots when its account or membership changes, and key virtualized rows by stable IDs so updates cannot interrupt a click. Pass server-returned member IDs to `queries/channel/by-ids`, whose single Soup owner selects cached rows and fetches missing records. Keep entity-ID hydration generic in Soup, with channel identities, batching, and unread refreshes in the channel query layer; append per-section skeletons only while unresolved members load.
   Compile each by-ID batch's filter once per membership change and reuse it through loading and notification updates.
-  Keep legacy `/channel-labels` and flagged `/channel-sections` queries in separate account-scoped caches; invalidate both after shared-storage writes. Confirmed channel moves are written into the section cache with their explicit membership before the refetch: see `src/features/channels-view/AGENTS.md` (Data and loading).
+  Keep legacy `/channel-labels` and flagged `/channel-sections` queries in separate account-scoped caches; invalidate both after shared-storage writes and refetch authoritative memberships rather than patching explicit picks as effective membership.
   Show lock icons for private conversations and visible per-section options; keep empty sections usable as drop targets without an all-sections management menu.
   Create flagged sections in the shared section dialog after the initiating menu closes, append them before All channels without re-sorting existing sections, and reveal the new heading; use the same dialog for Edit section instead of separate rename and rule editors. Keep Only me/current-team visibility as exclusive checkbox choices. Pass the verified current team ID to desktop and phone sharing even when the team has no sections. Preserve the original dialogs when the sidebar flag is off, section identity during scope changes, complete membership eligibility checks, and one unsharing confirmation.
   Offer Add channels on editable manual custom-section headers and empty states through a height-bounded anchored picker with a full-width top search, scrollable results, and no visible title or description; retain joined-channel eligibility. Give empty sections a short explanation and adjacent primary/secondary actions, hiding editing actions without verified access. On phones, stack the shared selection body in `PickerSheet`, keep search focus while choosing, and apply only on Done.
@@ -1842,23 +1764,11 @@ and `fileDrop`; Tauri's native handler intercepts Finder drops before those hand
 receive them. This config change requires a rebuilt macOS app; a frontend bundle
 update alone does not apply it.
 
-Linux keeps the native handler on: WebKitGTK gives pages an empty
-`dataTransfer.files` for file-manager drops (every non-Cocoa port since its
-CVE-2025-13947 fix), so disabling it would leave nothing to attach.
-`src/lib/tauri/linux-file-drop.ts` reads the natively reported paths through
-`read_dropped_file` (`tauri/src-tauri/src/desktop/file_drop.rs`, limited to the
-latest drop) and dispatches a `drop` with those files at the drop position.
-
 Tauri replaces arrays when merging platform configuration. Keep the other macOS
 window settings aligned with `tauri/src-tauri/tauri.conf.json` when changing the
 shared window. Verify with the [Finder-drop walkthrough](../../docs/agent-guide/documents.md#desktop-file-drops).
 
 ## Subscription offers
-
-The self-host defaults to hidden upstream subscription UI in web and iOS.
-`VITE_ENABLE_UPSTREAM_BILLING=true` restores Billing, plan selection, and paid
-offers. The disabled query uses `skipToken` to prevent trial eligibility
-requests even on manual refetch.
 
 Use `useTrialEligibilityQuery` for trial copy and checkout terms in Billing,
 paywall, and onboarding. Never infer first-subscription eligibility from Free
@@ -2000,10 +1910,6 @@ Use the red five-dot × for persisted failed turns in the redesigned desktop
 Agents list; keep Home and the legacy phone list on their existing `bg-failure`
 status dot. Open the session to inspect its error.
 
-Keep failed `Present Session View` SDK activity visible as a preview notice in
-tool groups and exclude it from the failure count. Show the outcome of the
-task create on its own step and keep a runtime timeout visible.
-
 ### Agent transcript projection
 
 Key transcript rows by the fold's `FoldedMessage.key` (`<turn>:<author kind>`);
@@ -2102,13 +2008,8 @@ always on touch, without a footer. Keep system Share inside the touch Download
 menu; desktop Share belongs to Macro permissions. Do not add a custom
 confirmation sheet. Snapshot file/version before loading, cancel on disposal or
 selection change, and preserve original filenames from static-file metadata.
-Native Android and iOS use bounded byte exports.
-Linux desktop saves the original bytes through `save_linux_download` and its
-GTK save picker. Publish the chosen file only after the bytes are written.
-Treat dismissal as cancellation and show write errors in the existing toast.
-An older Linux binary shows an update message.
-Older iOS binaries use Web Share until the optional file-export bridge ships.
-If browser activation expires
+Native Android and iOS use bounded byte exports. Older iOS binaries use Web
+Share until the optional file-export bridge ships. If browser activation expires
 while preparing a share, retain the bytes and let the same action's next tap
 open the system sheet synchronously. Browser success means handoff, not confirmed
 disk completion. See the native bridge's `tauri/file_export_plugin/AGENTS.md`.
@@ -2176,7 +2077,6 @@ on mobile; retain power controls and polling while waiting.
 
 ## Interface icons
 - Task rows, property values, document mention pills, and @mention menu rows use `TaskStatusIcon` with the current status property; use the task subtype completion flag only when a recognized status is unavailable. Task lists edit status and priority through leading `TaskPropertyControl` icons before the title, not duplicate columns or trailing pills. Mention pills show status only in that leading icon, not again among the trailing task badges. Keep generic navigation and creation on the custom checked-square task icon, independent of task state.
-- For a task mention imported from Markdown, use the task UUIDv7 creation time for the existing recent-mention fallback and recheck a missing preview once during that window. Honor access denials immediately.
 - Read [the icon system rules](src/components/icon/system/README.md) before adding or changing interface icons. Reuse the original Macro SVG family via individual `@icon/system/...` imports; do not introduce another icon set.
 - If a glyph is missing, author original SVG geometry on the 24-unit grid with round caps/joins, restrained detail, `currentColor`, and the documented theme-aware weight. Never trace or import proprietary symbol paths. Match active/bold variants and review 14/16/20/24 px in light and dark mode.
 - Interface glyphs never animate on press or hover; do not add shared or per-button bounce, turn, or scale effects. Disclosure carets and loading spinners keep their state-driven motion. Preserve accessible control names.
@@ -2186,7 +2086,6 @@ on mobile; retain power controls and polling while waiting.
 - Reuse `CreateMenuItem` for explanatory New menu entries (`CreateMenuRadioItem` when a create dialog picks a type in a `Dropdown.RadioGroup`): original icons, a title, and muted wrapping descriptions, preserving the existing `ViewCreateButton` trigger and each action's feature gates.
 - Keep transient toasts in their bounded stack and persistent prompts/reminders in separate regions; preserve keyboard dismissal, full mobile descriptions, and remaining-time pause on hover/focus. Mobile toasts dismiss by swiping left or right and have no corner close button. Phone prompts stay in their own stack under the modal layer, never on `z-toast-region`, and never hide with a document-wide `:has()` (#8840).
 - Notification sounds are off by default and saved per user per device; map each new notification event in `features/notification-sounds/core/categories.ts` and keep system alerts silent when Macro plays its own sound. Quiet hours on the same page silence those sounds and skip desktop alerts on a per-device weekly schedule; incoming calls still ring. See the [notification sounds walkthrough](../../docs/agent-guide/notifications.md#notification-sounds).
-- Reconnect catch-up uses the notification service’s bounded recent snapshot while no view has started the global Soup feed. Its first successful snapshot is silent, and replay only reaches in-app readers.
 - Keep browser-call join/leave cues on explicit visit announcements, never RTC roster diffs; recovery must stay silent. Deduplicate visits and coalesce cue bursts within 1.5 seconds without queueing suppressed cues. Their fixed two-note chimes use a default-on Call sounds toggle and share notification volume and quiet hours, not the default-off notification switch. Preserve incoming ring deadlines on duplicate starts, latch cross-tab silence on expiry or terminal resolutions, and reject late resolved-call alerts and ended-call cache writes. See [call sounds](../../docs/agent-guide/calls.md#join-and-leave-sounds).
 
 ### Agent result task lists
@@ -2386,50 +2285,3 @@ legacy header does not reserve an empty band. The responsive vault fixture is ex
 per-file worker (`lib/core/password-import`); the parsed export lives only in
 the import primitive's closure while the dialog is open, and sessionStorage
 holds only the import id. See the [Passwords walkthrough](../../docs/agent-guide/passwords.md).
-
-## Direct OIDC test canary
-
-The gateway's readable `macro-auth-next=1` cookie selects the parallel auth routes
-only on the exact HTTPS test origin. It never authenticates a request. Keep refresh
-POSTs inside the origin-wide Web Lock and recheck the local generation after
-acquisition; HttpOnly cookies are read by the browser when the POST begins. No
-refresh token or bearer is broadcast or persisted. Legacy runtimes may keep their
-existing tab-local refresh behavior without Web Locks; the strict test canary
-fails closed and names the browser requirement.
-
-The test canary signs out by navigating directly to `/auth/logout` after local
-cleanup, because that endpoint revokes its local family and redirects to provider
-end-session. Do not fetch it first. The routing cookie remains the gateway's
-responsibility; its logout marker suppresses automatic SSO until explicit retry.
-A single-provider sign-in error stays on the SSO picker with a generic notice;
-never route a failed self-hosted sign-in into the public email/password flow.
-
-The strict canary also requires the new server's non-secret
-`__Host-macro_session_epoch` cookie. Refresh captures it before waiting and
-checks it under the lock and after the response; shared `__Host-macro_session_ending`
-blocks queued refresh until successful callback writes a new epoch and clears ending.
-Refresh never changes either metadata cookie. Browser logout takes the same lock,
-then writes ending and a new epoch before local cleanup; lock acquisition failure
-shows a retry error without pretending that server logout completed. Deploy the
-new callback/metadata backend before enabling this frontend canary. The older
-binary cannot satisfy this protocol. Node's actual Web Locks tests exercise queueing
-and stale-response rejection; browser Set-Cookie timing, suspension and real tabs
-remain separate rollout gates. Issued stateless JWTs retain their own expiry.
-
-Logout binds intent to the local generation and shared epoch before any draft or
-network wait, checks it again under the refresh lock, and verifies its own ending
-epoch before navigation. A queued old logout never deletes a replacement login.
-Single-provider mode ignores email-prefill/auto-start parameters as well as public
-email fallbacks after SSO failure. `clearStoredAuthTokens` owns the legacy bearer
-store and its pending refresh fence; it also resets the API-bearer promise cache.
-The strict cookie canary rejects the raw legacy refresh entry point. API-bearer
-reads observe the shared epoch directly, including cached reads and late replies.
-
-The document that begins direct logout owns provider navigation until its exact
-ending epoch changes. Session-expiry recovery checks that local intent before
-and after async work, so its cache cleanup cannot replace an explicit logout
-with a welcome navigation. Shared ending cookies alone never suppress expiry
-in a different tab or after a rejected server refresh.
-
-A failed local logout cleanup releases only its own document intent. Mounted
-expiry recovery resumes, and older superseded recovery attempts cannot act.

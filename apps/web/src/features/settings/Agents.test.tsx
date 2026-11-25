@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 /**
  * @vitest-environment jsdom
  */
@@ -38,10 +37,6 @@ import {
 } from './tests/select-helpers';
 
 const device = vi.hoisted(() => ({ touch: false }));
-vi.mock('@core/constant/featureFlags', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@core/constant/featureFlags')>()),
-  ENABLE_UPSTREAM_BILLING: true,
-}));
 vi.mock('@core/mobile/isTouchDevice', () => ({
   isTouchDevice: () => device.touch,
 }));
@@ -514,7 +509,7 @@ describe('Agents', () => {
 
     const list = screen.getByRole('region', { name: 'Your agents' });
 
-    expect(within(list).getByText(APP_NAME)).toBeTruthy();
+    expect(within(list).getByText('Macro')).toBeTruthy();
     expect(
       within(list)
         .getAllByText(/^@/)
@@ -522,13 +517,13 @@ describe('Agents', () => {
     ).toEqual(['@macro']);
     expect(within(list).getByText('Team')).toBeTruthy();
     expect(
-      within(list).getByText(`In ${APP_NAME} · Sonnet 5.5 · All channels`)
+      within(list).getByText('In Macro · Sonnet 5.5 · All channels')
     ).toBeTruthy();
     expect(
-      within(list).queryByRole('button', { name: `Delete ${APP_NAME}` })
+      within(list).queryByRole('button', { name: 'Delete Macro' })
     ).toBeNull();
     expect(
-      within(list).queryByRole('button', { name: `Edit ${APP_NAME}` })
+      within(list).queryByRole('button', { name: 'Edit Macro' })
     ).toBeNull();
   });
 
@@ -651,16 +646,14 @@ describe('Agents', () => {
       ?.parentElement as HTMLElement;
     expect(within(releaseRow).getByText('Team')).toBeTruthy();
     expect(
-      within(releaseRow).getByText(`In ${APP_NAME} · Sonnet 5.5 · #engineering`)
+      within(releaseRow).getByText('In Macro · Sonnet 5.5 · #engineering')
     ).toBeTruthy();
 
     const bugFixerRow = within(list).getByText('Bug fixer').parentElement
       ?.parentElement as HTMLElement;
     expect(within(bugFixerRow).getByText('Private')).toBeTruthy();
     expect(
-      within(bugFixerRow).getByText(
-        `In ${APP_NAME} · Sonnet 5.5 · All channels`
-      )
+      within(bugFixerRow).getByText('In Macro · Sonnet 5.5 · All channels')
     ).toBeTruthy();
   });
 
@@ -1223,7 +1216,7 @@ describe('Agents', () => {
     expect(within(dialog).queryByLabelText('Description')).toBeNull();
     expect(within(dialog).getByLabelText('Instructions')).toBeTruthy();
     expect(
-      within(dialog).getByRole('radio', { name: `In ${APP_NAME}` })
+      within(dialog).getByRole('radio', { name: 'In Macro' })
     ).toHaveProperty('checked', true);
     expect(
       within(dialog).getByRole('radio', { name: 'In Cursor' })
@@ -1258,7 +1251,7 @@ describe('Agents', () => {
       within(dialog).getByRole('button', { name: 'Connect Cursor' })
     ).toBeTruthy();
     expect(
-      within(dialog).getByRole('radio', { name: `In ${APP_NAME}` })
+      within(dialog).getByRole('radio', { name: 'In Macro' })
     ).toHaveProperty('checked', true);
   });
 
@@ -1406,7 +1399,7 @@ describe('Agents', () => {
     const dialog = screen.getByRole('region', { name: /^(New|Edit) agent$/ });
     expect(within(dialog).queryByLabelText('Anthropic API key')).toBeNull();
     expect(
-      within(dialog).getByText(`Runs on ${APP_NAME} usage unless you add one.`)
+      within(dialog).getByText('Runs on Macro usage unless you add one.')
     ).toBeTruthy();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add key' }));
@@ -1571,7 +1564,7 @@ describe('Agents', () => {
     expect(where.dataset.harnessId).toBe('computer-harness');
     expect(where.dataset.checked).toBe('true');
     expect(
-      within(dialog).getByRole('radio', { name: `In ${APP_NAME}` })
+      within(dialog).getByRole('radio', { name: 'In Macro' })
     ).toHaveProperty('checked', false);
     expect(agentSettingsRequest()).toBeUndefined();
   });
@@ -1584,7 +1577,7 @@ describe('Agents', () => {
 
     const dialog = screen.getByRole('region', { name: /^(New|Edit) agent$/ });
     expect(
-      within(dialog).getByRole('radio', { name: `In ${APP_NAME}` })
+      within(dialog).getByRole('radio', { name: 'In Macro' })
     ).toHaveProperty('checked', true);
     expect(
       within(dialog).getByRole('radio', { name: 'In Cursor' })
@@ -2236,7 +2229,7 @@ it.each(['in-memory', 'cursor'])(
     fireEvent.click(
       within(dialog).getByRole('radio', {
         name: {
-          'in-memory': `In ${APP_NAME}`,
+          'in-memory': 'In Macro',
           cursor: 'In Cursor',
         }[harness]!,
       })

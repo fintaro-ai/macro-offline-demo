@@ -19,20 +19,15 @@ import {
 import type { UrlResolver } from '@macro-inc/collaboration/websocket';
 import { createWebsocketStateSignal } from '@macro-inc/collaboration/websocket/solid/state-signal';
 import type { Span } from '@macro-inc/observability';
-import { currentQueryAccount } from '@queries/auth/account-scope';
 import { storageServiceClient } from '@service-storage/client';
 import type { ResultAsync } from 'neverthrow';
 import { resolveSyncRouterWsUrl } from '../websocket-url';
 import type { DocumentSyncAuthorization } from './authorization';
 import { guardDocumentSyncSource } from './guarded-source';
-import { stopWhenRefused, throwIfRefused } from './refusal';
 
 const SYNC_SERVICE_WS_URL = `${SYNC_SERVICE_HOSTS['ws']}/document`;
 
-/**
- * Fetches a fresh sync-service connection token, or undefined on a failure
- * worth retrying. Throws `UrlRefusedError` when refused.
- */
+/** Fetches a fresh sync-service connection token, or undefined on failure. */
 type GetToken = () => Promise<string | undefined>;
 
 /**
@@ -94,27 +89,21 @@ export function createSyncServiceSocket(
   authorization?: DocumentSyncAuthorization,
   parentSpan?: Span
 ): SyncWebsocket {
-  const hasAccount = currentQueryAccount() !== undefined;
   return createTokenRefreshingSocket(
     documentId,
     authorization ? undefined : initialToken,
-    authorization
-      ? stopWhenRefused(authorization.getToken)
-      : async () => {
-          const response =
-            await storageServiceClient.permissionsTokens.createPermissionToken({
-              document_id: documentId,
-            });
-          if (response.isErr()) {
-            throwIfRefused(response.error);
-            if (!hasAccount) {
-              throw new Error('Unable to authorize sync connection');
-            }
-            console.error('failed to fetch permission token', response);
-            return undefined;
-          }
-          return response.value.token;
-        },
+    authorization?.getToken ??
+      (async () => {
+        const response =
+          await storageServiceClient.permissionsTokens.createPermissionToken({
+            document_id: documentId,
+          });
+        if (response.isErr()) {
+          console.error('failed to fetch permission token', response);
+          return undefined;
+        }
+        return response.value.token;
+      }),
     () => parentSpan?.traceparent()
   );
 }
@@ -130,10 +119,7 @@ async function refreshPermissionToken(documentId: string): Promise<string> {
     await storageServiceClient.permissionsTokens.createPermissionToken({
       document_id: documentId,
     });
-  if (response.isErr()) {
-    throwIfRefused(response.error);
-    throw new Error('Unable to authorize sync connection');
-  }
+  if (response.isErr()) throw new Error('Unable to authorize sync connection');
   return response.value.token;
 }
 
@@ -146,18 +132,15 @@ export const createSyncServiceSource = (
   source: LiveSyncSource;
   doInitialSync: () => ResultAsync<InitialSync, SyncError>;
 } => {
-  // The DSS socket requires an account. Public readers use a scoped token
-  // for the direct socket. Keep the chosen transport for this source's lifetime.
-  const ws: SyncSocket =
-    currentQueryAccount() && isFeatureEnabled(syncViaGateway)
-      ? syncRouterTransport().attach(
-          documentId,
-          authorization ? undefined : token,
-          authorization
-            ? stopWhenRefused(authorization.getToken)
-            : () => refreshPermissionToken(documentId)
-        )
-      : createSyncServiceSocket(documentId, token, authorization, parentSpan);
+  // Pick a transport for this source's lifetime. Later flag changes apply to
+  // newly created sources without interrupting an editor's active sync session.
+  const ws: SyncSocket = isFeatureEnabled(syncViaGateway)
+    ? syncRouterTransport().attach(
+        documentId,
+        authorization ? undefined : token,
+        authorization?.getToken ?? (() => refreshPermissionToken(documentId))
+      )
+    : createSyncServiceSocket(documentId, token, authorization, parentSpan);
   const state = createWebsocketStateSignal(ws);
   const source = new SyncServiceSource(ws, documentId, {
     status: () => mapToSyncStatus(state()),

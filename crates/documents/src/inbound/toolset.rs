@@ -1,6 +1,5 @@
 //! Toolset inbound adapter for Documents.
 
-mod apply_document_edits;
 mod canvas;
 mod comment_on_text;
 mod create_document;
@@ -14,7 +13,6 @@ mod read_content;
 mod read_metadata;
 mod rename_document;
 mod spreadsheet;
-mod task_standard;
 mod upload_file;
 mod word_document;
 
@@ -34,10 +32,8 @@ use crate::{
     domain::ports::editing::{EditingWorkerService, EditorName},
     domain::ports::mentions::NoOpDocumentMentionTracker,
     domain::presentation::{NoPresentationFiles, PresentationFiles, PresentationService},
-    domain::task_standard::{NoTaskStandard, TaskStandardSource},
     domain::word_document::WordDocumentFiles,
     inbound::toolset::{
-        apply_document_edits::ApplyDocumentEdits,
         canvas::{ApplyCanvasEdits, EditCanvas, ReadCanvas, RenderCanvas},
         comment_on_text::CommentOnText,
         create_document::CreateDocument,
@@ -166,11 +162,6 @@ pub struct DocumentToolContext<
     /// The client the requesting user drives these tools through, such as an
     /// MCP client, set with [`Self::with_via`]; comments carry it as a label.
     via: Option<String>,
-
-    /// The team task standard handed to agents that create or change a task.
-    /// Hosts without one keep the default, which never has a standard; wire
-    /// one with [`Self::with_task_standard`].
-    pub task_standard: Arc<dyn TaskStandardSource>,
 }
 
 impl<
@@ -201,7 +192,6 @@ impl<
             actor: self.actor,
             actor_name: self.actor_name.clone(),
             via: self.via.clone(),
-            task_standard: self.task_standard.clone(),
         }
     }
 }
@@ -273,7 +263,6 @@ impl<
             actor: bot_id::MACRO_AI_BOT_ID,
             actor_name: None,
             via: None,
-            task_standard: Arc::new(NoTaskStandard),
         }
     }
 
@@ -337,13 +326,6 @@ impl<
     /// Set the usage recorder the EditDocument tool logs worker token usage to.
     pub fn with_recorder(mut self, recorder: Arc<dyn ai_usage::UsageRecorder>) -> Self {
         self.recorder = recorder;
-        self
-    }
-
-    /// Hand agents that create or change a task their team's task standard,
-    /// resolved through `source`.
-    pub fn with_task_standard(mut self, source: Arc<dyn TaskStandardSource>) -> Self {
-        self.task_standard = source;
         self
     }
 
@@ -430,7 +412,6 @@ where
         .add_tool::<UploadFile, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<RenameDocument, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<EditDocument, DocumentToolContext<DSvc, ESvc, EDSvc>>()
-        .add_tool::<ApplyDocumentEdits, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<ReadCanvas, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<RenderCanvas, DocumentToolContext<DSvc, ESvc, EDSvc>>()
         .add_tool::<ApplyCanvasEdits, DocumentToolContext<DSvc, ESvc, EDSvc>>()

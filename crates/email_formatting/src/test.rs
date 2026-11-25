@@ -1,29 +1,25 @@
 use super::*;
 use hmac::Mac;
-use macro_service_urls::{AppServiceUrl, NotificationServiceUrl};
 use sha2::Sha256;
 
 #[test]
-fn unsubscribe_url_keeps_public_app_prefix() {
+fn unsubscribe_url_keeps_gateway_prefix() {
     let url = signing::append_path(
-        NotificationPublicUrl::default_for_environment(Environment::Production)
+        NotificationServiceUrl::default_for_environment(Environment::Production)
             .parse_url()
             .unwrap(),
         "/user_notifications/preferences/email-digest-notification/disable",
     );
     assert_eq!(
         url.as_str(),
-        format!(
-            "{}/notification/user_notifications/preferences/email-digest-notification/disable",
-            AppServiceUrl::prod(),
-        )
+        "https://gateway.macro.com/notification/user_notifications/preferences/email-digest-notification/disable"
     );
 }
 
 #[test]
 fn digest_logo_keeps_the_png_aspect_ratio() {
     let unsubscribe_url = SignedUrl::new(
-        NotificationPublicUrl::default_for_environment(Environment::Production)
+        NotificationServiceUrl::default_for_environment(Environment::Production)
             .parse_url()
             .unwrap(),
         Hmac::<Sha256>::new_from_slice(b"test-secret").unwrap(),
@@ -88,7 +84,7 @@ fn digest_escapes_nameless_mention_placeholders() {
 fn signed_unsubscribe_roundtrips_against_request_url() {
     let secret = Hmac::<Sha256>::new_from_slice(b"test-secret").unwrap();
     let mut unsigned = signing::append_path(
-        NotificationPublicUrl::default_for_environment(Environment::Production)
+        NotificationServiceUrl::default_for_environment(Environment::Production)
             .parse_url()
             .unwrap(),
         "/user_notifications/preferences/email-digest-notification/disable",
@@ -98,13 +94,8 @@ fn signed_unsubscribe_roundtrips_against_request_url() {
         .append_pair("id", "macro|user@example.com");
     let signed = SignedUrl::new(unsigned, secret.clone());
 
-    let app_url = AppServiceUrl::prod().parse_url().unwrap();
-    let reconstructed = signing::public_request_url(
-        app_url.scheme(),
-        app_url.host_str().unwrap(),
-        signed.as_ref().path(),
-    )
-    .unwrap();
+    let reconstructed =
+        signing::public_request_url("https", "gateway.macro.com", signed.as_ref().path()).unwrap();
     let mut to_verify = reconstructed;
     to_verify.set_query(signed.as_ref().query());
 

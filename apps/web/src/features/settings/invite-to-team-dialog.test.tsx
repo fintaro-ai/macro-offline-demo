@@ -17,10 +17,6 @@ const mocks = vi.hoisted(() => ({
   openDm: vi.fn(),
 }));
 
-vi.mock('@core/constant/featureFlags', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@core/constant/featureFlags')>()),
-  ENABLE_UPSTREAM_BILLING: true,
-}));
 vi.mock('@core/component/Toast/Toast', () => ({
   toast: { success: mocks.toastSuccess, failure: vi.fn() },
 }));

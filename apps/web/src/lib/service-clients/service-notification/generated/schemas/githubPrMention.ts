@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { GithubPrNotificationCommon } from './githubPrNotificationCommon';
+
 import type { GithubPrMentionAllOf } from './githubPrMentionAllOf';
+import type { GithubPrNotificationCommon } from './githubPrNotificationCommon';
 
 /**
  * Metadata for a notification that the user was mentioned on a GitHub pull request.

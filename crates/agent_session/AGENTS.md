@@ -14,11 +14,6 @@ consumer talks to.
 - `src/domain/model.rs`: the `AgentSession` entity shape.
 - `src/domain/turn_state.rs` + `src/domain/control.rs`: per-turn state and
   the control-plane commands (used by held tool-call approvals).
-- `src/inbound/routine_sessions.rs`: internal routine commands and bounded
-  request deadlines. Deadline diagnostics record only closed operation, phase and
-  failure classes, HTTP status and configured timeout; never request paths,
-  headers, credentials, commands or bodies. Prompt deadlines remain uncertain
-  and must not be replayed.
 - `src/inbound/axum_router.rs`: the HTTP surface. `GET /{id}/log` serves raw
   frames for the web client's wasm fold; `GET /{id}/log/folded` serves the
   same fold run server-side for the SDK and agents.
@@ -180,7 +175,7 @@ Activity summaries: `domain/activity_summary.rs` is a turn observer the
 harness binds next to the queue. For each running turn it keeps one task that
 summarizes the newest activity rows of `TurnSignal::Progressed` (labels and
 details already shown to readers, never tool input or output) with
-`outbound/activity_summarizer.rs` (GPT-5.4 mini through the configured OpenAI gateway), resting 4s for the first 10 lines
+`outbound/activity_summarizer.rs` (Nemotron), resting 4s for the first 10 lines
 and 15s after, at most 120 per turn; calls made while it rests coalesce. Lines go
 to viewers only, through `AgentSessionRealtime::publish_activity_summarized`
 (`agent_session_activity`), and a `null` line clears it when the turn ends.

@@ -33,25 +33,3 @@ fn main_webview_loads_only_the_apps_own_documents() {
         );
     }
 }
-
-/// A click on a Linux banner that lands while the page reloads must wait for
-/// the next flush, and the stale launch link must not come back with it.
-#[test]
-fn a_reloading_page_buffers_links_and_ignores_the_launch_link() {
-    let delivery = super::DeepLinkDelivery::default();
-    *delivery.launch.lock().unwrap() = super::LaunchState::Ready;
-
-    delivery.page_reloading();
-    assert!(matches!(
-        *delivery.launch.lock().unwrap(),
-        super::LaunchState::Reloading
-    ));
-
-    // The first page load must keep its launch handling.
-    let first = super::DeepLinkDelivery::default();
-    first.page_reloading();
-    assert!(matches!(
-        *first.launch.lock().unwrap(),
-        super::LaunchState::NotReady
-    ));
-}

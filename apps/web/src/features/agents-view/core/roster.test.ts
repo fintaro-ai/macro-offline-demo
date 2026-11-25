@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { Model } from '@core/component/AI/constant/model';
 import { CURSOR_BOT_ID } from '@core/constant/cursorAgent';
 import { MACRO_AGENT_BOT_ID } from '@core/constant/macroAgent';
@@ -94,7 +93,7 @@ describe('buildAgentRoster', () => {
       'coder',
     ]);
     expect(saved[0]?.runtime).toEqual({
-      label: `${APP_NAME} Agent`,
+      label: 'Macro Agent',
       connected: true,
     });
     expect(saved[0]?.unavailableReason).toBeUndefined();

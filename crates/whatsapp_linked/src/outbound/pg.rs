@@ -154,55 +154,6 @@ pub(crate) async fn end_consent_in(
         .execute(&mut **tx)
         .await
         .map_err(failure)?;
-    // WhatsApp ending the session deletes nothing: a relink must be the same
-    // identity, so what its pictures showed is still right.
-    if state != AccountState::LoggedOut {
-        pictures::recheck_pictures_in(tx, account).await?;
-    }
-    Ok(())
-}
-
-/// The person disconnected their account: delete every chat they added (any
-/// state), with everything stored under it, and the account's profile
-/// pictures. The account row is locked by the caller, before the chats.
-pub(crate) async fn delete_owned_chats_in(
-    tx: &mut Transaction<'_, Postgres>,
-    user: &str,
-    account: Uuid,
-) -> ExternalChatResult<()> {
-    // Every chat in UUID order, as other writers lock them.
-    let chats = sqlx::query_scalar!(
-        "SELECT id FROM external_chat WHERE user_id = $1 AND provider = 'whatsapp' ORDER BY id FOR UPDATE",
-        user
-    )
-    .fetch_all(&mut **tx)
-    .await
-    .map_err(failure)?;
-    // Cascades take messages, reactions, poll votes, attachments (a trigger
-    // queues their files for deletion), media bytes, people, aliases, sends,
-    // read state and memberships; a trigger deletes the grants, entity
-    // records and sharing settings.
-    sqlx::query!("DELETE FROM external_chat WHERE id = ANY($1)", &chats)
-        .execute(&mut **tx)
-        .await
-        .map_err(failure)?;
-    // No added chat shows a picture any more (a trigger queues the files).
-    sqlx::query!(
-        "DELETE FROM whatsapp_profile_picture WHERE account_id = $1",
-        account
-    )
-    .execute(&mut **tx)
-    .await
-    .map_err(failure)?;
-    for chat_id in chats {
-        notify_change(tx, Change::Chat { chat_id }).await?;
-    }
-    notify_change(
-        tx,
-        Change::Chats {
-            account_id: account,
-        },
-    )
-    .await?;
+    pictures::recheck_pictures_in(tx, account).await?;
     Ok(())
 }

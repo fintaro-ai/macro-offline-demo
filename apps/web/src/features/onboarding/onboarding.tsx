@@ -1,5 +1,4 @@
 import { InviteOfferPanel } from '@app/features/gtm-invite/InviteOfferPanel';
-import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { isMobile } from '@core/mobile/isMobile';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { storeListingUrl } from '@core/mobile/native-update-link';
@@ -53,7 +52,6 @@ export function Onboarding(props: { next?: string }) {
         props.next ??
         (typeof params.next === 'string' ? params.next : undefined)
       }
-      billingEnabled={ENABLE_UPSTREAM_BILLING}
       step={requestedStep}
       checkoutReturn={parseCheckoutReturn(params)}
       onNavigate={(target) => navigate(target, { replace: true })}

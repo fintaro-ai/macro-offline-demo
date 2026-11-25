@@ -591,7 +591,6 @@ impl EmailUserService for CountingEmailService {
             needs_calendar_permission: false,
             calendar_disabled: false,
             has_calendar_data: true,
-            has_mailbox: true,
             created_at: Default::default(),
             updated_at: Default::default(),
         }])

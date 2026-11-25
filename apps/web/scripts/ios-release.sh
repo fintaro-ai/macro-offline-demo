@@ -10,7 +10,6 @@
 #      toolchain, exactly as ios-build.sh does it
 #   4. cargo tauri ios build --export-method app-store-connect, with Apple's
 #      toolchain activated (ios-native-env.sh) and the prebuilt dist
-#      (preflight verifies that Cargo disables native automatic updates)
 #      (xcodebuild archive + distribution-signed IPA export; the API key env
 #      vars below are forwarded by tauri as xcodebuild -authenticationKey…)
 #   5. xcrun altool --validate-app / --upload-app                (--skip-validate)
@@ -48,8 +47,6 @@ source scripts/ios-native-env.sh
 IOS_CONF="tauri/src-tauri/tauri.ios.conf.json"
 TAURI_CONF="tauri/src-tauri/tauri.conf.json"
 IPA_DIR="tauri/src-tauri/gen/apple/build/arm64"
-ios_target=aarch64-apple-ios
-cargo_args=(--no-default-features)
 
 BUMP=1
 VALIDATE=1
@@ -67,30 +64,11 @@ step() { printf "\n\033[1;36m▸ %s\033[0m\n" "$*"; }
 fail() { printf "\n\033[1;31m✗ %s\033[0m\n" "$*" >&2; exit 1; }
 
 step "Pre-flight"
-[[ "${cargo_args[0]:-}" == --no-default-features ]] \
-  || fail "iOS release requires --no-default-features in the Cargo arguments."
 command -v bun >/dev/null || fail "bun not installed."
 command -v just >/dev/null || fail "just not installed."
 command -v cargo-tauri >/dev/null || cargo tauri --version >/dev/null 2>&1 \
   || fail "tauri CLI not installed (cargo install tauri-cli)."
-ios_resolve_toolchain "$ios_target"
-
-# Resolve the app with the same target and Cargo arguments as the archive.
-# The config override below clears extra Tauri features. Tauri still adds
-# tauri/custom-protocol for a production build.
-if ! app_features="$(\cd tauri/src-tauri && "$ios_cargo" tree \
-  --target "$ios_target" --edges normal --depth 0 --format 'features={f}' \
-  --features tauri/custom-protocol "${cargo_args[@]}")"; then
-  fail "Could not resolve Cargo features for $ios_target."
-fi
-[[ "$app_features" == features=* && "$app_features" != *$'\n'* ]] \
-  || fail "Unexpected Cargo feature output for $ios_target."
-app_features="${app_features#features=}"
-if [[ ",$app_features," == *,auto_apply_update,* ]]; then
-  fail "auto_apply_update is enabled for $ios_target. Remove it before releasing."
-fi
-echo "iOS Cargo features ($ios_target): ${app_features:-none}"
-
+ios_resolve_toolchain aarch64-apple-ios
 # Accept Doppler's names (ios-release/prd) as fallbacks for tauri's.
 export APPLE_API_KEY="${APPLE_API_KEY:-${APPLE_API_KEY_ID:-}}"
 [[ -n "${APPLE_API_KEY:-}" ]] || fail "APPLE_API_KEY not set (App Store Connect API Key ID — see header)."
@@ -162,10 +140,8 @@ just build-tauri
 
 step "Archiving and exporting IPA (this takes a while)"
 ios_activate_toolchain
-(\cd tauri/src-tauri && "$ios_cargo" tauri ios build --target "${ios_target%%-*}" \
-  --export-method app-store-connect --ci \
-  --config '{"build":{"beforeBuildCommand":"","frontendDist":"../../dist","features":[]}}' \
-  -- "${cargo_args[@]}")
+(\cd tauri/src-tauri && "$ios_cargo" tauri ios build --export-method app-store-connect --ci \
+  --config '{"build":{"beforeBuildCommand":"","frontendDist":"../../dist"}}')
 restore_signing
 
 IPA="$(ls -t "$IPA_DIR"/*.ipa 2>/dev/null | head -1 || true)"

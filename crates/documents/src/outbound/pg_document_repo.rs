@@ -498,21 +498,14 @@ impl<B: BotFacts + 'static> DocumentRepo for PgDocumentRepo<B> {
     }
 
     #[tracing::instrument(err, skip(self))]
-    async fn get_document_shas(
-        &self,
-        document_id: &str,
-        document_version_id: i64,
-    ) -> Result<Vec<String>, Self::Err> {
+    async fn get_document_shas(&self, document_version_id: i64) -> Result<Vec<String>, Self::Err> {
         sqlx::query!(
             r#"
             SELECT bp.sha
             FROM "BomPart" bp
-            JOIN "DocumentBom" db ON bp."documentBomId" = db.id
-            WHERE db.id = $1
-            AND db."documentId" = $2
+            WHERE bp."documentBomId" = $1
             "#,
             document_version_id,
-            document_id,
         )
         .map(|r| r.sha)
         .fetch_all(&self.pool)

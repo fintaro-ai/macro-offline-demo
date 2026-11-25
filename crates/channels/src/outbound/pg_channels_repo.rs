@@ -2421,139 +2421,6 @@ impl ChannelAttachmentRepo for PgChannelsRepo {
     }
 }
 
-impl PgChannelsRepo {
-    async fn create_channel_record(
-        &self,
-        owner_id: MacroUserIdStr<'_>,
-        req: CreateChannelRequest,
-        feedback_for_team: Option<Uuid>,
-    ) -> anyhow::Result<Option<CreatedChannel>> {
-        let CreateChannelRequest {
-            name,
-            channel_type,
-            team_id,
-            auto_join_team,
-            participants,
-        } = req;
-        let channel_id = macro_uuid::generate_uuid_v7();
-        let mut transaction = self.pool.begin().await?;
-        sqlx::query!(
-            r#"
-            INSERT INTO comms_channels (
-                id, name, owner_id, org_id, team_id, channel_type, auto_join_team
-            )
-            VALUES ($1, $2, $3, $4, $5, $6, $7)
-            "#,
-            channel_id,
-            name.as_deref(),
-            owner_id.as_ref(),
-            None::<i64>,
-            team_id,
-            channel_type as ChannelType,
-            auto_join_team,
-        )
-        .execute(&mut *transaction)
-        .await
-        .context("unable to create channel")?;
-
-        if let Some(feedback_for_team) = feedback_for_team {
-            let claim = sqlx::query!(
-                r#"
-            UPDATE team
-            SET feedback_channel_id = $2
-            WHERE id = $1 AND feedback_channel_id IS NULL
-            "#,
-                feedback_for_team,
-                channel_id,
-            )
-            .execute(&mut *transaction)
-            .await?;
-            if claim.rows_affected() == 0 {
-                transaction.rollback().await?;
-                return Ok(None);
-            }
-        }
-
-        sqlx::query!(
-            r#"
-            INSERT INTO comms_channel_participants (channel_id, role, user_id)
-            VALUES ($1, $2, $3)
-            "#,
-            channel_id,
-            ParticipantRole::Owner as ParticipantRole,
-            owner_id.as_ref(),
-        )
-        .execute(&mut *transaction)
-        .await
-        .context("unable to create channel participant for owner")?;
-
-        for participant in participants
-            .into_iter()
-            .filter(|participant| participant.as_ref() != owner_id.as_ref())
-        {
-            sqlx::query!(
-                r#"
-                INSERT INTO comms_channel_participants (channel_id, role, user_id)
-                VALUES ($1, $2, $3)
-                "#,
-                channel_id,
-                ParticipantRole::Member as ParticipantRole,
-                participant.as_ref(),
-            )
-            .execute(&mut *transaction)
-            .await
-            .context("unable to create channel participant")?;
-        }
-
-        if auto_join_team {
-            sqlx::query!(
-                r#"
-                INSERT INTO comms_channel_participants (channel_id, role, user_id)
-                SELECT $1, 'member'::comms_participant_role, user_id
-                FROM team_user
-                WHERE team_id = $2
-                ON CONFLICT (channel_id, user_id) DO NOTHING
-                "#,
-                channel_id,
-                team_id,
-            )
-            .execute(&mut *transaction)
-            .await
-            .context("unable to add current team members to channel")?;
-        }
-
-        create_activity(&mut *transaction, channel_id, owner_id.as_ref())
-            .await
-            .context("unable to create activity for channel")?;
-
-        let participant_user_ids = sqlx::query_scalar!(
-            r#"
-            SELECT user_id
-            FROM comms_channel_participants
-            WHERE channel_id = $1 AND left_at IS NULL
-            ORDER BY user_id
-            "#,
-            channel_id,
-        )
-        .fetch_all(&mut *transaction)
-        .await
-        .context("unable to fetch created channel participants")?
-        .into_iter()
-        .map(MacroUserIdStr::try_from)
-        .collect::<Result<Vec<_>, _>>()
-        .context("created channel contains an invalid user id")?;
-
-        transaction
-            .commit()
-            .await
-            .context("unable to commit transaction")?;
-        Ok(Some(CreatedChannel {
-            id: channel_id,
-            participant_user_ids,
-        }))
-    }
-}
-
 impl ChannelRepo for PgChannelsRepo {
     async fn set_channel_picture(
         &self,
@@ -3059,18 +2926,111 @@ impl ChannelRepo for PgChannelsRepo {
         _org_id: Option<i64>,
         req: CreateChannelRequest,
     ) -> Result<CreatedChannel, Self::Err> {
-        self.create_channel_record(owner_id, req, None)
-            .await?
-            .context("ordinary channel creation returned no channel")
-    }
+        let CreateChannelRequest {
+            name,
+            channel_type,
+            team_id,
+            auto_join_team,
+            participants,
+        } = req;
+        let channel_id = macro_uuid::generate_uuid_v7();
+        let mut transaction = self.pool.begin().await?;
+        sqlx::query!(
+            r#"
+            INSERT INTO comms_channels (
+                id, name, owner_id, org_id, team_id, channel_type, auto_join_team
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            "#,
+            channel_id,
+            name.as_deref(),
+            owner_id.as_ref(),
+            None::<i64>,
+            team_id,
+            channel_type as ChannelType,
+            auto_join_team,
+        )
+        .execute(&mut *transaction)
+        .await
+        .context("unable to create channel")?;
 
-    async fn create_marked_feedback_channel<'a>(
-        &self,
-        owner: MacroUserIdStr<'a>,
-        team_id: Uuid,
-        req: CreateChannelRequest,
-    ) -> Result<Option<CreatedChannel>, Self::Err> {
-        self.create_channel_record(owner, req, Some(team_id)).await
+        sqlx::query!(
+            r#"
+            INSERT INTO comms_channel_participants (channel_id, role, user_id)
+            VALUES ($1, $2, $3)
+            "#,
+            channel_id,
+            ParticipantRole::Owner as ParticipantRole,
+            owner_id.as_ref(),
+        )
+        .execute(&mut *transaction)
+        .await
+        .context("unable to create channel participant for owner")?;
+
+        for participant in participants
+            .into_iter()
+            .filter(|participant| participant.as_ref() != owner_id.as_ref())
+        {
+            sqlx::query!(
+                r#"
+                INSERT INTO comms_channel_participants (channel_id, role, user_id)
+                VALUES ($1, $2, $3)
+                "#,
+                channel_id,
+                ParticipantRole::Member as ParticipantRole,
+                participant.as_ref(),
+            )
+            .execute(&mut *transaction)
+            .await
+            .context("unable to create channel participant")?;
+        }
+
+        if auto_join_team {
+            sqlx::query!(
+                r#"
+                INSERT INTO comms_channel_participants (channel_id, role, user_id)
+                SELECT $1, 'member'::comms_participant_role, user_id
+                FROM team_user
+                WHERE team_id = $2
+                ON CONFLICT (channel_id, user_id) DO NOTHING
+                "#,
+                channel_id,
+                team_id,
+            )
+            .execute(&mut *transaction)
+            .await
+            .context("unable to add current team members to channel")?;
+        }
+
+        create_activity(&mut *transaction, channel_id, owner_id.as_ref())
+            .await
+            .context("unable to create activity for channel")?;
+
+        let participant_user_ids = sqlx::query_scalar!(
+            r#"
+            SELECT user_id
+            FROM comms_channel_participants
+            WHERE channel_id = $1 AND left_at IS NULL
+            ORDER BY user_id
+            "#,
+            channel_id,
+        )
+        .fetch_all(&mut *transaction)
+        .await
+        .context("unable to fetch created channel participants")?
+        .into_iter()
+        .map(MacroUserIdStr::try_from)
+        .collect::<Result<Vec<_>, _>>()
+        .context("created channel contains an invalid user id")?;
+
+        transaction
+            .commit()
+            .await
+            .context("unable to commit transaction")?;
+        Ok(CreatedChannel {
+            id: channel_id,
+            participant_user_ids,
+        })
     }
 
     async fn auto_join_by_team_id(

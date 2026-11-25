@@ -18,31 +18,6 @@ async function editWeeklyReview(page: Page) {
 
 const saves = (page: Page) => page.getByRole('status', { name: 'Saves' });
 
-test('an empty calendar opens the chooser with the available provider', async ({
-  page,
-}) => {
-  await answerCalendar(page, { events: [] });
-  await page.route('**/link/email/providers?*', (route) =>
-    route.fulfill({
-      json: { gmail: false, google_calendar: true, outlook: false },
-    })
-  );
-  await openFixture(page, '/composer.html');
-
-  await page.getByRole('button', { name: 'New event' }).click();
-  const composer = page.getByRole('region', { name: 'Event composer' });
-  await composer.getByLabel('Title').fill('Planning');
-  await composer.getByRole('button', { name: 'Connect calendar' }).click();
-
-  const chooser = page.getByRole('dialog', { name: 'Connect calendar' });
-  await expect(
-    chooser.getByRole('button', { name: 'Google Calendar' })
-  ).toBeVisible();
-  await expect(chooser.getByRole('button', { name: /Outlook/ })).toHaveCount(0);
-  await chooser.getByRole('button', { name: 'Cancel' }).click();
-  await expect(composer.getByLabel('Title')).toHaveValue('Planning');
-});
-
 test.describe('editing an event in the composer', () => {
   // Class web-cal-composer-logic: when this fails, a weekly series with no
   // weekday in its rule shows as plain "Weekly" instead of naming the day it

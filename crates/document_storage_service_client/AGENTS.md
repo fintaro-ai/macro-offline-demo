@@ -14,8 +14,6 @@ documents, projects, threads, notifications, and uploads.
 - `src/document.rs`, `src/project.rs`, `src/thread.rs`, `src/notification.rs`,
   `src/upload.rs`, `src/delete.rs`: one module per DSS resource, each adding
   methods via `impl DocumentStorageServiceClient`.
-- Search upload relays can opt into the initial version on the internal basic
-  document read and attach optional original-file metadata to `content-uploaded`.
 
 ## Scope
 
@@ -47,8 +45,6 @@ documents, projects, threads, notifications, and uploads.
 
 ## Gotchas
 
-- The document basic lookup and content-upload notification propagate the
-  current trace to DSS.
 - Two `reqwest::Client`s: `client` carries the internal auth header for
   service-to-service calls; `external_client` (via `external_request`) sends
   a caller's JWT instead — don't mix them up. A third private shared

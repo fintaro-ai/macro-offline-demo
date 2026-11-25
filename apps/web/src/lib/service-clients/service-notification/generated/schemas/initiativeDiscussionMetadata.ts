@@ -4,9 +4,10 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { InitiativeDiscussionReason } from './initiativeDiscussionReason';
+
 import type { InitiativeDiscussionMetadataSenderDisplayName } from './initiativeDiscussionMetadataSenderDisplayName';
 import type { InitiativeDiscussionMetadataSenderProfilePictureUrl } from './initiativeDiscussionMetadataSenderProfilePictureUrl';
+import type { InitiativeDiscussionReason } from './initiativeDiscussionReason';
 
 /**
  * Project discussion metadata. The notification entity identifies the initiative;

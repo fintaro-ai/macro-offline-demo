@@ -17,7 +17,6 @@ import {
 } from '@app/features/calendar/utils/macro-call-link';
 import { formatCalendarTime } from '@app/features/calendar/utils/time-format';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
-import { APP_NAME } from '@core/constant/appName';
 import { IS_MAC } from '@core/constant/isMac';
 import { registerHotkey } from '@core/hotkey/hotkeys';
 import { TOKENS } from '@core/hotkey/tokens';
@@ -103,7 +102,7 @@ function meetingLinkForEvent(
     description,
     location: details?.location,
   });
-  if (macro) return { url: macro, kind: 'macro', label: `${APP_NAME} call` };
+  if (macro) return { url: macro, kind: 'macro', label: 'Macro call' };
 
   const googleContent =
     googleMeetUrlInText(details?.location) ?? googleMeetUrlInText(description);
@@ -117,7 +116,7 @@ function meetingLinkForEvent(
   if (!conference) return undefined;
   const macroConference = calendarMacroCallUrl({ conferenceUrl: conference });
   if (macroConference) {
-    return { url: macroConference, kind: 'macro', label: `${APP_NAME} call` };
+    return { url: macroConference, kind: 'macro', label: 'Macro call' };
   }
   const google = new URL(conference).hostname === 'meet.google.com';
   return {
@@ -928,7 +927,7 @@ function CalendarSearchControl(props: {
                                       >
                                         <VideoCameraIcon class="size-3.5" />
                                         {link().kind === 'macro'
-                                          ? APP_NAME
+                                          ? 'Macro'
                                           : link().kind === 'google'
                                             ? 'Meet'
                                             : 'Join'}

@@ -3,7 +3,6 @@ import {
   DateTimeRangeFields,
 } from '@app/components/date-time-range/date-time-range-fields';
 import { MarkdownTextarea } from '@core/component/LexicalMarkdown/component/core/MarkdownTextarea';
-import { APP_NAME } from '@core/constant/appName';
 import InfoIcon from '@icon/system/regular/info.svg';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import type { CalendarUpdateScope } from '@service-email/client';
@@ -12,10 +11,8 @@ import {
   createContext,
   For,
   type JSX,
-  Match,
   type ParentProps,
   Show,
-  Switch,
   useContext,
 } from 'solid-js';
 import {
@@ -562,9 +559,9 @@ function Notices() {
               }
             >
               <span>
-                {APP_NAME} checks for conflicts in the background while this
-                calendar is connected. Replies already sent cannot be undone by
-                changing this event.
+                Macro checks for conflicts in the background while this calendar
+                is connected. Replies already sent cannot be undone by changing
+                this event.
               </span>
             </Show>
             <Show when={notice().declineMessage}>
@@ -666,43 +663,27 @@ function Submit() {
   const form = useEventForm();
   const label = () => (form.isEdit() ? 'Save' : 'Create event');
   return (
-    <Switch>
-      <Match when={form.calendarFirstSync()}>
-        <CalendarFirstSyncNotice />
-      </Match>
-      <Match
-        when={
-          !form.isEdit() &&
-          form.controller.calendarOptions().length === 0 &&
-          form.props.onConnectCalendar
+    <Show
+      when={!form.calendarFirstSync()}
+      fallback={<CalendarFirstSyncNotice />}
+    >
+      <Button
+        type="submit"
+        // Names the form so the action submits it from pinned sheet chrome too.
+        form={form.ids.form}
+        variant="primary"
+        disabled={
+          !form.controller.canSave() ||
+          form.formIsDisabled() ||
+          form.conferenceRemovalPending()
         }
+        aria-label={label()}
       >
-        {(connectCalendar) => (
-          <Button
-            type="button"
-            variant="primary"
-            disabled={form.formIsDisabled()}
-            onClick={() => connectCalendar()()}
-          >
-            Connect calendar
-          </Button>
-        )}
-      </Match>
-      <Match when={true}>
-        <Button
-          type="submit"
-          // Names the form so the action submits it from pinned sheet chrome too.
-          form={form.ids.form}
-          variant="primary"
-          disabled={!form.canSubmit()}
-          aria-label={label()}
-        >
-          <Show when={form.props.pending} fallback={label()}>
-            <SpinnerIcon class="size-4 animate-spin" />
-          </Show>
-        </Button>
-      </Match>
-    </Switch>
+        <Show when={form.props.pending} fallback={label()}>
+          <SpinnerIcon class="size-4 animate-spin" />
+        </Show>
+      </Button>
+    </Show>
   );
 }
 

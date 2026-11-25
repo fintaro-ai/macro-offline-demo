@@ -120,7 +120,6 @@ async fn main() -> Result<(), Report> {
     };
 
     let state_machine_a = StateMachineDriverA {
-        digest_email_enabled: true,
         user_checker: interactive::user_existence::InteractiveUserExistenceChecker,
         notification_checker: interactive::push_checker::InteractivePushNotificationChecker,
         online_checker: interactive::last_online::InteractiveLastOnlineChecker,
@@ -154,7 +153,6 @@ async fn main() -> Result<(), Report> {
     );
 
     let egress_service = Arc::new(NotificationEgressService {
-        digest_email_enabled: true,
         queue: queue.clone(),
         repository: DbNotificationRepository::new(db.clone()),
         realtime: LoggingRealtimeSender,
@@ -164,13 +162,11 @@ async fn main() -> Result<(), Report> {
             repo: NoOpRateLimitPort,
         },
         state_machine: StateMachineDriverB {
-            digest_email_enabled: true,
             message_receipt_repo: DbMessageReceiptRepository::new(db.clone()),
             digest_batcher: RedisDigestBatcher::new(redis_conn.clone()),
             digest_window: config.digest_window,
         },
         digest_batcher: RedisDigestBatcher::new(redis_conn.clone()),
-        web_push: None,
     });
 
     // Shared log buffer so background egress output doesn't corrupt inquire prompts
@@ -197,7 +193,6 @@ async fn main() -> Result<(), Report> {
 
     // StateMachineC for interactive SNS failure reconciliation
     let state_machine_c = StateMachineDriverC {
-        digest_email_enabled: true,
         message_receipt_repo: DbMessageReceiptRepository::new(db.clone()),
         digest_batcher: RedisDigestBatcher::new(redis_conn.clone()),
         notif_repo: DbNotificationRepository::new(db.clone()),

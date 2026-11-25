@@ -279,7 +279,6 @@ pub(crate) async fn api_context(deps: ApiDependencies) -> anyhow::Result<ApiCont
         },
         identity: crate::outbound::inbox_connection::LoginEmailIdentity,
         failure_observer: crate::api::context::InitFailureObserver,
-        gmail_mailbox_enabled: config.gmail_mailbox_enabled,
     });
     Ok(ApiContext {
         gmail_push: Arc::new(email::domain::mailbox::gmail_push::GmailPushService {
@@ -380,16 +379,13 @@ pub(crate) async fn api_context(deps: ApiDependencies) -> anyhow::Result<ApiCont
         ),
         inbox_catalog,
         inbox_health: Arc::new(crate::composition::inbox_health(
-            crate::composition::InboxHealthDependencies {
-                db: db.clone(),
-                gmail: email_api.clone(),
-                auth: auth_service_client.as_ref().clone(),
-                redis: redis_client.as_ref().clone(),
-                queue: sqs_client.as_ref().clone(),
-                broker: macro_event_broker.clone(),
-                contacts: contacts_ingress,
-                gmail_mailbox_enabled: config.gmail_mailbox_enabled,
-            },
+            db.clone(),
+            email_api.clone(),
+            auth_service_client.as_ref().clone(),
+            redis_client.as_ref().clone(),
+            sqs_client.as_ref().clone(),
+            macro_event_broker.clone(),
+            contacts_ingress,
         )),
         recent_inbox: Arc::new(email::domain::recent_inbox::RecentInboxService::new(
             crate::outbound::recent_inbox::PgRecentInboxes(db.clone()),

@@ -1,6 +1,5 @@
 import { NativeCallProvider } from '@channel/Call/native-call-state';
 import { useCallKitSetup } from '@channel/Call/use-callkit';
-import { APP_NAME } from '@core/constant/appName';
 import { useAndroidBack } from '@core/mobile/androidBack';
 import { useAndroidWindowInsets } from '@core/mobile/androidWindowInsets';
 import { NativeAppUpdateRequiredDialog } from '@core/mobile/NativeAppUpdateRequiredDialog';
@@ -204,7 +203,7 @@ function TauriProvider(props: { children: JSX.Element }) {
         <Surface depth={2}>
           <div class="flex flex-col gap-2 px-4 py-5">
             <Dialog.Title class="text-lg font-semibold text-ink">
-              Restarting {APP_NAME}
+              Restarting Macro
             </Dialog.Title>
             <Dialog.Description class="text-sm text-ink-extra-muted">
               Saving your changes before installing the app update…

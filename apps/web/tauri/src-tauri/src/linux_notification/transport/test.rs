@@ -16,7 +16,6 @@ struct Calls {
     bodies: Vec<String>,
     closed: Vec<u32>,
     close_error: Option<CloseError>,
-    suppress_sound: Vec<bool>,
 }
 
 #[derive(Clone, Debug, zbus::DBusError)]
@@ -57,14 +56,10 @@ impl Daemon {
         assert_eq!(replaces, 0);
         assert_eq!(timeout, -1);
         assert!(hints.contains_key("desktop-entry"));
-        let suppress = hints
-            .get("suppress-sound")
-            .is_some_and(|value| bool::try_from(value.clone()).unwrap_or(false));
         let id = {
             let mut calls = self.calls.lock().unwrap();
             calls.actions = actions;
             calls.bodies.push(body.to_owned());
-            calls.suppress_sound.push(suppress);
             calls.bodies.len() as u32
         };
         if self.early_click {
@@ -163,17 +158,12 @@ async fn setup(early_click: bool, fail: bool) -> (Bus, Connection, Connection, A
 }
 
 async fn show(client: Connection) -> Notification {
-    show_with_sound(client, false).await
-}
-
-async fn show_with_sound(client: Connection, suppress_sound: bool) -> Notification {
     Notification::show(
         client,
         "com.macro.app.e2e",
         "Test",
         Some("<hello> & goodbye"),
         None,
-        suppress_sound,
     )
     .await
     .unwrap()
@@ -325,7 +315,7 @@ async fn daemon_exit_releases_pending_notifications_without_activation() {
 #[tokio::test]
 async fn delivery_errors_reach_the_caller() {
     let (_bus, _server, client, _) = setup(false, true).await;
-    let result = Notification::show(client, "com.macro.app.e2e", "Test", None, None, false).await;
+    let result = Notification::show(client, "com.macro.app.e2e", "Test", None, None).await;
     assert!(
         result
             .err()
@@ -333,12 +323,4 @@ async fn delivery_errors_reach_the_caller() {
             .to_string()
             .contains("Delivery rejected")
     );
-}
-
-#[tokio::test]
-async fn suppresses_the_system_sound_only_when_the_app_plays_its_own() {
-    let (_bus, _server, client, calls) = setup(false, false).await;
-    let _quiet = show_with_sound(client.clone(), true).await;
-    let _loud = show_with_sound(client, false).await;
-    assert_eq!(calls.lock().unwrap().suppress_sound, [true, false]);
 }

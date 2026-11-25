@@ -1,7 +1,6 @@
 import { URL_PARAMS as CHANNEL_PARAMS } from '@block-channel/constants';
 import { useGlobalBlockOrchestrator } from '@components/app/GlobalAppState';
 import { useSplitLayout } from '@components/app/split-layout/layout';
-import type { EntryState } from '@components/app/split-layout/layoutManager';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -35,7 +34,6 @@ type SendContent = {
 type NavigationOptions = {
   navigate: boolean;
   mergeHistory?: boolean;
-  entryState?: EntryState;
 };
 
 type SendToUsersArgs = SendContent & {
@@ -88,7 +86,6 @@ export function useSendMessageToPeople() {
         content: {
           type: 'channel',
           id: channelId,
-          ...(navigate?.entryState && { state: navigate.entryState }),
         },
         mergeHistory: navigate?.mergeHistory,
       });

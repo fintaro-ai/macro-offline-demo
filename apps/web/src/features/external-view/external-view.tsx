@@ -4,7 +4,6 @@ import { SplitRouter, useNavigate, useParams } from '@app/lib/split-router';
 import { externalChatRoute, externalRoute } from '@app/routes/routes';
 import { useSplitDisplayName } from '@components/app/split-layout/layoutUtils';
 import { SplitPanel } from '@components/app/split-panel';
-import { APP_NAME } from '@core/constant/appName';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -127,7 +126,7 @@ export function ExternalView() {
               id="external-chats"
               class="px-2 pt-4 pb-1 text-xs font-semibold tracking-tight text-ink-extra-muted"
             >
-              In {APP_NAME}
+              In Macro
             </h2>
             <For each={PROVIDERS}>{(provider) => inMacroChats(provider)}</For>
           </section>

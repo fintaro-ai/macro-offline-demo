@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
@@ -110,12 +109,12 @@ describe('Ask Macro in the spreadsheet demo', () => {
     render(() => <SpreadsheetDemo />);
     const buttons = screen.getAllByRole('button');
     expect(
-      buttons.indexOf(screen.getByRole('button', { name: `Ask ${APP_NAME}` }))
+      buttons.indexOf(screen.getByRole('button', { name: 'Ask Macro' }))
     ).toBeLessThan(
       buttons.indexOf(screen.getByRole('button', { name: 'Share' }))
     );
     fireEvent.click(screen.getByRole('button', { name: 'Select budget' }));
-    fireEvent.click(screen.getByRole('button', { name: `Ask ${APP_NAME}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Macro' }));
     await waitFor(() => expect(mocks.chat).toHaveBeenCalledOnce());
     expect(mocks.chat).toHaveBeenCalledWith({
       type: 'document',
@@ -138,7 +137,7 @@ describe('Ask Macro in the spreadsheet demo', () => {
   it('keeps editing available after save failure and never opens an unattached chat', async () => {
     mocks.save.mockRejectedValueOnce(new Error('Offline'));
     render(() => <SpreadsheetDemo />);
-    fireEvent.click(screen.getByRole('button', { name: `Ask ${APP_NAME}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Macro' }));
     await waitFor(() => expect(mocks.failure).toHaveBeenCalledOnce());
     expect(mocks.chat).not.toHaveBeenCalled();
     expect(mocks.replace).not.toHaveBeenCalled();
@@ -148,9 +147,7 @@ describe('Ask Macro in the spreadsheet demo', () => {
         .hasAttribute('disabled')
     ).toBe(false);
     expect(
-      screen
-        .getByRole('button', { name: `Ask ${APP_NAME}` })
-        .hasAttribute('disabled')
+      screen.getByRole('button', { name: 'Ask Macro' }).hasAttribute('disabled')
     ).toBe(false);
   });
 });
@@ -161,7 +158,7 @@ describe('Spreadsheet draft title menu', () => {
     expect(mocks.menuTrigger).toHaveBeenCalledWith(expect.any(Function));
     expect(mocks.menuActions).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        macro: [expect.objectContaining({ label: `Ask ${APP_NAME}` })],
+        macro: [expect.objectContaining({ label: 'Ask Macro' })],
         sharing: [expect.objectContaining({ label: 'Share' })],
         file: [expect.objectContaining({ label: 'Rename' })],
       })
@@ -178,7 +175,7 @@ describe('Spreadsheet draft title menu', () => {
     });
     expect(
       screen.getAllByRole('menuitem').map((item) => item.textContent)
-    ).toEqual([`Ask ${APP_NAME}`, 'Share', 'Rename']);
+    ).toEqual(['Ask Macro', 'Share', 'Rename']);
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Rename' }), {
       key: 'Enter',
     });
@@ -197,12 +194,9 @@ describe('Spreadsheet draft title menu', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'File actions' }), {
       key: 'Enter',
     });
-    fireEvent.keyDown(
-      screen.getByRole('menuitem', { name: `Ask ${APP_NAME}` }),
-      {
-        key: 'Enter',
-      }
-    );
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Ask Macro' }), {
+      key: 'Enter',
+    });
     await waitFor(() => expect(mocks.chat).toHaveBeenCalledOnce());
     expect(mocks.create).toHaveBeenCalledWith({
       title: 'Quarterly plan',

@@ -90,9 +90,6 @@ the entity-access domain service.
   as `Arc<sqlx::Error>`; `anyhow_access_error` classifies both forms, so route
   new callers' errors through it.
 - `ExternalChat` resolves ordinary entity-access/link/team grants through `external_chat_access_level`; its extractor reads `chat_id`.
-- Email-thread link access takes the highest eligible grant across stored
-  spellings of the thread UUID. Direct and channel grants use the UUID in
-  `entity_access`.
 
 ## Related
 

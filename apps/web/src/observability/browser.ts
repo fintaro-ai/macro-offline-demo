@@ -36,12 +36,7 @@ async function browserTelemetryEnabled(hasExporter: boolean): Promise<boolean> {
 
   if (import.meta.hot) return hasExporter;
 
-  if (
-    !import.meta.env.VITE_POSTHOG_API_KEY ||
-    !import.meta.env.VITE_POSTHOG_HOST?.trim()
-  ) {
-    return false;
-  }
+  if (!import.meta.env.VITE_POSTHOG_API_KEY) return false;
 
   const { analytics } = await import('@app/lib/analytics');
   const flag = 'enable-browser-otel';

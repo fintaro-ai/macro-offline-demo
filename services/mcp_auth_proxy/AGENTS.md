@@ -20,23 +20,15 @@ in front of FusionAuth, which doesn't support DCR itself.
 - `src/domain/resource.rs`: the RFC 8707 resources the broker signs in for (the
   ChatGPT MCP Worker by its exact URL, the harness's public MCP for anything
   else) and which token each gets; see README "Which MCP server a token is for".
-  `McpResources::new` takes public bases and adds `/mcp` only when missing;
-  callers must not append the transport path themselves.
 - `src/domain/browser_binding.rs`: the cookie secret tying a flow to the browser
   that started it, and the anti-forgery token the broker's forms carry.
 - `templates/`: the broker's pages (sign-in chooser, consent and its cancellation,
   email sign-in, manual delivery), which share `broker_page.css`.
 - `src/domain/ports.rs`: `ClientRegistrationStore`, `OAuthProvider`,
-  `EmailCodeProvider`, `RefreshTokenBindingStore`, `MacroApiTokenMinter`,
-  `OwnAgents` — the ports the service and middleware depend on. The harness
-  implements the minter (`agent_harness_service/src/public_mcp/macro_api_tokens.rs`)
-  and `OwnAgents` (`agent_harness_service/src/public_mcp/own_agents.rs`).
-- `src/domain/agent_selector.rs`: the `?agent=` / `x-macro-agent` selector a
-  user's client names one of their own agents with; see README "Acting as one
-  of the user's agents".
-- `src/inbound/axum_router.rs`: HTTP routes; `src/inbound/middleware.rs`: auth,
-  including turning a user credential into `ToolCaller::Agent` for an agent the
-  user owns.
+  `EmailCodeProvider`, `RefreshTokenBindingStore`, `MacroApiTokenMinter` — the
+  ports the service depends on. The harness implements the minter
+  (`agent_harness_service/src/public_mcp/macro_api_tokens.rs`).
+- `src/inbound/axum_router.rs`: HTTP routes; `src/inbound/middleware.rs`: auth.
 - `src/outbound/postgres.rs`: the store of record for all broker state
   (registrations, refresh token bindings, pending authorizations, issued
   codes). Issued codes are stored by digest with their upstream tokens
@@ -84,33 +76,12 @@ Use `mounted_mcp_router` in the harness so MCP does not override process
 readiness at `/health`. The standalone `mcp_router` remains available to tests
 and other library consumers. Both retain OAuth metadata, CORS, and bearer auth.
 
-## Transport aliases and stable OAuth identity
-
-`McpResources::with_harness_aliases` adds explicit transport resources without
-changing the broker's `public_url`. Protected-resource discovery selects only
-those fixed resources from the request authority; authorization-server metadata,
-endpoint URLs and the upstream callback remain on the registered broker. Keep
-that broker reachable at its original origin and path so its host-only browser
-binding cookie and existing OAuth client configuration remain usable. The
-harness derives aliases from validated `MCP_EXTRA_ALLOWED_HOSTS`, preserving the
-canonical transport path.
-
-Configuring aliases also enables strict explicit-resource checks on authorize
-and both token grants (`400 invalid_target`), before state consumption. Existing
-registrations, refresh bindings, token signatures and token kinds remain
-unchanged. Old clients that explicitly send a different bare origin or gateway
-resource need to use the configured transport URL; there is no wildcard or
-implicit bare-origin exception. Omitted resource remains compatible. The default
-without aliases keeps the old permissive contract.
-
 ## Gotchas
 
 - Every OAuth broker route refuses a request carrying `x-macro-code-execution` (403): a program that drives the email sign-in and reads the code from the user's inbox would hold an MCP grant for the account.
-- Without explicit harness resource aliases, retain the legacy unrecognized
-  `resource` fallback: deployed clients derive it from their configured URL.
-  With aliases configured, accept only the canonical resource, exact aliases,
-  the ChatGPT resource, or no resource. Reject unknown explicit targets before
-  consuming a code or refreshing a grant.
+- Never refuse an unrecognized `resource`: deployed clients send whatever they
+  derive from their configured URL, and refusing it breaks live grants on
+  refresh.
 - Don't add an MCP client's host to FusionAuth's authorized origins
   (`infra/stacks/fusionauth-instance/origins.ts`). `/authorize` withholds the
   client's Referer from FusionAuth, so a new client needs no origin entry.
@@ -129,9 +100,6 @@ without aliases keeps the old permissive contract.
   single quotes; see README "Signing in from another machine".
 - Pending flows are consumed only by a callback or a redeemed email code. Email
   steps read them with `find_pending`, so a mistyped code doesn't end the sign-in.
-- An agent selector only picks among the agents the user owns personally
-  (`OwnAgents`); never widen it to team or channel-shared agents, and refuse a
-  selector that matches nothing instead of falling back to the user.
 - `client_id` is not a secret; every endpoint must still check it against a
   live registration — see README "Which client a grant belongs to" before
   changing token/refresh validation.

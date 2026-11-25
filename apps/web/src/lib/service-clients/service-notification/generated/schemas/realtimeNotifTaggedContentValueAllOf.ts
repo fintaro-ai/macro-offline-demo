@@ -4,10 +4,11 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
+
+import type { NotificationState } from './notificationState';
 import type { RealtimeNotifTaggedContentValueAllOfDeletedAt } from './realtimeNotifTaggedContentValueAllOfDeletedAt';
 import type { RealtimeNotifTaggedContentValueAllOfNotificationMetadata } from './realtimeNotifTaggedContentValueAllOfNotificationMetadata';
 import type { RealtimeNotifTaggedContentValueAllOfSenderId } from './realtimeNotifTaggedContentValueAllOfSenderId';
-import type { NotificationState } from './notificationState';
 import type { RealtimeNotifTaggedContentValueAllOfViewedAt } from './realtimeNotifTaggedContentValueAllOfViewedAt';
 
 export type RealtimeNotifTaggedContentValueAllOf = {

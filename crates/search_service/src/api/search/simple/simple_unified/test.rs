@@ -1090,7 +1090,6 @@ fn unreachable_state(lanes: SearchLanes) -> SearchHandlerState {
         api_key_search_buckets: std::sync::Arc::new(FixedBucket::answering(Some(
             rate_limit::TokenBucketResult::Taken { remaining: 200 },
         ))),
-        search_observer: None,
     }
 }
 

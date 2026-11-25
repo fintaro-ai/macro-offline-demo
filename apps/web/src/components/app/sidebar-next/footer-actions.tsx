@@ -1,4 +1,3 @@
-import { AboutWorkspaceDialog } from '@app/features/settings/AboutWorkspace';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
@@ -14,7 +13,7 @@ import GearFillIcon from '@icon/system/fill/gear-fill.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import GearIcon from '@icon/system/regular/gear.svg';
 import { isRealNamePart, useOwnUserName } from '@queries/auth/user-name-self';
-import { Button, cn, pressHandlers, useImperativeDialog } from '@ui';
+import { Button, cn, pressHandlers } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import { useAppUpdate } from './app-update';
 import { HelpMenu } from './help-menu';
@@ -92,7 +91,6 @@ export const DownloadsButton = () => {
 export const FooterActions = (props: {
   onMenuOpenChange?: (open: boolean) => void;
 }) => {
-  const about = useImperativeDialog(AboutWorkspaceDialog);
   const analytics = useAnalytics();
   const update = useAppUpdate();
   const { openSettings, openSettingsInSplit, settingsOpen, activeTabId } =
@@ -131,7 +129,7 @@ export const FooterActions = (props: {
         )}
       </Show>
       <DownloadsButton />
-      <HelpMenu onAbout={() => about.open({})} />
+      <HelpMenu />
       <SidebarOpenInSplitMenu
         content={() => SETTINGS_CONTENT}
         // Route through settings state so the menu reuses an open settings
@@ -143,7 +141,6 @@ export const FooterActions = (props: {
       >
         <Button
           aria-label={t('nav.settings')}
-          data-friction-id="settings"
           variant="ghost"
           size="icon-md"
           class={cn(

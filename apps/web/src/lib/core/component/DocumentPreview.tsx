@@ -40,11 +40,9 @@ import {
   itemToBlockName,
   resolveBlockAlias,
 } from '@core/constant/allBlocks';
-import { APP_NAME } from '@core/constant/appName';
 import { getDisplayName, tryMacroId } from '@core/user';
 import { copyBranchNameToClipboard } from '@core/util/branchName';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { createImageBlobUrl } from '@core/util/imageBlobUrl';
 import { parseLocalDate } from '@core/util/local-date';
 import { matches } from '@core/util/match';
 import { buildSimpleEntityUrl, openExternalUrl } from '@core/util/url';
@@ -74,20 +72,22 @@ import {
   isAccessiblePreviewItem,
   isCalendarEventPreviewItem,
   isChannelPreviewItem,
-  isPreviewItemFailed,
   isPreviewItemNoAccess,
   type PreviewCalendarEventAccess,
 } from '@queries/preview';
 import { useBinaryDocumentQuery } from '@queries/storage/binary-document';
 import { blockNameToItemType } from '@service-storage/client';
+import { fetchBinary } from '@service-storage/util/fetchBinary';
 import { createCallback } from '@solid-primitives/rootless';
 import { useNavigate } from '@solidjs/router';
 import { Button, Card, cn, Dropdown, Item } from '@ui';
 import type { Component, JSX } from 'solid-js';
 import {
+  createEffect,
   createMemo,
   createSignal,
   Match,
+  onCleanup,
   Show,
   Suspense,
   Switch,
@@ -249,14 +249,40 @@ function ImageCoverStrip(props: {
   // Reading .isLoading (not .data) avoids triggering Suspense here.
   const shouldFadeIn = query.isLoading;
 
-  // The image CSP does not list the storage host, so the image is fetched and
-  // shown from a blob URL. That also covers SVGs served from presigned URLs,
-  // which may not carry the correct Content-Type header (especially older
-  // uploads) and would show a broken image: the explicit MIME type fixes it,
-  // matching the approach used by the full image viewer.
-  const displayUrl = createImageBlobUrl(() => query.data, {
-    mimeType: props.fileType === 'svg' ? 'image/svg+xml' : undefined,
+  // SVGs served from presigned URLs may not carry the correct Content-Type header
+  // (especially for older uploads), which causes <img> to show a broken image.
+  // Fetching as a blob and creating an object URL with an explicit MIME type
+  // bypasses this, matching the approach used by the full image viewer.
+  const [svgObjectUrl, setSvgObjectUrl] = createSignal<string | undefined>();
+  createEffect(() => {
+    const presignedUrl = query.data;
+    if (!presignedUrl || props.fileType !== 'svg') return;
+
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    fireAndForget(
+      fetchBinary(presignedUrl, 'blob', { signal: controller.signal }).then(
+        (result) => {
+          if (controller.signal.aborted || result.isErr()) return;
+          const blob = result.value;
+          objectUrl = URL.createObjectURL(
+            new Blob([blob], { type: 'image/svg+xml' })
+          );
+          setSvgObjectUrl(objectUrl);
+        }
+      ),
+      'document-preview'
+    );
+
+    onCleanup(() => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setSvgObjectUrl(undefined);
+    });
   });
+
+  const displayUrl = () =>
+    props.fileType === 'svg' ? svgObjectUrl() : query.data;
 
   return (
     <div
@@ -424,7 +450,7 @@ function CalendarEventPreviewDetails(props: {
                 props.onJoin?.();
               }}
             >
-              Join {APP_NAME} call
+              Join Macro call
               <ArrowSquareOutIcon class="size-3.5 shrink-0" />
             </Button>
           </MetadataInfo>
@@ -884,7 +910,7 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
             <Show when={canOpenInChat()}>
               <Dropdown.Item onSelect={handleOpenInChat}>
                 <SparkleIcon class="size-4" />
-                Ask {APP_NAME}
+                Ask Macro
               </Dropdown.Item>
             </Show>
             <Dropdown.CopyItem
@@ -1125,18 +1151,6 @@ export function DocumentPreviewContent(props: DocumentPreviewContentProps) {
             </TaskPropertiesPreviewProvider>
           );
         }}
-      </Match>
-
-      {/* The request failed */}
-      <Match when={isPreviewItemFailed(item())}>
-        <div class="relative text-sm p-4">
-          <Show when={props.convertToText}>
-            <div class="absolute top-3 right-3">{renderActionButtons()}</div>
-          </Show>
-          <p role="status" class="text-ink-muted">
-            {`Couldn't load this ${itemNoun()}`}
-          </p>
-        </div>
       </Match>
 
       {/* No access / does not exist errors */}

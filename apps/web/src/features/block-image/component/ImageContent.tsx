@@ -3,43 +3,20 @@ import { createMomentum } from '@core/component/Lightbox/createMomentum';
 import { createZoomModel } from '@core/component/Lightbox/createZoomModel';
 import { Zoompinch, type ZoompinchHandle } from '@core/component/Zoompinch';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
-import {
-  createSafeImageUrl,
-  revokeSafeImageUrl,
-} from '@core/util/imageBlobUrl';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { cn } from '@ui';
 import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 
 export function ImageContent(props: { file: Blob; alt: string }) {
   const [imageUrl, setImageUrl] = createSignal<string>();
-  const [failed, setFailed] = createSignal(false);
 
   createEffect(
     on(
       () => props.file,
       (file) => {
-        setImageUrl(undefined);
-        setFailed(false);
-        let disposed = false;
-        let created: string | undefined;
-        onCleanup(() => {
-          disposed = true;
-          revokeSafeImageUrl(created);
-        });
-        // A raster file becomes a `blob:` URL, an SVG a `data:` URL; any
-        // other type (HTML, empty, unknown) is no image and stays unshown.
-        createSafeImageUrl(file).then(
-          (url) => {
-            if (disposed) return revokeSafeImageUrl(url);
-            if (!url) return setFailed(true);
-            created = url;
-            setImageUrl(url);
-          },
-          () => {
-            if (!disposed) setFailed(true);
-          }
-        );
+        const url = URL.createObjectURL(file);
+        setImageUrl(url);
+        onCleanup(() => URL.revokeObjectURL(url));
       }
     )
   );
@@ -47,14 +24,7 @@ export function ImageContent(props: { file: Blob; alt: string }) {
   return (
     <Show
       when={imageUrl()}
-      fallback={
-        <div
-          class="flex size-full items-center justify-center text-ink-muted"
-          aria-label={failed() ? 'Image unavailable' : 'Loading image'}
-        >
-          <Show when={failed()}>Image unavailable</Show>
-        </div>
-      }
+      fallback={<div class="size-full" aria-label="Loading image" />}
     >
       {(url) => (
         <Show

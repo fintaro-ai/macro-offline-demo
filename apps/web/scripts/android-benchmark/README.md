@@ -94,10 +94,9 @@ adb -s emulator-5580 install -r \
 Sign with a throwaway test key, never the Play upload key; it cannot update a
 Play-installed app. `--signing` is required, and the script refuses to build
 when `gen/android/keystore.properties` already points at another
-configuration. `build.sh` takes the public PostHog key from the production
-bundle unless `VITE_POSTHOG_API_KEY` is set. Set `VITE_POSTHOG_HOST` to the
-same endpoint as the shipped app when benchmarking its remote feature flags.
-Prerequisites are those of [Android development](../../../../docs/development/android.md);
+configuration. `build.sh` takes the public PostHog key from the
+production bundle unless `VITE_POSTHOG_API_KEY` is set, so feature flags match
+the shipped app. Prerequisites are those of [Android development](../../../../docs/development/android.md);
 on an x86_64 Linux host build `--target x86_64` for an x86_64 emulator.
 
 ## Emulator

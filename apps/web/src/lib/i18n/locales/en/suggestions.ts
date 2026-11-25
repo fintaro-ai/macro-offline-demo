@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 export default {
   sidebar: 'For you navigation',
   listsLabel: 'Lists',
@@ -64,10 +63,10 @@ export default {
     other: 'waiting {{count}} hours',
   },
   replyDrafted: 'A reply is drafted',
-  draftedByMacro: `Drafted by ${APP_NAME}`,
+  draftedByMacro: 'Drafted by Macro',
   draftedFromThread: 'from this thread',
   rewriteDraft: 'Rewrite',
-  rewriteDraftHint: `Ask ${APP_NAME} to rewrite this draft`,
+  rewriteDraftHint: 'Ask Macro to rewrite this draft',
   runFailed:
     'The run didn’t finish. Nothing more will happen unless you retry it.',
   actionFailed: 'That didn’t work. Try again.',

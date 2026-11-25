@@ -44,23 +44,17 @@ AI system prompts: one module per prompt section, each exporting a
 
 - Direct session-aware search/listing stays available in code mode; do not route conversation work to legacy chat tools or SDK namespaces.
 
-- Exact markdown edits use the direct `ApplyDocumentEdits` tool (model-free, node ids from
-  `ReadContent`, revision-checked) in code mode too.
 - Code mode reads and edits canvases through the SDK's `document.canvas()` handle, never
   `content()`, which does not represent the shared scene, and sees one by returning
   `images: [await canvas.render()]`, which reach the model as image blocks.
 The agent-session prompt distinguishes typed `<m-notifications>` system facts
 from user requests and defines the notification-only `<noop/>` contract.
-It requires a confirmed write in the current turn before reporting a saved change.
 In-app replies use `m-document-mention` with `blockName: "routine"` for routines;
 external MCP replies use `/app/routines/<id>` URLs.
 A form for a channel is a poll (one required select question, tally visible),
 posted once as `<m-document-card>` with `blockName: "form"`; the card's message
 reference grants the channel View, so no second message or link is needed.
 
-- `src/task_standard.rs` renders the one dynamic line naming the team's task
-  standard skill (name and id, never its text); `agent_inmem` resolves it per
-  turn through `ai_tools` and `AgentLoop::with_task_standard` appends it.
 - `src/privacy.rs` supplies the memory generation privacy policy (the memory judge asks its rules as Jev questions); `compose` joins runtime memory sections without static lifetimes.
 
 ## Checks

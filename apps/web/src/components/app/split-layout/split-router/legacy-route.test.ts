@@ -198,16 +198,6 @@ describe('legacy link mentions', () => {
 });
 
 describe('opening an app URL', () => {
-  it('opens a legacy Markdown link in the document viewer on touch', async () => {
-    const { router } = openApp('/app/md/document', true);
-    await router.settled();
-    const pane = router.panes()[0]!;
-    expect(router.entry(pane)?.location.route.matches.at(-1)).toMatchObject({
-      id: 'drive-document',
-      params: { documentType: 'md', documentId: 'document' },
-    });
-  });
-
   it.each([
     '/drive/md/document',
     '/drive/recent/pdf/document',
@@ -283,38 +273,6 @@ describe('opening an app URL', () => {
       expect(solid.landed()).toBe(url);
     }
   );
-});
-
-describe('artifact scenes', () => {
-  const artifactId = '01a15f1b-5b91-7aa3-885d-7d31fcc5a777';
-
-  it('moves a shared link’s ?scene= into the artifact pane’s search', async () => {
-    vi.useFakeTimers();
-    const { router } = openApp(`/app/artifact/${artifactId}?scene=empty`);
-    await router.settled();
-    vi.runAllTimers();
-
-    const entry = router.entry(router.panes()[0]!);
-    expect(entry?.location.search).toEqual({
-      artifact: { scene: ['empty'] },
-    });
-  });
-
-  it('keeps the scene an in-app open names', () => {
-    const location = resolveContentLocation(routes, {
-      type: 'artifact',
-      id: artifactId,
-      params: { scene: 'empty' },
-    });
-    expect(location.search).toEqual({ artifact: { scene: ['empty'] } });
-  });
-
-  it('adds no scene to an artifact opened at its index', () => {
-    expect(
-      resolveContentLocation(routes, { type: 'artifact', id: artifactId })
-        .search
-    ).toBeUndefined();
-  });
 });
 
 describe('resolveContentLocation', () => {

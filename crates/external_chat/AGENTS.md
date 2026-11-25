@@ -13,7 +13,7 @@ files, notification effects and the `/external-chats` routes, over the
 ## Start here
 
 - `src/domain/ports.rs`: `ChatProvider` (accounts, who can send, members,
-  names, communities, pictures, adopt/remove, the provider's send outbox) and
+  names, communities, pictures, adopt/detach, the provider's send outbox) and
   the repository, publisher, file store (attachments and provider pictures,
   `store_picture`) and rate limiter ports.
 - `src/domain/service.rs` + `service/timeline.rs`: the use cases. The
@@ -44,12 +44,6 @@ files, notification effects and the `/external-chats` routes, over the
 - Check `--no-default-features --features ports` and `inbound` independently.
 
 ## Gotchas
-
-- `DELETE /external-chats/{id}` (`ExternalChatService::remove`) deletes the
-  chat for everyone, owner's own session only; the fork deliberately differs
-  from upstream, which only detached it. Rows cascade from `external_chat`;
-  attachment files queue in `external_chat_file_deletion` by trigger. Never
-  turn it back into a state change.
 
 - No provider tables (`whatsapp_*`) in this crate's SQL: anything a provider
   stores is read through `ChatProvider`.

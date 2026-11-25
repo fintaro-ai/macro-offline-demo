@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { Connector, ConnectorStatus } from '@queries/connectors';
 import { Result } from 'neverthrow';
 import { match } from 'ts-pattern';
@@ -62,19 +61,21 @@ export const CURATED_AI: Record<
 > = {
   github: {
     title: 'GitHub',
-    outcome: `${APP_NAME} AI can answer questions about your repos, pull requests, and issues.`,
+    outcome:
+      'Macro AI can answer questions about your repos, pull requests, and issues.',
   },
   linear: {
     title: 'Linear',
-    outcome: `${APP_NAME} AI can create, read, and update Linear issues without leaving ${APP_NAME}.`,
+    outcome:
+      'Macro AI can create, read, and update Linear issues without leaving Macro.',
   },
   notion: {
     title: 'Notion',
-    outcome: `${APP_NAME} AI can search your pages and wikis.`,
+    outcome: 'Macro AI can search your pages and wikis.',
   },
   slack: {
     title: 'Slack',
-    outcome: `${APP_NAME} AI can search conversations and post updates for you.`,
+    outcome: 'Macro AI can search conversations and post updates for you.',
   },
 };
 

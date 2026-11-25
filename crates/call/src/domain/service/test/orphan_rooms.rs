@@ -30,8 +30,6 @@ fn joined_webhook(
         bot_identity: None,
         egress_id: None,
         file_url: None,
-        egress_started_at: None,
-        egress_ended_at: None,
         created_at: 1_775_000_000,
     };
     let mut rtc_client = MockCallRtcClient::new();
@@ -123,8 +121,6 @@ async fn bot_joining_an_archived_call_room_is_removed_without_attendance() {
         bot_identity: Some(bot_id),
         egress_id: None,
         file_url: None,
-        egress_started_at: None,
-        egress_ended_at: None,
         created_at: 1_775_000_000,
     };
     let mut rtc_client = MockCallRtcClient::new();

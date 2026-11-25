@@ -26,9 +26,6 @@ pub enum GmailApiHttpError {
     Decode(String),
     /// The response was syntactically valid but omitted required data.
     InvalidResponse(String),
-    /// Gmail access is switched off (`GMAIL_MAILBOX_ENABLED`); no request was
-    /// sent.
-    MailboxDisabled,
 }
 
 impl GmailApiHttpError {
@@ -73,12 +70,6 @@ impl Display for GmailApiHttpError {
             Self::Decode(problem) => {
                 write!(formatter, "Gmail API response decode error: {problem}")
             }
-            Self::MailboxDisabled => {
-                write!(
-                    formatter,
-                    "Gmail API access is disabled (GMAIL_MAILBOX_ENABLED is off)"
-                )
-            }
             Self::InvalidResponse(message) => {
                 write!(
                     formatter,
@@ -93,10 +84,7 @@ impl Error for GmailApiHttpError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Transport(error) => Some(error),
-            Self::Http { .. }
-            | Self::Decode(_)
-            | Self::InvalidResponse(_)
-            | Self::MailboxDisabled => None,
+            Self::Http { .. } | Self::Decode(_) | Self::InvalidResponse(_) => None,
         }
     }
 }

@@ -2,7 +2,6 @@ import { joinChannelCall } from '@channel/Call/join-channel-call';
 import { NewMeetingButton } from '@channel/Call/NewMeetingButton';
 import { RecipientSelector } from '@core/component/RecipientSelector';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { WithCustomUserInput } from '@core/user';
 import { getDestinationFromOptions } from '@core/util/destination';
@@ -116,7 +115,7 @@ export function NewCallButton(props: { presentation?: 'sidebar' | 'toolbar' }) {
                   createSource={useCombinedRecipientSource}
                   selectedOptions={selectedOptions()}
                   setSelectedOptions={setSelectedOptions}
-                  placeholder={`To: ${APP_NAME} users or email addresses`}
+                  placeholder="To: Macro users or email addresses"
                   triedToSubmit={triedToSubmit}
                   focusOnMount
                   triggerMode="input"

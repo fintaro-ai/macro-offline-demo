@@ -5,8 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ChannelNotificationKind } from './channelNotificationKind';
-import type { UpdateSectionNotificationSettingsRequestMute } from './updateSectionNotificationSettingsRequestMute';
 import type { ChannelSection } from './channelSection';
+import type { UpdateSectionNotificationSettingsRequestMute } from './updateSectionNotificationSettingsRequestMute';
 
 /**
  * A change to one section's settings. Kinds the change does not name keep

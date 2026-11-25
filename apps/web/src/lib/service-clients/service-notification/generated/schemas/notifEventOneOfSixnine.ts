@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { RoutineRunFinishedMetadata } from './routineRunFinishedMetadata';
+
 import type { NotifEventOneOfSixnineTag } from './notifEventOneOfSixnineTag';
+import type { RoutineRunFinishedMetadata } from './routineRunFinishedMetadata';
 
 /**
  * One of the user's routines finished a run, successfully or not.

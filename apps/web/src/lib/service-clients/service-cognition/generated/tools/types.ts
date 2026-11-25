@@ -5551,61 +5551,6 @@ export interface CanvasImage {
   data: string;
 }
 /**
- * Apply precise, known edits to a Macro markdown document directly, without a second AI model: every op applies in order or none does, as one live collaborative change. Prefer this over EditDocument when you know exactly what to change (fix a sentence, tick a checkbox, add a list item, update a table cell); use EditDocument for rewriting or open-ended work. ReadContent first: node ids are the `nodeId` values it returns (`$.id` in raw content); copy them exactly, since their length varies (nodes this tool inserts get longer ids than the usual 8 characters). Call with `ops: []` to get the current revision, then pass it as expectedRevision. On `ok: false` with reason `conflict` the document changed: ReadContent again and rebuild the ops, never resend the same batch blindly. `invalid_op` names the opIndex that failed; nothing was written. Up to 200 ops. Each op is an object with `kind`: setText|appendText|prependText {node,text}; insertText {node,at,text}; removeText {node,at,len}; replaceText {node,find,to,scope?}; formatText {node,match,format:'bold'|'italic'|'underline'|'strike'|'code',on?,scope?}; clearFormat {node,match?,scope?}; linkText {node,match,url|null,scope?}; formatNode {node,format,on?}; clearNodeFormat {node}; setBlockType {node,block:'paragraph'|'heading'|'quote'|'code',level?,language?}; setListType {nodes,list:'bullet'|'number'|'check'}; setChecked {node,checked}; setIndent {node,indent:0-10|'in'|'out'}; insertNode {ref,spec,at}; moveNode {node,at}; removeNode {node}; mergeBlocks {nodes,separator?}; insertListItemAfter|insertListItemBefore {ref,node,text,list?}; appendListItem|prependListItem {ref,node (the list),text,checked?}; removeListItem {node}; setCell {table,row,col,text}; addRow|addColumn {table,at?}; removeRow {table,row}; removeColumn {table,col}. scope is {kind:'all'} (default) or {kind:'nth',n}. at is {after:id}|{before:id}|{appendToRoot:true}|{prependToRoot:true}. spec is {block:'paragraph'|'quote',text?}|{block:'heading',level:1-6,text?}|{block:'code',language,text?}|{block:'list',list,items:[text]}|{block:'table',rows:[[text]]}|{block:'divider'}. A `ref` is your own label (letters, digits, _ or -) for the inserted node; later ops in the batch may use it as a node id, and the result maps it to the real id. Mentions, images and embeds are not supported here; use EditDocument.
- */
-export interface ApplyDocumentEdits {
-  /**
-   * The markdown document ID.
-   */
-  documentId: string;
-  /**
-   * Revision from an earlier ApplyDocumentEdits result. Omit only on the
-   * first, empty read.
-   */
-  expectedRevision?: string | null;
-  /**
-   * Ordered ops; empty to read the current revision only.
-   */
-  ops: unknown[];
-}
-/**
- * What became of a batch. Refusals (stale revision, an op that does not
- * apply) come back as `ok: false` so the caller can reread and decide.
- */
-export interface DocumentOpsResult {
-  /**
-   * True when every op applied and the sync service acknowledged it.
-   */
-  ok: boolean;
-  /**
-   * Revision after the batch, or the current one when refused. Pass it as
-   * `expectedRevision` on the next call.
-   */
-  revision: string;
-  /**
-   * Ops applied; 0 when refused.
-   */
-  applied?: number;
-  /**
-   * Caller `ref` label to the id of the node that op inserted.
-   */
-  refs?: {
-    [k: string]: string;
-  };
-  /**
-   * `conflict` (document changed since `expectedRevision`) or `invalid_op`.
-   */
-  reason?: string | null;
-  /**
-   * Why the batch was refused.
-   */
-  message?: string | null;
-  /**
-   * Index of the op that did not apply; nothing in the batch was written.
-   */
-  opIndex?: number | null;
-}
-/**
  * Apply one multi-select option delta — most often a tag — to many entities in a single call. Use this instead of calling SetEntityProperty once per entity when the user asks to tag or label a set of items at once (e.g. "tag the last 50 emails as Follow-up"). Provide the property_definition_id (a tag set's propertyDefinitionId from ListTags) and the option ids to add and/or remove (a tag's option id from ListTags). The same add_option_ids/remove_option_ids delta is applied to every entity, composing atomically with concurrent edits per entity.
  *
  * Only for multi-select or tag properties; for other value types, or a single entity, use SetEntityProperty. Up to 200 entities per call — split larger sets across multiple calls.
@@ -7791,7 +7736,7 @@ export interface CreateContactResponse {
   name?: string | null;
 }
 /**
- * Create a plaintext document or a native Macro spreadsheet or canvas. For a workbook use fileExtension spreadsheet, empty fileContent, and isTask false; then ReadSpreadsheet and EditSpreadsheet to populate cells, formulas and sheets. For a Canvas use fileExtension canvas, empty fileContent, and isTask false; then ReadCanvas and EditCanvas. Native documents are initialized before returning and work without an open editor. Markdown (md) content uses the same Markdown, citation and mention syntax as chat replies; other file types take raw content with no Markdown or mention tags. Images come from GenerateImage, Word documents from DuplicateItem and EditWordDocument, and decks from EditPresentation, not from this tool. When it creates a task and the team has a task standard, the result carries it as taskStandard: check the new task against it and fix the task if it does not comply.
+ * Create a plaintext document or a native Macro spreadsheet or canvas. For a workbook use fileExtension spreadsheet, empty fileContent, and isTask false; then ReadSpreadsheet and EditSpreadsheet to populate cells, formulas and sheets. For a Canvas use fileExtension canvas, empty fileContent, and isTask false; then ReadCanvas and EditCanvas. Native documents are initialized before returning and work without an open editor. Markdown (md) content uses the same Markdown, citation and mention syntax as chat replies; other file types take raw content with no Markdown or mention tags. Images come from GenerateImage, Word documents from DuplicateItem and EditWordDocument, and decks from EditPresentation, not from this tool.
  */
 export interface CreateDocument {
   /**
@@ -7823,32 +7768,6 @@ export interface CreateDocumentResponse {
    * The id of the document
    */
   documentId: string;
-  /**
-   * The team's task standard, when this created a task and the team has
-   * one: check the task against it and fix the task if it does not comply.
-   */
-  taskStandard?: TaskStandardNote | null;
-}
-/**
- * The team's task standard skill, attached when the tool wrote a task.
- */
-export interface TaskStandardNote {
-  /**
-   * What to do with the standard.
-   */
-  instruction: string;
-  /**
-   * The skill document's id.
-   */
-  documentId: string;
-  /**
-   * The skill's name.
-   */
-  name: string;
-  /**
-   * The skill's complete markdown instructions.
-   */
-  markdown: string;
 }
 /**
  * Create a complete questionnaire with response columns, ordered sections, gates and an optional saved booking link. Creates closed and private; use SetFormAccess afterward to open or share it. Existing-table attachment requires database Owner and an unbound table. Use local question/option keys in gates and reference only earlier sections. Required questions require an answer; gates compare answers using AND/OR. A questions section may set showWhen (rules like a gate's, referencing only questions of earlier sections) to branch: when earlier answers fail them the section is skipped, its questions are not required and their answers are not saved. Empty answers pass only IsEmpty. A final booking step reveals an existing authorized link after acceptance; its independent URL remains usable, and strict qualification is unsupported. Each invocation creates a new form; after a timeout, use ListForms and ReadForm before trying again. Returns actual saved IDs, links and completion state; inspect partial work instead of recreating.
@@ -9447,11 +9366,6 @@ export interface EditDocumentResponse {
    * If present, invoke this tool again with this information appended to `instructions`.
    */
   clarification?: string | null;
-  /**
-   * The team's task standard, when this changed a task and the team has
-   * one: check the task against it and fix the task if it does not comply.
-   */
-  taskStandard?: TaskStandardNote | null;
 }
 /**
  * Edit the live form using typed targeted operations. ReadForm provides stable question/section IDs. Edits produce granular CRDT updates; concurrent changes merge using the same rules as the builder. Omitted fields stay unchanged. Invalid merged layouts are refused. Changes can add or move questions/sections, edit requiredness/help/gates, set or clear a questions section's showWhen (setShowWhen; skipped sections' questions are not required or saved) and attach an existing booking target. New columns use explicit stable IDs. Question labels follow backing column names; rename them through database tools. Removing a question keeps its column and answers. Schema retyping and conditional column cleanup are unsupported. Keep gates and showWhen rules after the questions they test and booking last. Read the current form after a timeout or partial result before proceeding. Opening and sharing require SetFormAccess.
@@ -15720,11 +15634,6 @@ export interface RenameDocumentResponse {
    * A human-readable result message.
    */
   message: string;
-  /**
-   * The team's task standard, when this renamed a task and the team has
-   * one: check the task against it and fix the task if it does not comply.
-   */
-  taskStandard?: TaskStandardNote | null;
 }
 /**
  * Rename a project (shown as a folder in the app). Renaming a project requires edit access. Use RenameDocument for documents and tasks, and RenameChannel for channels.
@@ -17171,7 +17080,7 @@ export interface CodeGuide {
  *
  * Change the text of existing markdown documents and task bodies in place with the SDK document edit(instructions) method; pass {fast: true} for small edits, because a full edit can take tens of seconds of the execution deadline. Read and edit canvases with document.canvas(). Read, calculate and edit native spreadsheets with macro.documents.spreadsheet(document).
  *
- * Start every program with a brief comment saying what it does. Do the whole job in as few executions as possible, ideally one: every execution costs a model turn. Put control flow in the program instead of checking in one execution and acting in the next, e.g. if macro.tasks.findSimilar finds no likely duplicate, create the task and return it, else return the matches without creating. Use nested SDK entities, e.g. macro.documents.search(query) is an async iterator and document.content() is a promise. Use for await...of, break, conditions and ordinary TypeScript freely. Batch useful independent work with Promise.all or Promise.allSettled; inspect partial failures and await every started operation. Use bounded concurrency for large inputs. Macro searches (macro.search and every entity's search) are heavy and often take seconds each; the SDK runs at most four at once and queues the rest in call order. Search less rather than one at a time: search several kinds with one macro.search.all(query), passing types only for kinds the user named, don't split one question into near-duplicate queries, and run the independent searches that remain together with Promise.all or Promise.allSettled. Preserve user source scope on every search and retry: macro.documents.search searches documents; macro.email.search searches emails. Read names in batches: macro.initiatives.summaries() and macro.tasks.summaries(tasks) each take one request, while name() on every handle loads each entity separately. Create a task with its initiative, assignees, dueDate, priority and status in one macro.tasks.create call, and change them later with task.update. Before creating or changing tasks, call macro.tasks.standard() and make each task follow the returned markdown when it returns one. Return compact evidence with source IDs, URLs, explicit failures and coverage limits, enough to answer without a follow-up execution; for each item you create or point the user to, return its webUrl() as the URL rather than building one; do not return SDK objects, raw large batches, or claim a stopped iterator is exhaustive.
+ * Start every program with a brief comment saying what it does. Do the whole job in as few executions as possible, ideally one: every execution costs a model turn. Put control flow in the program instead of checking in one execution and acting in the next, e.g. if macro.tasks.findSimilar finds no likely duplicate, create the task and return it, else return the matches without creating. Use nested SDK entities, e.g. macro.documents.search(query) is an async iterator and document.content() is a promise. Use for await...of, break, conditions and ordinary TypeScript freely. Batch useful independent work with Promise.all or Promise.allSettled; inspect partial failures and await every started operation. Use bounded concurrency for large inputs. Macro searches (macro.search and every entity's search) are heavy and often take seconds each; the SDK runs at most four at once and queues the rest in call order. Search less rather than one at a time: search several kinds with one macro.search.all(query), passing types only for kinds the user named, don't split one question into near-duplicate queries, and run the independent searches that remain together with Promise.all or Promise.allSettled. Preserve user source scope on every search and retry: macro.documents.search searches documents; macro.email.search searches emails. Read names in batches: macro.initiatives.summaries() and macro.tasks.summaries(tasks) each take one request, while name() on every handle loads each entity separately. Create a task with its initiative, assignees and dueDate in one macro.tasks.create call. Return compact evidence with source IDs, URLs, explicit failures and coverage limits, enough to answer without a follow-up execution; for each item you create or point the user to, return its webUrl() as the URL rather than building one; do not return SDK objects, raw large batches, or claim a stopped iterator is exhaustive.
  *
  * For a workspace overview, fetch small pages for the relevant categories concurrently in one execution with macro.workspace.page({includeTypes:[type], limit:3}). A single mixed page can be dominated by one category; each page is a sample, not a category total. Return selected metadata and hasMore per category, not whole items or snapshots. Exact workspace types include agent_session, calendar_event, ai_chat and channel_thread. Tasks are documents: use includeTypes:["document"], df:{l:{dst:"task"}}. AST & and | combine exactly two expressions; do not wrap a single filter.
  *

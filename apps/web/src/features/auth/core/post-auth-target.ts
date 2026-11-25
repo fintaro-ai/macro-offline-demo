@@ -1,7 +1,4 @@
-import {
-  sanitizeAppPath,
-  sanitizeNext,
-} from '@app/features/onboarding/core/next-target';
+import { sanitizeNext } from '@app/features/onboarding/core/next-target';
 
 export const AGENT_SETUP_PATH = '/agent-setup';
 
@@ -16,7 +13,7 @@ export type PostAuthTarget =
  * most invitees quit before reaching it.
  */
 function isInvitePath(path: string): boolean {
-  return /^\/(team|channel)-invite([?#]|$)/.test(path);
+  return /^\/(team|channel)-invite(\?|$)/.test(path);
 }
 
 /**
@@ -35,11 +32,11 @@ export function postAuthTarget(input: {
   if (input.isAgent && !input.tutorialComplete) {
     return { t: 'navigate', to: AGENT_SETUP_PATH };
   }
-  const redirect = sanitizeAppPath(input.redirect);
+  const redirect = sanitizeNext(input.redirect);
   const needsOnboarding =
     input.onboardsOnThisDevice && !input.tutorialComplete && !input.isAgent;
   if (needsOnboarding && !(redirect && isInvitePath(redirect))) {
-    return { t: 'onboarding', next: sanitizeNext(redirect) };
+    return { t: 'onboarding', next: redirect };
   }
   return { t: 'navigate', to: redirect ?? '/' };
 }

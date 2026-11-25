@@ -29,7 +29,6 @@ import {
   ShareTrigger,
 } from '@core/component/TopBar/ShareButton';
 import { useShareModal } from '@core/component/TopBar/shareModal';
-import { APP_NAME } from '@core/constant/appName';
 import { ENABLE_EMAIL_SHARING } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { TOKENS } from '@core/hotkey/tokens';
@@ -290,7 +289,7 @@ export function useEmailThreadTools(props: EmailThreadToolsOptions) {
       hotkeyToken: TOKENS.entity.action.markRead,
     },
     askMacro: {
-      label: `Ask ${APP_NAME}`,
+      label: 'Ask Macro',
       icon: ChatWithAgentIcon,
       action: () => {
         const threadId = emailCtx.thread()?.db_id;

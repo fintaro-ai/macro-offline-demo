@@ -1,9 +1,4 @@
 import { fireAndForget } from '@core/util/fireAndForget';
-import {
-  classifyImageType,
-  createSafeImageUrl,
-  revokeSafeImageUrl,
-} from '@core/util/imageBlobUrl';
 import { isImageProxyUrl } from '@core/util/imageProxy';
 import { isTauri } from '@core/util/platform';
 import { platformFetch } from '@core/util/platformFetch';
@@ -29,10 +24,7 @@ type NativeImageSrcOptions = {
  * session lives in the native HTTP client's cookie jar, not the webview's, so
  * a plain `<img>` request to the proxy gets 401. There, a proxied image is
  * fetched through `platformFetch` and shown from a blob URL, revoked when
- * `src` changes or the owner is disposed. Only raster formats become a blob
- * URL, which lives on the app's own origin; an SVG is shown from a `data:`
- * URL and any other type is no image (see `createSafeImageUrl`). Everything
- * else is returned as is.
+ * `src` changes or the owner is disposed. Everything else is returned as is.
  * While a native fetch is in flight the result is `''`.
  */
 export function createNativeImageSrc(
@@ -51,7 +43,7 @@ export function createNativeImageSrc(
       let created: string | undefined;
       onCleanup(() => {
         controller.abort();
-        revokeSafeImageUrl(created);
+        if (created) URL.revokeObjectURL(created);
       });
 
       fireAndForget(
@@ -62,19 +54,7 @@ export function createNativeImageSrc(
             options.onError();
             return;
           }
-          const safeUrl = await createSafeImageUrl(
-            result.value.blob,
-            result.value.type
-          ).catch(() => undefined);
-          if (controller.signal.aborted) {
-            revokeSafeImageUrl(safeUrl);
-            return;
-          }
-          if (!safeUrl) {
-            options.onError();
-            return;
-          }
-          created = safeUrl;
+          created = URL.createObjectURL(result.value);
           setBlobUrl(created);
         })(),
         'native-image-src'
@@ -94,7 +74,7 @@ type NativeImageError =
 function fetchImageBlob(
   url: string,
   signal: AbortSignal
-): Promise<Result<{ blob: Blob; type: string }, NativeImageError>> {
+): Promise<Result<Blob, NativeImageError>> {
   return Telemetry.span('markdown.native_image_fetch', async (span) => {
     const fail = (error: NativeImageError) => {
       span.setAttr('image.failure', error.kind);
@@ -110,8 +90,7 @@ function fetchImageBlob(
     const { status, headers } = response.value;
     span.setAttr('http.status_code', status);
     if (!response.value.ok) return fail({ kind: 'status', status });
-    const type = headers.get('content-type') ?? '';
-    if (classifyImageType(type) === 'unsupported') {
+    if (!(headers.get('content-type') ?? '').startsWith('image/')) {
       return fail({ kind: 'not-image' });
     }
     const blob = await ResultAsync.fromPromise(
@@ -120,6 +99,6 @@ function fetchImageBlob(
     );
     if (blob.isErr()) return fail(blob.error);
     span.setAttr('image.bytes', blob.value.size);
-    return ok({ blob: blob.value, type });
+    return ok(blob.value);
   });
 }

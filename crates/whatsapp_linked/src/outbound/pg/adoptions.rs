@@ -1,4 +1,4 @@
-//! Adding WhatsApp chats as external chat entities, and removing them.
+//! Adding WhatsApp chats as external chat entities, and detaching them.
 use super::*;
 use crate::domain::ports::{Adopted, AdoptionRecord, AdoptionRepository};
 use async_trait::async_trait;
@@ -101,19 +101,8 @@ impl AdoptionRepository for PgWhatsAppRepository {
         tx.commit().await.map_err(failure)?;
         Ok(adopted)
     }
-    async fn remove(&self, chat: &ChatRef) -> ExternalChatResult<()> {
+    async fn detach(&self, chat: &ChatRef) -> ExternalChatResult<()> {
         let mut tx = self.pool.begin().await.map_err(failure)?;
-        // Accounts lock before chats.
-        sqlx::query!(
-            "SELECT id FROM whatsapp_linked_account WHERE user_id = $1 FOR UPDATE",
-            chat.user_id
-        )
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(failure)?;
-        super::lock_chat_in(&mut tx, chat.id).await?;
-        // Checks are spent only on what an added chat shows: this chat no
-        // longer counts, so what only it showed is released with its files.
         sqlx::query!(
             "UPDATE external_chat SET state = 'detached' WHERE id = $1",
             chat.id
@@ -121,22 +110,22 @@ impl AdoptionRepository for PgWhatsAppRepository {
         .execute(&mut *tx)
         .await
         .map_err(failure)?;
+        // Checks are spent only on what an added chat shows.
         super::pictures::release_detached_pictures_in(&mut tx, chat.id).await?;
         let observers = sqlx::query_scalar!(
-            "SELECT account_id FROM whatsapp_chat_membership WHERE chat_id = $1",
+            "UPDATE whatsapp_chat_membership SET consent_ended_at = COALESCE(consent_ended_at, now()) WHERE chat_id = $1 RETURNING account_id",
             chat.id
         )
         .fetch_all(&mut *tx)
         .await
         .map_err(failure)?;
-        // Messages, reactions, poll votes, attachments (whose files a trigger
-        // queues for deletion), media bytes, people, aliases, sends, read
-        // state and memberships cascade; a trigger deletes the grants, the
-        // entity record and the sharing settings.
-        sqlx::query!("DELETE FROM external_chat WHERE id = $1", chat.id)
-            .execute(&mut *tx)
-            .await
-            .map_err(failure)?;
+        sqlx::query!(
+            "UPDATE whatsapp_send SET state = 'failed', error_code = 'chat_detached', claimed_epoch = NULL, updated_at = now() WHERE chat_id = $1 AND dispatch_started_at IS NULL AND state IN ('pending', 'sending')",
+            chat.id
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(failure)?;
         for account in observers {
             notify(&mut tx, signals::ACCOUNT_CHANGED, account).await?;
         }

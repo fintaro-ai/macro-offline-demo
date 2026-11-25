@@ -18,7 +18,7 @@ use super::DocumentRouterState;
 use crate::domain::models::{
     DocumentError, ImportEmailAttachmentRepoArgs, InitialLinkShare, NewDocument,
 };
-use crate::domain::ports::{DocumentService, create::DocumentCreationService};
+use crate::domain::ports::DocumentService;
 use crate::domain::response::CreateDocumentResponse;
 
 /// Handler for `POST /documents`.
@@ -42,7 +42,7 @@ use crate::domain::response::CreateDocumentResponse;
 )]
 #[tracing::instrument(skip(state, project))]
 pub async fn create_document_handler<
-    T: DocumentService + DocumentCreationService,
+    T: DocumentService,
     Svc: EntityAccessService,
     Auth: MacroAuthorizationService,
 >(
@@ -58,8 +58,8 @@ pub async fn create_document_handler<
 
     let job_id = req.job_id.clone();
     let response_data = state
-        .creator
-        .register_document(&principal, new_document(req)?, job_id)
+        .service
+        .create_document(&principal, new_document(req), job_id)
         .await?;
 
     Ok(Json(CreateDocumentResponse {
@@ -74,7 +74,7 @@ pub async fn create_document_handler<
 /// caller may import an email attachment.
 #[tracing::instrument(skip(state, caller, project), fields(user_id=?caller.authorization.user.macro_user_id))]
 pub async fn create_document_internal_handler<
-    T: DocumentService + DocumentCreationService,
+    T: DocumentService,
     Svc: EntityAccessService,
     Auth: MacroAuthorizationService,
 >(
@@ -93,7 +93,7 @@ pub async fn create_document_internal_handler<
                 .import_email_attachment(ImportEmailAttachmentRepoArgs {
                     email_attachment_id,
                     owner: user,
-                    document: new_document(req)?,
+                    document: new_document(req),
                 })
                 .await?
         }
@@ -101,8 +101,8 @@ pub async fn create_document_internal_handler<
         None => {
             let job_id = req.job_id.clone();
             state
-                .creator
-                .register_document(&CreationPrincipal::User(user), new_document(req)?, job_id)
+                .service
+                .create_document(&CreationPrincipal::User(user), new_document(req), job_id)
                 .await?
         }
     };
@@ -113,9 +113,7 @@ pub async fn create_document_internal_handler<
     }))
 }
 
-/// Parse a create request. Artifacts carry a versioned file bundle, so they
-/// are created through the artifacts API, never as an empty document here.
-fn new_document(req: CreateDocumentRequest) -> Result<NewDocument, DocumentError> {
+fn new_document(req: CreateDocumentRequest) -> NewDocument {
     let user_provided_file_type: Option<FileType> = req
         .file_type
         .as_deref()
@@ -146,13 +144,7 @@ fn new_document(req: CreateDocumentRequest) -> Result<NewDocument, DocumentError
         );
     }
 
-    if file_type == Some(FileType::Artifact) {
-        return Err(DocumentError::BadRequest(
-            "create artifacts with POST /artifacts".to_string(),
-        ));
-    }
-
-    Ok(NewDocument {
+    NewDocument {
         id: req.id,
         sha: req.sha,
         document_name,
@@ -167,5 +159,5 @@ fn new_document(req: CreateDocumentRequest) -> Result<NewDocument, DocumentError
             .then_some(document_sub_type::DocumentSubType::Task),
         skip_history: req.skip_history,
         initial_link_share: InitialLinkShare::EntityDefault,
-    })
+    }
 }

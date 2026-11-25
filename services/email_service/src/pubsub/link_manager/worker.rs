@@ -64,7 +64,6 @@ pub(crate) async fn context(
     notification_ingress_service: Arc<NotificationIngressType>,
     macro_event_broker: PubSubEventBroker,
     contacts_ingress: Arc<crate::composition::ContactsProducer>,
-    gmail_mailbox_enabled: bool,
     cancellation_token: CancellationToken,
 ) -> Option<LinkManagerContext> {
     let outlook = loop {
@@ -110,16 +109,13 @@ pub(crate) async fn context(
         connection_gateway_client.clone(),
     ));
     let inbox_health = Arc::new(crate::composition::inbox_health(
-        crate::composition::InboxHealthDependencies {
-            db: db.clone(),
-            gmail: email_api.clone(),
-            auth: auth_service_client.clone(),
-            redis: redis_client.clone(),
-            queue: sqs_client.clone(),
-            broker: macro_event_broker.clone(),
-            contacts: contacts_ingress.clone(),
-            gmail_mailbox_enabled,
-        },
+        db.clone(),
+        email_api.clone(),
+        auth_service_client.clone(),
+        redis_client.clone(),
+        sqs_client.clone(),
+        macro_event_broker.clone(),
+        contacts_ingress.clone(),
     ));
     let ctx = LinkManagerContext {
         sqs_worker: worker.clone(),
@@ -173,7 +169,6 @@ pub async fn run_worker_with_cancellation(
     notification_ingress_service: Arc<NotificationIngressType>,
     macro_event_broker: PubSubEventBroker,
     contacts_ingress: Arc<crate::composition::ContactsProducer>,
-    gmail_mailbox_enabled: bool,
     cancellation_token: CancellationToken,
 ) {
     let Some(ctx) = context(
@@ -188,7 +183,6 @@ pub async fn run_worker_with_cancellation(
         notification_ingress_service,
         macro_event_broker,
         contacts_ingress,
-        gmail_mailbox_enabled,
         cancellation_token.clone(),
     )
     .await

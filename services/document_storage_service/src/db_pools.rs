@@ -1,4 +1,4 @@
-//! Connection limits for the service's database pools, and the
+//! Connection limits for the service's primary and read replica pools, and the
 //! metrics that show how full each pool is and how long it makes callers wait.
 
 use std::{
@@ -11,10 +11,7 @@ use opentelemetry::{
     KeyValue,
     metrics::{Gauge, Histogram},
 };
-use sqlx::{
-    PgPool,
-    postgres::{PgConnectOptions, PgPoolOptions},
-};
+use sqlx::{PgPool, postgres::PgConnectOptions};
 use tokio_util::sync::CancellationToken;
 
 const PROBE_INTERVAL: Duration = Duration::from_secs(1);
@@ -42,30 +39,12 @@ pub(crate) struct PoolLimits {
 /// Postgres shows this on each of the service's sessions, so a database's
 /// sessions can be attributed to the service.
 const APPLICATION_NAME: &str = "document_storage_service";
-const SESSION_ACCESS_APPLICATION_NAME: &str = "document_storage_service_session_access";
-const SESSION_ACCESS_MAX_CONNECTIONS: u32 = 8;
-const SESSION_ACCESS_ACQUIRE_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// sqlx's default, written out.
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(crate) fn connect_options(database_url: &str) -> Result<PgConnectOptions, sqlx::Error> {
     Ok(PgConnectOptions::from_str(database_url)?.application_name(APPLICATION_NAME))
-}
-
-pub(crate) fn session_access_pool(primary: &PgPool) -> PgPool {
-    // Session checks need fresh primary data. Give all rooms in this process
-    // one budget so even queries still running after a request times out
-    // cannot occupy connections reserved for other DSS traffic.
-    let options = primary
-        .connect_options()
-        .as_ref()
-        .clone()
-        .application_name(SESSION_ACCESS_APPLICATION_NAME);
-    PgPoolOptions::new()
-        .max_connections(SESSION_ACCESS_MAX_CONNECTIONS)
-        .acquire_timeout(SESSION_ACCESS_ACQUIRE_TIMEOUT)
-        .connect_lazy_with(options)
 }
 
 /// Per task. Normally each task runs about one query at a time; a larger

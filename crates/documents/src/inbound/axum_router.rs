@@ -94,7 +94,7 @@ use axum::{
 use entity_access::domain::ports::EntityAccessService;
 use entity_registry::NonUserOwners;
 use lexical_client::LexicalClient;
-use macro_authorization::{MacroAuthorization, MacroAuthorizationService, MacroAuthorizationState};
+use macro_authorization::{MacroAuthorizationService, MacroAuthorizationState};
 use model_error_response::ErrorResponse;
 use serde::Deserialize;
 // Existing router composition state; the text handler uses domain services, never SQL.
@@ -651,23 +651,4 @@ async fn ensure_document_exists<
     let mut request = request;
     request.extensions_mut().insert(document_basic);
     next.run(request).await.into_response()
-}
-
-/// The scope a caller's document token names: a bot credential's own scope, or
-/// an agent that the user's credential was signed for.
-fn caller_token_scope(
-    authorization: &MacroAuthorization,
-) -> Option<crate::domain::permission_token::BotTokenScope> {
-    use crate::domain::permission_token::BotTokenScope;
-
-    match authorization {
-        MacroAuthorization::Bot(bot) => Some(match bot.bot_scope {
-            macro_authorization::BotScope::Team => BotTokenScope::Team,
-            macro_authorization::BotScope::User => BotTokenScope::User,
-        }),
-        MacroAuthorization::User(user) | MacroAuthorization::Internal(Some(user)) => {
-            user.agent_id.map(|_| BotTokenScope::Agent)
-        }
-        MacroAuthorization::Internal(None) | MacroAuthorization::Harness(_) => None,
-    }
 }

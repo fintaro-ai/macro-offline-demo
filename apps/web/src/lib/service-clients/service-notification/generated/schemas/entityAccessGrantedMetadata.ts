@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { RequestedAccessLevel } from './requestedAccessLevel';
+
 import type { EntityAccessGrantedMetadataFileType } from './entityAccessGrantedMetadataFileType';
+import type { RequestedAccessLevel } from './requestedAccessLevel';
 
 /**
  * A person granted you access to a shared entity.

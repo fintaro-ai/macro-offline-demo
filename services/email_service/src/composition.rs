@@ -75,29 +75,15 @@ pub type InboxHealth = InboxHealthService<
     >,
 >;
 
-pub(crate) struct InboxHealthDependencies {
-    pub db: sqlx::PgPool,
-    pub gmail: GmailApi,
-    pub auth: authentication_service_client::AuthServiceClient,
-    pub redis: crate::util::redis::RedisClient,
-    pub queue: sqs_client::SQS,
-    pub broker: MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
-    pub contacts: std::sync::Arc<ContactsProducer>,
-    pub gmail_mailbox_enabled: bool,
-}
-
-pub(crate) fn inbox_health(dependencies: InboxHealthDependencies) -> InboxHealth {
-    let InboxHealthDependencies {
-        db,
-        gmail,
-        auth,
-        redis,
-        queue,
-        broker,
-        contacts,
-        gmail_mailbox_enabled,
-    } = dependencies;
-
+pub fn inbox_health(
+    db: sqlx::PgPool,
+    gmail: GmailApi,
+    auth: authentication_service_client::AuthServiceClient,
+    redis: crate::util::redis::RedisClient,
+    queue: sqs_client::SQS,
+    broker: MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
+    contacts: std::sync::Arc<ContactsProducer>,
+) -> InboxHealth {
     InboxHealthService::new(
         PgInboxHealth {
             db: db.clone(),
@@ -106,7 +92,6 @@ pub(crate) fn inbox_health(dependencies: InboxHealthDependencies) -> InboxHealth
         },
         ProviderInboxHealth {
             gmail,
-            gmail_mailbox_enabled,
             outlook: MicrosoftTokens::new(
                 PgMailboxSync::new(db.clone()),
                 MicrosoftCredentialsClient(auth),

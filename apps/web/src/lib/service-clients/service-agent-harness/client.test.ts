@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { ThrownResultError } from '@core/util/result';
 import { providerCredentialRejectedMessage } from '@queries/agents/probe-errors';
@@ -31,7 +30,7 @@ describe('session request errors', () => {
     const error = await errorHandler()(
       new Response('repository is not available to this user', { status: 403 })
     );
-    expect(error.message).toContain(`Connect GitHub to ${APP_NAME}`);
+    expect(error.message).toContain('Connect GitHub to Macro');
   });
 
   it('preserves the service reason when a control request is rejected', async () => {

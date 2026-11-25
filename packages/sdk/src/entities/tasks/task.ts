@@ -1,8 +1,4 @@
-import type { SetPropertyValue } from '../../../generated/properties/types.gen';
-import type {
-  GetBatchPreviewResponse,
-  PropertyInput,
-} from '../../../generated/storage/types.gen';
+import type { PropertyInput } from '../../../generated/storage/types.gen';
 import { MacroError, unwrap } from '../../utils';
 import type { MacroClient } from '../../utils/client';
 import { rejectUnknownOptions } from '../../utils/options';
@@ -31,62 +27,11 @@ import { User } from '../users/user';
  */
 const ASSIGNEES_PROPERTY_ID = '00000001-0000-0000-0000-000000000001';
 const STATUS_PROPERTY_ID = '00000001-0000-0000-0000-000000000002';
-const PRIORITY_PROPERTY_ID = '00000001-0000-0000-0000-000000000003';
 const DUE_DATE_PROPERTY_ID = '00000001-0000-0000-0000-000000000004';
 const PROJECT_PROPERTY_ID = '00000001-0000-0000-0000-000000000014';
 const START_DATE_PROPERTY_ID = '00000001-0000-0000-0000-000000000015';
+const NOT_STARTED_STATUS_OPTION_ID = '00000001-0000-0000-0002-000000000001';
 const COMPLETED_STATUS_OPTION_ID = '00000001-0000-0000-0002-000000000004';
-
-/** The most documents one `/documents/preview` request may name. */
-const MAX_PREVIEW_TASKS = 500;
-
-/** A task's Status, named as the app shows it. */
-export type TaskStatus =
-  | 'Not Started'
-  | 'In Progress'
-  | 'In Review'
-  | 'Completed'
-  | 'Canceled';
-
-/** A task's Priority, named as the app shows it. */
-export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
-
-const STATUS_OPTION_IDS: Record<TaskStatus, string> = {
-  'Not Started': '00000001-0000-0000-0002-000000000001',
-  'In Progress': '00000001-0000-0000-0002-000000000002',
-  'In Review': '00000001-0000-0000-0002-000000000003',
-  Completed: COMPLETED_STATUS_OPTION_ID,
-  Canceled: '00000001-0000-0000-0002-000000000005',
-};
-
-const PRIORITY_OPTION_IDS: Record<TaskPriority, string> = {
-  Low: '00000001-0000-0000-0003-000000000001',
-  Medium: '00000001-0000-0000-0003-000000000002',
-  High: '00000001-0000-0000-0003-000000000003',
-  Urgent: '00000001-0000-0000-0003-000000000004',
-};
-
-/**
- * Changes to a task's properties for {@link Task.update}. A key left out keeps
- * its current value; `null` clears it.
- */
-export interface TaskUpdate {
-  status?: TaskStatus;
-  priority?: TaskPriority | null;
-  dueDate?: Date | null;
-  /** Replaces the assignees; `[]` leaves the task unassigned. */
-  assignees?: User[];
-  /** The initiative (shown as the task's Project in the app); `null` removes it. */
-  initiative?: Initiative | null;
-}
-
-const TASK_UPDATE_KEYS = [
-  'status',
-  'priority',
-  'dueDate',
-  'assignees',
-  'initiative',
-] as const;
 
 /** A task's name and state from one batched read, without its content. */
 export interface TaskSummary {
@@ -133,9 +78,8 @@ export class Task extends Document {
   }
 
   /**
-   * Create a task, with its initiative, assignees, start and due dates,
-   * priority and status in the same request. The task starts Not Started
-   * unless `status` says otherwise.
+   * Create a task, with its initiative, assignees, start and due dates in the
+   * same request. The task starts Not started.
    */
   static async create(
     client: MacroClient,
@@ -150,9 +94,6 @@ export class Task extends Document {
       assignees?: User[];
       /** The day the task is due, kept as a whole day. */
       dueDate?: Date;
-      priority?: TaskPriority;
-      /** Defaults to Not Started. */
-      status?: TaskStatus;
       /**
        * The day work on the task starts, kept as a whole day. A start after
        * `dueDate` is saved as the due date.
@@ -182,8 +123,6 @@ export class Task extends Document {
       initiative: true,
       assignees: true,
       dueDate: true,
-      priority: true,
-      status: true,
       startDate: true,
       withTimes: true,
       team: true,
@@ -191,11 +130,10 @@ export class Task extends Document {
     });
     if (typeof opts.name !== 'string' || !opts.name.trim())
       throw new MacroError('tasks.create needs `name`, the task title.');
-    const name = opts.name;
     const { documentId } = unwrap(
       await client.storage.createTaskHandler({
         body: {
-          taskName: name,
+          taskName: opts.name,
           markdown: opts.markdown ?? null,
           projectId: opts.project?.id ?? null,
           teamId: opts.team?.id ?? null,
@@ -204,27 +142,23 @@ export class Task extends Document {
         },
       }),
     );
-    return new Task(client, documentId).withListed({ documentName: name });
+    return new Task(client, documentId);
   }
 
   /**
-   * Names and state of many tasks in one request per 500, in the order given.
-   * Tasks that no longer exist or that the caller cannot view are left out.
+   * Names and state of many tasks in one request, in the order given. Tasks
+   * that no longer exist are left out.
    */
   static async summaries(
     client: MacroClient,
     tasks: Task[],
   ): Promise<TaskSummary[]> {
-    const previews: GetBatchPreviewResponse['previews'] = [];
-    for (let start = 0; start < tasks.length; start += MAX_PREVIEW_TASKS) {
-      const batch = tasks.slice(start, start + MAX_PREVIEW_TASKS);
-      const response = unwrap(
-        await client.storage.getBatchPreviewHandler({
-          body: { document_ids: batch.map((task) => task.id) },
-        }),
-      );
-      previews.push(...response.previews);
-    }
+    if (tasks.length === 0) return [];
+    const { previews } = unwrap(
+      await client.storage.getBatchPreviewHandler({
+        body: { document_ids: tasks.map((task) => task.id) },
+      }),
+    );
     const found = new Map(
       previews.flatMap((preview) =>
         preview.type === 'access' ? [[preview.document_id, preview]] : [],
@@ -295,39 +229,6 @@ export class Task extends Document {
       }),
     );
     return (pullRequests[0]?.taskIds ?? []).map((id) => new Task(client, id));
-  }
-
-  /**
-   * Change the task's status, priority, due date, assignees or initiative in
-   * place. A key left out keeps its current value; `null` clears it. Change
-   * the name with `rename` and the body with `edit`.
-   *
-   * @write
-   * @idempotent
-   */
-  async update(changes: TaskUpdate): Promise<void> {
-    const unknown = Object.keys(changes).filter(
-      (key) => !(TASK_UPDATE_KEYS as readonly string[]).includes(key),
-    );
-    if (unknown.length > 0) {
-      throw new Error(
-        `Unknown task update ${unknown.join(', ')}; expected ${TASK_UPDATE_KEYS.join(', ')}`,
-      );
-    }
-    const values = propertyValues(changes);
-    if (values.length === 0) {
-      throw new Error(
-        `Task.update needs at least one of ${TASK_UPDATE_KEYS.join(', ')}`,
-      );
-    }
-    for (const { propertyId, value } of values) {
-      unwrap(
-        await this.client.properties.setEntityProperty({
-          path: { ...this.propertyReference(), property_id: propertyId },
-          body: { value },
-        }),
-      );
-    }
   }
 
   /**
@@ -426,10 +327,6 @@ export class Task extends Document {
     return `${this.client.webAppUrl}/app/task/${this.id}`;
   }
 
-  protected override get mentionBlockName(): string {
-    return 'task';
-  }
-
   /** Search tasks by name and content, most relevant first, auto-paginated; `maxItems` caps the total. */
   static search = entitySearch({
     filters: { document_filters: { sub_types: ['task'], task_filters: {} } },
@@ -440,7 +337,7 @@ export class Task extends Document {
 
 /**
  * Property values for a new task, or `null` to keep the service's defaults
- * (creator assigned, Not Started). Sending any value replaces those defaults,
+ * (creator assigned, Not started). Sending any value replaces those defaults,
  * so the defaults are spelled out here.
  */
 function dateValue(date: Date, withTime: boolean | undefined) {
@@ -455,110 +352,46 @@ async function initialProperties(
   client: MacroClient,
   opts: Parameters<typeof Task.create>[1],
 ): Promise<PropertyInput[] | null> {
-  if (
-    !opts.initiative &&
-    !opts.assignees &&
-    !opts.dueDate &&
-    !opts.startDate &&
-    !opts.priority &&
-    !opts.status
-  )
+  if (!opts.initiative && !opts.assignees && !opts.dueDate && !opts.startDate)
     return null;
   const assignees = opts.assignees ?? [await User.me(client)];
-  const values = propertyValues(
+  const values: PropertyInput[] = [
     {
-      status: opts.status ?? 'Not Started',
-      assignees,
-      initiative: opts.initiative,
-      dueDate: opts.dueDate,
-      startDate: opts.startDate,
-      priority: opts.priority,
-    },
-    opts.withTimes,
-  );
-  // Leaving the assignee value out is how a new task stays unassigned.
-  return values.filter(
-    (input) =>
-      input.propertyId !== ASSIGNEES_PROPERTY_ID || assignees.length > 0,
-  ) as PropertyInput[];
-}
-
-/** The option id for a named choice, refusing names the property doesn't have. */
-function optionId<K extends string>(
-  ids: Record<K, string>,
-  name: K,
-  property: string,
-): string {
-  const id = Object.hasOwn(ids, name) ? ids[name] : undefined;
-  if (!id) {
-    throw new Error(
-      `Unknown task ${property} "${name}"; expected one of ${Object.keys(ids).join(', ')}`,
-    );
-  }
-  return id;
-}
-
-/**
- * Property values for the keys present in `changes`, in a stable order.
- * `null` becomes a cleared value.
- */
-function propertyValues(
-  changes: TaskUpdate & { startDate?: Date },
-  withTimes?: boolean,
-): { propertyId: string; value: SetPropertyValue | null }[] {
-  const values: { propertyId: string; value: SetPropertyValue | null }[] = [];
-  if (changes.status !== undefined) {
-    values.push({
       propertyId: STATUS_PROPERTY_ID,
-      value: {
-        type: 'select_option',
-        option_id: optionId(STATUS_OPTION_IDS, changes.status, 'status'),
-      },
-    });
-  }
-  if (changes.assignees !== undefined) {
+      value: { type: 'select_option', option_id: NOT_STARTED_STATUS_OPTION_ID },
+    },
+  ];
+  if (assignees.length > 0) {
     values.push({
       propertyId: ASSIGNEES_PROPERTY_ID,
       value: {
         type: 'multi_entity_reference',
-        references: changes.assignees.map((user) => ({
+        references: assignees.map((user) => ({
           entity_id: user.id,
           entity_type: 'USER',
         })),
       },
     });
   }
-  if (changes.initiative !== undefined) {
+  if (opts.initiative) {
     values.push({
       propertyId: PROJECT_PROPERTY_ID,
-      value: changes.initiative && {
+      value: {
         type: 'entity_reference',
-        reference: {
-          entity_id: changes.initiative.id,
-          entity_type: 'INITIATIVE',
-        },
+        reference: { entity_id: opts.initiative.id, entity_type: 'INITIATIVE' },
       },
     });
   }
-  if (changes.dueDate !== undefined) {
+  if (opts.dueDate) {
     values.push({
       propertyId: DUE_DATE_PROPERTY_ID,
-      value: changes.dueDate && dateValue(changes.dueDate, withTimes),
+      value: dateValue(opts.dueDate, opts.withTimes),
     });
   }
-  if (changes.priority !== undefined) {
-    values.push({
-      propertyId: PRIORITY_PROPERTY_ID,
-      value: changes.priority && {
-        type: 'select_option',
-        option_id: optionId(PRIORITY_OPTION_IDS, changes.priority, 'priority'),
-      },
-    });
-  }
-  if (changes.startDate) {
+  if (opts.startDate) {
     values.push({
       propertyId: START_DATE_PROPERTY_ID,
-      value: dateValue(changes.startDate, withTimes),
+      value: dateValue(opts.startDate, opts.withTimes),
     });
   }
   return values;

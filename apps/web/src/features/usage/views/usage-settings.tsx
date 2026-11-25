@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { Button, cn } from '@ui';
 import { createSignal, Show } from 'solid-js';
 import {
@@ -15,11 +14,7 @@ import { formatCreditBalance } from '../core/usage';
 import { AutoReloadView } from './auto-reload';
 import { CreditPurchaseView } from './credit-purchase';
 
-export function UsageSettingsView(props: {
-  context: UsageContext;
-  billingEnabled?: boolean;
-}) {
-  const billingEnabled = () => props.billingEnabled !== false;
+export function UsageSettingsView(props: { context: UsageContext }) {
   const [infoOpen, setInfoOpen] = createSignal(false);
   const [purchaseOpen, setPurchaseOpen] = createSignal(false);
   const [autoReloadOpen, setAutoReloadOpen] = createSignal(false);
@@ -131,7 +126,6 @@ export function UsageSettingsView(props: {
               </SettingsCard>
               <Show
                 when={
-                  billingEnabled() &&
                   summary().billingAccess === 'free' &&
                   !props.context.autoReload.preview()
                 }
@@ -153,10 +147,9 @@ export function UsageSettingsView(props: {
               </Show>
               <Show
                 when={
-                  billingEnabled() &&
-                  ((!summary().unlimited &&
+                  (!summary().unlimited &&
                     summary().billingAccess !== 'free') ||
-                    props.context.autoReload.preview())
+                  props.context.autoReload.preview()
                 }
               >
                 <SettingsSection
@@ -171,7 +164,7 @@ export function UsageSettingsView(props: {
                       ? undefined
                       : summary().creditScope === 'team'
                         ? 'Credits are shared by your entire team.'
-                        : `Buy credits or turn on automatic reload to continue using ${APP_NAME} AI when you reach usage limits`
+                        : 'Buy credits or turn on automatic reload to continue using Macro AI when you reach usage limits'
                   }
                 >
                   <Show
@@ -400,7 +393,6 @@ export function UsageSettingsView(props: {
       <Show when={props.context.available() && infoOpen()}>
         <UsageInfoDialog
           open={infoOpen()}
-          billingEnabled={billingEnabled()}
           onClose={() => setInfoOpen(false)}
           onRestoreFocus={() => infoTrigger?.focus()}
         />

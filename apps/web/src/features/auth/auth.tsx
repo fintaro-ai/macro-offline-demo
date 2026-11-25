@@ -5,7 +5,6 @@ import {
   OnboardingSignup,
 } from '@app/features/onboarding/onboarding';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
-import { usesDirectOidcSession } from '@core/auth/direct-oidc-session';
 import { LoadingBlock } from '@core/component/LoadingBlock';
 import { enableMicrosoftSignup } from '@core/constant/featureFlags';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
@@ -22,7 +21,6 @@ import {
   postAuthTarget,
   readRedirectParam,
 } from './core/post-auth-target';
-import { selfHostedSsoLabel } from './core/self-hosted-sso';
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';
 import { AuthView } from './views/auth-view';
@@ -36,22 +34,14 @@ export function Login(props: { signupMode?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const email = typeof params.email === 'string' ? params.email : undefined;
-  const ssoLabel =
-    selfHostedSsoLabel() ||
-    (usesDirectOidcSession() ? 'Continue with SSO' : undefined);
-  // A self-hosted deployment has no sign-up of its own: accounts come from its
-  // identity provider, so /signup shows the same single sign-on picker.
   const microsoftSignup = useFeatureFlag(enableMicrosoftSignup);
   const webSignup = () =>
-    props.signupMode === true && !ssoLabel && !isNativeMobilePlatform();
+    props.signupMode === true && !isNativeMobilePlatform();
   return (
-    <AuthProvider
-      value={createAppAuthContext(props.signupMode === true && !ssoLabel)}
-    >
+    <AuthProvider value={createAppAuthContext()}>
       <AuthView
         intent={props.signupMode ? 'signup' : 'login'}
         showApple={getNativeMobilePlatform() === 'ios'}
-        ssoLabel={ssoLabel}
         showMicrosoft={microsoftSignup().enabled}
         compact={virtualKeyboardVisible()}
         initialEmail={email}
@@ -95,7 +85,7 @@ export function AgentSignup() {
   const teamInvite = () =>
     typeof params.team_invite === 'string' ? params.team_invite : undefined;
   return (
-    <AuthProvider value={createAppAuthContext(true)}>
+    <AuthProvider value={createAppAuthContext()}>
       <AuthView
         intent="agent-signup"
         showApple={false}

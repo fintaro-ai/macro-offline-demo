@@ -1,5 +1,7 @@
 use rig_core::providers::{
-    anthropic::completion::{CLAUDE_HAIKU_4_5, CLAUDE_OPUS_4_7, CLAUDE_SONNET_4_6},
+    anthropic::completion::{
+        CLAUDE_HAIKU_4_5, CLAUDE_OPUS_4_7, CLAUDE_OPUS_4_8, CLAUDE_SONNET_4_6,
+    },
     openai::GPT_5_5,
 };
 
@@ -11,48 +13,29 @@ fn default_is_smart() {
 }
 
 #[test]
-fn smart_is_opus_5_5() {
-    // `Smart` resolves to Opus 5.5 — both as the router id (`to_string`,
+fn smart_is_opus_4_8() {
+    // `Smart` resolves to Opus 4.8 — both as the router id (`to_string`,
     // provider-qualified) and as the serialize-only wire id (bare api id).
     assert_eq!(
         PredefinedModel::Smart.to_string(),
-        "anthropic/claude-opus-5-5"
+        format!("anthropic/{CLAUDE_OPUS_4_8}")
     );
     assert_eq!(
         serde_json::to_string(&PredefinedModel::Smart).unwrap(),
-        r#""claude-opus-5-5""#
+        r#""claude-opus-4-8""#
     );
 }
 
 #[test]
 fn fast_is_haiku() {
-    // `Fast` resolves to Claude Haiku 5.5; `Haiku4_5` stays pinned to 4.5.
+    // `Fast` resolves to the same model as `Haiku4_5` (Claude Haiku 4.5).
     assert_eq!(
         PredefinedModel::Fast.to_string(),
-        "anthropic/claude-haiku-5-5"
+        format!("anthropic/{CLAUDE_HAIKU_4_5}")
     );
-    assert_ne!(
+    assert_eq!(
         PredefinedModel::Fast.to_string(),
         PredefinedModel::Haiku4_5.to_string()
-    );
-}
-
-#[test]
-fn current_tiers_use_adaptive_thinking_without_sampling_params() {
-    for model in [
-        PredefinedModel::Smart,
-        PredefinedModel::Fast,
-        PredefinedModel::Sonnet5_5,
-    ] {
-        let params = model.thinking_params();
-        assert_eq!(params["thinking"]["type"], "adaptive", "{model}");
-        assert!(params["thinking"].get("budget_tokens").is_none(), "{model}");
-        assert!(params.get("temperature").is_none(), "{model}");
-        assert_eq!(model.context_window(), 1_000_000, "{model}");
-    }
-    assert_eq!(
-        PredefinedModel::Sonnet5_5.to_string(),
-        "anthropic/claude-sonnet-5-5"
     );
 }
 

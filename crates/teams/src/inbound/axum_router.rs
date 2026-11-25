@@ -35,8 +35,6 @@ pub mod premium_user;
 pub mod reject_invitation;
 /// Remove a user from a team.
 pub mod remove_user_from_team;
-/// Read and set the skill agents follow for the team's tasks.
-pub mod task_standard;
 /// Toggle automatic domain joining for a team.
 pub mod toggle_auto_join_domain;
 /// Toggle whether non-admin members may invite users to a team.
@@ -413,18 +411,6 @@ impl IntoResponse for InviteUsersToTeamError {
 impl IntoResponse for JoinTeamError {
     fn into_response(self) -> Response {
         match self {
-            JoinTeamError::TeamError(TeamError::TeamInviteDoesNotExist) => (
-                StatusCode::NOT_FOUND,
-                Json(ErrorResponse {
-                    message: "team invite does not exist".into(),
-                }),
-            ),
-            JoinTeamError::UserNotInvited => (
-                StatusCode::FORBIDDEN,
-                Json(ErrorResponse {
-                    message: "user not invited".into(),
-                }),
-            ),
             JoinTeamError::CustomerError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(ErrorResponse {

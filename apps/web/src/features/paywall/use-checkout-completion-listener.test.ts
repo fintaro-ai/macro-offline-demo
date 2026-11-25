@@ -10,9 +10,6 @@ const mocks = vi.hoisted(() => ({
   setSearch: (_value: string) => {},
 }));
 
-vi.mock('@core/constant/featureFlags', () => ({
-  ENABLE_UPSTREAM_BILLING: true,
-}));
 vi.mock('@app/lib/analytics/analytics-context', () => ({
   useAnalytics: () => ({ track: mocks.track }),
 }));

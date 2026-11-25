@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 
-import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { buttonClasses } from '@ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -140,7 +139,7 @@ describe('Downloads desktop installers', () => {
     render(() => <Downloads />);
 
     expect(downloadLinks()).toEqual([]);
-    expect(screen.getByText(`Get ${APP_NAME} on your phone.`)).toBeTruthy();
+    expect(screen.getByText('Get Macro on your phone.')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'iPhone' })).toBeTruthy();
   });
 });

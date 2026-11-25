@@ -7,7 +7,6 @@
 #[cfg(test)]
 mod test;
 
-use analytics_client::{UsageConnectionType, UsageDetail, UsageProvider};
 use connectors::ConnectorKey;
 use connectors::inbound::ConnectorChange;
 use macro_user_id::user_id::MacroUserIdStr;
@@ -74,21 +73,6 @@ impl IntegrationEvent {
     }
 }
 
-impl IntegrationEvent {
-    /// What Umami gets: the provider from a fixed list and the connection
-    /// type; never the app slug or host as sent.
-    fn usage_details(&self) -> Vec<UsageDetail> {
-        let connection = match self.connection_type {
-            "app" | "pipedream" => UsageConnectionType::Pipedream,
-            _ => UsageConnectionType::McpServer,
-        };
-        vec![
-            UsageDetail::Provider(UsageProvider::from_slug(&self.provider)),
-            UsageDetail::Connection(connection),
-        ]
-    }
-}
-
 /// Records integration changes to PostHog, or nothing when PostHog is not
 /// configured.
 #[derive(Clone)]
@@ -103,9 +87,6 @@ impl IntegrationAnalytics {
         let analytics = ProductAnalytics::new(
             config.posthog_api_key.value(),
             config.posthog_host.value(),
-            config.umami(user_consent::objection_lookup::pg_objection_lookup(
-                db.clone(),
-            )),
             config.environment,
             db,
         );
@@ -113,11 +94,6 @@ impl IntegrationAnalytics {
             tracing::info!("POSTHOG_API_KEY unset; integration analytics disabled");
         }
         Self { analytics }
-    }
-
-    /// The shared product analytics behind this recorder.
-    pub fn product_analytics(&self) -> ProductAnalytics {
-        self.analytics.clone()
     }
 
     /// Records `change` in the background so analytics never delays or fails
@@ -128,9 +104,7 @@ impl IntegrationAnalytics {
         change: IntegrationChange,
         event: IntegrationEvent,
     ) {
-        let details = event.usage_details();
-        self.analytics
-            .track_with_usage(user_id, change.event_name(), event, details);
+        self.analytics.track(user_id, change.event_name(), event);
     }
 
     /// A connectors hook recording `change` for each connection it reports.

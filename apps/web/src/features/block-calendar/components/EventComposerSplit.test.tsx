@@ -41,9 +41,6 @@ vi.mock('@components/app/split-layout/layoutUtils', () => ({
     handle: { close: vi.fn(), setDisplayName: vi.fn() },
   }),
 }));
-vi.mock('@core/email-link', () => ({
-  useAddInboxFlow: () => vi.fn(),
-}));
 vi.mock('@core/hotkey/hotkeys', () => ({
   useHotkeyDOMScope: () => [() => {}],
 }));
@@ -54,7 +51,6 @@ vi.mock('@app/features/calendar/hooks/use-event-editor', () => ({
   useEventEditor: () => ({
     initialValues: () => undefined,
     calendarOptions: () => [],
-    calendarsLoaded: () => true,
     guestOptions: () => [],
   }),
 }));

@@ -430,15 +430,7 @@ fn type_errors(diagnostics: &[Diagnostic]) -> ExecutionFailure {
         message.push('\n');
         message.push_str(&diagnostic.message);
         message.push('\n');
-        if diagnostic.message.starts_with("TS7006 [ERROR]:") {
-            message.push_str(
-                "  Add an explicit parameter type, for example `(c: any) => …` for a callback when a more specific type is unavailable.\n",
-            );
-        } else if diagnostic.message.starts_with("TS7031 [ERROR]:") {
-            message.push_str(
-                "  Type the destructured parameter, for example `export async function main({ macro }: CodeContext)`. CodeContext is global and needs no import.\n",
-            );
-        } else if let Some(members) = missing_member_hint(&diagnostic.message) {
+        if let Some(members) = missing_member_hint(&diagnostic.message) {
             message.push_str(&members);
             message.push('\n');
         }

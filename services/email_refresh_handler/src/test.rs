@@ -109,21 +109,6 @@ async fn fetch_inactive_link_ids_respects_threshold_parameters(pool: Pool<Postgr
     Ok(())
 }
 
-#[sqlx::test(
-    migrator = "MACRO_DB_MIGRATIONS",
-    fixtures(path = "../fixtures", scripts("fetch_inactive_links"))
-)]
-async fn fetch_unused_link_ids_keeps_calendar_only_links(pool: Pool<Postgres>) -> Result<()> {
-    // A Google account connected for its calendar alone never views a thread;
-    // deleting it as unused would take its calendar with it.
-    let unused_result = fetch_unused_link_ids(&pool, 30).await?;
-
-    let calendar_only_link_id = Uuid::parse_str("00000000-0000-0000-0000-000000000006")?;
-    assert!(!unused_result.contains(&calendar_only_link_id));
-
-    Ok(())
-}
-
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
 async fn ownerless_links_are_only_those_whose_owner_account_is_gone(
     pool: Pool<Postgres>,

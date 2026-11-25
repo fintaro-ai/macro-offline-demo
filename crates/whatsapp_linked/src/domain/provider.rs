@@ -235,8 +235,8 @@ impl ChatProvider for WhatsAppProvider {
         Ok(adopted.chat)
     }
 
-    async fn remove(&self, chat: &ChatRef) -> ExternalChatResult<()> {
-        self.adoptions.remove(chat).await
+    async fn detach(&self, chat: &ChatRef) -> ExternalChatResult<()> {
+        self.adoptions.detach(chat).await
     }
 
     async fn mutation_target(

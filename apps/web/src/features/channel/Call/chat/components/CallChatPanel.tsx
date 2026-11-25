@@ -13,7 +13,7 @@ import {
   Show,
 } from 'solid-js';
 
-export type CallPanelTab = 'chat' | 'participants' | 'work' | 'transcript';
+export type CallPanelTab = 'chat' | 'participants' | 'work';
 
 /** Keep the desktop panel attached while its reserved column changes size. */
 export function CallChatPanel(props: {
@@ -30,8 +30,6 @@ export function CallChatPanel(props: {
   work?: JSX.Element;
   /** Marks the Work tab while the viewer is elsewhere. */
   workDot?: boolean;
-  /** The call's transcript so far, when the call is transcribed. */
-  transcript?: JSX.Element;
   children: JSX.Element;
   sidebarMount?: HTMLElement;
   overlayMount?: HTMLElement;
@@ -159,14 +157,6 @@ export function CallChatPanel(props: {
                     },
                   ]
                 : []),
-              ...(props.transcript
-                ? [
-                    {
-                      value: 'transcript' as const,
-                      label: t('calls.detailTranscript'),
-                    },
-                  ]
-                : []),
             ]}
           />
           <Show when={!isMobile()}>
@@ -213,17 +203,6 @@ export function CallChatPanel(props: {
           )}
         >
           {props.work}
-        </section>
-        <section
-          aria-label={t('calls.detailTranscript')}
-          hidden={props.activeTab !== 'transcript'}
-          inert={props.activeTab !== 'transcript'}
-          class={cn(
-            'flex min-h-0 flex-1 flex-col',
-            props.activeTab !== 'transcript' && 'hidden'
-          )}
-        >
-          {props.transcript}
         </section>
       </div>
     </MobileDrawer>

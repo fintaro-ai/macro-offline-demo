@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { ThrownResultError } from '@core/util/result';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
@@ -14,7 +13,7 @@ import { FIXTURE_SCOPE, noImport } from './fixture-scope';
 
 afterEach(cleanup);
 
-const UNREACHABLE = `Can't reach ${APP_NAME}. Check your connection.`;
+const UNREACHABLE = "Can't reach Macro. Check your connection.";
 const SERVICE_UNAVAILABLE =
   'Passwords is temporarily unavailable. Try again in a minute.';
 

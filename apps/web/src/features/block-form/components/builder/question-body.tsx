@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import CheckSquare from '@icon/system/regular/check-square.svg';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import type { FormColumn, FormOption } from '../../core/form-model';
@@ -95,7 +94,7 @@ export function QuestionPreview(props: {
         <FauxField>Pick a document</FauxField>
       </Match>
       <Match when={props.type === 'entity'}>
-        <FauxField>Pick from {APP_NAME}</FauxField>
+        <FauxField>Pick from Macro</FauxField>
       </Match>
       <Match when={props.type === 'relation'}>
         <FauxField>

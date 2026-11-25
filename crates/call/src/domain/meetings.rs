@@ -78,18 +78,6 @@ pub struct Meeting {
     pub channel_call_id: Option<Uuid>,
 }
 
-/// Public meeting metadata plus the capture notice shown before joining.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(feature = "inbound", derive(utoipa::ToSchema))]
-#[serde(rename_all = "camelCase")]
-pub struct MeetingLookup {
-    /// The meeting metadata.
-    #[serde(flatten)]
-    pub meeting: Meeting,
-    /// Whether this deployment records and transcribes calls.
-    pub recording_enabled: bool,
-}
-
 /// Longest accepted meeting title, in characters.
 pub const MAX_MEETING_TITLE_CHARS: usize = 200;
 

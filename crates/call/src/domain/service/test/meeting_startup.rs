@@ -357,8 +357,6 @@ fn test_egress_config() -> EgressS3Config {
         region: "test".into(),
         access_key: "test".into(),
         secret: "test".into(),
-        endpoint: None,
-        force_path_style: false,
     }
 }
 
@@ -382,9 +380,9 @@ async fn recording_webhook_can_link_before_the_startup_response() {
         repo.expect_get_call_record_by_call_id()
             .times(1)
             .return_once(move |_| Box::pin(async move { Ok(Some(record)) }));
-        repo.expect_register_recording_webhook()
+        repo.expect_attach_meeting_recording()
             .times(usize::from(correct_room))
-            .returning(|_, _, _| Box::pin(async { Ok(()) }));
+            .returning(|_, _| Box::pin(async { Ok(false) }));
         let service: BaseWebhookCallService<StubConnectionService> = CallServiceImpl::new(
             repo,
             MockCallRtcClient::new(),
@@ -395,25 +393,8 @@ async fn recording_webhook_can_link_before_the_startup_response() {
             "wss://example.com",
         );
         service
-            .link_meeting_recording_webhook(Some(&room_name), Some("early-webhook-egress"), None)
+            .link_meeting_recording_webhook(Some(&room_name), Some("early-webhook-egress"))
             .await
             .unwrap();
     }
-}
-
-#[tokio::test]
-async fn disabled_recording_starts_neither_egress_nor_legacy_transcriber() {
-    let mut repo = MockCallRepository::new();
-    repo.expect_attach_meeting_recording().never();
-    let mut rtc = MockCallRtcClient::new();
-    rtc.expect_start_room_composite_egress().never();
-    rtc.expect_dispatch_transcription_agent().never();
-    super::super::meetings::start_call_media(
-        &repo,
-        &rtc,
-        STARTED_EVENT_CALL_ID,
-        "isolated-room",
-        None,
-    )
-    .await;
 }

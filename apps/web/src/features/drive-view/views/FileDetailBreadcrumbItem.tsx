@@ -17,7 +17,6 @@ import { buildEntityData } from '@entity';
 import { useItemIdentity } from '@queries/preview';
 import type { AccessLevel } from '@service-storage/generated/schemas/accessLevel';
 import type { DocumentMetadata } from '@service-storage/generated/schemas/documentMetadata';
-import { formatDocumentTitle } from '@service-storage/util/filename';
 import { Show } from 'solid-js';
 
 export function FileDetailBreadcrumbItem(props: {
@@ -52,9 +51,7 @@ export function FileDetailBreadcrumbItem(props: {
     props.documentMetadata.documentName ??
     props.fallbackName ??
     'Untitled';
-  const documentTitle = () =>
-    formatDocumentTitle(documentName(), props.documentMetadata.fileType);
-  useSplitDisplayName(documentTitle);
+  useSplitDisplayName(documentName);
 
   useBlockEntityCommands({
     id: documentId(),
@@ -85,7 +82,7 @@ export function FileDetailBreadcrumbItem(props: {
           <div class="flex min-w-0 items-center motion-safe:animate-[dialog-overlay-open_150ms_ease-out]">
             <DocumentTitleHoverCard
               documentId={documentId()}
-              name={documentTitle()}
+              name={documentName()}
               ownerId={props.documentMetadata.owner}
               createdAt={props.documentMetadata.createdAt}
               updatedAt={props.documentMetadata.updatedAt}
@@ -109,7 +106,7 @@ export function FileDetailBreadcrumbItem(props: {
                   }
                   class="shrink-0"
                 />
-                <span class="truncate">{documentTitle()}</span>
+                <span class="truncate">{documentName()}</span>
               </ViewBreadcrumbs.Button>
             </DocumentTitleHoverCard>
             <div class="shrink-0">

@@ -30,7 +30,7 @@ import { COMMENT_LINK_PARAM } from '@core/messages/comment-link';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { NotificationType } from '@core/types';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { catchToResult, thrownResultErrorHasCode } from '@core/util/result';
+import { catchToResult } from '@core/util/result';
 import { openExternalUrl } from '@core/util/url';
 import { Telemetry } from '@macro-inc/observability';
 import { getNotificationById } from '@queries/notification/user-notifications';
@@ -1120,10 +1120,7 @@ export function openNotificationFromId(
   // Fetch if not in notification source
   return ResultAsync.fromPromise(
     getNotificationById(notificationId),
-    (cause): NotFoundError | NavigationFailedError =>
-      thrownResultErrorHasCode(cause, 'NOT_FOUND')
-        ? { tag: 'NotFoundError', notificationId }
-        : { tag: 'NavigationFailedError', cause }
+    (cause): NavigationFailedError => ({ tag: 'NavigationFailedError', cause })
   ).andThen((unified) => {
     if (!unified) {
       const err: NotFoundError = { tag: 'NotFoundError', notificationId };

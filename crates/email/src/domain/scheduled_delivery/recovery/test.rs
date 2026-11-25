@@ -46,9 +46,7 @@ async fn failed_notification_does_not_starve_other_due_messages() {
         },
         Queue(attempts.clone()),
     );
-    let outcome = service.scan().await.unwrap();
-    assert_eq!(outcome.failed, 1);
-    assert_eq!(outcome.enqueued, 1);
+    service.scan().await.unwrap();
     assert_eq!(*attempts.lock().unwrap(), pending);
 }
 

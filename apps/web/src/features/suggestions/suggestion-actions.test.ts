@@ -3,14 +3,10 @@ import { createSuggestionActions } from './suggestion-actions';
 
 const preview = vi.hoisted(() => ({
   item: {} as Record<string, unknown>,
-  fails: false,
 }));
 
 vi.mock('@queries/preview/preview', () => ({
-  getItemPreview: async () => {
-    if (preview.fails) throw new Error('unavailable');
-    return preview.item;
-  },
+  getItemPreview: async () => preview.item,
 }));
 vi.mock('@app/features/agents-view/primitives/open-page', () => ({
   openAgentsPage: vi.fn(),
@@ -41,21 +37,6 @@ function host() {
 describe('opening a suggestion’s document', () => {
   beforeEach(() => {
     preview.item = {};
-    preview.fails = false;
-  });
-
-  it('opens a document as a note when its preview request fails', async () => {
-    preview.fails = true;
-    const { actions, openWithSplit } = host();
-
-    actions.openItem({ entityType: 'document', entityId: 'document-1' });
-
-    await vi.waitFor(() =>
-      expect(openWithSplit).toHaveBeenCalledWith(
-        { type: 'md', id: 'document-1' },
-        { activate: true, preferNewSplit: true }
-      )
-    );
   });
 
   it('opens the view for the document’s file type', async () => {

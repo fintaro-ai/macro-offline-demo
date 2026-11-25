@@ -13,8 +13,6 @@ pub use grants::GoogleConnectionGrants;
 pub use links::PgConnectionLinks;
 pub use provider::GoogleConnectionProvider;
 pub use transactions::PgConnectionTransactions;
-#[cfg(test)]
-pub(crate) use transactions::record_link;
 
 use super::persistence_error::InboxPersistenceError;
 use email::domain::mailbox::connection::*;

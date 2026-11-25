@@ -25,19 +25,13 @@ in-call chat.
   start and leave, and nonhuman join-by-ID requests. Human sessions can join
   existing calls by ID while the flag is disabled; legacy GET remains available.
 - `src/outbound/pg_call_repo.rs`, `src/outbound/pg_voice_repo.rs`: Postgres.
-- `src/domain/voice_participant.rs`, `src/domain/service/voice_participant.rs`: explicitly invited speaking participant lifecycle; `pg_voice_participant_repo.rs` fences one worker across replicas.
 - `src/outbound/pg_call_repo/call_list.rs` (+ `call_list/page.sql`,
   `call_list/people.sql`): the call list behind Soup's call views and CRM
   Calls tabs, read from the viewer's grants outward.
 - `src/outbound/pg_call_repo/lifecycle.rs`: atomic empty and program-only
   archival checks; the latter uses the last human departure and a 60-second grace.
 - `src/outbound/ai_call_summarizer.rs`, `src/outbound/s3_recording_storage.rs`:
-  call recording/summarization. Transcription agent, self-hosted STT and the
-  end-to-end recording check: `services/transcription/README.md`.
-- Native recording phases live on the durable call entity and are keyed by
-  LiveKit egress ID. Keep file completion and timing updates scoped to that
-  phase. The current egress is used to stop live capture. Transcript links use
-  the capture windows, which can be corrected by delayed webhooks.
+  call recording/summarization.
 - Recording downloads use the call record's view-access receipt and stream S3 chunks through `RecordingStorage`.
 
 ## Scope
@@ -90,11 +84,6 @@ in-call chat.
   candidate rooms have no `calls` row yet and must be left alone.
 - Bot RTC identities use `bot|<uuid>`. Webhooks never write bot attendance or
   participant events; an archived call's recreated room evicts the bot.
-- Speaking controls require a personal session, current join eligibility, and actual STANDARD human RTC presence; both rollout flags gate only new admission so existing sessions remain manageable after flag disablement; the worker secret is accepted only on dedicated internal claim/heartbeat/release routes.
-- Room-grant renewals never supply observations or acknowledge controls: only explicit worker observations advance `observed_version`; omitted observations preserve listening/speaking.
-- Speaking room-grants separately verify the configured regular Zitadel vcd owner and `vc.user`; worker authentication alone never authorizes an owner. `voice_owner.rs` verifies pinned public JWKS; `voice_bridge.rs` defines the boundary. New generations persist a UUIDv4 nonce and status/control/JWT/removal share the owner-hashed vcd identity.
-- A speaking generation admits one worker only; lease expiry cannot be reclaimed, removal fences immediately and gives the admitted worker at most three seconds (never beyond its lease) to release before SFU cleanup; re-add evicts the prior bot before dispatch. Tombstones retain metadata through the six-hour RTC token window; active calls keep their generation/version, and bounded cleanup defers active rows so archived rows cannot starve.
-- Auto recording and legacy transcription start only when DSS explicitly supplies `with_egress`; playback storage is independently retained. Speaking participant routes never start either capture path.
 - `enable-programmatic-calls` fails closed for explicit start and leave. For
   `POST /call/record/{call_id}/join`, only `MacroUserAuthentication::is_human_session()`
   bypasses the flag; API credentials remain gated. Programs are refused before
@@ -118,13 +107,6 @@ in-call chat.
   changes from a scoped agent session
   (`agent_correlation::context::refuse_sharing`, 403); a new sharing field
   joins that check.
-
-- `EgressS3Config` carries an optional S3-compatible `endpoint` (`CALL_RECORDING_S3_ENDPOINT`,
-  forces path-style) that LiveKit Egress uploads to; `extract_recording_key` must keep
-  working for path-style locations (`https://host/<bucket>/calls/...`, always `https`).
-  Self-hosted playback needs `LOCAL_AWS_URL` with host `localhost` or `localstack`.
-- `recordingEnabled` on `CallTokenResponse` and on the meeting lookup (`MeetingLookup`, `GET /call/join/{token}`) is `egress_s3_config.is_some()`: DSS calls `with_egress` only when `CALL_RECORDING_ENABLED` is set and recording storage exists. The web pre-join and in-call notice read it; it only reports, it never starts or stops capture.
-- `tests/live_stack.rs` is `#[ignore]`d; it needs `services/transcription/e2e/run.sh`.
 
 ## Related
 

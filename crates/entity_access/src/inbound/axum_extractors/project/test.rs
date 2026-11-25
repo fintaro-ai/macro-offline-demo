@@ -38,7 +38,7 @@ const VALID_INTERNAL_KEY: &str = "valid-internal-key";
 const USER_ID: &str = "macro|user@example.com";
 const INTERNAL_USER_ID: &str = "macro|internal-user@example.com";
 
-#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TestBody {
     name: String,
@@ -972,7 +972,7 @@ async fn bot_project_body_parse_failures_are_preserved() {
         invalid_body,
         Err(ExtractorError::BadRequest("Invalid request body"))
     ));
-    assert!(invalid_body_state.entity_access.bot_calls().is_empty());
+    assert_eq!(invalid_body_state.entity_access.bot_calls().len(), 1);
 }
 
 #[tokio::test]
@@ -1104,147 +1104,4 @@ fn into_inner_matches_both_v2_variants() {
         },
     };
     assert_eq!(with_project.into_inner().name, "with project");
-}
-
-/// Runs the extractor for an editor and returns the projects it authorized.
-async fn authorized_projects<V>(body: serde_json::Value) -> Vec<String>
-where
-    V: serde::de::DeserializeOwned + serde::Serialize + Send + 'static,
-{
-    let state = TestState::new(Some(AccessLevel::Edit));
-    ProjectBodyAccessLevelExtractorV2::<
-        EditAccessLevel,
-        V,
-        FakeEntityAccessService,
-        FakeAuthorizationService,
-    >::from_request(bearer_request(&body.to_string(), "valid"), &state)
-    .await
-    .map_err(|_| "extraction failed")
-    .expect("a valid body should be accepted");
-    let calls = state.entity_access.calls();
-    calls.into_iter().map(|call| call.entity_id).collect()
-}
-
-const USED: &str = "0000000a-0000-0000-0000-00000000000a";
-const UNUSED: &str = "0000000b-0000-0000-0000-00000000000b";
-
-#[tokio::test]
-async fn a_positional_body_authorizes_its_project() {
-    use model::{
-        document::response::CreateDocumentRequest, project::request::CreateProjectRequest,
-    };
-
-    let document = serde_json::json!([
-        null, "sha", "document", null, null, null, null, null, null, USED, null, null, null, false,
-        false
-    ]);
-    assert_eq!(
-        authorized_projects::<CreateDocumentRequest>(document).await,
-        [USED]
-    );
-    let project = serde_json::json!(["project", USED]);
-    assert_eq!(
-        authorized_projects::<CreateProjectRequest>(project).await,
-        [USED]
-    );
-}
-
-#[tokio::test]
-async fn the_key_the_body_type_reads_is_the_one_authorized() {
-    use model::project::request::{CreateProjectRequest, PatchProjectRequestV2};
-
-    for unused in [UNUSED, ""] {
-        let body = serde_json::json!({
-            "name": "project", "projectId": unused, "projectParentId": USED
-        });
-        assert_eq!(
-            authorized_projects::<CreateProjectRequest>(body.clone()).await,
-            [USED]
-        );
-        assert_eq!(
-            authorized_projects::<PatchProjectRequestV2>(body).await,
-            [USED]
-        );
-    }
-}
-
-#[tokio::test]
-async fn a_uuid_project_is_authorized_by_its_canonical_id() {
-    use model::project::request::CreateProjectRequest;
-
-    let body = serde_json::json!({ "name": "project", "projectParentId": USED.to_uppercase() });
-    assert_eq!(
-        authorized_projects::<CreateProjectRequest>(body).await,
-        [USED]
-    );
-}
-
-#[tokio::test]
-async fn bodies_with_a_project_keep_their_access_check() {
-    use model::{
-        document::response::CreateDocumentRequest,
-        project::request::{CreateProjectRequest, PatchProjectRequestV2},
-    };
-
-    let document = serde_json::json!({ "sha": "sha", "documentName": "d", "projectId": USED });
-    assert_eq!(
-        authorized_projects::<CreateDocumentRequest>(document).await,
-        [USED]
-    );
-    let project = serde_json::json!({ "name": "project", "projectParentId": USED });
-    assert_eq!(
-        authorized_projects::<CreateProjectRequest>(project.clone()).await,
-        [USED]
-    );
-    assert_eq!(
-        authorized_projects::<PatchProjectRequestV2>(project).await,
-        [USED]
-    );
-}
-
-#[tokio::test]
-async fn bodies_without_a_project_need_no_access_check() {
-    use model::{
-        document::response::CreateDocumentRequest,
-        project::request::{CreateProjectRequest, PatchProjectRequestV2},
-    };
-
-    for body in [
-        serde_json::json!({ "sha": "sha", "documentName": "d" }),
-        serde_json::json!({ "sha": "sha", "documentName": "d", "projectId": null }),
-    ] {
-        assert!(
-            authorized_projects::<CreateDocumentRequest>(body)
-                .await
-                .is_empty()
-        );
-    }
-    for body in [
-        serde_json::json!({ "name": "project" }),
-        serde_json::json!({ "name": "project", "projectParentId": null }),
-    ] {
-        assert!(
-            authorized_projects::<CreateProjectRequest>(body)
-                .await
-                .is_empty()
-        );
-    }
-    let cleared = serde_json::json!({ "projectParentId": "" });
-    assert!(
-        authorized_projects::<PatchProjectRequestV2>(cleared)
-            .await
-            .is_empty()
-    );
-}
-
-#[tokio::test]
-async fn a_project_key_the_body_type_ignores_is_not_authorized() {
-    use model::project::request::CreateProjectRequest;
-
-    let body = serde_json::json!({ "name": "project", "projectId": UNUSED });
-    assert!(
-        authorized_projects::<CreateProjectRequest>(body)
-            .await
-            .is_empty()
-    );
 }

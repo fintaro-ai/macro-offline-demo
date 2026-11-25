@@ -2,7 +2,6 @@ import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import { staticFileIdEndpoint } from '@core/constant/servers';
 import { uploadFile } from '@core/util/upload';
 import { fetchBinaryDocumentData } from '@queries/storage/binary-document';
-import { fetchBinary } from '@service-storage/util/fetchBinary';
 import type { CanvasAssetSource, PreparedMedia } from '../core/assets';
 
 async function dimensions(url: string, type: 'image' | 'video') {
@@ -49,17 +48,6 @@ async function dimensions(url: string, type: 'image' | 'video') {
     element.src = url;
   });
 }
-async function imageDimensionsFromStorage(url: string) {
-  const blob = await fetchBinary(url, 'blob');
-  if (blob.isErr()) throw new Error('Unable to load this media file');
-  const blobUrl = URL.createObjectURL(blob.value);
-  try {
-    return await dimensions(blobUrl, 'image');
-  } finally {
-    URL.revokeObjectURL(blobUrl);
-  }
-}
-
 export const canvasAssetSource: CanvasAssetSource = {
   async upload(file, onPreview) {
     const type = fileTypeToBlockName(file.name.split('.').pop());
@@ -111,12 +99,7 @@ export const canvasAssetSource: CanvasAssetSource = {
       throw new Error('Not an image or video');
     const result = await fetchBinaryDocumentData(asset.id);
     if (result.isErr()) throw new Error('Unable to load this media file');
-    // The image CSP does not list the storage host, so an image is measured
-    // from a blob URL. Video is not covered by `img-src`.
-    const size =
-      type === 'image'
-        ? await imageDimensionsFromStorage(result.value.blobUrl)
-        : await dimensions(result.value.blobUrl, type);
+    const size = await dimensions(result.value.blobUrl, type);
     return {
       type,
       geometry: {

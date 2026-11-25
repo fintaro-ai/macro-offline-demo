@@ -298,7 +298,6 @@ pub async fn test_api_context(pool: sqlx::Pool<sqlx::Postgres>) -> std::sync::Ar
             apns_voip_platform_arn: String::new(),
         },
         realtime: notification::domain::ports::NoopNotificationRealtimePublisher,
-        vapid_public_key: None,
     };
     let notification_tool_context =
         notification::inbound::ai_tool::NotificationToolContext::new(notification_reader_service);
@@ -579,7 +578,6 @@ pub async fn test_api_context(pool: sqlx::Pool<sqlx::Postgres>) -> std::sync::Ar
             entity_access_service.clone(),
             "http://localhost:8086".to_string(),
             Some(composed.connectors.clone()),
-            Arc::new(channels::domain::participant_policy::AllowAllParticipantPolicy),
         ),
         read_agent_session_context: ai_tools::build_read_agent_session_context(
             pool.clone(),
@@ -710,7 +708,6 @@ pub async fn test_api_context(pool: sqlx::Pool<sqlx::Postgres>) -> std::sync::Ar
                 recorder.clone(),
             ),
         ),
-        analytics: crate::product_analytics::ProductAnalytics::disabled(),
         ai_admission: admission,
         ai_billing: Arc::new(
             ai_billing::domain::BillingServiceImpl::new(

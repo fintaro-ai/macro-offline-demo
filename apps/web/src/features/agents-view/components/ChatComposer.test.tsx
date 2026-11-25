@@ -2,7 +2,6 @@ import { createSessionComposerDraft } from '@app/features/block-agent/primitives
 import type { InputAttachmentData } from '@channel/Input/types';
 import { preloadAgentFold } from '@core/agent-fold/client';
 import type { RestoreFocusDefault } from '@core/component/LexicalMarkdown/plugins/restore-focus';
-import { APP_NAME } from '@core/constant/appName';
 import { hapticImpact } from '@core/mobile/haptics';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { $createQuoteNode, QuoteNode } from '@lexical/rich-text';
@@ -843,9 +842,7 @@ it.each([undefined, 'Describe what you want to build'])(
         selector={<button>Model</button>}
       />
     ));
-    expect(screen.getByTestId('editor').textContent).toBe(
-      `Message ${APP_NAME} AI`
-    );
+    expect(screen.getByTestId('editor').textContent).toBe('Message Macro AI');
   }
 );
 

@@ -26,8 +26,6 @@ pub struct TeamInvitePathParam {
         (status = 200),
         (status = 400, body = ErrorResponse),
         (status = 401, body = ErrorResponse),
-        (status = 403, description = "User is not invited", body = ErrorResponse),
-        (status = 404, description = "No matching invitation for this account", body = ErrorResponse),
         (status = 500, body = ErrorResponse),
     ),
 )]

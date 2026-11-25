@@ -1,7 +1,6 @@
 import { onCleanup } from 'solid-js';
 import { useCallContext } from './CallContext';
 import type { CallSessionDisconnectOptions } from './CallSessionController';
-import { callsNeedBrowser, openCallInBrowser } from './call-browser-fallback';
 import type { CallJoinIntent, JoinSource } from './call-lifecycle';
 
 type UseCallOptions = {
@@ -25,20 +24,10 @@ export function useCall(channelId: () => string, options?: UseCallOptions) {
   }
 
   return {
-    joinCall: (source?: JoinSource, intent?: CallJoinIntent) => {
-      if (callsNeedBrowser()) {
-        return openCallInBrowser(channelId());
-      }
-      return lifecycle.join(channelId(), options?.onJoin, source, intent);
-    },
-    startCall: () => {
-      if (callsNeedBrowser()) {
-        return openCallInBrowser(channelId());
-      }
-      return lifecycle.join(channelId(), options?.onJoin, 'user', {
-        kind: 'start',
-      });
-    },
+    joinCall: (source?: JoinSource, intent?: CallJoinIntent) =>
+      lifecycle.join(channelId(), options?.onJoin, source, intent),
+    startCall: () =>
+      lifecycle.join(channelId(), options?.onJoin, 'user', { kind: 'start' }),
     leaveCall: (options?: CallSessionDisconnectOptions) =>
       lifecycle.leave(channelId(), options),
     isJoining: () => {

@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { CommonChannelMetadata } from './commonChannelMetadata';
+
 import type { ChannelAccessRequestedMetadataAllOf } from './channelAccessRequestedMetadataAllOf';
+import type { CommonChannelMetadata } from './commonChannelMetadata';
 
 /**
  * A person asked to join a channel the recipient participates in.

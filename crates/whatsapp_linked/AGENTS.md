@@ -84,9 +84,8 @@ They share no HTTP: only MacroDB rows and `NOTIFY` (`external_chat`'s
   `remote_id`, and ingest each new non-Macro group sender by one of their
   aliases (LID when known), for the chat owner's account; the unadded chat
   list never is. `*_whatsapp_profile_picture_backfill.sql` tracked what was
-  added before. Removing a chat drops the rows no other added chat of the
-  owner shows (`release_detached_pictures_in`, run before the chat is deleted),
-  releasing their files; disconnecting deletes all of the account's. The read path joins a chat's picture on `remote_id` and a
+  added before. Detaching a chat drops the rows no other added chat of the
+  owner shows (`release_detached_pictures_in`), releasing their files. The read path joins a chat's picture on `remote_id` and a
   person's on their `whatsapp_identity_alias` rows. The session claims due checks
   within `PICTURE_QUERIES_PER_HOUR` / `PICTURE_QUERIES_PER_DAY`
   (`models.rs`), counted in `whatsapp_picture_query` so the budget survives
@@ -118,9 +117,6 @@ They share no HTTP: only MacroDB rows and `NOTIFY` (`external_chat`'s
   `*_whatsapp_lookup.sql` (phone-number lookups), then
   `*_whatsapp_profile_picture.sql` (pictures and their query budget) and
   its `_backfill`.
-  `20261130100001`-`20261130100010_*.sql` index the foreign-key columns a chat
-  deletion checks (one concurrent index per file); keep one for every new FK
-  on `external_chat`, its people or messages.
   Deleting a user cascades to their account,
   chats (with their grants, entity record and sharing settings) and sends;
   aliases outlive the account that saw them.
@@ -138,12 +134,6 @@ They share no HTTP: only MacroDB rows and `NOTIFY` (`external_chat`'s
 - Check `--no-default-features --features ports` and `inbound` independently; domain dependencies must be enabled by `ports`, not only by the Postgres adapter.
 
 ## Gotchas
-
-- Fork deviation: `disconnect` (the person's own act) and `AdoptionRepository::remove`
-  delete the owner's `external_chat` rows (`delete_owned_chats_in` in
-  `outbound/pg.rs`, under the account lock) instead of keeping history;
-  `logged_out` (WhatsApp ended the session) deletes nothing and keeps
-  pictures. Tests: `outbound/pg/test/removal.rs`.
 
 - `POST /whatsapp/connect`, `GET /whatsapp/pairing/{id}` and `POST /whatsapp/pairing/{id}/passkey` refuse an agent's program (`refuse_programs` in `inbound/router.rs`, 403): the QR code or passkey is all a phone needs to link a lasting device. A person pairs in Settings.
 - Pairing reads and account controls require a human session (the

@@ -17,7 +17,6 @@
 
 use serde::Serialize;
 use std::sync::Mutex;
-use std::time::Duration;
 use tauri::{AppHandle, Emitter, Runtime};
 
 pub mod commands;
@@ -99,57 +98,20 @@ struct InitializedCache {
     handle: EngineHandle,
 }
 
-enum CacheLifecycle {
-    Running(Option<InitializedCache>),
-    ShuttingDown,
-    ShutDown(Result<(), String>),
-}
-
 /// Managed state holding the lazily-initialized engine handle. Register
 /// with `.manage(CacheState::default())` in the app builder.
-pub struct CacheState(Mutex<CacheLifecycle>);
-
-impl Default for CacheState {
-    fn default() -> Self {
-        Self(Mutex::new(CacheLifecycle::Running(None)))
-    }
-}
+#[derive(Default)]
+pub struct CacheState(Mutex<Option<InitializedCache>>);
 
 impl CacheState {
     /// Takes the initialized cache and explicitly closes its Turso connection.
-    /// Returns an error immediately if a command still holds the engine.
     pub fn shutdown(&self) -> Result<(), String> {
-        self.shutdown_within(Duration::ZERO)
-    }
-
-    /// Stops accepting commands and waits up to `timeout` for active handles
-    /// before closing Turso. The cache cannot be reopened in this process.
-    pub fn shutdown_within(&self, timeout: Duration) -> Result<(), String> {
-        let cache = {
-            let mut state = self
-                .0
-                .lock()
-                .map_err(|_| "graphql cache state poisoned".to_string())?;
-            match &mut *state {
-                CacheLifecycle::ShuttingDown => {
-                    return Err("graphql cache is shutting down".to_string());
-                }
-                CacheLifecycle::ShutDown(result) => return result.clone(),
-                CacheLifecycle::Running(cache) => {
-                    let cache = cache.take();
-                    *state = CacheLifecycle::ShuttingDown;
-                    cache
-                }
-            }
-        };
-
-        let result = cache.map_or(Ok(()), |cache| cache.handle.shutdown_within(timeout));
-        *self
+        let cache = self
             .0
             .lock()
-            .map_err(|_| "graphql cache state poisoned".to_string())? =
-            CacheLifecycle::ShutDown(result.clone());
-        result
+            .map_err(|_| "graphql cache state poisoned".to_string())?
+            .take();
+        cache.map_or(Ok(()), |cache| cache.handle.shutdown())
     }
 }
 

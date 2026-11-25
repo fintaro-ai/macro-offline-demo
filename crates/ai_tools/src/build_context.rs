@@ -210,8 +210,7 @@ pub fn build_cognition_tool_context() -> anyhow::Result<crate::ToolCognitionTool
         import_jobs,
         recorder,
         connectors,
-        sender_provider,
-        participant_policy
+        sender_provider
     ),
     err
 )]
@@ -228,7 +227,6 @@ pub async fn build_tool_service_context_from_env(
     recorder: Arc<dyn ai_usage::UsageRecorder>,
     connectors: Option<&connectors::composition::Composed>,
     sender_provider: impl email::domain::senders::EmailSenderProvider,
-    participant_policy: Arc<dyn channels::domain::participant_policy::ParticipantPolicy>,
 ) -> anyhow::Result<ToolServiceContext> {
     let env = ToolContextEnvVars::new()?;
     let maybe_env = ToolContextMaybeEnvVars::new();
@@ -432,21 +430,23 @@ pub async fn build_tool_service_context_from_env(
         pool.clone(),
         Arc::new(lexical_client.clone()),
         &side_effect_clients,
-        participant_policy.clone(),
     );
-    let document_service = documents::domain::service::DocumentServiceImpl::new(
-        document_repo,
+    let document_service = documents::domain::service::DocumentServiceImpl {
+        repo: document_repo,
         cloudfront_config,
-        sync_client.as_ref().clone(),
-        s3_upload_adapter,
+        sync_service_client: sync_client.as_ref().clone(),
+        upload_url_service: s3_upload_adapter,
         task_properties_service,
-        NoOpConnectionService,
-        entity_access_management::domain::service::EntityAccessManagementServiceImpl::new(
-            entity_access_management::outbound::PgRepository::new(pool.clone()),
-        ),
-        ForeignEntityServiceImpl::new(PgForeignEntityRepo::new(pool.clone())),
-        macro_event_broker.clone(),
-    );
+        connection_service: NoOpConnectionService,
+        entity_access_management_service:
+            entity_access_management::domain::service::EntityAccessManagementServiceImpl::new(
+                entity_access_management::outbound::PgRepository::new(pool.clone()),
+            ),
+        foreign_entity_service: ForeignEntityServiceImpl::new(PgForeignEntityRepo::new(
+            pool.clone(),
+        )),
+        macro_event_broker: macro_event_broker.clone(),
+    };
 
     let document_tool_context = DocumentToolContext::new(
         document_service,
@@ -543,7 +543,6 @@ pub async fn build_tool_service_context_from_env(
             apns_voip_platform_arn: String::new(),
         },
         realtime: notification::domain::ports::NoopNotificationRealtimePublisher,
-        vapid_public_key: None,
     };
     let notification_tool_context =
         notification::inbound::ai_tool::NotificationToolContext::new(notification_reader_service);
@@ -767,7 +766,6 @@ pub async fn build_tool_service_context_from_env(
             entity_access_service.clone(),
             document_storage_service_url,
             connectors.map(|composed| composed.connectors.clone()),
-            participant_policy,
         ),
         read_agent_session_context: crate::build_read_agent_session_context(
             pool.clone(),
@@ -794,8 +792,7 @@ pub async fn build_tool_service_context_from_env(
         admission,
         recorder,
         usage_context: ai_usage::UsageContext::system(ai_usage::AiFeature::Chat),
-    }
-    .with_team_task_standard(pool.clone()))
+    })
 }
 
 /// The vendor behind `WebSearch` and `WebFetch`: Tavily, keyed by

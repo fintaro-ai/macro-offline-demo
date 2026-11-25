@@ -48,8 +48,6 @@ export default defineConfig(async (environment) => {
             'optimistic-mutations/index.html'
           ),
           whatsappLinked: resolve(directory, 'whatsapp-linked/index.html'),
-          imageCsp: resolve(directory, 'image-csp/index.html'),
-          connectMediaCsp: resolve(directory, 'connect-media-csp/index.html'),
         },
       },
     },

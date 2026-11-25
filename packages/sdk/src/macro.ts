@@ -1,4 +1,3 @@
-import type { CspOrigins } from '../generated/storage/types.gen';
 import type { MacroOpts } from './config';
 import { AccountManagerNamespace } from './entities/account-managers/namespace';
 import { ActivityNamespace } from './entities/activity/namespace';
@@ -52,13 +51,11 @@ import { WebhooksNamespace } from './entities/webhooks/namespace';
 import { WhatsAppNamespace } from './entities/whatsapp/namespace';
 import { WorkspaceNamespace } from './entities/workspace/namespace';
 import type { MacroEvents } from './events/receiver';
-import { unwrap } from './utils';
 import { MacroClient } from './utils/client';
 
 export type {
   AppearanceColor,
   AppearanceIcon,
-  CspOrigins,
   EntityAppearance,
 } from '../generated/storage/types.gen';
 export type { MacroOpts } from './config';
@@ -375,20 +372,6 @@ export class Macro<T extends MacroOpts = MacroOpts> {
     return this._client.myPrincipalId();
   }
 
-  /**
-   * The browser origins a Macro web app's Content Security Policy needs for
-   * `connect-src` (`connectOrigins`) and `media-src` (`mediaOrigins`): the
-   * deployment's storage hosts, CDN and LiveKit servers. Every entry is a plain
-   * `scheme://host[:port]` origin, never a wildcard. Needs no sign-in; the
-   * answer is cacheable for a few minutes.
-   *
-   * @readonly
-   * @mcp-exclude Web-app plumbing for building a CSP, not something an agent acts on.
-   */
-  async cspOrigins(): Promise<CspOrigins> {
-    return unwrap(await this._client.storage.getCspOrigins());
-  }
-
   /** Clone of this SDK acting on behalf of `user` (sent as
    * `x-macro-bot-for-macro-user-id`). Bot auth only — throws for user auth,
    * since a user token always acts as its own user.
@@ -662,19 +645,13 @@ export {
   type SuggestionItem,
   type SuggestionWriteOutcome,
 } from './entities/suggestions/suggestion';
-export type { TaskStandard } from './entities/tasks/namespace';
 export {
   type CreateTaskTemplateOptions,
   TaskTemplate,
   type TaskTemplateProperty,
   type UpdateTaskTemplateOptions,
 } from './entities/task-templates/task-template';
-export type {
-  TaskPriority,
-  TaskStatus,
-  TaskSummary,
-  TaskUpdate,
-} from './entities/tasks/task';
+export type { TaskSummary } from './entities/tasks/task';
 export { TeamInvite } from './entities/teams/invite';
 export {
   NotTimeEntryAuthorError,

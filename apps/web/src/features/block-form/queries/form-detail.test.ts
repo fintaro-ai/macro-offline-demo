@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { describe, expect, it } from 'vitest';
 import {
   toFormDetail,
@@ -283,7 +282,7 @@ describe('the booking step', () => {
     expect(toSubmitOutcome(fromNewerServer)).toEqual({
       kind: 'stopped',
       sectionId: '',
-      message: `Update ${APP_NAME} to see whether your response was submitted.`,
+      message: 'Update Macro to see whether your response was submitted.',
     });
   });
 

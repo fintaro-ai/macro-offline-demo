@@ -30,8 +30,6 @@ export function ViewCreateButton(
   return (
     <Button
       {...rest}
-      data-umami-event="create_new"
-      data-umami-event-source={sidebar() ? 'sidebar' : 'header'}
       variant="secondary"
       finish="raised"
       size="md"

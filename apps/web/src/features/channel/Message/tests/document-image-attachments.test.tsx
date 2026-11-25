@@ -2,9 +2,8 @@
 // preview and document URL queries; Attachments and the partition run as
 // written.
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { ok } from 'neverthrow';
 import { For } from 'solid-js';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { Attachments } from '../Attachments';
 
 const message = vi.hoisted(() => ({ content: '' }));
@@ -45,23 +44,6 @@ vi.mock('@queries/storage/binary-document', async () => {
     },
   };
 });
-// The image CSP does not list the storage host, so the inline image is fetched
-// and shown from a blob URL. The mock names each blob after the URL it came
-// from, so a test sees which signed URL the image was fetched from.
-const PNG_BYTES = vi.hoisted(
-  () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
-);
-// The image code retypes an untyped blob into a new one, so a blob is told
-// apart by its size: the padding after the signature is unique per fetch.
-const fetchedFrom = vi.hoisted(() => new Map<number, string>());
-vi.mock('@service-storage/util/fetchBinary', () => ({
-  fetchBinary: async (url: string) => {
-    // Like Tauri's HTTP client: no content type, only the PNG signature.
-    const blob = new Blob([PNG_BYTES, new Uint8Array(fetchedFrom.size)]);
-    fetchedFrom.set(blob.size, url);
-    return ok(blob);
-  },
-}));
 vi.mock('@core/component/ItemPreview', () => ({
   ItemPreview: (props: { id: string; type: string }) => (
     <span>
@@ -102,26 +84,17 @@ vi.mock('../context', () => ({
     ],
   }),
 }));
-const createObjectURL = URL.createObjectURL;
-const revokeObjectURL = URL.revokeObjectURL;
-beforeEach(() => {
-  URL.createObjectURL = (blob) =>
-    `blob:${fetchedFrom.get((blob as Blob).size)}`;
-  URL.revokeObjectURL = () => {};
-});
 afterEach(() => {
-  URL.createObjectURL = createObjectURL;
-  URL.revokeObjectURL = revokeObjectURL;
   cleanup();
   message.content = '';
 });
 
-it('previews an attached image document inline and keeps its chip', async () => {
+it('previews an attached image document inline and keeps its chip', () => {
   render(() => <Attachments />);
 
   expect(
-    await screen.findByText(
-      'Inline chart-doc blob:https://storage.test/chart-doc?signature=1'
+    screen.getByText(
+      'Inline chart-doc https://storage.test/chart-doc?signature=1'
     )
   ).toBeTruthy();
   expect(screen.getByText('Chip document chart-doc')).toBeTruthy();
@@ -132,10 +105,10 @@ it('previews an attached image document inline and keeps its chip', async () => 
 it('moves to a fresh URL once when the image fails, then falls back to the chip', async () => {
   render(() => <Attachments />);
 
-  fireEvent.click(await screen.findByText('Fail chart-doc'));
+  fireEvent.click(screen.getByText('Fail chart-doc'));
   expect(
     await screen.findByText(
-      'Inline chart-doc blob:https://storage.test/chart-doc?signature=2'
+      'Inline chart-doc https://storage.test/chart-doc?signature=2'
     )
   ).toBeTruthy();
 
@@ -147,16 +120,16 @@ it('moves to a fresh URL once when the image fails, then falls back to the chip'
 it('refreshes an image again when a URL that loaded expires later', async () => {
   render(() => <Attachments />);
 
-  fireEvent.click(await screen.findByText('Fail chart-doc'));
+  fireEvent.click(screen.getByText('Fail chart-doc'));
   await screen.findByText(
-    'Inline chart-doc blob:https://storage.test/chart-doc?signature=2'
+    'Inline chart-doc https://storage.test/chart-doc?signature=2'
   );
   fireEvent.click(screen.getByText('Load chart-doc'));
 
   fireEvent.click(screen.getByText('Fail chart-doc'));
   expect(
     await screen.findByText(
-      'Inline chart-doc blob:https://storage.test/chart-doc?signature=3'
+      'Inline chart-doc https://storage.test/chart-doc?signature=3'
     )
   ).toBeTruthy();
 

@@ -34,7 +34,6 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | [onboarding.md](onboarding.md) | Onboarding resume links, bypass, and setup plan |
 | [setup-cards.md](setup-cards.md) | Sidebar import and setup cards, the connector import dialog, and permanent dismissal |
 | [canvas.md](canvas.md) | Canvas colors and link paste |
-| [artifacts.md](artifacts.md) | Agent-published HTML artifacts: the view, scenes, versions and restore, placing them on a canvas |
 | [soup-live-updates.md](soup-live-updates.md) | Live updates in flat Soup lists |
 | [ui-conventions.md](ui-conventions.md) | Shared UI behavior: list loading, top bars, dialog actions, user cards, information panels |
 | [browser-technique.md](browser-technique.md) | Generic chrome-devtools MCP lessons learned on this app |
@@ -57,16 +56,8 @@ Vite. Hosted dev API and WebSocket requests use `/__macro_dev/` on the page
 origin, with auth cookies scoped to that hostname. Use email-code sign-in; the
 hosted Google/SSO redirect allowlist does not include arbitrary hostnames.
 Email magic links retain the page's HTTP or HTTPS scheme and port.
-When the hosted auth service lists the exact Vite origin in `FRONTEND_ORIGINS`,
-standalone Vite uses the session-code handoff to establish cookies after SSO.
-
-After signing in to the workspace without an acceptance of the current terms,
-expect a dialog before the workspace opens. The dialog links the terms and
-privacy notice, shows the current version, and offers **Accept** and
-**Sign out**. After accepting, reload and check that the workspace opens
-directly. A newly published version requires a fresh acceptance. The
-[auth browser fixture](../../apps/web/src/features/auth/browser-test/README.md)
-exercises this flow with synthetic accounts and versions.
+On allowed OAuth origins such as `https://localhost`, standalone Vite uses the
+session-code handoff to establish cookies on the local hostname after SSO.
 
 For the standalone marketing site, verify cold product-page navigation with the
 route module delayed: prerendered content must remain until the page is ready.
@@ -121,9 +112,6 @@ On `/email`, verify both provider buttons hand off to the shared signup flow. On
 Main benefits starts with Replace 27+ apps (`/replace-apps`), followed by Company graph, AI tagging, Automatic permissions, Workspace events, and Unified search. The replacement page reuses the pricing savings calculator below a compact wall of app logos; check seat changes, tool toggles, and plan selection on desktop and mobile. The other benefit routes render centered feature-style overviews and annotated graphics on black with faint localized glow, without colored poster frames. Check all five on desktop and mobile, and confirm playing a demo replaces the diagram with a visible video. The original MDX remains available under Setup and reference. Verify the overview, expand the guide, and test a legacy heading fragment. Existing guide URLs remain valid; the event overview is at `/docs/concepts/event-system` and links to the routine trigger reference.
 
 On `/pricing`, verify Free ($0), Pro ($40), and Max ($200) prices, signup links, the expandable plan comparison, and shared FAQ keyboard toggles. Test calculator seats and tool selection on desktop and mobile. The customer story uses a native video with an accessible play button.
-
-Self-hosted web builds with `VITE_ENABLE_SCHEDULED_ACTIONS=false` hide For you
-and Routines. Old For you links open Home and old routine links open Agents.
 
 Agent API hosting: chat, routines, preview control, and public MCP share the
 agent harness service; browser gateway paths remain unchanged. See the

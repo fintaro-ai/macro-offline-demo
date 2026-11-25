@@ -74,8 +74,8 @@ pub enum FusionAuthClientError {
     },
 }
 
-/// An RFC 6749 section 5.2 error from FusionAuth's `/oauth2/token`.
-/// Treat provider-supplied fields as sensitive when reporting the refusal.
+/// An RFC 6749 section 5.2 error from FusionAuth's `/oauth2/token`. Carries no
+/// credential, so it is safe to log.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct OAuth2TokenError {
     /// The RFC 6749 error code, e.g. `invalid_grant` or `invalid_client`.
@@ -176,31 +176,14 @@ impl FusionAuthClientError {
         headers: &reqwest::header::HeaderMap,
         body: String,
     ) -> Self {
-        tracing::error!(%status, %body, "unexpected response from fusionauth");
-        Self::classify_unexpected(status, headers, body)
-    }
-
-    /// Token responses can reflect credentials in an unexpected body.
-    pub(crate) fn unexpected_token_response(
-        status: reqwest::StatusCode,
-        headers: &reqwest::header::HeaderMap,
-        body: String,
-    ) -> Self {
-        tracing::error!(%status, "unexpected oauth2 token response from fusionauth");
-        Self::classify_unexpected(status, headers, body)
-    }
-
-    fn classify_unexpected(
-        status: reqwest::StatusCode,
-        headers: &reqwest::header::HeaderMap,
-        body: String,
-    ) -> Self {
         if let Some(failure) = UpstreamFailure::from_status(status, headers) {
+            tracing::error!(status=%status, body=%body, "fusionauth is failing");
             return Self::Upstream {
                 service: SERVICE_NAME,
                 failure,
             };
         }
+        tracing::error!(status=%status, body=%body, "unexpected response from fusionauth");
         Self::Generic(GenericErrorResponse { message: body })
     }
 }

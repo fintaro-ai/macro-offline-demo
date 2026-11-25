@@ -4,13 +4,12 @@ use url::Url;
 use uuid::Uuid;
 
 use super::{
-    GoogleLinkOutcome, PartialGrantDisposition, partial_grant_disposition,
-    refused_consent_response, refused_grant, resolved_granted_scopes,
+    PartialGrantDisposition, mailbox_grant_missing, mailbox_not_granted_response,
+    partial_grant_disposition, resolved_granted_scopes,
 };
 
 const GMAIL: &str = "https://www.googleapis.com/auth/gmail.modify";
 const CALENDAR: &str = "https://www.googleapis.com/auth/calendar.events";
-const CALENDAR_LIST: &str = "https://www.googleapis.com/auth/calendar.calendarlist.readonly";
 
 #[test]
 fn uses_requested_scopes_when_google_omits_an_unchanged_scope_field() {
@@ -31,54 +30,17 @@ fn uses_google_scope_field_when_the_grant_differs_from_the_request() {
 
 #[test]
 fn a_consent_that_asked_for_the_mailbox_must_grant_it() {
-    let requested = vec![
-        GMAIL.to_string(),
-        CALENDAR.to_string(),
-        CALENDAR_LIST.to_string(),
-    ];
+    let requested = vec![GMAIL.to_string(), CALENDAR.to_string()];
 
-    assert_eq!(
-        refused_grant(
-            &requested,
-            &[CALENDAR.to_string(), CALENDAR_LIST.to_string()]
-        ),
-        Some(GoogleLinkOutcome::MailboxNotGranted)
-    );
-    assert_eq!(
-        refused_grant(&requested, &[]),
-        Some(GoogleLinkOutcome::MailboxNotGranted)
-    );
-    assert_eq!(
-        refused_grant(&requested, &[GMAIL.to_string()]),
-        None,
-        "a mailbox consent whose calendar box was left unchecked still connects the mailbox"
-    );
-}
-
-#[test]
-fn a_calendar_consent_must_grant_the_calendar() {
-    let requested = vec![
-        "openid".to_string(),
-        "email".to_string(),
-        CALENDAR.to_string(),
-        CALENDAR_LIST.to_string(),
-    ];
-
-    assert_eq!(
-        refused_grant(&requested, &["openid".to_string(), "email".to_string()]),
-        Some(GoogleLinkOutcome::CalendarNotGranted)
-    );
-    assert_eq!(
-        refused_grant(&requested, &[CALENDAR.to_string()]),
-        Some(GoogleLinkOutcome::CalendarNotGranted),
-        "the calendar capability needs both calendar scopes"
-    );
-    assert_eq!(
-        refused_grant(
-            &requested,
-            &[CALENDAR.to_string(), CALENDAR_LIST.to_string()]
-        ),
-        None
+    assert!(mailbox_grant_missing(&requested, &[CALENDAR.to_string()]));
+    assert!(mailbox_grant_missing(&requested, &[]));
+    assert!(!mailbox_grant_missing(
+        &requested,
+        &[CALENDAR.to_string(), GMAIL.to_string()]
+    ));
+    assert!(
+        !mailbox_grant_missing(&[CALENDAR.to_string()], &[CALENDAR.to_string()]),
+        "a calendar upgrade never asks for the mailbox"
     );
 }
 
@@ -86,10 +48,9 @@ fn a_calendar_consent_must_grant_the_calendar() {
 fn a_refused_consent_returns_to_the_app_with_the_error() {
     let link_id = Uuid::parse_str("0192b8a0-6a2e-7c3e-9b1f-4d5e6f708192").unwrap();
 
-    let response = refused_consent_response(
+    let response = mailbox_not_granted_response(
         Some("https://macro.com/app/inbox-link-callback?view=all&email_link_error=cancelled"),
         &link_id,
-        GoogleLinkOutcome::MailboxNotGranted.refusal().unwrap(),
     );
 
     assert_eq!(response.status(), StatusCode::SEE_OTHER);
@@ -112,11 +73,7 @@ fn a_refused_consent_returns_to_the_app_with_the_error() {
 
 #[test]
 fn a_refused_consent_without_a_return_url_keeps_the_error_body() {
-    let response = refused_consent_response(
-        None,
-        &Uuid::now_v7(),
-        GoogleLinkOutcome::CalendarNotGranted.refusal().unwrap(),
-    );
+    let response = mailbox_not_granted_response(None, &Uuid::now_v7());
 
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }

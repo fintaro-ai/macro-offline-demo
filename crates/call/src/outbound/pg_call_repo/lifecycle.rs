@@ -69,17 +69,7 @@ impl PgCallRepo {
             .signed_duration_since(call.created_at)
             .num_milliseconds()
             .max(0);
-        let phase_count = sqlx::query_scalar!(
-            r#"SELECT COUNT(*) AS "count!" FROM (
-                SELECT 1 FROM call_recording_phases WHERE call_id = $1 LIMIT 2
-            ) phases"#,
-            call_id,
-        )
-        .fetch_one(tx.as_mut())
-        .await?;
-        let has_recording = phase_count > 0;
-        // A delayed webhook may still move the boundary between recording files.
-        let merge_speaker_segments = phase_count < 2;
+        let has_recording = call.egress_id.is_some();
         let share_with_team = crate::domain::models::permitted_team_memory_intent(
             call.channel_id,
             call.share_with_team,
@@ -182,7 +172,7 @@ impl PgCallRepo {
                     ended_at,
                     sequence_num,
                     CASE
-                        WHEN $3 AND prev_speaker_id IS NOT NULL
+                        WHEN prev_speaker_id IS NOT NULL
                             AND speaker_id = prev_speaker_id
                             AND diarized_speaker_id IS NOT DISTINCT FROM prev_diarized_speaker_id
                             AND voice_id IS NOT DISTINCT FROM prev_voice_id
@@ -223,7 +213,6 @@ impl PgCallRepo {
             "#,
             call_id,
             call_id,
-            merge_speaker_segments,
         )
         .execute(tx.as_mut())
         .await?;

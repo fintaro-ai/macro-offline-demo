@@ -1,7 +1,4 @@
-import {
-  markdownToPlainText,
-  markdownToSavedText,
-} from '@macro-inc/lexical-core/utils/parsers';
+import { markdownToPlainText } from '@macro-inc/lexical-core/utils/parsers';
 import {
   formatBoolean,
   formatDate,
@@ -104,19 +101,6 @@ export function canEditCell(column: DatabaseViewColumn): boolean {
       'ENTITY',
     ].includes(column.dataType)
   );
-}
-
-/** A cell's text where it is saved or exported, rather than only displayed. */
-export function savedCellText(
-  column: DatabaseViewColumn,
-  value: DatabaseCellValue
-): string {
-  return column.dataType === 'STRING' &&
-    !column.relation &&
-    !column.isMultiSelect &&
-    typeof value === 'string'
-    ? markdownToSavedText(value)
-    : formatCellValue(column, value);
 }
 
 /** Row context supplies monetary denominations; standalone values remain numbers. */

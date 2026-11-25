@@ -2,11 +2,10 @@ import { t } from '@app/lib/i18n';
 import type { ReloadReason } from '@app/observability/generated/native-diagnostics';
 import { reloadApp } from '@app/observability/reload';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import MacroLogo from '@icon/macro-logo.svg';
 import { invoke } from '@tauri-apps/api/core';
 import { createSignal } from 'solid-js';
-import MacroLogo from '../../../../branding/macro-logo.svg';
 import { deviceLooksOffline } from './connectivity';
 import { fireAndForget } from './fireAndForget';
 import { isEditableInput } from './isEditableInput';
@@ -68,7 +67,7 @@ const browserPage: ReloadPage = {
     if (!isTouchDevice()) return;
     toast.custom(
       {
-        title: `A new version of ${APP_NAME} is ready`,
+        title: 'A new version of Macro is ready',
         icon: MacroLogo,
         color: 'var(--color-accent)',
         dismissLabel: t('common.maybeLater'),

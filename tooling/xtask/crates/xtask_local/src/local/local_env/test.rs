@@ -118,7 +118,6 @@ fn emits_required_keys() {
         "GITHUB_CLIENT_SECRET",
         "GITHUB_IDP_ID",
         "ACCOUNT_LINK_STATE_SECRET",
-        "ANALYTICS_ID_SECRET",
         "STRIPE_SECRET_KEY",
         "STRIPE_PRICE_ID",
         "STRIPE_WEBHOOK_SECRET_KEY",
@@ -147,10 +146,14 @@ fn emits_required_keys() {
         "LIVEKIT_API_KEY",
         "LIVEKIT_API_SECRET",
         "OPENAI_API_KEY",
+        "FIREWORK_API_KEY",
+        "CEREBRAS_API_KEY",
         "GOOGLE_GENERATIVE_AI_API_KEY",
         "COHERE_API_KEY",
         "CAL_WEBHOOK_SECRET_KEY",
         "CAL_EVENT_TYPE_CONTENT_NAMES_KEY",
+        "META_PIXEL_ID",
+        "META_ACCESS_TOKEN",
         "DEV_DANGEROUS_LOCAL_CONTAINERS",
         "LOCAL_CONTAINER_IMAGE",
         "LOCAL_CONTAINER_NETWORK",
@@ -165,7 +168,6 @@ fn emits_required_keys() {
             "missing required local env key: {key}"
         );
     }
-    assert!(!env.contains_key("CEREBRAS_API_KEY"));
 }
 
 /// Boot stubs are a fallback layer BELOW Doppler; `to_env` is authoritative
@@ -446,21 +448,6 @@ fn fusionauth_public_url_uses_the_instance_host_port() {
     );
 }
 
-#[test]
-fn fusionauth_sso_callback_uses_the_instance_https_proxy() {
-    for name in [None, Some("2508")] {
-        let instance = Instance::derive(name, None).unwrap();
-        let env = LocalEnv::for_instance(Mode::Local, &instance, true, Tunnels::default())
-            .unwrap()
-            .to_env();
-        let callback = format!(
-            "https://localhost:{}/auth/oauth/redirect",
-            instance.port(Port::Proxy)
-        );
-        assert_eq!(env.get("FUSIONAUTH_OAUTH_REDIRECT_URI"), Some(&callback));
-    }
-}
-
 /// A local stack runs sandboxes on the developer's own daemon, so it needs no
 /// Daytona account to exercise the sandbox path.
 #[test]
@@ -584,41 +571,6 @@ fn frontend_origin_tracks_how_the_app_is_served() {
                 env["OVERRIDE_STATIC_FILE_PUBLIC_URL"],
                 format!("{}/static-file", frontend::https_origin(&instance).unwrap())
             );
-        }
-    }
-}
-
-#[test]
-fn local_auth_returns_configure_loopback_origins_and_app_schemes() {
-    for (instance, proxy_origin, vite_origin) in [
-        (
-            Instance::derive(None, None).unwrap(),
-            "https://localhost:8090",
-            "http://localhost:3000",
-        ),
-        (
-            Instance::derive(Some("remote-dev"), Some(20100)).unwrap(),
-            "https://localhost:20109",
-            "http://localhost:20110",
-        ),
-    ] {
-        for static_frontend in [true, false] {
-            let env =
-                LocalEnv::for_instance(Mode::Local, &instance, static_frontend, Tunnels::default())
-                    .unwrap()
-                    .to_env();
-            let origins: Vec<String> = serde_json::from_str(&env["FRONTEND_ORIGINS"]).unwrap();
-            let mut expected_origins = vec![
-                proxy_origin,
-                "http://tauri.localhost",
-                "https://tauri.localhost",
-            ];
-            if !static_frontend {
-                expected_origins.push(vite_origin);
-            }
-            assert_eq!(origins, expected_origins);
-            let schemes: Vec<String> = serde_json::from_str(&env["APP_RETURN_SCHEMES"]).unwrap();
-            assert_eq!(schemes, ["macro", "tauri"]);
         }
     }
 }

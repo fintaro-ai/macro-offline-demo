@@ -143,29 +143,6 @@ impl EmailServiceOps for aws_sdk_sesv2::Client {
     }
 }
 
-/// Local/self-host transport: `SesClient::from_env` sends over an SMTP relay
-/// when `SMTP_HOST` is set (the same switch the authentication service uses)
-/// and over SES otherwise. SMTP has no SES configuration set, so delivery
-/// tracking applies to the SES path only.
-impl EmailServiceOps for ses_client::SesClient {
-    async fn send_email(&self, email: &OutgoingEmail<'_>) -> Result<(), Report> {
-        match self.delivery() {
-            ses_client::Delivery::Ses(client) => EmailServiceOps::send_email(client, email).await,
-            ses_client::Delivery::Smtp(relay) => relay
-                .send(&ses_client::SmtpEmail {
-                    from: &email.from,
-                    to: email.to,
-                    reply_to: email.reply_to,
-                    subject: email.subject,
-                    html_body: email.html_body,
-                    text_body: email.text_body,
-                })
-                .await
-                .map_err(|e| rootcause::report!("SMTP send failed: {e:#}")),
-        }
-    }
-}
-
 /// Puts an untrusted sender name on one line without the characters a quoted display name
 /// cannot carry, and caps it. Returns `None` when nothing printable is left.
 fn sanitize_from_name(raw: &str) -> Option<String> {

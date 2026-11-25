@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,8 @@ export default {
     agentDescription: 'Tạo phiên tác nhân',
     agentHint: 'Phiên tác nhân riêng',
     routineLabel: 'Quy trình',
-    routineDescription: `Chạy mô hình hoặc tác nhân theo lịch hoặc theo hoạt động trong ${APP_NAME}`,
+    routineDescription:
+      'Chạy mô hình hoặc tác nhân theo lịch hoặc theo hoạt động trong Macro',
     routineHint: 'Lịch và trình kích hoạt theo hoạt động',
     databaseLabel: 'Cơ sở dữ liệu',
     databaseDescription: 'Tạo cơ sở dữ liệu',
@@ -321,7 +321,8 @@ export default {
     projectExample3: 'Di chuyển dữ liệu',
     projectShortTagline: 'Sắp xếp công việc liên quan',
     reminderTagline: 'Tự nhắc mình vào thời điểm bạn chọn',
-    reminderDetails: `Đặt lời nhắc cho điều bạn muốn xem lại.\nChọn thời gian và để ${APP_NAME} nhắc lại cho bạn.`,
+    reminderDetails:
+      'Đặt lời nhắc cho điều bạn muốn xem lại.\nChọn thời gian và để Macro nhắc lại cho bạn.',
     reminderExample1: 'Gọi lại',
     reminderExample2: 'Hỏi lại vào thứ Sáu',
     reminderExample3: 'Gia hạn giấy phép',
@@ -398,7 +399,8 @@ export default {
     guideProject: 'Gom các công việc liên quan quanh một mục tiêu chung.',
     guideTag: 'Gắn thẻ công việc để sắp xếp và lọc trên mọi dự án.',
     guideConversation: 'Bắt đầu trò chuyện với một tác nhân có sẵn.',
-    guideWorkAgent: `Tạo trợ lý có hướng dẫn và quyền truy cập không gian làm việc ${APP_NAME} của bạn.`,
+    guideWorkAgent:
+      'Tạo trợ lý có hướng dẫn và quyền truy cập không gian làm việc Macro của bạn.',
     guideCodingAgent:
       'Tạo tác nhân làm việc trong môi trường lập trình đã kết nối.',
     guideRoutine: 'Thiết lập tác nhân chạy theo lịch định kỳ.',
@@ -671,16 +673,21 @@ export default {
     reorderItem: 'Sắp xếp lại {{label}}',
     updateAvailable: 'Có bản cập nhật',
     updateNewVersionTitle: 'Đã có phiên bản mới',
-    updateWebDescription: `Phiên bản mới của ${APP_NAME} đã sẵn sàng. Hãy tải lại trang để sử dụng.`,
-    updateWebFailedLoadDescription: `Một phần của ${APP_NAME} không tải được vì đã có phiên bản mới. Hãy tải lại trang để sử dụng.`,
+    updateWebDescription:
+      'Phiên bản mới của Macro đã sẵn sàng. Hãy tải lại trang để sử dụng.',
+    updateWebFailedLoadDescription:
+      'Một phần của Macro không tải được vì đã có phiên bản mới. Hãy tải lại trang để sử dụng.',
     updateReload: 'Tải lại',
     updateReadyTitle: 'Bản cập nhật đã sẵn sàng',
-    updateBundleDescription: `Phiên bản mới của ứng dụng ${APP_NAME} dành cho máy tính đã được tải xuống. Hãy cập nhật để bắt đầu sử dụng.`,
+    updateBundleDescription:
+      'Phiên bản mới của ứng dụng Macro dành cho máy tính đã được tải xuống. Hãy cập nhật để bắt đầu sử dụng.',
     updateAction: 'Cập nhật',
     updateDesktopReadyTitle: 'Bản cập nhật ứng dụng máy tính đã sẵn sàng',
-    updateNativeDescription: `Khởi động lại ${APP_NAME} để cài đặt, hoặc tiếp tục làm việc và bản cập nhật sẽ được cài khi bạn thoát.`,
+    updateNativeDescription:
+      'Khởi động lại Macro để cài đặt, hoặc tiếp tục làm việc và bản cập nhật sẽ được cài khi bạn thoát.',
     updateRestartAndUpdate: 'Khởi động lại và cập nhật',
-    updateNativePreparingDescription: `Đang lưu công việc của bạn trước khi ${APP_NAME} khởi động lại để cài đặt bản cập nhật.`,
+    updateNativePreparingDescription:
+      'Đang lưu công việc của bạn trước khi Macro khởi động lại để cài đặt bản cập nhật.',
     updatePreparingRestart: 'Đang chuẩn bị khởi động lại…',
   },
   settingsLanguage: {
@@ -692,7 +699,8 @@ export default {
       'Chỉ quản trị viên nhóm mới có thể thay đổi ngôn ngữ của nhóm.',
     yourLanguage: 'Ngôn ngữ của bạn',
     yourLanguageDescription: 'Thay thế ngôn ngữ của nhóm, chỉ áp dụng cho bạn.',
-    yourLanguageNoTeamDescription: `Ngôn ngữ ${APP_NAME} hiển thị cho bạn. Chế độ tự động theo trình duyệt của bạn.`,
+    yourLanguageNoTeamDescription:
+      'Ngôn ngữ Macro hiển thị cho bạn. Chế độ tự động theo trình duyệt của bạn.',
     useTeamLanguage: 'Dùng ngôn ngữ của nhóm ({{language}})',
     automatic: 'Tự động ({{language}})',
     teamAutomatic: 'Tự động (ngôn ngữ trình duyệt của từng người)',

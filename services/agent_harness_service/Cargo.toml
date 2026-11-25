@@ -64,7 +64,6 @@ ai_toolset = { path = "../../crates/ai_toolset" }
 calendar_events = { path = "../../crates/calendar_events", features = ["postgres"] }
 ai_usage = { path = "../../crates/ai_usage" }
 analytics_client = { path = "../../crates/analytics_client" }
-user_consent = { path = "../../crates/user_consent", features = ["analytics", "postgres"] }
 anyhow = { workspace = true }
 async-stream = { workspace = true }
 async-trait = { workspace = true }

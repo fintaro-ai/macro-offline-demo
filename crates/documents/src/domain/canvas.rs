@@ -1,7 +1,7 @@
 //! Permission-scoped live Canvas reading and AI editing.
 
 use super::{
-    permission_token::{BotTokenScope, encode_scoped_permission_token},
+    permission_token::encode_permission_token,
     ports::{
         DocumentService,
         editing::{EditUsage, EditingWorkerService, EditorName},
@@ -341,7 +341,6 @@ impl<D: CanvasDocumentLookup, W: EditingWorkerService> CanvasService<D, W> {
                 &receipt.entity().entity_id,
                 user,
                 actor,
-                receipt.auth(),
                 AccessLevel::View,
                 CanvasRequest::Read { item_ids, format },
             )
@@ -383,7 +382,6 @@ impl<D: CanvasDocumentLookup, W: EditingWorkerService> CanvasService<D, W> {
                 &receipt.entity().entity_id,
                 user,
                 actor,
-                receipt.auth(),
                 AccessLevel::View,
                 CanvasRequest::Render { item_ids, crop },
             )
@@ -462,7 +460,6 @@ impl<D: CanvasDocumentLookup, W: EditingWorkerService> CanvasService<D, W> {
                 &receipt.entity().entity_id,
                 user,
                 actor,
-                receipt.auth(),
                 AccessLevel::Edit,
                 CanvasRequest::Edit {
                     instructions,
@@ -537,7 +534,6 @@ impl<D: CanvasDocumentLookup, W: EditingWorkerService> CanvasService<D, W> {
                 &receipt.entity().entity_id,
                 user,
                 actor,
-                receipt.auth(),
                 AccessLevel::Edit,
                 request,
             )
@@ -573,17 +569,15 @@ impl<D: CanvasDocumentLookup, W: EditingWorkerService> CanvasService<D, W> {
         document_id: &str,
         user: &MacroUserIdStr<'static>,
         actor: Option<&str>,
-        auth: &EntityAccessAuth,
         access: AccessLevel,
         request: CanvasRequest,
     ) -> Result<CanvasResult, CanvasError> {
-        let token = encode_scoped_permission_token(
+        let token = encode_permission_token(
             Some(user.to_string()),
             document_id.to_owned(),
             access,
             &self.token_secret,
             actor.map(str::to_owned),
-            actor.and_then(|_| BotTokenScope::of_actor(auth)),
         )
         .map_err(|error| CanvasError::Internal(error.into()))?;
         self.worker

@@ -98,28 +98,11 @@ fn kickstart_with_google_adds_lambda_and_both_idps_after_the_application() {
         gmail["oauth2"]["client_id"],
         "abc.apps.googleusercontent.com"
     );
-    let scopes: std::collections::BTreeSet<&str> = gmail["oauth2"]["scope"]
-        .as_str()
-        .unwrap()
-        .split_ascii_whitespace()
-        .collect();
-    assert_eq!(
-        scopes,
-        [
-            "openid",
-            "profile",
-            "email",
-            "https://www.googleapis.com/auth/calendar.events",
-            "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
-        ]
-        .into(),
-        "sign-in asks for no restricted Gmail scope"
-    );
     assert!(
-        gmail["oauth2"]["authorization_endpoint"]
+        gmail["oauth2"]["scope"]
             .as_str()
             .unwrap()
-            .contains("include_granted_scopes=true")
+            .contains("gmail.modify")
     );
     assert_eq!(
         gmail["applicationConfiguration"][identity::APPLICATION_ID]["createRegistration"],
@@ -360,16 +343,6 @@ fn agent_oauth_redirects_follow_the_instance_proxy_port() {
         !named.iter().any(|url| url.contains("localhost:8085")),
         "named instance must not keep the retired DCS callback: {named:?}"
     );
-}
-
-#[test]
-fn browser_sso_callback_uses_each_instances_https_proxy() {
-    for (auth_port, proxy_port) in [(8080, 8090), (31011, 31019)] {
-        let redirects = authorized_redirects(3000, auth_port, proxy_port);
-        assert!(redirects.contains(&format!(
-            "https://localhost:{proxy_port}/auth/oauth/redirect"
-        )));
-    }
 }
 
 #[test]

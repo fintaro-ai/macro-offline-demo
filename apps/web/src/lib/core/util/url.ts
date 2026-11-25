@@ -134,9 +134,9 @@ export function transformShortIdInUrlPathname(pathname: string) {
   return newPathname;
 }
 
-/** Canonical route segments that differ from the entity type. */
+/** Canonical route segments that differ from the entity type. Email threads
+ * open in Mail; /app/email is the legacy block URL. */
 const ROUTE_SEGMENTS = new Map([
-  ['md', 'drive/md'],
   ['routine', 'routines'],
   ['email', 'mail'],
 ]);

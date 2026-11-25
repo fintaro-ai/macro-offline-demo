@@ -1470,48 +1470,6 @@ export async function main({ macro }) {
 
 #[tokio::test]
 #[ignore = "requires pinned Deno runtime"]
-async fn implicit_any_errors_reject_the_program_and_explain_the_fix() {
-    let (_root, service) = checked_service().await;
-    let callback = r#"
-export async function main({ macro }: CodeContext) {
-  const items = JSON.parse('["example"]');
-  return { data: items.map(c => String(c)) };
-}
-"#;
-    let binding = r#"
-export async function main({ macro }) {
-  return { data: typeof macro };
-}
-"#;
-    for (source, code, hint) in [
-        (callback, "TS7006", "(c: any) =>"),
-        (
-            binding,
-            "TS7031",
-            "export async function main({ macro }: CodeContext)",
-        ),
-    ] {
-        let (events, outcome) = run(&service, source, 20_000).await;
-        assert!(
-            events
-                .iter()
-                .all(|event| !matches!(event.kind, EventKind::Started))
-        );
-        let Outcome::Failed { error } = outcome else {
-            panic!("expected a failure, got {outcome:?}");
-        };
-        assert_eq!(error.code, FailureCode::Compile);
-        assert!(error.message.contains(code), "{}", error.message);
-        assert!(error.message.contains(hint), "{}", error.message);
-        if code == "TS7031" {
-            assert!(error.message.contains("global"), "{}", error.message);
-        }
-    }
-    service.shutdown().await;
-}
-
-#[tokio::test]
-#[ignore = "requires pinned Deno runtime"]
 async fn a_typed_program_with_handlebars_checks_and_runs() {
     let (_root, service) = checked_service().await;
     let source = r#"import Handlebars from 'handlebars';

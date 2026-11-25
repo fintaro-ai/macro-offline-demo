@@ -946,9 +946,9 @@ async fn set_active_call_recording_key_updates_matching_call(
 
     // Should update and return true.
     let updated = repo
-        .complete_recording_phase("egress-123", Some(recording_key.to_owned()), Utc::now())
+        .set_active_call_recording_key("egress-123", recording_key)
         .await?;
-    assert!(updated.is_some());
+    assert!(updated);
 
     sqlx::query!(
         r#"UPDATE calls SET preview_url = $2 WHERE id = $1"#,
@@ -986,13 +986,12 @@ async fn set_active_call_recording_key_returns_false_when_no_match(
     let repo = repo(pool);
 
     let updated = repo
-        .complete_recording_phase(
+        .set_active_call_recording_key(
             "nonexistent-egress",
-            Some("0195cea6-fc16-72f2-93b6-144df711f270/2026-04-10T210832.mp4".to_owned()),
-            Utc::now(),
+            "0195cea6-fc16-72f2-93b6-144df711f270/2026-04-10T210832.mp4",
         )
         .await?;
-    assert!(updated.is_none());
+    assert!(!updated);
 
     Ok(())
 }
@@ -3973,193 +3972,6 @@ async fn attach_meeting_recording_survives_archival(pool: Pool<Postgres>) -> any
             .attach_meeting_recording(&Uuid::now_v7(), "missing-recording")
             .await?
     );
-    Ok(())
-}
-
-#[sqlx::test(
-    fixtures(path = "../../../fixtures", scripts("call_repo")),
-    migrator = "MACRO_DB_MIGRATIONS"
-)]
-async fn late_egress_start_preserves_the_transcriber_playback_anchor(
-    pool: Pool<Postgres>,
-) -> anyhow::Result<()> {
-    let repo = repo(pool);
-    assert!(repo.attach_meeting_recording(&CALL1, "egress").await?);
-    let started_at = "2024-01-01T12:00:01Z".parse::<chrono::DateTime<Utc>>()?;
-    let first_audio = started_at + chrono::Duration::milliseconds(700);
-    repo.create_transcript_segment(
-        &CALL1,
-        &TranscriptSegmentRequest {
-            segment_id: "segment".to_owned(),
-            speaker_id: USER_A.to_string(),
-            diarized_speaker_id: None,
-            content: "A transcript segment".to_owned(),
-            started_at: first_audio,
-            ended_at: None,
-            is_final: true,
-            stream_started_at: Some(first_audio),
-            embedding: None,
-        },
-        None,
-    )
-    .await?;
-    repo.set_recording_started_at_by_egress_id("egress", started_at, true)
-        .await?;
-
-    let record = repo.get_call_record_by_call_id(&CALL1).await?.unwrap();
-    assert_eq!(record.recording_phases[0].started_at, first_audio);
-    assert_eq!(
-        record.transcript[0].recording_phase_id.as_deref(),
-        Some("egress")
-    );
-    Ok(())
-}
-
-#[sqlx::test(
-    fixtures(path = "../../../fixtures", scripts("call_repo")),
-    migrator = "MACRO_DB_MIGRATIONS"
-)]
-async fn delayed_recording_completion_survives_second_egress_and_archival(
-    pool: Pool<Postgres>,
-) -> anyhow::Result<()> {
-    let repo = repo(pool);
-    assert!(
-        repo.attach_meeting_recording(&CALL1, "first-egress")
-            .await?
-    );
-    assert!(
-        repo.attach_meeting_recording(&CALL1, "second-egress")
-            .await?
-    );
-    let first_start = "2024-01-01T12:00:01Z".parse::<chrono::DateTime<Utc>>()?;
-    let second_start = first_start + chrono::Duration::seconds(10);
-    // A completion webhook can revisit the already registered first phase.
-    repo.register_recording_webhook(&CALL1, "first-egress", Some(first_start))
-        .await?;
-    repo.set_recording_started_at_by_egress_id("first-egress", first_start, true)
-        .await?;
-    assert_eq!(
-        repo.get_call_by_id(&CALL1)
-            .await?
-            .unwrap()
-            .egress_id
-            .as_deref(),
-        Some("second-egress")
-    );
-    let first_end = first_start + chrono::Duration::seconds(7);
-    let second_end = second_start + chrono::Duration::seconds(4);
-    for (id, start, end) in [
-        (
-            "first-segment",
-            first_end - chrono::Duration::seconds(2),
-            first_end,
-        ),
-        (
-            "second-segment",
-            second_start + chrono::Duration::seconds(1),
-            second_end,
-        ),
-    ] {
-        repo.create_transcript_segment(
-            &CALL1,
-            &TranscriptSegmentRequest {
-                segment_id: id.to_owned(),
-                speaker_id: USER_A.to_string(),
-                diarized_speaker_id: None,
-                content: id.to_owned(),
-                started_at: start,
-                ended_at: Some(end),
-                is_final: true,
-                stream_started_at: None,
-                embedding: None,
-            },
-            None,
-        )
-        .await?;
-    }
-
-    // Finalize the first phase while the call is live, the second after archival.
-    assert!(
-        repo.complete_recording_phase("first-egress", Some("first.mp4".to_owned()), first_end)
-            .await?
-            .is_some()
-    );
-    repo.archive_call(&CALL1).await?;
-    repo.set_recording_started_at_by_egress_id("second-egress", second_start, true)
-        .await?;
-    assert!(
-        repo.complete_recording_phase("second-egress", Some("second.mp4".to_owned()), second_end)
-            .await?
-            .is_some()
-    );
-    assert!(
-        repo.complete_recording_phase("first-egress", Some("first.mp4".to_owned()), first_end)
-            .await?
-            .is_none()
-    );
-
-    let record = repo.get_call_record_by_call_id(&CALL1).await?.unwrap();
-    assert_eq!(
-        record.transcript.len(),
-        2,
-        "archival must preserve the phase boundary"
-    );
-    assert_eq!(
-        record.transcript[0].recording_phase_id.as_deref(),
-        Some("first-egress")
-    );
-    assert_eq!(
-        record.transcript[1].recording_phase_id.as_deref(),
-        Some("second-egress")
-    );
-
-    let phases = record.recording_phases;
-    assert_eq!(phases.len(), 2);
-    assert_eq!(phases[0].recording_key.as_deref(), Some("first.mp4"));
-    assert_eq!(phases[0].ended_at, Some(first_end));
-    assert_eq!(phases[1].recording_key.as_deref(), Some("second.mp4"));
-    assert_eq!(phases[1].ended_at, Some(second_end));
-
-    for egress_id in ["first-egress", "second-egress"] {
-        assert_eq!(
-            repo.get_call_record_by_egress_id(egress_id).await?,
-            Some((CALL1, Some(CH1)))
-        );
-    }
-    Ok(())
-}
-
-#[sqlx::test(
-    fixtures(path = "../../../fixtures", scripts("call_repo")),
-    migrator = "MACRO_DB_MIGRATIONS"
-)]
-async fn late_registration_of_an_unknown_phase_preserves_the_current_egress(
-    pool: Pool<Postgres>,
-) -> anyhow::Result<()> {
-    let repo = repo(pool);
-    assert!(
-        repo.attach_meeting_recording(&CALL1, "current-egress")
-            .await?
-    );
-
-    let first_start = "2024-01-01T12:00:01Z".parse::<chrono::DateTime<Utc>>()?;
-    repo.register_recording_webhook(&CALL1, "late-egress", Some(first_start))
-        .await?;
-    let finished = repo
-        .complete_recording_phase(
-            "late-egress",
-            Some("late.mp4".to_owned()),
-            first_start + chrono::Duration::seconds(4),
-        )
-        .await?
-        .unwrap();
-    let record = repo.get_call_record_by_call_id(&CALL1).await?.unwrap();
-
-    assert_eq!(finished.call_id, CALL1);
-    assert_eq!(record.egress_id.as_deref(), Some("current-egress"));
-    assert!(record.recording_phases.iter().any(|phase| {
-        phase.id == "late-egress" && phase.recording_key.as_deref() == Some("late.mp4")
-    }));
     Ok(())
 }
 

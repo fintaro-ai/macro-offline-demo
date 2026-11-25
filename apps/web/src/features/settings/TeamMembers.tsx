@@ -3,10 +3,7 @@ import { SearchBar } from '@app/components/view-shell/SearchBar';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
-import {
-  ENABLE_UPSTREAM_BILLING,
-  enableCrmMemberAccessChanges,
-} from '@core/constant/featureFlags';
+import { enableCrmMemberAccessChanges } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import {
@@ -274,7 +271,6 @@ export function TeamMembers(props: { team: TeamSummary }) {
   // seat from Billing.
   const billingSummary = useAiBillingSummaryQuery();
   const showSeatPlans = () => {
-    if (!ENABLE_UPSTREAM_BILLING) return false;
     const team = teamQuery.data?.team;
     if (!team) return false;
     if (team.enterprise) return true;

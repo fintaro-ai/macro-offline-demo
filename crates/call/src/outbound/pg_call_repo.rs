@@ -7,7 +7,6 @@ mod lifecycle;
 mod meetings;
 mod preparations;
 mod property_clauses;
-mod recording_phases;
 mod team_share;
 
 #[cfg(test)]
@@ -36,9 +35,9 @@ use crate::domain::meetings::{
 use crate::domain::models::{
     ActiveCallSummary, AddParticipantError, ArchivedCall, Call, CallError, CallParticipant,
     CallPeople, CallRecord, CallRecordGuest, CallRecordPage, CallRecordParticipant,
-    CallRecordPreview, CallRecordPreviewData, CallRecordTranscriptSegment, CallRecordingCompletion,
-    CallRecordingPhase, CustomSpeakerAssignment, DeletedCallRecordStorageKeys,
-    EditCallRecordRepoArgs, EnrichedCallTranscript, TranscriptSegmentRequest, WithCallId,
+    CallRecordPreview, CallRecordPreviewData, CallRecordTranscriptSegment, CustomSpeakerAssignment,
+    DeletedCallRecordStorageKeys, EditCallRecordRepoArgs, EnrichedCallTranscript,
+    TranscriptSegmentRequest, WithCallId,
 };
 use crate::domain::ports::CallRepository;
 
@@ -254,28 +253,6 @@ impl PgCallRepo {
     }
 }
 
-#[cfg(test)]
-impl PgCallRepo {
-    #[tracing::instrument(err, skip(self))]
-    async fn get_call_record_by_egress_id(
-        &self,
-        egress_id: &str,
-    ) -> Result<Option<(Uuid, Option<Uuid>)>, sqlx::Error> {
-        let record = sqlx::query!(
-            r#"
-            SELECT cr.id, cr.channel_id
-            FROM call_recording_phases phase
-            JOIN call_records cr ON cr.id = phase.call_id
-            WHERE phase.id = $1
-            "#,
-            egress_id,
-        )
-        .fetch_optional(&self.pool)
-        .await?;
-        Ok(record.map(|record| (record.id, record.channel_id)))
-    }
-}
-
 impl CallRepository for PgCallRepo {
     type Err = sqlx::Error;
 
@@ -304,39 +281,6 @@ impl CallRepository for PgCallRepo {
         )
         .fetch_one(&self.pool)
         .await
-    }
-
-    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
-    async fn authorized_voice_humans(
-        &self,
-        call_id: Uuid,
-        identities: &[String],
-    ) -> Result<Vec<String>, Self::Err> {
-        let mut tx = self.pool.begin().await?;
-        sqlx::query!("SET LOCAL statement_timeout = '3s'")
-            .execute(tx.as_mut())
-            .await?;
-        let humans = sqlx::query_scalar!(r#"
-            SELECT p.user_id FROM call_participants p
-            JOIN "User" u ON u.id = p.user_id AND u."isAgent" = false
-            JOIN calls c ON c.id = p.call_id
-            WHERE p.call_id = $1 AND p.user_id = ANY($2)
-              AND p.left_at IS NULL AND p.client = 'person'
-              AND (EXISTS (
-                  SELECT 1 FROM comms_channel_participants cp
-                  WHERE cp.channel_id = c.channel_id AND cp.user_id = p.user_id AND cp.left_at IS NULL
-              ) OR (c.channel_id IS NULL AND EXISTS (
-                  SELECT 1 FROM call_meetings m WHERE m.id = c.meeting_id AND m.cancelled_at IS NULL
-                    AND (m.user_id = p.user_id OR EXISTS (
-                        SELECT 1 FROM call_participants attended WHERE attended.call_id = c.id AND attended.user_id = p.user_id
-                    ) OR EXISTS (
-                        SELECT 1 FROM call_invitees i WHERE i.call_id = c.id AND i.user_id = p.user_id
-                    ))
-              )))
-            LIMIT 128
-        "#, call_id, identities).fetch_all(tx.as_mut()).await?;
-        tx.commit().await?;
-        Ok(humans)
     }
 
     async fn list_joinable_calls(&self, user_id: &str) -> Result<Vec<Call>, Self::Err> {
@@ -1123,7 +1067,15 @@ impl CallRepository for PgCallRepo {
 
     #[tracing::instrument(err, skip(self))]
     async fn set_egress_id(&self, call_id: &Uuid, egress_id: &str) -> Result<(), Self::Err> {
-        self.attach_meeting_recording(call_id, egress_id).await?;
+        sqlx::query!(
+            r#"
+            UPDATE calls SET egress_id = $2 WHERE id = $1
+            "#,
+            call_id,
+            egress_id,
+        )
+        .execute(&self.pool)
+        .await?;
         Ok(())
     }
 
@@ -1133,18 +1085,29 @@ impl CallRepository for PgCallRepo {
         call_id: &Uuid,
         egress_id: &str,
     ) -> Result<bool, Self::Err> {
-        recording_phases::attach(&self.pool, call_id, egress_id, None, false).await
-    }
-
-    #[tracing::instrument(err, skip(self))]
-    async fn register_recording_webhook(
-        &self,
-        call_id: &Uuid,
-        egress_id: &str,
-        started_at: Option<DateTime<Utc>>,
-    ) -> Result<(), Self::Err> {
-        recording_phases::attach(&self.pool, call_id, egress_id, started_at, true).await?;
-        Ok(())
+        // This UPDATE takes the same row lock as archival. If it wins, archival
+        // copies the egress ID. If archival wins, the second statement sees the
+        // committed archived record under READ COMMITTED.
+        let active = sqlx::query!(
+            r#"
+            UPDATE calls SET egress_id = $2 WHERE id = $1
+            "#,
+            call_id,
+            egress_id,
+        )
+        .execute(&self.pool)
+        .await?;
+        if active.rows_affected() > 0 {
+            return Ok(true);
+        }
+        sqlx::query!(
+            "UPDATE call_records SET egress_id = $2 WHERE id = $1",
+            call_id,
+            egress_id,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(false)
     }
 
     #[tracing::instrument(err, skip(self))]
@@ -1184,36 +1147,95 @@ impl CallRepository for PgCallRepo {
         self.archive_session(call_id, true, None).await
     }
 
-    #[tracing::instrument(err, skip(self, recording_key))]
-    async fn complete_recording_phase(
+    #[tracing::instrument(err, skip(self))]
+    async fn set_recording_key(
+        &self,
+        call_record_id: &Uuid,
+        recording_key: &str,
+    ) -> Result<(), Self::Err> {
+        sqlx::query!(
+            r#"
+            UPDATE call_records SET recording_key = $2 WHERE id = $1
+            "#,
+            call_record_id,
+            recording_key,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    #[tracing::instrument(err, skip(self))]
+    async fn get_call_record_by_egress_id(
         &self,
         egress_id: &str,
-        recording_key: Option<String>,
-        ended_at: DateTime<Utc>,
-    ) -> Result<Option<CallRecordingCompletion>, Self::Err> {
-        recording_phases::complete(&self.pool, egress_id, recording_key.as_deref(), ended_at).await
+    ) -> Result<Option<(Uuid, Option<Uuid>)>, Self::Err> {
+        let record = sqlx::query!(
+            r#"
+            SELECT id, channel_id FROM call_records WHERE egress_id = $1
+            "#,
+            egress_id,
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(record.map(|record| (record.id, record.channel_id)))
+    }
+
+    #[tracing::instrument(err, skip(self))]
+    async fn set_active_call_recording_key(
+        &self,
+        egress_id: &str,
+        recording_key: &str,
+    ) -> Result<bool, Self::Err> {
+        let result = sqlx::query!(
+            r#"
+            UPDATE calls SET recording_key = $2 WHERE egress_id = $1
+            "#,
+            egress_id,
+            recording_key,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
     }
 
     #[tracing::instrument(err, skip(self))]
     async fn set_recording_started_at_by_egress_id(
         &self,
         egress_id: &str,
-        started_at: DateTime<Utc>,
-        confirmed: bool,
+        started_at: chrono::DateTime<chrono::Utc>,
     ) -> Result<bool, Self::Err> {
-        let result = sqlx::query!(
+        let active = sqlx::query!(
             r#"
-            UPDATE call_recording_phases
-            SET started_at = $2, start_confirmed = $3
-            WHERE id = $1 AND NOT start_confirmed
+            UPDATE calls
+               SET recording_started_at = $2
+             WHERE egress_id = $1
+               AND recording_started_at IS NULL
             "#,
             egress_id,
             started_at,
-            confirmed,
         )
         .execute(&self.pool)
         .await?;
-        Ok(result.rows_affected() > 0)
+        if active.rows_affected() > 0 {
+            return Ok(true);
+        }
+
+        // Fall through: if the call already archived (rare race), persist on
+        // the archived row instead.
+        let archived = sqlx::query!(
+            r#"
+            UPDATE call_records
+               SET recording_started_at = $2
+             WHERE egress_id = $1
+               AND recording_started_at IS NULL
+            "#,
+            egress_id,
+            started_at,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(archived.rows_affected() > 0)
     }
 
     #[tracing::instrument(err, skip(self, segment))]
@@ -1260,10 +1282,6 @@ impl CallRepository for PgCallRepo {
                 UPDATE calls
                 SET recording_started_at = $1
                 WHERE id = $2
-                  AND NOT EXISTS (
-                    SELECT 1 FROM call_recording_phases
-                    WHERE call_id = $2 AND id IS DISTINCT FROM egress_id
-                  )
                   AND (
                     recording_started_at IS NULL
                     OR recording_started_at = date_trunc('second', recording_started_at)
@@ -1287,10 +1305,6 @@ impl CallRepository for PgCallRepo {
                     UPDATE call_records
                     SET recording_started_at = $1
                     WHERE id = $2
-                  AND NOT EXISTS (
-                    SELECT 1 FROM call_recording_phases
-                    WHERE call_id = $2 AND id IS DISTINCT FROM egress_id
-                  )
                       AND (
                         recording_started_at IS NULL
                         OR recording_started_at = date_trunc('second', recording_started_at)
@@ -1411,7 +1425,6 @@ impl CallRepository for PgCallRepo {
             })
             .collect();
 
-            let recording_phases = recording_phases::list(tx.as_mut(), call_id).await?;
             let transcript = sqlx::query!(
                 r#"
                 SELECT id, segment_id, speaker_id, diarized_speaker_id, content, started_at, ended_at, sequence_num
@@ -1425,7 +1438,6 @@ impl CallRepository for PgCallRepo {
             .await?
             .into_iter()
             .map(|row| CallRecordTranscriptSegment {
-                recording_phase_id: CallRecordingPhase::containing(&recording_phases, row.started_at).map(|phase| phase.id.clone()),
                 transcript_id: row.id,
                 segment_id: Some(row.segment_id),
                 speaker_id: row.speaker_id,
@@ -1439,7 +1451,6 @@ impl CallRepository for PgCallRepo {
 
             tx.commit().await?;
             return Ok(Some(CallRecord {
-                recording_phases,
                 call_id: active.id,
                 user_access_level: None,
                 channel_id: active.channel_id,
@@ -1537,7 +1548,6 @@ impl CallRepository for PgCallRepo {
         })
         .collect();
 
-        let recording_phases = recording_phases::list(tx.as_mut(), call_id).await?;
         let transcript = sqlx::query!(
             r#"
             SELECT id, segment_id, speaker_id, diarized_speaker_id, custom_speaker, content, started_at, ended_at, sequence_num
@@ -1551,7 +1561,6 @@ impl CallRepository for PgCallRepo {
         .await?
         .into_iter()
         .map(|row| CallRecordTranscriptSegment {
-            recording_phase_id: CallRecordingPhase::containing(&recording_phases, row.started_at).map(|phase| phase.id.clone()),
             transcript_id: row.id,
             segment_id: row.segment_id,
             speaker_id: row.custom_speaker.unwrap_or(row.speaker_id),
@@ -1565,7 +1574,6 @@ impl CallRepository for PgCallRepo {
 
         tx.commit().await?;
         Ok(Some(CallRecord {
-            recording_phases,
             call_id: archived.id,
             user_access_level: None,
             channel_id: archived.channel_id,
@@ -1789,20 +1797,6 @@ impl CallRepository for PgCallRepo {
     ) -> Result<Option<DeletedCallRecordStorageKeys>, Self::Err> {
         let mut tx = self.pool.begin().await?;
 
-        sqlx::query_scalar!(
-            "SELECT id FROM call_records WHERE id = $1 FOR UPDATE",
-            call_record_id
-        )
-        .fetch_optional(tx.as_mut())
-        .await?;
-        let recording_phase_keys = sqlx::query_scalar!(
-            r#"SELECT recording_key AS "recording_key!" FROM call_recording_phases
-               WHERE call_id = $1 AND recording_key IS NOT NULL"#,
-            call_record_id,
-        )
-        .fetch_all(tx.as_mut())
-        .await?;
-
         let row = sqlx::query!(
             r#"
             DELETE FROM call_records WHERE id = $1 RETURNING recording_key, preview_url
@@ -1821,7 +1815,6 @@ impl CallRepository for PgCallRepo {
 
         tx.commit().await?;
         Ok(row.map(|r| DeletedCallRecordStorageKeys {
-            recording_phase_keys,
             recording_key: r.recording_key,
             preview_key: r.preview_url,
         }))

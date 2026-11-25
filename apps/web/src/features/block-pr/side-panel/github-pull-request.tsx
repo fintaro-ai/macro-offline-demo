@@ -1,6 +1,4 @@
 import { SidePanel } from '@components/app/side-panel/SidePanel';
-import { proxyImageUrl } from '@core/util/imageProxy';
-import { createNativeImageSrc } from '@core/util/nativeImageSrc';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
 import CheckCircle from '@icon/system/regular/check-circle.svg';
 import Circle from '@icon/system/regular/circle.svg';
@@ -47,9 +45,7 @@ function githubDisplayLogin(login: string): string {
 }
 
 function githubAvatarUrl(login: string): string {
-  return proxyImageUrl(
-    `https://github.com/${githubDisplayLogin(login)}.png?size=48`
-  );
+  return `https://github.com/${githubDisplayLogin(login)}.png?size=48`;
 }
 
 function checkDuration(check: GithubPullRequestCheckRun): string | null {
@@ -159,23 +155,17 @@ export function GithubPullRequestDetailsRows(props: {
               </>
             }
           >
-            {(authorLogin) => {
-              const src = createNativeImageSrc(
-                () => githubAvatarUrl(authorLogin()),
-                { onError: () => {} }
-              );
-              return (
-                <>
-                  <img
-                    src={src() || undefined}
-                    alt={authorLogin()}
-                    class="size-3.5 rounded-full shrink-0"
-                    loading="lazy"
-                  />
-                  <span class="truncate">{authorLogin()}</span>
-                </>
-              );
-            }}
+            {(authorLogin) => (
+              <>
+                <img
+                  src={githubAvatarUrl(authorLogin())}
+                  alt={authorLogin()}
+                  class="size-3.5 rounded-full shrink-0"
+                  loading="lazy"
+                />
+                <span class="truncate">{authorLogin()}</span>
+              </>
+            )}
           </Show>
         </SidePanel.Pill>
       </SidePanel.Row>

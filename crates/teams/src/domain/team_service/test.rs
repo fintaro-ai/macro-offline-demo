@@ -72,7 +72,6 @@ use crate::domain::{
 mod crm_member_access;
 mod delete_team;
 mod directory_changes;
-mod feedback_channel;
 mod invite_link;
 mod team_agent;
 
@@ -153,7 +152,6 @@ struct MockTeamRepository {
     non_admin_invites_toggle_calls: Arc<Mutex<Vec<uuid::Uuid>>>,
     delete_team_calls: Arc<Mutex<Vec<uuid::Uuid>>>,
     fail_delete_team: bool,
-    deleted_feedback_channel_id: Option<uuid::Uuid>,
     fail_get_all_team_members: bool,
     team_ids: Vec<uuid::Uuid>,
     reject_owner: bool,
@@ -252,7 +250,6 @@ impl MockTeamRepository {
             non_admin_invites_toggle_calls: Arc::new(Mutex::new(Vec::new())),
             delete_team_calls: Arc::new(Mutex::new(Vec::new())),
             fail_delete_team: false,
-            deleted_feedback_channel_id: None,
             fail_get_all_team_members: false,
             team_ids: Vec::new(),
             reject_owner: false,
@@ -555,11 +552,7 @@ impl TeamRepository for MockTeamRepository {
                 Err(RemoveUserFromTeamError::CannotRemoveOwner)
             } else {
                 removed_member
-                    .map(|member| RemovedTeamMember {
-                        member,
-                        crm_access,
-                        feedback_memberships: None,
-                    })
+                    .map(|member| RemovedTeamMember { member, crm_access })
                     .ok_or(RemoveUserFromTeamError::UserNotInTeam)
             }
         }
@@ -622,8 +615,7 @@ impl TeamRepository for MockTeamRepository {
     fn delete_team(
         &self,
         cleared: &ClearedTeam,
-    ) -> impl Future<Output = Result<crate::domain::model::DeletedTeamFeedback, TeamError>> + Send
-    {
+    ) -> impl Future<Output = Result<(), TeamError>> + Send {
         self.delete_team_calls
             .lock()
             .unwrap()
@@ -633,17 +625,13 @@ impl TeamRepository for MockTeamRepository {
             bot_ids: cleared.bot_ids().to_vec(),
         });
         let fail = self.fail_delete_team;
-        let channel_id = self.deleted_feedback_channel_id;
         async move {
             if fail {
                 Err(TeamError::StorageLayerError(anyhow::anyhow!(
                     "team deletion failed"
                 )))
             } else {
-                Ok(crate::domain::model::DeletedTeamFeedback {
-                    channel_id,
-                    ..Default::default()
-                })
+                Ok(())
             }
         }
     }

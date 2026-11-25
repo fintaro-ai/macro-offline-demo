@@ -22,7 +22,6 @@ import type {
   CallPlayerResizeEdge,
   CallPreviewPin,
 } from '../core/call-mini-player';
-import { isVisibleCallParticipant } from '../core/voice-participant';
 import { LK_TRACK_SOURCE } from '../livekit-loader';
 import { MutedMicrophoneBadge } from '../MutedMicrophoneBadge';
 import { createHeldCallPreview } from '../primitives/call-mini-player-selection';
@@ -77,12 +76,7 @@ export function CallMiniPlayer(props: {
     };
     return [
       ...Array.from(call.remoteParticipants().values())
-        .filter((participant) =>
-          isVisibleCallParticipant(
-            participant,
-            call.voice?.expectedParticipant()
-          )
-        )
+        .filter((participant) => !participant.isAgent)
         .map((participant) =>
           preview(participant, false, call.isParticipantSpeaking(participant))
         ),

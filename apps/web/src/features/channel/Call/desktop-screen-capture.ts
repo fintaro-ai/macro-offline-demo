@@ -66,7 +66,7 @@ function desktopCaptureConstraints(sourceId: string): MediaStreamConstraints {
       mandatory: {
         chromeMediaSource: 'desktop',
         chromeMediaSourceId: sourceId,
-        maxFrameRate: 60,
+        maxFrameRate: 30,
       },
     },
   };

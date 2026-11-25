@@ -44,7 +44,7 @@ impl ConnectionTransactions for PgConnectionTransactions {
         email: &str,
         child: &str,
         provisional: Link,
-        cursor: Option<&str>,
+        cursor: &str,
     ) -> Result<Link, ConnectionError> {
         let mut tx = crate::outbound::link_lock::begin(&self.0)
             .await
@@ -52,7 +52,7 @@ impl ConnectionTransactions for PgConnectionTransactions {
         crate::outbound::mailbox_init::lock_gmail_connection(&mut tx, actor, email)
             .await
             .map_err(ConnectionError::MailboxInitialization)?;
-        let link = record_link(tx.as_mut(), provisional, cursor).await?;
+        let link = enable_gmail_sync_for(tx.as_mut(), provisional, cursor).await?;
         macro_db_client::macro_user_links::insert_edge(&mut *tx, actor, child, link.id)
             .await
             .map_err(database("Failed to insert macro_user_links edge"))?;
@@ -66,7 +66,7 @@ impl ConnectionTransactions for PgConnectionTransactions {
         &self,
         actor: &str,
         provisional: Link,
-        cursor: Option<&str>,
+        cursor: &str,
     ) -> Result<Link, ConnectionError> {
         let mut tx = crate::outbound::link_lock::begin(&self.0)
             .await
@@ -78,7 +78,7 @@ impl ConnectionTransactions for PgConnectionTransactions {
         )
         .await
         .map_err(ConnectionError::MailboxInitialization)?;
-        let link = record_link(tx.as_mut(), provisional, cursor).await?;
+        let link = enable_gmail_sync_for(tx.as_mut(), provisional, cursor).await?;
         tx.commit()
             .await
             .map_err(database("Failed to commit link transaction"))?;
@@ -145,24 +145,20 @@ impl ConnectionTransactions for PgConnectionTransactions {
     }
 }
 
-/// Records the link, and for a mailbox the Gmail history cursor its sync
-/// starts from. The cursor is what makes a Google link a mailbox; a link
-/// connected for its calendar alone has none.
+/// Persists a provisionally registered link and its initial provider cursor atomically.
 #[tracing::instrument(skip(conn), err)]
-pub(crate) async fn record_link(
+async fn enable_gmail_sync_for(
     conn: &mut sqlx::PgConnection,
     link: Link,
-    history_id: Option<&str>,
+    history_id: &str,
 ) -> Result<Link, ConnectionError> {
     let link = email_db_client::links::insert::upsert_link(&mut *conn, link)
         .await
         .map_err(database("Failed to upsert link"))?;
 
-    if let Some(history_id) = history_id {
-        email_db_client::histories::upsert_gmail_history(&mut *conn, link.id, history_id)
-            .await
-            .map_err(database("Failed to upsert gmail history"))?;
-    }
+    email_db_client::histories::upsert_gmail_history(&mut *conn, link.id, history_id)
+        .await
+        .map_err(database("Failed to upsert gmail history"))?;
 
     Ok(link)
 }

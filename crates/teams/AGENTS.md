@@ -24,34 +24,10 @@ event contract (schema, sanitization, delivery semantics).
   invites, swept hourly in `authentication_service`. The repository claims
   due invites and counts the reminder before sending, so replicas never
   double-send and a failed send drops that reminder rather than retrying.
-- `src/domain/task_standard.rs` + `src/inbound/axum_router/task_standard.rs`:
-  the team's task standard skill (`team_task_settings`). Any member reads it
-  (`GET /team/task-standard`); admins set or clear it (`PATCH`) with an active
-  markdown skill they can view. Agents resolve it through `ai_tools`.
-- `team_user.joined_at` (migration `20261122001036`) is set by the column default on every membership insert (create, invite accept, direct join); no writer lists it. Pre-existing rows carry the migration time. Rows are deleted on leave/removal (seat count decremented), so it is not a membership history, and a rollback re-insert gets a fresh `joined_at`.
 - `src/domain/invite_rewards.rs`: the `InviteRewarder` port, called when an
   invite is accepted or someone joins through an invite link (rewarding the
   sender or `team_invite_link.created_by`). Billing implements it in
   `authentication_service`; `teams` cannot depend on `ai_billing`.
-- `src/domain/feedback_channel.rs` + `src/outbound/feedback_channel_repo.rs`: the
-  private feedback channel each new team gets with its owner and the configured
-  operator contacts (`TeamFeedbackChannel` hook, called best-effort at the end of
-  `create_team`, `join_team` and `join_team_directly`, never for agents; a removed
-  member's feedback memberships are suspended in the same transaction as their team
-  removal and restored if the removal rolls back. The hook publishes revocation events
-  after every rollback point. Team deletion reads the locked marker and deletes its channel
-  in the same transaction, even if the owner left it). Authentication
-  provisions new channels only with configured operator contacts. `team.feedback_channel_id` is the
-  atomic once-only marker, and joins only add members to an existing channel.
-- `src/domain/feedback_participant_policy.rs`: uses that marker and current team
-  membership to authorize channel and bot mutations. The document storage and agent
-  harness hosts share the policy. Authentication uses the trusted lifecycle hook for
-  team provisioning and cleanup. Admission keeps a shared lock on the current account and team
-  rows through the channel membership write, including when the request is cancelled.
-  Revocation holds the team membership row lock and suspends feedback access in the same
-  transaction as deleting that team membership row.
-- `feedback_channel_audit.sql` reports existing active memberships outside that rule in a read-only
-  transaction. Pass the configured contacts as the psql variable `feedback_contacts`.
 - `src/domain/owned_entity_cleanup.rs` + `open_seat_release.rs`: account/team
   deletion side effects (owned-entity transfer, seat release). Team deletion
   calls `OwnedEntityCleanup::release_computers` after the purge and before
@@ -162,10 +138,6 @@ event contract (schema, sanitization, delivery semantics).
 - Invite and reminder emails carry the inviter's display name
   (`TeamRepository::get_user_display_name`). A failed lookup is logged and the
   email falls back to the inviter's address, so it never blocks an invite.
-
-- `GET /team/join/{team_invite_id}` accepts an invitation addressed to the
-  caller. A missing invitation and one addressed to someone else both return
-  404.
 
 - `team_invite.is_agent` makes an address with no account sign up as an agent.
   `authentication_service`'s agent setup joins the team, so the seat is added

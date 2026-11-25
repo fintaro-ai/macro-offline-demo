@@ -17,8 +17,8 @@ use crate::engine::{
     RollbackOptimisticWriteResultWire, WriteRegistration, WriteRequest, WriteResultWire,
 };
 use crate::{
-    CacheLifecycle, CacheState, InitializedCache, emit_cache_changed,
-    emit_cache_changed_with_hints, emit_mutation_settled, emit_ops_affected,
+    CacheState, InitializedCache, emit_cache_changed, emit_cache_changed_with_hints,
+    emit_mutation_settled, emit_ops_affected,
 };
 use cache_core::calendar::{CalendarCommit, CalendarRangeRequest};
 use cache_core::entity_resolver::EntityResolver;
@@ -53,14 +53,10 @@ fn people_trace_correlation(value: Option<&str>) -> Option<&str> {
 }
 
 fn engine_handle(state: &State<'_, CacheState>) -> Result<EngineHandle, String> {
-    let guard = state
+    state
         .0
         .lock()
-        .map_err(|_| "graphql cache state poisoned".to_string())?;
-    let CacheLifecycle::Running(cache) = &*guard else {
-        return Err("graphql cache is shutting down".into());
-    };
-    cache
+        .map_err(|_| "graphql cache state poisoned".to_string())?
         .as_ref()
         .map(|cache| cache.handle.clone())
         .ok_or_else(|| "graphql cache not initialized (call graphql_cache_init first)".to_string())
@@ -87,14 +83,10 @@ pub async fn graphql_cache_abandon(
     request_id: String,
 ) -> Result<bool, String> {
     // Not through a cloned handle: shutdown fails while another handle lives.
-    let guard = state
+    Ok(state
         .0
         .lock()
-        .map_err(|_| "graphql cache state poisoned".to_string())?;
-    let CacheLifecycle::Running(cache) = &*guard else {
-        return Err("graphql cache is shutting down".into());
-    };
-    Ok(cache
+        .map_err(|_| "graphql cache state poisoned".to_string())?
         .as_ref()
         .ok_or_else(|| "graphql cache not initialized (call graphql_cache_init first)".to_string())?
         .handle
@@ -141,10 +133,7 @@ pub async fn graphql_cache_init_with_schema<R: Runtime>(
             .0
             .lock()
             .map_err(|_| "graphql cache state poisoned".to_string())?;
-        let CacheLifecycle::Running(cache) = &mut *guard else {
-            return Err("graphql cache is shutting down".into());
-        };
-        if let Some(existing) = cache.as_ref() {
+        if let Some(existing) = guard.as_ref() {
             if existing.scope != scope {
                 return Err("graphql cache scope mismatch".into());
             }
@@ -176,7 +165,7 @@ pub async fn graphql_cache_init_with_schema<R: Runtime>(
                         authority,
                     );
                 });
-            *cache = Some(InitializedCache {
+            *guard = Some(InitializedCache {
                 scope,
                 handle: handle.clone(),
             });

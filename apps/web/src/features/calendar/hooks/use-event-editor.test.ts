@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { createRoot, createSignal } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCalendarEventFormController } from '../components/composer/create-calendar-event-form-controller';
@@ -215,7 +214,7 @@ describe('editing event times', () => {
       form.setField('title', 'A new point call');
       await editor.save(form.submitValues()!);
       expect(editor.saveError()).toBe(
-        `Give this event a duration before adding a ${APP_NAME} call.`
+        'Give this event a duration before adding a Macro call.'
       );
       expect(editor.pending()).toBe(false);
       expect(mocks.updateEvent).not.toHaveBeenCalled();
@@ -369,7 +368,7 @@ describe('editing event times', () => {
       location: 'Meeting room',
       description: '<p>Deploy checklist</p>',
     },
-    { label: `${APP_NAME} call`, location: savedEvent.location },
+    { label: 'Macro call', location: savedEvent.location },
   ])('sends only reminders on an invited $label event', async (overrides) => {
     const { editor, form, onSaved, dispose } = editorFor({
       ...overrides,
@@ -692,7 +691,7 @@ describe('scheduling a Macro call', () => {
   });
 
   it.each(['none', 'google_meet'] as const)(
-    `does not attach a ${APP_NAME} call when %s is selected`,
+    'does not attach a Macro call when %s is selected',
     async (conferenceChoice) => {
       const saved = vi.fn();
       const [editor, dispose] = createRoot(
@@ -793,7 +792,7 @@ describe('scheduling a Macro call', () => {
       await editor.save(values);
       expect(mocks.createMeeting).toHaveBeenCalledOnce();
       expect(mocks.updateEvent.mock.lastCall?.[0].patch.description).toContain(
-        `Join ${APP_NAME} call`
+        'Join Macro call'
       );
     } finally {
       dispose();
@@ -938,7 +937,7 @@ describe('scheduling a Macro call', () => {
 
   it('retries a failed create from scratch instead of patching a saved event', async () => {
     mocks.createEvent.mockRejectedValueOnce(
-      new Error(`the ${APP_NAME} call for the event could not be created`)
+      new Error('the Macro call for the event could not be created')
     );
     const saved = vi.fn();
     const [editor, dispose] = createRoot(
@@ -956,7 +955,7 @@ describe('scheduling a Macro call', () => {
     try {
       await editor.save(values);
       expect(mocks.failure).toHaveBeenCalledWith('Failed to create event', {
-        subtext: `the ${APP_NAME} call for the event could not be created`,
+        subtext: 'the Macro call for the event could not be created',
       });
       expect(editor.saveError()).toBeUndefined();
       expect(saved).not.toHaveBeenCalled();

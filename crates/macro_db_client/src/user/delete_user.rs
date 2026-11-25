@@ -22,7 +22,6 @@ pub async fn delete_user(
     user_id: &str,
     macro_user_id: &uuid::Uuid,
 ) -> Result<DeletedUserInfo, sqlx::Error> {
-    let mut tx = db.begin().await?;
     let info = sqlx::query!(
         r#"DELETE FROM "User" WHERE macro_user_id = $2 AND lower(id) = lower($1) RETURNING id, email, "organizationId" as organization_id"#,
         user_id,
@@ -33,15 +32,8 @@ pub async fn delete_user(
         id: r.id,
         organization_id: r.organization_id,
     })
-    .fetch_one(&mut *tx)
+    .fetch_one(db)
     .await?;
-
-    // The consent proofs are kept only until the account is deleted; no
-    // foreign key removes them, so drop them in the same transaction.
-    sqlx::query!("DELETE FROM user_consent_event WHERE user_id = $1", info.id)
-        .execute(&mut *tx)
-        .await?;
-    tx.commit().await?;
 
     Ok(info)
 }

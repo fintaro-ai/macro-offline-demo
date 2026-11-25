@@ -81,8 +81,7 @@ async fn run_server() -> anyhow::Result<()> {
         AuthServiceUrl::new()?.to_string(),
     );
 
-    let gmail_client = gmail_client::GmailClient::new(config.gmail_gcp_queue.as_ref().to_string())
-        .with_mailbox_access(config.gmail_mailbox_enabled);
+    let gmail_client = gmail_client::GmailClient::new(config.gmail_gcp_queue.as_ref().to_string());
     let redis_inner_client = redis::Client::open(config.redis_uri.as_ref())
         .inspect(|client| {
             client

@@ -1,9 +1,5 @@
 import { useAiUsageLimitState } from '@core/constant/AiUsageLimitState';
-import {
-  DEV_MODE_ENV,
-  ENABLE_UPSTREAM_BILLING,
-  LOCAL_ONLY,
-} from '@core/constant/featureFlags';
+import { DEV_MODE_ENV, LOCAL_ONLY } from '@core/constant/featureFlags';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { getWebOrigin } from '@core/util/webOrigin';
@@ -37,7 +33,6 @@ export function Usage() {
   const autoReloadPreview = () => usagePreview.plan() === 'paid';
   const [previewSettings, setPreviewSettings] =
     createSignal<AutoReloadSettings>({ ...DEFAULT_AUTO_RELOAD });
-  const showDeveloperTools = DEV_MODE_ENV && ENABLE_UPSTREAM_BILLING;
   const previewing = usagePreview.active;
   const available = () => !usagePreview.beforeLaunch();
   // Stripe can't return to the native app's own origin.
@@ -160,7 +155,7 @@ export function Usage() {
         });
       },
     },
-    developer: showDeveloperTools
+    developer: DEV_MODE_ENV
       ? {
           openBillingLab: LOCAL_ONLY
             ? () => {
@@ -200,10 +195,7 @@ export function Usage() {
   };
   return (
     <Suspense fallback={<p role="status">Loading usage…</p>}>
-      <UsageSettingsView
-        context={context}
-        billingEnabled={ENABLE_UPSTREAM_BILLING}
-      />
+      <UsageSettingsView context={context} />
     </Suspense>
   );
 }

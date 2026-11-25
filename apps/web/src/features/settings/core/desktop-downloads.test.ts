@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  desktopDownloadUrls,
   desktopInstallers,
   detectDesktopPlatform,
   intelMacPublished,
@@ -28,42 +27,6 @@ describe('intelMacPublished', () => {
     expect(
       intelMacPublished({ '/download/mac': 'a', '/download/mac-intel': 'b' })
     ).toBe(true);
-  });
-
-  it('never offers Intel for self-hosted installers', () => {
-    expect(
-      intelMacPublished(
-        { '/download/mac': 'a', '/download/mac-intel': 'b' },
-        true
-      )
-    ).toBe(false);
-  });
-});
-
-describe('desktopDownloadUrls', () => {
-  it('keeps a path base on the serving host', () => {
-    expect(desktopDownloadUrls('/desktop/download').macos).toBe(
-      '/desktop/download/Fintaro-Workspace-mac.dmg'
-    );
-  });
-
-  it('links to the website without a self-hosted base', () => {
-    expect(desktopDownloadUrls(undefined).macos).toBe(
-      'https://macro.com/download/mac'
-    );
-    expect(desktopDownloadUrls('  ').linux).toBe(
-      'https://macro.com/download/linux'
-    );
-  });
-
-  it('links to the self-hosted installers under the base', () => {
-    const urls = desktopDownloadUrls('https://example.test/desktop/download/');
-    expect(urls.macos).toBe(
-      'https://example.test/desktop/download/Fintaro-Workspace-mac.dmg'
-    );
-    expect(urls.linux).toBe(
-      'https://example.test/desktop/download/Fintaro-Workspace-linux.AppImage'
-    );
   });
 });
 

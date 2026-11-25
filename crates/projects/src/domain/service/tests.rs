@@ -5,7 +5,6 @@ use entity_access::domain::models::{
     EditAccessLevel, Entity, EntityAccessAuth, EntityAccessReceipt, EntityPermission, EntityType,
     OwnerAccessLevel, ViewAccessLevel,
 };
-use entity_access::domain::ports::NoOpEntityAccessService;
 use entity_access_management::domain::models::EntityAccessManagementError;
 use entity_access_management::domain::ports::EntityAccessManagementService;
 use entity_mutation::{EntityMutationEffect, RestoreEntity};
@@ -18,7 +17,9 @@ use model::folder::{
 };
 use model::item::Item;
 use model::project::request::{CreateProjectRequest, PatchProjectRequestV2};
-use model::project::{BasicProject, Project, ProjectWithUploadRequest};
+use model::project::{
+    BasicProject, Project, ProjectPreviewData, ProjectPreviewV2, ProjectWithUploadRequest,
+};
 use model_owner::{CreationPrincipal, Owner};
 use models_bulk_upload::{
     BulkUploadRequest, BulkUploadRequestDocuments, ProjectDocumentStatus, UploadDocumentStatus,
@@ -299,21 +300,6 @@ fn mutation_service_with_event_broker(
         NullPort,
         None,
         event_broker,
-    )
-}
-
-/// A service over `repo` whose other ports are test doubles, for router tests.
-pub(crate) fn service_with_repo<R: ProjectRepo>(repo: R) -> impl ProjectService {
-    ProjectServiceImpl::new(
-        repo,
-        NullPort,
-        RecordingBulkUpload::default(),
-        NullPort,
-        NullPort,
-        NullPort,
-        NullPort,
-        None,
-        TestEventBroker::default(),
     )
 }
 
@@ -716,45 +702,33 @@ async fn pending_projects_isolate_status_failures_and_root_mismatches() {
 #[tokio::test]
 async fn preview_deduplicates_ids_before_calling_repository() {
     let mut repo = MockProjectRepo::new();
-    repo.expect_batch_get_project_paths()
-        .withf(|ids, _| {
+    repo.expect_batch_get_project_preview()
+        .withf(|ids| {
             ids.len() == 2 && ids.iter().any(|id| id == "one") && ids.iter().any(|id| id == "two")
         })
-        .return_once(|_, _| {
+        .return_once(|_| {
             Box::pin(async {
-                Ok(vec![ProjectPathEntry {
-                    requested_id: "one".to_string(),
+                Ok(vec![ProjectPreviewV2::Found(ProjectPreviewData {
                     id: "one".to_string(),
                     name: "One".to_string(),
-                    owner: "macro|owner@example.com".to_string(),
+                    owner: owner("macro|owner@example.com"),
+                    path: Vec::new(),
                     updated_at: None,
-                    in_others_trash: false,
-                }])
+                })])
             })
         });
     let service = service(repo, RecordingBulkUpload::default());
 
     let previews = service
         .get_batch_preview(
-            EntityAccessAuth::Authenticated(user_id("macro|owner@example.com")),
-            // The caller owns what is found, so no access lookup is needed.
-            &NoOpEntityAccessService,
+            Some(user_id("macro|owner@example.com")),
             vec!["one".to_string(), "two".to_string(), "one".to_string()],
         )
         .await
         .unwrap();
 
-    assert_eq!(previews.len(), 2);
-    assert!(
-        previews
-            .iter()
-            .any(|preview| matches!(preview, ProjectPreview::Access(data) if data.id == "one"))
-    );
-    assert!(
-        previews.iter().any(
-            |preview| matches!(preview, ProjectPreview::DoesNotExist(data) if data.id == "two")
-        )
-    );
+    assert_eq!(previews.len(), 1);
+    assert!(matches!(&previews[0], ProjectPreview::Access(data) if data.id == "one"));
 }
 
 #[tokio::test]
@@ -816,55 +790,6 @@ async fn create_uses_grapheme_limit_and_orchestrates_parent_side_effects() {
         *eam_calls.lock().unwrap(),
         vec![EamCall::Add(project_id, parent_id)]
     );
-}
-
-#[derive(Default)]
-struct RecordingCreationObserver(Mutex<Vec<MacroUserIdStr<'static>>>);
-
-impl ProjectCreationObserver for RecordingCreationObserver {
-    fn created(&self, user: Option<&MacroUserIdStr<'static>>) {
-        self.0.lock().unwrap().extend(user.cloned());
-    }
-}
-
-#[tokio::test]
-async fn only_direct_project_creation_is_observed() {
-    let user = user_id("macro|actor@example.com");
-    let principal = CreationPrincipal::User(user.clone());
-    let mut repo = MockProjectRepo::new();
-    repo.expect_get_team_default_link_share()
-        .returning(|_| Box::pin(async { Ok(None) }));
-    repo.expect_create_project().times(2).returning(|_| {
-        Box::pin(async {
-            Ok(project(
-                &Uuid::new_v4().to_string(),
-                "macro|actor@example.com",
-                None,
-            ))
-        })
-    });
-    let observer = Arc::new(RecordingCreationObserver::default());
-    let service = mutation_service(repo, RecordingEam::default(), RecordingIndexer::default())
-        .with_creation_observer(Some(observer.clone()));
-    let request = CreateProjectRequest {
-        name: "Project".to_string(),
-        project_parent_id: None,
-    };
-
-    service
-        .create_project_copy(
-            &principal,
-            CreateProjectRequest {
-                name: "Project copy".to_string(),
-                project_parent_id: None,
-            },
-        )
-        .await
-        .unwrap();
-    assert!(observer.0.lock().unwrap().is_empty());
-
-    service.create_project(&principal, request).await.unwrap();
-    assert_eq!(*observer.0.lock().unwrap(), [user]);
 }
 
 #[tokio::test]

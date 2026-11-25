@@ -3,10 +3,7 @@
  * language selector.
  */
 import { isInBlock, useIsNestedBlock } from '@core/block';
-import {
-  ENABLE_MERMAID_PREVIEW,
-  ENABLE_SVG_PREVIEW,
-} from '@core/constant/featureFlags';
+import { ENABLE_SVG_PREVIEW } from '@core/constant/featureFlags';
 import { onElementConnect } from '@core/util/onElementConnect';
 import Braces from '@icon/system/regular/brackets-curly.svg';
 import Copy from '@icon/system/regular/copy.svg';
@@ -43,7 +40,6 @@ import {
   createSignal,
   For,
   Match,
-  onCleanup,
   Show,
   Switch,
 } from 'solid-js';
@@ -51,15 +47,6 @@ import { Dynamic } from 'solid-js/web';
 import { glueToElement } from '../../directive/glueToElement';
 import { deleteCodeNode } from '../../plugins/code/deleteCodeNode';
 import { autoRegister } from '../../plugins/shared/utils';
-import {
-  createMermaidState,
-  MermaidError,
-  MermaidImage,
-  MermaidNotice,
-  type MermaidState,
-  mermaidUrl,
-} from './MermaidPreview';
-import { isMermaidLanguage } from './mermaid';
 
 const LanguageIcons: Record<
   SupportedLanguage,
@@ -168,13 +155,10 @@ export function CodeBoxAccessory(props: {
 }) {
   const [language, setLanguage] = createSignal('JavaScript');
   const [isPreviewMode, setIsPreviewMode] = createSignal(false);
-  // Whether a diagram is drawn is saved with the document, like an SVG's preview.
-  const [isMermaidPreview, setIsMermaidPreview] = createSignal(false);
-  const [mermaidSource, setMermaidSource] = createSignal('');
 
   const isNested = isInBlock() && useIsNestedBlock();
 
-  if (ENABLE_SVG_PREVIEW || ENABLE_MERMAID_PREVIEW) {
+  if (ENABLE_SVG_PREVIEW) {
     autoRegister(
       props.editor.registerMutationListener(
         CodeNode,
@@ -186,14 +170,8 @@ export function CodeBoxAccessory(props: {
                 const node = $getNodeByKey(props.nodeKey);
                 if (!$isCodeNode(node)) return;
                 setLanguage(node.getLanguage() ?? 'plain');
-                if (ENABLE_MERMAID_PREVIEW) {
-                  setMermaidSource(node.getTextContent());
-                }
                 if ($isCustomCodeNode(node)) {
                   setIsPreviewMode(node.getPreviewEnabled());
-                  if (isMermaidLanguage(node.getLanguage())) {
-                    setIsMermaidPreview(node.getPreviewEnabled());
-                  }
                 }
               })
             );
@@ -245,54 +223,6 @@ export function CodeBoxAccessory(props: {
     return ENABLE_SVG_PREVIEW && language().toLowerCase() === 'svg';
   };
 
-  const showMermaidToggle = () =>
-    ENABLE_MERMAID_PREVIEW && isMermaidLanguage(language());
-
-  const mermaidState = createMermaidState(
-    mermaidSource,
-    () => showMermaidToggle() && isMermaidPreview()
-  );
-
-  // The drawn diagram replaces the code in the box. Until it is drawn, and when
-  // it cannot be, the code stays in view and editable.
-  createEffect(() => {
-    if (isNested || !mermaidUrl(mermaidState())) return;
-    const box = props.floatRef;
-    box.classList.add('preview-mode');
-    box.contentEditable = 'false';
-    onCleanup(() => {
-      box.classList.remove('preview-mode');
-      box.removeAttribute('contenteditable');
-    });
-  });
-
-  // The error is shown under the code, so room is made for it in the box.
-  const [errorElement, setErrorElement] = createSignal<HTMLDivElement>();
-  createEffect(() => {
-    const error = errorElement();
-    if (isNested || !error || mermaidState().status !== 'error') return;
-    const box = props.floatRef;
-    box.style.paddingBottom = `${error.offsetHeight}px`;
-    onCleanup(() => box.style.removeProperty('padding-bottom'));
-  });
-
-  const setMermaidPreviewOnNode = (enabled: boolean) => {
-    if (enabled) {
-      setMermaidSource(
-        props.editor.read(
-          () => $getNodeByKey(props.nodeKey)?.getTextContent() ?? ''
-        )
-      );
-    }
-    setIsMermaidPreview(enabled);
-    // A read-only view switches its own picture and leaves the document alone.
-    if (!props.editor.isEditable()) return;
-    props.editor.update(() => {
-      const node = $getNodeByKey(props.nodeKey);
-      if ($isCustomCodeNode(node)) node.setPreviewEnabled(enabled);
-    });
-  };
-
   createEffect(() => {
     if (isNested) return;
     props.floatRef.classList.add('__accessory-code-box');
@@ -316,19 +246,6 @@ export function CodeBoxAccessory(props: {
             editor={props.editor}
           />
           <div class="flex items-center h-full">
-            <Show when={showMermaidToggle()}>
-              <MermaidNotice state={mermaidState} errors={false} />
-              <div class="flex items-center gap-2 mr-2">
-                <div class="text-xs text-ink-extra-muted/50">Preview</div>
-                <ToggleSwitch
-                  size="sm"
-                  label="Preview"
-                  labelClass="sr-only"
-                  checked={isMermaidPreview()}
-                  onChange={setMermaidPreviewOnNode}
-                />
-              </div>
-            </Show>
             <Show when={showPreviewToggle()}>
               <div class="flex items-center gap-2 mr-2">
                 <div class="text-xs text-ink-extra-muted/50">Preview</div>
@@ -386,23 +303,6 @@ export function CodeBoxAccessory(props: {
             }}
             overlay={true}
           />
-        </Show>
-        <Show when={showMermaidToggle()}>
-          <MermaidError
-            state={mermaidState}
-            ref={(el) => {
-              setErrorElement(el);
-              onCleanup(() => setErrorElement(undefined));
-            }}
-            class="absolute bottom-0 inset-x-0 max-h-32 overflow-auto pointer-events-auto border-t border-failure/30 bg-failure-bg px-3 py-2"
-          />
-        </Show>
-        <Show when={mermaidUrl(mermaidState())}>
-          {(url) => (
-            <div class="absolute top-12 inset-x-0 bottom-0 z-10">
-              <MermaidImage url={url()} source={mermaidSource()} />
-            </div>
-          )}
         </Show>
       </div>
     </Show>
@@ -486,11 +386,6 @@ export const StaticCodeBoxAccessory = (props: {
   theme: EditorThemeClasses;
   isPreviewMode?: () => boolean;
   setIsPreviewMode?: (enabled: boolean) => void;
-  mermaid?: {
-    state: Accessor<MermaidState>;
-    enabled: Accessor<boolean>;
-    setEnabled: (enabled: boolean) => void;
-  };
 }) => {
   let ref!: HTMLDivElement;
   const [localPreviewMode, setLocalPreviewMode] = createSignal(false);
@@ -529,23 +424,6 @@ export const StaticCodeBoxAccessory = (props: {
       >
         <StaticLabel language={language()} />
         <div class="flex gap-2 items-center">
-          <Show when={props.mermaid}>
-            {(mermaid) => (
-              <>
-                <MermaidNotice state={mermaid().state} />
-                <div class="flex items-center gap-2">
-                  <div class={cn('text-xs', textColor())}>Preview</div>
-                  <ToggleSwitch
-                    size="sm"
-                    label="Preview"
-                    labelClass="sr-only"
-                    checked={mermaid().enabled()}
-                    onChange={mermaid().setEnabled}
-                  />
-                </div>
-              </>
-            )}
-          </Show>
           <Show when={showPreviewToggle()}>
             <div class="flex items-center gap-2">
               <div class={cn('text-xs', textColor())}>Preview</div>

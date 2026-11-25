@@ -4,28 +4,20 @@ import type {
   PreviewItem,
 } from '@queries/preview/types';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import { createRoot, createSignal, onCleanup } from 'solid-js';
-import { v7 as uuidv7 } from 'uuid';
+import { createRoot, createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import {
-  createLexicalWrapper,
-  LexicalWrapperContext,
-} from '../../context/LexicalWrapperContext';
-import { UPDATE_DOCUMENT_NAME_COMMAND } from '../../plugins';
 import { DocumentMention } from './DocumentMention';
 
 const mocks = vi.hoisted(() => ({
   item: undefined as PreviewItem | undefined,
   touch: false,
   useItemPreview: vi.fn(),
-  invalidatePreview: vi.fn(),
   openDocument: vi.fn(),
   openCalendarEventSplit: vi.fn(),
 }));
 vi.mock('@queries/preview', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useItemPreview: mocks.useItemPreview,
-  invalidatePreview: mocks.invalidatePreview,
 }));
 vi.mock('@app/lib/analytics/posthog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -67,7 +59,6 @@ beforeEach(() => {
   mocks.openDocument.mockReset();
   mocks.openCalendarEventSplit.mockReset();
   mocks.useItemPreview.mockReset();
-  mocks.invalidatePreview.mockReset();
   mocks.useItemPreview.mockImplementation(() => [
     () => mocks.item,
     { documentProperties: () => undefined },
@@ -75,71 +66,6 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
-
-it.each(['New task', ''])(
-  'keeps a newly created task link usable through a missing preview (%s)',
-  async (documentName) => {
-    vi.useFakeTimers();
-    try {
-      const id = uuidv7();
-      const [preview, setPreview] = createSignal<PreviewItem>({
-        id,
-        type: 'document',
-        access: 'does_not_exist',
-        loading: false,
-      });
-      mocks.useItemPreview.mockReturnValue([
-        preview,
-        {
-          documentProperties: () => ({
-            properties: [],
-            canEdit: false,
-            refetch: async () => {},
-          }),
-        },
-      ]);
-      mocks.invalidatePreview.mockImplementation(async () => {
-        setPreview({
-          id,
-          type: 'document',
-          access: 'access',
-          loading: false,
-          name: 'Published title',
-          rawName: 'Published title',
-          fileType: 'md',
-          subType: { type: 'task', is_completed: false },
-        });
-      });
-      render(() => (
-        <DocumentMention
-          key="mention"
-          documentId={id}
-          documentName={documentName}
-          blockName="task"
-          theme={{}}
-        />
-      ));
-
-      screen
-        .getByRole('link', { name: new RegExp(`${documentName || 'Task'}$`) })
-        .click();
-      expect(mocks.openDocument).toHaveBeenCalledWith(
-        'task',
-        id,
-        undefined,
-        true
-      );
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(mocks.invalidatePreview).toHaveBeenCalledExactlyOnceWith(id);
-      expect(
-        screen.getByRole('link', { name: /Published title$/ })
-      ).toBeTruthy();
-    } finally {
-      cleanup();
-      vi.useRealTimers();
-    }
-  }
-);
 
 it('uses reactive host metadata without constructing a live preview query', () => {
   createRoot((dispose) => {
@@ -372,102 +298,3 @@ it.each([false, true])(
     expect(mocks.openDocument).not.toHaveBeenCalled();
   }
 );
-
-it.each([
-  ['access', [{ 'document-1': 'Current name' }]],
-  ['no_access', []],
-  ['does_not_exist', []],
-  ['failed', []],
-] as const)(
-  'saves a name on the mention only from a preview with one (%s)',
-  async (access, saved) => {
-    mocks.item =
-      access === 'access'
-        ? {
-            id: 'document-1',
-            type: 'document',
-            access,
-            loading: false,
-            name: 'Current name',
-            rawName: 'Current name',
-          }
-        : ({
-            id: 'document-1',
-            type: 'document',
-            access,
-            loading: false,
-          } as PreviewItem);
-    const wrapper = createLexicalWrapper({
-      type: 'markdown',
-      namespace: `mention-name-${access}`,
-      isInteractable: () => true,
-    });
-    const dispatch = vi.spyOn(wrapper.editor, 'dispatchCommand');
-    render(() => {
-      onCleanup(wrapper.cleanup);
-      return (
-        <LexicalWrapperContext.Provider value={wrapper}>
-          <DocumentMention
-            key="mention-1"
-            documentId="document-1"
-            documentName="Saved name"
-            blockName="md"
-            theme={{}}
-          />
-        </LexicalWrapperContext.Provider>
-      );
-    });
-    // The mention saves the name after its render has settled.
-    await new Promise((resolve) => setTimeout(resolve));
-
-    if (access === 'does_not_exist')
-      expect(screen.getAllByText('Deleted').length).toBeGreaterThan(0);
-    expect(
-      dispatch.mock.calls
-        .filter(([command]) => command === UPDATE_DOCUMENT_NAME_COMMAND)
-        .map(([, names]) => names)
-    ).toEqual(saved);
-  }
-);
-
-it('says when a mention could not load, and opens its card instead of the item', () => {
-  mocks.item = {
-    id: 'document-1',
-    type: 'document',
-    access: 'failed',
-    loading: false,
-  } as unknown as PreviewItem;
-  render(() => (
-    <DocumentMention
-      key="mention-1"
-      documentId="document-1"
-      documentName=""
-      blockName="md"
-      theme={{}}
-    />
-  ));
-
-  expect(screen.queryByText('Loading...')).toBeNull();
-  fireEvent.click(screen.getByText("Couldn't load"));
-  expect(mocks.openDocument).not.toHaveBeenCalled();
-});
-
-it('says when a routine mention could not load', () => {
-  mocks.item = {
-    id: 'routine-1',
-    type: 'routine',
-    access: 'failed',
-    loading: false,
-  } as unknown as PreviewItem;
-  render(() => (
-    <DocumentMention
-      key="mention-1"
-      documentId="routine-1"
-      documentName=""
-      blockName="routine"
-      theme={{}}
-    />
-  ));
-
-  expect(screen.getByText("Couldn't load")).toBeTruthy();
-});

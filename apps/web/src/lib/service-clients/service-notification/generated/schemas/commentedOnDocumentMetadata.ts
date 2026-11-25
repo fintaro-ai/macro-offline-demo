@@ -4,11 +4,12 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { CommentRef } from './commentRef';
+
 import type { CommentedOnDocumentMetadataFileType } from './commentedOnDocumentMetadataFileType';
 import type { CommentedOnDocumentMetadataSenderDisplayName } from './commentedOnDocumentMetadataSenderDisplayName';
 import type { CommentedOnDocumentMetadataSenderProfilePictureUrl } from './commentedOnDocumentMetadataSenderProfilePictureUrl';
 import type { CommentedOnDocumentMetadataSubType } from './commentedOnDocumentMetadataSubType';
+import type { CommentRef } from './commentRef';
 
 /**
  * Notification sent when someone comments on a document the user owns.

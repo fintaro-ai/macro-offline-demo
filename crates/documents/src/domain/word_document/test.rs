@@ -234,7 +234,6 @@ async fn reads_mint_only_view_access_for_the_delegated_actor() {
             assert_eq!(claims["access_level"], "view");
             assert_eq!(claims["user_id"], "macro|words@macro.com");
             assert_eq!(claims["actor"], "macro|ai@macro.com");
-            assert_eq!(claims["bot_scope"], "agent");
             Box::pin(async { Ok(response("Word document with 3 blocks.")) })
         });
     let service = word_service(Arc::new(lookup("docx")), Arc::new(worker));

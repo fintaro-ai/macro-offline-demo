@@ -127,9 +127,6 @@ pub struct EmailInboxDetails {
     pub calendar_disabled: bool,
     /// Whether a calendar account has been provisioned for the inbox.
     pub has_calendar_data: bool,
-    /// Whether the inbox syncs mail. False for a Google account connected for
-    /// its calendar alone.
-    pub has_mailbox: bool,
     /// Link creation timestamp.
     pub created_at: DateTime<Utc>,
     /// Link last-updated timestamp.
@@ -170,9 +167,6 @@ pub struct UserEmailLink {
     pub calendar_disabled: bool,
     /// Whether a calendar account has been provisioned for the inbox.
     pub has_calendar_data: bool,
-    /// Whether the inbox syncs mail. False for a Google account connected for
-    /// its calendar alone.
-    pub has_mailbox: bool,
     /// Link creation timestamp.
     pub created_at: DateTime<Utc>,
     /// Link last-updated timestamp.
@@ -203,7 +197,6 @@ impl UserEmailLink {
             needs_calendar_permission: details.needs_calendar_permission,
             calendar_disabled: details.calendar_disabled,
             has_calendar_data: details.has_calendar_data,
-            has_mailbox: details.has_mailbox,
             created_at: details.created_at,
             updated_at: details.updated_at,
         }

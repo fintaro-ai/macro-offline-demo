@@ -135,17 +135,4 @@ describe('createPdfDocumentModel', () => {
       expect(model.revision()).toBe(3);
     });
   });
-
-  it("keeps a deleted annotation of the PDF's own, marked deleted", () => {
-    withModel((model) => {
-      const own = { ...textPlaceable('own'), originalIndex: 0 };
-      model.commands.replacePlaceables([own]);
-
-      expect(model.commands.removePlaceable(0)).toBe(true);
-      expect(model.modificationData.placeables).toEqual([
-        { ...own, wasDeleted: true },
-      ]);
-      expect(model.revision()).toBe(1);
-    });
-  });
 });

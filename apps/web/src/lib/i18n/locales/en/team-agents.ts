@@ -1,8 +1,8 @@
-import { APP_NAME } from '@core/constant/appName';
 export default {
   inviteTitle: 'Invite an agent',
   agent: 'Agent',
-  intro: `An agent is a member of your team with its own ${APP_NAME} computer. You talk to it in a DM or a channel, like anyone else.`,
+  intro:
+    'An agent is a member of your team with its own Macro computer. You talk to it in a DM or a channel, like anyone else.',
   name: 'Name',
   namePlaceholder: 'Ada',
   tooLong: {
@@ -97,14 +97,16 @@ export default {
   removeConfirm: 'Remove',
   removeFailed: "Couldn't remove {{name}}. Try again.",
   connectClaudeTitle: 'Connect {{name}} to your Claude plan',
-  connectClaudeBody: `{{name}} uses your Claude Pro or Max plan instead of ${APP_NAME} credits, starting with its next task.`,
+  connectClaudeBody:
+    '{{name}} uses your Claude Pro or Max plan instead of Macro credits, starting with its next task.',
   connectClaudeFootnote:
     "Only {{name}}'s computer keeps this sign-in. Revoke it any time in claude.ai settings.",
   claudeSignedIn: '{{name}} now uses your Claude plan',
-  claudeCredits: `Claude: ${APP_NAME} credits`,
+  claudeCredits: 'Claude: Macro credits',
   claudeSignedInState: 'Claude: your plan',
   claudeExpired: 'Claude sign-in expired',
-  useCreditsTitle: `Switch {{name}} to ${APP_NAME} credits?`,
-  useCreditsBody: `{{name}} signs out of Claude and runs on your team's ${APP_NAME} credits.`,
-  useCreditsFailed: `Couldn't switch {{name}} to ${APP_NAME} credits. Try again.`,
+  useCreditsTitle: 'Switch {{name}} to Macro credits?',
+  useCreditsBody:
+    "{{name}} signs out of Claude and runs on your team's Macro credits.",
+  useCreditsFailed: "Couldn't switch {{name}} to Macro credits. Try again.",
 };

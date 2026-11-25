@@ -5,8 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { GithubPrCommentAllOfCommentGithubId } from './githubPrCommentAllOfCommentGithubId';
-import type { GithubPrCommentKind } from './githubPrCommentKind';
 import type { GithubPrCommentAllOfCommentUrl } from './githubPrCommentAllOfCommentUrl';
+import type { GithubPrCommentKind } from './githubPrCommentKind';
 
 export type GithubPrCommentAllOf = {
   /**

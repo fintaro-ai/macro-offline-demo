@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { GithubPrNotificationCommon } from './githubPrNotificationCommon';
+
 import type { GithubPrCheckRunAllOf } from './githubPrCheckRunAllOf';
+import type { GithubPrNotificationCommon } from './githubPrNotificationCommon';
 
 /**
  * Metadata for a notification that a GitHub pull request check run completed.

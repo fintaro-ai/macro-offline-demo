@@ -1,6 +1,5 @@
 import { toast } from '@core/component/Toast/Toast';
 import { useAiUsageLimitState } from '@core/constant/AiUsageLimitState';
-import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isTauri } from '@core/util/platform';
@@ -86,7 +85,6 @@ export function AiUsageLimitDialog() {
   const buyer = () => {
     // The plan catalog supplies credit packs and Auto-Reload's starting values.
     if (
-      !ENABLE_UPSTREAM_BILLING ||
       usagePreview.active() ||
       !queryReadyGate(summary) ||
       !queryReadyGate(plans)
@@ -284,7 +282,6 @@ export function AiUsageLimitDialog() {
         open={usageLimitOpen() && available()}
         code={usageLimitCode() ?? undefined}
         freePlan={freePlan()}
-        billingEnabled={ENABLE_UPSTREAM_BILLING}
         resetsAt={usageSnapshot()?.period_end}
         offer={offer()}
         previewNotice={
@@ -294,8 +291,7 @@ export function AiUsageLimitDialog() {
         }
         onClose={close}
         onOpenSettings={() => {
-          const target =
-            ENABLE_UPSTREAM_BILLING && freePlan() ? 'Billing' : 'Usage';
+          const target = freePlan() ? 'Billing' : 'Usage';
           close();
           openSettings(target);
         }}

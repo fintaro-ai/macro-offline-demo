@@ -19,11 +19,7 @@ import {
   modelLabel,
 } from '@core/component/AI/constant/model-label';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
-import {
-  ENABLE_AGENT_DMS,
-  ENABLE_UPSTREAM_BILLING,
-} from '@core/constant/featureFlags';
+import { ENABLE_AGENT_DMS } from '@core/constant/featureFlags';
 import {
   MACRO_AGENT_BOT_ID,
   MACRO_HARNESS_NAME,
@@ -33,6 +29,7 @@ import { useChannelDirectory } from '@core/context/channels';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
+import MacroLogo from '@icon/macro-logo.svg';
 import ArrowLeftIcon from '@icon/system/regular/arrow-left.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import PencilIcon from '@icon/system/regular/pencil-simple.svg';
@@ -87,7 +84,6 @@ import {
   Switch,
   untrack,
 } from 'solid-js';
-import MacroLogo from '../../../branding/macro-logo.svg';
 import { botAssignableChannelOptions } from '../channel/Bots/botChannelOptions';
 import { canDeleteBot, canManageAgent } from '../channel/Bots/botPermissions';
 import { ChannelMultiSelect } from '../channel/Bots/ChannelMultiSelect';
@@ -165,10 +161,10 @@ const IN_MEMORY_HARNESS: ConnectedHarness = {
 
 const MACRO_AGENT: AgentSummary = {
   id: MACRO_AGENT_BOT_ID,
-  name: APP_NAME,
+  name: 'Macro',
   tag: 'macro',
   instructions: '',
-  whereItRuns: `In ${APP_NAME}`,
+  whereItRuns: 'In Macro',
   defaultModel: MODEL_PRETTYNAME[Model.sonnet55],
   channelSummary: 'All channels',
   share: 'Team',
@@ -586,7 +582,7 @@ function savedModelId(agent: AgentWithHarnessId): string {
 }
 
 function whereItRunsLabel(id: string, harness?: ConnectedHarness): string {
-  if (id === 'in-memory') return `In ${APP_NAME}`;
+  if (id === 'in-memory') return 'In Macro';
   if (id === 'cursor') return 'In Cursor';
   // Any other id is a registered macrod harness uuid; if it is not in the
   // connected list any more, the harness has been removed.
@@ -1064,15 +1060,13 @@ function AgentEditorPage(props: {
   const apiKeyLocked = () => apiKeyData()?.planAllows === false;
   const apiKeyHelp = (provider: ApiKeyProvider) => {
     const saved = savedApiKey();
-    if (apiKeyLocked() && !ENABLE_UPSTREAM_BILLING)
-      return 'Agent API keys are unavailable for this account.';
     if (apiKeyLocked())
       return saved
-        ? `Agent API keys are part of the Premium and Max plans. This agent runs on ${APP_NAME} usage until you upgrade.`
+        ? 'Agent API keys are part of the Premium and Max plans. This agent runs on Macro usage until you upgrade.'
         : 'Agent API keys are part of the Premium and Max plans.';
     if (saved && saved.provider !== provider.id)
       return `The saved ${apiKeyProviderName(saved.provider)} key isn’t used with this model.`;
-    return `Bills this agent’s usage to your ${provider.name} account instead of ${APP_NAME}. Leave it empty to run on ${APP_NAME}.`;
+    return `Bills this agent’s usage to your ${provider.name} account instead of Macro. Leave it empty to run on Macro.`;
   };
   // Optional, so it stays a one-line offer until asked for or already set.
   const [apiKeyOpen, setApiKeyOpen] = createSignal(false);
@@ -1095,7 +1089,7 @@ function AgentEditorPage(props: {
                 <p class="mt-0.5 text-xs text-ink-extra-muted">
                   {apiKeyLocked()
                     ? apiKeyHelp(provider())
-                    : `Runs on ${APP_NAME} usage unless you add one.`}
+                    : 'Runs on Macro usage unless you add one.'}
                 </p>
               </div>
               <Show when={!apiKeyLocked()}>
@@ -1421,8 +1415,8 @@ function AgentEditorPage(props: {
                   <legend class="sr-only">Where it runs</legend>
                   <WhereItRunsOption
                     value="in-memory"
-                    title={`In ${APP_NAME}`}
-                    description={`Fast and built in. Uses ${APP_NAME} tools and your connected apps.`}
+                    title="In Macro"
+                    description="Fast and built in. Uses Macro tools and your connected apps."
                     icon={<MacroLogo />}
                     checked={harnessId() === IN_MEMORY_HARNESS.id}
                     onSelect={() => handleHarnessChange(IN_MEMORY_HARNESS.id)}

@@ -5,9 +5,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { NotificationDocumentSubTypeOneOf } from './notificationDocumentSubTypeOneOf';
-import type { NotificationDocumentSubTypeOneOfThree } from './notificationDocumentSubTypeOneOfThree';
 import type { NotificationDocumentSubTypeOneOfFive } from './notificationDocumentSubTypeOneOfFive';
 import type { NotificationDocumentSubTypeOneOfSeven } from './notificationDocumentSubTypeOneOfSeven';
+import type { NotificationDocumentSubTypeOneOfThree } from './notificationDocumentSubTypeOneOfThree';
 
 /**
  * The sub type of a document in a notification.

@@ -1,6 +1,5 @@
 import { throwOnErr } from '@core/util/result';
 import type { UnifiedNotification } from '@notifications/types';
-import { QueryAccountChangedError } from '@queries/auth/account-scope';
 import { refreshActiveGraphqlSoupQueries } from '@queries/soup/graphql/active-queries';
 import { notificationServiceClient } from '@service-notification/client';
 import type { ApiUserNotification } from '@service-notification/generated/schemas/apiUserNotification';
@@ -24,20 +23,6 @@ function stripOwnerId({
   ...rest
 }: ApiUserNotification): UnifiedNotification {
   return rest;
-}
-
-/** Read a small, ungrouped snapshot without starting the Soup feed. */
-export async function fetchRecentNotifications(
-  userId: string,
-  signal: AbortSignal
-): Promise<UnifiedNotification[]> {
-  const rows = await throwOnErr(() =>
-    notificationServiceClient.recentNotifications(signal)
-  );
-  if (rows.some((row) => row.owner_id !== userId)) {
-    throw new QueryAccountChangedError();
-  }
-  return rows.map(stripOwnerId);
 }
 
 // Cached selectors outlive the hooks that pass them; keep hook scope out.

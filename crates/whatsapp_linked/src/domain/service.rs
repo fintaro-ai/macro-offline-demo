@@ -90,8 +90,7 @@ impl WhatsAppService {
         self.accounts.cancel_pairing(user, pairing).await
     }
 
-    /// End consent and delete every chat the person added, with its history and
-    /// media, for everyone those chats were shared with.
+    /// End observation consent. History and established entity access remain.
     #[tracing::instrument(name = "whatsapp.linked.disconnect", skip_all, err, fields(generation = generation))]
     pub async fn disconnect(
         &self,

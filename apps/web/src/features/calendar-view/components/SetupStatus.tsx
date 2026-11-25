@@ -1,6 +1,5 @@
 import { useCalendarPager } from '@app/features/calendar/components/CalendarPagerContext';
 import { isCalendarRangeSupported } from '@app/features/calendar/utils/calendar-supported-range';
-import { APP_NAME } from '@core/constant/appName';
 import { useUserId } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
 import { calendarStoppedSyncing } from '@core/email-link/consent';
@@ -14,17 +13,18 @@ import { createMemo, For, Show } from 'solid-js';
 const SETUP_MESSAGES = {
   connect: {
     title: 'Connect your calendar',
-    description: 'Connect an account to show your calendar events.',
+    description:
+      'Connect a Google or Microsoft account to show your calendar events.',
     action: 'Connect calendar',
   },
   permission: {
     title: 'Enable calendar',
-    description: `Grant calendar access to show your events in ${APP_NAME}.`,
+    description: 'Grant calendar access to show your events in Macro.',
     action: 'Grant access',
   },
   disabled: {
     title: 'Calendar is off',
-    description: `Grant calendar access again to show your events in ${APP_NAME}.`,
+    description: 'Grant calendar access again to show your events in Macro.',
     action: 'Turn on',
   },
   reauth: {
@@ -34,7 +34,7 @@ const SETUP_MESSAGES = {
   },
   stopped: {
     title: 'Calendar stopped syncing',
-    description: `Reconnect to show its events in ${APP_NAME} again.`,
+    description: 'Reconnect to show its events in Macro again.',
     action: 'Reconnect',
   },
 } as const;

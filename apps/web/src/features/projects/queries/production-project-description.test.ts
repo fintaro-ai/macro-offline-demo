@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const doubles = vi.hoisted(() => ({
   ensure: vi.fn(),
   token: vi.fn(),
-  refresh: vi.fn(),
   source: vi.fn(),
   session: vi.fn(),
 }));
@@ -13,7 +12,6 @@ vi.mock('@service-storage/initiative', () => ({
 }));
 vi.mock('@core/collab-surface/token', () => ({
   getCollabSurfaceToken: doubles.token,
-  refreshCollabSurfaceToken: doubles.refresh,
 }));
 vi.mock('@service-sync/source', () => ({
   createCollabSurfaceSource: doubles.source,
@@ -87,8 +85,8 @@ describe('production project description transport', () => {
     transport().connect('project-1', 'token-1');
     const [surfaceId, token, refresh] = doubles.source.mock.calls[0];
     expect([surfaceId, token]).toEqual(['project-1', 'token-1']);
-    doubles.refresh.mockResolvedValue('token-2');
+    doubles.token.mockResolvedValue('token-2');
     await expect(refresh()).resolves.toBe('token-2');
-    expect(doubles.refresh).toHaveBeenCalledWith('project-1');
+    expect(doubles.token).toHaveBeenCalledWith('project-1');
   });
 });

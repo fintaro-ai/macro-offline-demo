@@ -344,7 +344,6 @@ impl AccountRepository for PgWhatsAppRepository {
             "authorization_ended",
         )
         .await?;
-        delete_owned_chats_in(&mut tx, user, account.id).await?;
         notify(&mut tx, signals::ACCOUNT_CHANGED, account.id).await?;
         tx.commit().await.map_err(failure)?;
         Ok(true)

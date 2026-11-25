@@ -19,8 +19,6 @@ per-entity-type search plus a unified search across them — mounted into
   every other type name-searches in OpenSearch. `simple_unified.rs` merges
   them and keeps one cursor slot per source.
 - `src/api/context.rs`: `SearchHandlerState`, the shared handler state.
-- The optional `SearchObserver` receives result counts from successful unified,
-  simple unified, channel name, and channel message search responses.
 - `src/outbound.rs` + `src/outbound/agent_session.rs`: the OpenSearch query
   builders.
 

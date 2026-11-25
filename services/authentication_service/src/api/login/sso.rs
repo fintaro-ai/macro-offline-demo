@@ -1,22 +1,16 @@
-use self::transaction::{
-    SSO_TTL_SECONDS, SsoTransaction, cache_key, random_token, rate_limit_key, sso_cookie,
-};
 use crate::api::context::ApiContext;
 use crate::service::user::signup_meta::SignupClickIds;
 use axum::{
     Json,
-    extract::{OriginalUri, Query, State},
-    http::{HeaderMap, StatusCode, header, header::USER_AGENT},
+    extract::{Query, State},
+    http::{HeaderMap, StatusCode, header::USER_AGENT},
     response::{IntoResponse, Redirect, Response},
 };
 use macro_middleware::tracking::ClientIp;
 use model::response::ErrorResponse;
 use serde_utils::urlencode::UrlEncoded;
-use tower_cookies::Cookies;
 use url::Url;
 use utoipa::ToSchema;
-
-pub(in crate::api) mod transaction;
 
 #[cfg(test)]
 mod tests;
@@ -53,6 +47,38 @@ pub(crate) struct LoginQueryParams {
     /// Meta click id (`_fbc`) from the page that started sign-in.
     #[serde(default)]
     fbc: Option<String>,
+}
+
+pub(crate) fn is_allowed_original_url(url: &Url) -> bool {
+    let local_origin = match macro_env::Environment::new_or_prod() {
+        macro_env::Environment::Local => Some(crate::api::utils::default_redirect_url()),
+        _ => None,
+    };
+    is_allowed_original_url_with_local_origin(url, local_origin.as_ref())
+}
+
+fn is_allowed_original_url_with_local_origin(url: &Url, local_origin: Option<&Url>) -> bool {
+    // Local stacks can run behind a remote HTTPS proxy. Trust only the exact
+    // configured frontend origin, including its scheme and port.
+    if url.scheme() == "https"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && local_origin.is_some_and(|origin| origin.origin() == url.origin())
+    {
+        return true;
+    }
+
+    match url.scheme() {
+        // The app owns the custom scheme and handles all macro URI routes itself.
+        "macro" => true,
+        "tauri" => url.host_str() == Some("localhost"),
+        "http" => matches!(url.host_str(), Some("localhost" | "tauri.localhost")),
+        "https" => matches!(
+            url.host_str(),
+            Some("localhost" | "tauri.localhost" | "dev.macro.com" | "macro.com" | "www.macro.com")
+        ),
+        _ => false,
+    }
 }
 
 /// Strips the userinfo, query, and fragment from an `original_url` so it is
@@ -101,41 +127,14 @@ fn sign_in_prompt(idp_name: &str) -> Option<&'static str> {
             (status = 500, body=ErrorResponse),
         )
     )]
-#[tracing::instrument(skip_all)]
+// `query` and `headers` are skipped: original_url and login_hint can carry
+// tokens or an email, and the header map can carry a session cookie.
+#[tracing::instrument(skip(ctx, query, headers), fields(idp_name = ?query.idp_name, idp_id = ?query.idp_id, is_mobile = query.is_mobile, is_agent = query.is_agent))]
 pub async fn handler(
     State(ctx): State<ApiContext>,
-    OriginalUri(uri): OriginalUri,
-) -> Result<Response, StatusCode> {
-    redirect_to_callback_origin(ctx.auth_client.oauth_redirect_uri(), uri.query())
-}
-
-fn redirect_to_callback_origin(
-    callback: &str,
-    query: Option<&str>,
-) -> Result<Response, StatusCode> {
-    let mut start = Url::parse(callback).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let prefix = start
-        .path()
-        .strip_suffix("/oauth/redirect")
-        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
-    let path = format!("{prefix}/login/sso/start");
-    start.set_path(&path);
-    start.set_query(query);
-    start.set_fragment(None);
-    Ok((
-        [(header::CACHE_CONTROL, "no-store")],
-        Redirect::temporary(start.as_str()),
-    )
-        .into_response())
-}
-
-#[tracing::instrument(skip_all, fields(is_mobile = query.is_mobile, is_agent = query.is_agent))]
-pub async fn start(
-    State(ctx): State<ApiContext>,
     headers: HeaderMap,
+    ip_context: ClientIp,
     query: Query<LoginQueryParams>,
-    cookies: Cookies,
-    client_ip: ClientIp,
 ) -> Result<Response, Response> {
     let Query(LoginQueryParams {
         idp_name,
@@ -152,7 +151,7 @@ pub async fn start(
     let original_url = original_url.map(|url| url.0);
     if let Some(url) = original_url
         .as_ref()
-        .filter(|url| !ctx.original_url_policy.is_allowed(url))
+        .filter(|url| !is_allowed_original_url(url))
     {
         let redacted_url = redact_original_url_for_logging(url);
         tracing::error!(
@@ -234,32 +233,12 @@ pub async fn start(
         is_agent,
     };
 
-    let state_token = random_token();
-    let browser_token = random_token();
-    let transaction = SsoTransaction::new(state);
-    let key = cache_key(&state_token, &browser_token)
-        .ok_or_else(|| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
-    let payload = serde_json::to_string(&transaction)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
-    let stored = ctx
-        .macro_cache_client
-        .store_sso_transaction(
-            &key,
-            &payload,
-            SSO_TTL_SECONDS,
-            &rate_limit_key(&client_ip.origin_ip().to_string()),
-        )
-        .await
-        .map_err(|_| {
-            tracing::error!(
-                auth_handoff_failure = "transaction_store_unavailable",
-                "unable to store SSO transaction"
-            );
-            StatusCode::SERVICE_UNAVAILABLE.into_response()
-        })?;
-    if !stored {
-        return Err(StatusCode::TOO_MANY_REQUESTS.into_response());
-    }
+    // Only include state if it has a value
+    let sso_state = (state.is_mobile
+        || state.is_agent
+        || state.original_url.is_some()
+        || state.referral_code.is_some())
+    .then_some(state);
 
     // The create-user webhook does not see this browser. Stash click ids for
     // this address and user agent. A different browser at the same address
@@ -274,7 +253,7 @@ pub async fn start(
     if let Some(user_agent) = click_ids.client_user_agent.as_deref()
         && click_ids.has_click_id()
     {
-        let ip = client_ip.origin_ip().to_string();
+        let ip = ip_context.origin_ip().to_string();
         if let Err(error) = ctx
             .macro_cache_client
             .stash_signup_meta(&ip, user_agent, &click_ids.to_json())
@@ -284,37 +263,32 @@ pub async fn start(
         }
     }
 
+    // Generate code
     let sso_url = match prompt {
         Some(prompt) => ctx.auth_client.construct_oauth2_authorize_url_with_prompt(
             &idp_id,
             login_hint.as_deref(),
             prompt,
-            None::<SsoState>,
+            sso_state,
         ),
         None => ctx.auth_client.construct_oauth2_authorize_url(
             &idp_id,
             login_hint.as_deref(),
-            None::<SsoState>,
+            sso_state,
         ),
     }
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
-    let mut sso_url =
-        Url::parse(&sso_url).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
-    sso_url
-        .query_pairs_mut()
-        .append_pair("state", &state_token)
-        .append_pair("nonce", &transaction.nonce)
-        .append_pair("code_challenge", &transaction.challenge())
-        .append_pair("code_challenge_method", "S256");
-    cookies.add(sso_cookie(browser_token));
-    tracing::info!(
-        auth_handoff_outcome = "started",
-        "browser-bound SSO started"
-    );
+    .map_err(|e| {
+        tracing::error!(error=?e, "unable to construct oauth2 authorize url");
+        (
+            StatusCode::BAD_REQUEST,
+            Json(ErrorResponse {
+                message: "unable to serialize state into string".into(),
+            }),
+        )
+            .into_response()
+    })?;
 
-    Ok((
-        [(header::CACHE_CONTROL, "no-store")],
-        Redirect::temporary(sso_url.as_str()),
-    )
-        .into_response())
+    tracing::info!(sso_url=%sso_url, "SSO URL");
+
+    Ok(Redirect::temporary(&sso_url).into_response())
 }

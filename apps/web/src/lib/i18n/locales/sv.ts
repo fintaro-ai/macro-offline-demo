@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -117,7 +116,8 @@ export default {
     agentDescription: 'Skapa agentsession',
     agentHint: 'Dedikerad agentsession',
     routineLabel: 'Rutin',
-    routineDescription: `Kör en modell eller agent enligt schema eller vid aktivitet i ${APP_NAME}`,
+    routineDescription:
+      'Kör en modell eller agent enligt schema eller vid aktivitet i Macro',
     routineHint: 'Scheman och aktivitetsutlösare',
     databaseLabel: 'Databas',
     databaseDescription: 'Skapa databas',
@@ -322,7 +322,8 @@ export default {
     projectExample3: 'Migrering',
     projectShortTagline: 'Ordna relaterade uppgifter',
     reminderTagline: 'Påminn dig själv vid en tid du väljer',
-    reminderDetails: `Ställ in en påminnelse om något du vill återkomma till.\nVälj en tid så påminner ${APP_NAME} dig.`,
+    reminderDetails:
+      'Ställ in en påminnelse om något du vill återkomma till.\nVälj en tid så påminner Macro dig.',
     reminderExample1: 'Ring tillbaka',
     reminderExample2: 'Stäm av på fredag',
     reminderExample3: 'Förnya licens',
@@ -400,7 +401,8 @@ export default {
     guideProject: 'Gruppera relaterade uppgifter kring ett gemensamt mål.',
     guideTag: 'Tagga arbete så att du kan ordna och filtrera det över projekt.',
     guideConversation: 'Starta en konversation med en befintlig agent.',
-    guideWorkAgent: `Skapa en assistent med instruktioner och åtkomst till din ${APP_NAME}-arbetsyta.`,
+    guideWorkAgent:
+      'Skapa en assistent med instruktioner och åtkomst till din Macro-arbetsyta.',
     guideCodingAgent: 'Skapa en agent som arbetar i en ansluten kodmiljö.',
     guideRoutine: 'Låt en agent köras enligt ett återkommande schema.',
     guideCompany:
@@ -698,17 +700,21 @@ export default {
     reorderItem: 'Ändra ordning för {{label}}',
     updateAvailable: 'Uppdatering tillgänglig',
     updateNewVersionTitle: 'Ny version tillgänglig',
-    updateWebDescription: `En ny version av ${APP_NAME} är klar. Läs in sidan igen för att använda den.`,
-    updateWebFailedLoadDescription: `En del av ${APP_NAME} kunde inte läsas in eftersom en ny version har släppts. Läs in sidan igen för att använda den.`,
+    updateWebDescription:
+      'En ny version av Macro är klar. Läs in sidan igen för att använda den.',
+    updateWebFailedLoadDescription:
+      'En del av Macro kunde inte läsas in eftersom en ny version har släppts. Läs in sidan igen för att använda den.',
     updateReload: 'Läs in igen',
     updateReadyTitle: 'Uppdateringen är klar',
     updateBundleDescription:
       'En ny version av Macros skrivbordsapp har laddats ned. Uppdatera för att börja använda den.',
     updateAction: 'Uppdatera',
     updateDesktopReadyTitle: 'Uppdatering av skrivbordsappen klar',
-    updateNativeDescription: `Starta om ${APP_NAME} för att installera den, eller fortsätt arbeta så installeras den när du avslutar.`,
+    updateNativeDescription:
+      'Starta om Macro för att installera den, eller fortsätt arbeta så installeras den när du avslutar.',
     updateRestartAndUpdate: 'Starta om och uppdatera',
-    updateNativePreparingDescription: `Sparar ditt arbete innan ${APP_NAME} startar om för att installera uppdateringen.`,
+    updateNativePreparingDescription:
+      'Sparar ditt arbete innan Macro startar om för att installera uppdateringen.',
     updatePreparingRestart: 'Förbereder omstart…',
   },
   settingsLanguage: {
@@ -720,7 +726,8 @@ export default {
       'Endast teamadministratörer kan ändra teamets språk.',
     yourLanguage: 'Ditt språk',
     yourLanguageDescription: 'Ersätter teamets språk endast för dig.',
-    yourLanguageNoTeamDescription: `Språket som ${APP_NAME} visas på för dig. ”Automatiskt” följer din webbläsare.`,
+    yourLanguageNoTeamDescription:
+      'Språket som Macro visas på för dig. ”Automatiskt” följer din webbläsare.',
     useTeamLanguage: 'Använd teamets språk ({{language}})',
     automatic: 'Automatiskt ({{language}})',
     teamAutomatic: 'Automatiskt (var och ens webbläsarspråk)',

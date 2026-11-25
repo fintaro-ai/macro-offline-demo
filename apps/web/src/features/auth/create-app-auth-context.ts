@@ -1,6 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { GOOGLE_GMAIL_IDP, MICROSOFT_IDP } from '@core/auth/email';
-import { LOGIN_IDP } from '@core/auth/login-idp';
 import { toast } from '@core/component/Toast/Toast';
 import { deriveIsAuthenticated } from '@core/context/user';
 import { useEmailLinks } from '@core/email-link';
@@ -21,7 +20,7 @@ import {
 import { useSsoLogin } from './useSsoLogin';
 
 /** Real auth service, analytics, and session refresh behind the auth contract. */
-export function createAppAuthContext(registration = false): AuthContext {
+export function createAppAuthContext(): AuthContext {
   const analytics = useAnalytics();
   const userInfo = useUserInfoQuery();
   const { initEmailLink } = useEmailLinks();
@@ -55,13 +54,11 @@ export function createAppAuthContext(registration = false): AuthContext {
     // Reset token state only after the session cookies have changed; resetting
     // earlier lets a visibility-triggered refresh re-latch the old generation.
     unsetTokenPromise();
-    await invalidateAllAfterLogin({ workspaceRegistration: registration });
+    await invalidateAllAfterLogin();
     await initEmailLink().match(
       () => {},
       (error) => {
-        // No mailbox to provision is expected: already set up, or Gmail
-        // mailboxes are off and the grant is calendar-only.
-        if (error.tag !== 'AlreadyInitialized' && error.tag !== 'NoGmailGrant')
+        if (error.tag !== 'AlreadyInitialized')
           console.error('Failed to init email link on login', error);
       }
     );
@@ -75,16 +72,11 @@ export function createAppAuthContext(registration = false): AuthContext {
         .with('signup', () => signupSso)
         .with('agent-signup', () => agentSignupSso)
         .exhaustive();
-      // A self-hosted build has one login identity provider; it replaces
-      // the provider-specific mapping.
-      const idpName =
-        import.meta.env.VITE_SSO_IDP_NAME ||
-        match(provider)
-          .with('google', () => GOOGLE_GMAIL_IDP)
-          .with('microsoft', () => MICROSOFT_IDP)
-          .with('apple', () => 'Apple')
-          .with('login-idp', () => LOGIN_IDP)
-          .exhaustive();
+      const idpName = match(provider)
+        .with('google', () => GOOGLE_GMAIL_IDP)
+        .with('microsoft', () => MICROSOFT_IDP)
+        .with('apple', () => 'Apple')
+        .exhaustive();
       return startSsoFor(idpName);
     },
     sendEmailCode,

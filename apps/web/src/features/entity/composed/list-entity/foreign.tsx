@@ -1,5 +1,3 @@
-import { proxyImageUrl } from '@core/util/imageProxy';
-import { createNativeImageSrc } from '@core/util/nativeImageSrc';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
 import ChatCircle from '@icon/system/regular/chat-circle.svg';
 import Check from '@icon/system/regular/check.svg';
@@ -460,14 +458,10 @@ export function GithubAuthorBadge(props: {
   const avatarUrl = () => {
     const id = props.entity.metadata.authorId;
     if (id !== undefined)
-      return proxyImageUrl(
-        `https://avatars.githubusercontent.com/u/${id}?s=48&v=4`
-      );
+      return `https://avatars.githubusercontent.com/u/${id}?s=48&v=4`;
     const githubLogin = login();
     return githubLogin
-      ? proxyImageUrl(
-          `https://github.com/${encodeURIComponent(githubLogin)}.png?size=48`
-        )
+      ? `https://github.com/${encodeURIComponent(githubLogin)}.png?size=48`
       : undefined;
   };
   return (
@@ -476,17 +470,14 @@ export function GithubAuthorBadge(props: {
       title={`Authored by ${name()}`}
     >
       <Show when={avatarUrl()}>
-        {(url) => {
-          const src = createNativeImageSrc(url, { onError: () => {} });
-          return (
-            <img
-              src={src() || undefined}
-              alt=""
-              loading="lazy"
-              class="size-4 shrink-0 rounded-full"
-            />
-          );
-        }}
+        {(url) => (
+          <img
+            src={url()}
+            alt=""
+            loading="lazy"
+            class="size-4 shrink-0 rounded-full"
+          />
+        )}
       </Show>
       <span data-pill-text class="min-w-0 truncate">
         {name()}

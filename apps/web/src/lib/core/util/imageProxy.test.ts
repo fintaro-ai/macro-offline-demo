@@ -4,7 +4,6 @@ import {
   displayImageUrl,
   githubRawImageUrl,
   isImageProxyUrl,
-  policySafeImageUrl,
   proxyImageUrl,
 } from './imageProxy';
 
@@ -90,25 +89,5 @@ describe('isImageProxyUrl', () => {
       isImageProxyUrl(`${SERVER_HOSTS['static-file']}/file/299c189c`)
     ).toBe(false);
     expect(isImageProxyUrl('data:image/png;base64,AAAA')).toBe(false);
-  });
-});
-
-describe('policySafeImageUrl', () => {
-  it('sends an image from a foreign origin through the proxy', () => {
-    expect(policySafeImageUrl('https://tracker.example.test/pixel.png')).toBe(
-      proxyImageUrl('https://tracker.example.test/pixel.png')
-    );
-  });
-
-  it('keeps uploads, the proxy, data and blob images as they are', () => {
-    for (const src of [
-      `${SERVER_HOSTS['static-file']}/file/abc`,
-      proxyImageUrl('https://example.test/a.png'),
-      'data:image/png;base64,AAAA',
-      'blob:http://localhost/1',
-      '/branding/logo192.png',
-    ]) {
-      expect(policySafeImageUrl(src)).toBe(src);
-    }
   });
 });

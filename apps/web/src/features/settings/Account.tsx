@@ -9,7 +9,6 @@ import {
   blockNameToFileExtensions,
   blockNameToMimeTypes,
 } from '@core/constant/allBlocks';
-import { APP_NAME } from '@core/constant/appName';
 import { ENABLE_PROFILE_PICTURES } from '@core/constant/featureFlags';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { staticFileIdEndpoint } from '@core/constant/servers';
@@ -46,11 +45,8 @@ import {
   onCleanup,
   Show,
   Switch,
-  useContext,
 } from 'solid-js';
 import { Transition } from 'solid-transition-group';
-import { ConsentSettings } from '../analytics-consent/ConsentSettings';
-import { AboutWorkspaceButton } from './AboutWorkspace';
 import {
   ACCOUNT_DELETION_FEEDBACK_MAX_LENGTH,
   ACCOUNT_DELETION_REASON_OPTIONS,
@@ -64,7 +60,6 @@ import {
   SettingsPage,
   SettingsRow,
   SettingsSection,
-  SettingsSheetContext,
 } from './primitives';
 
 const DELETE_HOLD_MS = 5000;
@@ -305,7 +300,6 @@ function AccountPlanCard() {
 
 // Not accessible if user is not authenticated
 export function Account() {
-  const inSheet = useContext(SettingsSheetContext);
   const analytics = useAnalytics();
   const email = useEmail();
   const userId = useUserId();
@@ -396,14 +390,7 @@ export function Account() {
   };
 
   return (
-    <SettingsPage
-      title="Account"
-      contentClass={
-        inSheet
-          ? 'px-[12px] pb-[calc(24px+var(--mobile-sheet-safe-padding))]'
-          : undefined
-      }
-    >
+    <SettingsPage title="Account">
       <SettingsSection title="Profile">
         <SettingsCard>
           <Show when={ENABLE_PROFILE_PICTURES}>
@@ -420,7 +407,7 @@ export function Account() {
               tabIndex={0}
               class="min-w-0 max-w-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <span class="ph-no-capture min-w-0 truncate text-sm text-ink-muted touch:whitespace-normal touch:wrap-anywhere">
+              <span class="ph-no-capture min-w-0 truncate text-sm text-ink-muted">
                 {email() ?? ''}
               </span>
             </Tooltip>
@@ -458,8 +445,6 @@ export function Account() {
         </SettingsCard>
       </SettingsSection>
 
-      <ConsentSettings />
-
       <Show when={isSettingsTabAvailable('Billing')}>
         <AccountPlanCard />
       </Show>
@@ -468,35 +453,25 @@ export function Account() {
       <SettingsCard>
         <SettingsRow
           label="Log out"
-          description={`Sign out of ${APP_NAME} on this device.`}
-          stackOnNarrow={inSheet}
+          description="Sign out of Macro on this device."
         >
-          <Button
-            variant="secondary"
-            size="sm"
-            class="touch:h-auto touch:min-h-[44px] touch:max-w-full touch:gap-[8px] touch:px-[12px] touch:whitespace-normal"
-            onClick={() => logout()}
-          >
-            <SignOutIcon class="size-4 shrink-0 touch:size-[16px]" />
+          <Button variant="secondary" size="sm" onClick={() => logout()}>
+            <SignOutIcon class="size-4" />
             Log out
           </Button>
         </SettingsRow>
       </SettingsCard>
 
-      <AboutWorkspaceButton />
-
       {/* Deliberately quiet and outside a card, so it isn't mistaken for
           Log out. */}
       <SettingsRow
-        class="px-5 touch:px-[20px]"
+        class="px-5"
         label="Delete account"
         description="Permanently delete your account and all associated data."
-        stackOnNarrow={inSheet}
       >
         <Button
           variant="danger"
           size="sm"
-          class="touch:h-auto touch:min-h-[44px] touch:max-w-full touch:px-[12px] touch:whitespace-normal"
           onClick={() => {
             resetDeleteFlow();
             setShowDeleteModal(true);
@@ -577,7 +552,7 @@ export function Account() {
                   onInput={(event) =>
                     setDeleteFeedback(event.currentTarget.value)
                   }
-                  placeholder={`Your feedback helps us improve ${APP_NAME}`}
+                  placeholder="Your feedback helps us improve Macro"
                 />
                 <span class="text-ink-extra-muted text-xs">
                   Please don't include sensitive information.
@@ -680,10 +655,9 @@ function IrreversibleWarning() {
 // Every row's control starts at the same left edge, so values line up down the
 // card instead of each hugging the right side at its own width.
 function Row(props: { label: string; children?: JSX.Element }) {
-  const inSheet = useContext(SettingsSheetContext);
   return (
-    <SettingsRow label={props.label} stackOnNarrow={inSheet}>
-      <div class="flex w-80 max-w-[55cqw] min-w-0 items-center justify-start text-left touch:max-w-full">
+    <SettingsRow label={props.label}>
+      <div class="flex w-80 max-w-[55cqw] min-w-0 items-center justify-start text-left">
         {props.children}
       </div>
     </SettingsRow>

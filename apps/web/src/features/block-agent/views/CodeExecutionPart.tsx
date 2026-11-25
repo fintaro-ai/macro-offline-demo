@@ -20,7 +20,6 @@ export function CodeExecutionPart(props: {
     query,
     source,
     record,
-    activity,
     error,
   } = useCodeExecutionRecord(
     () => props.part,
@@ -80,8 +79,6 @@ export function CodeExecutionPart(props: {
         common={common()}
         context={props.context}
         record={record()}
-        receiptStatus={receipt()?.status}
-        activity={activity()}
         error={error()}
         loading={Boolean(executionId()) && query.isPending}
         unavailable={

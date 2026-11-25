@@ -9,7 +9,6 @@ use uuid::Uuid;
 fn record_with_participants(user_ids: &[&str]) -> CallRecord {
     let now = Utc::now();
     CallRecord {
-        recording_phases: Vec::new(),
         discussion: call::domain::models::CallDiscussion::CallChat {
             call_id: uuid::Uuid::nil(),
         },

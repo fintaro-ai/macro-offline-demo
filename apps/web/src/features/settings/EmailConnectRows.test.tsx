@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
 }));
 const [connected, setConnected] = createSignal(false);
 const [outlookOffered, setOutlookOffered] = createSignal(true);
-const [gmailOffered, setGmailOffered] = createSignal(true);
 
 vi.mock('@core/email-link', () => ({
   useEmailLinks: () => ({
@@ -23,16 +22,7 @@ vi.mock('@core/email-link', () => ({
 }));
 vi.mock('@queries/auth/outlook-link', () => ({
   fetchEmailConnectionProviders: mocks.providers,
-  useEmailProviderAvailability: () => ({
-    gmail: gmailOffered,
-    googleCalendar: () => true,
-    outlook: outlookOffered,
-    mailbox: () => gmailOffered() || outlookOffered(),
-    gmailMailbox: gmailOffered,
-  }),
-}));
-vi.mock('@core/email-link/mailbox', () => ({
-  useIsMailboxLink: () => () => true,
+  useOutlookAvailable: () => outlookOffered,
 }));
 vi.mock('@core/constant/featureFlags', () => ({
   ENABLE_INBOX_RESYNC: false,
@@ -59,7 +49,6 @@ vi.mock('./SignatureSection', () => ({ clearSignatureState: vi.fn() }));
 beforeEach(() => {
   setConnected(false);
   setOutlookOffered(true);
-  setGmailOffered(true);
   mocks.providers.mockResolvedValue({ outlook: true });
 });
 afterEach(() => {
@@ -96,17 +85,6 @@ it('stops before consent when Outlook closed after the row was shown', async () 
 it('offers another account once an inbox is connected', () => {
   setConnected(true);
   render(() => <EmailCard />);
-  expect(
-    screen.getByRole('button', { name: 'Connect an Outlook account' })
-  ).toBeTruthy();
-});
-
-it('offers no Google mailbox connect row when Gmail mailboxes are off', () => {
-  setGmailOffered(false);
-  render(() => <EmailCard />);
-  expect(
-    screen.queryByRole('button', { name: 'Connect a Google Workspace account' })
-  ).toBeNull();
   expect(
     screen.getByRole('button', { name: 'Connect an Outlook account' })
   ).toBeTruthy();

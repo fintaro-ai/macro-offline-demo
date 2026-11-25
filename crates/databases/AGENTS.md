@@ -14,9 +14,6 @@ service with Axum, agent-tool and Postgres adapters.
 - `src/domain/service.rs` + `src/domain/ports.rs`: orchestration and the ports
   adapters implement. `DatabaseLifecycleReads` exposes only existence/trash
   facts to trusted backend hosts, independently of viewer permissions.
-- The optional `RowCreationObserver` receives the count of rows inserted by
-  committed database ops and new CSV imports. Undo and import replays are
-  excluded.
 - `src/domain/models.rs`: `Database`, `DatabaseStorage`, typed ops/results.
 - `src/domain/service/project_creation.rs`: `DatabasesProjectService::create_database_in_project`
   takes a caller-reserved database id and creates atomically inside an owner-access project. Import sharing is reviewed

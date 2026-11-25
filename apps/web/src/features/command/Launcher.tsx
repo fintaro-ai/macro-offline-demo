@@ -13,7 +13,6 @@ import type { BlockAlias, BlockName } from '@core/block';
 import { getIconConfig } from '@core/component/EntityIcon';
 import { toast } from '@core/component/Toast/Toast';
 import {
-  ENABLE_SCHEDULED_ACTIONS,
   enableAiEditor,
   enableCarouselCreateMenu,
   enableFigViewer,
@@ -553,7 +552,6 @@ const createBlocks = (
     },
     keywords: ['new', 'make', 'add', 'schedule', 'agent', 'event', 'trigger'],
     blockName: 'routine',
-    enabled: () => ENABLE_SCHEDULED_ACTIONS,
     hotkeyToken: TOKENS.create.routine,
     hotkey: 'u',
     keyDownHandler: () => {

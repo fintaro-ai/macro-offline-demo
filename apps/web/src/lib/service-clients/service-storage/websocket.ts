@@ -1,4 +1,3 @@
-import { ENABLE_STORAGE_WEBSOCKET } from '@core/constant/featureFlags';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import {
   ConstantBackoff,
@@ -59,11 +58,7 @@ function handleVisibilityChange() {
 // When the browser regains connectivity or a background tab becomes visible,
 // kick the connection immediately instead of waiting for heartbeat/backoff
 // timers, which may have been throttled while the tab was stale.
-if (
-  ENABLE_STORAGE_WEBSOCKET &&
-  typeof window !== 'undefined' &&
-  typeof document !== 'undefined'
-) {
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   window.addEventListener('online', reconnectIfDisconnected);
   document.addEventListener('visibilitychange', handleVisibilityChange);
 }
@@ -87,12 +82,6 @@ export function createWebSocketJob<T, R, D, U>({
   processResult,
   handleSuccess,
 }: WebSocketJobConfig<T, R, D, U>): Promise<R> {
-  if (!ENABLE_STORAGE_WEBSOCKET) {
-    return Promise.reject(
-      new Error(`${action} is not available: storage websocket is disabled`)
-    );
-  }
-
   return new Promise((resolve, reject) => {
     const [jobId, setJobId] = createSignal<string | null>(null);
     const [failed, setFailed] = createSignal(false);

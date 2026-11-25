@@ -80,7 +80,6 @@ import { MarkdownHostContext } from '../../context/MarkdownHostContext';
 import '../../styles.css';
 import type { BlockName } from '@core/block';
 import {
-  ENABLE_MERMAID_PREVIEW,
   ENABLE_STATIC_DOCUMENT_CARDS,
   ENABLE_SVG_PREVIEW,
 } from '@core/constant/featureFlags';
@@ -91,12 +90,6 @@ import { isAllowedLinkUrl } from '@macro-inc/lexical-core/utils/link-url';
 import { theme as baseTheme, createTheme } from '../../theme';
 import { forceSingleLine, setEditorStateFromMarkdown } from '../../utils';
 import { StaticCodeBoxAccessory } from '../accessory/CodeBoxAccessory';
-import {
-  createMermaidState,
-  MermaidImage,
-  mermaidUrl,
-} from '../accessory/MermaidPreview';
-import { isMermaidLanguage } from '../accessory/mermaid';
 import { AccountManagerRequest as AccountManagerRequestDecorator } from '../decorator/AccountManagerRequest';
 import { AgentActivity as AgentActivityDecorator } from '../decorator/AgentActivity';
 import { AgentContext as AgentContextDecorator } from '../decorator/AgentContext';
@@ -890,15 +883,6 @@ function StaticCodeContainer(props: {
   nodes: any;
 }) {
   const [isPreviewMode, setIsPreviewMode] = createSignal(false);
-  // A message's diagram is drawn unless the reader switches it to its source.
-  const [isMermaidPreview, setIsMermaidPreview] = createSignal(true);
-  const showMermaid = () =>
-    ENABLE_MERMAID_PREVIEW && isMermaidLanguage(props.language);
-  const mermaidState = createMermaidState(
-    () => props.text,
-    () => showMermaid() && isMermaidPreview()
-  );
-  const mermaidDrawn = () => mermaidUrl(mermaidState());
 
   const showPreview = () => {
     return (
@@ -916,7 +900,7 @@ function StaticCodeContainer(props: {
       }}
       style={{
         position: 'relative',
-        'min-height': showPreview() || mermaidDrawn() ? '400px' : 'auto',
+        'min-height': showPreview() ? '400px' : 'auto',
       }}
     >
       <StaticCodeBoxAccessory
@@ -925,24 +909,8 @@ function StaticCodeContainer(props: {
         theme={props.theme}
         isPreviewMode={isPreviewMode}
         setIsPreviewMode={setIsPreviewMode}
-        mermaid={
-          showMermaid()
-            ? {
-                state: mermaidState,
-                enabled: isMermaidPreview,
-                setEnabled: setIsMermaidPreview,
-              }
-            : undefined
-        }
       />
-      <Show when={mermaidDrawn()}>
-        {(url) => (
-          <div class="absolute top-12 inset-x-0 bottom-0 z-10">
-            <MermaidImage url={url()} source={props.text} />
-          </div>
-        )}
-      </Show>
-      <Show when={!showPreview() && !mermaidDrawn()}>
+      <Show when={!showPreview()}>
         <pre
           class={props.theme.static?.['code'] ?? props.theme.code}
           data-gutter={CodeHighlightShim.getLineNumbers(props.text)}

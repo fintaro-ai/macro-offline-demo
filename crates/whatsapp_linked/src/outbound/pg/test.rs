@@ -27,7 +27,6 @@ mod names;
 mod pairing;
 mod picture_reads;
 mod pictures;
-mod removal;
 mod rich;
 mod timeline;
 
@@ -912,9 +911,7 @@ async fn an_accepted_send_writes_the_group_message_and_its_echo_converges(pool: 
 }
 
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
-async fn disconnecting_deletes_undispatched_sends_with_the_chat_and_stops_observation(
-    pool: PgPool,
-) {
+async fn disconnecting_fails_undispatched_sends_and_stops_observation(pool: PgPool) {
     let (linked, session, _, binding, alice, _) = adopted(&pool).await;
     let progress = linked
         .chats
@@ -962,45 +959,6 @@ async fn disconnecting_deletes_undispatched_sends_with_the_chat_and_stops_observ
             .remote_unlink_requested,
         "a retried disconnect is a no-op"
     );
-    let sends = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "count!" FROM whatsapp_send WHERE id = $1"#,
-        progress.id
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(sends, 0, "the chat and its sends are deleted");
-    assert!(session.observed_groups(alice).await.unwrap().is_empty());
-    assert_eq!(
-        session
-            .ingest_event(alice, &text(1, CUSTOMER_JID, "3EB0LATE", "late"))
-            .await
-            .unwrap(),
-        IngestOutcome::NotObserved
-    );
-}
-
-#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
-async fn whatsapp_logging_out_fails_undispatched_sends_and_stops_observation(pool: PgPool) {
-    let (linked, session, _, binding, alice, _) = adopted(&pool).await;
-    let progress = linked
-        .chats
-        .send_reply(
-            &receipt::<MessageWrite>(ALICE, binding.id),
-            &SendReply {
-                idempotency_key: Uuid::now_v7(),
-                message: ReplyContent::Text {
-                    text: "later".into(),
-                    mentions: vec![],
-                },
-                reply_to: None,
-                user_confirmation: None,
-            },
-            SendAuthority::Human,
-        )
-        .await
-        .unwrap();
-    session.logged_out(alice).await.unwrap();
     let state = linked
         .chats
         .delivery(&receipt::<MessageView>(ALICE, binding.id), &[progress.id])

@@ -15,9 +15,6 @@ async fn main() -> anyhow::Result<()> {
     let dev_config = dev.load::<Config>().await?;
     dev_config.signup_policy_for_environment(Environment::Develop)?;
     dev_config.validate_account_link_state_secret()?;
-    dev_config.validate_analytics_id_secret()?;
-    dev_config.validate_auth_return_destinations()?;
-    dev_config.configured_workspace_terms_version()?;
     dev_config.computer_prices()?;
 
     let prd = doppler_config::DopplerConfig::builder()
@@ -30,9 +27,6 @@ async fn main() -> anyhow::Result<()> {
     let prd_config = prd.load::<Config>().await?;
     prd_config.signup_policy_for_environment(Environment::Production)?;
     prd_config.validate_account_link_state_secret()?;
-    prd_config.validate_analytics_id_secret()?;
-    prd_config.validate_auth_return_destinations()?;
-    prd_config.configured_workspace_terms_version()?;
     prd_config.computer_prices()?;
 
     Ok(())

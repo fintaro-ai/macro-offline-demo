@@ -1,6 +1,5 @@
 import { t } from '@app/lib/i18n';
 import settingsNavMessages from '@app/lib/i18n/locales/en/settings-nav';
-import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import BellIcon from '@icon/system/regular/bell-simple.svg';
 import BugIcon from '@icon/system/regular/bug.svg';
 import BuildingsIcon from '@icon/system/regular/buildings.svg';
@@ -32,11 +31,7 @@ import { isMobile } from '../mobile/isMobile';
 import { isNativeMobilePlatform } from '../mobile/isNativeMobilePlatform';
 import { isTouchDevice } from '../mobile/isTouchDevice';
 import { getPlatform, isPlatform } from '../util/platform';
-import {
-  ENABLE_APP_STORE_QR_CODE,
-  ENABLE_EMAIL,
-  ENABLE_UPSTREAM_BILLING,
-} from './featureFlags';
+import { DEV_MODE_ENV, ENABLE_EMAIL } from './featureFlags';
 import { PERMISSION_IDS } from './permissions';
 import type { SettingsTab } from './SettingsState';
 
@@ -408,7 +403,6 @@ export const settingsSlugToTab = (
   if (LEGACY_APP_SLUGS.has(slug)) {
     return isPlatform('web') ? 'Downloads' : 'Native App';
   }
-  if (slug === 'billing' && !ENABLE_UPSTREAM_BILLING) return 'Account';
   return SETTINGS_SLUG_TO_TAB.get(slug);
 };
 
@@ -427,9 +421,8 @@ export const useSettingsTabAvailable = () => {
       case 'Account':
       case 'Notifications':
       case 'Usage':
-        return true;
       case 'Billing':
-        return ENABLE_UPSTREAM_BILLING;
+        return true;
       case 'Email':
         return ENABLE_EMAIL;
       case 'Calendar':
@@ -452,14 +445,9 @@ export const useSettingsTabAvailable = () => {
         return !isTouchDevice();
       // Phones, tablets and the mobile apps have no Downloads page: the
       // desktop installers don't run there, and a phone can't scan its own
-      // screen. The desktop app's page holds only the phone app's store
-      // links, which self-hosted builds hide (ENABLE_APP_STORE_QR_CODE).
+      // screen.
       case 'Downloads':
-        return (
-          !isNativeMobilePlatform() &&
-          !isTouchDevice() &&
-          (!isPlatform('desktop') || ENABLE_APP_STORE_QR_CODE)
-        );
+        return !isNativeMobilePlatform() && !isTouchDevice();
       // Only an installed app has a version, build and updates of its own.
       case 'Native App':
         return !isPlatform('web');
@@ -471,9 +459,11 @@ export const useSettingsTabAvailable = () => {
       // Touch hides the Agents sidebar that lists Routines on desktop, so
       // phones and tablets reach the list here, beside Agents.
       case 'Routines':
-        return ENABLE_SCHEDULED_ACTIONS && isTouchDevice();
+        return isTouchDevice();
       case 'Bots':
         return true;
+      case 'Mobile':
+        return isNativeMobilePlatform() && DEV_MODE_ENV;
       case 'Admin':
         return hasAdminPanel();
       default:

@@ -27,7 +27,6 @@ redis = { workspace = true, features = [
 ] }
 s3_client = { path = "../../crates/s3_client" }
 serde = { workspace = true }
-serde_json = { workspace = true }
 sha2 = { workspace = true }
 sqlx = { workspace = true }
 sqs_client = { path = "../../crates/sqs_client" }
@@ -39,13 +38,3 @@ workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
 macro_env_var = { path = "../../crates/macro_env_var" }
 macro_queues = { path = "../../crates/macro_queues" }
 
-[dev-dependencies]
-tokio = { workspace = true, features = ["test-util"] }
-
-[[bin]]
-name = "docx_unzip_handler"
-path = "src/main.rs"
-
-[[bin]]
-name = "docx_unzip_local_worker"
-path = "src/bin/local_worker.rs"

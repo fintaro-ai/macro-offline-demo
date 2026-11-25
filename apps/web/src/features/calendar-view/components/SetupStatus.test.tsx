@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 /**
  * @vitest-environment jsdom
  */
@@ -56,8 +55,8 @@ vi.mock('@queries/email/link', () => ({
 import { SetupBanner, SetupStatus } from './SetupStatus';
 
 const CONNECT_DESCRIPTION =
-  'Connect an account to show your calendar events.';
-const GRANT_DESCRIPTION = `Grant calendar access to show your events in ${APP_NAME}.`;
+  'Connect a Google or Microsoft account to show your calendar events.';
+const GRANT_DESCRIPTION = 'Grant calendar access to show your events in Macro.';
 
 // The calendar view puts the banner above the grid and the status over it.
 function renderSetup() {
@@ -242,7 +241,7 @@ describe('SetupStatus', () => {
         .getByText('Calendar for stopped@example.com stopped syncing')
     ).toBeTruthy();
     expect(
-      view.aboveGrid().getByText(`Reconnect to show its events in ${APP_NAME} again.`)
+      view.aboveGrid().getByText('Reconnect to show its events in Macro again.')
     ).toBeTruthy();
     expect(view.grid().queryByRole('button')).toBeNull();
     await user.click(
@@ -311,7 +310,7 @@ describe('SetupStatus', () => {
       screen.getByText('Calendar for stopped@example.com stopped syncing')
     ).toBeTruthy();
     expect(
-      screen.getByText(`Reconnect to show its events in ${APP_NAME} again.`)
+      screen.getByText('Reconnect to show its events in Macro again.')
     ).toBeTruthy();
   });
 

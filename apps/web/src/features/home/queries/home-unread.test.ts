@@ -163,22 +163,8 @@ describe('Home bounded unread witnesses', () => {
     expect(hasUnread([{ ...base, __typename: 'GraphqlSoupCrmCompany' }])).toBe(
       false
     );
-  });
-
-  it('lights the badge for unseen agent-session notifications', () => {
-    const session: Item = { ...base, __typename: 'GraphqlSoupAgentSession' };
-    expect(hasUnread([session])).toBe(true);
-    expect(hasUnread([{ ...session, unreadNotifications: [] }])).toBe(false);
-    expect(hasUnread([session], { withLocalState: () => 'seen' })).toBe(false);
-    expect(hasUnread([session], { withLocalState: () => 'done' })).toBe(false);
-    const old = '2020-01-01T00:00:00Z';
     expect(
-      hasUnread([
-        {
-          ...session,
-          metadata: { ...base.metadata, createdAt: old, updatedAt: old },
-        },
-      ])
-    ).toBe(true);
+      hasUnread([{ ...base, __typename: 'GraphqlSoupAgentSession' }])
+    ).toBe(false);
   });
 });

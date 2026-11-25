@@ -113,7 +113,7 @@ const methods: Record<string, Partial<Record<SdkVerb, string>>> = {
   },
   unfurl: { read: 'getUnfurl getUnfurlBulk' },
   auth: {
-    read: 'macroApiToken getReferralCode getTeam getTeamTaskStandard getUserInfo postProfilePictures',
+    read: 'macroApiToken getReferralCode getTeam getUserInfo postProfilePictures',
     listed:
       'emailConnectionProviders getTeamInvites getUserTeams getUserNamesWithEmail',
     sent: 'sendReferralCode',
@@ -231,7 +231,7 @@ const methods: Record<string, Partial<Record<SdkVerb, string>>> = {
     generated: 'renderCanvas',
     rejected: 'declineCall',
     read: `
-      getCspOrigins getAccountManagerGrant getDocumentAnchors getSelfBot getBot meetingLookup
+      getAccountManagerGrant getDocumentAnchors getSelfBot getBot meetingLookup
       meetingInvitePermissions getCallRecord previewSmartTag getActivity getChannel
       getMyChannelAccessRequest getChannelAccessRequest getContactByEmail getContact getCompany getCompanyByDomain
       getCrmPipeline getCrmPipelinePermissions getCrmPipelineStageRequirements getCrmPipelineTable

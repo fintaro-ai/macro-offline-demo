@@ -1,5 +1,4 @@
 import { MarkdownTextarea } from '@core/component/LexicalMarkdown/component/core/MarkdownTextarea';
-import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { ComposeFieldRow } from '../../email-compose/components/compose-field-row';
@@ -89,7 +88,7 @@ export function EmailDraft(props: {
                   focusOnMount={false}
                   disabled={s.sending()}
                   includeSelf
-                  placeholder={`${APP_NAME} users or email addresses`}
+                  placeholder="Macro users or email addresses"
                 />
               </ComposeFieldRow>
             </Show>

@@ -76,6 +76,13 @@ pub struct ProjectPreviewData {
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
+#[derive(Serialize, Deserialize, Eq, PartialEq, Debug, Clone, ToSchema)]
+#[serde(tag = "access", rename_all = "snake_case")]
+pub enum ProjectPreviewV2 {
+    Found(ProjectPreviewData),
+    DoesNotExist(WithProjectId),
+}
+
 #[derive(Serialize, Deserialize, Debug, ToSchema, Clone, Eq, PartialEq, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct WithProjectId {

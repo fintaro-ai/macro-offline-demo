@@ -5,8 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ChannelNotificationKind } from './channelNotificationKind';
-import type { SectionMute } from './sectionMute';
 import type { ChannelSection } from './channelSection';
+import type { SectionMute } from './sectionMute';
 
 /**
  * One section's settings. They apply to every channel the section holds for

@@ -10,9 +10,6 @@ import { createSyncSocket } from '@macro-inc/collaboration/sync-service/socket';
 import { SyncServiceSource } from '@macro-inc/collaboration/sync-service/source';
 import { EphemeralStore, type PeerID } from 'loro-crdt';
 
-/** About two minutes at the socket's backoff. */
-const MAX_RETRIES = 20;
-
 /**
  * A {@link SyncServiceSource} bound to a fixed, token-bearing URL. A worker
  * request is short-lived and online for its whole life, so every (re)connect
@@ -23,8 +20,7 @@ export function createWorkerSyncSource(
   documentId: string,
   signal?: AbortSignal
 ): SyncServiceSource {
-  // The URL carries a fixed credential, so retrying cannot go on indefinitely.
-  const ws = createSyncSocket(() => wsUrl, MAX_RETRIES);
+  const ws = createSyncSocket(() => wsUrl);
   const source = new SyncServiceSource(ws, documentId);
   signal?.addEventListener('abort', () => source.cleanup());
   return source;

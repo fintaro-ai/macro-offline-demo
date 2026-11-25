@@ -7,10 +7,6 @@ converts their XML parts into a Bill Of Materials (BOM) stored in MacroDB.
 
 ## Start here
 
-- `src/lib.rs`: shared by the Lambda (`src/main.rs`) and the SQS worker
-  (`src/bin/local_worker.rs`, for self-hosted and local stacks).
-- `src/inbound/local_sqs.rs`: SQS entry point. A failed message stays on the
-  queue, so the queue needs a redrive policy.
 - `src/handler.rs`: S3 event entry point — loops over records, resolves bucket/key.
 - `src/service/document.rs`: pipeline — `unzip` → `process` (BOM parts) →
   `upload_bom_parts`, with `handle_docx_unzip_failure` for error notification.
@@ -38,18 +34,5 @@ converts their XML parts into a Bill Of Materials (BOM) stored in MacroDB.
 
 ## Gotchas
 
-- Set `DOCX_UNZIP_QUEUE_URL` and `DOCX_DOCUMENT_UPLOAD_BUCKET` for the local
-  worker. It only accepts the configured bucket and downloads at most 64 MiB
-  per archive. The readiness probe reads `/tmp/docx-unzip-ready`.
-- Every step of the pipeline runs again on redelivery; keep each one safe to
-  repeat.
-- `process` enqueues the PDF conversion first and fails when that fails, so the
-  convert queue must exist even where no convert service runs.
-- The worker runs as one long-lived process: keep the limits in `unzip` and
-  the message deadline below the queue's visibility timeout. Deploy it with
-  one replica and no rollout overlap, or the Redis counts can drift.
-- Skip byte arguments in `#[tracing::instrument]`. A span keeps its fields
-  as text while it lives, about five bytes for each byte, so an unskipped
-  `content` made memory grow 23 times the document's size.
 - Do not build this crate for deployment from this directory — use the repo's
   Lambda build path (`make build` here targets the Lambda release artifact).

@@ -5,9 +5,6 @@
 pub mod models;
 
 #[cfg(feature = "ports")]
-pub mod batch_view;
-
-#[cfg(feature = "ports")]
 pub mod ports;
 
 #[cfg(feature = "ports")]

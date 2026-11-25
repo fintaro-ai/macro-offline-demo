@@ -65,18 +65,6 @@ pub(crate) fn document_storage_env(service: &DocumentStorage<'_>) -> BTreeMap<St
         ("GITHUB_SYNC_APP_URL", "http://127.0.0.1:1".to_owned()),
         ("LIVEKIT_SERVER_URL", "http://127.0.0.1:1".to_owned()),
     ];
-    // The service derives the web app's CSP origins from this address at
-    // startup and refuses anything that is not a URL; the email services'
-    // download address is a valid stand-in.
-    let download_url = service
-        .email_env
-        .get("EMAIL_SERVICE_CLOUDFRONT_DISTRIBUTION_URL")
-        .cloned()
-        .unwrap_or_else(|| "http://127.0.0.1:1".to_owned());
-    env.insert(
-        "DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_DISTRIBUTION_URL".to_owned(),
-        download_url,
-    );
     for (name, value) in settings {
         env.insert(name.to_owned(), value);
     }
@@ -105,6 +93,7 @@ const UNUSED_SETTINGS: &[&str] = &[
     "GITHUB_PULL_REQUEST_PATCH_BUCKET",
     "UPLOAD_STAGING_BUCKET",
     "BULK_UPLOAD_REQUESTS_TABLE",
+    "DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_DISTRIBUTION_URL",
     "DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_SIGNER_PUBLIC_KEY_ID",
     "DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_SIGNER_PRIVATE_KEY",
     "DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_SIGNER_PRIVATE_KEY_SECRET_NAME",
@@ -122,6 +111,8 @@ const UNUSED_SETTINGS: &[&str] = &[
     "COHERE_API_KEY",
     "ANTHROPIC_API_KEY",
     "CAL_WEBHOOK_SECRET_KEY",
+    "META_PIXEL_ID",
+    "META_ACCESS_TOKEN",
 ];
 
 /// What `search_processing_service` reads besides what

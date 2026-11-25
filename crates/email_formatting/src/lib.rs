@@ -2,13 +2,13 @@ use askama::Template;
 use chrono::{DateTime, Utc};
 use hmac::Hmac;
 use macro_env::Environment;
-use macro_service_urls::NotificationPublicUrl;
+use macro_service_urls::NotificationServiceUrl;
 use macro_user_id::cowlike::CowLike;
 use model_notifications::NotifEvent;
 use notification::domain::models::{
     Notification, NotificationExtEmail, NotificationTitle, RateLimitConfig, RateLimitKey,
     UserNotificationRow,
-    email_notification_digest::{EMAIL_DIGEST_NOTIFICATION_TYPE, ports::DigestBatch},
+    email_notification_digest::ports::DigestBatch,
     queue_message::EmailContent,
     signing::{self, SignedUrl},
 };
@@ -121,7 +121,7 @@ impl EmailDigestNotification {
         let num_truncated = input_len - preview_len;
 
         let unsubscribe_url = signing::unsubscribe_url(
-            NotificationPublicUrl::new_for_environment(env)?.parse_url()?,
+            NotificationServiceUrl::new_for_environment(env)?.parse_url()?,
             Self::TYPE_NAME,
             digest.user_id.as_ref(),
             sha,
@@ -143,7 +143,7 @@ impl EmailDigestNotification {
 }
 
 impl Notification for EmailDigestNotification {
-    const TYPE_NAME: &'static str = EMAIL_DIGEST_NOTIFICATION_TYPE;
+    const TYPE_NAME: &'static str = "email-digest-notification";
 }
 
 impl NotificationExtEmail for EmailDigestNotification {

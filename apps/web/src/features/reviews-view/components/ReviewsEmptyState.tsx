@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import EmptyStateNoFilterMatchGraphic from '@design/empty-state-no-filter-match.svg';
 import EmptyStateNoSearchMatchGraphic from '@design/empty-state-no-search-match.svg';
 import GitPullRequestIcon from '@icon/system/regular/git-pull-request.svg';
@@ -114,7 +113,7 @@ export function ReviewsEmptyState(props: {
           centered
           graphic={GitPullRequestIcon}
           title="No pull requests authored by you"
-          description={`Pull requests you authored and can access in ${APP_NAME} will appear here.`}
+          description="Pull requests you authored and can access in Macro will appear here."
         />
       </Match>
       <Match when={props.scope === 'assigned'}>
@@ -122,7 +121,7 @@ export function ReviewsEmptyState(props: {
           centered
           graphic={GitPullRequestIcon}
           title="No pull requests assigned to you"
-          description={`Pull requests assigned to you and accessible in ${APP_NAME} will appear here.`}
+          description="Pull requests assigned to you and accessible in Macro will appear here."
         />
       </Match>
       <Match when={props.scope === 'review_requests'}>

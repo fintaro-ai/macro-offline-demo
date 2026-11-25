@@ -96,17 +96,6 @@ export function defineFlag(config: RemoteFlagConfig | EnvFlagConfig): Flag {
   };
 }
 
-// Self-hosted builds can omit these services. Keep the default behavior upstream.
-export const ENABLE_SCHEDULED_ACTIONS = defineFlag({
-  env: 'ENABLE_SCHEDULED_ACTIONS',
-  default: true,
-}).enabled;
-
-export const ENABLE_GITHUB_LINK_STATUS = defineFlag({
-  env: 'ENABLE_GITHUB_LINK_STATUS',
-  default: true,
-}).enabled;
-
 /** Opt into the carousel create menu; otherwise use the detailed launcher. */
 export const enableCarouselCreateMenu = defineFlag({
   key: 'enable-carousel-create-menu',
@@ -280,23 +269,6 @@ export const ENABLE_VIDEO_BLOCK = defineFlag({
   default: true,
 }).enabled;
 
-/** Keep the legacy storage job socket off on hosts without its backend. */
-export const ENABLE_STORAGE_WEBSOCKET = defineFlag({
-  env: 'ENABLE_STORAGE_WEBSOCKET',
-  default: true,
-}).enabled;
-
-/**
- * Word uploads without a storage job. Only for a self-host that runs the docx
- * unzip worker: the editor waits for the extracted parts itself, and without
- * that worker an uploaded file would never open. Stays off in dev for the same
- * reason.
- */
-export const ENABLE_DOCX_UPLOAD_WITHOUT_JOB = defineFlag({
-  env: 'ENABLE_DOCX_UPLOAD_WITHOUT_JOB',
-  default: false,
-}).enabled;
-
 export const ENABLE_DOCX_TO_PDF = defineFlag({
   env: 'ENABLE_DOCX_TO_PDF',
   default: true,
@@ -373,15 +345,6 @@ export const ENABLE_SVG_PREVIEW = defineFlag({
   default: true,
 }).enabled;
 
-/**
- * Draws `mermaid` code blocks as diagrams. Off, they stay ordinary code
- * blocks; a deployed build turns it on with VITE_ENABLE_MERMAID_PREVIEW=true.
- */
-export const ENABLE_MERMAID_PREVIEW = defineFlag({
-  env: 'ENABLE_MERMAID_PREVIEW',
-  default: DEV_MODE_ENV,
-}).enabled;
-
 export const ENABLE_TTFT = defineFlag({
   env: 'ENABLE_TTFT',
   default: DEV_MODE_ENV,
@@ -442,36 +405,6 @@ export const ENABLE_CLIENT_EMAIL_SIGNAL_FILTER = defineFlag({
   default: false,
 }).enabled;
 
-/**
- * Every entry to the upstream App Store and Google Play listings: the phone
- * app's QR code and copy link on the Downloads settings page (and, in the
- * desktop app, the Downloads page itself, which then shows nothing else), and
- * the store button of the native update prompt. Self-hosted builds set
- * `VITE_ENABLE_APP_STORE_QR_CODE=false`, since those listings are another app.
- */
-export const ENABLE_APP_STORE_QR_CODE = defineFlag({
-  env: 'ENABLE_APP_STORE_QR_CODE',
-  default: true,
-}).enabled;
-
-/**
- * Contact and documentation links that lead to Macro Inc rather than to the
- * deployment's own operators: the help menu's demo call and support email,
- * the billing support mailto, the "Report this form" abuse address, and the
- * "Documentation" buttons. Self-hosted builds set
- * `VITE_ENABLE_UPSTREAM_VENDOR_LINKS=false` to hide them.
- */
-export const ENABLE_UPSTREAM_VENDOR_LINKS = defineFlag({
-  env: 'ENABLE_UPSTREAM_VENDOR_LINKS',
-  default: true,
-}).enabled;
-
-/** The self-host ships without upstream subscriptions, including in dev. */
-export const ENABLE_UPSTREAM_BILLING = defineFlag({
-  env: 'ENABLE_UPSTREAM_BILLING',
-  default: false,
-}).enabled;
-
 export const ENABLE_PR_DISCUSSION_INPUT = defineFlag({
   env: 'ENABLE_PR_DISCUSSION_INPUT',
   default: false,
@@ -513,12 +446,6 @@ export const ENABLE_GRAPHQL_BACKFILL = defineFlag({
 }).enabled;
 
 export const ENABLE_CALLS = true;
-
-// Provider access requires explicit approval; this flag also stays off in development.
-export const enableSpeakingCallParticipant = defineFlag({
-  key: 'enable-speaking-call-participant',
-  env: 'ENABLE_SPEAKING_CALL_PARTICIPANT',
-});
 
 // Emergency stop for CRM contact results in @ mentions and Command K/mobile
 // name searches. Companies and Macro users remain searchable. Off until
@@ -1014,17 +941,6 @@ export const enablePptxEditor = defineFlag({
 export const enablePsdEditor = defineFlag({
   key: 'enable-psd-editor',
   env: 'ENABLE_PSD_EDITOR',
-  default: onInDev,
-});
-
-/**
- * Placing artifacts (agent-published HTML pages) on canvases. Opening an
- * artifact link always works. On in dev; deployed environments follow
- * PostHog.
- */
-export const enableArtifacts = defineFlag({
-  key: 'enable-artifacts',
-  env: 'ENABLE_ARTIFACTS',
   default: onInDev,
 });
 

@@ -5,8 +5,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SectionMuteOneOf } from './sectionMuteOneOf';
-import type { SectionMuteOneOfThree } from './sectionMuteOneOfThree';
 import type { SectionMuteOneOfFive } from './sectionMuteOneOfFive';
+import type { SectionMuteOneOfThree } from './sectionMuteOneOfThree';
 
 /**
  * Whether a section is muted.

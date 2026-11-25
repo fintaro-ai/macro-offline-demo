@@ -13,7 +13,6 @@ import type { CallRecordDurationMs } from './callRecordDurationMs';
 import type { CallRecordEgressId } from './callRecordEgressId';
 import type { CallRecordEndedAt } from './callRecordEndedAt';
 import type { CallRecordGuest } from './callRecordGuest';
-import type { CallRecordingPhase } from './callRecordingPhase';
 import type { CallRecordParticipant } from './callRecordParticipant';
 import type { CallRecordRecordingPreviewUrl } from './callRecordRecordingPreviewUrl';
 import type { CallRecordRecordingStartedAt } from './callRecordRecordingStartedAt';
@@ -57,8 +56,6 @@ on standalone meeting calls, never on channel calls. */
   isActive: boolean;
   /** Macro-account participants (both active and historic). */
   participants: CallRecordParticipant[];
-  /** Native recording phases in capture order. */
-  recordingPhases?: CallRecordingPhase[];
   /** Presigned URL for the call recording preview image, if available. */
   recordingPreviewUrl?: CallRecordRecordingPreviewUrl;
   /** When the egress recording actually began. `None` until the

@@ -1,10 +1,10 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { useIsAuthenticated } from '@core/context/user';
+import LogoIcon from '@icon/macro-logo.svg';
 import { useNavigate } from '@solidjs/router';
 import { Button, Surface } from '@ui';
 import { Stepper } from '@ui/components/Stepper';
 import { createEffect, createSignal, onMount, Show } from 'solid-js';
-import LogoIcon from '../../../branding/macro-logo.svg';
 import { OnboardingConnectAccounts } from './OnboardingConnectAccounts';
 import { OnboardingCreateAccount } from './OnboardingCreateAccount';
 import { OnboardingInbox } from './OnboardingInbox';

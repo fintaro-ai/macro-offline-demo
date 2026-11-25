@@ -18,8 +18,6 @@ pub static BASE_URL: LazyLock<String> = LazyLock::new(|| {
 });
 
 env_vars! {
-    /// Mail domain for verification, merge and welcome emails.
-    pub struct SenderBaseAddress;
     pub struct BaseUrl;
     pub struct FusionAuthApiSecretKey;
     pub struct FusionAuthClientId;
@@ -30,9 +28,6 @@ env_vars! {
     pub struct GoogleClientSecretKey;
     pub struct StripeSecretKey;
     pub struct ServiceInternalAuthKey;
-    /// Keys the pseudonymous analytics id (HMAC-SHA256 of the user id), shared
-    /// with the server-side events that carry it.
-    pub struct AnalyticsIdSecret;
     pub struct GithubClientId;
     pub struct GithubClientSecret;
     pub struct GithubIdpId;
@@ -47,10 +42,6 @@ env_vars! {
 maybe_env_vars! {
     /// Browser-reachable FusionAuth origin used for OAuth authorization redirects.
     pub struct FusionAuthPublicUrl;
-    /// JSON array of exact HTTPS or loopback HTTP browser origins accepted on auth returns.
-    pub struct FrontendOrigins;
-    /// JSON array of custom app schemes accepted on auth returns.
-    pub struct AppReturnSchemes;
     pub struct MicrosoftClientId;
     pub struct MicrosoftClientSecret;
     pub struct MicrosoftTenantId;
@@ -76,17 +67,6 @@ maybe_env_vars! {
     pub struct MetaTestEventCode;
     pub struct PosthogApiKey;
     pub struct PosthogHost;
-    /// Umami host for server-side usage events (optional; off when unset).
-    pub struct UmamiHost;
-    /// Umami website id of "Macro · Server" (optional).
-    pub struct UmamiWebsiteId;
-    /// `an` sends the pseudonymous user id and team hash with each event.
-    /// Anything else, or unset, sends neither.
-    pub struct UmamiServerIds;
-    /// Key of the pseudonymous team hash.
-    pub struct AnalyticsTeamSecret;
-    /// Comma-separated email domains whose accounts count as `intern`.
-    pub struct UmamiInternalDomains;
     pub struct LoopsApiKey;
     /// JSON array of exact email addresses allowed to sign up in Develop.
     pub struct DevelopmentSignupAllowlistJson;
@@ -110,24 +90,6 @@ maybe_env_vars! {
     pub struct StripeComputerStandardYearlyPriceId;
     pub struct StripeComputerLargeYearlyPriceId;
     pub struct StripeComputerXlYearlyPriceId;
-    /// Operator contacts (email addresses separated by commas) who get one
-    /// private feedback channel with the owner of every new team. Absent or
-    /// empty switches the feature off. See `teams::domain::feedback_channel`.
-    pub struct TeamFeedbackChannelContacts;
-    /// Comma-separated operator emails for private signup support.
-    pub struct SignupSupportChannelContacts;
-    /// First message of the private signup support channel.
-    pub struct SignupSupportChannelWelcome;
-    /// Optional private support channel title template.
-    pub struct SignupSupportChannelName;
-    /// Published workspace terms date, or unset to skip acceptance.
-    pub struct WorkspaceTermsVersion;
-    /// Name of that channel, `{team}` standing for the team's name. Defaults
-    /// to `{team} · Feedback`.
-    pub struct TeamFeedbackChannelName;
-    /// Markdown of the first message, posted by the first contact; `\n` is a
-    /// line break. Absent or empty posts nothing.
-    pub struct TeamFeedbackChannelWelcome;
 }
 
 /// The configuration parameters for the application.
@@ -141,10 +103,6 @@ maybe_env_vars! {
 // #[macro_config::from_ref_all]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
-    /// Additional self-hosted browser origins; does not change the default redirect.
-    pub frontend_origins: FrontendOrigins,
-    /// Native callback schemes. Absent means no configured app schemes.
-    pub app_return_schemes: AppReturnSchemes,
     /// Admit new Outlook accounts only after the deployment is ready. Reconnect is separate.
     #[macro_config_default(false)]
     pub outlook_connections_enabled: bool,
@@ -170,7 +128,6 @@ pub struct Config {
     pub ai_usage_overage_markup_percent: ai_billing::OverageMarkupPercent,
     #[allow(dead_code)]
     pub base_url: BaseUrl,
-    pub sender_base_address: SenderBaseAddress,
     /// The connection URL for the Postgres database this application should use.
     pub database_url: DatabaseUrl,
     /// The Redis URI for the Redis this application should use.
@@ -224,8 +181,6 @@ pub struct Config {
     pub github_client_secret: GithubClientSecret,
     /// The github idp id
     pub github_idp_id: GithubIdpId,
-    /// Keys the analytics id; see [`Config::analytics_id_key`].
-    pub analytics_id_secret: AnalyticsIdSecret,
     /// Signs the `state` carried through account-link OAuth flows. Checked
     /// for length by [`Config::account_link_state_key`] at startup.
     pub account_link_state_secret: AccountLinkStateSecret,
@@ -243,16 +198,6 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// PostHog host (optional)
     pub posthog_host: PosthogHost,
-    /// Umami host (optional)
-    pub umami_host: UmamiHost,
-    /// Umami website id (optional)
-    pub umami_website_id: UmamiWebsiteId,
-    /// Umami pseudonymous ids switch (optional, default off)
-    pub umami_server_ids: UmamiServerIds,
-    /// Team hash key (optional)
-    pub analytics_team_secret: AnalyticsTeamSecret,
-    /// Email domains counted as our own accounts (optional)
-    pub umami_internal_domains: UmamiInternalDomains,
     /// Loops API key (optional). When set, Macro sign-ups are added to our
     /// Loops audience.
     pub loops_api_key: LoopsApiKey,
@@ -283,23 +228,6 @@ pub struct Config {
     pub stripe_computer_standard_yearly_price_id: StripeComputerStandardYearlyPriceId,
     pub stripe_computer_large_yearly_price_id: StripeComputerLargeYearlyPriceId,
     pub stripe_computer_xl_yearly_price_id: StripeComputerXlYearlyPriceId,
-    /// Operator contacts of the per-team feedback channel (optional; off when absent).
-    pub team_feedback_channel_contacts: TeamFeedbackChannelContacts,
-    /// Name template of the per-team feedback channel (optional).
-    pub team_feedback_channel_name: TeamFeedbackChannelName,
-    /// First message of the per-team feedback channel (optional).
-    pub team_feedback_channel_welcome: TeamFeedbackChannelWelcome,
-    /// Enables signup support whenever operator contacts are configured.
-    #[macro_config_default(true)]
-    pub signup_support_channel_enabled: bool,
-    /// Operator contacts for the per-account signup channel.
-    pub signup_support_channel_contacts: SignupSupportChannelContacts,
-    /// Welcome Markdown for the per-account signup channel.
-    pub signup_support_channel_welcome: SignupSupportChannelWelcome,
-    /// Title of the private signup support channel, with an optional {user} placeholder.
-    pub signup_support_channel_name: SignupSupportChannelName,
-    /// Current workspace terms date (optional, YYYY-MM-DD).
-    pub workspace_terms_version: WorkspaceTermsVersion,
     /// Days a Macro computer whose billing ended keeps its disk, restorable,
     /// before it is destroyed.
     #[macro_config_default(14)]
@@ -317,13 +245,6 @@ pub struct Config {
     /// calendar feature isn't using yet.
     #[macro_config_default(false)]
     pub calendar_scope_enabled: bool,
-    /// Whether Google consent may request the Gmail mailbox scopes
-    /// (`gmail.modify`, contacts, Gmail settings). Those are restricted Google
-    /// scopes that require the OAuth client to pass an annual security
-    /// assessment, so a deployment whose client is not verified for them
-    /// leaves this off and connects Google accounts for calendar alone.
-    #[macro_config_default(false)]
-    pub gmail_mailbox_enabled: bool,
 }
 
 /// Complete Microsoft OAuth credentials used to enable Outlook account linking.
@@ -346,55 +267,6 @@ pub fn configured_price_id(value: &str) -> anyhow::Result<stripe::PriceId> {
 }
 
 impl Config {
-    pub(crate) fn auth_email_sender(&self) -> anyhow::Result<String> {
-        let domain = self.sender_base_address.trim();
-        anyhow::ensure!(!domain.is_empty(), "SENDER_BASE_ADDRESS must not be empty");
-        Ok(format!("auth@{domain}"))
-    }
-
-    /// Read the configured workspace terms version in the form the app displays.
-    pub fn configured_workspace_terms_version(&self) -> anyhow::Result<Option<String>> {
-        let Some(version) = self
-            .workspace_terms_version
-            .value()
-            .map(str::trim)
-            .filter(|version| !version.is_empty())
-        else {
-            return Ok(None);
-        };
-
-        let error = "WORKSPACE_TERMS_VERSION must be a date in YYYY-MM-DD format";
-        let date = chrono::NaiveDate::parse_from_str(version, "%Y-%m-%d")
-            .map_err(|_| anyhow::anyhow!(error))?;
-        anyhow::ensure!(
-            version.len() == 10 && date.to_string() == version,
-            "{error}"
-        );
-        Ok(Some(version.to_owned()))
-    }
-
-    pub(crate) fn original_url_policy(
-        &self,
-    ) -> anyhow::Result<crate::original_url::OriginalUrlPolicy> {
-        let local_origin =
-            matches!(self.environment, Environment::Local).then(crate::api::default_redirect_url);
-        crate::original_url::OriginalUrlPolicy::new(
-            local_origin,
-            self.frontend_origins.value(),
-            self.app_return_schemes.value(),
-        )
-    }
-
-    /// Validate configured auth return destinations without starting the service.
-    pub fn validate_auth_return_destinations(&self) -> anyhow::Result<()> {
-        crate::original_url::OriginalUrlPolicy::new(
-            None,
-            self.frontend_origins.value(),
-            self.app_return_schemes.value(),
-        )?;
-        Ok(())
-    }
-
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {
@@ -445,18 +317,6 @@ impl Config {
             }
         }
         Ok(())
-    }
-
-    /// The per-team feedback channel settings, or `None` when no contact is
-    /// configured and the feature is off.
-    pub fn team_feedback_channel(
-        &self,
-    ) -> Option<teams::domain::feedback_channel::FeedbackChannelConfig> {
-        teams::domain::feedback_channel::FeedbackChannelConfig::parse(
-            self.team_feedback_channel_contacts.value(),
-            self.team_feedback_channel_name.value(),
-            self.team_feedback_channel_welcome.value(),
-        )
     }
 
     /// The computers rollout allowlist; refused in production.
@@ -568,23 +428,6 @@ impl Config {
     /// If the configured secret is blank or shorter than 32 bytes.
     pub(crate) fn account_link_state_key(&self) -> anyhow::Result<AccountLinkStateKey> {
         AccountLinkStateKey::new(self.account_link_state_secret.as_ref())
-    }
-
-    /// The key for the pseudonymous analytics id.
-    ///
-    /// # Errors
-    /// If the configured secret is blank.
-    pub(crate) fn analytics_id_key(
-        &self,
-    ) -> anyhow::Result<user_consent::domain::analytics_id::AnalyticsIdKey> {
-        user_consent::domain::analytics_id::AnalyticsIdKey::new(self.analytics_id_secret.as_ref())
-            .map_err(|e| anyhow::anyhow!(e))
-    }
-
-    /// Checks the analytics id secret without exposing it. Public for the
-    /// Doppler config check binary.
-    pub fn validate_analytics_id_secret(&self) -> anyhow::Result<()> {
-        self.analytics_id_key().map(drop)
     }
 
     /// Checks the account-link signing secret without exposing it. Public for

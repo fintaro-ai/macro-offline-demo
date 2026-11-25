@@ -3,8 +3,6 @@ import {
   setCallRecordTeamShareCache,
   useCallRecordQuery,
 } from '@queries/call/call';
-import { callKeys } from '@queries/call/keys';
-import { queryClient } from '@queries/client';
 import { createEffect } from 'solid-js';
 import { useCallContext } from './CallContext';
 import { createCallEventsEffect } from './call-events';
@@ -20,10 +18,6 @@ export function CallEventSync() {
   });
 
   createCallEventsEffect({
-    onVoiceChanged: ({ callId }) => {
-      if (callId !== callCtx.activeCallId()) return;
-      queryClient.invalidateQueries({ queryKey: [...callKeys._def, 'voice'] });
-    },
     onShareWithTeamToggled: ({ callId, shareWithTeam }) => {
       if (callId !== callCtx.activeCallId()) return;
       setCallRecordTeamShareCache(callId, shareWithTeam);

@@ -4,7 +4,6 @@
  * possessive of the owner whose access the call spends ("your", "Alice's").
  */
 
-import { APP_NAME } from '@core/constant/appName';
 import type { ToolName as MacroToolName } from '@service-cognition/generated/tools/tool';
 
 type Wording = (whose: string) => string;
@@ -64,7 +63,6 @@ const MACRO_TOOLS: Record<MacroToolName, Wording | null> = {
   EditCanvas: (whose) => `edit ${whose} canvases`,
   EditChannelMessage: (whose) => `edit messages from ${whose} account`,
   EditDocument: (whose) => `edit ${whose} documents`,
-  ApplyDocumentEdits: (whose) => `edit ${whose} documents`,
   EditComment: (whose) => `edit comments on ${whose} items`,
   EditForm: (whose) => `edit ${whose} forms`,
   EditPipeline: (whose) => `change ${whose} pipelines`,
@@ -233,7 +231,7 @@ export function describeToolCall(
   const wording = isMacroTool(tool) ? MACRO_TOOLS[tool] : null;
   return wording
     ? wording(whose)
-    : `use ${whose} ${APP_NAME} workspace (${toolWords(tool)})`;
+    : `use ${whose} Macro workspace (${toolWords(tool)})`;
 }
 
 /**

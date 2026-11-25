@@ -13,63 +13,21 @@ export type DesktopPlatform = 'macos' | 'macos-intel' | 'linux';
  * uses: the edge redirects each to the current release's installer
  * (`apps/marketing/seo/download-redirects.json`).
  */
-export const UPSTREAM_DESKTOP_DOWNLOAD_URLS: Record<DesktopPlatform, string> = {
+export const DESKTOP_DOWNLOAD_URLS: Record<DesktopPlatform, string> = {
   macos: 'https://macro.com/download/mac',
   'macos-intel': 'https://macro.com/download/mac-intel',
   linux: 'https://macro.com/download/linux',
 };
 
 /**
- * File names a self-hosted update server keeps for the current release under
- * `VITE_DESKTOP_DOWNLOAD_BASE_URL` (fork: macro-deploy `release-desktop.sh`).
- * Self-hosted builds ship no Intel Mac installer.
- */
-export const SELF_HOSTED_DESKTOP_FILES: Record<
-  Exclude<DesktopPlatform, 'macos-intel'>,
-  string
-> = {
-  macos: 'Fintaro-Workspace-mac.dmg',
-  linux: 'Fintaro-Workspace-linux.AppImage',
-};
-
-/**
- * The installer links to offer: a self-hosted deployment's own installers
- * when `base` is set, otherwise the website's. A path base (`/desktop/download`)
- * keeps the links on whichever host serves the app.
- */
-export function desktopDownloadUrls(
-  base: string | undefined
-): Record<DesktopPlatform, string> {
-  const root = base?.trim().replace(/\/+$/, '');
-  if (!root) return UPSTREAM_DESKTOP_DOWNLOAD_URLS;
-  return {
-    macos: `${root}/${SELF_HOSTED_DESKTOP_FILES.macos}`,
-    'macos-intel': `${root}/${SELF_HOSTED_DESKTOP_FILES.macos}`,
-    linux: `${root}/${SELF_HOSTED_DESKTOP_FILES.linux}`,
-  };
-}
-
-/** Whether this build links to its own installers instead of macro.com. */
-export const SELF_HOSTED_DESKTOP_DOWNLOADS = !!import.meta.env
-  .VITE_DESKTOP_DOWNLOAD_BASE_URL?.trim();
-
-export const DESKTOP_DOWNLOAD_URLS = desktopDownloadUrls(
-  import.meta.env.VITE_DESKTOP_DOWNLOAD_BASE_URL
-);
-
-/**
  * Whether the website links to the Intel Mac installer. Releases publish it
  * only when they built it, so its redirect is added once one has; until then
- * an Intel link would lead nowhere. Self-hosted builds have none.
+ * an Intel link would lead nowhere.
  */
 export function intelMacPublished(
-  redirects: Record<string, string> = downloadRedirects,
-  selfHosted: boolean = SELF_HOSTED_DESKTOP_DOWNLOADS
+  redirects: Record<string, string> = downloadRedirects
 ): boolean {
-  if (selfHosted) return false;
-  return (
-    new URL(UPSTREAM_DESKTOP_DOWNLOAD_URLS['macos-intel']).pathname in redirects
-  );
+  return new URL(DESKTOP_DOWNLOAD_URLS['macos-intel']).pathname in redirects;
 }
 
 /**

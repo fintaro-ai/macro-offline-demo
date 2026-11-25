@@ -2,7 +2,6 @@ import {
   appendMetaClickIds,
   metaClickHeaders,
 } from '@app/lib/analytics/metaClickIds';
-import { APP_NAME } from '@core/constant/appName';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { platformFetch } from '@core/util/platformFetch';
 import { authServiceClient } from '@service-auth/client';
@@ -65,8 +64,7 @@ export async function sendEmailCode(input: {
       }),
     }
   ).catch(() => undefined);
-  if (!response)
-    return { t: 'failed', message: `Unable to reach ${APP_NAME}.` };
+  if (!response) return { t: 'failed', message: 'Unable to reach Macro.' };
   if (!response.ok) return { t: 'failed', message: await response.text() };
 
   // 202: the address must sign in through its organization's identity provider.

@@ -17,7 +17,6 @@ export function CallRecordingChat(props: {
   timelineStartMs: number | null;
   durationSeconds?: number;
   onSeek?: (seconds: number) => void;
-  canSeek?: (seconds: number) => boolean;
   targetId?: string;
   requestKey?: string | number;
   onClearTarget?: () => void;
@@ -101,13 +100,7 @@ export function CallRecordingChat(props: {
                     <div class="flex min-w-0 items-center gap-2 text-sm">
                       <Message.SenderName />
                       <Message.Timestamp />
-                      <Show
-                        when={
-                          seconds() !== null &&
-                          props.onSeek &&
-                          (props.canSeek?.(seconds()!) ?? true)
-                        }
-                      >
+                      <Show when={seconds() !== null && props.onSeek}>
                         <Button
                           variant="secondary"
                           size="xs"

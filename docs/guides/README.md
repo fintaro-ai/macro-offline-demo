@@ -26,6 +26,3 @@ touches, in order, with the existing code to copy.
 
 For the single agent backend and retirement of its former ECS services, see
 [Consolidate agent services](consolidate-agent-services.md).
-
-For app origins, historical links and the operator checklist, see
-[App domain migration](app-domain-migration.md).

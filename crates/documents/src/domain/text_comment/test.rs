@@ -73,7 +73,6 @@ fn request(occurrence: Option<u32>) -> TextCommentRequest<'static> {
         mentions: vec![],
         quote: "ships on Friday",
         occurrence,
-        bot_scope: None,
     }
 }
 

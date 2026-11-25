@@ -90,7 +90,7 @@ where
         self.add_favorite_for_user(user_id, &entity).await
     }
 
-    #[tracing::instrument(err, skip(self, user_id))]
+    #[tracing::instrument(err, skip(self))]
     async fn add_favorite_with_established_access(
         &self,
         user_id: &MacroUserIdStr<'_>,

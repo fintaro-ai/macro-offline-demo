@@ -15,9 +15,6 @@ soft delete/restore/purge, and bulk upload into a project tree.
   Soft delete trashes a folder's documents and chats; its databases and forms
   return to the root through the `FiledItemsUnfiler` port, which DSS
   implements over the databases and forms repositories.
-- The optional `ProjectCreationObserver` receives successful project creations
-  through `ProjectService::create_project`. Duplication and import have separate
-  entry points and may roll back their folders.
 - `src/domain/service/lifecycle.rs`: `ProjectLifecycleReads` supplies physical
   folder existence/trash facts independently of viewer permissions; read
   failures propagate through the owning repository capability.
@@ -70,8 +67,7 @@ soft delete/restore/purge, and bulk upload into a project tree.
 - Folder duplication copies at most `MAX_PROJECT_DUPLICATE_ENTRIES` subfolders,
   documents, and chats, and discards the whole copy if any part fails.
   Email threads are filed by a link on the thread, not owned by the folder,
-  so they stay with the source. Artifacts are skipped: a document copy can't
-  carry their version history.
+  so they stay with the source.
 - The bulk-upload extractor registers a whole folder in one request through
   `internal_upload_router`, which DSS mounts only on its internal router with
   a 32 MiB body limit; the user-facing `/projects/upload` keeps axum's 2 MiB

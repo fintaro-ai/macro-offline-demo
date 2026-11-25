@@ -1,11 +1,6 @@
 export type CanvasInsertMode = 'media' | 'reference';
 
-export function canInsertAsset(
-  mode: CanvasInsertMode,
-  blockType: string,
-  artifactsEnabled: boolean
-) {
-  if (blockType === 'artifact') return mode === 'reference' && artifactsEnabled;
+export function canInsertAsset(mode: CanvasInsertMode, blockType: string) {
   return mode === 'reference' || blockType === 'image' || blockType === 'video';
 }
 

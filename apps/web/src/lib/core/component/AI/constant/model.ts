@@ -1,4 +1,3 @@
-import { t } from '@app/lib/i18n';
 import OpenAiIcon from '@core/component/AI/assets/openai.svg';
 import ClaudeIcon from '@icon/wide-claude.svg';
 import GoogleIcon from '@phosphor-fill/google-logo-fill.svg';
@@ -46,25 +45,18 @@ export const RETIRED_MODELS: Readonly<Record<string, TModel>> = {
   'openai/gpt-5-mini': Model.gpt6Luna,
 };
 
-/** The fast choice uses the same label for routed and stored bare ids. */
-export function isFastModel(id: string | null | undefined): boolean {
-  return id === Model.gemini38Flash || id === 'gemini-3.8-flash';
-}
-
 type ExhaustiveMap = {
   [K in TModel]: any;
 };
 
-export const MODEL_PRETTYNAME: Record<TModel, string> = {
+export const MODEL_PRETTYNAME: ExhaustiveMap = {
   'anthropic/claude-sonnet-5-5': 'Sonnet 5.5',
   'anthropic/claude-opus-5-5': 'Opus 5.5',
   'anthropic/claude-haiku-5-5': 'Haiku 5.5',
   'openai/gpt-6-astra': 'GPT-6 Astra',
   'openai/gpt-6.2-sol': 'GPT-6.2 Sol',
   'openai/gpt-6-luna': 'GPT-6 Luna',
-  get [Model.gemini38Flash]() {
-    return t('agentControls.fastModel');
-  },
+  'google/gemini-3.8-flash': 'Gemini 3.8 Flash',
 } as const;
 
 export const MODEL_PROVIDER_ICON: ExhaustiveMap = {

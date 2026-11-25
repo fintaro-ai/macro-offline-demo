@@ -102,7 +102,7 @@ pub fn normalize_model_id(model: &str) -> &str {
     }
 }
 
-/// The provider segment of a routing id (`openai` in `openai/gpt-5.4-mini`),
+/// The provider segment of a routing id (`fireworks` in `fireworks/kimi-k3`),
 /// or `None` for a bare id, whose provider the caller did not say.
 pub fn model_provider(model: &str) -> Option<&str> {
     match model.split_once('/') {

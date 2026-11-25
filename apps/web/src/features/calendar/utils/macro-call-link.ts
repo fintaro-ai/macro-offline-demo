@@ -1,10 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
-import { getWebOrigin } from '@core/util/webOrigin';
-import {
-  DEFAULT_APP_ORIGIN,
-  LEGACY_APP_ORIGINS,
-} from '@macro-inc/lexical-core/utils/appOrigin';
-
 interface CalendarCallContent {
   conferenceUrl?: string | null;
   location?: string | null;
@@ -23,9 +16,7 @@ export function macroCallUrl(value: string): string | undefined {
       (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) ||
       (!local &&
         url.hostname !== 'macro.com' &&
-        url.hostname !== 'dev.macro.com' &&
-        ![DEFAULT_APP_ORIGIN, ...LEGACY_APP_ORIGINS].includes(url.origin) &&
-        url.origin !== getWebOrigin()) ||
+        url.hostname !== 'dev.macro.com') ||
       url.username ||
       url.password ||
       !/^\/(?:app\/)?meet\/(?:join\/)?[A-Za-z0-9_-]{16,128}\/?$/.test(
@@ -76,10 +67,9 @@ export function removeCalendarMacroCall(
             .replace(/&amp;/g, '&')
             .trim();
           const linkedUrl = calendarMacroCallUrl({ description: paragraph });
-          const textUrl = text.match(/^Join .+? call:\s*(\S+)$/i)?.[1];
+          const textUrl = text.match(/^Join Macro call:\s*(\S+)$/i)?.[1];
           const generated =
             text === 'Join Macro call' ||
-            text === `Join ${APP_NAME} call` ||
             (textUrl !== undefined && macroCallUrl(textUrl) === linkedUrl);
           return generated && linkedUrl ? '' : paragraph;
         }
@@ -105,7 +95,7 @@ export function attachCalendarMacroCall(
 ) {
   const clean = removeCalendarMacroCall(content, existingUrl ?? url);
   return {
-    description: `${clean.description}${clean.description ? '\n' : ''}<p>Join ${APP_NAME} call: <a href="${url}">${url}</a></p>`,
+    description: `${clean.description}${clean.description ? '\n' : ''}<p>Join Macro call: <a href="${url}">${url}</a></p>`,
     location: clean.location.trim() ? clean.location : url,
   };
 }

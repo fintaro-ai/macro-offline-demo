@@ -24,16 +24,6 @@ import { $applyPeerIdFromSerialized } from '../plugins/peerIdPlugin';
 const ENABLE_SVG_PREVIEW = true;
 
 /**
- * Whether a language has a preview whose on/off state is saved with the block.
- * An SVG block's preview is drawn by the node's own DOM; a Mermaid block's is
- * drawn by the code box accessory, which owns that block's DOM while drawing.
- */
-function hasSavedPreview(language: string | null | undefined): boolean {
-  const name = language?.trim().toLowerCase();
-  return name === 'svg' || name === 'mermaid';
-}
-
-/**
  * Lexical default imported prism languages.
  * 'prismjs/components/prism-clike';
  * 'prismjs/components/prism-javascript';
@@ -152,11 +142,7 @@ export class CustomCodeNode extends CodeNode {
   createDOM(config: EditorConfig): HTMLElement {
     const element = super.createDOM(config);
     element.className = config.theme?.code ?? '';
-    if (
-      ENABLE_SVG_PREVIEW &&
-      this.__previewEnabled &&
-      this.__language?.toLowerCase() === 'svg'
-    ) {
+    if (ENABLE_SVG_PREVIEW && this.__previewEnabled) {
       element.classList.toggle('preview-mode', true);
       element.contentEditable = 'false';
     }
@@ -165,10 +151,11 @@ export class CustomCodeNode extends CodeNode {
 
   updateDOM(prevNode: this, dom: HTMLElement, config: EditorConfig): boolean {
     super.updateDOM(prevNode, dom, config);
-    const svgPreview = (node: CustomCodeNode) =>
-      node.__previewEnabled && node.__language?.toLowerCase() === 'svg';
-    if (ENABLE_SVG_PREVIEW && svgPreview(prevNode) !== svgPreview(this)) {
-      if (svgPreview(this)) {
+    if (
+      ENABLE_SVG_PREVIEW &&
+      prevNode.__previewEnabled !== this.__previewEnabled
+    ) {
+      if (this.__previewEnabled) {
         dom.classList.toggle('preview-mode', true);
         dom.contentEditable = 'false';
       } else {
@@ -190,7 +177,7 @@ export class CustomCodeNode extends CodeNode {
     if (
       ENABLE_SVG_PREVIEW &&
       self.__previewEnabled &&
-      !hasSavedPreview(language)
+      language?.toLowerCase() !== 'svg'
     ) {
       self.__previewEnabled = false;
       self.markDirty();
@@ -207,7 +194,7 @@ export class CustomCodeNode extends CodeNode {
     if (
       ENABLE_SVG_PREVIEW &&
       self.__previewEnabled &&
-      !hasSavedPreview(language)
+      language?.toLowerCase() !== 'svg'
     ) {
       self.__previewEnabled = false;
       self.markDirty();

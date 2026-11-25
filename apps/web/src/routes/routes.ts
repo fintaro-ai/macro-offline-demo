@@ -73,7 +73,10 @@ import { pdfDetailSearch } from '@block-pdf/pdf-route';
 import { decodeLegacyPair } from '@components/app/split-layout/split-router/legacy-route';
 import { uuidRouteReference } from '@components/app/split-layout/split-router/mention-links';
 import { DEV_MODE_ENV, LOCAL_ONLY } from '@core/constant/featureFlags';
-import { settingsTabToSlug } from '@core/constant/settingsTabsConfig';
+import {
+  settingsSlugToTab,
+  settingsTabToSlug,
+} from '@core/constant/settingsTabsConfig';
 import { COMMENT_LINK_PARAM } from '@core/messages/comment-link';
 import { z } from 'zod';
 import { APP_ROUTE_ID, NOT_FOUND_ROUTE_ID } from './app-route';
@@ -435,7 +438,10 @@ export const settingsRoute = defineRoute({
   id: 'settings',
   path: 'settings/:tab?',
   params: z.object({
-    tab: z.string().default(settingsTabToSlug('Account')),
+    tab: z
+      .string()
+      .refine((tab) => settingsSlugToTab(tab) !== undefined)
+      .default(settingsTabToSlug('Account')),
   }),
   claim: () => ({ namespace: 'component', id: 'settings' }),
   externalSearch: ['pair', 'createAgent'],

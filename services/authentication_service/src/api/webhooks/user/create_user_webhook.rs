@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod test;
 
-use analytics_client::{MetaActionSource, UsageEvent};
-use std::future::Future;
+use analytics_client::MetaActionSource;
+use std::{collections::HashSet, future::Future};
 
 use crate::service::signup_policy::SignupPolicy;
 use anyhow::Context;
@@ -20,6 +20,9 @@ use crate::service::user::email_code_signup::created_by_email_code;
 use crate::service::user::signup_meta::{
     SignupClickIds, registration_user_data, sends_complete_registration, signup_event_id,
 };
+use crate::service::user::support_channel_welcome::{
+    AuthorizedSupportChannelMessages, post_support_channel_welcome,
+};
 use crate::{
     api::{
         context::{ApiContext, AuthorizationService, TeamsServiceType},
@@ -27,11 +30,43 @@ use crate::{
     },
     rate_limit_config::RATE_LIMIT_CONFIG,
 };
+use channels::domain::{
+    models::{ChannelType, CreateChannelRequest},
+    ports::ChannelService,
+};
+use favorites::domain::ports::FavoritesService;
 use fusionauth::error::FusionAuthClientError;
-use macro_user_id::{email::Email, user_id::MacroUserIdStr};
+use macro_user_id::{
+    email::{Email, ReadEmailParts},
+    user_id::MacroUserIdStr,
+};
 use model::authentication::webhooks::{FusionAuthUserWebhook, User as FusionAuthWebhookUser};
+use model_entity::EntityType;
 use teams::domain::team_repo::TeamService;
 use tracing::Instrument;
+
+/// Macro team members added to every new user's support channel.
+const MACRO_SUPPORT_EMAILS: [&str; 15] = [
+    "jacob@macro.com",
+    "julia@macro.com",
+    "teo@macro.com",
+    "valentina@macro.com",
+    "chaitanya@macro.com",
+    "austin@macro.com",
+    "eric.hayes@macro.com",
+    "gab@macro.com",
+    "hutch@macro.com",
+    "jackson@macro.com",
+    "peter@macro.com",
+    "rahul@macro.com",
+    "sean@macro.com",
+    "wolf@macro.com",
+    "zhamilya@macro.com",
+];
+
+fn support_channel_name<T: AsRef<str>>(email: &Email<T>) -> String {
+    format!("Macro Support x {}", email.local_part())
+}
 
 /// Name the identity provider gave us, as (first, last).
 ///
@@ -341,16 +376,8 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
         "created user; dispatching signup follow-ups"
     );
 
-    if ctx.signup_support_channel.is_some() {
-        let _ = ctx
-            .macro_cache_client
-            .mark_signup_support_pending(&user_id)
-            .await
-            .inspect_err(|error| tracing::warn!(?error, "failed to mark signup support pending"));
-    }
-
-    // Mark the account as freshly created for the auth callback's new-account
-    // follow-ups. Best-effort.
+    // Mark the account as freshly created so the auth callback completing this
+    // flow can attribute the login as a signup (analytics). Best-effort.
     let _ = ctx
         .macro_cache_client
         .mark_user_just_signed_up(&email)
@@ -359,11 +386,15 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
 
     // Authoritative signup analytics: fired here so every creation path
     // (SSO, passwordless, iOS) counts exactly once, even if the user never
-    // returns to the app. Meta's CompleteRegistration also fires here via
-    // the server-side Conversions API, for a real account and nowhere else: a
-    // mobile "email me a link" submit is a Lead, not a registration. Logins
-    // never reach this webhook. Uses the same distinct id ("macro|{email}")
-    // the app identifies with. Fire-and-forget.
+    // returns to the app. Meta's CompleteRegistration fires here too
+    // (Conversions API) for a real account, and nowhere else — a mobile
+    // "email me a link" submit is a Lead, not a registration. Only a minority
+    // of new accounts load the web app with the `signed_up=true` marker, so
+    // the browser pixel alone misses most signups. When that browser does
+    // load, it fires the same event with `signup:{profile id}`
+    // (`macro|{email}`, the id legacy user permissions returns) so Meta
+    // dedupes the pair (see signupCompletion.ts). Logins never reach this
+    // webhook. Fire-and-forget.
     let environment = ctx.environment;
     let event_user_agent = req.event.info.user_agent.clone();
     let stored_user_data = req.event.user.data.clone();
@@ -409,11 +440,6 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
                 .inspect(|_| tracing::info!("tracked PostHog sign_up event"))
                 .inspect_err(|e| tracing::warn!(error=?e, "failed to track PostHog sign_up event"));
 
-            let _ = analytics_client
-                .track_umami(&UsageEvent::new("sign_up", Some(&user_id)))
-                .await
-                .inspect_err(|e| tracing::warn!(error=?e, "failed to track Umami sign_up event"));
-
             // Ad platforms optimize toward people who create an account.
             // Develop, staging, and local must not send the production pixel.
             if !sends_complete_registration(environment, is_agent) {
@@ -453,8 +479,13 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
                     MetaActionSource::Website,
                     Some(&signup_event_id(&user_id)),
                     serde_json::json!({
-                        // Accounts are free at creation. Stripe events
-                        // report paid value separately.
+                        // Must mirror the browser payload in the web app's
+                        // signupCompletion.ts: Meta keeps whichever of the
+                        // deduped pair lands first, so diverging payloads
+                        // would report a value that depends on race timing.
+                        // Accounts are always free at creation (value =
+                        // SIGNUP_LEAD_VALUE_DEFAULT in leadValues.ts); paid
+                        // value is tracked separately via the Stripe events.
                         "content_name": "account_created",
                         "content_category": "free",
                         "value": 20,
@@ -495,7 +526,8 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
         spawn_domain_team_join(ctx, &user_id);
     }
 
-    // Agents get an SDK token instead: no marketing sequence or sample content.
+    // Agents get an SDK token instead: no marketing sequence, sample content,
+    // or support channel.
     if !is_agent {
         spawn_human_signup_content(ctx, &user_id, &email);
     }
@@ -543,6 +575,13 @@ fn spawn_domain_team_join(ctx: &ApiContext, user_id: &str) {
 /// Marketing and sample content for a person's new account. Fire-and-forget:
 /// none of it may block signing in.
 fn spawn_human_signup_content(ctx: &ApiContext, user_id: &str, email: &str) {
+    let support_channel_name = match Email::parse_from_str(email) {
+        Ok(email) => support_channel_name(&email),
+        Err(e) => {
+            tracing::error!(error=?e, "unable to parse email for support channel");
+            return;
+        }
+    };
     let user_id = user_id.to_string();
 
     // Tell Loops the account now exists. This upserts the contact into our
@@ -577,13 +616,83 @@ fn spawn_human_signup_content(ctx: &ApiContext, user_id: &str, email: &str) {
 
     // Seed the starter documents (the "Macro how to guide" and the starter
     // tasks it links to, with the guide pinned to the new user's sidebar
-    // favorites). Fire-and-forget: a failed seeding (retried, then skipped)
-    // may not block user creation. Private support is provisioned separately
-    // after the first verified sign-in.
+    // favorites), then create a private support channel connecting the new
+    // user with the Macro support team and post the welcome script — which
+    // mentions the guide, so seeding runs first. Fire-and-forget: neither a
+    // failed seeding (retried, then skipped) nor a failed channel creation
+    // may block user creation.
     tokio::spawn({
         let document_storage_service_client = ctx.document_storage_service_client.clone();
+        let channel_service = ctx.channel_service.clone();
+        let channel_messages = ctx.channel_messages.clone();
+        let entity_access_service = ctx.entity_access_service.clone();
+        let favorites_service = ctx.favorites_service.clone();
+        let user_id = user_id.clone();
+        let support_channel_name = support_channel_name.clone();
         async move {
-            initialize_starter_docs_with_retries(&document_storage_service_client, &user_id).await;
+            initialize_starter_docs_with_retries(&document_storage_service_client, &user_id)
+                .await;
+
+            let owner_id = match MacroUserIdStr::try_from(user_id) {
+                Ok(owner_id) => owner_id,
+                Err(e) => {
+                    tracing::error!(error=?e, "unable to parse user id for support channel");
+                    return;
+                }
+            };
+
+            let participants = match MACRO_SUPPORT_EMAILS
+                .into_iter()
+                .map(MacroUserIdStr::try_from_email)
+                .collect::<Result<HashSet<_>, _>>()
+            {
+                Ok(participants) => participants,
+                Err(e) => {
+                    tracing::error!(error=?e, "unable to parse support user ids for support channel");
+                    return;
+                }
+            };
+
+            let participants_count = participants.len();
+            let channel = match channel_service
+                .create_system_channel(
+                    owner_id.clone(),
+                    CreateChannelRequest {
+                        name: Some(support_channel_name),
+                        channel_type: ChannelType::Private,
+                        team_id: None,
+                        auto_join_team: false,
+                        participants,
+                    },
+                )
+                .await
+            {
+                Ok(channel) => channel,
+                Err(e) => {
+                    tracing::error!(error=?e, "failed to create Macro support channel");
+                    return;
+                }
+            };
+            tracing::info!(channel_id=%channel.id, participant_count=participants_count, "created Macro support channel");
+
+            let channel_entity = EntityType::Channel.with_entity_str(&channel.id);
+            if let Err(e) = favorites_service
+                .add_favorite_with_established_access(&owner_id, &channel_entity)
+                .await
+            {
+                tracing::error!(error=?e, channel_id=%channel.id, "failed to favorite Macro support channel");
+            }
+
+            let welcome_gateway =
+                AuthorizedSupportChannelMessages::new(channel_messages, entity_access_service);
+            let _ = post_support_channel_welcome(&welcome_gateway, &channel.id, owner_id)
+                .await
+                .inspect(|_| {
+                    tracing::info!(channel_id=%channel.id, "posted Macro support welcome message");
+                })
+                .inspect_err(|e| {
+                    tracing::error!(error=?e, channel_id=%channel.id, "failed to post Macro support welcome message");
+                });
         }
         .in_current_span()
     });

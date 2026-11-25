@@ -13,7 +13,7 @@ use serde_utils::urlencode::UrlEncoded;
 use url::Url;
 
 use crate::api::{
-    context::{ApiContext, AuthorizationService, ConsentScopePolicy},
+    context::{ApiContext, AuthorizationService},
     oauth2::format_redirect_uri,
 };
 
@@ -125,7 +125,7 @@ pub async fn init_outlook_link_handler(
     let original_url = original_url.map(|url| url.0);
     if original_url
         .as_ref()
-        .is_some_and(|url| !ctx.original_url_policy.is_allowed(url))
+        .is_some_and(|url| !crate::api::login::sso::is_allowed_original_url(url))
     {
         return Err(InitOutlookLinkError::InvalidReturnUrl);
     }
@@ -138,8 +138,7 @@ pub async fn init_outlook_link_handler(
         &authorization.authorization.user.macro_user_id,
         format_redirect_uri("microsoft"),
         original_url.map(String::from),
-        ctx.consent_scopes.calendar_enabled
-            && matches!(scopes, OutlookConsentScopes::MailAndCalendar),
+        ctx.calendar_scope_enabled && matches!(scopes, OutlookConsentScopes::MailAndCalendar),
         reconnect_link_id,
     )
     .await
@@ -186,13 +185,7 @@ fn map_domain_error(error: MicrosoftAuthError) -> InitOutlookLinkError {
 /// What the provider selector offers the requesting user.
 #[derive(serde::Serialize, utoipa::ToSchema)]
 pub struct EmailConnectionProviders {
-    /// Whether a Google account can be connected as a mailbox: the deployment
-    /// requests the Gmail mailbox scopes (`GMAIL_MAILBOX_ENABLED`).
     pub gmail: bool,
-    /// Whether a Google account can be connected for its calendar
-    /// (`CALENDAR_SCOPE_ENABLED`). Without `gmail`, that is the only way a
-    /// Google account connects, and it brings no mailbox.
-    pub google_calendar: bool,
     /// Whether this user may start a new Outlook connection: the deployment
     /// switch and their `enable-outlook` flag.
     pub outlook: bool,
@@ -231,7 +224,7 @@ pub async fn email_connection_providers(
 ) -> Result<Json<EmailConnectionProviders>, InitOutlookLinkError> {
     if original_url
         .as_ref()
-        .is_some_and(|url| !ctx.original_url_policy.is_allowed(url))
+        .is_some_and(|url| !crate::api::login::sso::is_allowed_original_url(url))
     {
         return Err(InitOutlookLinkError::InvalidReturnUrl);
     }
@@ -240,7 +233,7 @@ pub async fn email_connection_providers(
             ctx.microsoft_auth.as_deref(),
             &authorization.authorization.user.macro_user_id,
             original_url,
-            ctx.consent_scopes,
+            ctx.calendar_scope_enabled,
         )
         .await,
     ))
@@ -250,7 +243,7 @@ async fn connection_providers(
     microsoft_auth: Option<&dyn MicrosoftAuth>,
     user: &MacroUserIdStr<'_>,
     original_url: Option<Url>,
-    consent_scopes: ConsentScopePolicy,
+    calendar_scope_enabled: bool,
 ) -> EmailConnectionProviders {
     // The consent URL is an optional extra; a failure to sign it must not hide
     // which providers are available. It stays independent of the flag: an
@@ -260,7 +253,7 @@ async fn connection_providers(
             .admin_consent_url(
                 &format_redirect_uri("microsoft"),
                 original_url.as_str(),
-                consent_scopes.calendar_enabled,
+                calendar_scope_enabled,
             )
             .inspect_err(|error| {
                 tracing::warn!(error=?error, "unable to build Outlook admin-consent URL");
@@ -273,8 +266,7 @@ async fn connection_providers(
         None => false,
     };
     EmailConnectionProviders {
-        gmail: consent_scopes.gmail_mailbox_enabled,
-        google_calendar: consent_scopes.calendar_enabled,
+        gmail: true,
         outlook,
         outlook_admin_consent_url,
     }

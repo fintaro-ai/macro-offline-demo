@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { CommonChannelMetadata } from './commonChannelMetadata';
+
 import type { ChannelMessageReactionMetadataAllOf } from './channelMessageReactionMetadataAllOf';
+import type { CommonChannelMetadata } from './commonChannelMetadata';
 
 /**
  * Metadata for a reaction added to one of the recipient's channel messages.

@@ -34,8 +34,6 @@ mod meeting_participants;
 mod meeting_startup;
 mod orphan_rooms;
 mod recording;
-mod recording_notice;
-mod voice_participant;
 
 use crate::domain::meetings::GuestId;
 use crate::domain::models::{
@@ -105,48 +103,6 @@ impl MockRtcClient {
 }
 
 impl CallRtcClient for MockRtcClient {
-    async fn generate_voice_room_token(
-        &self,
-        _room_name: &str,
-        _identity: &str,
-        _ttl_seconds: u64,
-        _metadata: &str,
-        _generation: uuid::Uuid,
-    ) -> anyhow::Result<String> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn remove_voice_identity(&self, _room_name: &str, _identity: &str) -> anyhow::Result<()> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn voice_human_identities(&self, _room_name: &str) -> anyhow::Result<Vec<String>> {
-        Ok(Vec::new())
-    }
-    async fn voice_dispatches(
-        &self,
-        _room_name: &str,
-        _agent_name: &str,
-    ) -> anyhow::Result<Vec<crate::domain::voice_participant::VoiceDispatch>> {
-        Ok(Vec::new())
-    }
-    async fn create_voice_dispatch(
-        &self,
-        _room_name: &str,
-        _agent_name: &str,
-        _call_id: Uuid,
-        _generation: Uuid,
-    ) -> anyhow::Result<String> {
-        Err(anyhow::anyhow!("not configured"))
-    }
-    async fn delete_voice_dispatch(
-        &self,
-        _room_name: &str,
-        _dispatch_id: &str,
-    ) -> anyhow::Result<()> {
-        Ok(())
-    }
-
     async fn prepare_room(&self, room_name: &str) -> anyhow::Result<()> {
         self.create_room(room_name).await
     }
@@ -661,8 +617,6 @@ fn build_get_or_create_service<B: MacroEventBroker + Clone, Cn: ConnectionServic
             region: "us-east-1".to_string(),
             access_key: "access-key".to_string(),
             secret: "secret".to_string(),
-            endpoint: None,
-            force_path_style: false,
         })
     } else {
         service
@@ -1243,8 +1197,6 @@ fn egress_ended_rtc_client(egress_id: Option<&str>, file_url: Option<&str>) -> M
         bot_identity: None,
         egress_id: egress_id.map(str::to_string),
         file_url: file_url.map(str::to_string),
-        egress_started_at: None,
-        egress_ended_at: None,
         created_at: 1_775_000_000,
     };
     let mut rtc_client = MockCallRtcClient::new();
@@ -1272,8 +1224,6 @@ fn webhook_rtc_client(
         bot_identity: None,
         egress_id: None,
         file_url: None,
-        egress_started_at: None,
-        egress_ended_at: None,
         created_at: 1_775_000_000,
     };
     let mut rtc_client = MockCallRtcClient::new();
@@ -1667,18 +1617,23 @@ fn assert_recording_ready_event(event_broker: &RecordingEventBroker) {
 #[tokio::test]
 async fn archived_egress_ended_publishes_recording_ready_event() {
     let mut repo = MockCallRepository::new();
-    repo.expect_complete_recording_phase()
+    repo.expect_get_call_record_by_egress_id()
         .times(1)
-        .returning(|egress_id, recording_key, _| {
+        .returning(|egress_id| {
             assert_eq!(egress_id, RECORDING_READY_EGRESS_ID);
-            assert_eq!(recording_key.as_deref(), Some(RECORDING_READY_KEY));
             Box::pin(async {
-                Ok(Some(crate::domain::models::CallRecordingCompletion {
-                    call_id: ARCHIVED_EVENT_CALL_ID,
-                    channel_id: Some(ARCHIVED_EVENT_CHANNEL_ID),
-                    archived: true,
-                }))
+                Ok(Some((
+                    ARCHIVED_EVENT_CALL_ID,
+                    Some(ARCHIVED_EVENT_CHANNEL_ID),
+                )))
             })
+        });
+    repo.expect_set_recording_key()
+        .times(1)
+        .returning(|call_id, recording_key| {
+            assert_eq!(*call_id, ARCHIVED_EVENT_CALL_ID);
+            assert_eq!(recording_key, RECORDING_READY_KEY);
+            Box::pin(async { Ok(()) })
         });
     let rtc_client = egress_ended_rtc_client(
         Some(RECORDING_READY_EGRESS_ID),
@@ -1698,18 +1653,18 @@ async fn archived_egress_ended_publishes_recording_ready_event() {
 #[tokio::test]
 async fn active_egress_ended_does_not_publish_recording_ready_event() {
     let mut repo = MockCallRepository::new();
-    repo.expect_complete_recording_phase()
+    repo.expect_get_call_record_by_egress_id()
         .times(1)
-        .returning(|egress_id, recording_key, _| {
+        .returning(|egress_id| {
             assert_eq!(egress_id, RECORDING_READY_EGRESS_ID);
-            assert_eq!(recording_key.as_deref(), Some(RECORDING_READY_KEY));
-            Box::pin(async {
-                Ok(Some(crate::domain::models::CallRecordingCompletion {
-                    call_id: ARCHIVED_EVENT_CALL_ID,
-                    channel_id: Some(ARCHIVED_EVENT_CHANNEL_ID),
-                    archived: false,
-                }))
-            })
+            Box::pin(async { Ok(None) })
+        });
+    repo.expect_set_active_call_recording_key()
+        .times(1)
+        .returning(|egress_id, recording_key| {
+            assert_eq!(egress_id, RECORDING_READY_EGRESS_ID);
+            assert_eq!(recording_key, RECORDING_READY_KEY);
+            Box::pin(async { Ok(true) })
         });
     let rtc_client = egress_ended_rtc_client(
         Some(RECORDING_READY_EGRESS_ID),
@@ -1732,16 +1687,7 @@ async fn egress_ended_with_missing_fields_does_not_publish_recording_ready_event
         (None, Some(RECORDING_READY_FILE_URL)),
         (Some(RECORDING_READY_EGRESS_ID), None),
     ] {
-        let mut repo = MockCallRepository::new();
-        if let Some(egress_id) = egress_id {
-            repo.expect_complete_recording_phase()
-                .times(1)
-                .returning(move |id, key, _| {
-                    assert_eq!(id, egress_id);
-                    assert_eq!(key, None);
-                    Box::pin(async { Ok(None) })
-                });
-        }
+        let repo = MockCallRepository::new();
         let rtc_client = egress_ended_rtc_client(egress_id, file_url);
         let event_broker = RecordingEventBroker::default();
         let service = build_webhook_service(repo, rtc_client, event_broker.clone());
@@ -1758,9 +1704,12 @@ async fn egress_ended_with_missing_fields_does_not_publish_recording_ready_event
 #[tokio::test]
 async fn unknown_egress_ended_does_not_publish_recording_ready_event() {
     let mut repo = MockCallRepository::new();
-    repo.expect_complete_recording_phase()
+    repo.expect_get_call_record_by_egress_id()
         .times(1)
-        .returning(|_, _, _| Box::pin(async { Ok(None) }));
+        .returning(|_| Box::pin(async { Ok(None) }));
+    repo.expect_set_active_call_recording_key()
+        .times(1)
+        .returning(|_, _| Box::pin(async { Ok(false) }));
     let rtc_client = egress_ended_rtc_client(
         Some(RECORDING_READY_EGRESS_ID),
         Some(RECORDING_READY_FILE_URL),
@@ -1779,11 +1728,19 @@ async fn unknown_egress_ended_does_not_publish_recording_ready_event() {
 #[tokio::test]
 async fn failed_recording_key_persistence_does_not_publish_recording_ready_event() {
     let mut repo = MockCallRepository::new();
-    repo.expect_complete_recording_phase()
+    repo.expect_get_call_record_by_egress_id()
         .times(1)
-        .returning(|_, _, _| {
-            Box::pin(async { Err(anyhow::anyhow!("recording key write failed")) })
+        .returning(|_| {
+            Box::pin(async {
+                Ok(Some((
+                    ARCHIVED_EVENT_CALL_ID,
+                    Some(ARCHIVED_EVENT_CHANNEL_ID),
+                )))
+            })
         });
+    repo.expect_set_recording_key()
+        .times(1)
+        .returning(|_, _| Box::pin(async { Err(anyhow::anyhow!("recording key write failed")) }));
     let rtc_client = egress_ended_rtc_client(
         Some(RECORDING_READY_EGRESS_ID),
         Some(RECORDING_READY_FILE_URL),
@@ -1806,7 +1763,6 @@ const MUTATED_EVENT_ACTOR: &str = "macro|editor@example.com";
 
 fn call_record_for_mutation() -> CallRecord {
     CallRecord {
-        recording_phases: Vec::new(),
         discussion: crate::domain::models::CallDiscussion::CallChat {
             call_id: Uuid::nil(),
         },
@@ -2954,7 +2910,6 @@ enum NamePersistence {
 
 fn summarized_call_record(custom_name: Option<&str>) -> CallRecord {
     CallRecord {
-        recording_phases: Vec::new(),
         discussion: crate::domain::models::CallDiscussion::CallChat {
             call_id: Uuid::nil(),
         },
@@ -2983,7 +2938,6 @@ fn summarized_call_record(custom_name: Option<&str>) -> CallRecord {
         participants: Vec::new(),
         guests: Vec::new(),
         transcript: vec![CallRecordTranscriptSegment {
-            recording_phase_id: None,
             transcript_id: Uuid::from_u128(0x0198a1b2_c3d4_7e5f_8061_728394a5b701),
             segment_id: Some("segment-1".to_string()),
             speaker_id: "macro|speaker@example.com".to_string(),
@@ -3377,25 +3331,6 @@ fn extract_key_from_full_s3_url() {
         extract_recording_key(url),
         "0195cea6-fc16-72f2-93b6-144df711f270/2026-04-10T210832.mp4"
     );
-}
-
-#[test]
-fn extract_key_from_path_style_location() {
-    let url =
-        "https://s3.macro.svc:7070/macro-call-recordings/calls/0195cea6/2026-04-10T210832.mp4";
-    assert_eq!(extract_recording_key(url), "0195cea6/2026-04-10T210832.mp4");
-}
-
-#[test]
-fn extract_key_ignores_bucket_names_containing_calls() {
-    for url in [
-        "https://s3.example/macro-calls/calls/abc/rec.mp4",
-        "https://s3.example/calls/calls/abc/rec.mp4",
-        "https://macro-calls.s3.example/calls/abc/rec.mp4",
-        "https://s3.example/mycalls/calls/abc/rec.mp4",
-    ] {
-        assert_eq!(extract_recording_key(url), "abc/rec.mp4", "{url}");
-    }
 }
 
 #[test]
@@ -4355,8 +4290,6 @@ async fn guest_webhook_events_reconcile_join_and_leave() {
             guest_identity: Some(guest_id),
             egress_id: None,
             file_url: None,
-            egress_started_at: None,
-            egress_ended_at: None,
             created_at: 0,
         };
         let mut rtc = MockCallRtcClient::new();
@@ -4418,8 +4351,6 @@ async fn mixed_call_archives_only_after_both_users_and_guests_leave() {
         guest_identity: None,
         egress_id: None,
         file_url: None,
-        egress_started_at: None,
-        egress_ended_at: None,
         created_at: 0,
     };
     let guest_left = CallWebhookEvent {

@@ -1,4 +1,3 @@
-import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import { getDefaultTimezone } from '@core/util/cron';
 import { throwOnErr } from '@core/util/result';
 import { scheduledActionClient } from '@service-scheduled-action/client';
@@ -25,7 +24,6 @@ export function routineCatalogQueryOptions(timezone: string) {
   return queryOptions({
     queryKey: scheduledActionKeys.catalog({ timezone }).queryKey,
     queryFn: () => fetchCatalog(timezone),
-    enabled: ENABLE_SCHEDULED_ACTIONS,
     staleTime: Number.POSITIVE_INFINITY,
   });
 }

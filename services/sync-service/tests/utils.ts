@@ -8,64 +8,12 @@ import {
   FromPeer,
 } from '../bebop/generated/schema';
 import fs from 'node:fs';
-import { createServer } from 'node:http';
 import { verify } from 'node:crypto';
 
 export const INTERNAL_API_SECRET = 'local';
 
 export const log = (...x) => [console.log(...x), x[0]][1]
 export const sleep = (millis) => new Promise(resolve => setTimeout(resolve, millis));
-
-export type SessionPrincipal = { user_id?: string | null; actor?: string | null; bot_scope?: string };
-/** Answers one session access request with a status and an optional JSON body. */
-export type SessionAccessStub = (
-  documentId: string,
-  principals: SessionPrincipal[],
-  headers: Record<string, string | string[] | undefined>,
-) => { status: number; body?: unknown } | Promise<{ status: number; body?: unknown }>;
-
-export const SESSION_ACCESS_PATH = /\/internal\/documents\/([^/?]+)\/session_access$/;
-
-/** The default stub: the signed level of every token is still current. */
-export const grantSignedLevel: SessionAccessStub = (_documentId, principals) => ({
-  status: 200,
-  body: { access_levels: principals.map(() => 'owner') },
-});
-
-async function startDssStub(sessionAccess: SessionAccessStub) {
-  const server = createServer(async (req, res) => {
-    try {
-      const chunks: Buffer[] = [];
-      for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      const match = req.url?.match(SESSION_ACCESS_PATH);
-      if (!match) {
-        res.writeHead(200).end();
-        return;
-      }
-      const { principals } = JSON.parse(Buffer.concat(chunks).toString());
-      const reply = await sessionAccess(decodeURIComponent(match[1]), principals, req.headers);
-      if (!res.writable) return;
-      res.writeHead(reply.status, { 'Content-Type': 'application/json' });
-      res.end(reply.body === undefined ? '' : JSON.stringify(reply.body));
-    } catch (error) {
-      // Disposing Miniflare can cancel an in-flight request.
-      if (!req.aborted) console.error('DSS stub failed', error);
-      if (!res.headersSent) res.writeHead(500);
-      res.end();
-    }
-  });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  server.unref();
-  const address = server.address();
-  assert(address && typeof address !== 'string');
-  return {
-    url: `http://127.0.0.1:${address.port}`,
-    close() {
-      server.closeAllConnections();
-      server.close();
-    },
-  };
-}
 
 async function migrateDatabase(mf: Miniflare) {
   const db = await mf.getD1Database("USER_PEER_MAPPING");
@@ -91,14 +39,8 @@ export async function setupMiniflare(
     lexicalServiceUrl?: string;
     lexicalServiceAuthKey?: string | null;
     fetchMock?: MiniflareOptions['fetchMock'];
-    /** Ignored when `dssUrl` or `fetchMock` supplies DSS. */
-    sessionAccess?: SessionAccessStub;
   } = {},
 ) {
-  const dssStub = options.dssUrl || options.fetchMock
-    ? undefined
-    : await startDssStub(options.sessionAccess ?? grantSignedLevel);
-  const dssUrl = options.dssUrl ?? dssStub?.url;
   const persist = (name: string) => options.persistPath ? `${options.persistPath}/${name}` : false;
   const mf = new Miniflare({
     d1Databases: {
@@ -135,7 +77,7 @@ export async function setupMiniflare(
       SPS_API_SECRET_KEY: "local",
       SPS_URL: "http://localhost:8092",
       local:true,
-      ...(dssUrl ? { DSS_URL: dssUrl, DSS_INTERNAL_AUTH_KEY: "local" } : {}),
+      ...(options.dssUrl ? { DSS_URL: options.dssUrl, DSS_INTERNAL_AUTH_KEY: "local" } : {}),
       ...(options.lexicalServiceUrl
         ? { LEXICAL_SERVICE_URL: options.lexicalServiceUrl, ...(options.lexicalServiceAuthKey === null ? {} : { LEXICAL_SERVICE_AUTH_KEY: options.lexicalServiceAuthKey ?? "lexical-key" }) }
         : {}),
@@ -143,13 +85,6 @@ export async function setupMiniflare(
     compatibilityDate: '2025-03-05'
   });
 
-  if (dssStub) {
-    const dispose = mf.dispose.bind(mf);
-    mf.dispose = async () => {
-      await dispose();
-      dssStub.close();
-    };
-  }
   if (options.migrate !== false) await migrateDatabase(mf);
 
   return mf;

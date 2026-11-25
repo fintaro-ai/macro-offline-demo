@@ -8,7 +8,6 @@ import {
   getDebugSetting,
   setDebugSetting,
 } from '@app/lib/debugSettings';
-import { APP_NAME } from '@core/constant/appName';
 import { enableSoupFilterPersistence } from '@core/constant/featureFlags';
 import { Button, ToggleSwitch } from '@ui';
 import { For, Show } from 'solid-js';
@@ -40,7 +39,7 @@ export function Admin() {
   return (
     <SettingsPage
       title="Debug"
-      description={`Local toggles for debugging — only visible to ${APP_NAME} staff.`}
+      description="Local toggles for debugging — only visible to Macro staff."
       actions={
         <Button
           variant="secondary"

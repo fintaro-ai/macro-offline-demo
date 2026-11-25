@@ -25,12 +25,7 @@ import { registerClient } from '@core/util/mockClient';
 import { isTauri } from '@core/util/platform';
 import { platformFetch } from '@core/util/platformFetch';
 import type { ResultError } from '@core/util/result';
-import {
-  type SafeFetchInit,
-  safeFetch,
-  statusError,
-} from '@core/util/safeFetch';
-import { getWebOrigin } from '@core/util/webOrigin';
+import { type SafeFetchInit, statusError } from '@core/util/safeFetch';
 import type { IDocumentStorageServiceFile } from '@filesystem/file';
 import type { SerializedEditorState } from 'lexical';
 import { err, ok, type Result } from 'neverthrow';
@@ -108,7 +103,6 @@ import type { CrmPreviews } from './generated/schemas/crmPreviews';
 import type { CrmPreviewsRequest } from './generated/schemas/crmPreviewsRequest';
 import type { CrmStagesResponse } from './generated/schemas/crmStagesResponse';
 import type { CrmTeamSettingsResponse } from './generated/schemas/crmTeamSettingsResponse';
-import type { CspOrigins } from './generated/schemas/cspOrigins';
 import type { DeleteEntityMentionResponse } from './generated/schemas/deleteEntityMentionResponse';
 import type { DeleteUnthreadedAnchorResponse } from './generated/schemas/deleteUnthreadedAnchorResponse';
 import type { DocumentMetadata } from './generated/schemas/documentMetadata';
@@ -143,7 +137,6 @@ import type { GithubPullRequestChangesResponse } from './generated/schemas/githu
 import type { GithubPullRequestFacets } from './generated/schemas/githubPullRequestFacets';
 import type { GithubPullRequestsResponse } from './generated/schemas/githubPullRequestsResponse';
 import type { GithubPullRequestTasksResponse } from './generated/schemas/githubPullRequestTasksResponse';
-import type { GithubStarsResponse } from './generated/schemas/githubStarsResponse';
 import type { GroupedSoupGroupPage } from './generated/schemas/groupedSoupGroupPage';
 import type { GroupedSoupInitialPage } from './generated/schemas/groupedSoupInitialPage';
 import type { GroupedSoupSort } from './generated/schemas/groupedSoupSort';
@@ -240,6 +233,11 @@ const MINUTES_BEFORE_PRESIGNED_EXPIRES = 14;
 
 const dssHost = SERVER_HOSTS['document-storage-service'];
 const syncServiceWorkerHost = SYNC_SERVICE_HOSTS.worker;
+const syncOrigin =
+  import.meta.env.MODE === 'development'
+    ? 'https://dev.macro.com'
+    : 'https://macro.com';
+
 export function dssFetch(
   url: string,
   init?: FetchWithTokenInit
@@ -489,28 +487,6 @@ export const DOCUMENT_NAME_TOO_LONG_CODE = 'DOCUMENT_NAME_TOO_LONG' as const;
 type SlackImportJobArgs = { jobId: JobId; signal?: AbortSignal };
 
 export const storageServiceClient = {
-  /**
-   * The origins the web app's CSP allows for `connect-src` and `media-src`.
-   * Public, so it needs no token and works before sign-in; retried because
-   * the policy waits for it.
-   */
-  /**
-   * The public star count of the Macro repository, cached by the backend.
-   * Public, so the browser never talks to GitHub's API itself.
-   */
-  getGithubStars: (signal?: AbortSignal) =>
-    safeFetch<GithubStarsResponse>(`${dssHost}/github/stars`, {
-      method: 'GET',
-      signal,
-      credentials: 'omit',
-    }),
-  getCspOrigins: (signal?: AbortSignal) =>
-    safeFetch<CspOrigins>(`${dssHost}/csp/origins`, {
-      method: 'GET',
-      signal,
-      credentials: 'omit',
-      retry: { maxTries: 3, delay: 'exponential' },
-    }),
   listCrmPipelines: () =>
     dssFetch<PipelineResponse[]>('/crm/pipelines', { method: 'GET' }),
   getCrmPipeline: (id: string) =>
@@ -1297,9 +1273,12 @@ export const storageServiceClient = {
   },
 
   async leaveChannel(args: WithChannelId) {
-    return await dssFetch(`/channels/${args.channel_id}/leave`, {
-      method: 'POST',
-    });
+    const { channel_id } = args;
+    return (
+      await dssFetch<MessageResponse>(`/channels/${channel_id}/leave`, {
+        method: 'POST',
+      })
+    ).map((result) => result);
   },
 
   async getBatchChannelPreviews(args: GetBatchChannelPreviewRequest) {
@@ -1795,7 +1774,7 @@ export const storageServiceClient = {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
-          ...(isTauri() && { Origin: getWebOrigin() }),
+          ...(isTauri() && { Origin: syncOrigin }),
         },
         method: 'GET',
       }

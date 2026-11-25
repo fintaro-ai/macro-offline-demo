@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { noopChatter } from '@macro-inc/collaboration/collab/chatter';
 import type { SnapshotStore } from '@macro-inc/collaboration/collab/snapshot-store';
 import {
@@ -729,7 +728,7 @@ describe('form collaboration session', () => {
       await until(ada.session.state, (state) => state.kind === 'error')
     ).toEqual({
       kind: 'error',
-      message: `This form was edited by a newer version of ${APP_NAME}.`,
+      message: 'This form was edited by a newer version of Macro.',
     });
     expect(ada.session.layout()).toBeUndefined();
     expect(() => ada.session.apply(contactForm, contactForm)).toThrow();
@@ -789,7 +788,7 @@ describe('form collaboration session', () => {
       await until(malformed.session.state, (state) => state.kind === 'error')
     ).toEqual({
       kind: 'error',
-      message: `This form was edited by a newer version of ${APP_NAME}.`,
+      message: 'This form was edited by a newer version of Macro.',
     });
     malformed.dispose();
   });
@@ -848,7 +847,7 @@ describe('form collaboration session', () => {
       await until(malformed.session.state, (state) => state.kind === 'error')
     ).toEqual({
       kind: 'error',
-      message: `This form was edited by a newer version of ${APP_NAME}.`,
+      message: 'This form was edited by a newer version of Macro.',
     });
     malformed.dispose();
   });

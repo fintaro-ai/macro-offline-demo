@@ -490,7 +490,6 @@ function Submit() {
       variant="primary"
       size="sm"
       onClick={submit}
-      data-friction-id="create_task"
       disabled={!composer.canSubmit() || composer.isCreating()}
       hasContent={composer.canSubmit()}
     >

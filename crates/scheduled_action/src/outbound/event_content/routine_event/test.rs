@@ -57,7 +57,6 @@ fn at(minute: u32) -> DateTime<Utc> {
 
 fn segment(speaker_id: &str, content: &str, minute: u32) -> CallRecordTranscriptSegment {
     CallRecordTranscriptSegment {
-        recording_phase_id: None,
         transcript_id: macro_uuid::generate_uuid_v7(),
         segment_id: None,
         speaker_id: speaker_id.into(),
@@ -71,7 +70,6 @@ fn segment(speaker_id: &str, content: &str, minute: u32) -> CallRecordTranscript
 
 fn ended_call(transcript: Vec<CallRecordTranscriptSegment>) -> CallRecord {
     CallRecord {
-        recording_phases: Vec::new(),
         discussion: call::domain::models::CallDiscussion::CallChat {
             call_id: Uuid::parse_str(CALL_ID).unwrap(),
         },

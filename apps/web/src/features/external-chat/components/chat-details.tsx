@@ -1,6 +1,5 @@
 import { SidePanel } from '@components/app/side-panel';
 import { EntityMetadata } from '@components/app/side-panel/EntityMetadata';
-import { APP_NAME } from '@core/constant/appName';
 import MagnifyingGlassIcon from '@phosphor/magnifying-glass.svg';
 import { Badge, Button, ConfirmDialog, InputGroup } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
@@ -88,7 +87,7 @@ function Members(props: { chat: ChatDetail }) {
   return (
     <div class="flex flex-col gap-2">
       <p class="px-1 text-xs text-ink-muted">
-        Members of the {label()} group can send from {APP_NAME} with their own{' '}
+        Members of the {label()} group can send from Macro with their own{' '}
         {label()}.
       </p>
       <Show when={props.chat.members.length > FILTER_FROM}>
@@ -129,7 +128,7 @@ export function ChatDetails(props: {
   chat: ChatDetail;
   stopped: boolean;
   onShare: () => void;
-  /** Deletes the chat for everyone; false when it failed (the caller reported why). */
+  /** Stops syncing; false when it failed (the caller reported why). */
   onStopSync: () => Promise<boolean>;
 }) {
   const label = () => providerIdentity(props.chat.provider).label;
@@ -166,7 +165,7 @@ export function ChatDetails(props: {
       >
         <div class="flex flex-col items-start gap-2 px-1">
           <p class="text-xs text-ink-muted">
-            People you share this chat with read it in {APP_NAME}.{' '}
+            People you share this chat with read it in Macro.{' '}
             {props.chat.kind === 'direct'
               ? 'Only its owner can reply.'
               : `Only ${label()} members can send.`}
@@ -177,12 +176,17 @@ export function ChatDetails(props: {
         </div>
       </SidePanel.Section>
       <Show when={props.chat.accessLevel === 'owner'}>
-        <SidePanel.Section id="chat-sync" title="Remove" defaultOpen order={30}>
+        <SidePanel.Section
+          id="chat-sync"
+          title="Syncing"
+          defaultOpen
+          order={30}
+        >
           <div class="flex flex-col items-start gap-2 px-1">
             <p class="text-xs text-ink-muted" role="status">
               <Show
                 when={!props.stopped}
-                fallback={`Chat removed from ${APP_NAME}.`}
+                fallback="Syncing stopped. Its history stays in Macro."
               >
                 <Show
                   when={props.chat.phone}
@@ -203,16 +207,16 @@ export function ChatDetails(props: {
                 size="sm"
                 onClick={() => setConfirming(true)}
               >
-                Remove chat
+                Stop syncing
               </Button>
             </Show>
             {/* Inside the panel, so on touch it stacks on the details sheet. */}
             <ConfirmDialog
               open={confirming()}
               onOpenChange={setConfirming}
-              title="Remove this chat?"
-              body={`This deletes the chat's messages, reactions, attachments and media from ${APP_NAME}, also for everyone it is shared with. This can't be undone. Nothing changes in ${label()}.`}
-              confirmLabel="Remove chat"
+              title="Stop syncing this chat?"
+              body="Its history stays in Macro. New messages will stop syncing."
+              confirmLabel="Stop syncing"
               tone="danger"
               pending={stopping()}
               onConfirm={stop}

@@ -6,10 +6,7 @@ import {
   usePageViewTracking,
   withAuth,
 } from '@components/app/split-layout/split-router/app-route-shell';
-import {
-  ENABLE_SCHEDULED_ACTIONS,
-  enableSuggestions,
-} from '@core/constant/featureFlags';
+import { enableSuggestions } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { onCleanup, Show } from 'solid-js';
 import { forYouSearch } from './for-you-search';
@@ -56,10 +53,6 @@ function ForYouPage() {
 
 /** `/app/for-you`: desktop only, behind `enable-suggestions`; otherwise Home. */
 export const ForYouRouteView = withAuth(() => {
-  if (!ENABLE_SCHEDULED_ACTIONS) {
-    return <RedirectSplit to={{ type: 'component', id: 'home' }} />;
-  }
-
   const enabled = useSuggestionsFlag();
   const flag = useFeatureFlag(enableSuggestions);
 

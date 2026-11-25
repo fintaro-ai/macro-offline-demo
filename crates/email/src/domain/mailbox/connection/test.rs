@@ -101,7 +101,7 @@ async fn delegation_commits_before_grant_and_never_starts_a_second_backfill() {
             "by_email",
             "link_departing",
             "delegate",
-            APPLY_GMAIL,
+            "apply:false:",
             "consume",
             "clear_reauth"
         ]
@@ -166,7 +166,7 @@ async fn bootstrap_uses_the_child_credential_owner_and_starts_one_backfill() {
             "child_fusion",
             "watch",
             "bootstrap",
-            APPLY_GMAIL,
+            "apply:false:",
             "consume",
             "clear_reauth",
             "backfill"
@@ -259,7 +259,7 @@ async fn promotion_is_durable_before_relocation_and_survives_its_failure() {
         if failure.is_none() {
             expected.push("update_owner");
         }
-        expected.extend([APPLY_GMAIL, "consume", "clear_reauth"]);
+        expected.extend(["apply:false:", "consume", "clear_reauth"]);
         assert_eq!(fake.0.lock().unwrap().calls, expected);
     }
 }
@@ -288,7 +288,7 @@ async fn relocation_retries_only_the_owner_write_and_keeps_terminal_failure_best
             (failures + 1).min(3)
         );
         assert!(data.calls.ends_with(&[
-            APPLY_GMAIL.into(),
+            "apply:false:".into(),
             "consume".into(),
             "clear_reauth".into()
         ]));
@@ -341,7 +341,7 @@ async fn assert_credential_owner_retry_backoff(failures: usize, terminal_failure
             "update_owner",
             "update_owner",
             "update_owner",
-            APPLY_GMAIL,
+            "apply:false:",
             "consume",
             "clear_reauth",
         ]
@@ -415,7 +415,7 @@ async fn an_existing_grant_applies_permissions_without_registering_a_watch() {
             "account",
             "by_grant",
             "link_departing",
-            APPLY_GMAIL_CALENDAR_REQUESTED,
+            "apply:true:",
             "consume",
             "clear_reauth"
         ]
@@ -679,97 +679,6 @@ async fn first_login_discovers_permissions_before_starting_backfill_without_cons
             "backfill",
         ]
     );
-}
-
-#[tokio::test]
-async fn a_grant_without_the_mailbox_scope_connects_for_its_calendar_alone() {
-    let mut data = Data::default();
-    data.attempt.granted_scopes = calendar_events::domain::models::GOOGLE_CALENDAR_SCOPES
-        .map(str::to_owned)
-        .to_vec();
-    let (service, fake) = service(data);
-    assert_eq!(
-        service.connect(request(true)).await.unwrap(),
-        ConnectionOutcome {
-            link_id: LINK,
-            backfill_job_id: None,
-        }
-    );
-    let data = fake.0.lock().unwrap();
-    assert_eq!(
-        data.calls[..6],
-        [
-            "recognizes",
-            "attempt",
-            "account",
-            "by_grant",
-            "by_email",
-            "create"
-        ]
-    );
-    assert!(
-        !data
-            .calls
-            .iter()
-            .any(|call| call == "watch" || call == "backfill")
-    );
-    assert_eq!(data.cursor, Some(None));
-}
-
-#[tokio::test]
-async fn a_disabled_mailbox_switch_connects_every_google_account_for_its_calendar_alone() {
-    let (service, fake) = service(Data {
-        gmail_mailbox_enabled: false,
-        ..Data::default()
-    });
-    assert_eq!(
-        service.connect(request(true)).await.unwrap(),
-        ConnectionOutcome {
-            link_id: LINK,
-            backfill_job_id: None,
-        }
-    );
-    let data = fake.0.lock().unwrap();
-    assert!(
-        !data
-            .calls
-            .iter()
-            .any(|call| call == "watch" || call == "backfill")
-    );
-    assert_eq!(data.cursor, Some(None));
-}
-
-#[tokio::test]
-async fn a_calendar_only_link_gains_its_mailbox_when_a_later_grant_brings_it() {
-    let (service, fake) = service(Data {
-        by_grant: Some(link("macro|actor@example.com")),
-        has_mailbox: false,
-        ..Data::default()
-    });
-    assert_eq!(
-        service.connect(request(true)).await.unwrap(),
-        ConnectionOutcome {
-            link_id: LINK,
-            backfill_job_id: Some(JOB),
-        }
-    );
-    let data = fake.0.lock().unwrap();
-    assert!(data.calls.iter().any(|call| call == "watch"));
-    assert!(data.calls.iter().any(|call| call == "create"));
-    assert_eq!(data.cursor, Some(Some("cursor".into())));
-}
-
-#[tokio::test]
-async fn first_login_without_the_gmail_mailbox_has_no_grant_to_provision_from() {
-    let (service, fake) = service(Data {
-        gmail_mailbox_enabled: false,
-        ..Data::default()
-    });
-    assert!(matches!(
-        service.connect(request(false)).await,
-        Err(ConnectionError::NoGmailGrant)
-    ));
-    assert_eq!(fake.0.lock().unwrap().calls, ["by_identity", "failure"]);
 }
 
 #[tokio::test]

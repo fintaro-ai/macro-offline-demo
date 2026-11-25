@@ -12,8 +12,6 @@ mod test;
 
 /// Meeting invitation HTTP endpoints.
 pub mod meetings;
-/// Speaking participant controls and dedicated worker admission.
-pub mod voice;
 
 use std::borrow::Cow;
 use std::future::Future;
@@ -220,13 +218,6 @@ where
             get(get_call_ring_state_handler::<S, Svc, Auth>),
         )
         .route(
-            "/record/{call_id}/voice",
-            get(voice::get::<S, Svc, Auth>)
-                .put(voice::add::<S, Svc, Auth>)
-                .patch(voice::update::<S, Svc, Auth>)
-                .delete(voice::remove::<S, Svc, Auth>),
-        )
-        .route(
             "/record/{call_id}/participants",
             get(get_call_participants_handler::<S, Svc, Auth>),
         )
@@ -371,22 +362,6 @@ where
 {
     Router::new()
         .route("/{room_name}/transcript", post(transcript_handler::<S>))
-        .route(
-            "/record/{call_id}/voice/worker/room-grant",
-            post(voice::room_grant::<S>),
-        )
-        .route(
-            "/record/{call_id}/voice/worker/claim",
-            post(voice::claim::<S>),
-        )
-        .route(
-            "/record/{call_id}/voice/worker/heartbeat",
-            post(voice::heartbeat::<S>),
-        )
-        .route(
-            "/record/{call_id}/voice/worker/release",
-            post(voice::release::<S>),
-        )
         .with_state(state)
 }
 
@@ -846,9 +821,6 @@ pub(super) fn without_presigned_urls_for_programs(
     if is_program_run(attribution, headers) {
         record.recording_url = None;
         record.recording_preview_url = None;
-        for phase in &mut record.recording_phases {
-            phase.recording_url = None;
-        }
     }
     record
 }

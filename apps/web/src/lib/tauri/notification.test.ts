@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createTauriNotificationInterface,
@@ -193,7 +192,7 @@ describe('desktop notification delivery', () => {
       MacOSNotificationUpdateRequiredError
     );
     await expect(delivery).rejects.toMatchObject({
-      message: `Update ${APP_NAME} to receive desktop notifications.`,
+      message: 'Update Macro to receive desktop notifications.',
       cause: missingCommand,
     });
     expect(mocks.sendNotification).not.toHaveBeenCalled();
@@ -208,7 +207,7 @@ describe('desktop notification delivery', () => {
     const adapter = createTauriNotificationInterface(vi.fn());
 
     await expect(adapter.showNotification(notification)).rejects.toThrow(
-      `Update ${APP_NAME} to receive desktop notifications.`
+      'Update Macro to receive desktop notifications.'
     );
     expect(mocks.isPermissionGranted).toHaveBeenCalledOnce();
     expect(mocks.sendNotification).not.toHaveBeenCalled();
@@ -288,7 +287,6 @@ describe('desktop notification delivery', () => {
         {
           ...notification.options,
           title: notification.title,
-          notificationId: notification.notificationId,
           onEvent: mocks.channels[0],
         }
       );
@@ -415,7 +413,7 @@ describe('desktop notification delivery', () => {
         MacOSNotificationUpdateRequiredError
       );
       await expect(delivery).rejects.toMatchObject({
-        message: `Update ${APP_NAME} to receive desktop notifications.`,
+        message: 'Update Macro to receive desktop notifications.',
         cause: missingCommand,
       });
       expect(mocks.sendNotification).not.toHaveBeenCalled();

@@ -1,10 +1,9 @@
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { normalizedCacheResultMetadata } from '@graphql-cache/exchange/normalized-cache-exchange';
 import { type Span, Telemetry } from '@macro-inc/observability';
 import { MailAccountsDocument } from '@service-storage/graphql/generated/graphql';
 import { getGraphqlSoupClient } from '@service-storage/graphql-soup';
 import { createRequest } from '@urql/core';
-import { type Accessor, createMemo } from 'solid-js';
+import type { Accessor } from 'solid-js';
 import { createLiveQuery } from '../../graphql-cache/solid/create-live-query';
 
 /** Reconcile account edits with mounted composers and the durable catalog. */
@@ -50,11 +49,8 @@ export function refreshMailAccounts(parentSpan?: Span): Promise<void> {
 }
 
 /** One identity-scoped GraphQL catalog for inboxes and their verified senders.
- * Alias failures are per inbox; a partial response still exposes healthy accounts.
- * Links that are not mailboxes (a Google account connected for its calendar
- * alone) are left out: this catalog feeds mail surfaces. */
+ * Alias failures are per inbox; a partial response still exposes healthy accounts. */
 export function useMailAccountsQuery(enabled: Accessor<boolean> = () => true) {
-  const isMailbox = useIsMailboxLink();
   const query = createLiveQuery(
     MailAccountsDocument,
     () => ({}),
@@ -71,7 +67,6 @@ export function useMailAccountsQuery(enabled: Accessor<boolean> = () => true) {
           macro_id: link.macroId,
           is_primary: link.isPrimary,
           needs_reauth: link.needsReauth,
-          has_mailbox: link.hasMailbox,
           draft_is_signal: link.draftIsSignal,
           sendAs:
             link.sendAs?.map((sender) => ({
@@ -87,10 +82,6 @@ export function useMailAccountsQuery(enabled: Accessor<boolean> = () => true) {
       }),
     })
   );
-  const data = createMemo(() => {
-    const current = query.data;
-    return current && { ...current, links: current.links.filter(isMailbox) };
-  });
   return {
     get isPending() {
       return !query.data && query.isLoading;
@@ -102,7 +93,7 @@ export function useMailAccountsQuery(enabled: Accessor<boolean> = () => true) {
       return !!query.data;
     },
     get data() {
-      return data();
+      return query.data;
     },
   };
 }

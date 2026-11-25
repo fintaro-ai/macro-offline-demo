@@ -26,9 +26,6 @@ pub struct InboxConnectionService<L, T, P, G, I, B, N, O> {
     pub backfill: B,
     pub identity: N,
     pub failure_observer: O,
-    /// Whether this deployment syncs Gmail mailboxes (`GMAIL_MAILBOX_ENABLED`).
-    /// Off, Google accounts connect for their calendar alone.
-    pub gmail_mailbox_enabled: bool,
 }
 
 impl<L, T, P, G, I, B, N, O> InboxConnectionService<L, T, P, G, I, B, N, O>

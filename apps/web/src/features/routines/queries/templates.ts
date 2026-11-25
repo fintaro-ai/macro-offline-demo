@@ -7,7 +7,6 @@ import {
   type ItemEntity,
   isAccessiblePreviewItem,
 } from '@queries/preview';
-import { isRefusedRead } from '@queries/preview/failed-read';
 import { type MutationCallbacks, withCallbacks } from '@queries/utils';
 import { scheduledActionClient } from '@service-scheduled-action/client';
 import type {
@@ -23,7 +22,7 @@ import {
   useQuery,
 } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
-import { type ReferenceAccess, templateShareBody } from '../core/template';
+import { templateShareBody } from '../core/template';
 import { scheduledActionKeys } from './keys';
 import { draftFromSchedule } from './routine-draft';
 import { routineQueryOptions } from './routines';
@@ -164,12 +163,11 @@ function referenceAccessQueryOptions(item: ItemEntity) {
 
 /**
  * Whether the viewer can open each item a template mentions, keyed by item
- * ID, or that the check failed. A refusal means they can't; only items still
- * loading are absent.
+ * ID. Items still loading are absent.
  */
 export function useReferenceAccess(
   items: Accessor<readonly { id: string; blockName: string }[]>
-): Accessor<ReadonlyMap<string, ReferenceAccess>> {
+): Accessor<ReadonlyMap<string, boolean>> {
   const queries = useQueries(() => ({
     queries: items().map((item) =>
       referenceAccessQueryOptions({
@@ -180,15 +178,9 @@ export function useReferenceAccess(
   }));
   return () =>
     new Map(
-      items().flatMap((item, index): [string, ReferenceAccess][] => {
+      items().flatMap((item, index) => {
         const query = queries[index];
-        if (!query) return [];
-        if (query.isLoadingError)
-          return [[item.id, isRefusedRead(query.error) ? false : 'failed']];
-        // A failed refresh keeps the answer it already had.
-        return query.isSuccess || query.isRefetchError
-          ? [[item.id, query.data as boolean]]
-          : [];
+        return query?.isSuccess ? [[item.id, query.data] as const] : [];
       })
     );
 }

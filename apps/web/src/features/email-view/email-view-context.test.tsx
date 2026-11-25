@@ -42,13 +42,6 @@ const mocks = vi.hoisted(() => ({
     | undefined,
 }));
 
-vi.mock('@core/email-link/mailbox', () => ({
-  isMailboxLink: () => true,
-  useIsMailboxLink: () => () => true,
-}));
-vi.mock('@queries/auth/outlook-link', () => ({
-  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
-}));
 vi.mock('@app/lib/analytics/posthog', () => ({
   useFeatureFlag:
     ({ key }: { key: string }) =>

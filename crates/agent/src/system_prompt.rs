@@ -41,8 +41,6 @@ pub enum PromptSection {
     ModelId,
     /// The integrations reachable through tool search.
     ConnectedIntegrations,
-    /// The line naming the team's task standard skill.
-    TaskStandard,
     /// SDK documentation selected for the turn (code mode), sent on the
     /// turn's request rather than in the prompt.
     SdkDocs,
@@ -63,7 +61,6 @@ impl PromptSection {
             Self::Memory => "macro.genai.prompt.memory.bytes",
             Self::ModelId => "macro.genai.prompt.model_id.bytes",
             Self::ConnectedIntegrations => "macro.genai.prompt.connected_integrations.bytes",
-            Self::TaskStandard => "macro.genai.prompt.task_standard.bytes",
             Self::SdkDocs => "macro.genai.prompt.sdk_docs.bytes",
             Self::Unsectioned => "macro.genai.prompt.unsectioned.bytes",
         }
@@ -81,7 +78,6 @@ impl PromptSection {
             Self::Memory => "macro.genai.prompt.memory.hash",
             Self::ModelId => "macro.genai.prompt.model_id.hash",
             Self::ConnectedIntegrations => "macro.genai.prompt.connected_integrations.hash",
-            Self::TaskStandard => "macro.genai.prompt.task_standard.hash",
             Self::SdkDocs => "macro.genai.prompt.sdk_docs.hash",
             Self::Unsectioned => "macro.genai.prompt.unsectioned.hash",
         }

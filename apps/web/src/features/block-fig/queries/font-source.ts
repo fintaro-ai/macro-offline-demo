@@ -5,10 +5,8 @@
  * Google: the css2 stylesheet (`fonts.googleapis.com`) and its WOFF2 files
  * (`fonts.gstatic.com`) both answer CORS requests and send
  * `Cross-Origin-Resource-Policy: cross-origin`, so they load under the
- * app's `Cross-Origin-Embedder-Policy: require-corp`. The app's
- * Content-Security-Policy (`lib/core/security/image-csp.ts`) allows the
- * `fonts.gstatic.com` files in `font-src`, which `new FontFace(name, url)`
- * loads directly. Answers are kept in Cache Storage, so a font
+ * app's `Cross-Origin-Embedder-Policy: require-corp`; the app sets no
+ * `Content-Security-Policy`. Answers are kept in Cache Storage, so a font
  * is fetched once per browser. Local fonts come from the Local Font Access
  * API (Chromium; asks permission once).
  */

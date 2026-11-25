@@ -1,5 +1,10 @@
-// AI provider account failures and usage cost. The metrics below are built
-// from telemetry the services emit, so these fields are their
+// AI provider accounts: suspensions, exhausted credit, and spend against the
+// monthly caps Macro set with providers.
+//
+// A provider that suspends Macro's account fails every request until someone
+// fixes billing (Fireworks answered `412 Precondition Failed: Account … is
+// suspended` once its $30 monthly limit was reached, and nothing alerted). The
+// metrics below are built from telemetry the services emit, so these are their
 // contract; renaming one silently empties a metric:
 //
 // - The `ai provider account unavailable` ERROR log, with `provider`,
@@ -52,17 +57,32 @@ new datadog.LogsMetric('ai-usage-cost', {
   ],
 });
 
+/**
+ * Monthly spending caps set in each provider's console, in USD, keyed by the
+ * `provider` tag. Only caps written down somewhere are here; a provider
+ * without one gets no spend monitor. Change a cap here when it changes in the
+ * console.
+ *
+ * A cap is per provider account, not per environment, so spend is summed
+ * across environments: a key shared by dev and prod counts in full.
+ */
+const MONTHLY_CAPS = [{ provider: 'fireworks', name: 'Fireworks', usd: 30 }];
+
 const QUERIES = {
   accountUnavailable:
     'sum:macro.ai.provider_account_unavailable{env:prod} by {provider,reason}.as_count()',
   editingAccountUnavailable:
     'sum:macro.ai.editing.provider_account_unavailable{env:production} by {provider,reason}.as_count()',
+  monthToDate: (provider: string) =>
+    `sum:macro.ai.usage.cost_usd{provider:${provider}}`,
 };
 
 const TITLES = {
   accountUnavailable: 'AI provider account suspended or out of credit',
   editingAccountUnavailable:
     'AI provider account suspended or out of credit for AI editing',
+  nearingCap: (name: string) => `${name} spend nearing its monthly cap`,
+  reachedCap: (name: string) => `${name} spend reached its monthly cap`,
 };
 
 const ACCOUNT_DESCRIPTION = `Macro's account with {{provider.name}} is refusing requests ({{reason.name}}), so every AI feature on that provider fails until billing is fixed.
@@ -73,7 +93,7 @@ const ACCOUNT_DESCRIPTION = `Macro's account with {{provider.name}} is refusing 
 export const dashboard = new datadog.Dashboard('ai-providers', {
   title: 'AI providers',
   description:
-    'Provider account failures and priced AI spend. Declared in infra/stacks/monitoring/monitors/ai-providers.ts; see docs/runbooks/ai-providers.md.',
+    'Provider account failures and month-to-date AI spend against provider caps. Declared in infra/stacks/monitoring/monitors/ai-providers.ts; see docs/runbooks/ai-providers.md.',
   layoutType: 'ordered',
   widgets: [
     graphGroup('Account failures', [
@@ -101,6 +121,27 @@ export const dashboard = new datadog.Dashboard('ai-providers', {
           ],
         },
       },
+      ...MONTHLY_CAPS.flatMap(({ provider, name, usd: cap }) => {
+        const query = `cumsum(${QUERIES.monthToDate(provider)}.rollup(sum, 3600))`;
+        // cumsum() counts from the start of the window, so the window must be
+        // the monitors' calendar month whatever range the dashboard shows.
+        const liveSpan = 'month_to_date';
+        return [
+          thresholdGraph({
+            title: TITLES.nearingCap(name),
+            query,
+            critical: String(cap * 0.8),
+            warning: String(cap * 0.5),
+            liveSpan,
+          }),
+          thresholdGraph({
+            title: TITLES.reachedCap(name),
+            query,
+            critical: String(cap),
+            liveSpan,
+          }),
+        ];
+      }),
     ]),
   ],
 });
@@ -135,3 +176,41 @@ prodMonitor('ai-editing-provider-account-unavailable', {
     '{{provider.name}} refused {{value}} edit requests ({{reason.name}})',
   recoveryDetail: '{{provider.name}} is serving edit requests again',
 });
+
+for (const { provider, name, usd: cap } of MONTHLY_CAPS) {
+  // Calendar month to date: provider caps reset on the 1st (UTC).
+  const spend = `sum(current_1mo):${QUERIES.monthToDate(provider)}`;
+  const description = `Priced ${name} spend this month is \${{value}} against its $${cap} monthly cap. At the cap ${name} suspends the account and every request on it fails.
+
+Raise the cap in ${name}'s billing console, then update MONTHLY_CAPS in infra/stacks/monitoring/monitors/ai-providers.ts. Priced spend is Macro's estimate from ai_pricing; the console is the source of truth.`;
+
+  prodMonitor(`ai-${provider}-spend-nearing-cap`, {
+    title: TITLES.nearingCap(name),
+    service: 'agent-harness-service',
+    query: `${spend} >= ${cap * 0.8}`,
+    monitorThresholds: {
+      critical: String(cap * 0.8),
+      warning: String(cap * 0.5),
+    },
+    pages: false,
+    description,
+    runbook: `${RUNBOOK}#spend-nearing-or-at-a-cap`,
+    dashboard: dashboard.url,
+    alertDetail: '${{value}} spent, 80% of the cap',
+    warningDetail: '${{value}} spent, 50% of the cap',
+    recoveryDetail: '${{value}} spent',
+  });
+
+  prodMonitor(`ai-${provider}-spend-reached-cap`, {
+    title: TITLES.reachedCap(name),
+    service: 'agent-harness-service',
+    query: `${spend} >= ${cap}`,
+    monitorThresholds: { critical: String(cap) },
+    pages: false,
+    description,
+    runbook: `${RUNBOOK}#spend-nearing-or-at-a-cap`,
+    dashboard: dashboard.url,
+    alertDetail: '${{value}} spent, at the cap',
+    recoveryDetail: '${{value}} spent',
+  });
+}

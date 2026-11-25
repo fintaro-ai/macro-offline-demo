@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import InfoIcon from '@icon/system/regular/info.svg';
@@ -44,7 +43,6 @@ import {
  * name and same-domain teammates pre-added to the invite list), and a
  * personal address → refer friends instead of creating a team. */
 export function TeamStep(props: {
-  billingEnabled?: boolean;
   finishing: boolean;
   onContinue: () => void;
   onSkip: () => void;
@@ -92,13 +90,9 @@ export function TeamStep(props: {
     <TeamSetup
       title={referring() ? 'Invite friends.' : undefined}
       subtitle={
-        props.billingEnabled === false
-          ? referring()
-            ? 'Invite friends to try the app.'
-            : 'Bring your team into one workspace.'
-          : referring()
-            ? 'Get $10 of AI credit for each person who signs up.'
-            : undefined
+        referring()
+          ? 'Get $10 of AI credit for each person who signs up.'
+          : undefined
       }
     >
       <Switch>
@@ -148,7 +142,6 @@ export function TeamStep(props: {
                 }
               >
                 <TeamForm
-                  billingEnabled={props.billingEnabled}
                   finishing={props.finishing}
                   seed={ready()}
                   ownEmail={ownEmail()}
@@ -265,7 +258,6 @@ function InfoHint(props: { label: string; children: string }) {
 /** Creating the team switches the step to the on-team confirmation, where
  * the creator can copy the team's invite link before continuing. */
 function TeamForm(props: {
-  billingEnabled?: boolean;
   finishing: boolean;
   seed: TeamFormSeed;
   ownEmail: string | undefined;
@@ -283,11 +275,7 @@ function TeamForm(props: {
         name={form.name()}
         emails={form.slots()}
         disabled={form.pending() || props.finishing}
-        hint={
-          props.billingEnabled === false
-            ? undefined
-            : 'Invite teammates now for $10 AI credit each'
-        }
+        hint="Invite teammates now for $10 AI credit each"
         onNameChange={form.setName}
         onEmailChange={form.setSlot}
         onRemoveEmail={form.removeSlot}
@@ -311,7 +299,7 @@ function TeamForm(props: {
                 disabled={!form.allowDomainJoin()}
                 onChange={form.setNotifyDomain}
                 infoLabel="About the team email"
-                info={`We'll email your @${domain()} contacts who aren't on ${APP_NAME} yet to let them know the team exists. Needs domain join on.`}
+                info={`We'll email your @${domain()} contacts who aren't on Macro yet to let them know the team exists. Needs domain join on.`}
               >
                 Notify your team via email
               </RecommendedSwitch>

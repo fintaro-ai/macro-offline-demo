@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { isPlatform, isTauri } from '@core/util/platform';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { ResultAsync } from 'neverthrow';
@@ -29,8 +28,7 @@ function passkeyFailure(error: unknown): PasskeyFailure {
     // Desktop builds from before the command answer "command ... not found".
     .with(
       P.string.regex(/not found/i),
-      () =>
-        `Update ${APP_NAME} desktop to confirm WhatsApp passkeys, then try again.`
+      () => 'Update Macro desktop to confirm WhatsApp passkeys, then try again.'
     )
     .with(
       P.union('unavailable', 'unsupported'),

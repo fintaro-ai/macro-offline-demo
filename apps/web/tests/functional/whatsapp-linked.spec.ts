@@ -644,10 +644,6 @@ test('links WhatsApp by QR, then adds a shareable WhatsApp chat', async ({
   const state = server();
   const unexpected = await mount(page, state);
 
-  await expect(page.getByText(/unofficial WhatsApp client/)).toBeVisible();
-  await expect(
-    page.getByText(/Disconnecting WhatsApp in Macro deletes/)
-  ).toBeVisible();
   await page.getByRole('button', { name: 'Connect' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toHaveClass(/ph-no-capture/);
@@ -1786,15 +1782,17 @@ for (const mobile of [false, true]) {
         /Ana Ruiz\+14155550199Admin/,
       ]);
       await expect(page.getByRole('button', { name: 'Share…' })).toBeVisible();
-      await page.getByRole('button', { name: 'Remove chat' }).click();
+      await page.getByRole('button', { name: 'Stop syncing' }).click();
       await page
-        .getByLabel('Remove this chat?')
-        .getByRole('button', { name: 'Remove chat' })
+        .getByLabel('Stop syncing this chat?')
+        .getByRole('button', { name: 'Stop syncing' })
         .click();
       await expect
         .poll(() => state.requests)
         .toContain(`DELETE external-chats/${CHAT_ID}`);
-      await expect(page.getByText('Chat removed from Macro.')).toBeVisible();
+      await expect(
+        page.getByText('Syncing stopped. Its history stays in Macro.')
+      ).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth > innerWidth

@@ -1,6 +1,5 @@
 /** @vitest-environment jsdom */
 
-import type { ExecutionActivity } from '@service-agent-harness/generated/schemas';
 import { cleanup, render } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CodeExecutionToolCall } from './CodeExecutionToolCall';
@@ -126,62 +125,4 @@ describe('CodeExecutionToolCall', () => {
       view.container.querySelectorAll('[data-tool-status="failed"]')
     ).toHaveLength(1);
   });
-
-  it.each([
-    ['failed', true],
-    ['failed', false],
-    ['timed_out', true],
-    ['timed_out', false],
-  ] as const)(
-    'shows a successful create alongside a quiet preview failure (%s, saved record %s)',
-    (status, hasRecord) => {
-      const activity: ExecutionActivity[] = [
-        { id: 0, label: 'Create Task', status: 'completed' },
-        { id: 1, label: 'Present Session View', status: 'failed' },
-      ];
-      const view = render(() => (
-        <CodeExecutionToolCall
-          common={{
-            id: 'execute-code',
-            label: 'ExecuteCode',
-            status: 'failed',
-            unsuccessful: true,
-            stopped: false,
-            trailing: 'Failed',
-          }}
-          context={{
-            sessionId: 'session',
-            messageId: 'session:turn-1',
-            partIndex: 0,
-            inFlight: false,
-            followedBy: () => false,
-          }}
-          record={
-            hasRecord
-              ? {
-                  executionId: 'execution-4',
-                  source: 'export async function main() {}',
-                  status,
-                  calls: [],
-                  activity,
-                }
-              : undefined
-          }
-          activity={hasRecord ? undefined : activity}
-          receiptStatus={hasRecord ? undefined : status}
-          error="Preview rejected"
-          loading={false}
-          unavailable={false}
-        />
-      ));
-
-      const rows = view.container.querySelectorAll('[data-tool-row]');
-      const timedOut = status === 'timed_out';
-      expect(rows).toHaveLength(timedOut ? 3 : 2);
-      expect(rows[0]?.getAttribute('data-tool-status')).toBe('completed');
-      expect(rows[1]?.getAttribute('data-tool-status')).toBe('unavailable');
-      if (timedOut)
-        expect(rows[2]?.getAttribute('data-tool-status')).toBe('failed');
-    }
-  );
 });

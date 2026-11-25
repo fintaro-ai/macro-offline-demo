@@ -166,7 +166,7 @@ pub async fn handler(
     if let Err(e) = ctx
         .ses_client
         .send_email(
-            &ctx.auth_email_sender,
+            "auth@macro.com",
             req.email.trim(),
             DESKTOP_EMAIL_SUBJECT,
             &desktop_email_html(&url),

@@ -13,7 +13,7 @@ use super::{
     documents::{
         get_document, get_document_key, get_document_permissions, get_document_text,
         get_full_pdf_modification_data, initialize_starter_docs, list_documents_with_access,
-        location, session_access,
+        location,
     },
     user::populate_items,
 };
@@ -22,15 +22,16 @@ use crate::api::context::{
     EntityAccessService, ProjectService,
 };
 use crate::api::items::get_item_ids;
-use crate::api::threads::{ViewThreadAccess, get_thread_access_level, with_ensured_thread};
+use crate::api::threads::get_thread_access_level;
 use crate::api::{documents::get_documents_metadata, items::validate_item_ids};
 use axum::{
     Router,
-    extract::DefaultBodyLimit,
     routing::{delete, get, post, put},
 };
 use macro_authorization::{InternalOnly, MacroAuthorizationExtractor};
-use macro_middleware::cloud_storage::document::ensure_document_exists;
+use macro_middleware::cloud_storage::{
+    document::ensure_document_exists, thread::ensure_thread_exists,
+};
 
 /// Internal routes authenticate through extractors on each handler.
 /// These routes are not part of the public Swagger documentation.
@@ -112,10 +113,6 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
             get(get_document_access_level::handler),
         )
         .route(
-            "/documents/{document_id}/session_access",
-            post(session_access::handler),
-        )
-        .route(
             "/documents",
             post(
                 documents_hex::inbound::axum_router::create_document::create_document_internal_handler::<
@@ -155,12 +152,7 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
                     EntityAccessService,
                     AuthorizationService,
                 >,
-            )
-            // A large document's snapshot passes axum's 2 MiB default; take the
-            // same limit as a simple save of the document.
-            .layer(DefaultBodyLimit::max(
-                super::documents::simple_save::MAX_BODY_BYTES,
-            )),
+            ),
         )
         .route(
             "/documents/{document_id}/sync-content-updated",
@@ -194,12 +186,10 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
         )
         .route(
             "/threads/{thread_id}/access_level",
-            with_ensured_thread::<ViewThreadAccess, _, _>(
-                get(get_thread_access_level::handler),
+            get(get_thread_access_level::handler).layer(axum::middleware::from_fn_with_state(
                 state.clone(),
-                state.db.clone(),
-                state.authorization_state.clone(),
-            ),
+                ensure_thread_exists::handler,
+            )),
         )
         .route(
             "/users/populate_items",

@@ -26,7 +26,7 @@ Citing parts of markdown content:
 You can cite specific parts of markdown documents by:
 
 - Citations come from `$` metadata blocks inside the stringified JSON `content`.
-- Recursively traverse all children and collect `"$.id"` values (node ids, usually 8 characters; copy them exactly).
+- Recursively traverse all children and collect `"$.id"` values (8-character node ids).
 - Format: `[[md;{document_id};{node_id}]]`
 - Example:
   - Source node: `"$": { "id": "t3jn_Qq3" }`

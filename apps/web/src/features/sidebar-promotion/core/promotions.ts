@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import IconGoogleCalendar from '@icon/import/google-calendar.svg';
 import IconGoogleDrive from '@icon/import/google-drive.svg';
 import IconJira from '@icon/import/jira.svg';
@@ -35,8 +34,9 @@ export const HOME_SETUP_PROMOTION = {
     logo('Google Drive', IconGoogleDrive),
     logo('Jira', IconJira),
   ],
-  headline: `Make ${APP_NAME} your home base`,
-  pitch: `Connect the tools you use every day and invite teammates to work in ${APP_NAME}.`,
+  headline: 'Make Macro your home base',
+  pitch:
+    'Connect the tools you use every day and invite teammates to work in Macro.',
   action: 'Connect tools',
   secondaryAction: 'Invite team',
 } satisfies PromotionCopy;
@@ -82,7 +82,7 @@ export const CALENDAR_ACCOUNTS_PROMOTION = {
       id: `${CALENDAR_ACCOUNTS_ID}:stopped`,
       headline: 'Calendar stopped syncing',
       pitch: (emailAddress: string) =>
-        `Reconnect ${emailAddress} to show its events in ${APP_NAME} again.`,
+        `Reconnect ${emailAddress} to show its events in Macro again.`,
       action: 'Reconnect calendar',
     },
     /** A calendar grant that has expired. */

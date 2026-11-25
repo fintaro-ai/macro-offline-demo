@@ -295,7 +295,7 @@ limitations and the post-deploy verification gates.
 
 ## AI provider coverage
 
-`monitors/ai-providers.ts` adds **two monitors, one dashboard, two log-based
+`monitors/ai-providers.ts` adds **four monitors, one dashboard, two log-based
 metrics and one span-based metric** for Macro's AI provider accounts. Its
 header lists every log and span field it reads; [the
 runbook](../../../docs/runbooks/ai-providers.md) covers each alert.
@@ -303,7 +303,10 @@ runbook](../../../docs/runbooks/ai-providers.md) covers each alert.
 - A provider refusing Macro's key as suspended or out of credit pages from the
   Rust services' `ai provider account unavailable` log, and notifies from the
   AI editing worker's `ai.provider_account_unavailable` span.
-- The dashboard shows daily priced spend by provider.
+- Month-to-date priced spend, from the `ai usage priced` log, warns at 50% and
+  80% of a provider's monthly cap and alerts at 100%. `MONTHLY_CAPS` lists only
+  documented caps: Fireworks ($30). The spend monitors use a calendar-month
+  cumulative window (`current_1mo`).
 
 Deploy the services that emit those logs and the span before these; until then
 the metrics are empty and the monitors do not alert.

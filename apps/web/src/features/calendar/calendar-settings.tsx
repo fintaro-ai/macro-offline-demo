@@ -2,7 +2,6 @@ import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
 import { calendarConsentScopes } from '@core/email-link/consent';
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
   useAvailabilityCalendarsQuery,
@@ -30,7 +29,6 @@ function CalendarSettingsContent() {
   const { sources, calendarsQuery } = useCalendarSources();
   const userId = useUserId();
   const startAddInbox = useAddInboxFlow();
-  const isMailbox = useIsMailboxLink();
   const [preferences, setPreferences] = useCalendarPreferences();
   const availability = useAvailabilityCalendarsQuery(userId);
   const setAvailability = useSetAvailabilityCalendarMutation();
@@ -95,7 +93,7 @@ function CalendarSettingsContent() {
     if (!link) return;
     fireAndForget(
       connect({
-        scopes: calendarConsentScopes(link, isMailbox(link)),
+        scopes: calendarConsentScopes(link),
         provider: link.provider,
         reconnectLinkId: link.id,
         emailAddress: link.email_address,

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 /**
  * @vitest-environment jsdom
  */
@@ -146,36 +145,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('connects a calendar without submitting the draft, then saves to the Google calendar', async () => {
-  const [calendars, setCalendars] = createSignal<EventEditorCalendarOption[]>(
-    []
-  );
-  const onConnectCalendar = vi.fn();
-  const onSubmit = vi.fn();
-  const user = userEvent.setup();
-  showForm({ onConnectCalendar, onSubmit }, calendars);
-
-  const title = screen.getByRole<HTMLInputElement>('textbox', {
-    name: 'Title',
-  });
-  fireEvent.submit(title.form!);
-  expect(onSubmit).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Connect calendar' }));
-  expect(onConnectCalendar).toHaveBeenCalledOnce();
-  expect(onSubmit).not.toHaveBeenCalled();
-
-  await user.type(title, ' revised');
-  setCalendars([WORK_CALENDAR]);
-  await user.click(screen.getByRole('button', { name: 'Create event' }));
-  expect(onSubmit).toHaveBeenCalledWith(
-    expect.objectContaining({
-      title: 'Customer demo revised',
-      calendarId: WORK_CALENDAR.id,
-    }),
-    undefined
-  );
-});
-
 it('settles after a typed title instead of editing itself', async () => {
   const user = userEvent.setup();
   const edits = showForm();
@@ -192,8 +161,8 @@ it('settles after a Macro call is picked', async () => {
   const edits = showForm();
   const trigger = screen.getByRole('button', { name: /Video conferencing/ });
   await user.click(trigger);
-  await user.click(screen.getByRole('option', { name: `${APP_NAME} call` }));
-  expect(trigger.textContent).toContain(`${APP_NAME} call`);
+  await user.click(screen.getByRole('option', { name: 'Macro call' }));
+  expect(trigger.textContent).toContain('Macro call');
   expect(edits.count).toBeLessThan(10);
 });
 

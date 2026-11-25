@@ -53,7 +53,7 @@ belong to `features/external-view`. Architecture:
 - Viewing follows ordinary entity sharing. Provider membership controls
   sending; `sendReason` is DSS's `ExternalChatReplyBlock` (`no_account`,
   `disconnected`, `not_added`, `not_allowed`, `unavailable`).
-- Members, sharing and Remove chat (deletes the chat for everyone, after a confirmation) live in the generic `SidePanel`
+- Members, sharing and Stop syncing live in the generic `SidePanel`
   (`components/chat-details.tsx`), floating and closed by default like an
   in-view email thread. `components/chat-header.tsx` keeps `ViewShell.TopBar`
   on desktop; touch uses `SplitHeaderLeft` / `SplitHeaderRight`,

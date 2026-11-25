@@ -9,7 +9,7 @@ use ai_toolset::ToolCaller;
 use ai_toolset::{AsyncToolCollection, RequestContext, ToolSet};
 use cognition::domain::Cognition;
 use macro_user_id::user_id::MacroUserIdStr;
-use mcp_auth_proxy::inbound::middleware::{McpCallerIds, SignedInCaller};
+use mcp_auth_proxy::inbound::middleware::McpCallerIds;
 use rmcp::{
     handler::server::ServerHandler,
     model::{
@@ -142,7 +142,7 @@ impl<Context> AuthenticatedToolService<Context> {
     /// executors.
     fn tool_mode(&self, extensions: &rmcp::model::Extensions) -> ToolMode {
         if self.code_mode.is_none()
-            || client_caller(extensions).is_ok_and(|caller| may_be_chatgpt(&caller))
+            || caller(extensions).is_ok_and(|caller| may_be_chatgpt(&caller))
         {
             ToolMode::Standard
         } else {
@@ -180,8 +180,7 @@ impl<Context> AuthenticatedToolService<Context> {
 
 /// The caller the bearer middleware authenticated the request as. Every
 /// authenticated request carries one; there is no default to fall back to.
-/// Nothing the request says for itself (headers, arguments) can name a bot,
-/// except an agent the middleware has checked the user owns (`?agent=`).
+/// Nothing the request says for itself (headers, arguments) can name a bot.
 fn caller(extensions: &rmcp::model::Extensions) -> Result<ToolCaller, rmcp::ErrorData> {
     extensions
         .get::<http::request::Parts>()
@@ -189,21 +188,6 @@ fn caller(extensions: &rmcp::model::Extensions) -> Result<ToolCaller, rmcp::Erro
         .ok_or_else(|| {
             rmcp::ErrorData::internal_error("missing tool caller — is auth configured?", None)
         })
-}
-
-/// The caller that decides what a client is offered: the credential's own,
-/// even when the request writes as one of the user's agents, so naming an
-/// agent never lifts ChatGPT's restrictions.
-fn client_caller(extensions: &rmcp::model::Extensions) -> Result<ToolCaller, rmcp::ErrorData> {
-    let signed_in = extensions
-        .get::<http::request::Parts>()
-        .and_then(|parts| parts.extensions.get::<SignedInCaller>())
-        .map(|signed_in| signed_in.0.clone());
-
-    match signed_in {
-        Some(caller) => Ok(caller),
-        None => caller(extensions),
-    }
 }
 
 /// The span over one public MCP tool call, with the opaque ids that tie it to
@@ -378,7 +362,7 @@ where
         Self::authenticated_user_id(&context.extensions)?;
         let mode = self.tool_mode(&context.extensions);
         let mut tools = self.tool_definitions_for(mode);
-        if client_caller(&context.extensions).is_ok_and(|caller| may_be_chatgpt(&caller)) {
+        if caller(&context.extensions).is_ok_and(|caller| may_be_chatgpt(&caller)) {
             tools.retain(|tool| !HIDDEN_FROM_CHATGPT.contains(&tool.name.as_ref()));
         }
 
@@ -442,9 +426,7 @@ where
             Err(error) => return (ToolCallOutcome::InvalidRequest, Err(error)),
         };
 
-        let offered_as_chatgpt =
-            client_caller(&context.extensions).is_ok_and(|caller| may_be_chatgpt(&caller));
-        if offered_as_chatgpt && HIDDEN_FROM_CHATGPT.contains(&request.name.as_ref()) {
+        if may_be_chatgpt(&caller) && HIDDEN_FROM_CHATGPT.contains(&request.name.as_ref()) {
             return (
                 ToolCallOutcome::InvalidRequest,
                 Err(rmcp::ErrorData::resource_not_found(

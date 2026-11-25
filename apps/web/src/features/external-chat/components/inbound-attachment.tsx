@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import FileIcon from '@phosphor/file.svg';
 import SpinnerIcon from '@phosphor/spinner.svg';
 import WarningIcon from '@phosphor/warning-circle.svg';
@@ -78,7 +77,7 @@ export function InboundAttachmentPlaceholder(props: {
         <Match when={props.state === 'unsupported'}>
           <WarningIcon class="size-4 shrink-0" aria-hidden="true" />
           <span class="min-w-0 truncate">
-            {props.fileName} can't be shown in {APP_NAME}
+            {props.fileName} can't be shown in Macro
           </span>
         </Match>
       </Switch>

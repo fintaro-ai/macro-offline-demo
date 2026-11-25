@@ -36,16 +36,6 @@ import { EmailMobileTabs } from './views/mobile/email-tabs';
 
 const mocks = vi.hoisted(() => ({ touch: false }));
 
-// The fork's mail empty states ask which providers can connect (a server query).
-vi.mock('@queries/auth/outlook-link', () => ({
-  useEmailProviderAvailability: () => ({
-    gmail: () => true,
-    googleCalendar: () => true,
-    outlook: () => true,
-    mailbox: () => true,
-    mailboxUnavailable: () => false,
-  }),
-}));
 vi.mock('@core/mobile/isTouchDevice', () => ({
   isTouchDevice: () => mocks.touch,
 }));

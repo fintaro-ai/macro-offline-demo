@@ -5,9 +5,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ChannelSectionOneOf } from './channelSectionOneOf';
-import type { ChannelSectionOneOfThree } from './channelSectionOneOfThree';
 import type { ChannelSectionOneOfFive } from './channelSectionOneOfFive';
 import type { ChannelSectionOneOfSeven } from './channelSectionOneOfSeven';
+import type { ChannelSectionOneOfThree } from './channelSectionOneOfThree';
 
 /**
  * A Chat sidebar section a user can set notifications for. The catch-all

@@ -23,7 +23,6 @@ it.each(['pending', 'error'])(
               macro_id: 'macro|shared@example.com',
               is_primary: true,
               needs_reauth: false,
-              has_mailbox: true,
               draft_is_signal: false,
               sendAs: null,
               settings: {
@@ -39,7 +38,6 @@ it.each(['pending', 'error'])(
               macro_id: 'macro|me@example.com',
               is_primary: true,
               needs_reauth: false,
-              has_mailbox: true,
               draft_is_signal: true,
               sendAs: null,
               settings: {

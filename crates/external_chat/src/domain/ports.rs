@@ -133,12 +133,9 @@ pub trait ChatProvider: Send + Sync + 'static {
         user: &MacroUserIdStr<'_>,
         request: &AddChat,
     ) -> ExternalChatResult<ChatRef>;
-    /// Delete the chat for everyone it is shared with: its messages,
-    /// reactions, attachments, media, sends, grants and sharing settings, and
-    /// the provider's pictures no other chat of the owner shows. Nothing
-    /// changes at the provider. Signals the observers and
-    /// `external_chat_changed`.
-    async fn remove(&self, chat: &ChatRef) -> ExternalChatResult<()>;
+    /// Detach locally: end observing consents and fail undispatched sends.
+    /// History stays. Signals the observers and `external_chat_changed`.
+    async fn detach(&self, chat: &ChatRef) -> ExternalChatResult<()>;
     /// The source of a message in this chat, for quotes and mutations.
     async fn mutation_target(
         &self,

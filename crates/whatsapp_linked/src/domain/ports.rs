@@ -59,8 +59,7 @@ pub trait AccountRepository: Send + Sync {
         pairing: Uuid,
     ) -> ExternalChatResult<()>;
     /// End consent at exactly this generation: state `disconnected`, generation
-    /// + 1, live pairings cancel, and delete every chat the person added, with
-    /// its history, media and sharing, and the account's profile pictures.
+    /// + 1, memberships end, live pairings cancel, undispatched sends fail.
     /// Returns false when that generation was already disconnected.
     /// Signals `whatsapp_account_changed`.
     async fn disconnect(
@@ -218,17 +217,16 @@ pub struct Adopted {
     pub created: bool,
 }
 
-/// Adding WhatsApp chats as external chats, and removing them.
+/// Adding WhatsApp chats as external chats, and detaching them.
 #[async_trait]
 pub trait AdoptionRepository: Send + Sync {
     /// Adopt atomically, serialized per person and remote group: one live group
     /// entity per (owner, remote group), owned by the caller. Records the
     /// caller-account's membership and signals its session service.
     async fn adopt(&self, record: AdoptionRecord<'_>) -> ExternalChatResult<Adopted>;
-    /// Delete the chat and everything stored under it (its files are queued
-    /// for deletion), and the profile pictures no other chat of the owner
-    /// shows. Signals `whatsapp_account_changed` for every observer.
-    async fn remove(&self, chat: &ChatRef) -> ExternalChatResult<()>;
+    /// Detach locally: end observing consents and fail undispatched sends.
+    /// History stays. Signals `whatsapp_account_changed` for every observer.
+    async fn detach(&self, chat: &ChatRef) -> ExternalChatResult<()>;
 }
 
 /// Durable send intents in the `whatsapp_send` outbox.

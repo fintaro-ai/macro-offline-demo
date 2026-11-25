@@ -2,7 +2,6 @@ import { SlackImport } from '@app/features/slack-import/slack-import';
 import { toast } from '@core/component/Toast/Toast';
 import { ConnectorIcon } from '@core/connectors/ConnectorIcon';
 import { createConnectAction } from '@core/connectors/connect-action';
-import { APP_NAME } from '@core/constant/appName';
 import { ENABLE_EMAIL } from '@core/constant/featureFlags';
 import { useEmailLinks } from '@core/email-link';
 import { OutlookBetaBadge } from '@core/email-link/OutlookBetaBadge';
@@ -12,7 +11,7 @@ import ClaudeIcon from '@icon/claude-color.svg';
 import GmailIcon from '@icon/gmail-color.svg';
 import OutlookIcon from '@icon/outlook-color.svg';
 import DesktopIcon from '@icon/system/regular/desktop.svg';
-import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
+import { useOutlookAvailable } from '@queries/auth/outlook-link';
 import {
   GITHUB_CONNECTOR_KEY,
   useRemoveConnectorMutation,
@@ -75,17 +74,12 @@ function agentToolStatus(
 function emailItem(
   provider: EmailLink['provider'],
   links: Accessor<EmailLink[]>,
-  actions: IntegrationItem['Actions'],
-  /** Google without mailboxes: the row connects a calendar, not an inbox. */
-  googleCalendarOnly: Accessor<boolean> = () => false
+  actions: IntegrationItem['Actions']
 ): IntegrationItem {
   const outlook = provider === 'OUTLOOK';
   return {
     id: outlook ? 'outlook' : 'gmail',
-    get name() {
-      if (outlook) return 'Outlook';
-      return googleCalendarOnly() ? 'Google Calendar' : 'Gmail';
-    },
+    name: outlook ? 'Outlook' : 'Gmail',
     badge: outlook ? <OutlookBetaBadge /> : undefined,
     kind: 'native',
     icon: outlook ? <OutlookIcon /> : <GmailIcon />,
@@ -94,15 +88,11 @@ function emailItem(
         return links()
           .map((link) => link.email_address)
           .join(', ');
-      if (outlook)
-        return 'Sync Outlook.com or Microsoft 365 inboxes into Email and Calendar.';
-      return googleCalendarOnly()
-        ? 'Sync Google accounts into Calendar.'
+      return outlook
+        ? 'Sync Outlook.com or Microsoft 365 inboxes into Email and Calendar.'
         : 'Sync Gmail or Google Workspace inboxes into Email and Calendar.';
     },
-    get categories() {
-      return googleCalendarOnly() ? ['Calendar'] : ['Email', 'Calendar'];
-    },
+    categories: ['Email', 'Calendar'],
     get status() {
       if (
         links().some(
@@ -131,7 +121,7 @@ export function useEmailItems(
 ): Accessor<IntegrationItem[]> {
   const { query } = useEmailLinks();
   const connectInbox = useConnectInbox();
-  const providers = useEmailProviderAvailability();
+  const outlookOffered = useOutlookAvailable();
   const links = () => (query.isSuccess ? query.data.links : []);
   const linksFor = (provider: EmailLink['provider']) =>
     links().filter((link) =>
@@ -139,32 +129,17 @@ export function useEmailItems(
         ? link.provider === 'OUTLOOK'
         : link.provider !== 'OUTLOOK'
     );
-  // With Gmail mailboxes off, Google connects for its calendar alone.
-  const googleCalendarOnly = () => providers.gmailMailbox() === false;
-  const canConnect = (provider: EmailLink['provider']) => {
-    if (provider === 'OUTLOOK') return providers.outlook();
-    return googleCalendarOnly()
-      ? providers.googleCalendar()
-      : providers.gmail();
-  };
-
   const actionsFor = (provider: EmailLink['provider']) => () => (
     <>
-      <Show when={canConnect(provider)}>
+      <Show when={provider !== 'OUTLOOK' || outlookOffered()}>
         <ConnectAction
           label={linksFor(provider).length > 0 ? 'Add account' : 'Connect'}
           ariaLabel={
             provider === 'OUTLOOK'
               ? 'Connect an Outlook account'
-              : googleCalendarOnly()
-                ? 'Connect Google Calendar'
-                : 'Connect a Google Workspace account'
+              : 'Connect a Google Workspace account'
           }
-          onClick={() =>
-            provider === 'GMAIL' && googleCalendarOnly()
-              ? connectInbox(provider, 'calendar')
-              : connectInbox(provider)
-          }
+          onClick={() => connectInbox(provider)}
         />
       </Show>
       <Show when={linksFor(provider).length > 0}>
@@ -180,22 +155,17 @@ export function useEmailItems(
   const gmail = emailItem(
     'GMAIL',
     () => linksFor('GMAIL'),
-    actionsFor('GMAIL'),
-    googleCalendarOnly
+    actionsFor('GMAIL')
   );
   const outlook = emailItem(
     'OUTLOOK',
     () => linksFor('OUTLOOK'),
     actionsFor('OUTLOOK')
   );
-  const showGoogle = () =>
-    !googleCalendarOnly() ||
-    providers.googleCalendar() ||
-    linksFor('GMAIL').length > 0;
-  return () => [
-    ...(showGoogle() ? [gmail] : []),
-    ...(providers.outlook() || linksFor('OUTLOOK').length > 0 ? [outlook] : []),
-  ];
+  return () =>
+    outlookOffered() || linksFor('OUTLOOK').length > 0
+      ? [gmail, outlook]
+      : [gmail];
 }
 
 /**
@@ -222,7 +192,7 @@ export function useGithubItem(
     remove.mutate(
       { key: GITHUB_CONNECTOR_KEY },
       {
-        onSuccess: () => toast.success(`Disconnected GitHub from ${APP_NAME}`),
+        onSuccess: () => toast.success('Disconnected GitHub from Macro'),
         onError: () => toast.failure('Failed to disconnect GitHub'),
       }
     );
@@ -289,7 +259,8 @@ export function useGithubItem(
     kind: 'native',
     icon: providerIcon('github'),
     get description() {
-      const summary = `Pull request reviews and status in ${APP_NAME}, and repository access for agents.`;
+      const summary =
+        'Pull request reviews and status in Macro, and repository access for agents.';
       const username = link.username();
       return username ? `@${username} · ${summary}` : summary;
     },
@@ -506,7 +477,7 @@ export function aiAppItems(hosts: IntegrationItemHosts): IntegrationItem[] {
         <ConnectAction
           label="Set up"
           variant="neutral"
-          ariaLabel={`Set up ${APP_NAME} in AI apps`}
+          ariaLabel="Set up Macro in AI apps"
           onClick={hosts.onOpenMacroMcp}
         />
       ),
@@ -519,7 +490,8 @@ export function aiAppItems(hosts: IntegrationItemHosts): IntegrationItem[] {
       name: 'Coding agents on your computer',
       kind: 'native',
       icon: <DesktopIcon />,
-      description: `Pair your computer so ${APP_NAME} agents run on Claude Code, Codex, OpenCode, OpenClaw, or Hermes there, with each session streamed into ${APP_NAME}.`,
+      description:
+        'Pair your computer so Macro agents run on Claude Code, Codex, OpenCode, OpenClaw, or Hermes there, with each session streamed into Macro.',
       categories: ['AI apps'],
       status: 'available',
       Actions: () => (

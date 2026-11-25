@@ -132,8 +132,6 @@ pub struct CallTokenResponse {
     pub room_name: String,
     /// The RTC server URL for the frontend SDK to connect to.
     pub server_url: String,
-    /// Whether this deployment records and transcribes calls.
-    pub recording_enabled: bool,
 }
 
 /// Options for an authenticated call join.
@@ -416,43 +414,6 @@ pub struct EgressS3Config {
     pub access_key: String,
     /// AWS secret access key.
     pub secret: String,
-    /// Custom S3-compatible endpoint (for example a self-hosted gateway).
-    /// `None` uploads to AWS S3.
-    pub endpoint: Option<String>,
-    /// Address buckets as `endpoint/bucket/key` instead of `bucket.endpoint/key`.
-    /// Self-hosted S3-compatible stores usually have no wildcard DNS and need this.
-    pub force_path_style: bool,
-}
-
-/// Reason a configured recording endpoint was rejected.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum InvalidEgressEndpoint {
-    /// The endpoint is not an `http://` or `https://` URL with a host.
-    #[error("recording S3 endpoint must be an http(s) URL with a host")]
-    NotHttpUrl,
-    /// The endpoint carries a path, query, fragment or credentials; the
-    /// bucket is addressed path-style from the bare origin.
-    #[error("recording S3 endpoint must be a bare origin without credentials, query or fragment")]
-    NotBareOrigin,
-}
-
-impl EgressS3Config {
-    /// Validate a custom S3-compatible endpoint and return it without a trailing slash.
-    ///
-    /// Credentials belong in the access key and secret fields, never in the URL, so
-    /// userinfo is rejected rather than risk logging it.
-    pub fn validate_endpoint(raw: &str) -> Result<String, InvalidEgressEndpoint> {
-        let endpoint = raw.trim().trim_end_matches('/');
-        let rest = endpoint
-            .strip_prefix("https://")
-            .or_else(|| endpoint.strip_prefix("http://"))
-            .filter(|rest| !rest.is_empty())
-            .ok_or(InvalidEgressEndpoint::NotHttpUrl)?;
-        if rest.contains(['@', '?', '#', '/']) {
-            return Err(InvalidEgressEndpoint::NotBareOrigin);
-        }
-        Ok(endpoint.to_owned())
-    }
 }
 
 impl fmt::Debug for EgressS3Config {
@@ -460,8 +421,6 @@ impl fmt::Debug for EgressS3Config {
         f.debug_struct("EgressS3Config")
             .field("bucket", &self.bucket)
             .field("region", &self.region)
-            .field("endpoint", &self.endpoint)
-            .field("force_path_style", &self.force_path_style)
             .field("access_key", &"<redacted>")
             .field("secret", &"<redacted>")
             .finish()
@@ -487,10 +446,6 @@ pub struct CallWebhookEvent {
     pub egress_id: Option<String>,
     /// File download URL from a completed egress, if any.
     pub file_url: Option<String>,
-    /// Start of the egress, from the provider metadata when available.
-    pub egress_started_at: Option<DateTime<Utc>>,
-    /// End of the egress, from the provider metadata when available.
-    pub egress_ended_at: Option<DateTime<Utc>>,
     /// Unix timestamp (seconds) when the event was created.
     pub created_at: i64,
 }
@@ -678,9 +633,6 @@ pub struct CallRecordTranscriptSegment {
     pub ended_at: Option<DateTime<Utc>>,
     /// Ordering within the call.
     pub sequence_num: i32,
-    /// Recording phase containing the beginning of this segment.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub recording_phase_id: Option<String>,
 }
 
 /// A participant as returned in a [`CallRecord`] (historic — includes `left_at`).
@@ -709,51 +661,6 @@ pub struct CallRecordGuest {
     pub joined_at: DateTime<Utc>,
     /// When the guest left (None if still in an active call).
     pub left_at: Option<DateTime<Utc>>,
-}
-
-/// A continuous native recording within a call.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(feature = "inbound", derive(utoipa::ToSchema))]
-#[serde(rename_all = "camelCase")]
-pub struct CallRecordingPhase {
-    /// LiveKit egress ID, or a stable identifier for a legacy recording.
-    pub id: String,
-    /// Wall-clock instant corresponding to the start of playback.
-    pub started_at: DateTime<Utc>,
-    /// Capture window start, kept separate from the media playback origin.
-    #[cfg(feature = "outbound")]
-    #[serde(skip_serializing)]
-    pub(crate) capture_started_at: DateTime<Utc>,
-    /// When capture ended, when known.
-    pub ended_at: Option<DateTime<Utc>>,
-    /// S3 object key, kept internal.
-    #[serde(skip_serializing)]
-    pub recording_key: Option<String>,
-    /// Presigned playback URL for viewers.
-    pub recording_url: Option<String>,
-}
-
-#[cfg(feature = "outbound")]
-impl CallRecordingPhase {
-    /// Resolve against the current capture windows, including corrections from late webhooks.
-    pub(crate) fn containing(phases: &[Self], instant: DateTime<Utc>) -> Option<&Self> {
-        let started = phases.partition_point(|phase| phase.capture_started_at <= instant);
-        phases[..started]
-            .iter()
-            .rev()
-            .find(|phase| phase.ended_at.is_none_or(|end| instant < end))
-    }
-}
-
-/// Call context captured atomically when a recording file becomes available.
-#[derive(Debug)]
-pub struct CallRecordingCompletion {
-    /// Call owning this phase.
-    pub call_id: Uuid,
-    /// Channel holding the call, when applicable.
-    pub channel_id: Option<Uuid>,
-    /// Whether the call was archived at completion.
-    pub archived: bool,
 }
 
 /// Full record of a call, unifying rows from `calls` (active) and
@@ -793,9 +700,6 @@ pub struct CallRecord {
     pub preview_key: Option<String>,
     /// Presigned URL for the call recording, if available.
     pub recording_url: Option<String>,
-    /// Native recording phases in capture order.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub recording_phases: Vec<CallRecordingPhase>,
     /// Presigned URL for the call recording preview image, if available.
     pub recording_preview_url: Option<String>,
     /// Resolved display name for the channel.
@@ -857,8 +761,6 @@ pub struct CallRecordSource {
 pub struct DeletedCallRecordStorageKeys {
     /// S3 object key for the MP4 recording, without the `calls/` prefix.
     pub recording_key: Option<String>,
-    /// Additional recording object keys belonging to this call.
-    pub recording_phase_keys: Vec<String>,
     /// Stored S3 object key/path for the preview image.
     pub preview_key: Option<String>,
 }
@@ -1050,6 +952,3 @@ impl From<TeamSharePolicyError> for CallError {
 pub(crate) fn permitted_team_memory_intent(channel_id: Option<Uuid>, enabled: bool) -> bool {
     channel_id.is_some() && enabled
 }
-
-#[cfg(test)]
-mod test;

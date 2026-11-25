@@ -1,14 +1,5 @@
 # Channels and Messaging
 
-## Renaming or leaving a channel
-
-Use **Rename** in the channel title menu. When a member renames the channel,
-the new name appears for other members without reloading the page.
-
-Members can choose **Leave channel** in the title menu and confirm. The
-conversation closes after a successful leave. The action is disabled in a
-private channel with two user members, and direct messages have no leave action.
-
 ## Deleting a channel
 
 The channel owner can permanently delete their channel. A team owner or admin
@@ -94,10 +85,6 @@ then click another conversation and type. Repeat from Home and from the
 Notifications list.
 
 ## Message links
-
-In the native app, `macro:///channel/<id>` and `macro:///app/channel/<id>`
-open the same channel. Query parameters and fragments still apply to the channel
-route.
 
 A channel search namespace with `threadId` and no `messageId` targets the thread
 root. Home, Chat, and the full-screen touch conversation normalize this URL in
@@ -190,7 +177,7 @@ three-step flow:
 
 1. `Create` → `Channel G`. Dialog `Create a channel` opens on step 1 of 3 with the `Name` textbox focused. Below the name, the optional `Channel picture` row offers `Upload`; a chosen image previews in its tile, and the row then offers `Change` and `Remove`. The tile opens the same file picker. Nothing is uploaded yet.
 2. Fill the name and click `Next`. Step 2 of 3 shows `Visibility` as two cards, `Team` (selected by default) and `Private`, each with a radio and a description; a click anywhere on a card selects it. Team channels are always discoverable to teammates. The chosen picture replaces the channel icon beside the name in this step's and the next step's headers.
-3. For a team channel, click `Create`. For a private channel, select `Private` and click `Create`. Creation navigates to the channel (as a split pane: `.../channel/<uuid>`); the header shows the submitted name immediately, and a system row `Channel <name> created` appears. A chosen picture then uploads in the background and shows `Channel picture updated` when it is saved; a failed upload shows an error toast and leaves the channel without a picture.
+3. For a team channel, click `Create`. For a private channel, select `Private` and click `Create`. Creation navigates to the channel (as a split pane: `.../channel/<uuid>`); a system row `Channel <name> created` appears. A chosen picture then uploads in the background and shows `Channel picture updated` when it is saved; a failed upload shows an error toast and leaves the channel without a picture.
 4. Step 3 of 3 is an optional invite dialog for either channel type. The recipient combobox searches people and saved agents by name; it also accepts complete email addresses. Select a suggestion or press **Enter** to tokenize it. An unknown complete email appears as **Invite** with a paper airplane icon. Raw text left in the input is not submitted. Click `Add` when recipients are selected, or `Skip for now` to finish without invitees. Selected agents are added through the channel's agent membership endpoint. For team channels, `Automatically add teammates` defaults on; turning it off leaves the channel discoverable without automatically adding current or future teammates. The switch choice is applied when the invite dialog is finished or closed.
 
 Team channels are always discoverable to the team. Private channels can only be viewed or joined by invitation. A DM is a private conversation between two people, or between one person and an agent persona.
@@ -529,8 +516,6 @@ Channel messages and thread replies have a microphone next to Send, in the
 expanded composer and in the resting one-line pill. On pointer devices it
 (`Dictate or record`) opens a menu: **Dictate** or **Voice memo**. Dictate uses
 the same OpenAI Whisper dictation and scrolling volume timeline as AI chat.
-The server needs a configured `DICTATION_BASE_URL` or `OPENAI_BASE_URL` to
-transcribe audio.
 Confirming uploads the in-memory audio to Whisper, which is available on all
 plans without consuming chat credits. Touch devices and the iOS app skip the
 menu (their keyboards already dictate): the microphone (`Record a voice memo`)
@@ -2087,46 +2072,10 @@ same for the browser. Other channel members keep ringing, and the call stays
 active for them. Closing only the browser notification toast silences the chime
 without declining.
 
-## Team feedback channel
+## Onboarding channel
 
-Signup creates no channel. Instead, a deployment that sets
-`TEAM_FEEDBACK_CHANNEL_CONTACTS` (operator emails, comma-separated) gives every new
-team exactly one private channel (a normal `private` channel, not a team channel) with
-the team owner and contacts who belong to the configured operator team. Nobody else sees it, not even
-teammates who are not in it.
-
-- Members who join the team later (accepted invite, domain auto-join, invite link; never
-  agents) are added to it. The team's owner is the only person put in at creation.
-- The name is `TEAM_FEEDBACK_CHANNEL_NAME` with `{team}` replaced by the team's name
-  (default `{team} · Feedback`). `TEAM_FEEDBACK_CHANNEL_WELCOME` (markdown, `\n` for a
-  line break) is posted as the first message by the first contact with an account; leave it
-  out for no message.
-- No contacts configured: the feature is off and nothing is created. A team owned by one
-  of the contacts gets no channel. Teams that existed before the feature was switched on
-  stay without one.
-- Manual invitations, join links, and approved access requests are limited to current
-  members of the customer or operator team. Customer agents and bot principals cannot
-  join. A hosted operator agent can be added by its own user account.
-- Only operator team members can remove another operator participant. The server accepts
-  a request to leave even when only two people remain. Eligible members can be added again.
-- A team removal revokes active feedback memberships in the same database transaction, including
-  memberships in other teams' feedback channels held through the operator team. Joining a
-  customer team again adds the account to that team's feedback channel. The channel
-  cannot be renamed, converted, or deleted separately from
-  its team. Team deletion removes the channel even if the team owner already left it.
-- Document storage and the agent harness need the same `TEAM_FEEDBACK_CHANNEL_CONTACTS`
-  as authentication. Membership of those contacts identifies the operator team. If the
-  contacts cannot identify one operator team, the channel stays protected and only eligible
-  customer team members can be added.
-- `crates/teams/feedback_channel_audit.sql` reports existing active memberships outside the
-  rule in a read-only transaction. Pass the same contacts via the `feedback_contacts` psql
-  variable. The output contains account identifiers.
-- One channel per team: `team.feedback_channel_id` is claimed atomically, so retries and
-  concurrent calls never make a second channel. Failures are logged and never fail team
-  creation or joining.
-
-Useful in tests as a private channel with a known first message: create a team as a
-fresh user and open the channel named after it.
+New users get `Macro Support x <name>` seeded with a welcome message that @mentions them —
+useful as a guaranteed-existing channel in tests.
 
 Locally sent channel messages and thread replies enter with a brief upward slide
 and fade, without bubble scaling. Opening history or remounting a row does not

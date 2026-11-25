@@ -248,7 +248,7 @@ pub async fn chat<P: ChatProvider, Eas: EntityAccessService, Auth: MacroAuthoriz
     ))
 }
 
-/// Delete the chat with its messages and media, for everyone it is shared with. Owner only; cannot be undone.
+/// Stop syncing the chat, locally. Owner only, in their own session.
 #[utoipa::path(delete, tag = "whatsapp_linked::inbound::router", path = "/external-chats/{chat_id}", operation_id = "external_chat_remove", params(("chat_id" = Uuid, Path)), responses((status = 204)))]
 pub async fn remove<P: ChatProvider, Eas: EntityAccessService, Auth: MacroAuthorizationService>(
     State(state): State<ExternalChatRouterState<P, Eas, Auth>>,
@@ -257,7 +257,7 @@ pub async fn remove<P: ChatProvider, Eas: EntityAccessService, Auth: MacroAuthor
 ) -> Result<StatusCode, ApiError> {
     state
         .service
-        .remove(
+        .detach(
             &access.entity_access_receipt,
             authority(&auth.authorization),
         )

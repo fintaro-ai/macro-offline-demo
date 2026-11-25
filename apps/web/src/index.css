@@ -392,8 +392,8 @@ body.tauri-ios {
   --color-content-4: oklch(0.55 0 0);
   --color-edge: var(--color-surface-4);
   --color-edge-muted: var(--color-surface-3);
-  --color-accent: #99ceeb;
-  --color-accent-contrast: oklch(0.2 0 0);
+  --color-accent: oklch(0.7 0.12 250);
+  --color-accent-contrast: oklch(0.97 0 0);
   --color-accent-contrast-muted: oklch(from var(--color-accent-contrast) l c h / 0.7);
   --color-red: oklch(63.7% 0.237 25.331);
   --color-orange: oklch(70.5% 0.213 47.604);

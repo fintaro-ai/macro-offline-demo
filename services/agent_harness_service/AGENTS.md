@@ -15,7 +15,7 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `macro.channels`-derived triggers into `macro.agent_sessions`. All modules
   live in the library so the crate compiles once and caches; `src/main.rs` only
   starts it (allocator, `MacroEntrypoint`, `run()`). Never add a `mod` to
-  `main.rs`. The entrypoint suppresses the model SDK's raw payload logs.
+  `main.rs`.
 - Connections: `run()` calls `connectors::composition::compose` once, from
   cognition's config (`cognition::config::Config::connectors_config`), and
   hands its `Connectors` to every consumer: chat tool loading, code mode,
@@ -372,8 +372,6 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `crates/team_agents` (`outbound/setup_notices.rs`), shared with the auth
   service's agent ready notice; see that crate's `AGENTS.md`.
 - `src/public_mcp.rs` + `src/public_mcp/`: public workspace MCP and OAuth;
-  passes public URL bases to `McpResources` without appending `/mcp`, preserving
-  path-prefixed self-hosted OAuth identities and their canonical resources;
   reuses the harness tool context and retains bearer authentication. Wherever
   the harness can run code, every client but ChatGPT gets only
   `ExecuteCode`/`DescribeCodeTools`/`ReadCodeDocs` on `tools/list`
@@ -412,10 +410,6 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `$mcp_tool_call` events (PostHog MCP analytics schema) in the background,
   with the user's team as the `team` group. At most 64 sends run at once
   (more are dropped) and each user's team is cached for 10 minutes.
-- `src/agent_run_analytics.rs`: wraps the session lifecycle publisher and sends
-  Umami `agent_run_started` / `agent_run_finished` (model family, duration
-  bucket, outcome, error class) from `turn_started` / `turn_ended` / `stopped`
-  facts. Never record session names, prompts or stop-reason text.
 - `src/cognition/`: existing chat, completions, and integrations; the library
   also exports their OpenAPI document.
   `src/cognition/service/integration_analytics.rs` sends PostHog
@@ -436,8 +430,8 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `WebSearch`/`WebFetch` tools; `TAVILY_API_KEY` comes from Doppler `shared_ai`.
 - `crates/universal_input` owns Command K's authenticated `/universal_input/classify`
   and `/universal_input/extract` routes, mounted directly by `src/api.rs`. The root
-  composes search, content, and temporal extraction through the configured
-  OpenAI gateway, with shared admission and usage services.
+  composes staged search type/field extraction and Clairic content extraction
+  with Nemotron temporal extraction and the shared admission/usage services.
   It also mounts the internal `/universal_input/thread-due-date` route, which reads
   a thread's due date for `email_focus_worker` and meters it as `EmailFocus`.
 - `src/scheduling.rs`: routine HTTP routes and background scheduling;
@@ -607,10 +601,6 @@ access. Lifecycle, runtime provider connections, billing, and memory stay owner-
 
 ## Configuration and lifecycle
 
-Use the same `TEAM_FEEDBACK_CHANNEL_CONTACTS` as authentication. Session,
-cognition, and public MCP tools use the shared feedback policy for channel and
-bot mutations.
-
 Computer fleets require `COMPUTERS_CONTROL_PLANE_ID` whenever `COMPUTERS_FLEET`
 is `firecracker` or `docker`. Omit the selector and fleet settings when no fleet is attached;
 `disabled`, blank and unknown selections are invalid. PostHog
@@ -686,30 +676,6 @@ address, avoiding an ALB/self-startup race. Shutdown stops scheduling intake and
 cognition workers before draining sessions and pending publishes. Preview
 listener failure shuts down the process so ECS can replace the task.
 
-Optional `MCP_EXTRA_ALLOWED_HOSTS` is a JSON array of exact additional public
-MCP ingress authorities (hostnames, optionally with ports), loaded through
-`Config` and validated at startup and by the Doppler validator. `public_mcp.rs`
-wires the resource-alias builder and exact-authority guard into the mounted
-router, inside the shared tracing layer. It accepts no
-URL schemes, credentials, paths, queries, fragments, or wildcards. Portless
-aliases allow the HTTPS default 443 only; explicitly configured ports stay
-exact. A guard checks both Host and HTTP/2 authority before rmcp's otherwise
-port-permissive host check. When both Host and URI authority exist, they must
-name the same host and HTTPS port; duplicate Host headers are rejected. Existing
-default/loopback hosts retain their policy.
-For an additive domain migration, list both authorities and keep the gateway's
-ingress and CORS configuration aligned. This changes ingress acceptance only;
-`McpPublicUrl`, OAuth callback identity, and token issuers remain unchanged.
-Protected-resource metadata advertises the exact configured alias requested,
-with the same canonical path and the stable broker in `authorization_servers`.
-A nonempty alias list enables exact `resource` checks at authorize and token
-exchange: canonical/alias/ChatGPT URLs and an omitted resource work; unknown
-explicit resources receive `400 invalid_target` before grant consumption.
-Existing client registrations and refresh bindings survive, but clients naming
-an unlisted historical bare-origin/gateway resource must update their URL. The list defaults to absent. Hosted Doppler and local
-boot-stub provisioning are separate operator steps; an empty JSON list adds no
-hosts.
-
 ## Gotchas
 
 - Keep computer domain IDs and harness IDs typed in `computers.rs`; unwrap only when calling the existing harness registry or SQL boundary.
@@ -736,10 +702,7 @@ hosts.
   `agent_via`. The OAuth broker signs the same Macro bot attribution into the
   tokens it issues for the ChatGPT MCP Worker's resource
   (`McpChatgptServiceUrl`; `public_mcp/macro_api_tokens.rs`). Never read a bot
-  id or client name from the request itself, with one exception: a user
-  credential may name one of the user's own agents (`?agent=` or
-  `x-macro-agent`), which the middleware checks against the bots repository
-  (`public_mcp/own_agents.rs`, owner-only) before it becomes `Agent`.
+  id or client name from the request itself.
 - The public MCP server is stateless, so tool calls carry no `clientInfo`; the
   client is identified per call by its `User-Agent` / `x-anthropic-client`
   headers and per session by `$mcp_initialize`.

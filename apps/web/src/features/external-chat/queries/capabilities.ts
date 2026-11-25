@@ -178,7 +178,6 @@ export function createExternalChatCapabilities(
     stopSync: async () => {
       await chatOperation('stop_sync', chatId(), () => api.stopSync(chatId()));
       invalidateExternalChat(chatId());
-      await invalidateExternalChatList();
     },
     importHistory: async () => {
       await chatOperation('import_history', chatId(), () =>

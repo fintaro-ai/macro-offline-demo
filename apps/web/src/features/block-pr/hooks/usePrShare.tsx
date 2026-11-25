@@ -1,7 +1,6 @@
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { ForwardToChannel } from '@core/component/ForwardToChannel';
-import { APP_NAME } from '@core/constant/appName';
 import { isMobile } from '@core/mobile/isMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { buildSimpleEntityUrl } from '@core/util/url';
@@ -115,8 +114,8 @@ function PrShareModal(props: PrShareModalProps) {
                 <Panel.Body>
                   <div class="flex items-center justify-between p-4 text-sm">
                     <span class="text-ink-muted">
-                      Anyone with access to the PR on GitHub can view it in{' '}
-                      {APP_NAME}
+                      Anyone with access to the PR on GitHub can view it in
+                      Macro
                     </span>
                     <Button
                       variant="secondary"

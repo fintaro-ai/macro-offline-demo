@@ -14,10 +14,6 @@ before touching the edit flow.
   (`POST /edit` and friends).
 - `src/run-edit.ts`: `runEditSession` — joins the sync-service WebSocket,
   drives the agents, flushes commits back.
-- `src/document-ops/`: `runDocumentOps` applies a validated `DocumentOp[]`
-  batch to a markdown doc as a Loro peer, with no model: all ops or none,
-  revision-checked, acknowledged by the sync service (`POST /document-ops`).
-  A read or a batch that leaves the document unchanged returns `applied: 0`.
 - `src/canvas/`: bounded CanvasEditor SDK, real QuickJS runner, live graphics/Loro
   session, supervised writers, renderer-based text fitting, vision reads and
   concurrency/acknowledgement tests. `direct.ts` runs main-agent SDK batches through
@@ -33,8 +29,7 @@ before touching the edit flow.
   have applied.
 - `src/ai-editing/`: the agent loop, prompts, tools, and op queue.
 - `src/endpoints/`: one file per surface — `edit.ts`, `docx.ts`, `forms.ts`,
-  `spreadsheet.ts`, `comment-mark.ts`, `markdown.ts`, `document-ops.ts` (self-hosted builds: model-free
-  structured ops behind `ApplyDocumentEdits`). `spreadsheet.ts` also serves
+  `spreadsheet.ts`, `comment-mark.ts`, `markdown.ts`. `spreadsheet.ts` also serves
   `/spreadsheet/instructions`, the SDK's spreadsheet writer model
   (`src/spreadsheet/writer.ts`).
 - `src/provider-account.ts`: model middleware recording an
@@ -93,10 +88,6 @@ before touching the edit flow.
 
 ## Gotchas
 
-- Cerebras is optional. The worker accepts an unset or empty key and treats
-  legacy self-hosted placeholders as unset. Model chains skip unconfigured
-  Cerebras entries when another model is available. A Cerebras-only chain
-  still returns a configuration error.
 - This worker never deploys without explicit approval — `just deploy-dev` /
   `deploy-prod` run `generate-sandbox` first; don't run them unprompted.
 

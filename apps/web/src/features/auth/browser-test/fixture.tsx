@@ -159,7 +159,6 @@ function SignedIn(props: { user: AuthUser }) {
     <Show when={!props.user.tutorialComplete} fallback={<EnterApp />}>
       <OnboardingProvider value={onboarding.context}>
         <OnboardingFlowView
-          billingEnabled
           next={undefined}
           checkoutReturn={undefined}
           onNavigate={land}

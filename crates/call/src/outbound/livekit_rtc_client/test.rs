@@ -69,79 +69,10 @@ fn room_composite_egress_uses_speaker_layout() {
             region: "us-east-1".to_owned(),
             access_key: "test-access-key".to_owned(),
             secret: "test-secret".to_owned(),
-            endpoint: None,
-            force_path_style: false,
         },
     );
 
     assert_eq!(request.options.layout, "speaker");
-}
-
-fn s3_upload(request: &RoomCompositeEgressRequest) -> &S3Upload {
-    let [EgressOutput::File(file)] = request.outputs.as_slice() else {
-        panic!("expected exactly one file output");
-    };
-    let Some(encoded_file_output::Output::S3(s3)) = &file.output else {
-        panic!("expected an S3 output");
-    };
-    s3
-}
-
-#[test]
-fn egress_upload_targets_aws_when_no_endpoint_is_configured() {
-    let request = build_room_composite_egress_request(
-        "room-1",
-        &EgressS3Config {
-            bucket: "recordings".to_owned(),
-            region: "eu-central-1".to_owned(),
-            access_key: "access".to_owned(),
-            secret: "secret".to_owned(),
-            endpoint: None,
-            force_path_style: false,
-        },
-    );
-
-    let s3 = s3_upload(&request);
-    assert_eq!(s3.bucket, "recordings");
-    assert_eq!(s3.region, "eu-central-1");
-    assert!(s3.endpoint.is_empty());
-    assert!(!s3.force_path_style);
-}
-
-#[test]
-fn egress_upload_uses_custom_endpoint_with_path_style() {
-    let request = build_room_composite_egress_request(
-        "room-1",
-        &EgressS3Config {
-            bucket: "recordings".to_owned(),
-            region: "us-east-1".to_owned(),
-            access_key: "access".to_owned(),
-            secret: "secret".to_owned(),
-            endpoint: Some("http://s3.macro.svc:7070".to_owned()),
-            force_path_style: true,
-        },
-    );
-
-    let s3 = s3_upload(&request);
-    assert_eq!(s3.endpoint, "http://s3.macro.svc:7070");
-    assert!(s3.force_path_style);
-}
-
-#[test]
-fn egress_config_debug_hides_credentials() {
-    let config = EgressS3Config {
-        bucket: "recordings".to_owned(),
-        region: "us-east-1".to_owned(),
-        access_key: "AKIA-visible-check".to_owned(),
-        secret: "secret-visible-check".to_owned(),
-        endpoint: Some("http://s3.macro.svc:7070".to_owned()),
-        force_path_style: true,
-    };
-
-    let debug = format!("{config:?}");
-    assert!(!debug.contains("AKIA-visible-check"));
-    assert!(!debug.contains("secret-visible-check"));
-    assert!(debug.contains("http://s3.macro.svc:7070"));
 }
 
 #[tokio::test]
@@ -276,45 +207,6 @@ async fn guest_tokens_preserve_names_and_only_grant_the_room() {
     let event = receive_participant_joined(&client, &guest_id.to_string()).unwrap();
     assert_eq!(event.guest_identity, Some(guest_id));
     assert_eq!(event.participant_identity, None);
-}
-
-#[tokio::test]
-async fn voice_room_token_has_only_short_lived_microphone_rights() {
-    let client = client();
-    let generation = Uuid::new_v4();
-    let token = client
-        .generate_voice_room_token(
-            "room",
-            "vcd-synthetic",
-            8,
-            "{\"macroVoice\":{\"version\":1}}",
-            generation,
-        )
-        .await
-        .unwrap();
-    let claims = client.token_verifier.verify(&token).unwrap();
-    let payload = base64::engine::general_purpose::URL_SAFE_NO_PAD
-        .decode(token.split('.').nth(1).unwrap())
-        .unwrap();
-    let raw: serde_json::Value = serde_json::from_slice(&payload).unwrap();
-    assert!(raw.get("sip").is_none());
-    assert_eq!(
-        raw["attributes"]["macro.voice.generation"],
-        generation.to_string()
-    );
-    assert_eq!(claims.sub, "vcd-synthetic");
-    assert_eq!(claims.name, "Voice-Bot");
-    assert_eq!(claims.video.room, "room");
-    assert!(claims.video.room_join && claims.video.can_publish && claims.video.can_subscribe);
-    assert!(
-        !claims.video.can_publish_data
-            && !claims.video.room_admin
-            && !claims.video.room_create
-            && !claims.video.room_list
-            && !claims.video.room_record
-    );
-    assert_eq!(claims.video.can_publish_sources, vec!["microphone"]);
-    assert!(claims.exp - claims.nbf <= 8);
 }
 
 fn receive_egress_ended(status: &str, size: &str) -> crate::domain::models::CallWebhookEvent {

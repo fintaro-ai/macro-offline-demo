@@ -70,12 +70,11 @@ describe('buildTools', () => {
       destructiveHint: true,
       openWorldHint: true,
     });
-    // A grouped task tool also updates tasks, edits templates and time
-    // entries, so the whole tool is destructive.
+    // A grouped task tool also edits templates and time entries, so the
+    // whole tool is destructive.
     expect([...(taskWrite?.operations.keys() ?? [])]).toEqual([
       'Task.logTime',
       'Task.startTimer',
-      'Task.update',
       'tasks.create',
       'TaskTemplate.update',
       'taskTemplates.create',

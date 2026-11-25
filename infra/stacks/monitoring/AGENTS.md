@@ -82,6 +82,7 @@ From `infra/`:
   `ai usage priced` logs (`crates/genai_telemetry/src/provider_account.rs`,
   `crates/ai_usage/src/domain/service.rs`) and the AI editing worker's
   `ai.provider_account_unavailable` span; its header is the field contract.
+  `MONTHLY_CAPS` must match each provider's billing console.
 - `monitors/routine-suggestions.ts` reads the `routine_suggestions.*` log
   events (`@event`) that `crates/scheduled_action` emits; its header is the
   field contract. Its failure monitor does not page while suggestions are

@@ -201,14 +201,6 @@ impl ProjectService for FakeProjectService {
         unreachable!("import-only grant check")
     }
 
-    async fn create_project_copy(
-        &self,
-        _principal: &CreationPrincipal,
-        _args: CreateProjectRequest,
-    ) -> Result<Project, ProjectError> {
-        unreachable!("the creation route does not duplicate folders")
-    }
-
     async fn create_project_dated_by_contents(
         &self,
         _principal: &CreationPrincipal,
@@ -357,10 +349,9 @@ impl ProjectService for FakeProjectService {
         Ok(vec![PROJECT_ID.to_string(), "project-child".to_string()])
     }
 
-    async fn get_batch_preview<A: entity_access::domain::ports::EntityAccessService>(
+    async fn get_batch_preview(
         &self,
-        _caller: entity_access::domain::models::EntityAccessAuth,
-        _access: &A,
+        _actor: Option<MacroUserIdStr<'static>>,
         _project_ids: Vec<String>,
     ) -> Result<Vec<ProjectPreview>, ProjectError> {
         Ok(Vec::new())
@@ -1399,79 +1390,4 @@ async fn mark_uploaded_preserves_exact_lambda_request_and_response_json() {
 fn project_error_conflict_maps_to_409() {
     let response = ProjectError::Conflict("stale".into()).into_response();
     assert_eq!(response.status(), StatusCode::CONFLICT);
-}
-
-#[tokio::test]
-async fn mark_uploaded_serves_only_internal_callers() {
-    let cases: [(Authenticate, StatusCode); 5] = [
-        (|builder| builder, StatusCode::UNAUTHORIZED),
-        (with_jwt, StatusCode::FORBIDDEN),
-        (with_user_bot, StatusCode::FORBIDDEN),
-        (with_team_bot, StatusCode::FORBIDDEN),
-        (with_user_bot_without_acting_user, StatusCode::FORBIDDEN),
-    ];
-    for (index, (authenticate, expected)) in cases.into_iter().enumerate() {
-        let response = mark_uploaded(authenticate).await;
-
-        assert_eq!(response.status(), expected, "case {index}");
-    }
-}
-
-#[tokio::test]
-async fn mark_uploaded_serves_an_internal_caller_acting_for_a_user() {
-    assert_eq!(
-        mark_uploaded(with_internal_user).await.status(),
-        StatusCode::OK
-    );
-}
-
-#[tokio::test]
-async fn mark_uploaded_serves_an_internal_caller_without_a_user() {
-    assert_eq!(
-        mark_uploaded(with_internal_service).await.status(),
-        StatusCode::OK
-    );
-}
-
-async fn mark_uploaded(authenticate: Authenticate) -> axum::response::Response {
-    let state = ProjectRouterState {
-        service: Arc::new(FakeProjectService::with_project(USER_ID, false)),
-        access_service: Arc::new(FakeEntityAccessService { access_level: None }),
-        authorization_state: MacroAuthorizationState::new(Arc::new(FakeAuthorizationService)),
-        non_user_owners: NonUserOwners::Disabled,
-    };
-    let request =
-        authenticate(Request::post("/mark_uploaded").header("content-type", "application/json"))
-            .body(Body::from(json!({ "projectId": PROJECT_ID }).to_string()))
-            .expect("request should be valid");
-    Router::new()
-        .route(
-            "/mark_uploaded",
-            axum::routing::post(
-                super::upload_folder::mark_uploaded_handler::<
-                    FakeProjectService,
-                    FakeEntityAccessService,
-                    FakeAuthorizationService,
-                >,
-            ),
-        )
-        .with_state(state)
-        .oneshot(request)
-        .await
-        .expect("router should respond")
-}
-
-#[tokio::test]
-async fn create_authorizes_the_parent_project_the_request_creates_in() {
-    let service = FakeProjectService::with_project(USER_ID, false);
-    let mutations = service.mutations.clone();
-    let parent = Uuid::from_u128(1);
-    let body = json!(["Project", parent]).to_string();
-    let response = router(service, None)
-        .oneshot(create_request(with_jwt, body))
-        .await
-        .expect("router should respond");
-
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-    assert!(mutations.lock().expect("mutation lock poisoned").is_empty());
 }

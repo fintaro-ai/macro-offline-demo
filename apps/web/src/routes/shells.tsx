@@ -1,5 +1,4 @@
 import { CreateContextProvider } from '@app/features/command/context/create-context';
-import { useRoutePatternSource } from '@app/lib/analytics/umami/use-route-pattern-source';
 import { SplitRouter, useSplitRouter } from '@app/lib/split-router';
 import { AppProviders } from '@components/app/AppProviders';
 import { dismissBootShell } from '@components/app/boot-shell';
@@ -31,7 +30,6 @@ function useDismissBootShell() {
 /** Sign-in, onboarding, invite, and handoff pages: the page alone. */
 export function AuthShell(): JSX.Element {
   useDismissBootShell();
-  useRoutePatternSource();
   onMount(() =>
     fireAndForget(releaseNotificationCover(), 'notification-launch')
   );
@@ -56,7 +54,6 @@ function FocusedPage(props: ParentProps) {
 /** Booking links keep a native exit outside the lazy page/loading boundary. */
 export function FocusedShell(): JSX.Element {
   useDismissBootShell();
-  useRoutePatternSource();
   return (
     <PublicBookingShell>
       <ImperativeDialogHost />
@@ -192,7 +189,6 @@ function warmRouteViews(): void {
 
 /** The app: its chrome around the split layout, which renders every pane. */
 export function AppShell(): JSX.Element {
-  useRoutePatternSource();
   warmRouteViews();
   return (
     <AppProviders>

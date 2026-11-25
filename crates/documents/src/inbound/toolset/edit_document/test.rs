@@ -639,19 +639,6 @@ impl EditingWorkerService for FakeEditingWorker {
         panic!("unexpected word document call")
     }
 
-    async fn document_ops(
-        &self,
-        _document_id: &str,
-        document_token: &DocumentPermissionToken,
-        _request: &crate::domain::document_ops::DocumentOpsRequest,
-    ) -> anyhow::Result<crate::domain::document_ops::DocumentOpsResult> {
-        self.tokens
-            .lock()
-            .expect("edit tokens lock poisoned")
-            .push(document_token.clone());
-        anyhow::bail!("the fake keeps the token and applies nothing")
-    }
-
     async fn read_markdown(
         &self,
         _document_id: &str,
@@ -936,10 +923,6 @@ async fn allows_markdown_document() {
         claims.actor.as_deref(),
         Some(bot_id::MACRO_AI_BOT_ID.into_storage_id().as_ref())
     );
-    assert_eq!(
-        serde_json::to_value(claims.bot_scope).unwrap(),
-        serde_json::json!("agent")
-    );
 }
 
 #[tokio::test]
@@ -1071,23 +1054,4 @@ fn only_markdown_is_editable() {
 fn word_documents_are_pointed_at_the_word_tools() {
     let error = ensure_markdown(&document_with_file_type(Some("docx"))).unwrap_err();
     assert!(error.description.contains("EditWordDocument"));
-}
-
-#[tokio::test]
-async fn precise_edits_sign_for_the_agent() {
-    let editing = FakeEditingWorker::default();
-    let tool = crate::inbound::toolset::apply_document_edits::ApplyDocumentEdits {
-        document_id: TEST_DOCUMENT_ID.to_string(),
-        expected_revision: None,
-        ops: Vec::new(),
-    };
-    let context = tool_context(FakeDocumentService::new("md"), editing.clone());
-    assert!(tool.call(context, request_context()).await.is_err());
-
-    let token = editing.tokens.lock().unwrap()[0].clone();
-    let claims = decode_permission_token(&token, "unused-jwt-secret").unwrap();
-    assert_eq!(
-        serde_json::to_value(claims.bot_scope).unwrap(),
-        serde_json::json!("agent")
-    );
 }

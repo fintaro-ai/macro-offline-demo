@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,8 @@ export default {
     agentDescription: 'Buat sesi agen',
     agentHint: 'Sesi agen khusus',
     routineLabel: 'Rutinitas',
-    routineDescription: `Jalankan model atau agen sesuai jadwal atau aktivitas di ${APP_NAME}`,
+    routineDescription:
+      'Jalankan model atau agen sesuai jadwal atau aktivitas di Macro',
     routineHint: 'Jadwal dan pemicu aktivitas',
     databaseLabel: 'Database',
     databaseDescription: 'Buat database',
@@ -321,7 +321,8 @@ export default {
     projectExample3: 'Migrasi',
     projectShortTagline: 'Atur tugas terkait',
     reminderTagline: 'Ingatkan diri sendiri pada waktu pilihan Anda',
-    reminderDetails: `Atur pengingat untuk hal yang ingin Anda tinjau lagi.\nPilih waktunya dan biarkan ${APP_NAME} mengingatkan Anda.`,
+    reminderDetails:
+      'Atur pengingat untuk hal yang ingin Anda tinjau lagi.\nPilih waktunya dan biarkan Macro mengingatkan Anda.',
     reminderExample1: 'Telepon balik',
     reminderExample2: 'Cek lagi hari Jumat',
     reminderExample3: 'Perpanjang lisensi',
@@ -402,7 +403,8 @@ export default {
     guideTag:
       'Beri label pada pekerjaan agar dapat diatur dan difilter di semua proyek.',
     guideConversation: 'Mulai percakapan dengan agen yang sudah ada.',
-    guideWorkAgent: `Buat asisten dengan petunjuk dan akses ke ruang kerja ${APP_NAME} Anda.`,
+    guideWorkAgent:
+      'Buat asisten dengan petunjuk dan akses ke ruang kerja Macro Anda.',
     guideCodingAgent:
       'Buat agen yang bekerja di harness coding yang terhubung.',
     guideRoutine: 'Siapkan agen untuk berjalan sesuai jadwal berulang.',
@@ -676,16 +678,21 @@ export default {
     reorderItem: 'Ubah urutan {{label}}',
     updateAvailable: 'Update tersedia',
     updateNewVersionTitle: 'Versi baru tersedia',
-    updateWebDescription: `Versi baru ${APP_NAME} sudah siap. Muat ulang halaman untuk menggunakannya.`,
-    updateWebFailedLoadDescription: `Sebagian ${APP_NAME} tidak dapat dimuat karena versi baru telah dirilis. Muat ulang halaman untuk menggunakannya.`,
+    updateWebDescription:
+      'Versi baru Macro sudah siap. Muat ulang halaman untuk menggunakannya.',
+    updateWebFailedLoadDescription:
+      'Sebagian Macro tidak dapat dimuat karena versi baru telah dirilis. Muat ulang halaman untuk menggunakannya.',
     updateReload: 'Muat ulang',
     updateReadyTitle: 'Update siap',
-    updateBundleDescription: `Versi baru aplikasi desktop ${APP_NAME} sudah didownload. Update untuk mulai menggunakannya.`,
+    updateBundleDescription:
+      'Versi baru aplikasi desktop Macro sudah didownload. Update untuk mulai menggunakannya.',
     updateAction: 'Update',
     updateDesktopReadyTitle: 'Update aplikasi desktop siap',
-    updateNativeDescription: `Mulai ulang ${APP_NAME} untuk menginstalnya, atau lanjutkan bekerja dan update akan diinstal saat Anda keluar.`,
+    updateNativeDescription:
+      'Mulai ulang Macro untuk menginstalnya, atau lanjutkan bekerja dan update akan diinstal saat Anda keluar.',
     updateRestartAndUpdate: 'Mulai ulang dan update',
-    updateNativePreparingDescription: `Menyimpan pekerjaan Anda sebelum ${APP_NAME} dimulai ulang untuk menginstal update.`,
+    updateNativePreparingDescription:
+      'Menyimpan pekerjaan Anda sebelum Macro dimulai ulang untuk menginstal update.',
     updatePreparingRestart: 'Bersiap memulai ulang…',
   },
   settingsLanguage: {
@@ -696,7 +703,8 @@ export default {
     teamLanguageAdminOnly: 'Hanya admin tim yang dapat mengubah bahasa tim.',
     yourLanguage: 'Bahasa Anda',
     yourLanguageDescription: 'Menggantikan bahasa tim hanya untuk Anda.',
-    yourLanguageNoTeamDescription: `Bahasa yang digunakan ${APP_NAME} untuk Anda. Otomatis mengikuti browser Anda.`,
+    yourLanguageNoTeamDescription:
+      'Bahasa yang digunakan Macro untuk Anda. Otomatis mengikuti browser Anda.',
     useTeamLanguage: 'Gunakan bahasa tim ({{language}})',
     automatic: 'Otomatis ({{language}})',
     teamAutomatic: 'Otomatis (bahasa browser masing-masing orang)',

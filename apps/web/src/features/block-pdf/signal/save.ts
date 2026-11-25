@@ -15,6 +15,14 @@ export function useDoEdit() {
   return usePdfDocument().model.commands.recordEdit;
 }
 
+export function useHasModificationData() {
+  const pdf = usePdfDocument();
+
+  return () =>
+    pdf.annotations.hasHighlights() ||
+    pdf.model.modificationData.placeables.length > 0;
+}
+
 export function useSaveModificationData() {
   const pdf = usePdfDocument();
   const pdfModificationValue = pdf.model.modificationData;

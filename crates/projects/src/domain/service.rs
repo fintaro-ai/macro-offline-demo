@@ -1,16 +1,11 @@
 //! Concrete project service composition.
 
-use std::{
-    collections::{HashMap, HashSet},
-    sync::Arc,
-};
+use std::collections::HashSet;
 
-use entity_access::domain::batch_view::{MAX_BATCH_PREVIEW_IDS, viewable_ids};
 use entity_access::domain::models::{
     EditAccessLevel, EntityAccessAuth, EntityAccessReceipt, EntityPermission, EntityType,
     OwnerAccessLevel, ViewAccessLevel,
 };
-use entity_access::domain::ports::EntityAccessService;
 use entity_access_management::domain::ports::EntityAccessManagementService;
 use futures::stream::{FuturesUnordered, StreamExt};
 use macro_event_broker::MacroEventBroker;
@@ -20,7 +15,8 @@ use model::item::{Item, ItemWithUserAccessLevel};
 use model::project::request::{CreateProjectRequest, PatchProjectRequestV2};
 use model::project::response::GetProjectResponseData;
 use model::project::{
-    BasicProject, PendingProject, Project, ProjectPreview, ProjectPreviewData, WithProjectId,
+    BasicProject, PendingProject, Project, ProjectPreview, ProjectPreviewData, ProjectPreviewV2,
+    WithProjectId,
 };
 use model_owner::{CreationPrincipal, Owner};
 use models_bulk_upload::{
@@ -42,8 +38,8 @@ use super::events::{
     ProjectUploadedMetadata,
 };
 use super::models::{
-    CreateProjectArgs, EditProjectArgs, ProjectError, ProjectPathEntry, ProjectTree,
-    PurgedProjectTree, RevertDeleteResult, SoftDeleteResult, UploadFolderRepoArgs,
+    CreateProjectArgs, EditProjectArgs, ProjectError, ProjectTree, PurgedProjectTree,
+    RevertDeleteResult, SoftDeleteResult, UploadFolderRepoArgs,
 };
 use super::ports::{
     BulkUploadRequestPort, FiledItemsUnfiler, ProjectRepo, ProjectSearchIndexer, ProjectService,
@@ -54,7 +50,7 @@ use super::upload::{build_destination_map, build_root_folder};
 mod lifecycle;
 mod purge_owned;
 #[cfg(test)]
-pub(crate) mod tests;
+mod tests;
 
 const MAX_PROJECT_NAME_GRAPHEMES: usize = 100;
 
@@ -76,12 +72,6 @@ fn event_actor_user_id(auth: &EntityAccessAuth) -> Option<MacroUserIdStr<'static
         | EntityAccessAuth::Unauthenticated
         | EntityAccessAuth::Internal => None,
     }
-}
-
-/// Receives successful project creations.
-pub trait ProjectCreationObserver: Send + Sync {
-    /// Records a new project.
-    fn created(&self, user: Option<&MacroUserIdStr<'static>>);
 }
 
 /// Concrete project service backed by repository and external-system ports.
@@ -114,7 +104,6 @@ where
     pub macro_event_broker: B,
     /// Optional deterministic upload request ID used by local development.
     pub fixed_upload_request_id: Option<Uuid>,
-    creation_observer: Option<Arc<dyn ProjectCreationObserver>>,
 }
 
 impl<R, U, D, Sha, Eam, Idx, Unf, B> ProjectServiceImpl<R, U, D, Sha, Eam, Idx, Unf, B>
@@ -151,17 +140,7 @@ where
             filed_items_unfiler,
             macro_event_broker,
             fixed_upload_request_id,
-            creation_observer: None,
         }
-    }
-
-    /// Observe successful creations through this service.
-    pub fn with_creation_observer(
-        mut self,
-        observer: Option<Arc<dyn ProjectCreationObserver>>,
-    ) -> Self {
-        self.creation_observer = observer;
-        self
     }
 
     /// Publish a project lifecycle event; failures are logged and dropped.
@@ -529,25 +508,6 @@ where
     }
 
     async fn create_project(
-        &self,
-        principal: &CreationPrincipal,
-        args: CreateProjectRequest,
-    ) -> Result<Project, ProjectError> {
-        let project = self
-            .insert_project(
-                principal,
-                args,
-                None,
-                models_permissions::share_permission::InitialLinkShare::EntityDefault,
-            )
-            .await?;
-        if let Some(observer) = &self.creation_observer {
-            observer.created(principal.user());
-        }
-        Ok(project)
-    }
-
-    async fn create_project_copy(
         &self,
         principal: &CreationPrincipal,
         args: CreateProjectRequest,
@@ -1058,74 +1018,20 @@ where
         Ok(uploaded_tree.project_ids)
     }
 
-    async fn get_batch_preview<A: EntityAccessService>(
+    async fn get_batch_preview(
         &self,
-        caller: EntityAccessAuth,
-        access: &A,
+        _actor: Option<MacroUserIdStr<'static>>,
         project_ids: Vec<String>,
     ) -> Result<Vec<ProjectPreview>, ProjectError> {
-        if project_ids.len() > MAX_BATCH_PREVIEW_IDS {
-            return Err(ProjectError::BadRequest("too many project ids".to_string()));
-        }
         let unique_project_ids: HashSet<String> = project_ids.into_iter().collect();
         let project_ids: Vec<String> = unique_project_ids.into_iter().collect();
-        let viewer = match &caller {
-            EntityAccessAuth::Authenticated(user) => Some(user.clone()),
-            EntityAccessAuth::Bot(_)
-            | EntityAccessAuth::Unauthenticated
-            | EntityAccessAuth::Internal => None,
-        };
-        let entries = self
+        let previews = self
             .repo
-            .batch_get_project_paths(&project_ids, viewer)
+            .batch_get_project_preview(&project_ids)
             .await
             .map_err(|error| internal_error(error, "unable to get project previews"))?;
 
-        // What is in someone else's trash stays out of the paths, and so out of
-        // the access checks and the answers: grants outlive a move to the trash.
-        let mut in_others_trash: HashSet<&str> = HashSet::new();
-        let mut paths: HashMap<&str, Vec<&ProjectPathEntry>> = HashMap::new();
-        for entry in &entries {
-            if entry.in_others_trash {
-                in_others_trash.insert(&entry.id);
-            } else {
-                paths.entry(&entry.requested_id).or_default().push(entry);
-            }
-        }
-        // Without the project itself there is nothing to preview, whatever is above it.
-        paths.retain(|id, path| path.last().is_some_and(|project| project.id == *id));
-
-        // The projects first, so that a refused one costs one check however deep it is.
-        let projects: Vec<(&str, &str)> = paths
-            .values()
-            .filter_map(|path| path.last())
-            .map(|project| (project.id.as_str(), project.owner.as_str()))
-            .collect();
-        let mut viewable = viewable_ids(access, &caller, EntityType::Project, &projects)
-            .await
-            .map_err(|error| internal_error(error, "unable to check project preview access"))?;
-        let folders: Vec<(&str, &str)> = paths
-            .iter()
-            .filter(|(id, _)| viewable.contains(**id))
-            .flat_map(|(_, path)| path.iter())
-            .filter(|folder| !viewable.contains(&folder.id))
-            .map(|folder| (folder.id.as_str(), folder.owner.as_str()))
-            .collect();
-        let viewable_folders = viewable_ids(access, &caller, EntityType::Project, &folders)
-            .await
-            .map_err(|error| internal_error(error, "unable to check project preview access"))?;
-        viewable.extend(viewable_folders);
-
-        project_ids
-            .iter()
-            .map(|id| {
-                if in_others_trash.contains(id.as_str()) {
-                    return Ok(ProjectPreview::NoAccess(WithProjectId { id: id.clone() }));
-                }
-
-                preview_for_viewer(id, paths.get(id.as_str()), &viewable)
-            })
-            .collect()
+        Ok(previews.into_iter().map(map_preview).collect())
     }
 
     async fn internal_get_basic_project(
@@ -1193,33 +1099,19 @@ fn owns(item: &Item, actor: &MacroUserIdStr<'_>) -> bool {
     }
 }
 
-/// The preview of project `id`, whose `path` ends in the project itself.
-fn preview_for_viewer(
-    id: &str,
-    path: Option<&Vec<&ProjectPathEntry>>,
-    viewable: &HashSet<String>,
-) -> Result<ProjectPreview, ProjectError> {
-    let with_id = || WithProjectId { id: id.to_owned() };
-    let Some((path, project)) = path.and_then(|path| Some((path, path.last()?))) else {
-        return Ok(ProjectPreview::DoesNotExist(with_id()));
-    };
-    if !viewable.contains(id) {
-        return Ok(ProjectPreview::NoAccess(with_id()));
+fn map_preview(preview: ProjectPreviewV2) -> ProjectPreview {
+    match preview {
+        ProjectPreviewV2::Found(data) => ProjectPreview::Access(ProjectPreviewData {
+            id: data.id,
+            name: data.name,
+            owner: data.owner,
+            path: data.path,
+            updated_at: data.updated_at,
+        }),
+        ProjectPreviewV2::DoesNotExist(data) => {
+            ProjectPreview::DoesNotExist(WithProjectId { id: data.id })
+        }
     }
-    let owner = Owner::from_principal_str(&project.owner)
-        .map_err(|error| internal_error(error, "invalid owner in project data"))?;
-
-    Ok(ProjectPreview::Access(ProjectPreviewData {
-        id: project.id.clone(),
-        name: project.name.clone(),
-        owner,
-        path: path
-            .iter()
-            .filter(|folder| viewable.contains(&folder.id))
-            .map(|folder| folder.name.clone())
-            .collect(),
-        updated_at: project.updated_at,
-    }))
 }
 
 fn internal_error(error: impl std::fmt::Debug, message: &'static str) -> ProjectError {

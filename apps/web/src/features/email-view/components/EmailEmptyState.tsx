@@ -1,14 +1,12 @@
-import { t } from '@app/lib/i18n';
-import { APP_NAME } from '@core/constant/appName';
+import { DOCS_BASE } from '@app/constants/docs-links';
 import { useAddInboxFlow, useEmailLinksStatus } from '@core/email-link';
 import { fireAndForget } from '@core/util/fireAndForget';
 import EmptyStateEmailGraphic from '@design/empty-state-email.svg';
 import EmptyStateInboxTrayGraphic from '@design/empty-state-inbox-tray.svg';
 import EmptyStateNoFilterMatchGraphic from '@design/empty-state-no-filter-match.svg';
 import EmptyStateNoSearchMatchGraphic from '@design/empty-state-no-search-match.svg';
-import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { FOCUS_WINDOW_DAYS } from '@queries/email/focus';
-import { EmptyStatePanel } from '@ui';
+import { EmptyStatePanel, FilteredHiddenBanner } from '@ui';
 import { Match, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
 import { canSearchEmailTab } from '../constants';
@@ -16,65 +14,69 @@ import { useEmailView } from '../email-view-context';
 import { emailSearchScopeLabel } from '../search/email-search-scope';
 import type { EmailTab } from '../types';
 
+const EMAIL_DOCS_URL = `${DOCS_BASE}/product/email`;
+
 function tabCopy(tab: EmailTab): { title: string; description: string } {
   return match(tab)
     .with('important', () => ({
-      title: t('emailEmpty.importantTitle'),
-      description: t('emailEmpty.importantDescription'),
+      title: 'Inbox zero',
+      description:
+        "You're all caught up. New email will appear here as it arrives.",
     }))
     .with('noise', () => ({
-      title: t('emailEmpty.noiseTitle'),
-      description: t('emailEmpty.noiseDescription'),
+      title: 'No noise',
+      description:
+        'Low-priority email like newsletters and notifications collects here. Nothing to clear right now.',
     }))
     .with('favorites', () => ({
-      title: t('emailEmpty.favoritesTitle'),
-      description: t('emailEmpty.favoritesDescription'),
+      title: 'No favorite emails',
+      description: 'Star an email to keep it here for easy access.',
     }))
     .with('sent', () => ({
-      title: t('emailEmpty.sentTitle'),
-      description: t('emailEmpty.sentDescription'),
+      title: 'No sent email',
+      description: 'Email you send will appear here.',
     }))
     .with('scheduled', () => ({
-      title: t('emailEmpty.scheduledTitle'),
-      description: t('emailEmpty.scheduledDescription'),
+      title: 'No scheduled email',
+      description: 'Email you schedule to send later will appear here.',
     }))
     .with('reminders', () => ({
-      title: t('emailEmpty.remindersTitle'),
-      description: t('emailEmpty.remindersDescription'),
+      title: 'No email reminders',
+      description: 'Use Remind me on an email to return to it later.',
     }))
     .with('calendar', () => ({
-      title: t('emailEmpty.calendarTitle'),
-      description: t('emailEmpty.calendarDescription'),
+      title: 'No calendar email',
+      description: 'Invitations and event updates will appear here.',
     }))
     .with('drafts', () => ({
-      title: t('emailEmpty.draftsTitle'),
-      description: t('emailEmpty.draftsDescription'),
+      title: 'No drafts',
+      description: "Email you start but haven't sent will appear here.",
     }))
     .with('shared', () => ({
-      title: t('emailEmpty.sharedTitle'),
-      description: t('emailEmpty.sharedDescription'),
+      title: 'No shared email',
+      description: 'Threads teammates share with you will appear here.',
     }))
     .with('archived', () => ({
-      title: t('emailEmpty.archivedTitle'),
-      description: t('emailEmpty.archivedDescription'),
+      title: 'No archived email',
+      description: 'Email you archive will appear here.',
     }))
     .with('focus', () => ({
-      title: t('emailEmpty.focusTitle'),
-      description: t('emailEmpty.focusDescription', {
-        count: FOCUS_WINDOW_DAYS,
-      }),
+      title: "You're caught up",
+      description: `Email worth your attention from the last ${FOCUS_WINDOW_DAYS} days appears here.`,
     }))
     .with('spam', () => ({
-      title: t('emailEmpty.spamTitle'),
-      description: t('emailEmpty.spamDescription'),
+      title: 'No spam',
+      description:
+        'Email marked as spam or junk in your connected inboxes appears here.',
     }))
     .with('trash', () => ({
-      title: t('emailEmpty.trashTitle'),
-      description: t('emailEmpty.trashDescription'),
+      title: 'Trash is empty',
+      description:
+        'Deleted email from your connected inboxes appears here until it is permanently removed.',
     }))
     .with('all', () => ({
-      title: t('emailEmpty.allTitle'),
-      description: t('emailEmpty.allDescription'),
+      title: 'No email yet',
+      description: 'Everything in your inbox will appear here as it arrives.',
     }))
     .exhaustive();
 }
@@ -90,7 +92,6 @@ export function EmailEmptyState() {
   } = useEmailView();
   const emailActive = useEmailLinksStatus();
   const startAddInbox = useAddInboxFlow();
-  const providers = useEmailProviderAvailability();
   // Spam and Trash have no search; text typed on another tab stays behind.
   const searchText = () =>
     canSearchEmailTab(state.tab) ? parsedSearch().query : '';
@@ -104,26 +105,17 @@ export function EmailEmptyState() {
   // so they center in it instead of hugging the sidebar.
   return (
     <Switch>
-      <Match when={!emailActive() && providers.mailboxUnavailable()}>
-        <EmptyStatePanel
-          graphic={EmptyStateEmailGraphic}
-          title={t('emailEmpty.unavailableTitle')}
-          description={t('emailEmpty.unavailableDescription')}
-        />
-      </Match>
-
       <Match when={!emailActive()}>
         <EmptyStatePanel
           centered
           graphic={EmptyStateEmailGraphic}
-          title={t('emailEmpty.connectTitle')}
-          description={t('emailEmpty.connectDescription', {
-            appName: APP_NAME,
-          })}
+          title="Connect your email"
+          description="Bring your inbox into Macro to triage signal from noise, reply faster, and let agents work alongside your mail."
           primaryAction={{
-            label: t('emailEmpty.connectAction'),
+            label: 'Connect email',
             onClick: () => fireAndForget(startAddInbox(), 'add-inbox'),
           }}
+          documentationUrl={EMAIL_DOCS_URL}
         />
       </Match>
 
@@ -131,10 +123,10 @@ export function EmailEmptyState() {
         <EmptyStatePanel
           centered
           graphic={EmptyStateInboxTrayGraphic}
-          title={t('emailEmpty.noInboxesTitle')}
-          description={t('emailEmpty.noInboxesDescription')}
+          title="No inboxes selected"
+          description="Pick at least one inbox to see its email."
           primaryAction={{
-            label: t('emailEmpty.allInboxesAction'),
+            label: 'Show all inboxes',
             onClick: () => setInboxIds(undefined),
           }}
         />
@@ -147,17 +139,15 @@ export function EmailEmptyState() {
             graphic={EmptyStateNoSearchMatchGraphic}
             title={
               searchedView()
-                ? t('emailEmpty.searchInViewTitle', {
-                    query: search(),
-                    view: searchedView() ?? '',
-                  })
-                : t('emailEmpty.searchTitle', { query: search() })
+                ? `No results for "${search()}" in ${searchedView()}`
+                : `No results for "${search()}"`
             }
             description={
               searchedView()
-                ? t('emailEmpty.searchInViewDescription')
-                : t('emailEmpty.searchDescription')
+                ? 'Search all mail by removing the filter, or try a different query.'
+                : 'Search covers subjects, senders, and message content in all mail except Spam and Trash. Try a different query.'
             }
+            documentationUrl={`${DOCS_BASE}/product/search`}
           />
         )}
       </Match>
@@ -166,13 +156,14 @@ export function EmailEmptyState() {
         <EmptyStatePanel
           centered
           graphic={EmptyStateNoFilterMatchGraphic}
-          title={t('emailEmpty.filteredTitle')}
-          description={t('emailEmpty.filteredDescription')}
-          secondaryAction={{
-            label: t('viewMenus.clearFilters'),
-            onClick: clearFilters,
-          }}
-        />
+          title="No email matching the filters"
+          description="Try adjusting or clearing your filters to see more results."
+        >
+          <FilteredHiddenBanner
+            hasHiddenItems={false}
+            onClearFilters={clearFilters}
+          />
+        </EmptyStatePanel>
       </Match>
 
       <Match when={tabCopy(state.tab)}>
@@ -185,11 +176,12 @@ export function EmailEmptyState() {
             primaryAction={
               state.tab === 'focus'
                 ? {
-                    label: t('emailEmpty.restOfInboxAction'),
+                    label: 'See the rest of your inbox',
                     onClick: () => setTab('important'),
                   }
                 : undefined
             }
+            documentationUrl={EMAIL_DOCS_URL}
           />
         )}
       </Match>

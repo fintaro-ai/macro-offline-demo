@@ -99,24 +99,15 @@ import { isMobile } from '@core/mobile/isMobile';
 import { createMethodRegistration } from '@core/orchestrator';
 import { blockHotkeyScopeSignal } from '@core/signal/blockElement';
 import { blockHandleSignal } from '@core/signal/load';
-import { isMacroId } from '@core/user/macroId';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { buildEntityData, canEditChannelIdentity } from '@entity';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
 import PictureIcon from '@icon/system/regular/image.svg';
 import RenameIcon from '@icon/system/regular/pencil-line.svg';
-import SignOutIcon from '@icon/system/regular/sign-out.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
-import {
-  currentQueryAccount,
-  isCurrentQueryAccount,
-} from '@queries/auth/account-scope';
-import { useQueryAccount } from '@queries/auth/use-query-account';
 import { useChannelParticipantsQuery } from '@queries/channel/channel-participants';
-import { useLeaveChannelMutation } from '@queries/channel/leave';
-import { ChannelType } from '@service-storage/generated/schemas/channelType';
 import { useSearchParams } from '@solidjs/router';
-import { Button, cn, confirmDialog } from '@ui';
+import { Button, cn } from '@ui';
 import {
   createComputed,
   createEffect,
@@ -164,108 +155,19 @@ const initialChannelTab = (options: {
 function NewTop(props: { channelId: string }) {
   const { activeTab, setActiveTab } = useChannelTab();
   const panel = useSplitPanelOrThrow();
-  const liveName = useChannelName(props.channelId);
-  const queryAccount = useQueryAccount();
-  const openedName = () => {
-    const account = queryAccount();
-    const entry = panel.handle.currentEntryState();
-    const owner = entry?.channelNameAccount;
-    if (
-      account &&
-      owner &&
-      typeof owner === 'object' &&
-      'userId' in owner &&
-      'session' in owner &&
-      owner.userId === account.userId &&
-      owner.session === account.session &&
-      typeof entry?.channelName === 'string'
-    ) {
-      return entry.channelName;
-    }
-  };
-  const channelName = () => liveName() ?? openedName() ?? 'New Channel';
+  const channelName = useChannelName(props.channelId);
   const channelType = useChannelType(props.channelId);
   const channel = useChannel(props.channelId);
   const screenHarnessId = useDmScreenHarnessId(props.channelId);
   const userId = useUserId();
   const renameAction = makeRenameAction({ userId });
   const participantsQuery = useChannelParticipantsQuery(() => props.channelId);
-  const leave = useLeaveChannelMutation();
-  const [confirmingLeave, setConfirmingLeave] = createSignal(false);
-  let mounted = true;
-  onCleanup(() => {
-    mounted = false;
-  });
   const call = useCall(() => props.channelId);
   const isActivePhoneCall = () =>
     isMobile() && activeTab() === 'call' && call.isInThisChannel();
   const participants = () =>
     participantsQuery.isLoading ? [] : participantsQuery.data;
   const tabs = useChannelTabItems(props.channelId);
-  const isParticipant = () =>
-    participantsQuery.isSuccess &&
-    participantsQuery.data.some(
-      (participant) => participant.user_id === userId()
-    );
-  const showLeave = () => {
-    const type = channelType();
-    return !!type && type !== ChannelType.direct_message && isParticipant();
-  };
-  const cannotLeavePrivateChannel = () =>
-    channelType() === ChannelType.private &&
-    participantsQuery.isSuccess &&
-    participantsQuery.data.filter(({ user_id }) => isMacroId(user_id))
-      .length === 2;
-
-  const leaveChannel = async () => {
-    if (
-      !showLeave() ||
-      cannotLeavePrivateChannel() ||
-      confirmingLeave() ||
-      leave.isPending
-    )
-      return;
-    const account = currentQueryAccount();
-    const channelId = props.channelId;
-    setConfirmingLeave(true);
-    try {
-      const confirmed = await confirmDialog(() => ({
-        title: t('entityActions.leaveChannelTitle'),
-        body: t('entityActions.leaveChannelDescription'),
-        confirmLabel: t('entityActions.leaveChannel'),
-        cancelLabel: t('common.cancel'),
-        tone: 'danger',
-      }));
-      const type = channelType();
-      if (
-        !confirmed ||
-        !mounted ||
-        !isCurrentQueryAccount(account) ||
-        channelId !== props.channelId ||
-        !type ||
-        !showLeave() ||
-        cannotLeavePrivateChannel()
-      )
-        return;
-
-      leave.mutate(
-        { channelId, channelType: type },
-        {
-          onSuccess: () => {
-            if (
-              mounted &&
-              isCurrentQueryAccount(account) &&
-              channelId === props.channelId
-            ) {
-              panel.handle.close();
-            }
-          },
-        }
-      );
-    } finally {
-      setConfirmingLeave(false);
-    }
-  };
 
   const channelEntity = () => {
     const ch = channel();
@@ -277,7 +179,11 @@ function NewTop(props: { channelId: string }) {
       channelType: ch.channelType,
       teamId: ch.teamId ?? undefined,
       ownerId: ch.ownerId,
-      isParticipant: participantsQuery.isSuccess ? isParticipant() : undefined,
+      isParticipant: participantsQuery.isSuccess
+        ? (participantsQuery.data ?? []).some(
+            (participant) => participant.user_id === userId()
+          )
+        : undefined,
     });
   };
 
@@ -289,10 +195,7 @@ function NewTop(props: { channelId: string }) {
     },
   });
 
-  const askMacroEntity = useChannelAskMacroEntity(
-    () => props.channelId,
-    channelName
-  );
+  const askMacroEntity = useChannelAskMacroEntity(() => props.channelId);
 
   // The drawer owns the icon column, just as desktop tabs own their icon slot.
   const mobileViews = () => ({
@@ -329,7 +232,7 @@ function NewTop(props: { channelId: string }) {
         channelId={props.channelId}
         channelType={channelType()!}
         participants={participants() ?? []}
-        channelName={channelName()}
+        channelName={channelName() ?? 'New Channel'}
         tabs={tabs()}
         activeTab={activeTab()}
         onTabChange={setActiveTab}
@@ -338,7 +241,7 @@ function NewTop(props: { channelId: string }) {
         <BlockSplitFileMenu
           id={props.channelId}
           itemType="channel"
-          name={channelName()}
+          name={channelName() ?? 'New Channel'}
           ops={[]}
           // Generic chrome can't reconstruct a ChannelEntity (it lacks the
           // channelType), so supply it for the menu's entity-gated items.
@@ -384,20 +287,6 @@ function NewTop(props: { channelId: string }) {
               action: picture.remove,
               condition: () => picture.isAvailable() && picture.hasPicture(),
             },
-            {
-              group: 'delete',
-              label: () => t('entityActions.leaveChannel'),
-              icon: SignOutIcon,
-              condition: showLeave,
-              get disabledReason() {
-                if (cannotLeavePrivateChannel())
-                  return t('entityActions.leaveChannelMinimumMembers');
-                if (confirmingLeave() || leave.isPending)
-                  return t('entityActions.leaveChannel');
-                return undefined;
-              },
-              action: () => fireAndForget(leaveChannel(), 'channel-header'),
-            },
           ]}
         />
       </SplitTitleFileMenu>
@@ -415,7 +304,7 @@ function NewTop(props: { channelId: string }) {
           <HeaderIsland class="px-1">
             <ChannelInviteButton
               channelId={props.channelId}
-              channelName={channelName()}
+              channelName={channelName() ?? 'New Channel'}
               channelType={channelType()}
             />
           </HeaderIsland>

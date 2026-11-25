@@ -1,14 +1,12 @@
 import type { ChannelInputProps } from '@channel/Input/ChannelInput';
 import type { InputHandle, InputSnapshot } from '@channel/Input/types';
 import { SidePanel } from '@components/app/side-panel';
-import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
-  within,
 } from '@solidjs/testing-library';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { err } from 'neverthrow';
@@ -718,7 +716,8 @@ it('names the community and notes disappearing messages quietly', () => {
   });
   mount(fake);
   expect(screen.getByRole('heading', { name: 'Launch · Design' })).toBeTruthy();
-  const note = `Disappearing messages are on in WhatsApp (7 days). ${APP_NAME} keeps them.`;
+  const note =
+    'Disappearing messages are on in WhatsApp (7 days). Macro keeps them.';
   expect(screen.getByLabelText(note)).toBeTruthy();
   expect(screen.getByText(note)).toBeTruthy();
   // Sending works as in any chat.
@@ -775,35 +774,28 @@ it('opens members, sharing and syncing in the side panel', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Share…' }));
   expect(share).toHaveBeenCalledOnce();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Remove chat' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Stop syncing' }));
   const confirm = await screen.findByRole('dialog');
-  expect(within(confirm).getByText('Remove this chat?')).toBeTruthy();
-  expect(
-    within(confirm).getByText(
-      `This deletes the chat's messages, reactions, attachments and media from ${APP_NAME}, also for everyone it is shared with. This can't be undone. Nothing changes in WhatsApp.`
-    )
-  ).toBeTruthy();
-  expect(fake.capabilities.stopSync).not.toHaveBeenCalled();
   fireEvent.click(
     [...confirm.querySelectorAll('button')].find(
-      (button) => button.textContent === 'Remove chat'
+      (button) => button.textContent === 'Stop syncing'
     ) as HTMLButtonElement
   );
   await waitFor(() => expect(fake.capabilities.stopSync).toHaveBeenCalled());
   expect(
-    await screen.findByText(`Chat removed from ${APP_NAME}.`)
+    await screen.findByText('Syncing stopped. Its history stays in Macro.')
   ).toBeTruthy();
-  expect(screen.getByText('This chat was removed')).toBeTruthy();
+  expect(screen.getByText('This chat is no longer syncing')).toBeTruthy();
 });
 
-it('lets the owner remove a direct chat from its details', async () => {
+it('lets the owner stop syncing a direct chat from its details', async () => {
   const fake = createFakeChat({
     chat: { ...chat, kind: 'direct', name: 'Ana Ruiz', members: [] },
   });
   mount(fake);
   fireEvent.click(screen.getByRole('button', { name: 'Show details' }));
   expect(
-    await screen.findByRole('button', { name: 'Remove chat' })
+    await screen.findByRole('button', { name: 'Stop syncing' })
   ).toBeTruthy();
   expect(screen.queryByRole('list', { name: 'WhatsApp members' })).toBeNull();
   expect(screen.getByText(/Only its owner can reply/)).toBeTruthy();
@@ -816,5 +808,5 @@ it('keeps syncing controls from a shared viewer', async () => {
   mount(fake);
   fireEvent.click(screen.getByRole('button', { name: 'Show details' }));
   expect(await screen.findByRole('button', { name: 'Share…' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Remove chat' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Stop syncing' })).toBeNull();
 });

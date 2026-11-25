@@ -9,7 +9,6 @@ mod config;
 pub mod domain;
 mod generate_password;
 mod microsoft_token_cipher;
-mod original_url;
 pub mod outbound;
 mod rate_limit_config;
 mod server;

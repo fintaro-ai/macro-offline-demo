@@ -23,13 +23,6 @@ const mocks = vi.hoisted(() => ({
   edit: vi.fn(),
 }));
 
-vi.mock('@core/email-link/mailbox', () => ({
-  isMailboxLink: () => true,
-  useIsMailboxLink: () => () => true,
-}));
-vi.mock('@queries/auth/outlook-link', () => ({
-  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
-}));
 vi.mock('@queries/email/link', () => ({
   useEmailLinksQuery: () => ({
     get isPending() {

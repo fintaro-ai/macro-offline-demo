@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 /** @vitest-environment jsdom */
 import type { ImportEntity, NotionImportReport } from '@queries/import';
 import {
@@ -930,7 +929,7 @@ describe('import review', () => {
         shared: true,
         shareable: true,
         alreadyImported: {
-          by: 'first@example.com',
+          by: 'ana@acme.com',
           entityId: 'doc-wiki',
           entityType: 'md',
         },
@@ -940,7 +939,7 @@ describe('import review', () => {
         decision: 'copy',
         rows: 12,
         alreadyImported: {
-          by: 'second@example.com',
+          by: 'bo@acme.com',
           entityId: 'db-crm',
           entityType: 'database',
         },
@@ -948,7 +947,7 @@ describe('import review', () => {
       entity('old', null, 'Old', {
         decision: 'copy',
         alreadyImported: {
-          by: 'first@example.com',
+          by: 'ana@acme.com',
           entityId: 'legacy',
           entityType: 'no-such-type',
         },
@@ -961,19 +960,15 @@ describe('import review', () => {
     expect(screen.getByRole('button', { name: 'Import 1 page' })).toBeTruthy();
 
     const disclosure = screen.getByRole('button', {
-      name: `3 already in ${APP_NAME} (imported by first@example.com, second@example.com)`,
+      name: '3 already in Macro (imported by ana@acme.com, bo@acme.com)',
     });
     expect(disclosure.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('link', { name: 'Wiki' })).toBeNull();
 
     fireEvent.click(disclosure);
     expect(disclosure.getAttribute('aria-expanded')).toBe('true');
-    const section = screen.getByRole('region', {
-      name: `Already in ${APP_NAME}`,
-    });
-    expect(within(section).getAllByText('by first@example.com')).toHaveLength(
-      2
-    );
+    const section = screen.getByRole('region', { name: 'Already in Macro' });
+    expect(within(section).getAllByText('by ana@acme.com')).toHaveLength(2);
     expect(within(section).getByText('Old')).toBeTruthy();
     expect(within(section).queryByRole('link', { name: 'Old' })).toBeNull();
     expect(

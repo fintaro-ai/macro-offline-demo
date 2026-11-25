@@ -1,5 +1,5 @@
 //! `Build AppImage` — reusable workflow that builds the Tauri desktop AppImage
-//! on Ubuntu 24.04. Called from [`super::build_desktop_on_tag`].
+//! via Nix. Called from [`super::build_desktop_on_tag`].
 
 use gh_workflow::expr::typed::{Expr, JobHandle, Str, input};
 use gh_workflow::{
@@ -53,9 +53,12 @@ pub fn build_appimage_job(ref_expr: Expr<Str>) -> Job {
         .name("Build AppImage")
         .runs_on(runners::Runner::Mid.with_cache_tag("desktop-linux"))
         .add_step(steps::checkout_ref(ref_expr.clone()))
+        .add_step(steps::mount_nix_cache_volume())
+        .add_step(steps::setup_nix())
         .add_step(steps::derive_artifact_metadata(ref_expr.clone()))
-        .add_step(build_ubuntu_appimage(ref_expr))
-        .add_step(verify_appimage_start())
+        .add_step(prepare_desktop_release(ref_expr))
+        .add_step(nix_build_appimage())
+        .add_step(collect_appimage())
         .add_step(steps::upload_artifact(
             &format!(
                 "macro-appimage-{}",
@@ -63,6 +66,7 @@ pub fn build_appimage_job(ref_expr: Expr<Str>) -> Job {
             ),
             xtask_paths::runtime_path!("artifacts/*"),
         ))
+        .add_step(steps::teardown_nix())
 }
 
 /// Embed one release identity in the native app and its bundled frontend.
@@ -94,16 +98,15 @@ pub fn publish_job(
         .add_step(steps::upload_release_artifacts(artifacts_path))
 }
 
-fn build_ubuntu_appimage(ref_expr: Expr<Str>) -> Step<Run> {
-    Step::new("Build and check AppImage on Ubuntu 24.04")
+fn nix_build_appimage() -> Step<Run> {
+    Step::new("Build AppImage with Nix")
         .run(include_str!("scripts/build_appimage.sh"))
         .shell("bash")
-        .add_env(("RAW_REF", ref_expr))
         .add_env(("VITE_POSTHOG_API_KEY", vars::POSTHOG_API_KEY))
 }
 
-fn verify_appimage_start() -> Step<Run> {
-    Step::new("Verify AppImage starts on supported Linux versions")
-        .run(include_str!("scripts/verify_appimage_glibc.sh"))
+fn collect_appimage() -> Step<Run> {
+    Step::new("Collect AppImage artifact")
+        .run(include_str!("scripts/collect_appimage.sh"))
         .shell("bash")
 }

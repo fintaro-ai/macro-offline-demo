@@ -232,8 +232,8 @@ when it is visible. With browser permission and in-app delivery enabled, switch
 to an unrelated tab and trigger a notification from another session. Check that
 the alert arrives before returning to Macro and does not repeat on return. Try
 with one Macro tab and with several all hidden; only the elected notification
-leader or browser push worker should show the alert. Servers with Web Push
-enabled also deliver after all app tabs close when the profile opted in.
+leader should show the alert. This does not promise delivery after every Macro
+tab is closed or the browser suspends the page.
 
 GraphQL notification callbacks run on network receipt, independently of the local
 cache, which parks while all Macro tabs are hidden. Cache updates and channel
@@ -292,23 +292,6 @@ binary reports **Update Macro to receive desktop notifications.** Activation is
 supported while the app process is running, not after quitting it. The isolated
 Linux WebKit/D-Bus regression is `bun run native:e2e:notifications`; compositor
 focus behavior still needs a real Wayland/X11 desktop check.
-
-### Browser and installed web app
-
-In notification settings, turn on **Desktop notifications** and grant the
-browser permission. This opts the current account into background delivery
-on that browser profile when the server has Web Push enabled. Eligible events
-include channel mentions, messages, replies and invitations, task assignments,
-and mentions in document comments. Delivery uses the same recipient filters as
-the inbox. A background alert displays generic text. Clicking it opens the
-notification through the signed-in inbox. Two tabs share one subscription.
-Signing out or turning the setting off unregisters that profile, and deleting
-the account removes its subscriptions.
-
-On a test instance with Web Push enabled, close all app tabs and trigger a
-mention from a second test account. Click the alert and verify that the inbox
-opens the matching item for the signed-in recipient. Repeat from an installed
-Chromium web app, and with the browser permission revoked.
 
 On iOS builds with durable push navigation, a tapped channel push chooses the
 first route after verifying its recipient account. Cold launches open the
@@ -479,25 +462,6 @@ with **Message <name>** and, for owners and admins, **Connect Claude plan**, or
 "<name> couldn't be set up" with **Retry**; opening it goes to the DM or to
 Team → Members (see Agent teammates in [settings.md](settings.md)).
 
-## Notification toasts
-
-**Settings → Notifications → Delivery → Show toast for new notifications** shows
-a short in-app toast (title, preview, **Open**) for a notification that arrives
-while Macro is open. It is on by default and saved per person on each device
-(user-scoped localStorage `macro:notification-toast`), like notification sounds.
-Direct messages show the sender without a channel label. Channel invitations
-name their destination, and channel message previews display plain text.
-
-Only live deliveries toast: rows found by the reconnect catch-up never do.
-A toast appears only in the tab that is visible and focused, so several open
-tabs do not each toast. It is skipped for disabled types, muted or snoozed items
-(mentions-only items allow direct mentions), and during quiet hours. Document
-mentions, routine runs, GitHub events, computer setup (own notice) and incoming
-calls never toast. In the tab that shows a toast, the OS popup for the same
-notification is skipped; a hidden or unfocused tab still gets the OS popup from
-the tab leader. Code: `features/notifications/notification-toast.ts`, hooked
-from `deliverNotification` in `components/app/AppProviders.tsx`.
-
 ## Pings
 
 Agent code (ExecuteCode) and SDK scripts ping people: they put a notification
@@ -612,9 +576,6 @@ replies, Email, Meetings & reminders, Tasks, AI & agents, Everything else), each
 with its own on/off switch, sound picker, and play button. Picking a sound
 previews it. Email, AI & agents, and Everything else start off.
 Channel join requests use Everything else, alongside sharing and invitations.
-When Macro reconnects, newly found unseen notifications can play one sound
-using the same settings and tab selection. Catch-up skips toasts and system
-popups. It works even if no view has opened the global notification feed.
 
 **Call sounds** is a separate, default-on toggle with Join and Leave preview
 buttons. Browser calls use fixed ascending/descending cues for deliberate

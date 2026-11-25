@@ -10,7 +10,6 @@ import { ChatProvider, useChatContext } from '@core/component/AI/context';
 import { registerToolHandler } from '@core/component/AI/signal/tool';
 import { resolveChatInputModel } from '@core/component/AI/util/parse';
 import { CustomScrollbar } from '@core/component/CustomScrollbar';
-import { APP_NAME } from '@core/constant/appName';
 import { TOKENS } from '@core/hotkey/tokens';
 import { registerScopeSignalHotkey } from '@core/hotkey/utils';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -176,9 +175,7 @@ function ChatInner(props: { data: ChatData }) {
             class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge-muted bg-surface px-4 py-3 text-sm text-ink-muted"
           >
             <div class="min-w-0">
-              <p class="font-medium text-ink">
-                {APP_NAME} Chats are now Agents.
-              </p>
+              <p class="font-medium text-ink">Macro Chats are now Agents.</p>
               <p>
                 This chat is read-only. Continue it in Agents to keep going.
               </p>

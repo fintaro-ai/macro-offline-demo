@@ -11,7 +11,6 @@ use call::domain::service::{CallRecordQueryServiceImpl, CallServiceImpl};
 use call::inbound::toolset::CallToolContext;
 use call::outbound::pg_call_repo::PgCallRepo;
 use call::outbound::s3_recording_storage::S3RecordingStorage;
-use channels::domain::participant_policy::{AllowAllParticipantPolicy, ParticipantPolicy};
 use channels::domain::ports::ChannelEventDispatcher;
 use channels::domain::service::NoopChannelEventDispatcher;
 use channels::domain::side_effects::{ChannelSideEffectService, SpawnedChannelEventDispatcher};
@@ -193,7 +192,6 @@ pub fn build_bot_tool_context(
     entity_access_service: Arc<ToolEntityAccessService>,
     document_storage_service_url: String,
     connectors: Option<connectors::Connectors>,
-    participant_policy: Arc<dyn ParticipantPolicy>,
 ) -> ToolBotToolContext {
     BotToolContext {
         service: Arc::new(
@@ -205,7 +203,6 @@ pub fn build_bot_tool_context(
                     hosted_runtimes::outbound::pg::PgComputerAgents::new(pool.clone()),
                 ),
             )
-            .with_participant_policy(participant_policy)
             .with_mcp_apps(crate::mcp_app_catalog::ConnectorsAppCatalog::new(
                 connectors,
             )),
@@ -274,7 +271,6 @@ pub fn build_channel_tool_context_without_side_effects(
         pool,
         std::sync::Arc::new(NoopChannelEventDispatcher),
         messages,
-        Arc::new(AllowAllParticipantPolicy),
     )
 }
 
@@ -351,7 +347,6 @@ pub fn build_channel_tool_context_with_side_effects(
     pool: sqlx::PgPool,
     lexical_client: Arc<lexical_client::LexicalClient>,
     clients: &ChannelSideEffectClients,
-    participant_policy: Arc<dyn ParticipantPolicy>,
 ) -> ToolChannelToolContext {
     let dispatcher = channel_event_dispatcher(&pool, clients);
     let messages = message_service_with_side_effects(
@@ -360,7 +355,7 @@ pub fn build_channel_tool_context_with_side_effects(
         clients,
         dispatcher.clone(),
     );
-    build_channel_tool_context_with_dispatcher(pool, dispatcher, messages, participant_policy)
+    build_channel_tool_context_with_dispatcher(pool, dispatcher, messages)
 }
 
 /// Build the shared message service with the same delivery as the
@@ -469,7 +464,6 @@ pub fn build_channel_tool_context_with_dispatcher(
     pool: sqlx::PgPool,
     dispatcher: ToolChannelEventDispatcher,
     messages: Arc<dyn messages::domain::api::MessageServiceApi>,
-    participant_policy: Arc<dyn ParticipantPolicy>,
 ) -> ToolChannelToolContext {
     let access = entity_access::domain::service::EntityAccessServiceImpl::new(
         entity_access::outbound::PgAccessRepository::new(pool.clone()),
@@ -480,8 +474,7 @@ pub fn build_channel_tool_context_with_dispatcher(
             PgChannelsRepo::new(pool.clone()),
             dispatcher,
             PgChannelReferenceSharePermissions::new(pool, Arc::new(access.clone())),
-        )
-        .with_participant_policy(participant_policy),
+        ),
         access,
     )
 }
@@ -577,14 +570,6 @@ pub type ToolBookingLinkService = calendar_scheduling::domain::service::Service<
 /// Booking-link tool dependencies.
 pub type ToolBookingLinkToolContext =
     calendar_scheduling::inbound::toolset::BookingLinkToolContext<ToolBookingLinkService>;
-/// Public origin of the web app used in booking links, honouring
-/// `OVERRIDE_APP_SERVICE_URL` for self-hosted deployments.
-fn app_public_origin(environment: macro_env::Environment) -> String {
-    macro_service_urls::AppServiceUrl::new_for_environment(environment)
-        .unwrap_or_else(|_| macro_service_urls::AppServiceUrl::default_for_environment(environment))
-        .to_string()
-}
-
 /// Construct scheduling adapters at the AI composition root.
 pub fn build_booking_link_tool_context(
     pool: sqlx::PgPool,
@@ -602,7 +587,12 @@ pub fn build_booking_link_tool_context(
                 pool,
             )),
         )),
-        public_origin: app_public_origin(environment),
+        public_origin: match environment {
+            macro_env::Environment::Production => "https://macro.com",
+            macro_env::Environment::Develop => "https://dev.macro.com",
+            macro_env::Environment::Local => "",
+        }
+        .into(),
     }
 }
 
@@ -619,7 +609,11 @@ pub fn build_booking_management_tool_context(
 ) -> ToolBookingManagementToolContext {
     calendar_scheduling::inbound::toolset::BookingManagementToolContext {
         service: Arc::new(calendar_scheduling::outbound::administration_client::SchedulingAdministrationClient::new(calendar_url.to_string(), internal_api_key)),
-        public_origin: app_public_origin(environment),
+        public_origin: match environment {
+            macro_env::Environment::Production => "https://macro.com",
+            macro_env::Environment::Develop => "https://dev.macro.com",
+            macro_env::Environment::Local => "",
+        }.into(),
     }
 }
 
@@ -972,51 +966,6 @@ impl ConnectionService for NoOpConnectionService {
 pub struct NoOpCallRtcClient;
 
 impl CallRtcClient for NoOpCallRtcClient {
-    async fn generate_voice_room_token(
-        &self,
-        _room_name: &str,
-        _identity: &str,
-        _ttl_seconds: u64,
-        _metadata: &str,
-        _generation: uuid::Uuid,
-    ) -> anyhow::Result<String> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn remove_voice_identity(&self, _room_name: &str, _identity: &str) -> anyhow::Result<()> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn voice_human_identities(&self, _room_name: &str) -> anyhow::Result<Vec<String>> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn voice_dispatches(
-        &self,
-        _room_name: &str,
-        _agent_name: &str,
-    ) -> anyhow::Result<Vec<call::domain::voice_participant::VoiceDispatch>> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn create_voice_dispatch(
-        &self,
-        _room_name: &str,
-        _agent_name: &str,
-        _call_id: uuid::Uuid,
-        _generation: uuid::Uuid,
-    ) -> anyhow::Result<String> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn delete_voice_dispatch(
-        &self,
-        _room_name: &str,
-        _dispatch_id: &str,
-    ) -> anyhow::Result<()> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
     async fn prepare_room(&self, room_name: &str) -> anyhow::Result<()> {
         self.create_room(room_name).await
     }
@@ -2428,37 +2377,6 @@ impl FromRef<ToolServiceContext> for ToolDocumentToolContext {
 }
 
 impl ToolServiceContext {
-    /// Hand agents that create or change a task their team's task standard:
-    /// the document tools attach it to their results, and turns can name it
-    /// in their prompt through [`Self::task_standard`].
-    pub fn with_team_task_standard(mut self, pool: sqlx::PgPool) -> Self {
-        let source = crate::task_standard::TeamTaskStandard::new(
-            crate::task_standard::EntityAccessUserTeams(
-                self.document_tool_context.entity_access_service.clone(),
-            ),
-            teams::domain::task_standard::TaskStandardServiceImpl::new(
-                teams::outbound::task_standard_repo::TaskStandardRepositoryImpl::new(pool),
-            ),
-            self.skill_tool_context.service.clone(),
-        );
-        self.document_tool_context = self
-            .document_tool_context
-            .with_task_standard(Arc::new(source));
-        self
-    }
-
-    /// The task standard of `user_id`'s team, or `None` when it has none or
-    /// the user cannot read it.
-    pub async fn task_standard(
-        &self,
-        user_id: &MacroUserIdStr<'_>,
-    ) -> Option<documents::domain::task_standard::TaskStandard> {
-        self.document_tool_context
-            .task_standard
-            .task_standard(user_id)
-            .await
-    }
-
     /// Run the mutating tools as `actor`, delegated for the requesting user,
     /// instead of the default Macro AI bot. Hosts running a specific agent
     /// call this once when they build the context for that agent's session.

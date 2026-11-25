@@ -57,7 +57,6 @@ import { hasLoginCookie, updateCookie } from '@core/util/cookies';
 import { lazy } from '@core/util/lazy';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { isDesktopPlatform, isPlatform } from '@core/util/platform';
-import { useLinuxFileDrop } from '@macro/tauri/linux-file-drop';
 import { useDesktopZoom } from '@macro/tauri/zoom';
 import { queryClient } from '@queries/client';
 import { useLocation } from '@solidjs/router';
@@ -149,7 +148,6 @@ export function RootFrame(props: ParentProps) {
   // Here rather than in GlobalShortcuts so zoom also works on the pages that
   // render without app chrome (login, booking, meetings).
   useDesktopZoom();
-  useLinuxFileDrop();
   useCloseTabShortcut();
 
   // save last_path to cookie

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import {
   cleanup,
   fireEvent,
@@ -94,12 +93,12 @@ describe('contacts', () => {
     expect(
       contacts.getAllByRole('listitem').map((row) => row.textContent)
     ).toEqual([
-      `Dana SmithDirect chat · +5550002Add to ${APP_NAME}`,
-      `+5550003Direct chatAdd to ${APP_NAME}`,
+      'Dana SmithDirect chat · +5550002Add to Macro',
+      '+5550003Direct chatAdd to Macro',
     ]);
 
     fireEvent.click(
-      contacts.getAllByRole('button', { name: `Add to ${APP_NAME}` })[0]
+      contacts.getAllByRole('button', { name: 'Add to Macro' })[0]
     );
     expect(fake.capabilities.add).toHaveBeenCalledWith(chats[1]);
   });
@@ -114,7 +113,7 @@ describe('contacts', () => {
       within(screen.getByRole('list', { name: 'Contacts' }))
         .getAllByRole('listitem')
         .map((row) => row.textContent)
-    ).toEqual([`Dana SmithDirect chat · +5550002Add to ${APP_NAME}`]);
+    ).toEqual(['Dana SmithDirect chat · +5550002Add to Macro']);
   });
 });
 

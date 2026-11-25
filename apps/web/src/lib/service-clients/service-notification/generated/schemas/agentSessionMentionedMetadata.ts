@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { AgentSessionNotificationRef } from './agentSessionNotificationRef';
+
 import type { AgentSessionMentionedMetadataAllOf } from './agentSessionMentionedMetadataAllOf';
+import type { AgentSessionNotificationRef } from './agentSessionNotificationRef';
 
 /**
  * Someone named the recipient in a prompt to an agent session.

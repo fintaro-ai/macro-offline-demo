@@ -1,4 +1,3 @@
-import about from './en/about';
 import accountManager from './en/account-manager';
 import agentAutoArchive from './en/agent-auto-archive';
 import agentControls from './en/agent-controls';
@@ -6,9 +5,7 @@ import agentNavigation from './en/agent-navigation';
 import agentScreen from './en/agent-screen';
 import agentSetup from './en/agent-setup';
 import agentWork from './en/agent-work';
-import analyticsConsent from './en/analytics-consent';
 import appearance from './en/appearance';
-import artifacts from './en/artifacts';
 import calendarPrompt from './en/calendar-prompt';
 import calls from './en/calls';
 import channelComposer from './en/channel-composer';
@@ -23,7 +20,6 @@ import create from './en/create';
 import crm from './en/crm';
 import databaseAnswers from './en/database-answers';
 import dictation from './en/dictation';
-import emailEmpty from './en/email-empty';
 import emailThread from './en/email-thread';
 import emailViews from './en/email-views';
 import entityActions from './en/entity-actions';
@@ -57,14 +53,12 @@ import teamMembers from './en/team-members';
 import timeTracking from './en/time-tracking';
 import tutorials from './en/tutorials';
 import viewMenus from './en/view-menus';
-import workspaceTerms from './en/workspace-terms';
 
 /**
  * English, the source catalog. Each namespace lives in its own file under
  * `./en`; translations in `./<language>.ts` mirror these keys.
  */
 export default {
-  about,
   agentAutoArchive,
   appearance,
   agentControls,
@@ -74,7 +68,6 @@ export default {
   agentSetup,
   githubConnect,
   agentWork,
-  artifacts,
   calendarPrompt,
   calls,
   channelComposer,
@@ -89,7 +82,6 @@ export default {
   crm,
   databaseAnswers,
   dictation,
-  emailEmpty,
   emailThread,
   emailViews,
   entityActions,
@@ -113,7 +105,6 @@ export default {
   settingsLanguage,
   settingsNativeApp,
   settingsDownloads,
-  analyticsConsent,
   settingsNav,
   splitMenu,
   subRoutines,
@@ -123,5 +114,4 @@ export default {
   timeTracking,
   tutorials,
   viewMenus,
-  workspaceTerms,
 };

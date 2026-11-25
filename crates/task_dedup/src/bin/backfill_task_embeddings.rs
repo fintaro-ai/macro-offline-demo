@@ -11,7 +11,7 @@ use embedding::entity::Task;
 use embedding::{EmbeddingModel, VectorStore};
 use futures::StreamExt;
 use lexical_client::LexicalClient;
-use macro_env_var::{env_vars, maybe_env_vars};
+use macro_env_var::env_var;
 use macro_service_urls::LexicalServiceUrl;
 use secretsmanager_client::{SecretManager, SecretsManager};
 use task_dedup::outbound::postgres::PgTaskVectorDb;
@@ -132,14 +132,12 @@ fn confirm(s: &str) -> Result<()> {
     }
 }
 
-env_vars! {
-    struct DatabaseUrl;
-    struct InternalApiSecretKey;
-    struct OpenaiApiKey;
-}
-
-maybe_env_vars! {
-    struct OpenaiBaseUrl;
+env_var! {
+    struct Vars {
+        DatabaseUrl,
+        InternalApiSecretKey,
+        OpenaiApiKey,
+    }
 }
 
 /// The fully-resolved config the backfill needs, regardless of where each value
@@ -155,12 +153,16 @@ impl ResolvedConfig {
     /// Local config: every value comes straight from the environment / `.env`,
     /// matching the original setup.
     fn local() -> Result<Self> {
+        let vars = Vars::new()?;
         Ok(Self {
-            database_url: DatabaseUrl::new()?.as_ref().to_string(),
+            // The repo `.env` ships the docker-network DB host (`@postgres`),
+            // which isn't resolvable from the host shell, so hardcode the
+            // localhost URL for local runs.
+            database_url: "postgres://user:password@localhost:5432/macrodb".to_string(),
             // Resolve through macro_service_urls so local runs use the host-reachable URL.
             lexical_service_url: Env::Local.lexical_service_url()?,
-            internal_api_secret_key: InternalApiSecretKey::new()?.as_ref().to_string(),
-            openai_api_key: OpenaiApiKey::new()?.as_ref().to_string(),
+            internal_api_secret_key: vars.internal_api_secret_key.as_ref().to_string(),
+            openai_api_key: vars.openai_api_key.as_ref().to_string(),
         })
     }
 
@@ -274,10 +276,7 @@ impl Context {
             .map_err(anyhow::Error::from)?;
         let lexical =
             LexicalClient::new(config.internal_api_secret_key, config.lexical_service_url);
-        // Self-hosts route embeddings through an OpenAI-compatible gateway.
-        let api_base = OpenaiBaseUrl::new();
-        let embedder =
-            TextEmbedding3Small::with_api_base(config.openai_api_key, api_base.as_deref());
+        let embedder = TextEmbedding3Small::new(config.openai_api_key);
         let vector_db = PgTaskVectorDb::new(pg.clone());
         Ok(Self {
             pg,

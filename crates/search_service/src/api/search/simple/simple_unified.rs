@@ -1266,7 +1266,6 @@ pub async fn handler(
     // CRM opt-in is wired through the unified `/search` endpoint only.
     let results = perform_unified_search(&ctx, user, false, query_params, req).await?;
 
-    ctx.record_search(&user.macro_user_id, results.hits.len());
     let results = results.hits.into_iter().map(|a| a.into()).collect();
 
     // Note: SimpleSearchResponse doesn't have a next_cursor field

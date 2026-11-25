@@ -3,11 +3,24 @@ import { MACRO_AGENT_NAME } from '@core/constant/macroAgent';
 import { type Span, Telemetry } from '@macro-inc/observability';
 import { getDocumentPermissionToken } from '@service-storage/client';
 import { createSignal } from 'solid-js';
+import { developmentProxyUrl } from '../../core/constant/developmentProxy';
 import {
   type AiUsageLimitError,
   readAiUsageLimitError,
 } from '../ai-usage-limit';
-import { AI_EDITING_WORKER_HOST } from './host';
+
+// Full-URL override (scheme included) for pointing at a local wrangler dev
+// worker, e.g. VITE_AI_EDITING_WORKER_URL=http://localhost:8788 bun run dev
+const overrideUrl: string | undefined = import.meta.env
+  .VITE_AI_EDITING_WORKER_URL;
+
+const AI_EDITING_WORKER_HOST =
+  overrideUrl?.replace(/\/$/, '') ??
+  developmentProxyUrl(
+    import.meta.env.MODE === 'development'
+      ? 'https://ai-editing-worker-dev.macroverse.workers.dev'
+      : 'https://ai-editing-worker.macroverse.workers.dev'
+  );
 
 /**
  * Model fallback chains per worker role. Mirrors the chains the backend
@@ -15,17 +28,17 @@ import { AI_EDITING_WORKER_HOST } from './host';
  */
 const MODELS = {
   supervisor: [
-    { provider: 'anthropic', model: 'claude-opus-5-5' },
-    { provider: 'anthropic', model: 'claude-sonnet-5-5' },
+    { provider: 'anthropic', model: 'claude-opus-4-8' },
+    { provider: 'anthropic', model: 'claude-sonnet-4-6' },
     { provider: 'openai', model: 'gpt-5.5' },
   ],
   interpret: [
     { provider: 'cerebras', model: 'zai-glm-4.7' },
-    { provider: 'anthropic', model: 'claude-sonnet-5-5' },
+    { provider: 'anthropic', model: 'claude-sonnet-4-6' },
   ],
   coding: [
     { provider: 'cerebras', model: 'gpt-oss-120b' },
-    { provider: 'anthropic', model: 'claude-haiku-5-5' },
+    { provider: 'anthropic', model: 'claude-haiku-4-5' },
   ],
   // The fast path's single model: whole doc in, `runCode` out, no supervisor.
   // Mirrors the chain the backend EditDocument tool sends for `fast: true`.
@@ -36,7 +49,7 @@ const MODELS = {
   // the provider-error fallback.
   fast: [
     { provider: 'google', model: 'gemini-3.8-flash' },
-    { provider: 'anthropic', model: 'claude-haiku-5-5' },
+    { provider: 'anthropic', model: 'claude-haiku-4-5' },
   ],
 } as const;
 

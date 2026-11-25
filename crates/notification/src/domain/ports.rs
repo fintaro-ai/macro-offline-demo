@@ -30,7 +30,6 @@ use crate::domain::models::{
     android::FCMMessage,
     apple::{APNSPushNotification, VoipPushPayload},
     mobile::MessageAttributes,
-    queue_message::{WebPushStoredSubscription, WebPushSubscriptionRef},
 };
 
 /// Port for sending mobile push notifications (iOS/Android via SNS).
@@ -54,16 +53,6 @@ pub trait NotificationSender: Send + Sync + 'static {
         notification: &FCMMessage<T>,
         attributes: &MessageAttributes,
     ) -> impl Future<Output = Result<String, Report>> + Send;
-}
-
-/// Sends an encrypted browser push through its subscription's provider.
-pub trait WebPushSender: Send + Sync + 'static {
-    /// Deliver a minimal payload and report the provider's result to egress.
-    fn send<'a>(
-        &'a self,
-        subscription: &'a WebPushStoredSubscription,
-        payload: &'a [u8],
-    ) -> futures::future::BoxFuture<'a, Result<crate::domain::web_push::WebPushDelivery, Report>>;
 }
 
 pub use rate_limit::{RateLimitPort, RateLimitService};
@@ -338,81 +327,6 @@ pub trait NotificationRepository: Send + Sync + 'static {
         user_id: MacroUserIdStr<'_>,
         notification_event_type: &str,
     ) -> impl Future<Output = Result<(), Report>> + Send;
-
-    /// Insert a browser push subscription, or move an existing endpoint to `user_id`.
-    ///
-    /// The default keeps mocks compiling. The database adapter overrides it.
-    fn upsert_web_push_subscription(
-        &self,
-        user_id: MacroUserIdStr<'_>,
-        endpoint: &str,
-        endpoint_host: &str,
-        p256dh: &str,
-        auth_secret: &str,
-    ) -> impl Future<Output = Result<(), Report>> + Send {
-        let _ = (user_id, endpoint, endpoint_host, p256dh, auth_secret);
-        std::future::ready(Err(rootcause::report!(
-            "web push subscriptions are not stored here"
-        )))
-    }
-
-    /// Delete one browser push subscription owned by `user_id`.
-    ///
-    /// Returns whether a row was removed. The default removes nothing.
-    fn delete_web_push_subscription(
-        &self,
-        user_id: MacroUserIdStr<'_>,
-        endpoint: &str,
-    ) -> impl Future<Output = Result<bool, Report>> + Send {
-        let _ = (user_id, endpoint);
-        std::future::ready(Ok(false))
-    }
-
-    /// Subscriptions for these users. The default is none, so a channel stays quiet.
-    fn list_web_push_subscriptions<'a>(
-        &self,
-        user_ids: &[MacroUserIdStr<'a>],
-    ) -> impl Future<Output = Result<Vec<WebPushSubscriptionRef>, Report>> + Send {
-        let _ = user_ids;
-        std::future::ready(Ok(Vec::new()))
-    }
-
-    /// One subscription, only when `user_id` still owns it.
-    fn load_web_push_subscription(
-        &self,
-        subscription_id: Uuid,
-        user_id: MacroUserIdStr<'_>,
-    ) -> impl Future<Output = Result<Option<WebPushStoredSubscription>, Report>> + Send {
-        let _ = (subscription_id, user_id);
-        std::future::ready(Ok(None))
-    }
-
-    /// Mark one endpoint delivered. The default does not touch storage.
-    fn record_web_push_success(
-        &self,
-        subscription_id: Uuid,
-    ) -> impl Future<Output = Result<(), Report>> + Send {
-        let _ = subscription_id;
-        std::future::ready(Ok(()))
-    }
-
-    /// Count one HTTP 429. The default does not touch storage.
-    fn record_web_push_rate_limit(
-        &self,
-        subscription_id: Uuid,
-    ) -> impl Future<Output = Result<(), Report>> + Send {
-        let _ = subscription_id;
-        std::future::ready(Ok(()))
-    }
-
-    /// Remove a subscription the push service rejected. The default does nothing.
-    fn delete_web_push_subscription_by_id(
-        &self,
-        subscription_id: Uuid,
-    ) -> impl Future<Output = Result<(), Report>> + Send {
-        let _ = subscription_id;
-        std::future::ready(Ok(()))
-    }
 }
 
 /// Port for receiving realtime notification database events.

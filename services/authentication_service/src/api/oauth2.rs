@@ -1,10 +1,9 @@
-use crate::original_url::OriginalUrlPolicy;
 use crate::{
     account_link_state::{
         AccountLinkState, AccountLinkStateError, AccountLinkStateKey, AdminConsentState,
         LinkProvider, SignedState, verify_signed_state,
     },
-    api::login::sso::redact_original_url_for_logging,
+    api::login::sso::{is_allowed_original_url, redact_original_url_for_logging},
     config::BASE_URL,
 };
 use axum::{Router, extract::State, routing::get};
@@ -240,10 +239,7 @@ enum OriginalUrlValidationError {
     Disallowed(Url),
 }
 
-fn validate_original_url(
-    policy: &OriginalUrlPolicy,
-    original_url: Option<&str>,
-) -> Result<(), OriginalUrlValidationError> {
+fn validate_original_url(original_url: Option<&str>) -> Result<(), OriginalUrlValidationError> {
     let Some(original_url) = original_url else {
         return Ok(());
     };
@@ -255,7 +251,7 @@ fn validate_original_url(
         urlencoding::decode(original_url).map_err(|_| OriginalUrlValidationError::Invalid)?;
     let url = Url::parse(&decoded_url).map_err(|_| OriginalUrlValidationError::Invalid)?;
 
-    if !policy.is_allowed(&url) {
+    if !is_allowed_original_url(&url) {
         return Err(OriginalUrlValidationError::Disallowed(url));
     }
 
@@ -441,7 +437,7 @@ pub(in crate::api) async fn handler(
         account_link::cleanup_pending_link(&ctx, &link_state.link_id).await;
     }
 
-    validate_original_url(&ctx.original_url_policy, state.original_url()).map_err(|error| {
+    validate_original_url(state.original_url()).map_err(|error| {
         match error {
             OriginalUrlValidationError::Invalid => {
                 tracing::error!(

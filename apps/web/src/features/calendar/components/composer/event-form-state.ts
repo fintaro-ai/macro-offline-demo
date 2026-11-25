@@ -48,7 +48,6 @@ export interface EventFormProps {
   onCalendarChange?: (calendarId: string, color: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
   onCancel: () => void;
-  onConnectCalendar?: () => void;
   onSubmit: (
     values: EventEditorSubmitValues,
     scope?: CalendarUpdateScope
@@ -84,12 +83,6 @@ export function createEventForm(props: EventFormProps) {
   const calendarFirstSync = useCalendarFirstSync(
     () => !isEdit() && controller.calendarOptions().length === 0
   );
-  const canSubmit = () =>
-    !formIsDisabled() &&
-    !calendarFirstSync() &&
-    !conferenceRemovalPending() &&
-    (isEdit() || controller.selectedCalendarOption() !== undefined) &&
-    controller.canSave();
 
   // Recurring edits default to the whole series, matching the long-standing
   // behavior; "this event" writes a single-occurrence exception.
@@ -236,9 +229,9 @@ export function createEventForm(props: EventFormProps) {
   const submittedScope = () =>
     props.showRecurringEditNotice ? editScope() : undefined;
   const submit = () => {
-    if (!canSubmit()) return;
     const values = controller.submitValues();
-    if (!values) return;
+    if (!values || formIsDisabled() || calendarFirstSync()) return;
+    if (conferenceRemovalPending()) return;
     props.onSubmit(values, submittedScope());
   };
   const replace = () => {
@@ -256,7 +249,6 @@ export function createEventForm(props: EventFormProps) {
     isEdit,
     formIsDisabled,
     calendarFirstSync,
-    canSubmit,
     editScope,
     changeEditScope,
     pastEventWarning,

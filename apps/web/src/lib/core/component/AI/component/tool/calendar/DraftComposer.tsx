@@ -22,7 +22,6 @@ import { useCalendarPreferences } from '@app/features/calendar/utils/preferences
 import { useUserId } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
 import { calendarConsentScopes } from '@core/email-link/consent';
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useVisibleCalendarsQuery } from '@queries/calendar/calendars';
 import { useEmailLinksQuery } from '@queries/email/link';
@@ -103,7 +102,6 @@ function CalendarDraftComposerContent(props: CalendarDraftComposerProps) {
   const linksQuery = useEmailLinksQuery();
   const userId = useUserId();
   const startAddInbox = useAddInboxFlow();
-  const isMailbox = useIsMailboxLink();
   const calendars = () => (calendarsQuery.isSuccess ? calendarsQuery.data : []);
   const links = () => (linksQuery.isSuccess ? linksQuery.data.links : []);
   const loadingCalendars = () =>
@@ -293,10 +291,7 @@ function CalendarDraftComposerContent(props: CalendarDraftComposerProps) {
                         onClick={() =>
                           fireAndForget(
                             startAddInbox({
-                              scopes: calendarConsentScopes(
-                                link(),
-                                isMailbox(link())
-                              ),
+                              scopes: calendarConsentScopes(link()),
                               emailAddress: link().email_address,
                             }),
                             'add-inbox'

@@ -1,6 +1,5 @@
 import { removeAcceptedSuggestion } from '@app/features/routine-suggestions/queries/routine-suggestions';
 import { analytics } from '@app/lib/analytics';
-import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import { queryClient } from '@queries/client';
@@ -88,7 +87,7 @@ export function useSchedulesQuery(
 ) {
   return useQuery(() => ({
     queryKey: scheduledActionKeys.list.queryKey,
-    enabled: ENABLE_SCHEDULED_ACTIONS && enabled(),
+    enabled: enabled(),
     queryFn: fetchSchedules,
     placeholderData: keepPreviousData,
     reconcile: 'id',

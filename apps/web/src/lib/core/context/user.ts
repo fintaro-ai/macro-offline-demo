@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PermissionId } from '@core/constant/permissions';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import { type UserInfoData, useUserInfoQuery } from '@queries/auth/user-info';
@@ -69,7 +68,7 @@ export const [UserContextProvider, useUserContext] =
     const email = createMemo(() => userInfo()?.email);
     const permissions = createMemo(() => userInfo()?.permissions ?? []);
     const author = createMemo(
-      () => userInfo()?.name || userInfo()?.email || `${APP_NAME} User`
+      () => userInfo()?.name || userInfo()?.email || 'Macro User'
     );
     const licenseStatus = createMemo(() => userInfo()?.licenseStatus);
     const tutorialCompleted = createMemo(() => userInfo()?.tutorialComplete);

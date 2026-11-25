@@ -28,15 +28,13 @@ import {
 } from '@core/component/SharePermissions';
 import { getShareDrawerRecipientInput } from '@core/component/TopBar/ShareButton';
 import { useShareModal } from '@core/component/TopBar/shareModal';
-import { APP_NAME } from '@core/constant/appName';
 import type { FileDownloadController } from '@core/util/createFileDownload';
 import { fireAndForget } from '@core/util/fireAndForget';
 import IconShared from '@icon/share.svg';
 import Download from '@icon/system/regular/download.svg';
-import { useItemIdentity } from '@queries/preview';
+import { useItemRawName } from '@queries/preview';
 import type { AccessLevel } from '@service-storage/generated/schemas/accessLevel';
 import type { DocumentMetadata } from '@service-storage/generated/schemas/documentMetadata';
-import { formatDocumentTitle } from '@service-storage/util/filename';
 import { Show } from 'solid-js';
 
 /** Kinds whose standalone title shows the file's type beside its name. */
@@ -69,20 +67,15 @@ export function FileSplitHeader(props: {
   onDuplicate?: (id: string, name: string) => void;
 }) {
   const documentId = () => props.documentMetadata.documentId;
-  const identity = useItemIdentity(() => ({
+  const liveName = useItemRawName(() => ({
     id: documentId(),
     type: 'document',
   }));
   const name = () =>
-    identity()?.rawName ??
+    liveName() ??
     props.documentMetadata.documentName ??
     props.fallbackName ??
     'Untitled';
-  const title = () =>
-    formatDocumentTitle(
-      name(),
-      identity()?.fileType ?? props.documentMetadata.fileType
-    );
   const permissions = () => getPermissions(props.userAccessLevel);
   const canEdit = () => hasPermissions(permissions(), Permissions.CAN_EDIT);
   const targetType = () =>
@@ -110,7 +103,7 @@ export function FileSplitHeader(props: {
 
   const tools: BlockTool[] = [
     {
-      label: `Ask ${APP_NAME}`,
+      label: 'Ask Macro',
       icon: ChatWithAgentIcon,
       action: () => fireAndForget(openChatWithAgent(chatEntity()), 'file'),
     },
@@ -152,7 +145,7 @@ export function FileSplitHeader(props: {
       <SplitHeaderLeft>
         <EntitySplitLabel
           targetType={targetType()}
-          name={title()}
+          name={name()}
           document={{
             documentId: documentId(),
             ownerId: props.documentMetadata.owner,

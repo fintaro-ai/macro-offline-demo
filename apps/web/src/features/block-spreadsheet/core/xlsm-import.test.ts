@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { APP_NAME } from '@core/constant/appName';
 import { initSync } from '@ironcalc/wasm';
 import { createInitializedSpreadsheetCalculator } from '@macro-inc/spreadsheet/calculation';
 import {
@@ -15,7 +14,8 @@ import type { WorkbookFileSheet } from './workbook-file-types';
 import { inspectXlsxArchive } from './xlsx-archive';
 import { decodeXlsx, encodeXlsx } from './xlsx-codec';
 
-const VBA_WARNING = `VBA macros are not imported. Cells, formulas and formatting are; the macros do not run in ${APP_NAME}.`;
+const VBA_WARNING =
+  'VBA macros are not imported. Cells, formulas and formatting are; the macros do not run in Macro.';
 const MACRO_SHEET_WARNING = 'Excel 4.0 macro sheets are not imported.';
 const CONTROLS_WARNING = 'Form and ActiveX controls are not imported.';
 

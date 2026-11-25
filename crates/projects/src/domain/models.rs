@@ -127,9 +127,6 @@ pub struct ProjectTreeFolder {
 pub enum ProjectItemKind {
     /// A document, tasks included.
     Document,
-    /// An artifact document. Its body is its version history, which a
-    /// document copy does not carry, so folder duplication skips it.
-    Artifact,
     /// A chat.
     Chat,
 }
@@ -151,7 +148,7 @@ impl ProjectTreeItem {
     /// The item as an entity reference.
     pub fn entity(&self) -> Entity<'static> {
         let entity_type = match self.kind {
-            ProjectItemKind::Document | ProjectItemKind::Artifact => EntityType::Document,
+            ProjectItemKind::Document => EntityType::Document,
             ProjectItemKind::Chat => EntityType::Chat,
         };
         entity_type.with_entity_string(self.id.clone())
@@ -208,23 +205,4 @@ pub enum ProjectError {
     /// An internal operation failed.
     #[error("{0}")]
     Internal(#[from] anyhow::Error),
-}
-
-/// A folder on the path of a project whose preview was requested, or that
-/// project itself.
-#[derive(Debug, Clone)]
-pub struct ProjectPathEntry {
-    /// The requested project this entry belongs to.
-    pub requested_id: String,
-    /// The folder.
-    pub id: String,
-    /// Its name.
-    pub name: String,
-    /// Its owner, as stored.
-    pub owner: String,
-    /// When it last changed.
-    pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
-    /// Whether it is in the trash of someone other than the viewer. Then it is
-    /// the requested project, and none of its details may reach the viewer.
-    pub in_others_trash: bool,
 }

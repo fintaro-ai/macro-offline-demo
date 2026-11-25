@@ -21,12 +21,6 @@ execution, display) that don't belong to a single domain.
 - `src/deferred.rs`: tools whose result arrives after the turn (long-running
   work).
 - `src/tool_context.rs` + `src/tool_context/`: per-tool context extraction.
-- `NoOpCallRtcClient` rejects speaking participant operations when RTC is not
-  configured; it never dispatches or provides microphone authority.
-- `src/task_standard.rs`: `TeamTaskStandard`, the documents crate's
-  `TaskStandardSource` (user → team → task standard skill → `read_skill` with
-  the user's own access). Every failure is logged and reads as no standard.
-  Hosts wire it with `ToolServiceContext::with_team_task_standard`.
 - `src/import_workspace.rs`: `ToolEntityCreator` as the import crate's
   `WorkspaceWriter` (folders, documents, tasks, databases as Macro AI for the
   user), sharing its document/task paths with `EntityCreator`; Notion bodies
@@ -106,8 +100,6 @@ ids or messages; never select another table or column by position.
   plus `bot_id`, `attachment`, `static_file`.
 - Used by: `document_storage_service`, `agent_harness_service` (session
   tools, cognition, and public MCP).
-- The host provides the same channel participant policy for the channel and bot
-  tool contexts. Wire it in every context that can mutate those memberships.
 
 ## Recipes
 
@@ -120,8 +112,6 @@ ids or messages; never select another table or column by position.
 Canvas tools come from the Documents subtoolset and inherit its worker client,
 admission and usage recorder in every host. ApplyCanvasEdits uses the same
 edit capability but calls no nested model and emits no additional model charge; no new context or env vars are needed.
-ApplyDocumentEdits is the markdown counterpart: it also comes from the Documents
-subtoolset, calls the worker's `POST /document-ops` and runs no model.
 
 ## Tool contracts
 

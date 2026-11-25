@@ -27,7 +27,7 @@ export interface ToolCardProps {
   args?: Record<string, string>;
   /** Status text or counts after the detail. A failure is never named here. */
   trailing?: JSX.Element;
-  status: ToolStatus | 'unavailable';
+  status: ToolStatus;
   /** Fade the whole card, for an outcome the row can't vouch for. */
   muted?: boolean;
   /** Controlled open state; omit to let the card manage its own. */
@@ -41,8 +41,7 @@ export interface ToolCardProps {
 }
 
 export function ToolCard(props: ToolCardProps) {
-  const active = () =>
-    props.status !== 'unavailable' && isToolActive(props.status);
+  const active = () => isToolActive(props.status);
   const [uncontrolledOpen, setUncontrolledOpen] = createSignal(
     props.defaultOpen ?? false
   );

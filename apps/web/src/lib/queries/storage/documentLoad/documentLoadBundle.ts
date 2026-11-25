@@ -52,23 +52,12 @@ export function documentLoadQueryOptions(documentId: string) {
 }
 
 export function fetchDocumentLoadBundle(
-  documentId: string,
-  audience?: 'signed-out'
+  documentId: string
 ): Promise<LoadBundleResult> {
-  const options = documentLoadQueryOptions(documentId);
   return loadResult(
-    catchToResult(() => {
-      // Recheck a public grant on every open and keep it out of the account cache.
-      if (audience === 'signed-out') {
-        return queryClient.fetchQuery({
-          ...options,
-          queryKey: documentLoadKeys.signedOutBundle(documentId).queryKey,
-          staleTime: 0,
-          gcTime: 0,
-        });
-      }
-      return queryClient.fetchQuery(options);
-    })
+    catchToResult(() =>
+      queryClient.fetchQuery(documentLoadQueryOptions(documentId))
+    )
   );
 }
 

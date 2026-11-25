@@ -37,7 +37,6 @@ bunx vite --config src/features/onboarding/browser-test/vite.config.ts
   "Macro is better on desktop", instead of landing in the app; `&handoff=android`
   shows the Google Play button.
 - `/?view=flow&step=plan` opens that step. `step` must be a current step name.
-  Add `&billing=off` to exercise a saved or linked plan step in a self-hosted build.
   Progress is stored in localStorage, so a later load without the query stays
   on the saved step. Saved progress wins over `step`.
 

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import {
   clearPendingConnectApp,
   requestConnectApp,
@@ -373,7 +372,7 @@ describe('unified Integrations page', () => {
       screen.queryByRole('button', { name: 'Set up local agents' })
     ).toBeNull();
     expect(
-      screen.getByRole('button', { name: `Set up ${APP_NAME} in AI apps` })
+      screen.getByRole('button', { name: 'Set up Macro in AI apps' })
     ).toBeTruthy();
   });
 
@@ -388,7 +387,7 @@ describe('unified Integrations page', () => {
       />
     ));
     fireEvent.click(
-      screen.getByRole('button', { name: `Set up ${APP_NAME} in AI apps` })
+      screen.getByRole('button', { name: 'Set up Macro in AI apps' })
     );
     expect(onOpenMacroMcp).toHaveBeenCalledOnce();
     expect(onOpenLocalAgents).not.toHaveBeenCalled();
@@ -561,7 +560,7 @@ describe('unified Integrations page', () => {
     expect(screen.getByText('Granola')).toBeTruthy();
     expect(screen.queryByText('GitHub')).toBeNull();
     expect(
-      screen.queryByRole('button', { name: `Set up ${APP_NAME} in AI apps` })
+      screen.queryByRole('button', { name: 'Set up Macro in AI apps' })
     ).toBeNull();
   });
 

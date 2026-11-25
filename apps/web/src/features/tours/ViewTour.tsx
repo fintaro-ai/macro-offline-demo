@@ -3,9 +3,7 @@ import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { enableInAppTours } from '@core/constant/featureFlags';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { createUserScopedStorage } from '@core/util/userScopedStorage';
-import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { useConnectors } from '@queries/connectors';
 import { useEmailLinksQuery } from '@queries/email/link';
 import { createMediaQuery } from '@solid-primitives/media';
@@ -217,14 +215,9 @@ function ConnectAction(props: { connector: ViewTourConnector }) {
 
 function EmailConnectAction(props: { label: string; onConnect: () => void }) {
   const links = useEmailLinksQuery();
-  const isMailbox = useIsMailboxLink();
-  const providers = useEmailProviderAvailability();
-  // Unknown counts as connected so the button never flashes in. With no
-  // mailbox on offer there is nothing to connect either.
+  // Unknown counts as connected so the button never flashes in.
   const connected = () =>
-    !links.isSuccess ||
-    (links.data?.links.filter(isMailbox).length ?? 0) > 0 ||
-    providers.mailboxUnavailable();
+    !links.isSuccess || (links.data?.links.length ?? 0) > 0;
   return (
     <Show when={!connected()}>
       <ConnectButton label={props.label} onClick={props.onConnect} />

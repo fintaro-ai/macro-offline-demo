@@ -3,7 +3,6 @@
  */
 
 import { DEFAULT_ROUTE } from '@app/constants/defaultRoute';
-import { SessionExpiredRedirect } from '@components/app/SessionExpiredRedirect';
 import { setPostLoginRedirect } from '@core/util/postLoginRedirect';
 import { ThrownResultError } from '@core/util/result';
 import { QueryClientProvider } from '@tanstack/solid-query';
@@ -396,29 +395,6 @@ describe('BasePathComponent', () => {
     await vi.waitFor(() => {
       expect(mocks.clearLocalAuthSession).toHaveBeenCalled();
       expect(replace).toHaveBeenCalledWith('/app/welcome?referral_code=invite');
-    });
-  });
-
-  it('passes the current web page to sign-in after expiry', async () => {
-    const replace = vi.fn();
-    vi.stubGlobal(
-      'location',
-      Object.assign(
-        new URL('https://macro.com/app/tasks?tag=a%26b&tag=c%20d#section'),
-        { replace }
-      )
-    );
-    mocks.confirmSessionExpired.mockResolvedValue(true);
-    const container = document.createElement('div');
-    dispose = render(() => <SessionExpiredRedirect />, container);
-
-    await vi.waitFor(() => {
-      expect(replace.mock.calls).toHaveLength(1);
-      const welcome = new URL(replace.mock.calls[0]?.[0], window.location.href);
-      expect(welcome.pathname).toBe('/app/welcome');
-      expect(welcome.searchParams.get('redirect')).toBe(
-        '/tasks?tag=a%26b&tag=c%20d#section'
-      );
     });
   });
 

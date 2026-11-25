@@ -4,10 +4,6 @@ import { defineConfig, devices } from '@playwright/test';
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const webDirectory = fileURLToPath(new URL('../../../../', import.meta.url));
 const port = Number(process.env.MESSAGE_READ_BROWSER_PORT ?? 3138);
-const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-const chromiumLaunch = chromiumExecutable
-  ? { launchOptions: { executablePath: chromiumExecutable } }
-  : {};
 export default defineConfig({
   testDir: directory,
   testMatch: '*.browser.e2e.ts',
@@ -16,6 +12,9 @@ export default defineConfig({
   reporter: 'line',
   use: {
     baseURL: `http://127.0.0.1:${port}`,
+    launchOptions: {
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -25,43 +24,14 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}`,
   },
   projects: [
-    {
-      name: 'desktop',
-      use: {
-        ...devices['Desktop Chrome'],
-        ...chromiumLaunch,
-        permissions: ['notifications'],
-      },
-    },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'phone',
-      use: {
-        ...devices['iPhone 13'],
-        browserName: 'chromium',
-        ...chromiumLaunch,
-      },
+      use: { ...devices['iPhone 13'], browserName: 'chromium' },
     },
     {
       name: 'tablet',
-      use: {
-        ...devices['iPad Mini'],
-        browserName: 'chromium',
-        ...chromiumLaunch,
-      },
-    },
-    {
-      name: 'firefox',
-      use: {
-        ...devices['Desktop Firefox'],
-        browserName: 'firefox',
-        permissions: ['notifications'],
-        launchOptions: {
-          firefoxUserPrefs: {
-            'permissions.default.desktop-notification': 1,
-            'alerts.useSystemBackend': false,
-          },
-        },
-      },
+      use: { ...devices['iPad Mini'], browserName: 'chromium' },
     },
   ],
 });

@@ -5,11 +5,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { GithubPrEventAction } from './githubPrEventAction';
+import type { GithubPrEventStatus } from './githubPrEventStatus';
 import type { GithubPrStatusChangedAllOfBaseBranch } from './githubPrStatusChangedAllOfBaseBranch';
 import type { GithubPrStatusChangedAllOfHeadBranch } from './githubPrStatusChangedAllOfHeadBranch';
 import type { GithubPrStatusChangedAllOfMergedAt } from './githubPrStatusChangedAllOfMergedAt';
 import type { GithubPrStatusChangedAllOfPreviousStatus } from './githubPrStatusChangedAllOfPreviousStatus';
-import type { GithubPrEventStatus } from './githubPrEventStatus';
 
 export type GithubPrStatusChangedAllOf = {
   /** The webhook action that triggered this notification. */

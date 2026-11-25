@@ -25,7 +25,6 @@ import {
 } from '@app/features/calendar/views/event-replacement';
 import { EventForwardInvitationAction } from '@app/features/calendar-view/components/EventGuests';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
-import { useAddInboxFlow } from '@core/email-link';
 import { useHotkeyDOMScope } from '@core/hotkey/hotkeys';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Spinner } from '@ui';
@@ -96,9 +95,6 @@ function EventComposerContent(
   const macroCallsEnabled = props.macroCallsEnabled;
   const [attachHotkeys] = useHotkeyDOMScope('event-composer', true);
   const close = () => panel.handle.close();
-  const startAddInbox = useAddInboxFlow();
-  const connectCalendar = () =>
-    fireAndForget(startAddInbox({ scopes: 'gmail_and_calendar' }), 'add-inbox');
   const guestInvitesEnabled = useCalendarGuestInvitesFlag();
   const invitationForwardEnabled = useCalendarInvitationForwardFlag();
   const [preferences] = useCalendarPreferences();
@@ -208,9 +204,6 @@ function EventComposerContent(
         onCalendarChange={props.onCalendarChange}
         onDirtyChange={props.onDirtyChange}
         onCancel={close}
-        onConnectCalendar={
-          editor.calendarsLoaded() ? connectCalendar : undefined
-        }
         onSubmit={editor.save}
         onReplace={
           replaceable()

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import CheckIcon from '@icon/system/bold/check-bold.svg?component-solid';
 import ClipboardIcon from '@icon/system/bold/clipboard-bold.svg?component-solid';
 import { Button } from '@ui';
@@ -17,7 +16,7 @@ export function AiChatEmptyState() {
             <div class="mb-2 inline-flex items-center rounded-xs border border-accent/20 bg-accent/10 px-2 py-1 text-xs text-accent">
               Macro MCP
             </div>
-            <h2 class="text-xl/tight">Connect AI to {APP_NAME}</h2>
+            <h2 class="text-xl/tight">Connect AI to Macro</h2>
             <p class="mt-2 max-w-[56ch] text-sm/6 text-ink-muted">
               Use macro with your favorite AI chat client or code editor
             </p>

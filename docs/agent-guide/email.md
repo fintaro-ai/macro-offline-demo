@@ -92,10 +92,7 @@ focus) hides it on that device for good (`localStorage`
 keyboard focus skips it.
 Compose via the `Email` button (or `Create` → `Email E`). On a fresh local user it
 shows `Connect your email`; Gmail/Google Workspace and enabled Outlook connections
-use provider consent. Most functionality needs a connected account. Mail's
-empty states omit the Documentation button.
-
-Search is `Ctrl+F` within the surface: it focuses the list header's search field, and when a thread or a new email has replaced the list it is left to the browser's find. Outside a text field, `/` opens the app's Search view from Email in every state, as in every other view. The Email sidebar has no search field. The search field takes Gmail-style operators as typed text (`subject:lunch`, `from:ana`, `is:unread`, `has:attachment`, `after:2025/01/31`, `newer_than:1m`, `-in:inbox`), which the search service reads; the list in `crates/search_service/AGENTS.md` is the reference.
+use provider consent. Most functionality needs a connected account. Search is `Ctrl+F` within the surface: it focuses the list header's search field, and when a thread or a new email has replaced the list it is left to the browser's find. Outside a text field, `/` opens the app's Search view from Email in every state, as in every other view. The Email sidebar has no search field. The search field takes Gmail-style operators as typed text (`subject:lunch`, `from:ana`, `is:unread`, `has:attachment`, `after:2025/01/31`, `newer_than:1m`, `-in:inbox`), which the search service reads; the list in `crates/search_service/AGENTS.md` is the reference.
 
 Email search covers all mail from every tab ("Search all mail"), as the All
 tab lists it, except Spam and Trash, which the search index leaves out (they
@@ -1013,10 +1010,6 @@ thread is untouched. View recipients read without a reply box, and only the
 owner keeps tags and side-panel edits. To verify, share a thread from one
 account at each level, open it from a second account under Shared, reply at
 edit, and check the reply arrives in the first account's conversation.
-Existing links with different spellings of the same thread UUID use the same
-sharing policy. Downgrade the channel grant and verify the recipient can still
-read. Remove that grant and verify the recipient loses access when it was their
-only grant.
 
 The load gate and message body share one live thread source in both hosts. Cached
 body rendering should not wait for a second thread fetch, optional References,

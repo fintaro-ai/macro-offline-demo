@@ -1,4 +1,3 @@
-import { DEFAULT_APP_ORIGIN } from '@macro-inc/lexical-core/utils/appOrigin';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -59,9 +58,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_POSTHOG_HOST', 'https://analytics.example.com');
-  vi.stubEnv('VITE_POSTHOG_API_KEY', 'test-key');
-  vi.stubEnv('VITE_ANALYTICS_CONSENT', 'none');
+  vi.stubEnv('VITE_POSTHOG_API_KEY', '');
   vi.stubGlobal('gtag', mocks.gtag);
   vi.stubGlobal('fbq', mocks.fbq);
   mocks.platform = 'web';
@@ -90,70 +87,106 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it.each([undefined, '', '  '])(
-  'keeps PostHog off when the host is %s even with an API key',
-  async (host) => {
-    vi.stubEnv('VITE_POSTHOG_API_KEY', 'test-key');
-    vi.stubEnv('VITE_POSTHOG_HOST', host);
-    const { analytics } = await import('./analytics');
+function hasMetaPixel() {
+  return document.head.innerHTML.includes('connect.facebook.net');
+}
 
-    analytics.initializeProviders();
-    analytics.track('test_event', {}, ['posthog']);
-    analytics.identify('test-user', {});
-
-    expect(mocks.init).not.toHaveBeenCalled();
-    expect(mocks.capture).not.toHaveBeenCalled();
-    expect(mocks.identify).not.toHaveBeenCalled();
-  }
-);
-
-describe('analytics platform support', () => {
-  it.each([
-    ['web', false, 'desktop-web'],
-    ['web', true, 'mobile-web'],
-    ['ios', false, 'mobile-app'],
-    ['android', false, 'mobile-app'],
-    ['desktop', false, 'desktop-app'],
-  ] as const)(
-    'uses PostHog without Google or Meta on %s (touch: %s)',
-    async (platform, touch, device) => {
+describe('Meta pixel platform support', () => {
+  it.each(['ios', 'android', 'desktop'] as const)(
+    'does not load or call Meta on %s, while keeping other analytics working',
+    async (platform) => {
       mocks.platform = platform;
-      mocks.touch = touch;
-      vi.stubEnv('VITE_POSTHOG_API_KEY', 'test-key');
+      // Native builds never install fbq. A missed guard would also prevent
+      // the subsequent PostHog identify/pageview in the shared try blocks.
+      vi.stubGlobal('fbq', undefined);
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
       const { analytics } = await import('./analytics');
 
       analytics.initializeProviders();
-      analytics.track('test_event', {}, ['posthog']);
+      expect(hasMetaPixel()).toBe(false);
+      expect(document.head.querySelector('noscript')).toBeNull();
+
+      analytics.trackMeta('Lead');
+      analytics.track('test_event', {}, ['meta-pixel', 'ga', 'posthog']);
       analytics.identify('test-user', {});
       analytics.pageView('Inbox');
 
-      expect(document.head.innerHTML).not.toMatch(
-        /googletagmanager\.com|google-analytics\.com|connect\.facebook\.net/
-      );
-      expect(document.head.querySelector('noscript')).toBeNull();
-      expect(mocks.gtag).not.toHaveBeenCalled();
-      expect(mocks.fbq).not.toHaveBeenCalled();
-      expect(mocks.init).toHaveBeenCalledWith(
-        'test-key',
-        expect.objectContaining({
-          api_host: 'https://analytics.example.com',
-          ui_host: 'https://analytics.example.com',
-        })
-      );
       expect(mocks.identify).toHaveBeenCalledWith('test-user', {});
       expect(mocks.capture).toHaveBeenCalledWith(
         'test_event',
-        expect.objectContaining({ macro_device: device }),
+        expect.any(Object),
         undefined
       );
       expect(mocks.capture).toHaveBeenCalledWith(
         '$pageview',
-        expect.objectContaining({ $title: 'Inbox', macro_device: device })
+        expect.objectContaining({ $title: 'Inbox' })
+      );
+      expect(mocks.gtag).toHaveBeenCalledWith(
+        'event',
+        'page_view',
+        expect.objectContaining({ page_title: 'Inbox' })
       );
       expect(error).not.toHaveBeenCalled();
     }
   );
+
+  it.each([false, true])(
+    'keeps Meta initialization and tracking on web (touch: %s)',
+    async (touch) => {
+      mocks.touch = touch;
+      mocks.metaHost = 'macro.com';
+      const { analytics } = await import('./analytics');
+      expect(hasMetaPixel()).toBe(true);
+
+      analytics.trackMeta('Lead', {}, { eventID: 'test-lead' });
+      analytics.track('test_custom_event', {}, ['meta-pixel']);
+      analytics.identify('test-user', {});
+      analytics.pageView('Inbox');
+
+      expect(mocks.fbq).toHaveBeenCalledWith(
+        'track',
+        'Lead',
+        expect.objectContaining({
+          macro_device: touch ? 'mobile-web' : 'desktop-web',
+        }),
+        { eventID: 'test-lead' }
+      );
+      expect(mocks.fbq).toHaveBeenCalledWith(
+        'trackCustom',
+        'test_custom_event',
+        expect.any(Object),
+        undefined
+      );
+      expect(mocks.fbq).toHaveBeenCalledWith(
+        'init',
+        expect.any(String),
+        expect.objectContaining({ external_id: 'test-user' })
+      );
+      expect(mocks.fbq).toHaveBeenCalledWith(
+        'track',
+        'PageView',
+        expect.objectContaining({ content_name: 'Inbox' })
+      );
+    }
+  );
+
+  it.each([
+    'dev.macro.com',
+    'staging.macro.com',
+    'branch-abc-preview.macro.com',
+    'macro-dev.zeta.health',
+    'localhost',
+  ])('does not load or call the production pixel on %s', async (hostname) => {
+    mocks.metaHost = hostname;
+    const { analytics } = await import('./analytics');
+
+    expect(hasMetaPixel()).toBe(false);
+    analytics.trackMeta('CompleteRegistration', {}, { eventID: 'signup:1' });
+    analytics.pageView('Inbox');
+    analytics.identify('user', { email: 'user@example.com' });
+
+    expect(mocks.fbq).not.toHaveBeenCalled();
+  });
 });
 
 describe('PostHog flag environment', () => {
@@ -302,7 +335,6 @@ describe('PostHog exception frames', () => {
     'points %s bundle frames at the public web bundle so PostHog can fetch its source map',
     async (platform) => {
       mocks.platform = platform;
-      vi.stubEnv('VITE_APP_ORIGIN', undefined);
 
       expect(
         await sendException([
@@ -313,9 +345,9 @@ describe('PostHog exception frames', () => {
           'https://cdn.example.com/app/vendor.js',
         ])
       ).toEqual([
-        `${DEFAULT_APP_ORIGIN}/app/app-xMZRw8gs.js`,
-        `${DEFAULT_APP_ORIGIN}/app/chunk-AbC123.js`,
-        `${DEFAULT_APP_ORIGIN}/app/chunk-AbC123.js`,
+        'https://macro.com/app/app-xMZRw8gs.js',
+        'https://macro.com/app/chunk-AbC123.js',
+        'https://macro.com/app/chunk-AbC123.js',
         'tauri://localhost',
         'https://cdn.example.com/app/vendor.js',
       ]);
@@ -408,6 +440,14 @@ describe('mobile capture linked to the account', () => {
     expect(mocks.identify).toHaveBeenCalledWith('macro|person@example.com', {
       email: 'person@example.com',
     });
+    expect(mocks.gtag).toHaveBeenCalledWith(
+      'config',
+      expect.any(String),
+      expect.objectContaining({
+        user_id: 'macro|person@example.com',
+        email: 'person@example.com',
+      })
+    );
     expect(mocks.capture).toHaveBeenCalledWith('$merge_dangerously', {
       alias: 'person@example.com',
     });

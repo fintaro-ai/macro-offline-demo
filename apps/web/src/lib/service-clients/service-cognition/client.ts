@@ -25,7 +25,6 @@ import type { GetBatchPreviewResponse } from './generated/schemas/getBatchPrevie
 import type { GetChatPermissionsResponse } from './generated/schemas/getChatPermissionsResponse';
 import type { GetChatResponse } from './generated/schemas/getChatResponse';
 import type { GetChatsForAttachmentResponse } from './generated/schemas/getChatsForAttachmentResponse';
-import type { SkillsResponse } from './generated/schemas/skillsResponse';
 import type { StopChatStreamRequest } from './generated/schemas/stopChatStreamRequest';
 import type { StopChatStreamResponse } from './generated/schemas/stopChatStreamResponse';
 import type { StructuredCompletionRequest } from './generated/schemas/structuredCompletionRequest';
@@ -56,11 +55,6 @@ function dcsFetch<T extends ObjectLike = never>(
 type IdMappingResponse = { target_id: string | null };
 
 export const cognitionApiServiceClient = {
-  /** The caller's most recently updated skills, built-in ones last. */
-  async listSkills() {
-    return await dcsFetch<SkillsResponse>('/skills', { method: 'GET' });
-  },
-
   /** Creates a mapping from source_id to target_id */
   async createIdMapping(args: { source_id: string; target_id: string }) {
     const { source_id, target_id } = args;

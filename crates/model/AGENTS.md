@@ -10,8 +10,6 @@ authentication — one of the most widely depended-on crates in the backend.
 
 - `src/document.rs` + `src/document/`: document models, `DocumentFamily`,
   file type, listing, and API responses.
-- `src/document_storage_service_internal.rs`: shared internal DSS contracts,
-  including the optional original-file fields in `ContentUploadedRequest`.
 - `src/item.rs` + `src/item/map_item.rs`: the generic item abstraction shared
   across documents/folders/projects.
 - `src/chat.rs`, `src/thread.rs`, `src/project.rs`: chat, thread, and project

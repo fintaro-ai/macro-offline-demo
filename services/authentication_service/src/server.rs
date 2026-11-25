@@ -3,7 +3,6 @@
 
 use analytics_client::{
     AnalyticsClient, AnalyticsClientConfig, GoogleAnalyticsConfig, MetaConfig, PostHogConfig,
-    UmamiConfig,
 };
 use anyhow::{Context, anyhow};
 use bots::outbound::pg_bots_repo::PgBotsRepo;
@@ -131,17 +130,6 @@ async fn run_server() -> anyhow::Result<()> {
 
     // Parse our configuration from the environment.
     let config = Config::from_env().context("expected to be able to generate config")?;
-    let auth_email_sender = config.auth_email_sender()?;
-    let original_url_policy = config.original_url_policy()?;
-    let workspace_terms_version = config.configured_workspace_terms_version()?;
-    let signup_support_channel =
-        crate::service::user::support_channel::SignupSupportChannel::parse(
-            config.signup_support_channel_enabled,
-            config.signup_support_channel_contacts.value(),
-            config.signup_support_channel_welcome.value(),
-            config.signup_support_channel_name.value(),
-        )?
-        .map(Arc::new);
     let account_link_state_key = config.account_link_state_key()?;
     let signup_policy = Arc::new(
         config
@@ -384,12 +372,18 @@ async fn run_server() -> anyhow::Result<()> {
                 }
             }),
         meta: match config.environment {
-            Environment::Production => MetaConfig::from_optional(
-                config.meta_pixel_id.value(),
-                config.meta_access_token.value(),
-                config.meta_test_event_code.value(),
-            )
-            .inspect(|_| tracing::info!("configuring Meta Conversions API")),
+            Environment::Production => config
+                .meta_pixel_id
+                .value()
+                .zip(config.meta_access_token.value())
+                .map(|(pixel_id, access_token)| {
+                    tracing::info!("configuring Meta Conversions API");
+                    MetaConfig {
+                        pixel_id: pixel_id.to_string(),
+                        access_token: access_token.to_string(),
+                        test_event_code: config.meta_test_event_code.value().map(str::to_string),
+                    }
+                }),
             Environment::Develop | Environment::Local => {
                 tracing::info!("skipping Meta Conversions API outside production");
                 None
@@ -405,19 +399,6 @@ async fn run_server() -> anyhow::Result<()> {
                     .unwrap_or(DEFAULT_POSTHOG_HOST)
                     .to_string(),
             }
-        }),
-        umami: UmamiConfig::from_optional(
-            config.umami_host.value(),
-            config.umami_website_id.value(),
-            config.umami_server_ids.value(),
-            Some(config.analytics_id_secret.as_ref()),
-            config.analytics_team_secret.value(),
-            config.umami_internal_domains.value(),
-            config.environment,
-            user_consent::objection_lookup::pg_objection_lookup(db.clone()),
-        )
-        .inspect(|umami| {
-            tracing::info!(server_ids = umami.server_ids, "configuring Umami");
         }),
     }));
     tracing::trace!("initialized analytics client");
@@ -579,14 +560,6 @@ async fn run_server() -> anyhow::Result<()> {
     let user_language_service = Arc::new(UserLanguageServiceImpl::new(PgUserLanguageRepo::new(
         db.clone(),
     )));
-
-    let user_consent_service = Arc::new(
-        user_consent::domain::service::UserConsentServiceImpl::new(
-            user_consent::outbound::pg_user_consent_repo::PgUserConsentRepo::new(db.clone()),
-            config.analytics_id_key()?,
-        )
-        .with_workspace_terms_version(workspace_terms_version),
-    );
 
     // Invites that turn into teammates and referrals that sign up earn the
     // inviter AI credit (or more free allowance).
@@ -767,26 +740,6 @@ async fn run_server() -> anyhow::Result<()> {
     .with_owned_entity_cleanup(team_owned_entity_cleanup)
     .with_crm_access_rollout(crm_access_rollout)
     .with_invite_rewarder(Arc::new(invite_rewards));
-    // Each new team gets a private channel with the configured operator
-    // contacts; existing feedback channels still need membership cleanup.
-    let feedback_channel = config.team_feedback_channel();
-    if let Some(config) = &feedback_channel {
-        tracing::info!(
-            contacts = config.contacts().len(),
-            "team feedback channel creation enabled"
-        );
-    }
-    let teams_service_impl = teams_service_impl.with_feedback_channel(Arc::new(
-        teams::domain::feedback_channel::FeedbackChannelProvisioner::new(
-            feedback_channel,
-            channel_service.clone(),
-            teams::outbound::feedback_channel_repo::FeedbackChannelRepositoryImpl::new(db.clone()),
-            crate::outbound::team_feedback_welcome::MessageCommandsWelcomePoster::new(
-                channel_messages.clone(),
-                entity_access_service_impl.clone(),
-            ),
-        ),
-    ));
     let computer_rollout = feature_flags
         .clone()
         .map(hosted_runtimes::domain::rollout::ComputerRollout::new)
@@ -1038,16 +991,8 @@ async fn run_server() -> anyhow::Result<()> {
         ),
     ));
 
-    let task_standard_service =
-        Arc::new(teams::domain::task_standard::TaskStandardServiceImpl::new(
-            teams::outbound::task_standard_repo::TaskStandardRepositoryImpl::new(db.clone()),
-        ));
-
     let server_result = api::setup_and_serve(
         ApiContext {
-            auth_email_sender,
-            signup_support_channel,
-            original_url_policy,
             inbox_connections: Arc::new(email::domain::inbox_entitlement::InboxConnectionService(
                 email::outbound::EmailPgRepo::new(db.clone()),
             )),
@@ -1076,10 +1021,7 @@ async fn run_server() -> anyhow::Result<()> {
             signup_policy,
             rate_limit_service: rate_limit,
             event_broker: macro_event_broker.clone(),
-            consent_scopes: crate::api::context::ConsentScopePolicy {
-                calendar_enabled: config.calendar_scope_enabled,
-                gmail_mailbox_enabled: config.gmail_mailbox_enabled,
-            },
+            calendar_scope_enabled: config.calendar_scope_enabled,
             google_authorization_url,
             account_link_state_key,
             jwt_args,
@@ -1101,14 +1043,12 @@ async fn run_server() -> anyhow::Result<()> {
             computer_service,
             team_agents_service,
             domain_notice_service,
-            task_standard_service,
             channel_service: Arc::new(channel_service),
             channel_messages,
             favorites_service: Arc::new(favorites_service),
             entity_access_service: entity_access_service_impl,
             referral_service: Arc::new(referral_service),
             user_language_service,
-            user_consent_service,
             gtm_invite_service,
             system_status_service,
             native_app_service: Arc::new(NativeAppServiceImpl {

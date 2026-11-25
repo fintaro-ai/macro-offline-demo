@@ -117,7 +117,6 @@ vi.mock('../ui', () => ({
   ),
   ToolGroup: (props: {
     count: number;
-    previewUnavailable?: boolean;
     live?: boolean;
     steps?: readonly { label: string; status: string }[];
     summary?: string;
@@ -126,7 +125,6 @@ vi.mock('../ui', () => ({
     <div
       data-count={props.count}
       data-failure-tally={String('failed' in props)}
-      data-preview-unavailable={String(props.previewUnavailable ?? false)}
       data-live-line={String(props.live ?? false)}
       data-steps={props.steps
         ?.map((step) => `${step.label}:${step.status}`)
@@ -779,25 +777,6 @@ describe('Message tool runs', () => {
     expect(view.getByTestId('group').dataset.steps).toBe(
       'Read a.rs:completed|Searched documents:completed|Reading a document:running'
     );
-  });
-
-  it('marks an unavailable preview in a saved receipt', () => {
-    const view = render(() => (
-      <Message
-        message={message(
-          [program('create'), text('Task created.')],
-          { kind: 'end_turn' },
-          [
-            row('create:0', 'Create Task'),
-            row('create:1', 'Present Session View', 'failed'),
-          ]
-        )}
-        inFlight={false}
-      />
-    ));
-    const group = view.getByTestId('group');
-    expect(group.dataset.count).toBe('2');
-    expect(group.dataset.previewUnavailable).toBe('true');
   });
 
   it("counts a program's steps with the run's calls, failed or not", () => {

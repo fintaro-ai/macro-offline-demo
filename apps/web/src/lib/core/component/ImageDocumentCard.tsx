@@ -1,5 +1,4 @@
 import { useSplitLayout } from '@components/app/split-layout/layout';
-import { createImageBlobUrl } from '@core/util/imageBlobUrl';
 import { openInNewSplitForMention } from '@core/util/openInNewSplit';
 import { useSplitNavigationHandler } from '@core/util/useSplitNavigationHandler';
 import Image from '@icon/system/regular/image.svg';
@@ -53,18 +52,10 @@ export function ImageDocumentCard(props: {
 }) {
   const query = useBinaryDocumentQuery(() => props.documentId);
   // A pending query must not suspend the surrounding transcript.
-  const storageUrl = () => (query.isSuccess ? query.data : undefined);
-  // The image CSP does not list the storage host, so the image is shown from
-  // a blob URL.
-  const [fetchFailed, setFetchFailed] = createSignal(false);
-  const url = createImageBlobUrl(storageUrl, {
-    onError: () => setFetchFailed(true),
-  });
+  const url = () => (query.isSuccess ? query.data : undefined);
   const [failedUrl, setFailedUrl] = createSignal<string>();
   const failed = () =>
-    query.isError ||
-    fetchFailed() ||
-    (url() !== undefined && failedUrl() === url());
+    query.isError || (url() !== undefined && failedUrl() === url());
   const { insertSplit, replaceOrInsertSplit } = useSplitLayout();
   const open = useSplitNavigationHandler<HTMLButtonElement>((event) => {
     const split = { type: 'image' as const, id: props.documentId };

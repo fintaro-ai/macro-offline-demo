@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { MagicChipDecoratorProps } from '@macro-inc/lexical-core';
 import {
   handleAgentSessionUpdated,
@@ -433,7 +432,7 @@ describe('createMagicChipModel', () => {
   );
 
   it.each(['in-memory', 'macro-inmem', 'sandbox'])(
-    `names the %s session ${APP_NAME} Agent, not ${APP_NAME} Agent Agent`,
+    'names the %s session Macro Agent, not Macro Agent Agent',
     async (harness) => {
       serviceClient.get.mockResolvedValue({
         isOk: () => true,
@@ -451,7 +450,7 @@ describe('createMagicChipModel', () => {
         return dispose;
       });
       await settle();
-      expect(model.header()?.agent).toBe(`${APP_NAME} Agent`);
+      expect(model.header()?.agent).toBe('Macro Agent');
       dispose();
     }
   );

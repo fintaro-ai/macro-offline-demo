@@ -250,9 +250,7 @@ macro_rules! service_url {
         $v:vis struct $n:ident {
             local: $local:literal,
             dev: $dev:literal,
-            prod: $prod:expr
-            $(, fallback_from_override: $fallback_type:ident, $fallback_path:literal)?
-            $(,)?
+            prod: $prod:literal $(,)?
         }
     ) => {
         $crate::paste::paste! {
@@ -273,29 +271,11 @@ macro_rules! service_url {
                 #[doc = "Default URL for [`macro_env::Environment::Production`]."]
                 $v const PROD: &'static str = $prod;
 
-                fn resolved_override() -> Result<Option<Self>, $crate::ServiceUrlVarErr> {
-                    if let Some(value) = $crate::read_override_env(Self::OVERRIDE_ENV_VAR_NAME)? {
-                        return Ok(Some(Self::from_owned(value)));
-                    }
-                    $(
-                        if let Some(base_url) =
-                            $crate::read_override_env($fallback_type::OVERRIDE_ENV_VAR_NAME)?
-                        {
-                            return Ok(Some(Self::from_owned(format!(
-                                "{}{}",
-                                base_url.trim_end_matches('/'),
-                                $fallback_path,
-                            ))));
-                        }
-                    )?
-                    Ok(None)
-                }
-
                 #[doc = "Create a new instance of [`Self`], using the override env var if set and otherwise selecting a default from [`macro_env::Environment::new_or_prod`]."]
                 #[allow(dead_code)]
                 $v fn new() -> Result<Self, $crate::ServiceUrlVarErr> {
-                    if let Some(value) = Self::resolved_override()? {
-                        return Ok(value);
+                    if let Some(value) = $crate::read_override_env(Self::OVERRIDE_ENV_VAR_NAME)? {
+                        return Ok(Self($crate::ServiceUrl::owned(value)));
                     }
 
                     Ok(Self::default_for_environment($crate::macro_env::Environment::new_or_prod()))
@@ -310,8 +290,8 @@ macro_rules! service_url {
                 #[doc = "Create a new instance of [`Self`] for a specific environment, using the override env var if set."]
                 #[allow(dead_code)]
                 $v fn new_for_environment(environment: $crate::macro_env::Environment) -> Result<Self, $crate::ServiceUrlVarErr> {
-                    if let Some(value) = Self::resolved_override()? {
-                        return Ok(value);
+                    if let Some(value) = $crate::read_override_env(Self::OVERRIDE_ENV_VAR_NAME)? {
+                        return Ok(Self($crate::ServiceUrl::owned(value)));
                     }
 
                     Ok(Self::default_for_environment(environment))
@@ -447,9 +427,7 @@ macro_rules! service_url {
                 $field_vis:vis $field_name:ident {
                     local: $field_local:literal,
                     dev: $field_dev:literal,
-                    prod: $field_prod:expr
-                    $(, fallback_from_override: $field_fallback_type:ident, $field_fallback_path:literal)?
-                    $(,)?
+                    prod: $field_prod:literal $(,)?
                 }
             ),* $(,)?
         }
@@ -462,7 +440,6 @@ macro_rules! service_url {
                         local: $field_local,
                         dev: $field_dev,
                         prod: $field_prod,
-                        $(fallback_from_override: $field_fallback_type, $field_fallback_path,)?
                     }
                 );
             )*
@@ -514,13 +491,6 @@ macro_rules! service_url {
     };
 }
 
-// Use the same origin for the const production app URL and its public routes.
-macro_rules! production_app_origin {
-    () => {
-        "https://workspace.fintaro.ai"
-    };
-}
-
 service_url! {
     /// Common service URLs used by Macro services.
     pub struct ServiceUrls {
@@ -528,7 +498,7 @@ service_url! {
         pub AppServiceUrl {
             local: "http://localhost:3000",
             dev: "https://dev.macro.com",
-            prod: production_app_origin!(),
+            prod: "https://macro.com",
         },
         /// Authentication service API URL.
         pub AuthServiceUrl {
@@ -577,16 +547,6 @@ service_url! {
             local: "http://localhost:8089",
             dev: "https://dev-gateway.macro.com/notification",
             prod: "https://gateway.macro.com/notification",
-        },
-        /// Public notification endpoint embedded in links sent to users (such as
-        /// email unsubscribe links). The production default and app overrides
-        /// use the app's public `/notification` prefix. [`NotificationServiceUrl`]
-        /// may point to a cluster-internal address.
-        pub NotificationPublicUrl {
-            local: "http://localhost:8089",
-            dev: "https://dev-gateway.macro.com/notification",
-            prod: concat!(production_app_origin!(), "/notification"),
-            fallback_from_override: AppServiceUrl, "/notification",
         },
         /// Static file service/CDN URL.
         pub StaticFileServiceUrl {
@@ -724,15 +684,6 @@ service_url! {
             local: "http://localhost:8787",
             dev: "https://sync-service-dev3.macroverse.workers.dev",
             prod: "https://sync-service-prod2.macroverse.workers.dev",
-        },
-        /// Host artifact pages are served under, one subdomain per artifact:
-        /// `<document_id>.` goes before the host. It sits on the preview
-        /// gateway's registrable domain, outside macro.com, because pages run
-        /// agent-written scripts. Served by document storage service.
-        pub ArtifactContentUrl {
-            local: "http://artifacts.localhost:8086",
-            dev: "https://artifacts.dev.macro-agent-gateway.com",
-            prod: "https://artifacts.macro-agent-gateway.com",
         },
         /// AI editing worker API URL.
         pub AiEditingWorkerUrl {

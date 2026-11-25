@@ -3,7 +3,6 @@ import {
   ComposerAddMenu,
   type ComposerAddMenuGroup,
 } from '@channel/Input/ComposerAddMenu';
-import { APP_NAME } from '@core/constant/appName';
 import { ConnectedAppIcon } from '@core/connectors/ConnectedAppIcon';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useSettingsTabAvailable } from '@core/constant/settingsTabsConfig';
@@ -173,7 +172,7 @@ export function AgentComposerAddMenu(props: {
         {
           id: 'connect',
           label: 'Add connections',
-          description: `Connect more apps to ${APP_NAME}`,
+          description: 'Connect more apps to Macro',
           icon: <PlusIcon />,
           onSelect: () => openTarget({ kind: 'overview' }),
         },

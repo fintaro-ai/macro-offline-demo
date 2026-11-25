@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { MACRO_AGENT_PRINCIPAL_ID } from '@core/constant/macroAgent';
 import {
   MACRO_CODER_NAME,
@@ -153,7 +152,7 @@ describe('message sender normalization', () => {
     expect(getBotDisplayName(message.sender_id, message.sender)).toBe(
       'Claude Code'
     );
-    expect(getBotDisplayName(MACRO_AGENT_PRINCIPAL_ID)).toBe(APP_NAME);
+    expect(getBotDisplayName(MACRO_AGENT_PRINCIPAL_ID)).toBe('Macro');
   });
 
   it('uses a generic label rather than exposing an unknown bot UUID', () => {

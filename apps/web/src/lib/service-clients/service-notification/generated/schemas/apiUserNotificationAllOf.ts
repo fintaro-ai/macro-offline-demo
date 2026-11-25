@@ -5,10 +5,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ApiUserNotificationAllOfDeletedAt } from './apiUserNotificationAllOfDeletedAt';
-import type { NotifEvent } from './notifEvent';
 import type { ApiUserNotificationAllOfSenderId } from './apiUserNotificationAllOfSenderId';
-import type { NotificationState } from './notificationState';
 import type { ApiUserNotificationAllOfViewedAt } from './apiUserNotificationAllOfViewedAt';
+import type { NotifEvent } from './notifEvent';
+import type { NotificationState } from './notificationState';
 
 export type ApiUserNotificationAllOf = {
   /** When the notification was created. */

@@ -1,6 +1,5 @@
 import { getMeetingShareToken, getMeetingUrl } from '@channel/Call/call-link';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { useVisibleCalendarsQuery } from '@queries/calendar/calendars';
 import {
   isGuestEditRefused,
@@ -14,7 +13,6 @@ import {
   useCreateMeetingMutation,
   useUpdateMeetingMutation,
 } from '@queries/call/meetings';
-import { queryReadyGate } from '@queries/gate';
 import type { CalendarUpdateScope } from '@service-email/client';
 import {
   type Accessor,
@@ -207,12 +205,8 @@ export function useEventEditor(props: UseEventEditorProps) {
       }))
     )
   );
-  const calendarsLoaded = () =>
-    calendarsQuery.isSuccess && !calendarsQuery.isPlaceholderData;
-  const writableCalendars = createMemo(() =>
-    queryReadyGate(calendarsQuery) && !calendarsQuery.isPlaceholderData
-      ? calendarsQuery.data.filter((calendar) => calendar.isWritable)
-      : []
+  const writableCalendars = createMemo(
+    () => calendarsQuery.data?.filter((calendar) => calendar.isWritable) ?? []
   );
   const spansInboxes = createMemo(() =>
     spansMultipleInboxes(writableCalendars())
@@ -493,9 +487,7 @@ export function useEventEditor(props: UseEventEditorProps) {
       values.time.kind === 'timed' &&
       Date.parse(values.time.endsAt) <= Date.parse(values.time.startsAt)
     ) {
-      setSaveError(
-        `Give this event a duration before adding a ${APP_NAME} call.`
-      );
+      setSaveError('Give this event a duration before adding a Macro call.');
       setPending(false);
       return;
     }
@@ -643,7 +635,6 @@ export function useEventEditor(props: UseEventEditorProps) {
     detailsReadOnlyReason: () =>
       detailsLocked() ? GUEST_EDITS_RESTRICTED : undefined,
     calendarOptions,
-    calendarsLoaded,
     guestOptions,
     showRecurringEditNotice,
     pending,

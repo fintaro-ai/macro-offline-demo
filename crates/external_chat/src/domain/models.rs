@@ -29,7 +29,7 @@ pub struct AddChat {
 pub enum ChatState {
     /// Observed and sendable.
     Active,
-    /// Detached before removing a chat deleted it (legacy rows); history stays readable.
+    /// Locally detached; history stays readable.
     Detached,
 }
 

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { type ErrorResponseHandler, statusError } from '@core/util/safeFetch';
@@ -72,7 +71,7 @@ const sessionError: ErrorResponseHandler<never> = async (response) => {
     code: response.status === 401 ? 'UNAUTHORIZED' : 'HTTP_ERROR',
     message:
       message === 'repository is not available to this user'
-        ? `Connect GitHub to ${APP_NAME} with access to the selected repository, or choose a repository your ${APP_NAME} account can access.`
+        ? 'Connect GitHub to Macro with access to the selected repository, or choose a repository your Macro account can access.'
         : message || `Agent request failed (HTTP ${response.status}).`,
   };
 };

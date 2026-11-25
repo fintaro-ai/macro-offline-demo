@@ -14,20 +14,12 @@
    clears the boxes and refocuses them for retyping. The auth service allows five code
    checks a minute per address; past that the step shows "Too many attempts. Wait a minute,
    then try again." and keeps the code. Requesting a new code does not lift that wait.
-5. First login auto-creates the user, seeds onboarding content (a "Macro how to guide"
-   doc favorite, three sample tasks), and lands on
-   `/app/home`. When the deployment requires workspace terms, the app opens
-   the terms dialog first. Accept the displayed version to continue or use
-   the dialog to sign out. The starter documents share a personal `docs` tag; the
+5. First login auto-creates the user, seeds onboarding content (a "Macro Support x <name>"
+   channel, a "Macro how to guide" doc favorite, three sample tasks), and lands on
+   `/app/home`. The starter documents share a personal `docs` tag; the
    guide's `#` example is an inline mention of that same tag. A tag attachment
    failure does not block the remaining content; signup retries repair tags
    without resetting task priorities. The guide waits until its tag IDs resolve.
-   Deployments can supply different titles and Markdown, and omit the third task.
-   Where private signup support is enabled and operator contacts are configured,
-   the first verified FusionAuth sign-in also creates and favorites an
-   individual support channel.
-   A deployment that configures `TEAM_FEEDBACK_CHANNEL_CONTACTS` gives each new
-   *team* its own private feedback channel (see the channels guide).
 
 If the code was accepted but local cleanup reports a failure, **Verify** retries
 completion without submitting that consumed code again. Queued edits stay preserved
@@ -37,36 +29,6 @@ requesting another code starts a new attempt that must verify with the server.
 The iOS picker includes **Continue with Apple**. Google and Apple glyphs scale
 into their 20px slots without cropping; the phone browser regression checks the
 Apple drawing stays within its viewport.
-
-## Direct OIDC test login
-
-The parallel test-only direct OIDC flow is described in the
-[authentication service guide](../../services/authentication_service_next/README.md).
-Use the deployment-selected direct sign-in entry and an authorized test-project
-identity. This path provisions a new local account with the existing `self_serve`
-role and the provider-verified email record. It does not run legacy signup email,
-billing, or seeded-content webhooks, infer organization membership from email, or
-change an already mapped account's roles. If the base role is not configured,
-first-login provisioning fails atomically instead of leaving a partial account.
-The existing app service continues to own the app/account APIs.
-
-## Browser SSO
-
-Open `/auth/login/sso` from the app or gateway. It redirects the browser to
-`/login/sso/start` on the registered callback origin (including its service
-path prefix). Only that start sets the Secure, HttpOnly, host-only SameSite=Lax
-cookie. The provider request carries opaque state, an OIDC nonce and a PKCE
-S256 challenge. Complete the return within ten minutes in the same browser.
-A new start replaces the cookie, so an earlier tab must restart.
-
-For a web login on the deployed app, check that the return establishes a
-session and preserves the destination. For native, local and hosted-dev
-proxy logins, check that the app redeems the one-time handoff code on its own
-origin. Verify session refresh, logout and reuse of the existing identity.
-A missing cookie, changed state, expired transaction or repeated callback
-must fail before the token exchange. Keep codes, token values and callback
-URLs out of logs and captures. Sign-ins already open when the change goes
-live must restart.
 
 ## Google sign-in on a local stack
 
@@ -127,9 +89,9 @@ has run, so it gets them like a person's signup. Requesting a code outside the a
 signup page, or signing in with SSO outside it, reverts the account to a person unless
 it holds a token, has confirmed setup, or has a pending agent invite.
 
-Verify production Google SSO and inbox/calendar connections from each browser
-origin configured in the auth service's `FRONTEND_ORIGINS`. The web inbox
-link flow returns to `/app/inbox-link-callback` on the originating host.
+Production Google/SSO and inbox/calendar connections may return to either
+`https://macro.com` or `https://www.macro.com`. Verify connections from both hosts;
+the web inbox link flow returns to `/app/inbox-link-callback` on the originating host.
 
 On desktop, connecting a Gmail or Outlook account, reconnecting one, or enabling
 calendar opens the selected provider's consent in the system browser. The app
@@ -171,16 +133,8 @@ quietly, `admin_consent_required` shows the Microsoft approval dialog,
 screen, so nothing was connected and the auth service tried, best effort, to
 revoke the partial grant at Google unless an inbox for that address still
 works on it) shows a persistent `Email access required`
-prompt whose `Try again` reopens `Connect email`, `calendar_not_granted` (the
-calendar permissions were left unchecked on a calendar-only consent) shows a
-persistent `Calendar access required` prompt whose `Try again` restarts the
-calendar consent, and anything else shows a failure toast.
-
-With Gmail mailboxes off for the deployment (`GMAIL_MAILBOX_ENABLED`, default
-off) Google asks for login and calendar only. Signing in with Google then
-provisions no mailbox: the post-login `/email/init` answers `NO_GMAIL_GRANT`,
-which stays silent (no toast), and the connect chooser offers Google as
-`Google Calendar` while Gmail is not offered at all.
+prompt whose `Try again` reopens `Connect email`, and anything else shows a
+failure toast.
 
 ## Signup in Develop
 
@@ -234,7 +188,7 @@ login hint should not start identity checks or account services.
 
 ## Hosted-dev proxy SSO
 
-On an OAuth origin listed in the auth service's `FRONTEND_ORIGINS`, Google/SSO
+On an allowed OAuth origin such as `https://localhost:<port>`, Google/SSO
 sign-in navigates the browser to `/__macro_dev/gateway/auth/login/sso` with
 `is_mobile=true` to request the session-code handoff. The `original_url`
 remains the browser destination (including its query and hash). Returning
@@ -381,8 +335,7 @@ Where the work step offers Microsoft, its Read more adds Continuing with
 Microsoft: sign-in shares only name, email, and account ID, and Outlook mail and
 calendar access is a separate consent that follows.
 
-Work and personal account buttons use the existing Gmail linking flow (with
-Gmail mailboxes off they have nothing to connect; skip them). Skipping
+Work and personal account buttons use the existing Gmail linking flow. Skipping
 work email skips the secondary-account prompt. Verify that a Google return
 restores the correct step, shows the connected address, and allows continuation.
 
@@ -559,8 +512,8 @@ earlier, so requests after a resume start a fresh one instead of waiting.
 
 Use the stack's configured HTTPS frontend origin for Google account linking.
 In local mode, authentication accepts that exact origin (including port) as a
-return URL. Remote hostnames must use HTTPS. Hosted environments require an
-exact match in `FRONTEND_ORIGINS`.
+return URL. Remote hostnames must use HTTPS; hosted environments retain their
+existing redirect allowlist.
 
 If Google redirects to `http://localhost:<auth-port>/oauth2/google/callback`,
 forward that port from the browser's machine to the VM's authentication port
@@ -569,19 +522,3 @@ return HTTP 400 with `missing field state`; connection refusal indicates a
 missing forward. For a completed consent that returns HTTP 400, inspect auth
 logs for `original_url_rejected` before changing tunnels. After a fix, restart
 Connect Google from Command K to obtain fresh state and an authorization code.
-
-### Direct OIDC test logout
-
-In the isolated direct-auth canary, account settings logout finishes local
-cleanup before navigating to the provider logout. Session-expiry recovery must
-not replace that navigation with welcome while the same document owns the
-ending epoch. Other tabs and rejected refreshes still follow normal expiry
-recovery. At the provider, select the test account if an account chooser appears,
-then verify the registered signed-out return and a new login prompt.
-
-A failed local logout cleanup releases only its own document intent. Mounted
-expiry recovery resumes, and older superseded recovery attempts cannot act.
-
-With `VITE_ANALYTICS_CONSENT=required` the sign-in card also shows an optional,
-unchecked "Allow usage statistics" box next to the terms notice; see
-[analytics consent](settings.md#analytics-consent-account--privacy).

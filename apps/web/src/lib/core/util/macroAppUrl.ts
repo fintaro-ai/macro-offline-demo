@@ -1,7 +1,3 @@
-import {
-  DEFAULT_APP_ORIGIN,
-  LEGACY_APP_ORIGINS,
-} from '@macro-inc/lexical-core/utils/appOrigin';
 import { isTauri } from './platform';
 
 const Hosts = {
@@ -22,27 +18,9 @@ function cleanHostname(hostname: string): string {
   return hostname.toLowerCase().replace(/^www\./, '');
 }
 
-// The web origin a self-hosted desktop build points at (VITE_APP_ORIGIN).
-function configuredAppHostname(): string | undefined {
-  const configured = import.meta.env.VITE_APP_ORIGIN;
-  if (!configured) return undefined;
-  try {
-    return cleanHostname(new URL(configured).hostname);
-  } catch {
-    return undefined;
-  }
-}
-
 export function isValidMacroAppHostname(hostname: string): boolean {
   const current = cleanHostname(window.location.hostname);
   const target = cleanHostname(hostname);
-  if (
-    [DEFAULT_APP_ORIGIN, ...LEGACY_APP_ORIGINS].some(
-      (origin) => new URL(origin).hostname === hostname.toLowerCase()
-    )
-  ) {
-    return true;
-  }
   if (current === target) {
     return true;
   }
@@ -62,10 +40,7 @@ export function isValidMacroAppHostname(hostname: string): boolean {
     (current === Hosts.Localhost || current === Hosts.TauriLocalhost)
   ) {
     return (
-      target === Hosts.Prod ||
-      target === Hosts.Dev ||
-      target === Hosts.Staging ||
-      target === configuredAppHostname()
+      target === Hosts.Prod || target === Hosts.Dev || target === Hosts.Staging
     );
   }
   return false;
@@ -94,17 +69,6 @@ export function parseInternalAppLink(url: string): InternalAppLink | null {
     return null;
   }
   const pathname = parsed.pathname;
-  const migrationOrigins = [DEFAULT_APP_ORIGIN, ...LEGACY_APP_ORIGINS];
-  if (
-    migrationOrigins.some(
-      (origin) => new URL(origin).hostname === cleanHostname(parsed.hostname)
-    ) &&
-    (!migrationOrigins.includes(parsed.origin) ||
-      parsed.username ||
-      parsed.password)
-  ) {
-    return null;
-  }
   if (pathname !== '/app' && !pathname.startsWith('/app/')) {
     return null;
   }

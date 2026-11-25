@@ -36,8 +36,5 @@ for a call recording MP4, using ffmpeg/ffprobe.
 
 ## Gotchas
 
-- A delayed file may belong to a previous recording phase. Accept it once its
-  object key is present on the phase. The current recording also keeps its
-  legacy preview pointer for existing clients.
 - `#![deny(missing_docs)]` in `src/lib.rs` — every new public item needs a doc
   comment.

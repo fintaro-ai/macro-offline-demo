@@ -538,22 +538,6 @@ Vite writes them to `dist/web-hosted/`, every native bundle deletes that
 directory, and the apps stream them from the web deploy through `webHostedUrl`
 (see [videos in native bundles](../../AGENTS.md#videos-stay-out-of-native-bundles)).
 
-### Self-hosted desktop builds
-
-A desktop build for a self-hosted deployment points at that deployment's
-single proxy origin instead of Macro's hosts:
-
-- Build the frontend with `MODE=development VITE_LOCAL_SERVERS=ALL`,
-  `VITE_LOCAL_BACKEND_ORIGIN=<origin>`, `VITE_APP_ORIGIN=<origin>` (app links
-  and `getWebOrigin`), and `VITE_SSO_IDP_NAME=<idp>` when login goes through
-  one identity provider. Then run the `package-dist` and `remove-sidecar` steps
-  from `just build-tauri`.
-- Build the shell with `MACRO_APP_ORIGIN=<origin>` in the environment. It
-  replaces the web origin and auth service URL, adds the host to the app-link
-  hosts, and grants the HTTP plugin `<origin>/*` at startup.
-- Pass `--no-default-features` so the shell does not fetch Macro's updates,
-  and an empty `beforeBuildCommand` so Tauri packages the prebuilt `dist`.
-
 From `apps/web`, use `just ios-build` for a release build or
 `just ios-build --no-update` to disable automatic bundle updates.
 `just ios-build-no-update` remains a compatibility alias. Both modes use
@@ -692,43 +676,6 @@ or enqueueing mutations. An older binary uses the existing uncached fallback and
 shows an update-required notice; its existing mutation queue stays intact until
 the user installs the native update.
 
-## Desktop background mode and notifications (macOS, Linux)
-
-Desktop system banners exist only while the process runs and its socket is
-connected. Background mode keeps it running:
-
-- **Tray.** Closing the window hides Macro in the tray (tray menu: Open, Quit).
-  On by default; the switch is in Settings > Notifications. Quit calls
-  `AppHandle::exit`, so `desktop_update::on_exit_requested` still runs. If the
-  tray icon cannot be created (no status notifier host), closing still quits.
-- **Open at login.** Opt-in, off by default (`tauri-plugin-autostart`, pinned to
-  `=2.5.1`: 2.6 needs tauri 2.12 and pulls the registry tauri instead of the
-  fork). The login item starts Macro with `--background`, hidden in the tray.
-  `--background` is declared in `diagnostics/launch.rs`; without it clap aborts
-  the start. A second launch with `--background` does not reveal the window.
-- **Focused window.** No banner while the window is visible and focused; the
-  in-app toast with "Open" covers it (`lib/tauri/notification.ts`).
-- **Hide message previews.** Off by default, per device
-  (`lib/tauri/notification-preview-setting.ts`). Banners show only the sender.
-- **Linux.** `suppress-sound` is set when the app plays its own sound; the
-  `desktop-entry` hint uses `mainBinaryName`, then the product name; a click
-  goes through `deliver_deep_link` (the macOS path), so it survives a reload.
-  Frontends that do not pass `notificationId` keep the old channel click.
-- **Quit.** After Quit, or when the process is not running, no banner arrives.
-  Only browser web push covers that case. The settings text says so.
-
-Fork files: `src/desktop/background.rs` (and `background_test.rs`),
-`DesktopNotificationSettings.tsx`, `desktop-background.ts`,
-`notification-preview-setting.ts`. Small edits elsewhere: `lib.rs` (plugin
-registration, three commands, single-instance guard), `main_window.rs` (hidden
-start), `launch.rs`, `linux_notification*.rs`, `notification.ts`,
-`linux-notification.ts`, `Cargo.toml` and both lockfiles.
-
-On the next upstream merge: re-check both lockfiles (`cargo metadata` here and
-in `../desktop-cef`), keep the autostart pin, and confirm the tray and
-`CloseRequested` hook still work in `../desktop-cef` (Chromium builds the macOS
-app from there; `tauri-runtime-cef` tray support is untested on a device).
-
 ## Desktop window state
 
 The desktop window reopens at its last size, position, maximized, and
@@ -767,11 +714,9 @@ work is started during quit. Errors retry with backoff.
 
 The ready notification and Settings → Desktop App offer **Restart to update**. Explicit
 restart waits for registered canvas/PDF saves and local query persistence, and is
-blocked during calls, uploads and imports. Native installation excludes concurrent
-frontend OTA reloads and waits up to ten seconds for running cache commands
-before closing the cache. If a command still holds the cache, the app exits and
-skips installation. Neither update channel wipes user data. Mobile updates
-remain managed by the app stores. Debug, recording,
+blocked during calls, uploads and imports. Native installation closes the native
+cache and excludes concurrent frontend OTA reloads. Neither update channel wipes
+user data. Mobile updates remain managed by the app stores. Debug, recording,
 branch, and `--no-default-features` builds do not auto-install native updates.
 
 When an install fails, **Restart to update** relaunches the version still
@@ -796,22 +741,18 @@ restarts to install it.
 `../desktop-release.json` is the public release configuration; its checked-in
 defaults disable updates for local builds. `bun apps/web/scripts/desktop-release.mjs prepare <ref>`
 (run from the repository root) updates this tracked file in CI
-before the Ubuntu AppImage build and the macOS Nix build. Both packages receive the same native version,
+before Nix evaluates either package. Both packages receive the same native version,
 OTA compatibility build number, and source commit timestamp for the embedded
 frontend. That timestamp is earlier than the OTA bundle the web deploy builds from
 the same commit (numbered by build time), so the embedded bundle manifest also
-records the commit (`prepare` writes `gitSha` into `desktop-release.json` and
-both builds pass it as `GIT_SHA`), and desktop update checks send it as
+records the commit (`prepare` writes `gitSha` into `desktop-release.json`, since
+the file it rewrites leaves the Nix flake without a rev; Nix passes it as
+`GIT_SHA`), and desktop update checks send it as
 `current_git_sha` while the embedded bundle is active: the server offers no
 update when the deployed bundle comes from that commit. Existing `vYEAR.MONTH.DAY.REVISION` tags map to
 `YEAR.MMDD.REVISION` SemVer, e.g. `v2026.10.6.1` → `2026.1006.1`. Three-part stable
 SemVer tags also work. Each component must be at most 9999. Do not reuse a version
 or rebuild an already published tag; publish a higher version for fixes/reverts.
-
-The Linux release workflow builds the AppImage with Tauri on a digest-pinned
-Ubuntu 24.04 image and records the installed packages in the build log. It checks
-the outer runtime and bundled ELF files against the image's glibc 2.39, including
-its ABI tags. The same file must start on Ubuntu 24.04, Debian 13 and Ubuntu 26.04.
 
 The combined desktop workflow is the only publisher. It exports the final
 relocated/signed macOS app, notarizes and staples it, and archives it as

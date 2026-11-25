@@ -127,7 +127,6 @@ pub(super) async fn read_imported_call_record(
             CallRecordTranscriptSegment {
                 // Segments have a composite key; derive a stable per-segment id
                 // so transcript deep links can target one.
-                recording_phase_id: None,
                 transcript_id: Uuid::new_v5(&s.transcript_id, &s.sequence_num.to_be_bytes()),
                 segment_id: None,
                 speaker_id: imported_speaker_id(&guests, s.participant_id, s.speaker_label),
@@ -142,7 +141,6 @@ pub(super) async fn read_imported_call_record(
         .collect();
 
     Ok(Some(CallRecord {
-        recording_phases: Vec::new(),
         call_id: call.id,
         user_access_level: None,
         channel_id: None,

@@ -22,7 +22,6 @@ pub mod mentions;
 pub mod privacy;
 pub mod pull_requests;
 pub mod skills;
-pub mod task_standard;
 pub mod tone;
 mod types;
 pub mod user_tools;
@@ -101,7 +100,7 @@ static MCP_STATIC_INSTRUCTIONS: ComposedPrompt = citations::PROMPT
 /// Carries the formatting/correctness rules Macro features depend on so that AI
 /// used through MCP produces valid output. Item links in the model's own chat
 /// replies are rendered as plain Markdown URLs (built from `base_url`, the
-/// runtime `AppServiceUrl` value, which honours `OVERRIDE_APP_SERVICE_URL`) and lists of items as Markdown tables — NOT
+/// runtime `APP_BASE_URL` value) and lists of items as Markdown tables — NOT
 /// the in-app `<m-document-mention>` markup, which MCP clients cannot render.
 /// Content the model writes *into* a Macro document via `CreateDocument` or
 /// `EditDocument` is the opposite: it must still use `<m-document-mention>`

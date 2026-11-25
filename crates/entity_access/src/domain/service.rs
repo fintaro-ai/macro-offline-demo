@@ -21,7 +21,7 @@ use macro_user_id::{
 use tracing::Level;
 use uuid::Uuid;
 
-pub(super) const MAX_CONCURRENT_BATCH_ACCESS_CHECKS: usize = 8;
+const MAX_CONCURRENT_BATCH_ACCESS_CHECKS: usize = 8;
 
 /// Implementation of the [`EntityAccessService`].
 ///

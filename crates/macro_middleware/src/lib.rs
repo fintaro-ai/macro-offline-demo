@@ -11,9 +11,6 @@ pub mod cloud_storage;
 #[cfg(feature = "tracking")]
 pub mod tracking;
 
-#[cfg(feature = "usage")]
-pub mod usage;
-
 #[cfg(feature = "cloud_storage")]
 mod error_handler;
 

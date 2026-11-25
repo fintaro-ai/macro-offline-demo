@@ -1,5 +1,4 @@
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ThrownResultError } from '@core/util/result';
 import ArrowLeftIcon from '@icon/system/regular/arrow-left.svg';
@@ -72,7 +71,7 @@ export function CursorConnectPage(props: { onClose: () => void }) {
     if (disconnect.isPending) return;
     const confirmed = await confirmDialog({
       title: 'Disconnect Cursor?',
-      body: `Remove your Cursor connection from ${APP_NAME}? This removes ${APP_NAME}'s copy of the API key but does not revoke it in Cursor.`,
+      body: "Remove your Cursor connection from Macro? This removes Macro's copy of the API key but does not revoke it in Cursor.",
       confirmLabel: 'Disconnect',
       tone: 'danger',
     });
@@ -89,7 +88,7 @@ export function CursorConnectPage(props: { onClose: () => void }) {
     <SettingsPage
       title={connected() ? 'Cursor' : 'Connect Cursor'}
       showTitleInSheet
-      description={`Run agents on your own Cursor subscription. Sessions run in Cursor Cloud and stream into ${APP_NAME}.`}
+      description="Run agents on your own Cursor subscription. Sessions run in Cursor Cloud and stream into Macro."
       actions={
         <Button variant="ghost" size="sm" onClick={props.onClose}>
           <ArrowLeftIcon class="size-3 touch:size-6 shrink-0 pointer-events-none" />
@@ -126,8 +125,8 @@ export function CursorConnectPage(props: { onClose: () => void }) {
               </SetupStep>
               <SetupStep number={2} title="Paste your API key">
                 <p>
-                  {APP_NAME} stores it encrypted and only uses it to start and
-                  follow your Cursor sessions.
+                  Macro stores it encrypted and only uses it to start and follow
+                  your Cursor sessions.
                 </p>
                 <Show
                   when={loaded()}

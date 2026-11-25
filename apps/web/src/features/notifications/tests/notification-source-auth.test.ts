@@ -30,7 +30,6 @@ vi.mock('@queries/auth/account-scope', () => ({
   queryAccountSessionPending: () => false,
 }));
 vi.mock('@service-storage/graphql-soup', () => ({
-  subscribeGraphqlSoupReconnected: () => () => {},
   mapGraphqlNotification: vi.fn(),
 }));
 vi.mock('@service-storage/graphql-soup-websocket', () => ({

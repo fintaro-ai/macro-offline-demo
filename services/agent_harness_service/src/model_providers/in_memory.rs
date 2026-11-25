@@ -1,7 +1,7 @@
 //! In-memory model discovery adapter.
 
 use agent_harness::domain::capability_discovery::{CapabilityProbeError, RawCapabilityProbe};
-use agent_inmem::domain::model_access::{InMemModelAccess, SessionModels};
+use agent_inmem::domain::model_access::InMemModelAccess;
 use macro_user_id::user_id::MacroUserIdStr;
 use model_owner::Owner;
 use std::sync::Arc;
@@ -46,8 +46,7 @@ impl InMemoryModelProbe for InMemoryModels {
             .map_err(|error| ModelProbeError::Failed(error.to_string()))?;
         Ok(RawModelProbe::Options(
             agent_inmem::domain::model_options::model_config_options(
-                SessionModels::new(access, None)
-                    .default_model(&self.current, engine.supported_models()),
+                access.default_model(&self.current),
                 &access.models(engine.supported_models()),
             ),
         ))
@@ -69,18 +68,14 @@ impl agent_harness::domain::capability_discovery::CapabilityProbe for InMemoryMo
             .access(&Owner::User(caller.clone()))
             .await
             .map_err(|error| CapabilityProbeError::Failed(error.to_string()))?;
-        let supported = engine.supported_models();
-        let current = model.map_or_else(
-            || SessionModels::new(access, None).default_model(&self.current, supported),
-            |requested| access.default_model(requested),
-        );
-        if !supported.contains(&current) {
+        let current = access.default_model(model.unwrap_or(&self.current));
+        if !engine.supported_models().contains(&current) {
             return Err(CapabilityProbeError::Failed("unsupported model".to_owned()));
         }
         Ok(RawCapabilityProbe::Options(
             agent_inmem::domain::model_options::model_config_options(
                 current,
-                &access.models(supported),
+                &access.models(engine.supported_models()),
             ),
         ))
     }

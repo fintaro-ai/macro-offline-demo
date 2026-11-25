@@ -26,19 +26,18 @@ use crate::domain::models::{
 
 use super::meetings::{
     ActiveMeeting, CreateMeetingRequest, GuestId, GuestJoinRequest, InviteMeetingUsersRequest,
-    Meeting, MeetingInvitePermissions, MeetingLookup, MeetingParticipants, MeetingPreparation,
+    Meeting, MeetingInvitePermissions, MeetingParticipants, MeetingPreparation,
     MeetingRtcParticipant, MeetingToken, UpdateMeetingRequest,
 };
 
 use super::models::{
     ActiveCallSummary, ActiveCallsResponse, AddParticipantError, ArchivedCall, Call,
     CallActiveResponse, CallError, CallParticipant, CallRecord, CallRecordPreview,
-    CallRecordTranscriptSegment, CallRecordingCompletion, CallTokenResponse,
-    CallTranscriptCustomSpeakerResult, CallWebhookEvent, EgressS3Config, EnrichedCallTranscript,
-    GetBatchCallRecordPreviewRequest, GetBatchCallRecordPreviewResponse, GetCallRecordsRequest,
-    JoinCallRequest, LeaveCallResponse, LiveCallParticipant, LiveCallParticipantsResponse,
-    LiveCallsResponse, RingStatusResponse, RtcRoom, TranscriptSegmentRequest, VerifiedRingToken,
-    VoipPushPayloadRequest,
+    CallRecordTranscriptSegment, CallTokenResponse, CallTranscriptCustomSpeakerResult,
+    CallWebhookEvent, EgressS3Config, EnrichedCallTranscript, GetBatchCallRecordPreviewRequest,
+    GetBatchCallRecordPreviewResponse, GetCallRecordsRequest, JoinCallRequest, LeaveCallResponse,
+    LiveCallParticipant, LiveCallParticipantsResponse, LiveCallsResponse, RingStatusResponse,
+    RtcRoom, TranscriptSegmentRequest, VerifiedRingToken, VoipPushPayloadRequest,
 };
 
 /// Repository port for persisting call state to the database.
@@ -53,13 +52,6 @@ pub trait CallRepository: Send + Sync + 'static {
         call_id: &Uuid,
         user_id: &str,
     ) -> impl Future<Output = Result<bool, Self::Err>> + Send;
-
-    /// Filter a bounded RTC roster to current eligible human account identities in one query.
-    fn authorized_voice_humans(
-        &self,
-        call_id: Uuid,
-        identities: &[String],
-    ) -> impl Future<Output = Result<Vec<String>, Self::Err>> + Send;
 
     /// Live calls this account may enter, across channels and invitations.
     fn list_joinable_calls(
@@ -349,14 +341,6 @@ pub trait CallRepository: Send + Sync + 'static {
         egress_id: &str,
     ) -> impl Future<Output = Result<bool, Self::Err>> + Send;
 
-    /// Register an egress reported by a verified room webhook.
-    fn register_recording_webhook(
-        &self,
-        call_id: &Uuid,
-        egress_id: &str,
-        started_at: Option<DateTime<Utc>>,
-    ) -> impl Future<Output = Result<(), Self::Err>> + Send;
-
     /// Load the canonical team-share facts (persisted creator, the creator's
     /// team, current explicit grant, revision) the owner policy authorizes
     /// against. Works for active and archived calls alike.
@@ -391,20 +375,40 @@ pub trait CallRepository: Send + Sync + 'static {
         call_id: &Uuid,
     ) -> impl Future<Output = Result<Option<ArchivedCall>, CallError>> + Send;
 
-    /// End one phase and return its call context when a file first becomes available.
-    fn complete_recording_phase(
+    /// Set the recording key on an archived call record.
+    fn set_recording_key(
+        &self,
+        call_record_id: &Uuid,
+        recording_key: &str,
+    ) -> impl Future<Output = Result<(), Self::Err>> + Send;
+
+    /// Find a call record by its egress ID (for webhook handling).
+    ///
+    /// Returns the archived call record's `(call_id, channel_id)` context.
+    fn get_call_record_by_egress_id(
         &self,
         egress_id: &str,
-        recording_key: Option<String>,
-        ended_at: DateTime<Utc>,
-    ) -> impl Future<Output = Result<Option<CallRecordingCompletion>, Self::Err>> + Send;
+    ) -> impl Future<Output = Result<Option<(Uuid, Option<Uuid>)>, Self::Err>> + Send;
 
-    /// Set the phase start. Provider timestamps may correct the webhook envelope time.
+    /// Set the recording key on an active call (by egress ID).
+    ///
+    /// Used when `egress_ended` arrives before the call is archived.
+    /// Returns `true` if a matching active call was found and updated.
+    fn set_active_call_recording_key(
+        &self,
+        egress_id: &str,
+        recording_key: &str,
+    ) -> impl Future<Output = Result<bool, Self::Err>> + Send;
+
+    /// Set `recording_started_at` on whichever row currently owns the egress —
+    /// active `calls` first, then archived `call_records` — driven by the
+    /// `egress_started` webhook. Idempotent: only sets the column when it is
+    /// still `NULL` so a duplicate or retried webhook can't overwrite a
+    /// previously captured start time.
     fn set_recording_started_at_by_egress_id(
         &self,
         egress_id: &str,
-        started_at: DateTime<Utc>,
-        confirmed: bool,
+        started_at: chrono::DateTime<chrono::Utc>,
     ) -> impl Future<Output = Result<bool, Self::Err>> + Send;
 
     /// Insert a transcript segment for an active call. When `voice_id` is
@@ -777,52 +781,6 @@ pub trait CallRtcClient: Send + Sync + 'static {
         room_name: &str,
     ) -> impl Future<Output = anyhow::Result<Option<Vec<LiveCallParticipant>>>> + Send;
 
-    /// STANDARD signed-in identities without program credentials, verified from the RTC server.
-    fn voice_human_identities(
-        &self,
-        room_name: &str,
-    ) -> impl Future<Output = anyhow::Result<Vec<String>>> + Send;
-
-    /// Existing explicit dispatches for this exact named agent, with validated lifecycle metadata.
-    fn voice_dispatches(
-        &self,
-        room_name: &str,
-        agent_name: &str,
-    ) -> impl Future<Output = anyhow::Result<Vec<super::voice_participant::VoiceDispatch>>> + Send;
-
-    /// Create one explicit dispatch carrying call scope and generation.
-    fn create_voice_dispatch(
-        &self,
-        room_name: &str,
-        agent_name: &str,
-        call_id: Uuid,
-        generation: Uuid,
-    ) -> impl Future<Output = anyhow::Result<String>> + Send;
-
-    /// Remove an explicit dispatch without deleting its room.
-    fn delete_voice_dispatch(
-        &self,
-        room_name: &str,
-        dispatch_id: &str,
-    ) -> impl Future<Output = anyhow::Result<()>> + Send;
-
-    /// Sign a dedicated, short-lived microphone-only vcd room grant.
-    fn generate_voice_room_token(
-        &self,
-        room_name: &str,
-        identity: &str,
-        ttl_seconds: u64,
-        metadata: &str,
-        generation: Uuid,
-    ) -> impl Future<Output = anyhow::Result<String>> + Send;
-
-    /// Evict only this bridge identity; never delete the human room.
-    fn remove_voice_identity(
-        &self,
-        room_name: &str,
-        identity: &str,
-    ) -> impl Future<Output = anyhow::Result<()>> + Send;
-
     /// Generate an access token for a participant to join a room.
     fn generate_token<'a>(
         &self,
@@ -926,55 +884,6 @@ pub trait CallRtcClient: Send + Sync + 'static {
 /// Service interface for call operations.
 #[cfg_attr(test, mockall::automock)]
 pub trait CallService: Send + Sync + 'static {
-    /// Current speaking participant state, available only to a connected signed-in human.
-    fn get_voice_participant<'a>(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'a>,
-        session_human: bool,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceParticipantStatus, CallError>> + Send;
-    /// Add the participant once across all service replicas.
-    fn add_voice_participant<'a>(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'a>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantAddRequest,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceParticipantStatus, CallError>> + Send;
-    /// Apply generation-fenced global controls.
-    fn update_voice_participant<'a>(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'a>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantUpdateRequest,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceParticipantStatus, CallError>> + Send;
-    /// Fence then remove only the specified participant generation.
-    fn remove_voice_participant<'a>(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'a>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantRemoveRequest,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceParticipantStatus, CallError>> + Send;
-    /// Authenticate the dedicated worker control credential in constant time.
-    fn validate_voice_worker(&self, token: &str) -> bool;
-    /// Admit, renew or release one explicitly dispatched worker; never exposes provider credentials.
-    fn control_voice_worker(
-        &self,
-        call_id: Uuid,
-        request: super::voice_participant::VoiceWorkerRequest,
-        operation: super::voice_participant::VoiceWorkerOperation,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceWorkerControl, CallError>> + Send;
-
-    /// Mint a room grant after separate owner verification and worker CAS validation.
-    fn voice_room_grant(
-        &self,
-        call_id: Uuid,
-        request: super::voice_participant::VoiceWorkerRequest,
-        owner_token: &str,
-    ) -> impl Future<Output = Result<super::voice_bridge::VoiceRoomGrant, CallError>> + Send;
-
     /// Whether explicit programmatic call routes are enabled for this caller.
     fn programmatic_calls_enabled<'a>(
         &self,
@@ -1053,7 +962,7 @@ pub trait CallService: Send + Sync + 'static {
     fn get_meeting(
         &self,
         token: MeetingToken,
-    ) -> impl Future<Output = Result<MeetingLookup, CallError>> + Send;
+    ) -> impl Future<Output = Result<Meeting, CallError>> + Send;
     /// Preview connected people using the invitation; channel links require sign-in.
     fn get_meeting_participants<'a>(
         &self,
@@ -1488,14 +1397,6 @@ impl VoiceRepository for NoOpVoiceRepository {
 pub trait ProgrammaticCallGate: Send + Sync + 'static {
     /// Return false when the flag is disabled or unavailable.
     async fn enabled_for(&self, caller: MacroUserIdStr<'_>) -> bool;
-}
-
-/// Keeps a finished call's transcript as a document its host owns.
-// async_trait: the service holds this port as `Arc<dyn _>`.
-#[async_trait::async_trait]
-pub trait CallTranscriptDocuments: Send + Sync + 'static {
-    /// Save the archived record's transcript, at most once per call.
-    async fn save(&self, record: &CallRecord) -> Result<(), rootcause::Report>;
 }
 
 /// Creates the channel thread a new channel call discusses in.

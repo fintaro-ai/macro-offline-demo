@@ -2,7 +2,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { MacOSNotificationUpdateRequiredError } from './notification-errors';
 
-type NotificationEvent = 'click' | 'click_handled' | 'dismissed';
+type NotificationEvent = 'click' | 'dismissed';
 
 function dispatch(callback: () => void) {
   try {
@@ -15,8 +15,7 @@ function dispatch(callback: () => void) {
 
 export async function showLinuxNotification(
   title: string,
-  options?: Pick<NotificationOptions, 'body' | 'icon'>,
-  delivery: { notificationId?: string; silent?: boolean } = {}
+  options?: Pick<NotificationOptions, 'body' | 'icon'>
 ) {
   const clicks: (() => void)[] = [];
   const dismissals: (() => void)[] = [];
@@ -24,14 +23,7 @@ export async function showLinuxNotification(
   const events = new Channel<NotificationEvent>((event) => {
     if (finished) return;
     finished = event;
-    // Native already opened the destination through the deep-link buffer,
-    // which survives a window reload; navigating again would do it twice.
     const callbacks = event === 'click' ? clicks : dismissals;
-    if (event === 'click_handled') {
-      clicks.length = 0;
-      dismissals.length = 0;
-      return;
-    }
     for (const callback of callbacks) dispatch(callback);
     clicks.length = 0;
     dismissals.length = 0;
@@ -42,8 +34,6 @@ export async function showLinuxNotification(
       title,
       body: options?.body,
       icon: options?.icon,
-      notificationId: delivery.notificationId,
-      silent: delivery.silent,
       onEvent: events,
     });
   } catch (error) {

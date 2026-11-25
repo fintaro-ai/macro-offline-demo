@@ -107,7 +107,6 @@ it.each([
               token: 'token',
               participantId: 'member',
               started: false,
-              recordingEnabled: false,
               shareToken: 'share',
             }),
             release: () => released,

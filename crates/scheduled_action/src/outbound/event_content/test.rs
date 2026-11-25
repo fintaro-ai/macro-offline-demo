@@ -347,7 +347,6 @@ fn calls_show_who_joined_and_what_they_said() {
     use call::domain::models::{CallRecordParticipant, CallRecordTranscriptSegment};
     let at = Utc.with_ymd_and_hms(2026, 10, 8, 14, 0, 0).unwrap();
     let record = CallRecord {
-        recording_phases: Vec::new(),
         discussion: call::domain::models::CallDiscussion::CallChat {
             call_id: Uuid::nil(),
         },
@@ -380,7 +379,6 @@ fn calls_show_who_joined_and_what_they_said() {
         }],
         guests: Vec::new(),
         transcript: vec![CallRecordTranscriptSegment {
-            recording_phase_id: None,
             transcript_id: Uuid::nil(),
             segment_id: None,
             speaker_id: "macro|owner@example.com".into(),

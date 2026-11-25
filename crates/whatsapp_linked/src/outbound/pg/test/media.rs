@@ -8,8 +8,8 @@ use std::sync::Mutex;
 
 /// A stored static file: its id, the blob it came from, its owner and bytes.
 #[derive(Clone)]
-pub(super) struct StoredFile {
-    pub(super) file_id: Uuid,
+struct StoredFile {
+    file_id: Uuid,
     blob_id: Uuid,
     owner: String,
     bytes: Vec<u8>,
@@ -27,9 +27,9 @@ pub(super) struct StoredPicture {
 /// Records the static files stored and deleted; fails the first `fail` stores.
 #[derive(Default)]
 pub(super) struct Files {
-    pub(super) stored: Mutex<Vec<StoredFile>>,
+    stored: Mutex<Vec<StoredFile>>,
     pub(super) pictures: Mutex<Vec<StoredPicture>>,
-    pub(super) deleted: Mutex<Vec<Uuid>>,
+    deleted: Mutex<Vec<Uuid>>,
     pub(super) fail: Mutex<u32>,
 }
 

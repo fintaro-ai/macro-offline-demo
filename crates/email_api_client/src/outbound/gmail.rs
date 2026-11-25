@@ -122,7 +122,6 @@ pub(crate) fn map_gmail_error(error: GmailApiHttpError) -> EmailApiError {
         GmailApiHttpError::InvalidResponse(message) => EmailApiError::Permanent {
             message: format!("Gmail API returned an invalid response: {message}"),
         },
-        GmailApiHttpError::MailboxDisabled => EmailApiError::Forbidden,
     }
 }
 

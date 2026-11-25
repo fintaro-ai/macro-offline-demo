@@ -27,15 +27,10 @@ vi.mock('../notification-resolvers', () => ({
   DefaultUserAvatarResolver: vi.fn(async () => undefined),
 }));
 
-vi.mock('../web-push-registration', () => ({
-  browserPushWorkerIsActive: vi.fn(async () => false),
-}));
-
 import {
   maybeHandlePlatformNotification,
   toPlatformNotificationData,
 } from '../notification-platform';
-import { browserPushWorkerIsActive } from '../web-push-registration';
 
 function baseNotification(
   overrides: Partial<UnifiedNotification>
@@ -287,68 +282,6 @@ describe('maybeHandlePlatformNotification', () => {
     expect(showNotification).not.toHaveBeenCalled();
   });
 
-  it('skips the rich notification when a hidden tab has an active push worker', async () => {
-    const visibility = vi
-      .spyOn(document, 'visibilityState', 'get')
-      .mockReturnValue('hidden');
-    vi.mocked(browserPushWorkerIsActive).mockResolvedValueOnce(true);
-    const showNotification = vi.fn<
-      PlatformNotificationState['showNotification']
-    >(async () => createNotificationHandle());
-    try {
-      await maybeHandlePlatformNotification(
-        createChannelInviteNotification(),
-        createNotificationInterface(showNotification),
-        {} as SplitManager
-      );
-      expect(showNotification).not.toHaveBeenCalled();
-    } finally {
-      visibility.mockRestore();
-    }
-  });
-
-  it('still renders from a hidden tab when no push worker is active', async () => {
-    const visibility = vi
-      .spyOn(document, 'visibilityState', 'get')
-      .mockReturnValue('hidden');
-    vi.mocked(browserPushWorkerIsActive).mockResolvedValueOnce(false);
-    const showNotification = vi.fn<
-      PlatformNotificationState['showNotification']
-    >(async () => createNotificationHandle());
-    try {
-      await maybeHandlePlatformNotification(
-        createChannelInviteNotification(),
-        createNotificationInterface(showNotification),
-        {} as SplitManager
-      );
-      expect(showNotification).toHaveBeenCalledOnce();
-    } finally {
-      visibility.mockRestore();
-    }
-  });
-
-  it('keeps the rich popup for a reminder handled by a hidden tab with an active worker', async () => {
-    const visibility = vi
-      .spyOn(document, 'visibilityState', 'get')
-      .mockReturnValue('hidden');
-    const worker = vi.mocked(browserPushWorkerIsActive);
-    worker.mockResolvedValue(true);
-    const showNotification = vi.fn<
-      PlatformNotificationState['showNotification']
-    >(async () => createNotificationHandle());
-    try {
-      await maybeHandlePlatformNotification(
-        createReminderNotification(),
-        createNotificationInterface(showNotification),
-        {} as SplitManager
-      );
-      expect(showNotification).toHaveBeenCalledOnce();
-    } finally {
-      worker.mockResolvedValue(false);
-      visibility.mockRestore();
-    }
-  });
-
   it('still renders non-GitHub browser notifications', async () => {
     const handle = createNotificationHandle();
     const showNotification = vi.fn<
@@ -368,7 +301,7 @@ describe('maybeHandlePlatformNotification', () => {
         title: 'Someone <General>',
         notificationId: 'notification-1',
         options: expect.objectContaining({
-          body: 'invited you to General',
+          body: 'invited you to',
         }),
       })
     );
@@ -494,7 +427,6 @@ describe('platform notification sender and conversation', () => {
           messageContent: 'Ship it',
           sender: 'macro|ada@example.com',
           channelType,
-          channelName: channelType === 'directMessage' ? 'Grace' : undefined,
           senderProfilePictureUrl,
         },
       },
@@ -628,23 +560,6 @@ describe('platform notification sender and conversation', () => {
     expect(result?.options?.body).toBe(
       'Reacted 🧑🏽‍💻 to your message\n#design'
     );
-  });
-
-  it('converts formatted channel messages to readable notification text', async () => {
-    const notification = channelMessage('public');
-    const metadata = notification.notification_metadata;
-    if (metadata.tag !== 'channel_message_send')
-      throw new Error('Expected a message');
-    metadata.content.messageContent = '**Ship** *it* with `code`';
-
-    const result = await toPlatformNotificationData(
-      notification,
-      async () => 'Ada',
-      async () => 'design',
-      async () => undefined
-    );
-
-    expect(result?.options?.body).toBe('Ship it with code');
   });
 
   it('names the bot and the channel for a bot reply', async () => {

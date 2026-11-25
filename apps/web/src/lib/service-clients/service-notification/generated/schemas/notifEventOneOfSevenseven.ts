@@ -4,8 +4,9 @@
  * notification_service
  * OpenAPI spec version: 0.1.0
  */
-import type { RuntimeAccessRemovedMetadata } from './runtimeAccessRemovedMetadata';
+
 import type { NotifEventOneOfSevensevenTag } from './notifEventOneOfSevensevenTag';
+import type { RuntimeAccessRemovedMetadata } from './runtimeAccessRemovedMetadata';
 
 /**
  * A runtime's owner removed the user's access to it, and agents of

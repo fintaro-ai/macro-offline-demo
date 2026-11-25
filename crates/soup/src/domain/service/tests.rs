@@ -248,7 +248,6 @@ fn call_record(
     started_at: DateTime<Utc>,
 ) -> call::domain::models::CallRecord {
     call::domain::models::CallRecord {
-        recording_phases: Vec::new(),
         discussion: call::domain::models::CallDiscussion::CallChat {
             call_id: uuid::Uuid::nil(),
         },

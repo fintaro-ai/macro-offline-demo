@@ -93,18 +93,10 @@ fn api_router<S: ::notification::domain::service::NotificationReader>(
             ::notification::inbound::http::device::device_router::<S, AuthorizationService>(),
         )
         .nest(
-            "/web_push",
-            ::notification::inbound::http::web_push::router::<S, AuthorizationService>(),
-        )
-        .nest(
             "/user_notifications",
             user_notification::router().merge(ping::router(ping_state)),
         )
         .with_state(ingress_state)
-        .route(
-            "/user_notifications/recent",
-            axum::routing::get(user_notification::list_recent_notifications),
-        )
         .nest("/unsubscribe", unsubscribe::router())
         .nest("/notification_settings", notification_settings::router())
         .layer(middleware);
@@ -143,20 +135,6 @@ mod tests {
             assert!(
                 model::version::NotificationServiceApiVersion::from_str(version).is_ok(),
                 "{path} is documented under {version}, which the service doesn't serve"
-            );
-        }
-    }
-
-    #[test]
-    fn documented_paths_include_web_push() {
-        let spec = swagger::ApiDoc::openapi();
-        for path in [
-            "/v1/web_push/vapid_public_key",
-            "/v1/web_push/subscriptions",
-        ] {
-            assert!(
-                spec.paths.paths.contains_key(path),
-                "{path} is missing from the OpenAPI document"
             );
         }
     }

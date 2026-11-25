@@ -4,10 +4,6 @@ false && internalDrag;
 
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
-import {
-  createSafeImageUrl,
-  revokeSafeImageUrl,
-} from '@core/util/imageBlobUrl';
 import { throwOnErr } from '@core/util/result';
 import Spinner from '@icon/system/bold/spinner-gap-bold.svg?component-solid';
 import ExpandIcon from '@icon/system/regular/arrows-out-simple.svg';
@@ -98,8 +94,6 @@ export function ImagePreview(props: ImagePreviewProps) {
   const [imageBlob, setImageBlob] = createSignal<Blob>();
   const [objectUrl, setObjectUrl] = createSignal<string>();
   const [loaded, setLoaded] = createSignal(false);
-  const [failed, setFailed] = createSignal(false);
-  let disposed = false;
 
   const scaledDimensions = () =>
     constrainImageDimensions(
@@ -126,26 +120,19 @@ export function ImagePreview(props: ImagePreviewProps) {
     if (!props.isDss) return;
 
     getDssImageBlob(props.image.id)
-      .then(async (blob) => {
+      .then((blob) => {
         if (!blob) throw new Error('Failed to download DSS image');
-        // Only a raster blob becomes a `blob:` URL on the app's origin; an
-        // SVG is shown from a `data:` URL and any other type is no image.
-        const url = await createSafeImageUrl(blob);
-        if (disposed) return revokeSafeImageUrl(url);
-        if (!url) throw new Error('DSS image is not a displayable image type');
         setImageBlob(blob);
-        setObjectUrl(url);
+        setObjectUrl(URL.createObjectURL(blob));
       })
       .catch((err) => {
-        if (disposed) return;
-        setFailed(true);
         props.onError?.(err);
       });
   });
 
   onCleanup(() => {
-    disposed = true;
-    revokeSafeImageUrl(objectUrl());
+    const url = objectUrl();
+    if (url) URL.revokeObjectURL(url);
   });
 
   // Thumbnail menu actions
@@ -199,7 +186,7 @@ export function ImagePreview(props: ImagePreviewProps) {
           </div>
         </Show>
         <Dialog.Trigger class="flex" disabled={props.isContext}>
-          <Show when={!loaded() && !failed()}>
+          <Show when={!loaded()}>
             <ImagePlaceholder dims={scaledDimensions()} />
           </Show>
           <Show when={imageSrc()}>

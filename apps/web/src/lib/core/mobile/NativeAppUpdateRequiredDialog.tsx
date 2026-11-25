@@ -1,5 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
-import { ENABLE_APP_STORE_QR_CODE } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { getNativeMobilePlatform } from '@core/util/platform';
 import { Button, Dialog, Surface } from '@ui';
@@ -21,8 +19,9 @@ export function NativeAppUpdateRequiredDialog(props: {
     setLinkFailed(!(await openNativeUpdateLink(platform)));
     setOpening(false);
   }
-  const title = `Update ${APP_NAME} App required`;
-  const description = `There is a new version of ${APP_NAME} App available. Please update your app. You may experience degraded service until the app is updated.`;
+  const title = 'Update Macro App required';
+  const description =
+    'There is a new version of Macro App available. Please update your app. You may experience degraded service until the app is updated.';
 
   return (
     <Dialog
@@ -43,19 +42,16 @@ export function NativeAppUpdateRequiredDialog(props: {
               {props.description ?? description}
             </Dialog.Description>
           </div>
-          <Show when={ENABLE_APP_STORE_QR_CODE}>
-            <p class="text-sm text-ink-extra-muted">
-              If the store is unavailable, close this dialog and try again
-              later.
-            </p>
-          </Show>
+          <p class="text-sm text-ink-extra-muted">
+            If the store is unavailable, close this dialog and try again later.
+          </p>
           <Show when={linkFailed()}>
             <p role="alert" class="text-sm text-ink">
               Unable to open the store. Please try again later.
             </p>
           </Show>
           <div class="flex justify-end gap-2">
-            <Show when={platform && ENABLE_APP_STORE_QR_CODE}>
+            <Show when={platform}>
               <Button
                 variant="secondary"
                 size="sm"

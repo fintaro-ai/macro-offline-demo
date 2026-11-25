@@ -8,8 +8,6 @@ import '@fontsource-variable/playfair-display';
 // import 'solid-devtools';
 import { initializeLexical } from '@core/component/LexicalMarkdown/init';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
-import { installConnectMediaCsp } from '@core/security/connect-media-csp';
-import { installImageCsp } from '@core/security/image-csp';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { markHighlightInheritance } from '@core/util/highlightInheritance';
 import { getPlatform } from '@core/util/platform';
@@ -21,34 +19,13 @@ import { initMonochromeIcons } from '@ui/utils/monochromeIcons';
 import { ErrorBoundary, render } from 'solid-js/web';
 import { FatalError } from './components/app/FatalError';
 import { interfaceLanguageReady } from './lib/i18n';
-import { fetchCspOrigins } from './lib/queries/csp/origins';
 import { prepareNotificationLaunch } from './lib/tauri/notification-launch';
-import { readDesktopDiagnostics } from './observability/desktop';
 import { perfMark } from './observability/perf-marks';
 import { Root } from './routes/Root';
-
-// Before anything renders or loads an image.
-installImageCsp();
 
 perfMark('boot.entry-evaluated');
 
 installPlatformFetch();
-
-// `connect-src` and `media-src` need the storage and call-server origins the
-// backend names, so the policy lands once they arrive. Nothing waits for it.
-fireAndForget(
-  installConnectMediaCsp(
-    fetchCspOrigins,
-    undefined,
-    // The desktop app's trace sink (`--otel-traces-url`) is known to the
-    // native side only.
-    async () => {
-      const snapshot = await readDesktopDiagnostics();
-      return snapshot?.identity.tracesUrl ? [snapshot.identity.tracesUrl] : [];
-    }
-  ),
-  'csp.connect-media-origins'
-);
 
 initializeLexical();
 initMonochromeIcons();

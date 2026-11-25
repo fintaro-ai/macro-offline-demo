@@ -16,7 +16,6 @@ import { Button, Layer, Tabs } from '@ui';
 import {
   createMemo,
   createSignal,
-  For,
   type JSX,
   Match,
   Show,
@@ -58,7 +57,7 @@ export function CallRecordingBody(props: {
   const layout = createRecordingLayout({
     playback,
     columnRef,
-    hasRecording: () => !!recordingUrl(),
+    hasRecording: () => !!record().recordingUrl,
   });
   const {
     wideTranscript,
@@ -78,23 +77,14 @@ export function CallRecordingBody(props: {
     setTranscriptCardRef,
   } = layout;
   const transcriptFollow = createTranscriptFollow();
-  const recordingDuration = () =>
-    multiplePhases() ? undefined : playback.duration() || undefined;
+  const recordingDuration = () => playback.duration() || undefined;
   const mobilePlaybackActive = () =>
     selectedTab() === 'transcript' && floatingPlayback() && !panel?.isOpen();
   const {
-    phases,
-    selectedPhase,
-    multiplePhases,
-    recordingUrl,
-    selectPhase,
-    handleLoadedMetadata,
-    handleEnded,
     timelineStartMs,
     activeSequenceNum,
     handleTimeUpdate,
     seekToSeconds,
-    canSeekToSeconds,
     goToTranscriptSegment,
     videoSeekGeneration,
   } = createRecordingTimeline(record, videoRef);
@@ -156,7 +146,7 @@ export function CallRecordingBody(props: {
           recordingChatMessages(discussion.thread())
         );
         const seekRecording = () =>
-          recordingUrl() ? seekToSeconds : undefined;
+          record().recordingUrl ? seekToSeconds : undefined;
         const readingTabs = () => {
           const tabs = [
             {
@@ -249,7 +239,7 @@ export function CallRecordingBody(props: {
                             onScroll={() => scrollIntent.observeScroll()}
                             class="recording-left-scroll contents @[1108px]/call-column:flex @[1108px]/call-column:min-h-0 @[1108px]/call-column:flex-1 @[1108px]/call-column:flex-col @[1108px]/call-column:gap-7 @[1108px]/call-column:overflow-y-auto @[1108px]/call-column:overscroll-contain @[1108px]/call-column:scrollbar-hidden @[1108px]/call-column:pb-24"
                           >
-                            <Show when={recordingUrl()}>
+                            <Show when={record().recordingUrl}>
                               {(url) => (
                                 <section
                                   ref={setPlayerRef}
@@ -260,40 +250,14 @@ export function CallRecordingBody(props: {
                                       url={url()}
                                       playback={playback}
                                       posterUrl={
-                                        url() === record().recordingUrl
-                                          ? (record().recordingPreviewUrl ??
-                                            undefined)
-                                          : undefined
+                                        record().recordingPreviewUrl ??
+                                        undefined
                                       }
                                       onTimeUpdate={handleTimeUpdate}
-                                      onLoadedMetadata={handleLoadedMetadata}
-                                      onEnded={handleEnded}
                                       setVideoRef={setVideoRef}
                                       transcriptControls={fullscreenControls()}
                                     />
                                   </div>
-                                  <Show when={phases().length > 1}>
-                                    <div class="flex flex-wrap gap-2">
-                                      <For each={phases()}>
-                                        {(phase, index) => (
-                                          <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            aria-pressed={
-                                              selectedPhase()?.id === phase.id
-                                            }
-                                            onClick={() =>
-                                              selectPhase(phase.id)
-                                            }
-                                          >
-                                            {t('calls.detailRecordingPart', {
-                                              part: index() + 1,
-                                            })}
-                                          </Button>
-                                        )}
-                                      </For>
-                                    </div>
-                                  </Show>
                                 </section>
                               )}
                             </Show>
@@ -327,7 +291,6 @@ export function CallRecordingBody(props: {
                                         timelineStartMs={timelineStartMs()}
                                         durationSeconds={recordingDuration()}
                                         onSeek={seekRecording()}
-                                        canSeek={canSeekToSeconds}
                                         targetId={props.messageTarget}
                                         requestKey={
                                           props.messageTargetRequestKey
@@ -344,7 +307,6 @@ export function CallRecordingBody(props: {
                                       timelineStartMs={timelineStartMs()}
                                       durationSeconds={recordingDuration()}
                                       onSeek={seekRecording()}
-                                      canSeek={canSeekToSeconds}
                                       targetId={props.messageTarget}
                                       requestKey={props.messageTargetRequestKey}
                                       onClearTarget={props.onClearMessageTarget}
@@ -402,12 +364,6 @@ export function CallRecordingBody(props: {
                               playing={!playback.paused()}
                               videoSeekGeneration={videoSeekGeneration()}
                               onSeekToSeconds={seekToSeconds}
-                              canSeekToSeconds={canSeekToSeconds}
-                              onSeekToSegment={
-                                multiplePhases()
-                                  ? goToTranscriptSegment
-                                  : undefined
-                              }
                               messages={messages()}
                               active={transcriptActive()}
                               scrollElement={

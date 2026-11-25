@@ -25,8 +25,6 @@ export function HeaderActionButton(props: {
   count?: number;
   /** What `count` counts, added to the accessible name while it shows. */
   countLabel?: string;
-  /** Stable name for behaviour signals; see `data-friction-id`. */
-  frictionId?: string;
 }) {
   const Control = props.grouped ? ButtonGroup.Button : Button;
   const iconOnly = () => props.size?.startsWith('icon-') ?? false;
@@ -46,7 +44,6 @@ export function HeaderActionButton(props: {
       variant="ghost"
       size={size()}
       data-header-action
-      data-friction-id={props.frictionId}
       aria-label={accessibleLabel()}
       tooltip={props.tooltip}
       onClick={props.onClick}

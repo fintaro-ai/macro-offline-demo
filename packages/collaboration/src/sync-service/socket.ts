@@ -41,26 +41,21 @@ export interface SyncSocket {
  * heartbeat. The `getUrl` resolver is the only environment-specific bit — the
  * browser refreshes a permission token on each (re)connect, the worker returns
  * a static URL.
- *
- * Retries have no limit unless `maxRetries` sets one, so that an outage of any
- * length ends in a reconnect. A resolver stops them with `UrlRefusedError`. A
- * caller with a fixed credential has no way to tell, and passes a limit.
  */
-export function createSyncSocket(
-  getUrl: UrlResolver,
-  maxRetries?: number
-): SyncWebsocket {
+export function createSyncSocket(getUrl: UrlResolver): SyncWebsocket {
   return (
     new WebsocketBuilder(getUrl)
       .withSerializer(new BebopSerializer(FromPeer, FromRemote))
       .withFactory(framedWebSocketFactory(platformWebSocketFactory))
       // Capped exponential backoff. The scheduler calls next() before the first
       // retry, so the delays are 250*2^1 = 500ms doubling to a 250*2^5 = 8s
-      // cap, for as long as it takes. A socket that stopped (refused, or out
-      // of retries) is revived by 'online' / 'visibilitychange' signals or by
-      // the user editing (see pushUpdate).
+      // cap; 20 retries ≈ 2 minutes of automatic attempts, after which
+      // something is very wrong and we stop hammering. A given-up socket is
+      // revived by 'online' / 'visibilitychange' signals or by the user editing
+      // (see pushUpdate) — unlike before, exhausting the budget no longer
+      // strands the socket permanently.
       .withBackoff(new ExponentialBackoff(250, 5))
-      .withMaxRetries(maxRetries)
+      .withMaxRetries(20)
       // Queue messages sent while disconnected; they are flushed in order once
       // the connection is re-established, so edits made during a reconnect
       // aren't dropped. Unbounded on purpose: dropping the oldest updates would

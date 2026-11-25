@@ -42,8 +42,6 @@ declarations, Handlebars' and `CodeContext` (`src/domain/context.rs`), the type
 of `main`'s argument: `session` and `execution` are declared only when the run
 has them. Checking is strict, so `main`'s argument and any parameter TypeScript
 can't infer need types.
-`CodeContext` is global and needs no import. In a `catch (e)` block, use
-`String(e)` or narrow the `unknown` value before reading `e.message`.
 
 - Type errors: the run fails with `FailureCode::Compile` and no process
   starts. The message lists up to 20 of the checker's diagnostics, each with
@@ -51,8 +49,6 @@ can't infer need types.
   SDK class or interface doesn't have (TS2339; a near miss is TS2551 with the
   checker's own suggestion) is followed by the members it has, inherited ones
   included (`sdk_members`).
-- Implicit `any` errors include a fix. TS7006 shows how to annotate a callback
-  parameter, and TS7031 shows how to type `main`'s destructured argument.
 - The checker is busy (every slot and queue place taken) or fails: the run
   fails (`Limit` or `Internal`) and doesn't run unchecked.
 - A check inside the run counts against the run's deadline and is cancelled

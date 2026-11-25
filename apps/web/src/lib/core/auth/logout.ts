@@ -1,7 +1,6 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { clearNativeDiagnostics } from '@app/observability/native-diagnostics';
 import { reloadApp } from '@app/observability/reload';
-import { toast } from '@core/component/Toast/Toast';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { clearPipedreamCallbacks } from '@core/pipedream/connect-callback';
 import { syncLoginStorage } from '@core/util/cookies';
@@ -25,7 +24,7 @@ import {
 import { resetGraphqlSoupDoneSession } from '@queries/soup/graphql/done-session';
 import { clearDocumentQueryCache } from '@queries/storage/document-cache';
 import { clearOfflineDocumentContexts } from '@queries/storage/documentLoad/offline-context-runtime';
-import { authServiceClient, clearStoredAuthTokens } from '@service-auth/client';
+import { authServiceClient } from '@service-auth/client';
 import {
   recordGraphqlMutationQueueCleared,
   setGraphqlSoupSessionActive,
@@ -35,19 +34,7 @@ import { createCallback } from '@solid-primitives/rootless';
 import { confirmDialog } from '@ui';
 import { getOwner } from 'solid-js';
 import { clearComposerStorage } from './clear-composer-storage';
-import {
-  canCoordinateSessionRefresh,
-  directOidcLogoutUrl,
-  directOidcSessionState,
-  markDirectOidcSessionEnding,
-  releaseDirectOidcLogoutPending,
-  usesDirectOidcSession,
-} from './direct-oidc-session';
 import { unregisterPushRegistrationsForLogout } from './push-registration-lifecycle';
-import {
-  getSessionRefreshGeneration,
-  unsetTokenPromise,
-} from './session-refresh';
 
 const unauthenticatedUserInfo: UserInfoData = {
   id: '',
@@ -70,8 +57,6 @@ const unauthenticatedUserInfo: UserInfoData = {
 export function clearLocalAuthSession(
   cause: 'logout' | 'session-expired' = 'logout'
 ) {
-  unsetTokenPromise();
-  clearStoredAuthTokens();
   return clearRegisteredCaches(async (clearCaches) => {
     const diagnosticsCleared = clearNativeDiagnostics();
     clearPipedreamCallbacks();
@@ -118,22 +103,6 @@ export function useLogout() {
   const owner = getOwner();
 
   return createCallback(async () => {
-    // Bind user intent before draft prompts or network awaits. A queued logout
-    // for one viewer must never end a callback-established replacement session.
-    const generation = getSessionRefreshGeneration();
-    const direct = usesDirectOidcSession();
-    const epoch = direct ? directOidcSessionState().epoch : undefined;
-    const sameSession = () =>
-      generation === getSessionRefreshGeneration() &&
-      direct === usesDirectOidcSession() &&
-      (!direct ||
-        (epoch !== undefined && directOidcSessionState().epoch === epoch));
-    const staleNotice = () =>
-      toast.failure('The sign-in session changed. Please try again.');
-    if (!sameSession()) {
-      staleNotice();
-      return;
-    }
     let warning: string | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -182,87 +151,13 @@ export function useLogout() {
       ))
     )
       return;
-    if (!sameSession()) {
-      staleNotice();
-      return;
-    }
     clearPostLoginRedirect();
     // Must run before the session is torn down — the unregister call is
     // authenticated. Time-boxed so a hung request can't block logout.
     await raceTimeout(unregisterPushRegistrationsForLogout(), 3000);
-    const directLogout = directOidcLogoutUrl();
-    let completed = false;
-    let endingEpoch: string | undefined;
-    let providerNavigationStarted = false;
-    let endingIsCurrent = () => false;
-    const endSession = async () => {
-      if (!sameSession()) return;
-      if (directLogout) {
-        // Drain refresh responses before clearing cookies. Shared, non-secret
-        // metadata blocks queued peers until the next successful callback.
-        markDirectOidcSessionEnding();
-      }
-      const ownEpoch = direct ? directOidcSessionState().epoch : undefined;
-      endingEpoch = ownEpoch;
-      const clearing = clearLocalAuthSession();
-      // Cleanup invalidates local generations synchronously. Capture our own
-      // transition before awaiting, never adopt a later callback's epoch.
-      const ownGeneration = getSessionRefreshGeneration();
-      endingIsCurrent = () =>
-        ownGeneration === getSessionRefreshGeneration() &&
-        direct === usesDirectOidcSession() &&
-        (!direct ||
-          (directOidcSessionState().epoch === ownEpoch &&
-            directOidcSessionState().ending));
-      if (directLogout) {
-        await clearing;
-      } else {
-        await Promise.all([clearing, authServiceClient.logout()]);
-      }
-      completed = endingIsCurrent();
-    };
-    try {
-      if (canCoordinateSessionRefresh()) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 12_000);
-        let acquired = false;
-        try {
-          await navigator.locks.request(
-            'macro:session-refresh',
-            { signal: controller.signal },
-            async () => {
-              acquired = true;
-              clearTimeout(timer);
-              await endSession();
-            }
-          );
-        } catch (error) {
-          if (acquired) throw error;
-          toast.failure('Sign-out could not finish. Please try again.');
-          return;
-        } finally {
-          clearTimeout(timer);
-        }
-      } else {
-        await endSession();
-      }
-      if (!completed || !endingIsCurrent()) {
-        staleNotice();
-        return;
-      }
-      analytics.track('sign_out');
-      analytics.reset();
-
-      if (directLogout) {
-        window.location.href = directLogout;
-        providerNavigationStarted = true;
-        return;
-      }
-    } finally {
-      if (directLogout && !providerNavigationStarted) {
-        releaseDirectOidcLogoutPending(endingEpoch);
-      }
-    }
+    await Promise.all([clearLocalAuthSession(), authServiceClient.logout()]);
+    analytics.track('sign_out');
+    analytics.reset();
 
     // The Tauri shell (desktop and mobile alike) can never navigate to the
     // identity provider: its navigation plugin treats any off-origin URL as

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,8 @@ export default {
     agentDescription: 'Создать сеанс агента',
     agentHint: 'Отдельный сеанс агента',
     routineLabel: 'Рутина',
-    routineDescription: `Запуск модели или агента по расписанию или по событиям в ${APP_NAME}`,
+    routineDescription:
+      'Запуск модели или агента по расписанию или по событиям в Macro',
     routineHint: 'Расписания и триггеры событий',
     databaseLabel: 'База данных',
     databaseDescription: 'Создать базу данных',
@@ -322,7 +322,8 @@ export default {
     projectExample3: 'Миграция',
     projectShortTagline: 'Связанные задачи вместе',
     reminderTagline: 'Напоминание в удобное время',
-    reminderDetails: `Поставьте напоминание о том, к чему хотите вернуться.\nВыберите время, и ${APP_NAME} напомнит вам.`,
+    reminderDetails:
+      'Поставьте напоминание о том, к чему хотите вернуться.\nВыберите время, и Macro напомнит вам.',
     reminderExample1: 'Перезвонить',
     reminderExample2: 'Проверить в пятницу',
     reminderExample3: 'Продлить лицензию',
@@ -402,7 +403,8 @@ export default {
     guideTag:
       'Помечайте работу, чтобы упорядочивать и фильтровать её во всех проектах.',
     guideConversation: 'Начните беседу с существующим агентом.',
-    guideWorkAgent: `Создайте помощника с инструкциями и доступом к вашему рабочему пространству ${APP_NAME}.`,
+    guideWorkAgent:
+      'Создайте помощника с инструкциями и доступом к вашему рабочему пространству Macro.',
     guideCodingAgent:
       'Создайте агента, который работает в подключённой среде для программирования.',
     guideRoutine: 'Настройте агента для запуска по регулярному расписанию.',
@@ -754,16 +756,21 @@ export default {
     reorderItem: 'Изменить порядок: {{label}}',
     updateAvailable: 'Доступно обновление',
     updateNewVersionTitle: 'Доступна новая версия',
-    updateWebDescription: `Новая версия ${APP_NAME} готова. Перезагрузите страницу, чтобы начать ею пользоваться.`,
-    updateWebFailedLoadDescription: `Часть ${APP_NAME} не загрузилась, так как вышла новая версия. Перезагрузите страницу, чтобы начать ею пользоваться.`,
+    updateWebDescription:
+      'Новая версия Macro готова. Перезагрузите страницу, чтобы начать ею пользоваться.',
+    updateWebFailedLoadDescription:
+      'Часть Macro не загрузилась, так как вышла новая версия. Перезагрузите страницу, чтобы начать ею пользоваться.',
     updateReload: 'Перезагрузить',
     updateReadyTitle: 'Обновление готово',
-    updateBundleDescription: `Новая версия приложения ${APP_NAME} для компьютера загружена. Обновите, чтобы начать ею пользоваться.`,
+    updateBundleDescription:
+      'Новая версия приложения Macro для компьютера загружена. Обновите, чтобы начать ею пользоваться.',
     updateAction: 'Обновить',
     updateDesktopReadyTitle: 'Обновление приложения для компьютера готово',
-    updateNativeDescription: `Перезапустите ${APP_NAME}, чтобы установить его, или продолжайте работать — оно установится при выходе.`,
+    updateNativeDescription:
+      'Перезапустите Macro, чтобы установить его, или продолжайте работать — оно установится при выходе.',
     updateRestartAndUpdate: 'Перезапустить и обновить',
-    updateNativePreparingDescription: `Сохраняем вашу работу перед перезапуском ${APP_NAME} для установки обновления.`,
+    updateNativePreparingDescription:
+      'Сохраняем вашу работу перед перезапуском Macro для установки обновления.',
     updatePreparingRestart: 'Подготовка к перезапуску…',
   },
   settingsLanguage: {
@@ -775,7 +782,8 @@ export default {
       'Изменить язык команды могут только её администраторы.',
     yourLanguage: 'Ваш язык',
     yourLanguageDescription: 'Заменяет язык команды только для вас.',
-    yourLanguageNoTeamDescription: `Язык интерфейса ${APP_NAME} для вас. В автоматическом режиме используется язык браузера.`,
+    yourLanguageNoTeamDescription:
+      'Язык интерфейса Macro для вас. В автоматическом режиме используется язык браузера.',
     useTeamLanguage: 'Язык команды ({{language}})',
     automatic: 'Автоматически ({{language}})',
     teamAutomatic: 'Автоматически (язык браузера каждого участника)',

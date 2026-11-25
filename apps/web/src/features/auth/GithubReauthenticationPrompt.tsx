@@ -2,7 +2,6 @@ import { t } from '@app/lib/i18n';
 import { authorizeGithub } from '@core/auth/authorize-github';
 import { toast } from '@core/component/Toast/Toast';
 import { useKeyedPersistentToasts } from '@core/component/Toast/useKeyedPersistentToasts';
-import { ENABLE_GITHUB_LINK_STATUS } from '@core/constant/featureFlags';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowCounterClockwise from '@icon/system/regular/arrow-counter-clockwise.svg?component-solid';
@@ -26,8 +25,6 @@ async function checkGithubReauthenticationStatus(): Promise<boolean> {
  * region with the other auth prompts, so it takes its turn instead of stacking.
  */
 export function GithubReauthenticationPrompt() {
-  if (!ENABLE_GITHUB_LINK_STATUS) return null;
-
   const [needsReauth, setNeedsReauth] = createSignal(false);
   const [reconnecting, setReconnecting] = createSignal(false);
   const reauthenticateGithub = useReauthenticateGithubMutation();

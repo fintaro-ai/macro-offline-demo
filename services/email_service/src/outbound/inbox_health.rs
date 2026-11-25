@@ -80,29 +80,12 @@ impl InboxHealthRepository for PgInboxHealth {
 
 pub struct ProviderInboxHealth<T, B, C> {
     pub gmail: crate::outbound::email_api::GmailApi,
-    /// `GMAIL_MAILBOX_ENABLED`: whether Gmail links sync mail at all.
-    pub gmail_mailbox_enabled: bool,
     pub outlook: T,
     pub db: sqlx::PgPool,
     pub queue: sqs_client::SQS,
     pub broker: B,
     pub contacts: std::sync::Arc<C>,
 }
-impl<T, B, C> ProviderInboxHealth<T, B, C> {
-    /// Whether a Gmail link syncs mail. One that doesn't has no watch to renew
-    /// and no contacts its grant can read: a calendar-only account, or every
-    /// Gmail link while the deployment has the Gmail mailbox off. Its calendar
-    /// refreshes on its own schedule in the calendar service.
-    async fn syncs_mail(&self, link: &Link) -> Result<bool, MailboxError> {
-        if !self.gmail_mailbox_enabled {
-            return Ok(false);
-        }
-        email_db_client::histories::link_has_gmail_history(&self.db, link.id)
-            .await
-            .map_err(|_| MailboxError::Persistence)
-    }
-}
-
 impl<T: MailboxTokenSource, B: MacroEventBroker, C: ContactsIngress + ContactListIngress>
     InboxHealthGateway for ProviderInboxHealth<T, B, C>
 {
@@ -141,15 +124,6 @@ impl<T: MailboxTokenSource, B: MacroEventBroker, C: ContactsIngress + ContactLis
         link: &Link,
         freshness: TokenFreshness,
     ) -> Result<(), EmailApiError> {
-        let syncs_mail = self
-            .syncs_mail(link)
-            .await
-            .map_err(|_| EmailApiError::Transient {
-                message: "Could not check whether the link syncs Gmail".into(),
-            })?;
-        if !syncs_mail {
-            return Ok(());
-        }
         match freshness {
             TokenFreshness::Cached => self.gmail.register_subscription(link.id).await,
             TokenFreshness::Fresh => self.gmail.register_subscription_without_cache(link).await,
@@ -157,9 +131,6 @@ impl<T: MailboxTokenSource, B: MacroEventBroker, C: ContactsIngress + ContactLis
         .map(|_| ())
     }
     async fn sync_gmail_contacts(&self, link: &Link) -> Result<(), MailboxError> {
-        if !self.syncs_mail(link).await? {
-            return Ok(());
-        }
         crate::util::sync_contacts::sync_contacts(
             link,
             &self.db,

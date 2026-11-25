@@ -12,8 +12,6 @@ export function CallRecordingVideo(props: {
     seconds: number,
     source: 'playback' | 'seeking' | 'seeked'
   ) => void;
-  onLoadedMetadata?: (element: HTMLVideoElement) => void;
-  onEnded?: () => void;
   setVideoRef?: (el: HTMLVideoElement) => void;
 }): JSX.Element {
   const media = createRecordingVideo(props);

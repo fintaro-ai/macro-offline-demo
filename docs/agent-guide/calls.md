@@ -51,7 +51,6 @@ media connection also runs in that trace. No RTC tokens are recorded.
 The desktop Chat sidebar also lists active channel/DM and quick calls above
 its conversation sections; see [Chat's Live section](channels.md#live-calls-above-the-desktop-sections)
 for joining, dismissing rings, ordering, and touch behavior.
-Every join surface (pre-join page before microphone and camera setup, the call itself, members, guests, phone) shows "Recording and transcription are running" with a privacy link unless the service reports `recordingEnabled: false`; a missing value keeps it visible.
 Recordings, transcriptions
 and summaries appear here; empty state notes "Calls are available to agents."
 
@@ -205,10 +204,7 @@ after the recording scrolls above the viewport. Its width follows the left colum
 on wide panes and the centered content column on narrow panes. Show video returns
 to the recording; all controls drive one media
 element. Chat jump chips use message time relative to recording start and appear
-only within captured time. For a call with multiple recordings, use the Part
-buttons to switch files. Playback advances in capture order. Clicking a
-transcript entry loads the matching part and seeks within that file.
-Attachments retain their usual cards.
+only within the known recording duration. Attachments retain their usual cards.
 There is no caption control without a caption track or synthetic speaker video
 layer over the recorded composite. After 2.5 seconds of idle playback, controls
 slide down by their own height and fade out over 240ms, and the cursor hides,
@@ -763,48 +759,9 @@ call uses `POST /call/{channel_id}`; joining an existing call uses
 `POST /call/meetings/join/{token}`. When only programs have remained in a call
 for 60 seconds, the call ends automatically.
 
-### Speaking AI participant
-
-Behind the default-off `enable-speaking-call-participant` flag, the active call
-offers **Add AI** only through an explicit action. The server also requires the
-existing call gate, a signed-in human session, permission to join this call, and
-actual human presence in its room. Guests and programmatic credentials cannot
-control voice. An unavailable provider is shown explicitly. Flags gate new Add;
-status and Remove for an existing generation remain available to an eligible
-current human when either flag is disabled or its evaluation fails.
-
-The dedicated participant carries a **KI** badge and can be heard through the
-normal call audio sink only when its identity and generation match the active
-call's authoritative lifecycle. Unknown, mismatched and stale bots, as well as
-transcription and recording agents, remain hidden and inaudible. The visible disclosure explains that authorized microphone audio is
-processed by an external AI service. Mixed microphone input does not identify
-named speakers.
-
-Verify Add, connecting/listening/speaking status, Pause/Resume, global output
-mute and Remove on desktop and phone, using their accessible button names and
-keyboard. Pending commands disable duplicate actions; failures stay visible.
-A conflicting control version refreshes status without replaying the stale
-command. After a terminal provider error, confirm cleanup before explicit
-**Restart AI** creates a fresh generation.
-Pause and global output mute stop listening and provider work and reset
-ephemeral context. Resume/unmute begins fresh context. Global output mute is
-different from an individual's **Muted for you** volume control.
-
-Removal may show stopping until the worker acknowledges shutdown or its bounded
-lease expires. The remaining humans must still hear each other afterwards.
-Reconnecting a tab reconciles authoritative status; stale generation commands
-cannot control a replacement participant. The technical session expiry and
-capacity limits do not establish a monetary quota. Local synthetic/mock browser
-proof does not establish real-provider quality or production acceptance.
-
 ### Pinning call tiles on desktop
 
 Hover or keyboard-focus a participant, your own view, or a shared screen to reveal Pin. Clicking the tile also pins it. The pinned tile takes the stage, with everyone else, including your own view, and active shares in the strip. A share normally occupies the stage when nobody is pinned. Hover the pinned tile for Unpin, or click it again. Switching directly to another tile replaces the pin. Pinning uses Speaker placement unless Sidebar is selected and never changes the saved Layout choice. If the pinned person leaves or the shared screen ends, the pin clears and does not return on reconnection. Pin actions record `call.pin` interactions. On phones, hold a tile for the anchored Pin/Unpin menu; plain taps do not pin. The selected tile lifts above a dimmed stage. A pinned person fills the top, with everyone else including you in one row below. The Unpin pill stays visible on phones. Moving the touch cancels the hold; Escape or touching outside dismisses the menu.
-
-Scroll over a shared screen or pinch on a trackpad or touchscreen to zoom.
-Drag the zoomed image to move around it and double-click to return to fit.
-Use the Pin or Unpin button while zoomed. Each shared screen has its own zoom
-and requests the highest available video layer while zoomed.
 
 On supported desktop browsers, hover or focus a remote person's tile for Volume,
 beside Pin. The same control is available in the call roster and floating player.

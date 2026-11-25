@@ -33,9 +33,7 @@ key issuance, and account merge/link flows.
 - Not here: authorization/permission decisions on other entities →
   `crates/macro_authorization`; metered AI credits → `crates/ai_billing`;
   team lifecycle and seats → `crates/teams`; a person's interface language
-  (`/user/language`) → `crates/user_language`; analytics consent, the
-  pseudonymous analytics id, `/user/consent`, and versioned workspace terms
-  at `/user/terms` → `crates/user_consent` (needs `ANALYTICS_ID_SECRET` for analytics).
+  (`/user/language`) → `crates/user_language`.
 
 ## Recipes
 
@@ -60,46 +58,6 @@ key issuance, and account merge/link flows.
   `cargo test -p authentication_service --lib config::test` (the lib's
   test-only queries need a live `DATABASE_URL`) and
   `cargo run -p authentication_service --bin authentication_service_doppler_config`.
-
-The feedback provisioner uses `TEAM_FEEDBACK_CHANNEL_CONTACTS` to resolve operator
-membership for new channels. It stays wired for existing-channel revocation events and
-team deletion even without configured contacts.
-
-## Existing-user lookup
-
-- Keep `POST /internal/get_existing_users` aligned with the internal client and
-  existing POST annotation. Retain GET with the same JSON body for deployed
-  callers; both methods use the same `InternalOnly` authorization extractor and handler.
-
-## Browser return origins
-
-`FRONTEND_ORIGIN` remains the single default redirect URL for Local stacks.
-Optional `FRONTEND_ORIGINS` is a JSON array of exact browser origins. Use HTTPS
-for hosted origins. HTTP is also accepted for `localhost` and `tauri.localhost`.
-Entries cannot contain credentials, non-root paths, queries, fragments, or
-wildcards. Scheme and port must match. Local stacks also accept their configured
-HTTPS `FRONTEND_ORIGIN`. The local stack launcher lists the exact loopback
-browser origins and ports in `FRONTEND_ORIGINS`.
-
-Optional `APP_RETURN_SCHEMES` is a JSON array of custom app scheme names.
-Desktop and iOS SSO use `["macro"]`. Enable `tauri` only if clients need to
-return to `tauri://localhost`. The local launcher sets both `macro` and `tauri`.
-Both lists default to empty and are validated at startup and by the Doppler
-validator.
-
-Both SSO entry and success/failure callbacks, OAuth2 callbacks, and
-Gmail, GitHub, and Outlook connection entry points share the startup policy.
-Account-link entries reject invalid return URLs with 400 before querying or
-creating pending links or signing state. Callback state is still revalidated
-before issuing a session code or returning to the browser. The SSO fallback
-destination must also pass the policy before receiving a session code.
-
-For an additive domain migration, list both origins. In Local, set
-`FRONTEND_ORIGIN` to the preferred one. Keep CORS `ALLOWED_ORIGINS` (a separate
-comma-separated process value), gateway ingress, and the identity provider's
-registered redirect URIs aligned.
-Set the browser origins and native schemes in the deployment config before
-rolling out the service.
 
 ## Macro computers billing
 
@@ -261,9 +219,6 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
 
 ## Gotchas
 
-- Set `SENDER_BASE_ADDRESS` to the mail domain for verification, merge and
-  welcome emails. Include it in `APP_SECRETS_JSON` when that config source is used.
-
 - The email sign-in (`POST /login/passwordless`, `GET /oauth/passwordless/{code}`) refuses an agent's program (`middleware::refuse_program_sign_in`, 403): one that reads the code from the user's inbox would hold the session. These routes take no credential: inside the sandbox every request carries `x-macro-code-execution`, which is the guard; a sent credential signed for an agent or routine refuses too, though a program outside the sandbox can send none. A credential that does not verify counts as none, so a person with a stale session still signs in.
 - `POST /login/passwordless` creates an unknown address's account before anyone
   has used a code, and FusionAuth calls it verified. Its FusionAuth user data
@@ -349,30 +304,10 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
   `email_link_error=gmail_not_granted`. Google's revocation drops the account's
   whole grant to Macro, so it is skipped when an inbox for that address still
   works (`needs_reauth` false); the refusal stands either way. Mirrors
-  Outlook's required-scope check in `src/domain/microsoft.rs`. A consent that
-  asked for the calendar alone and came back without it is refused the same
-  way, with `email_link_error=calendar_not_granted`.
-- `GMAIL_MAILBOX_ENABLED` (default off) decides whether Google consent may ask
-  for the restricted Gmail mailbox scopes (`gmail.modify`, contacts, Gmail
-  settings). Off, `/link/gmail` asks every consent for `openid email profile`
-  plus the two calendar scopes, whatever `scopes` says, and answers 403 when
-  `CALENDAR_SCOPE_ENABLED` is off too; `/link/email/providers` answers
-  `gmail: false`. The Google account then connects for its calendar alone
-  (`email_service` provisions no mailbox). Keep it equal to `email_service`'s
-  switch and the FusionAuth stack's `enable-gmail-mailbox`.
-- `/login/sso` sends the browser to `/login/sso/start` on the configured
-  FusionAuth callback origin, including its service path prefix. Only the
-  second route sets the Secure, HttpOnly, host-only SameSite=Lax cookie and
-  requires `CookieManagerLayer`. A local stack uses its HTTPS proxy for both
-  routes. The browser must present both opaque state and the cookie within
-  ten minutes. The callback consumes the Redis transaction once, before
-  exchanging the authorization code with PKCE S256. Redis unavailability
-  closes the flow with 503. Compare the signed ID token's nonce and subject
-  with the stored nonce and validated access-token identity. FusionAuth must
-  use the configured HS256 key for both tokens. Keep provider descriptions,
-  authorization URLs, codes and PKCE verifiers out of telemetry.
-- A bound `/oauth/redirect` without a code logs `auth_handoff_failure=missing_code`
-  with the classified outcome. When stored state has an allowed `original_url`, it
+  Outlook's required-scope check in `src/domain/microsoft.rs`; Macro has no
+  mailbox-less link for either provider.
+- `/oauth/redirect` without a code logs `auth_handoff_failure=missing_code`
+  with FusionAuth's error. When the state names an allowed `original_url`, it
   sends the browser back there with `sso_error` (`admin_consent_required`,
   `cancelled`, `failed`), and the sign-in page opens on email-code sign-up;
   otherwise it answers "Sign-in failed". `invalid_origin`
@@ -445,11 +380,3 @@ subscription reconciliation still use them. Prices have no fallback. See [requir
   flag, or evaluation failure answers 503 before updates. Keep it off until all
   membership-removal writers preserve CRM preferences and all access consumers
   are upgraded. No environment bypass applies.
-
-The first verified FusionAuth sign-in provisions a private support channel
-only when its switch is on and operator contacts are configured. Set
-`SIGNUP_SUPPORT_CHANNEL_NAME` to override the title template.
-
-Set `WORKSPACE_TERMS_VERSION` to the published date to require workspace terms
-acceptance. Unset or blank disables it. See the
-[environment variables](../../docs/development/product-configuration.md).

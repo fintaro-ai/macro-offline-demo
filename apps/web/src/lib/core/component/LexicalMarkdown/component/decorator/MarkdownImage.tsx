@@ -5,7 +5,6 @@ false && internalDrag;
 import { Lightbox } from '@core/component/Lightbox';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { createImageBlobUrl } from '@core/util/imageBlobUrl';
 import { displayImageUrl, isImageProxyUrl } from '@core/util/imageProxy';
 import { createNativeImageSrc } from '@core/util/nativeImageSrc';
 import ImageIcon from '@icon/system/regular/image-broken.svg';
@@ -90,17 +89,9 @@ export function MarkdownImage(props: ImageDecoratorProps) {
   const [imageError, setImageError] = createSignal<ImageError | undefined>();
   // What the <img> shows: `imageUrl` itself, or in the native apps a blob of a
   // proxied image fetched with the native session.
-  const nativeUrl = createNativeImageSrc(imageUrl, {
+  const shownUrl = createNativeImageSrc(imageUrl, {
     onError: () => setState('error'),
   });
-  // A stored image comes from a presigned URL on a host the image CSP does not
-  // list, so it is fetched and shown from a blob URL.
-  const isStored = () => props.srcType === 'dss';
-  const storedBlobUrl = createImageBlobUrl(
-    () => (isStored() ? imageUrl() || undefined : undefined),
-    { onError: () => setState('error') }
-  );
-  const shownUrl = () => (isStored() ? (storedBlobUrl() ?? '') : nativeUrl());
 
   const [scale, setScale] = createSignal(props.scale);
 
@@ -422,7 +413,7 @@ export function MarkdownImage(props: ImageDecoratorProps) {
               delete={interactable() ? deleteImage : undefined}
               enlarge={state() === 'ok' ? viewFull : undefined}
               newTab={
-                state() === 'ok' && !shownUrl().startsWith('data:')
+                state() === 'ok'
                   ? () => {
                       window.open(imageUrl(), '_blank');
                     }

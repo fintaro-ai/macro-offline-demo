@@ -6,7 +6,6 @@ use entity_access::outbound::PgAccessRepository;
 use macro_authorization::{
     MacroAuthJwtValidator, MacroAuthorizationServiceImpl, MacroAuthorizationState,
 };
-use macro_user_id::user_id::MacroUserIdStr;
 use opensearch_client::OpensearchClient;
 use readonly_pool::ReadOnlyPool;
 use std::sync::Arc;
@@ -51,17 +50,9 @@ pub struct SearchHandlerState {
     /// The search allowance each account's user API keys share, counted in
     /// buckets every process reads.
     pub api_key_search_buckets: Arc<dyn crate::SearchTokenBuckets>,
-    /// Observes completed searches when the host enables usage analytics.
-    pub search_observer: Option<Arc<dyn crate::SearchObserver>>,
 }
 
 impl SearchHandlerState {
-    pub(crate) fn record_search(&self, user_id: &MacroUserIdStr<'static>, hits: usize) {
-        if let Some(observer) = &self.search_observer {
-            observer.searched(user_id, hits);
-        }
-    }
-
     /// Assemble the email search scoping use case from read-only adapters.
     pub(crate) fn email_search(
         &self,

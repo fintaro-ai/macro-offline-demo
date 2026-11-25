@@ -5,8 +5,8 @@ use sqlx::{Pool, Postgres};
 /// `recording_key` is the MP4 key without the `calls/` prefix. `preview_key`
 /// is the stable S3 object key/path for the preview image, for example
 /// `calls/{room}/{recording_stem}/PREVIEW.jpg`. Returns the total number
-/// of active and archived rows updated, or one if a previous phase owns the
-/// recording. Callers retry when the Egress webhook has not attached the file.
+/// of active and archived rows updated so callers can retry when no matching
+/// recording row exists yet.
 #[tracing::instrument(skip(db), err)]
 pub async fn update_preview_key(
     db: &Pool<Postgres>,
@@ -15,25 +15,14 @@ pub async fn update_preview_key(
 ) -> anyhow::Result<u64> {
     let mut tx = db.begin().await?;
 
-    let call_ids = sqlx::query_scalar!(
-        "SELECT call_id FROM call_recording_phases WHERE recording_key = $1",
-        recording_key,
-    )
-    .fetch_all(tx.as_mut())
-    .await?;
-    if call_ids.is_empty() {
-        return Ok(0);
-    }
-
     let active = sqlx::query!(
         r#"
         UPDATE calls
         SET preview_url = $2
-        WHERE id = ANY($3) AND recording_key = $1
+        WHERE recording_key = $1
         "#,
         recording_key,
         preview_key,
-        &call_ids,
     )
     .execute(tx.as_mut())
     .await?;
@@ -42,19 +31,17 @@ pub async fn update_preview_key(
         r#"
         UPDATE call_records
         SET preview_url = $2
-        WHERE id = ANY($3) AND recording_key = $1
+        WHERE recording_key = $1
         "#,
         recording_key,
         preview_key,
-        &call_ids,
     )
     .execute(tx.as_mut())
     .await?;
 
     tx.commit().await?;
 
-    // Earlier phases already have a preview at the deterministic S3 key.
-    Ok((active.rows_affected() + archived.rows_affected()).max(1))
+    Ok(active.rows_affected() + archived.rows_affected())
 }
 
 #[cfg(test)]
@@ -232,28 +219,6 @@ mod test {
             Some(PREVIEW_KEY)
         );
         assert!(preview_url_for_archived_call(&pool).await?.is_none());
-        Ok(())
-    }
-
-    #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
-    async fn update_preview_key_recognizes_the_previous_phase(
-        pool: Pool<Postgres>,
-    ) -> anyhow::Result<()> {
-        insert_channel(&pool).await?;
-        insert_active_call(&pool, OTHER_RECORDING_KEY).await?;
-        sqlx::query!(
-            r#"INSERT INTO call_recording_phases (id, call_id, recording_key, started_at)
-               VALUES ('earlier-egress', $1, $2, now())"#,
-            ACTIVE_CALL_ID,
-            MATCHING_RECORDING_KEY,
-        )
-        .execute(&pool)
-        .await?;
-
-        let rows = update_preview_key(&pool, MATCHING_RECORDING_KEY, PREVIEW_KEY).await?;
-
-        assert_eq!(rows, 1);
-        assert!(preview_url_for_active_call(&pool).await?.is_none());
         Ok(())
     }
 

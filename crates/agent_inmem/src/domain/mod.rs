@@ -12,7 +12,7 @@ pub mod mcp;
 pub mod model_access;
 /// ACP session configuration generated from the turn engine catalog.
 pub mod model_options;
-/// Models this runtime advertises, including routed Cerebras and Gemini ids.
+/// Models this runtime advertises, including routed Fireworks and Gemini ids.
 pub mod models;
 pub mod replay;
 pub mod session;

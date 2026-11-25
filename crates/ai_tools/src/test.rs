@@ -901,7 +901,7 @@ fn code_mode_retains_direct_lifecycles_and_hides_sdk_methods_from_lazy_discovery
         assert!(!direct.deferred.iter().any(|t| t.name == name), "{name}");
     }
     // Tools the SDK does not replace.
-    for name in ["ApplyDocumentEdits", "SearchTools", "LoadTools"] {
+    for name in ["SearchTools", "LoadTools"] {
         assert!(direct.toolset.tools.contains_key(name), "{name}");
     }
     // Provider code execution is no longer offered on any host.

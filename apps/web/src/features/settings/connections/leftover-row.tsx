@@ -1,7 +1,6 @@
 import { toast } from '@core/component/Toast/Toast';
 import { ConnectedAppIcon } from '@core/connectors/ConnectedAppIcon';
 import { createConnectAction } from '@core/connectors/connect-action';
-import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import PlugIcon from '@icon/system/regular/plug.svg';
 import {
@@ -31,7 +30,8 @@ export function leftoverCategories(leftover: Leftover): string[] {
   return leftover.kind === 'server' ? ['Custom MCP'] : ['Agent tools'];
 }
 
-const AGENT_APP_DESCRIPTION = `Agents can use this app when you ask them to. Nothing is copied into ${APP_NAME}.`;
+const AGENT_APP_DESCRIPTION =
+  'Agents can use this app when you ask them to. Nothing is copied into Macro.';
 
 export function LeftoverRow(props: { leftover: Leftover }) {
   const [disconnect, setDisconnect] = createSignal<DisconnectConfirm | null>(
@@ -61,9 +61,7 @@ export function LeftoverRow(props: { leftover: Leftover }) {
       { key: props.leftover.key },
       {
         onSuccess: () =>
-          toast.success(
-            connected ? `Disconnected from ${APP_NAME}` : 'Removed'
-          ),
+          toast.success(connected ? 'Disconnected from Macro' : 'Removed'),
         onError: () =>
           toast.failure(
             connected ? 'Failed to disconnect' : 'Failed to remove'
@@ -75,7 +73,7 @@ export function LeftoverRow(props: { leftover: Leftover }) {
 
   const askRemove = (connected: boolean) =>
     setDisconnect({
-      title: connected ? `Disconnect from ${APP_NAME}` : 'Remove',
+      title: connected ? 'Disconnect from Macro' : 'Remove',
       body: connected
         ? `Disconnect ${props.leftover.title}?`
         : `Remove ${props.leftover.title}?`,

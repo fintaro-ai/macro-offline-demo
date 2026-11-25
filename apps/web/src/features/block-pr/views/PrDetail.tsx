@@ -18,7 +18,6 @@ import {
 import { Permissions } from '@core/component/SharePermissions';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { createNativeImageSrc } from '@core/util/nativeImageSrc';
 import { GithubLabelPills } from '@entity/components/GithubLabelPill';
 import { PrAgentSessionsChip } from '@entity/views/PrAgentSessionsChip';
 import IconShared from '@icon/share.svg';
@@ -380,32 +379,24 @@ function PrMetadata(props: {
         {(status) => <PrStatusChip status={status()} />}
       </Show>
       <Show when={props.pullRequest?.authorLogin}>
-        {(authorLogin) => {
-          const avatarSrc = createNativeImageSrc(
-            () => githubAvatarUrl(authorLogin()),
-            { onError: () => {} }
-          );
-          return (
-            <Layer depth={2}>
-              <a
-                href={`https://github.com/${githubDisplayLogin(authorLogin())}`}
-                target="_blank"
-                rel="noreferrer"
-                class={cn(PR_PILL_CLASS, 'text-ink-muted hover:bg-hover')}
-              >
-                <img
-                  src={avatarSrc() || undefined}
-                  alt=""
-                  class="size-3.5 rounded-full shrink-0"
-                  loading="lazy"
-                />
-                <span class="truncate">
-                  {githubDisplayLogin(authorLogin())}
-                </span>
-              </a>
-            </Layer>
-          );
-        }}
+        {(authorLogin) => (
+          <Layer depth={2}>
+            <a
+              href={`https://github.com/${githubDisplayLogin(authorLogin())}`}
+              target="_blank"
+              rel="noreferrer"
+              class={cn(PR_PILL_CLASS, 'text-ink-muted hover:bg-hover')}
+            >
+              <img
+                src={githubAvatarUrl(authorLogin())}
+                alt=""
+                class="size-3.5 rounded-full shrink-0"
+                loading="lazy"
+              />
+              <span class="truncate">{githubDisplayLogin(authorLogin())}</span>
+            </a>
+          </Layer>
+        )}
       </Show>
       <Layer depth={2}>
         <a

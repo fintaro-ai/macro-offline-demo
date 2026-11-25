@@ -77,13 +77,6 @@ pub trait BotRepo: Send + Sync + 'static {
         req: CreateChannelScopedBotRequest,
     ) -> impl Future<Output = Result<(Bot, BotToken), Self::Err>> + Send;
 
-    /// List the live agents `owner` owns personally (not through a team),
-    /// oldest first.
-    fn list_owned_agent_bots(
-        &self,
-        owner: MacroUserIdStr<'static>,
-    ) -> impl Future<Output = Result<Vec<Bot>, Self::Err>> + Send;
-
     /// List active bots manageable by a caller.
     fn list_manageable_bots(
         &self,
@@ -532,9 +525,6 @@ pub enum BotError {
     /// Unauthorized.
     #[error("unauthorized")]
     Unauthorized,
-    /// The channel does not permit bot membership.
-    #[error("{0}")]
-    Forbidden(&'static str),
     /// The harness is an agent teammate's computer. People message the agent;
     /// no other agent runs there.
     #[error("This computer belongs to an agent teammate. Message them instead.")]

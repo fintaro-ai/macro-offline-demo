@@ -48,8 +48,7 @@ joins the sender's trace.
 takes an account. Every session-service write locks the account row at that
 epoch; a stale epoch fails with `Fenced` and the replica must stop the account.
 `generation` is separate: it counts explicit consent (pairing, disconnect,
-logout) and fences memberships and send intents. Disconnect (the person's own
-act) also deletes their chats; logout by WhatsApp ends consent only.
+logout) and fences memberships and send intents.
 
 ## Pairing
 
@@ -127,9 +126,8 @@ chats are tracked: the group or direct chat when it is added and each new
 sender who is not a Macro user, never the unadded chat list (bulk picture
 queries for strangers get accounts banned). Chats and people added before
 pictures were tracked are backfilled the same way, all due at once for the
-budget to pace. Removing a chat stops tracking (and deletes the files of)
-the pictures no other added chat of the owner shows; disconnecting deletes all
-of the account's. The session holding the account
+budget to pace. Detaching a chat stops tracking (and deletes the files of)
+the pictures no other added chat of the owner shows. The session holding the account
 checks due pictures one at a time, 3 s apart, within 60 per hour and 100 per
 day per account (counted in Postgres, so the budget survives a replica move),
 and pauses 15 minutes, doubling up to 6 hours, when WhatsApp answers 429. It
@@ -189,13 +187,8 @@ adoption-time boundary for them. The cursor (`backfill_cursor`) is WhatsApp's
 
 Viewing, sharing, live updates and notifications are the generic external
 chat rules ([External chats](external-chats.md)). Viewing needs no connected
-WhatsApp account or remote membership; leaving a WhatsApp group keeps
-established access and history, and so does WhatsApp logging the account out
-(state `logged_out`, shown as "Reconnect": nothing is deleted). Roster updates
-never create sharing grants. The person disconnecting their account in Macro,
-or removing a chat, deletes the chats they added with their history, media and
-sharing, for everyone: see [Deleting chats](external-chats.md#deleting-chats).
-Upstream keeps history on disconnect; this fork deliberately deletes.
+WhatsApp account or remote membership; leaving WhatsApp or disconnecting keeps
+established access and history; roster updates never create sharing grants.
 
 ## Inbound, timeline and notifications
 

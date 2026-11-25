@@ -24,9 +24,6 @@ scopes still matching the set Macro requests today — a set that changes
 as the integration narrows, stranding data behind a capability check
 that no longer recognizes an older grant. */
   has_calendar_data: boolean;
-  /** Whether the inbox syncs mail. False for a Google account connected for
-its calendar alone: it has no Gmail sync, so mail surfaces leave it out. */
-  has_mailbox: boolean;
   id: string;
   is_primary: boolean;
   is_sync_active: boolean;

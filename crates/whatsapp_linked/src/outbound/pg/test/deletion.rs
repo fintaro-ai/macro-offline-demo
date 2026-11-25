@@ -159,7 +159,7 @@ async fn receipts_are_stored_once_per_message_and_expire(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
-async fn only_the_owners_session_removes_a_chat(pool: PgPool) {
+async fn only_the_owners_session_stops_syncing_a_chat(pool: PgPool) {
     let (linked, _, _, binding, _, _) = adopted(&pool).await;
     for (user, authority) in [
         (ALICE, SendAuthority::UserApiToken),
@@ -168,21 +168,24 @@ async fn only_the_owners_session_removes_a_chat(pool: PgPool) {
     ] {
         let error = linked
             .chats
-            .remove(&receipt::<MessageView>(user, binding.id), authority)
+            .detach(&receipt::<MessageView>(user, binding.id), authority)
             .await
             .unwrap_err();
         assert_eq!(error.current_context(), &ExternalChatError::Forbidden);
     }
     linked
         .chats
-        .remove(
+        .detach(
             &receipt::<MessageView>(ALICE, binding.id),
             SendAuthority::Human,
         )
         .await
         .unwrap();
     use external_chat::domain::ports::ChatRepository;
-    assert!(linked.store.chat(binding.id).await.unwrap().is_none());
+    assert_eq!(
+        linked.store.chat(binding.id).await.unwrap().unwrap().state,
+        ChatState::Detached
+    );
 }
 
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]

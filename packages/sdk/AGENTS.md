@@ -2,10 +2,6 @@
 
 ## What it is
 
-`src/config.ts` keeps `WEB_APP_URLS` separate from API transport `HOSTS`.
-Production web links default to the workspace origin; deployments may supply
-their existing client web URL override.
-
 The public TypeScript SDK wraps generated service clients in entity handles.
 Authentication and service hosts come from `MacroClient`; permissions remain
 enforced by the ordinary backend APIs.
@@ -31,8 +27,6 @@ enforced by the ordinary backend APIs.
   `Document.bytes()` downloads through the CloudFront export host (`document-content`
   in the harness's `sdk_endpoints`). Never return a presigned S3 URL as the only path.
 - `src/entities/entity.ts`: lazy detail reads, mutation invalidation and safe JSON.
-- `tasks.create()` returns a handle whose `toMention().tag` uses the created
-  document UUID and the task renderer, without another read.
 - `Document.readPresentation`/`editPresentation`/`copyPresentation`,
   `readWord`/`editWord`, and `readDesign`/`readPhotoshop`/`readIllustrator`
   run the matching direct tools' services through storage routes; the edit
@@ -231,7 +225,6 @@ enforced by the ordinary backend APIs.
   routes in app-only coverage exclusions.
 
 - Use POST to start channel calls and call-id scoped joins/leaves; the legacy GET starts a call as a side effect.
-- Keep speaking-participant lifecycle routes app-only in coverage exclusions; they require a signed-in human's current room presence and refuse programmatic call credentials.
 - One item's mute, snooze and unmute are `muteNotifications`/`unmuteNotifications` on every favoritable handle; keep mute-all, email unsubscribe and bulk item preferences in the app-only coverage exclusions.
 - `notifications.send` pings people about an entity: it takes a required `body` (at most 280 characters; a ping has no title), a `NotificationLink` handle and `User` handles (`to` omitted pings the caller) and returns `{ notified, skipped }`, never raw ids; a recipient without access or whose inbox would not list the link is skipped with its reason, never shared with.
 - Keep additive `/channel-sections` endpoints app-only; the public channel-label API retains its legacy membership semantics.
@@ -340,8 +333,7 @@ the existing gateway prefixes.
 - Listings seed handles with `withListed` (`Channel.fromListing`, `EmailThread.fromPreview`, `Document.recent`), so `field()` reads skip the detail request. Seed only fields whose listing value means the same as the detail's; empty values still load, and any write or load drops the seed. Seeds never serialize.
 - Draft writes must select the draft's inbox with `X-Email-Link-Id`; callers
   supply plain HTML and the SDK encodes it for the draft wire contract.
-- Read many task or initiative names with `tasks.summaries` (`/documents/preview`,
-  500 ids a request, only tasks the caller can view)
+- Read many task or initiative names with `tasks.summaries` (`/documents/preview`)
   or `initiatives.summaries` (the list response); `name()` per handle loads each
   entity. `initiatives.list(filters)` pages `/initiatives/page` and maps
   the system Status and Priority option ids to names; keep its tables in step

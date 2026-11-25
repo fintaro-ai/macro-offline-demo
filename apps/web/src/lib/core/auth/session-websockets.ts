@@ -1,4 +1,3 @@
-import { ENABLE_STORAGE_WEBSOCKET } from '@core/constant/featureFlags';
 import { useIsAuthenticated, useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { contentHash } from '@core/util/hash';
@@ -40,20 +39,18 @@ export function useSessionWebsockets() {
         activation.setAttr('outcome', 'activated');
         const stopGatewayTrace =
           connectionGatewaySessionTelemetry.activate(activation);
-        const stopStorageTrace = ENABLE_STORAGE_WEBSOCKET
-          ? storageSessionTelemetry.activate(activation)
-          : undefined;
+        const stopStorageTrace = storageSessionTelemetry.activate(activation);
         fireAndForget(
           finishActivationSpan(activation, id),
           'session-websockets'
         );
         ws.reconnect();
-        if (ENABLE_STORAGE_WEBSOCKET) storageWS.reconnect();
+        storageWS.reconnect();
         onCleanup(() => {
           stopGatewayTrace();
-          stopStorageTrace?.();
+          stopStorageTrace();
           ws.close();
-          if (ENABLE_STORAGE_WEBSOCKET) storageWS.close();
+          storageWS.close();
           // Never send a previous account's queued presence after another login.
           while (ws.buffer?.read() !== undefined) {}
         });

@@ -1,5 +1,4 @@
 import type { EventFormProps } from '@app/features/calendar/components/composer/event-form-state';
-import { APP_NAME } from '@core/constant/appName';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import type { VisibleCalendar } from '@queries/calendar/calendars';
 import type { CreateCalendarEvent } from '@service-cognition/generated/tools/types';
@@ -26,13 +25,6 @@ const mocks = vi.hoisted(() => ({
   startAddInbox: vi.fn(),
   execute: vi.fn(),
   guestInvites: (): boolean => true,
-}));
-vi.mock('@core/email-link/mailbox', () => ({
-  isMailboxLink: () => true,
-  useIsMailboxLink: () => () => true,
-}));
-vi.mock('@queries/auth/outlook-link', () => ({
-  useEmailProviderAvailability: () => ({ gmailMailbox: () => true }),
 }));
 vi.mock('@app/features/calendar/hooks/use-calendar-ui-flag', () => ({
   useCalendarGuestInvitesFlag: () => () => mocks.guestInvites(),
@@ -82,7 +74,7 @@ vi.mock('@app/features/calendar/components/composer/EventForm', () => ({
           {(option) => <option value={option.id}>{option.label}</option>}
         </For>
       </select>
-      <output aria-label={`${APP_NAME} calls enabled`}>
+      <output aria-label="Macro calls enabled">
         {String(props.macroCallsEnabled)}
       </output>
       <output aria-label="Time format">{props.timeFormat}</output>
@@ -93,7 +85,7 @@ vi.mock('@app/features/calendar/components/composer/EventForm', () => ({
         type="button"
         onClick={() => props.controller.setField('conference', 'macro')}
       >
-        Pick {APP_NAME} call
+        Pick Macro call
       </button>
       <button
         disabled={
@@ -310,7 +302,7 @@ describe('AI calendar draft Macro calls', () => {
     });
     expect(screen.getByLabelText('Conference').textContent).toBe('none');
     await fireEvent.click(
-      screen.getByRole('button', { name: `Pick ${APP_NAME} call` })
+      screen.getByRole('button', { name: 'Pick Macro call' })
     );
     expect(screen.getByLabelText('Conference').textContent).toBe('macro');
     await fireEvent.click(screen.getByRole('button', { name: 'Create event' }));

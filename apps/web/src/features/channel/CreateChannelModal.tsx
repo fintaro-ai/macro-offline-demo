@@ -1,7 +1,6 @@
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { RecipientSelector } from '@core/component/RecipientSelector';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { useUserId } from '@core/context/user';
 import { recipientEntityMapper, type WithCustomUserInput } from '@core/user';
 import { useFocusLock } from '@core/util/createControlledOpenSignal';
@@ -156,33 +155,28 @@ export function CreateChannelModal() {
     const participants =
       selectedVisibility === 'team' && userId() ? [userId()!] : [];
 
+    // The picture write has no account fence of its own: skip it if another
+    // account signed in while the channel was being created.
     const account = currentQueryAccount();
-    const submittedName = channelName();
     try {
       const { id } = await createChannelMutation.mutateAsync({
         channel_type: selectedVisibility,
-        name: submittedName,
+        name: channelName(),
         participants,
         team_id: selectedVisibility === 'team' ? selectedTeam?.id : undefined,
         // Apply the invite-page switch after creation so turning it off never
         // leaves the current team pre-added to the channel.
         auto_join_team: false,
       });
-      const isCurrentAccount = isCurrentQueryAccount(account);
       setCreatedChannelId(id);
       const chosenPicture = picture();
-      if (chosenPicture && isCurrentAccount)
+      if (chosenPicture && isCurrentQueryAccount(account))
         fireAndForget(
           pictureEditor.upload(id, chosenPicture),
           'create-channel'
         );
       setStep('invite');
-      if (isCurrentAccount)
-        replaceOrInsertSplit({
-          type: 'channel',
-          id,
-          state: { channelName: submittedName, channelNameAccount: account },
-        });
+      replaceOrInsertSplit({ type: 'channel', id });
     } catch (cause) {
       console.error('Failed to create channel', cause);
       setError('Failed to create channel. Try again.');
@@ -541,8 +535,8 @@ export function CreateChannelModal() {
                     <strong class="font-semibold text-ink">
                       Working with people outside your team?
                     </strong>{' '}
-                    Type their email above and press Enter. If they don’t have a{' '}
-                    {APP_NAME} account, clicking Add emails them an invite.
+                    Type their email above and press Enter. If they don’t have a
+                    Macro account, clicking Add emails them an invite.
                   </>
                 }
               >

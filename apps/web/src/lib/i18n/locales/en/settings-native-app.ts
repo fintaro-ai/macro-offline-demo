@@ -1,7 +1,5 @@
-import { APP_NAME } from '@core/constant/appName';
-
 export default {
-  description: `The version of ${APP_NAME} on this device and its updates.`,
+  description: 'The version of Macro on this device and its updates.',
   aboutTitle: 'About',
   version: 'Version',
   build: 'Build',

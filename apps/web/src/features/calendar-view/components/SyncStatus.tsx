@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import SpinnerIcon from '@icon/system/regular/spinner-gap.svg';
 import { Show } from 'solid-js';
 
@@ -16,8 +15,8 @@ export function SyncStatus(props: { syncing: boolean }) {
             Syncing your calendar…
           </span>
           <span class="text-xs text-ink-muted">
-            Events are being imported. This may take a while. You can keep using{' '}
-            {APP_NAME} as normal.
+            Events are being imported. This may take a while. You can keep using
+            Macro as normal.
           </span>
         </div>
       </div>

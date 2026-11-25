@@ -1,4 +1,4 @@
-//! Adding, removing and deliberate sends of external chats, as served by DSS.
+//! Adding, detaching and deliberate sends of external chats, as served by DSS.
 
 use super::{models::*, ports::*, timeline::*};
 use chrono::{DateTime, Utc};
@@ -63,11 +63,10 @@ impl<P: ChatProvider> ExternalChatService<P> {
         self.provider.adopt(user, request).await
     }
 
-    /// Delete the chat with its history and media, for everyone it is shared
-    /// with; nothing changes at the provider. Only the person who added the
-    /// chat, in their own session, may.
-    #[tracing::instrument(name = "whatsapp.linked.remove", skip_all, err, fields(chat_id))]
-    pub async fn remove<T: RequiredPermission>(
+    /// Detach locally; nothing changes at the provider. Only the person who
+    /// added the chat, in their own session, stops syncing it.
+    #[tracing::instrument(name = "whatsapp.linked.detach", skip_all, err, fields(chat_id))]
+    pub async fn detach<T: RequiredPermission>(
         &self,
         access: &EntityAccessReceipt<T>,
         authority: SendAuthority,
@@ -83,7 +82,7 @@ impl<P: ChatProvider> ExternalChatService<P> {
         if chat.user_id != user.as_ref() {
             return Err(ExternalChatError::Forbidden.into());
         }
-        self.provider.remove(&chat).await
+        self.provider.detach(&chat).await
     }
 
     async fn reply_block(

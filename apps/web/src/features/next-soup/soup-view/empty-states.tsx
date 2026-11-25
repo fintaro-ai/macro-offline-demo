@@ -6,7 +6,6 @@ import {
   useCreateAction,
 } from '@app/features/command/Launcher';
 import { openNewChannelModal } from '@channel/CreateChannelModal';
-import { APP_NAME } from '@core/constant/appName';
 import { useAddInboxFlow, useEmailLinksStatus } from '@core/email-link';
 import { TOKENS } from '@core/hotkey/tokens';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -23,7 +22,6 @@ import EmptyStateNoSearchMatchGraphic from '@design/empty-state-no-search-match.
 import EmptyStateRoutinesGraphic from '@design/empty-state-routines.svg';
 import EmptyStateTasksGraphic from '@design/empty-state-tasks.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
-import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { EmptyStatePanel, FilteredHiddenBanner } from '@ui';
 import { getNormalizedKeyString } from '@ui/components/Hotkey';
 import { type Component, type JSXElement, Match, Show, Switch } from 'solid-js';
@@ -50,7 +48,8 @@ const FALLBACK_CONTENT: Partial<Record<ListView, FallbackContent>> = {
   documents: {
     plural: 'documents',
     graphic: EmptyStateDocGraphic,
-    description: `Write, collaborate, and share documents right inside ${APP_NAME}. Create notes, specs, or any long-form content and keep it alongside your conversations.`,
+    description:
+      'Write, collaborate, and share documents right inside Macro. Create notes, specs, or any long-form content and keep it alongside your conversations.',
     create: { label: 'New document', blockName: 'md' },
     documentationUrl: `${DOCS_BASE}/product/docs`,
   },
@@ -67,7 +66,7 @@ const FALLBACK_CONTENT: Partial<Record<ListView, FallbackContent>> = {
     graphic: EmptyStateCallsGraphic,
     description: (
       <>
-        See recordings, transcriptions and summaries of your {APP_NAME} calls.
+        See recordings, transcriptions and summaries of your Macro calls.
         <br />
         Calls are available to agents.
       </>
@@ -87,7 +86,6 @@ export function EmptyState(props: {
   const runCreateAction = useCreateAction();
   const emailActive = useEmailLinksStatus();
   const startAddInbox = useAddInboxFlow();
-  const providers = useEmailProviderAvailability();
   const soup = useSoupView();
   const isCreatableEnabled = useCreatableEnabled();
 
@@ -136,17 +134,11 @@ export function EmptyState(props: {
           connect-email gate — its empty copy is the same with or without a
           linked inbox. */}
 
-      <Match
-        when={
-          props.listView === 'home' &&
-          !emailActive() &&
-          !providers.mailboxUnavailable()
-        }
-      >
+      <Match when={props.listView === 'home' && !emailActive()}>
         <EmptyStatePanel
           graphic={EmptyStateInboxTrayGraphic}
           title="Your inbox is empty"
-          description={`Bring your inbox into ${APP_NAME} to triage signal from noise, reply faster, and let agents work alongside your mail.`}
+          description="Bring your inbox into Macro to triage signal from noise, reply faster, and let agents work alongside your mail."
           primaryAction={{
             label: 'Connect email',
             onClick: onConnectEmail,
@@ -155,26 +147,11 @@ export function EmptyState(props: {
         />
       </Match>
 
-      <Match
-        when={
-          props.listView === 'mail' &&
-          !emailActive() &&
-          providers.mailboxUnavailable()
-        }
-      >
-        <EmptyStatePanel
-          graphic={EmptyStateEmailGraphic}
-          title="Email isn't available"
-          description="Connecting an email account isn't available right now."
-          documentationUrl={`${DOCS_BASE}/product/email`}
-        />
-      </Match>
-
       <Match when={props.listView === 'mail' && !emailActive()}>
         <EmptyStatePanel
           graphic={EmptyStateEmailGraphic}
           title="Connect your email"
-          description={`Bring your inbox into ${APP_NAME} to triage signal from noise, reply faster, and let agents work alongside your mail.`}
+          description="Bring your inbox into Macro to triage signal from noise, reply faster, and let agents work alongside your mail."
           primaryAction={{
             label: 'Connect email',
             onClick: onConnectEmail,
@@ -283,7 +260,7 @@ export function EmptyState(props: {
         <EmptyStatePanel
           graphic={EmptyStateAiGraphic}
           title="Get started with agents"
-          description={`Create an agent, or use ${APP_NAME} with your favorite AI chat client or code editor via MCP.`}
+          description="Create an agent, or use Macro with your favorite AI chat client or code editor via MCP."
           primaryAction={{
             label: 'New agent',
             icon: PlusIcon,

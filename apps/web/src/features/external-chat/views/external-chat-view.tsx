@@ -505,7 +505,7 @@ export function ExternalChatView(props: {
                   try {
                     await source.stopSync();
                   } catch {
-                    toast.failure("Couldn't remove the chat. Try again.");
+                    toast.failure("Couldn't stop syncing. Try again.");
                     return false;
                   }
                   if (alive) setStopped(true);
@@ -806,7 +806,7 @@ export function ExternalChatView(props: {
                           <div class="macro-message-width flex shrink-0 flex-wrap items-center gap-2 border-t border-edge-muted px-4 pt-3 text-sm text-ink-muted touch:rounded-2xl touch:border-0 touch:island touch:px-3 touch:py-2">
                             <span role="status">
                               {stopped()
-                                ? 'This chat was removed'
+                                ? 'This chat is no longer syncing'
                                 : composerNote(
                                     group(),
                                     getDisplayName(

@@ -253,27 +253,19 @@ export function fillTemplateTrigger(args: {
  * them, works as it is, or needs their decision because they can't open it or
  * the author left it for each person to choose.
  */
-export type ReferenceState =
-  | 'fills_in'
-  | 'works'
-  | 'unavailable'
-  | 'failed'
-  | 'choose';
-
-/** Whether the viewer can open an item, or that the check itself failed. */
-export type ReferenceAccess = boolean | 'failed';
+export type ReferenceState = 'fills_in' | 'works' | 'unavailable' | 'choose';
 
 export function referenceState(
   variable: TemplateVariable,
-  canOpen: ReferenceAccess | undefined
+  canOpen: boolean | undefined
 ): ReferenceState {
   if (variable.fill === 'activator') return 'fills_in';
   if (variable.fill === 'choice') return 'choose';
-  if (variable.kind !== 'item') return 'works';
-  if (canOpen === 'failed') return 'failed';
-  return canOpen === false ? 'unavailable' : 'works';
+  return variable.kind === 'item' && canOpen === false
+    ? 'unavailable'
+    : 'works';
 }
 
 export function needsDecision(state: ReferenceState) {
-  return state === 'unavailable' || state === 'failed' || state === 'choose';
+  return state === 'unavailable' || state === 'choose';
 }

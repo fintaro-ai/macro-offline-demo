@@ -287,8 +287,6 @@ use email_policy::EmailPolicySchemas;
 
         dictation::inbound::axum_router::transcribe_handler,
         health::health_handler,
-        crate::csp_origins::get_csp_origins,
-        crate::github_stars::get_github_stars,
         calendar_events::inbound::axum_router::list_occurrences,
         calendar_events::inbound::axum_router::mention_previews,
         calendar_events::inbound::axum_router::event_ics,
@@ -505,10 +503,6 @@ use email_policy::EmailPolicySchemas;
         call::inbound::axum_router::get_or_create_call_handler,
         call::inbound::axum_router::start_call_handler,
         call::inbound::axum_router::join_call_handler,
-        call::inbound::axum_router::voice::get,
-        call::inbound::axum_router::voice::add,
-        call::inbound::axum_router::voice::update,
-        call::inbound::axum_router::voice::remove,
         call::inbound::axum_router::leave_call_handler,
         call::inbound::axum_router::get_live_calls_handler,
         call::inbound::axum_router::get_call_ring_state_handler,
@@ -805,8 +799,6 @@ use email_policy::EmailPolicySchemas;
     ),
     components(
         schemas(
-            crate::csp_origins::CspOrigins,
-            crate::github_stars::GithubStarsResponse,
             passwords::inbound::router::Failure,
             passwords::inbound::router::FailureCode,
             passwords::inbound::agent_router::AgentFailure,
@@ -1253,13 +1245,6 @@ use email_policy::EmailPolicySchemas;
             bots::domain::models::CreateChannelScopedBotResponse,
 
             // Calls
-            call::domain::voice_participant::VoiceParticipantStatus,
-            call::domain::voice_participant::VoiceParticipantAddRequest,
-            call::domain::voice_participant::VoiceParticipantUpdateRequest,
-            call::domain::voice_participant::VoiceParticipantRemoveRequest,
-            call::domain::voice_participant::VoiceDesiredStatus,
-            call::domain::voice_participant::VoiceParticipantPhase,
-            call::domain::voice_participant::VoiceFailure,
             call::domain::models::CallTokenResponse,
             call::domain::models::JoinCallRequest,
             call::domain::models::OnOtherCall,
@@ -1427,7 +1412,6 @@ impl utoipa::Modify for FormsApiAddon {
     fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
         openapi.merge(forms::inbound::axum_router::FormsApi::openapi());
         openapi.merge(database_webhooks::inbound::axum_router::DatabaseWebhooksApi::openapi());
-        openapi.merge(artifacts::inbound::axum_router::ArtifactsApi::openapi());
     }
 }
 

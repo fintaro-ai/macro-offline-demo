@@ -113,7 +113,6 @@ pub(super) async fn list_call_records(
                 guests,
             } = people.remove(&row.call_id).unwrap_or_default();
             CallRecord {
-                recording_phases: Vec::new(),
                 call_id: row.call_id,
                 user_access_level: None,
                 channel_id: row.channel_id,

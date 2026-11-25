@@ -1,7 +1,6 @@
 import type { JSX } from 'solid-js';
 import { useCallContext } from '../CallContext';
 import { LK_TRACK_SOURCE } from '../livekit-loader';
-import { CallVoiceParticipant } from '../views/CallVoiceParticipant';
 import { CallMediaControls } from './CallMediaControls';
 
 export function CallControlsDefaultAndPanelRow(props: {
@@ -36,10 +35,6 @@ export function CallControlsDefaultAndPanelRow(props: {
     >
       <CallMediaControls.Microphone />
       <CallMediaControls.Camera />
-      <CallVoiceParticipant
-        compact={props.compact}
-        onOpenChange={props.onSettingsOpenChange}
-      />
       <CallMediaControls.Screen unavailable={screenUnavailable()} />
       {props.children}
       <CallMediaControls.Leave onLeave={props.onLeave} />

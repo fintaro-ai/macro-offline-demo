@@ -33,10 +33,9 @@ bundle releases it on the App Store.
 Generated workflows (plus a gate job in the web app PR checks) and a
 checked-in `min-native-build.json` enforce this end to end.
 
-The iOS display name and primary icon are Xcode build settings. See
-[product configuration](../../../docs/development/product-configuration.md#native-ios)
-for the defaults and build overrides. Keep the Xcode product name `macro` for
-the binary and build scripts. Android has its own Alpha branding.
+Keep the iOS app named `macro` and retain its unbadged icon assets in
+`tauri/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset`; the Alpha
+icon and app-name branding are Android-only.
 
 ## The flow for a PR with breaking native changes
 
@@ -394,5 +393,3 @@ constant (and the runner, if needed) and run `cargo x workflows`.
     `ios-release/prd`, used by the iOS workflows
   - `POSTHOG_API_KEY` (already present) — embedded as `VITE_POSTHOG_API_KEY`
     in the release build
-- **PostHog host** — pass `VITE_POSTHOG_HOST` to Vite at build time to enable
-  analytics and remote flags.

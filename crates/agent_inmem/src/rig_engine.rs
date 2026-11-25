@@ -86,7 +86,6 @@ pub struct RigTurnEngine {
     entity_routing: Arc<dyn EntityRoutingPolicy>,
     tool_context: ToolServiceContext,
     gate: Arc<dyn NativeToolGate>,
-    supported_models: Vec<&'static str>,
 }
 
 impl RigTurnEngine {
@@ -111,9 +110,6 @@ impl RigTurnEngine {
             entity_routing: Arc::new(NoEntityRouting),
             tool_context,
             gate: Arc::new(UngatedNativeTools),
-            supported_models: crate::domain::models::advertised_models(
-                agent::cerebras_is_configured(),
-            ),
         }
     }
 
@@ -417,7 +413,7 @@ impl NativeTools {
 
 impl TurnEngine for RigTurnEngine {
     fn supported_models(&self) -> &[&str] {
-        &self.supported_models
+        crate::domain::models::advertised_models()
     }
 
     fn run_turn(&self, request: TurnRequest) -> mpsc::Receiver<Result<StreamPart, AgentError>> {
@@ -696,14 +692,13 @@ async fn drive_turn(
     // Chat's tools with the session's prompt: the user tools (`SendEmail`,
     // `CreateCalendarEvent`) defer to the user, and this runtime finishes
     // them in the turn through `reviewer`.
-    let (system_prompt, toolset, deferred, new_docs, loaded_skills, standard) = if summarizing {
+    let (system_prompt, toolset, deferred, received_docs, loaded_skills) = if summarizing {
         (
             SystemPrompt::from(instructions.unwrap_or_default()),
             Arc::new(AsyncToolCollection::<InMemToolContext>::new()),
             Arc::from(Vec::new()),
             Vec::new(),
             Vec::new(),
-            None,
         )
     } else {
         let user_messages: Vec<String> = messages
@@ -759,12 +754,8 @@ async fn drive_turn(
                 selection.loaded,
             )
         };
-        let (user_memory, sdk_docs, loaded_skills, task_standard) = tokio::join!(
-            fetch_user_memory(memory, &owner),
-            docs,
-            loaded_skills,
-            base_context.task_standard(&owner)
-        );
+        let (user_memory, sdk_docs, loaded_skills) =
+            tokio::join!(fetch_user_memory(memory, &owner), docs, loaded_skills);
         let mut prompt = system_prompt(
             if routed {
                 &native_tools.routed_prompt
@@ -778,28 +769,22 @@ async fn drive_turn(
             user_memory.as_deref(),
         );
         prompt.record(PromptSection::SdkDocs, &sdk_docs);
-        let new_docs = routing.docs.add(session_id, &user_messages, sdk_docs);
-        let standard = task_standard.map(|skill| prompt::task_standard::TaskStandardSkill {
-            document_id: skill.document_id.to_string(),
-            name: skill.name,
-        });
+        let received_docs = routing.docs.add(session_id, &user_messages, sdk_docs);
         if unseen {
             (
                 prompt,
                 Arc::clone(&native_tools.unseen),
                 Arc::from(Vec::new()),
-                new_docs,
+                received_docs,
                 loaded_skills,
-                standard,
             )
         } else {
             (
                 prompt,
                 native_tools.for_turn(user_input.is_some()),
                 Arc::clone(&native_tools.deferred),
-                new_docs,
+                received_docs,
                 loaded_skills,
-                standard,
             )
         }
     };
@@ -840,8 +825,7 @@ async fn drive_turn(
         .with_speed(speed)?
         .with_genai_telemetry(false)
         .with_streamed_tool_calls()
-        .with_tool_result_limit(tool_results.clone())
-        .with_task_standard(standard);
+        .with_tool_result_limit(tool_results.clone());
     // Only the loop's own model calls run on the agent's key, so only they are
     // recorded against it; tools keep `usage_ctx`, since they call models on
     // Macro's keys.
@@ -961,7 +945,7 @@ async fn drive_turn(
     // Documentation and loaded skills ride with the request that received
     // them, in the model's copy of the conversation only.
     let mut messages = messages;
-    crate::domain::turn_docs::inject(&mut messages, &new_docs);
+    crate::domain::turn_docs::inject(&mut messages, &received_docs);
     crate::domain::skill_routing::inject(&mut messages, &loaded_skills);
     let rig_messages = agent::to_rig_messages_limited(&messages, &tool_results);
     let result = async {

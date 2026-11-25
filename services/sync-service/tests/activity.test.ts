@@ -7,7 +7,7 @@ import { LoroDoc } from 'loro-crdt';
 import type { Miniflare } from 'miniflare';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { FromPeer, FromRemote, InitializeFromSnapshotRequest } from '../bebop/generated/schema';
-import { createTestWebSocket, SESSION_ACCESS_PATH, setupMiniflare } from './utils';
+import { createTestWebSocket, setupMiniflare } from './utils';
 
 type Editor = { actor: string; on_behalf_of: string | null };
 type Notification = { editors: Editor[] };
@@ -33,12 +33,6 @@ beforeAll(async () => {
       // Disposing Miniflare can cancel an in-flight lifecycle notification.
       if (req.aborted) return;
       throw error;
-    }
-    if (req.url?.match(SESSION_ACCESS_PATH)) {
-      const { principals } = JSON.parse(Buffer.concat(chunks).toString()) as { principals: unknown[] };
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ access_levels: principals.map(() => 'owner') }));
-      return;
     }
     const match = req.url?.match(/\/documents\/([^/]+)\/(snapshot|sync-content-updated)$/);
     if (match) {

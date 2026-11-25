@@ -13,15 +13,10 @@ fetches it from Doppler `web-release/prd` and exports it for the build. Install
 the Doppler CLI and authenticate with read access to that config. The build
 fails if the key cannot be fetched or is empty; no env file is created.
 
-PostHog analytics and remote flags require both `VITE_POSTHOG_API_KEY` and
-`VITE_POSTHOG_HOST` at build time. For local production builds, set them in the
-environment or in the ignored `apps/web/.env.production.local`. Vite loads this
-file automatically. Release builds that use PostHog must forward the host to
-Vite alongside the GitHub `POSTHOG_API_KEY` secret. Keep the key out of tracked
-env files.
-
-The app uses Umami for consented usage statistics and heatmaps. Google
-Analytics, Tag Manager and Meta Pixel have been removed from the app.
+For other local production builds, set `VITE_POSTHOG_API_KEY` in the environment
+or the ignored `apps/web/.env.production.local`. Vite loads this file
+automatically. CI continues to inject the GitHub `POSTHOG_API_KEY` secret. Keep
+the value out of tracked env files.
 
 ### Toolchain Management
 

@@ -13,30 +13,13 @@ use axum::{
 };
 use bot_id::BotId;
 use macro_auth::middleware::decode_jwt::{JwtToken, JwtValidationArgs, handler};
-use std::sync::Arc;
 
 use crate::domain::access_token_clients::AccessTokenClients;
-use crate::domain::agent_selector::{AgentSelector, OwnAgent};
-use crate::domain::ports::OwnAgents;
 use macro_user_id::user_id::MacroUserIdStr;
-
-/// Header naming one of the user's agents to act as, for a client whose
-/// configured URL cannot carry the `agent` query parameter.
-pub const AGENT_HEADER: &str = "x-macro-agent";
-
-/// Query parameter of the MCP URL naming one of the user's agents to act as.
-pub const AGENT_QUERY_PARAMETER: &str = "agent";
 
 /// Validated Macro JWT from the `Authorization: Bearer` header.
 #[derive(Clone)]
 pub struct JwtAccessToken(pub String);
-
-/// The caller the credential itself authenticated, kept when the request
-/// selected one of the user's agents and so carries `ToolCaller::Agent`. What a
-/// client is offered (ChatGPT's tool restrictions) follows the client, never
-/// the agent it writes as.
-#[derive(Clone, Debug)]
-pub struct SignedInCaller(pub ToolCaller);
 
 /// Managed session provenance from a verified Macro API JWT.
 #[derive(Clone, Copy)]
@@ -51,8 +34,6 @@ pub struct BearerAuth {
     pub clients: AccessTokenClients,
     /// Optional standard revocable user-key authorizer.
     pub user_api_keys: Option<std::sync::Arc<dyn crate::domain::user_api_keys::McpUserApiKeys>>,
-    /// The agents a user owns, for a request that asks to act as one.
-    pub agents: Arc<dyn OwnAgents>,
 }
 
 /// Opaque ids for the caller of an MCP request, for traces: enough to tie a
@@ -155,13 +136,7 @@ fn unauthorized_response(request: &Request<Body>, error: Option<&str>) -> Respon
 ///   [`ToolCaller::Agent`];
 /// - an OAuth access token is [`ToolCaller::McpClient`], named after the
 ///   client the broker issued it to;
-/// - an existing user API key or any other Macro API token is a pasted key,
-///   [`ToolCaller::ApiKey`].
-///
-/// A request authenticated as the user by a JWT (OAuth or a pasted key) may
-/// name one of the user's own agents (`?agent=` or [`AGENT_HEADER`]); its
-/// caller is then [`ToolCaller::Agent`], so it writes as that agent on the
-/// user's behalf. A user API key never selects an agent.
+/// - an existing user API key or any other Macro API token is [`ToolCaller::ApiKey`].
 #[tracing::instrument(skip_all, fields(caller = tracing::field::Empty))]
 pub async fn validate_bearer(
     axum::extract::State(auth): axum::extract::State<BearerAuth>,
@@ -263,6 +238,7 @@ pub async fn validate_bearer(
             },
         ),
     };
+    tracing::Span::current().record("caller", tracing::field::debug(&caller));
 
     let user_id = match MacroUserIdStr::try_from(user_id) {
         Ok(user_id) => user_id,
@@ -272,26 +248,6 @@ pub async fn validate_bearer(
         }
     };
 
-    let caller = match requested_agent(&request) {
-        Ok(None) => caller,
-        Ok(Some(selector)) => {
-            match act_as_own_agent(&auth, &user_id, caller.clone(), &selector).await {
-                Ok(agent) => {
-                    if agent != caller {
-                        request.extensions_mut().insert(SignedInCaller(caller));
-                    }
-                    agent
-                }
-                Err(response) => return response,
-            }
-        }
-        Err(reason) => {
-            tracing::warn!(reason, "MCP request named an agent in a malformed way");
-            return text_response(StatusCode::BAD_REQUEST, reason);
-        }
-    };
-    tracing::Span::current().record("caller", tracing::field::debug(&caller));
-
     request.extensions_mut().insert(user_id);
     request.extensions_mut().insert(auth_method);
     request.extensions_mut().insert(caller);
@@ -299,97 +255,4 @@ pub async fn validate_bearer(
     request.extensions_mut().insert(JwtAccessToken(token));
 
     next.run(request).await
-}
-
-/// The agent a request names, from the MCP URL's `agent` query parameter or
-/// [`AGENT_HEADER`]. A request may name it in both places, or several times,
-/// only if every occurrence names the same agent.
-fn requested_agent(request: &Request<Body>) -> Result<Option<AgentSelector>, &'static str> {
-    let from_query = request.uri().query().into_iter().flat_map(|query| {
-        url::form_urlencoded::parse(query.as_bytes())
-            .filter(|(name, _)| name == AGENT_QUERY_PARAMETER)
-            .map(|(_, value)| value.into_owned())
-    });
-
-    let mut named = from_query.collect::<Vec<_>>();
-    for value in request.headers().get_all(AGENT_HEADER) {
-        let Ok(value) = value.to_str() else {
-            return Err("the x-macro-agent header is not valid text");
-        };
-        named.push(value.to_owned());
-    }
-
-    let mut selected: Option<AgentSelector> = None;
-    for raw in named {
-        let Ok(selector) = AgentSelector::parse(&raw) else {
-            return Err("the requested agent is not a valid agent handle or id");
-        };
-
-        match &selected {
-            Some(previous) if *previous != selector => {
-                return Err("the request names more than one agent");
-            }
-            _ => selected = Some(selector),
-        }
-    }
-
-    Ok(selected)
-}
-
-/// Turn the user's own caller into the agent `selector` names. Only a
-/// credential that acts as the user may pick an agent: one already signed for
-/// an agent keeps that agent, and naming another is refused rather than
-/// ignored. A selector naming no agent of the user's own is refused too, so a
-/// typo never silently writes as the user.
-async fn act_as_own_agent(
-    auth: &BearerAuth,
-    user_id: &MacroUserIdStr<'static>,
-    caller: ToolCaller,
-    selector: &AgentSelector,
-) -> Result<ToolCaller, Response<Body>> {
-    if let ToolCaller::Agent(signed) = caller {
-        if *selector == AgentSelector::Id(signed.as_uuid()) {
-            return Ok(caller);
-        }
-        tracing::warn!(?signed, "MCP credential signed for an agent named another");
-        return Err(text_response(
-            StatusCode::FORBIDDEN,
-            "this credential already acts as an agent and cannot name another",
-        ));
-    }
-
-    match auth.agents.find(user_id.as_ref(), selector).await {
-        Ok(OwnAgent::Found(agent)) => Ok(ToolCaller::Agent(BotId::new_from_uuid(agent))),
-        Ok(OwnAgent::NotFound) => {
-            tracing::warn!("MCP request named an agent the user does not own");
-            Err(text_response(
-                StatusCode::FORBIDDEN,
-                "none of your own agents matches the requested agent",
-            ))
-        }
-        Ok(OwnAgent::Ambiguous) => {
-            tracing::warn!("MCP request named a handle several of the user's agents share");
-            Err(text_response(
-                StatusCode::CONFLICT,
-                "several of your agents share this handle; name the agent by its id",
-            ))
-        }
-        Err(error) => {
-            tracing::error!(error=?error, "could not look up the requested agent");
-            Err(text_response(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "could not look up the requested agent",
-            ))
-        }
-    }
-}
-
-fn text_response(status: StatusCode, message: &'static str) -> Response<Body> {
-    let mut response = Response::new(Body::from(message));
-    *response.status_mut() = status;
-    response.headers_mut().insert(
-        axum::http::header::CONTENT_TYPE,
-        HeaderValue::from_static("text/plain; charset=utf-8"),
-    );
-    response
 }

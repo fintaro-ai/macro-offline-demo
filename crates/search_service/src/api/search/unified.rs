@@ -173,7 +173,6 @@ pub async fn handler(
         sort_unified_search_results(results)
     };
 
-    ctx.record_search(&user.macro_user_id, results.len());
     Ok(Json(UnifiedSearchResponse {
         results,
         next_cursor,

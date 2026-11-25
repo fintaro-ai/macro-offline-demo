@@ -10,15 +10,15 @@ import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { useHasPaidAccess } from '@core/auth/license';
 import { defaultModelForPlan } from '@core/component/AI/constant';
 import {
-  ENABLE_SCHEDULED_ACTIONS,
   enableRoutineSuggestions,
   enableSuggestions,
 } from '@core/constant/featureFlags';
+import { SERVER_HOSTS } from '@core/constant/servers';
 import { useUserId } from '@core/context/user';
+import { fetchWithToken } from '@core/util/fetchWithToken';
 import { throwOnErr } from '@core/util/result';
 import { queryClient } from '@queries/client';
 import { useEnsureTagSetMutation } from '@queries/properties/tags';
-import { fetchScheduledAction } from '@service-scheduled-action/client';
 import {
   getCreateScheduledActionUrl,
   getListRoutineSuggestionsUrl,
@@ -43,14 +43,15 @@ import {
 } from '../core/routine-suggestions';
 import { onboardingRoutineKeys } from './keys';
 
+const SCHEDULED_ACTION_HOST: string = SERVER_HOSTS['scheduled-action'];
+
 type DraftedSuggestion = Extract<RoutineSuggestion, { kind: 'routine' }>;
 
 /** Routine suggestions are on for this person: the flow ends with them. */
 export function useRoutineSuggestionsEnabled(): () => boolean {
   const userId = useUserId();
   const suggestions = useFeatureFlag(enableRoutineSuggestions);
-  return () =>
-    ENABLE_SCHEDULED_ACTIONS && userId() !== undefined && suggestions().enabled;
+  return () => userId() !== undefined && suggestions().enabled;
 }
 
 /**
@@ -63,9 +64,7 @@ export function useSuggestionGenerationEnabled(): () => boolean {
   const userId = useUserId();
   const suggestions = useFeatureFlag(enableSuggestions);
 
-  return () =>
-    ENABLE_SCHEDULED_ACTIONS &&
-    (routines() || (userId() !== undefined && suggestions().enabled));
+  return () => routines() || (userId() !== undefined && suggestions().enabled);
 }
 
 /**
@@ -75,8 +74,8 @@ export function useSuggestionGenerationEnabled(): () => boolean {
  */
 export async function startSuggestionGeneration(timezone: string) {
   await throwOnErr(() =>
-    fetchScheduledAction<GenerationStarted>(
-      getStartSuggestionGenerationUrl({ timezone }),
+    fetchWithToken<GenerationStarted>(
+      `${SCHEDULED_ACTION_HOST}${getStartSuggestionGenerationUrl({ timezone })}`,
       { method: 'POST' }
     )
   );
@@ -91,9 +90,10 @@ export async function seedRoutineSuggestions() {
 
 async function fetchSuggestions() {
   return await throwOnErr(() =>
-    fetchScheduledAction<RoutineSuggestions>(getListRoutineSuggestionsUrl(), {
-      method: 'GET',
-    })
+    fetchWithToken<RoutineSuggestions>(
+      `${SCHEDULED_ACTION_HOST}${getListRoutineSuggestionsUrl()}`,
+      { method: 'GET' }
+    )
   );
 }
 
@@ -118,8 +118,8 @@ async function createFromSuggestion(
   suggestionId: string
 ) {
   const created = await throwOnErr(() =>
-    fetchScheduledAction<ScheduledAction>(
-      getCreateScheduledActionUrl({ suggestion_id: suggestionId }),
+    fetchWithToken<ScheduledAction>(
+      `${SCHEDULED_ACTION_HOST}${getCreateScheduledActionUrl({ suggestion_id: suggestionId })}`,
       { method: 'POST', body: JSON.stringify(body) }
     )
   );

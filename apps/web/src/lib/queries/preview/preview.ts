@@ -16,7 +16,6 @@ import { createMemo } from 'solid-js';
 import { queryClient } from '../client';
 import { refreshActiveGraphqlPreviewQueries } from './active-queries';
 import { previewDataLoader } from './dataloader';
-import { isRefusedRead } from './failed-read';
 import {
   defaultNameTransform,
   fetchMessageContext,
@@ -45,9 +44,6 @@ const SIMULATE_BACKEND_DELAY_MS = 0;
 const SIMULATE_FAILURE = false;
 
 const PREVIEW_STALE_TIME = 60 * 1000 * 60 * 24; // 24 hours
-
-/** Access can follow a mention by seconds, so a refusal goes stale quickly. */
-const NO_ACCESS_STALE_TIME = 30 * 1000;
 
 /** Calendar events rename and reschedule far more often than documents, and
  * their preview carries the title and datetime chips render — so they go
@@ -94,12 +90,7 @@ function itemPreviewQueryOptions(
 
       return previewDataLoader.load(item);
     },
-    staleTime: (query: { state: { data: PreviewItem | undefined } }) => {
-      const preview = query.state.data;
-      return preview && !preview.loading && preview.access === 'no_access'
-        ? Math.min(staleTime, NO_ACCESS_STALE_TIME)
-        : staleTime;
-    },
+    staleTime,
     enabled,
   };
 }
@@ -119,18 +110,6 @@ function noAccessPreview(item: ItemEntity): PreviewItem {
     access: 'no_access',
     loading: false,
   };
-}
-
-/** What a view shows for a request that failed and left it nothing to show. */
-function failedPreview(item: ItemEntity, error: unknown): PreviewItem {
-  return isRefusedRead(error)
-    ? noAccessPreview(item)
-    : {
-        id: item.id,
-        type: item.type ?? DEFAULT_ITEM_TYPE,
-        access: 'failed',
-        loading: false,
-      };
 }
 
 export async function getItemPreview(
@@ -189,24 +168,13 @@ function useItemPreviewQuery(
         )
   );
 
-  const failure = createMemo<{ error: unknown } | undefined>((previous) => {
-    const rest = restQuery();
-    if (rest?.isLoadingError) return { error: rest.error };
-    // A retry is pending again: keep showing the failure until it answers, so
-    // a card opened on a failed item does not switch it back to loading.
-    return rest?.isPending && rest.errorUpdatedAt > 0 ? previous : undefined;
-  });
-
   return {
     data: () => {
       if (previewDenied(item())) return noAccessPreview(item());
       if (usesGraphql()) return graphqlQuery.data();
       const rest = restQuery();
-      return rest && !rest.isLoadingError && queryReadyGate(rest)
-        ? rest.data
-        : undefined;
+      return rest && queryReadyGate(rest) ? rest.data : undefined;
     },
-    failure,
     isLoading: () =>
       usesGraphql()
         ? graphqlQuery.isLoading()
@@ -280,8 +248,6 @@ export function useItemPreview(item: Accessor<ItemEntity>) {
         : undefined;
 
     if (!data) {
-      const failure = previewQuery.failure();
-      if (failure) return failedPreview(item(), failure.error);
       return {
         loading: true,
         id: item().id,

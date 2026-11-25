@@ -47,9 +47,6 @@ pub struct InitGithubLinkResponse {
 /// Error type for init Github operations
 #[derive(thiserror::Error, Debug)]
 pub enum InitGithubLinkError {
-    /// The requested browser return URL is outside this deployment's policy.
-    #[error("invalid return URL")]
-    InvalidReturnUrl,
     /// Invalid user ID format
     #[error("invalid user ID format")]
     InvalidUserId(#[from] uuid::Error),
@@ -74,7 +71,6 @@ impl IntoResponse for InitGithubLinkError {
     fn into_response(self) -> Response {
         let message = self.to_string();
         let status_code: StatusCode = match self {
-            InitGithubLinkError::InvalidReturnUrl => StatusCode::BAD_REQUEST,
             InitGithubLinkError::InvalidUserId(_) => StatusCode::BAD_REQUEST,
             InitGithubLinkError::TooManyInProgressLinks => StatusCode::TOO_MANY_REQUESTS,
             InitGithubLinkError::Upstream(error)
@@ -205,13 +201,6 @@ pub async fn init_github_link_handler(
     authorization: MacroAuthorizationExtractor<AuthorizationService, AccountHolderOrInternal>,
 ) -> Result<Json<InitGithubLinkResponse>, InitGithubLinkError> {
     let Query(InitGithubLinkQueryParams { original_url }) = query;
-    if original_url
-        .as_ref()
-        .is_some_and(|url| !ctx.original_url_policy.is_allowed(&url.0))
-    {
-        return Err(InitGithubLinkError::InvalidReturnUrl);
-    }
-
     let fusion_user_id = &authorization.authorization.user.user_context.fusion_user_id;
     let initiator =
         macro_uuid::string_to_uuid(fusion_user_id).context("fusion user id must be a uuid")?;

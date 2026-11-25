@@ -6,7 +6,6 @@ import {
   type ConnectionState,
   type LocalTrackPublication,
   type RemoteParticipant,
-  type RemoteTrackPublication,
   Room,
   RoomEvent,
   Track,
@@ -19,13 +18,6 @@ import {
 } from './CallSessionController';
 import { startReceiverStatsSampling } from './call-audio-receiver-stats';
 import { traceCallMedia } from './call-media-telemetry';
-import {
-  CAMERA_CAPTURE,
-  CAMERA_ENCODING,
-  VIEW_QUALITIES,
-  type ViewQuality,
-} from './call-video-quality';
-import type { ExpectedVoiceParticipant } from './core/voice-participant';
 import { createCallSounds } from './primitives/call-sounds';
 import { startCallSpeakerDetection } from './primitives/call-speaker-detection';
 
@@ -36,13 +28,10 @@ type LivekitJsCallControllerState = {
 };
 
 type LivekitJsCallControllerOptions = {
-  expectedVoiceParticipant?: () => ExpectedVoiceParticipant | undefined;
   room: () => Room | null;
   setRoom: (room: Room | null) => void;
   state: () => LivekitJsCallControllerState;
   currentMicrophoneCaptureOptions: () => AudioCaptureOptions;
-  /** The layer this viewer asks for on this remote video track. */
-  viewQuality: (publication: RemoteTrackPublication) => ViewQuality;
   isActiveConnectionState: (state: ConnectionState) => boolean;
   cancelPendingMediaSetup: () => void;
   nextMediaSetupVersion: () => number;
@@ -55,11 +44,7 @@ type LivekitJsCallControllerOptions = {
   destroyProcessors: () => void;
   resetState: () => void;
   setConnectionState: (state: ConnectionState) => void;
-  setActiveCall: (
-    channelId: string | null,
-    callId: string,
-    recordingEnabled?: boolean
-  ) => void;
+  setActiveCall: (channelId: string | null, callId: string) => void;
   setDuplicateConnectCallId: (callId: string) => void;
   setInitialMediaState: (preferences?: CallSessionConnectMetadata) => void;
   setRemoteParticipants: (participants: Map<string, RemoteParticipant>) => void;
@@ -108,7 +93,7 @@ export function createLivekitJsCallController(
 
   function attachRoomListeners(
     room: Room,
-    call: Pick<CallTokenResponse, 'channelId' | 'callId' | 'recordingEnabled'>
+    call: Pick<CallTokenResponse, 'channelId' | 'callId'>
   ) {
     const bumpTrackVersion = () => {
       if (isCurrentRoom(room)) options.bumpTrackVersion();
@@ -130,11 +115,7 @@ export function createLivekitJsCallController(
       // state so audio and channel UI agree about which call is connected.
       batch(() => {
         if (options.isActiveConnectionState(state)) {
-          options.setActiveCall(
-            call.channelId,
-            call.callId,
-            call.recordingEnabled
-          );
+          options.setActiveCall(call.channelId, call.callId);
         }
         options.setConnectionState(state);
       });
@@ -143,14 +124,7 @@ export function createLivekitJsCallController(
     room.on(RoomEvent.ParticipantConnected, () => syncParticipantMap(room));
     room.on(RoomEvent.ParticipantDisconnected, () => syncParticipantMap(room));
 
-    room.on(RoomEvent.TrackSubscribed, (track, publication) => {
-      if (track.kind === Track.Kind.Video) {
-        publication.setVideoQuality(
-          VIEW_QUALITIES[options.viewQuality(publication)].quality
-        );
-      }
-      bumpTrackVersion();
-    });
+    room.on(RoomEvent.TrackSubscribed, bumpTrackVersion);
     room.on(RoomEvent.TrackUnsubscribed, bumpTrackVersion);
     room.on(RoomEvent.TrackPublished, bumpTrackVersion);
     room.on(RoomEvent.TrackUnpublished, bumpTrackVersion);
@@ -267,12 +241,9 @@ export function createLivekitJsCallController(
           ? { deviceId: { exact: preferences.microphoneDeviceId } }
           : {}),
       },
-      videoCaptureDefaults: {
-        ...CAMERA_CAPTURE,
-        ...(preferences?.cameraDeviceId
-          ? { deviceId: { exact: preferences.cameraDeviceId } }
-          : {}),
-      },
+      videoCaptureDefaults: preferences?.cameraDeviceId
+        ? { deviceId: { exact: preferences.cameraDeviceId } }
+        : undefined,
       audioOutput: preferences?.speakerDeviceId
         ? { deviceId: preferences.speakerDeviceId }
         : undefined,
@@ -281,21 +252,15 @@ export function createLivekitJsCallController(
         // Opus DTX (on by default) misread quiet speech onsets as silence and
         // clip them. Always-on frames cost little at speech bitrates.
         dtx: false,
-        videoEncoding: CAMERA_ENCODING,
       },
     });
     attachRoomListeners(targetRoom, {
       channelId: tokenResponse.channelId,
       callId: tokenResponse.callId,
-      recordingEnabled: tokenResponse.recordingEnabled,
     });
     options.setRoom(targetRoom);
     sounds.attach(targetRoom, tokenResponse.callId);
-    options.setActiveCall(
-      tokenResponse.channelId,
-      tokenResponse.callId,
-      tokenResponse.recordingEnabled
-    );
+    options.setActiveCall(tokenResponse.channelId, tokenResponse.callId);
 
     try {
       await targetRoom.connect(tokenResponse.serverUrl, tokenResponse.token);
@@ -317,27 +282,19 @@ export function createLivekitJsCallController(
     );
 
     stopSpeakers();
-    stopSpeakerDetection = startCallSpeakerDetection(
-      targetRoom,
-      (speakers) => {
-        if (!isCurrentRoom(targetRoom)) return;
-        speakingParticipants = speakers;
-        options.bumpSpeakerVersion();
-      },
-      options.expectedVoiceParticipant
-    );
+    stopSpeakerDetection = startCallSpeakerDetection(targetRoom, (speakers) => {
+      if (!isCurrentRoom(targetRoom)) return;
+      speakingParticipants = speakers;
+      options.bumpSpeakerVersion();
+    });
 
     // Sample receive-side decode stats for the life of the room; the sampler
     // flushes one summary analytics event when stopped at teardown.
     stopReceiverStats();
-    stopReceiverStatsSampling = startReceiverStatsSampling(
-      targetRoom,
-      {
-        channelId: tokenResponse.channelId ?? '',
-        callId: tokenResponse.callId,
-      },
-      options.expectedVoiceParticipant
-    );
+    stopReceiverStatsSampling = startReceiverStatsSampling(targetRoom, {
+      channelId: tokenResponse.channelId ?? '',
+      callId: tokenResponse.callId,
+    });
 
     // Default to microphone on, video off as soon as the room is connected.
     options.setInitialMediaState(preferences);

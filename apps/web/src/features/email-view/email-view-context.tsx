@@ -49,7 +49,6 @@ import {
 } from '@core/constant/featureFlags';
 import { createAssertedContextProvider } from '@core/context/createContext';
 import { useUserId } from '@core/context/user';
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { markRowNotificationsSeenOnOpen } from '@notifications/mark-row-seen';
 import { listTagOptions } from '@property/tags/list-tag-options';
@@ -482,7 +481,6 @@ export const [EmailViewProvider, useEmailView] = createAssertedContextProvider<
 
   // This belongs to the view lifecycle, even while every inbox picker is unmounted.
   const linksQuery = useEmailLinksQuery();
-  const isMailbox = useIsMailboxLink();
   // A tab whose own restrictions still stand keeps its query; once they or a
   // condition change, the filters list mail as an open view's would.
   const listFilters = createMemo(() => {
@@ -889,9 +887,7 @@ export const [EmailViewProvider, useEmailView] = createAssertedContextProvider<
     // linked matches nothing rather than widening to every inbox.
     selectedIds: () => (savedViewActive() ? undefined : state.inboxIds),
     loadedLinks: () =>
-      linksQuery.isSuccess
-        ? linksQuery.data.links.filter(isMailbox)
-        : undefined,
+      linksQuery.isSuccess ? linksQuery.data.links : undefined,
     // Widening stale scope to all inboxes should preserve the current thread.
     clearSelection: () =>
       setState({ inboxIds: undefined, aliasFilter: undefined }),
@@ -1019,7 +1015,7 @@ export const [EmailViewProvider, useEmailView] = createAssertedContextProvider<
     leaveSavedView,
     inboxOptions: () =>
       linksQuery.isSuccess
-        ? linksQuery.data.links.filter(isMailbox).map((link) => ({
+        ? linksQuery.data.links.map((link) => ({
             id: link.id,
             label: link.email_address,
           }))

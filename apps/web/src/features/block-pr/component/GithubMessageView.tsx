@@ -2,13 +2,12 @@ import { Message } from '@channel/Message/Message';
 import { Thread } from '@channel/Thread/Thread';
 import { ThreadReplyRail } from '@channel/Thread/ThreadReplyRail';
 import type { MessageData } from '@core/messages/types';
-import { createNativeImageSrc } from '@core/util/nativeImageSrc';
+import MacroLogo from '@icon/macro-logo.svg';
 import type { GithubPullRequestComment } from '@service-storage/generated/schemas';
 import { Key } from '@solid-primitives/keyed';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { Button, cn } from '@ui';
 import { createSignal, onMount, Show } from 'solid-js';
-import MacroLogo from '../../../../branding/macro-logo.svg';
 
 import { githubAvatarUrl, githubDisplayLogin } from '../util/githubMarkdown';
 
@@ -25,15 +24,12 @@ function GithubAvatarFallback() {
 
 function GithubAvatar(props: { login: string }) {
   const [failed, setFailed] = createSignal(false);
-  const src = createNativeImageSrc(() => githubAvatarUrl(props.login), {
-    onError: () => setFailed(true),
-  });
 
   return (
     <div class="shrink-0 size-(--user-icon-width)">
       <Show when={!failed()} fallback={<GithubAvatarFallback />}>
         <img
-          src={src() || undefined}
+          src={githubAvatarUrl(props.login)}
           alt={githubDisplayLogin(props.login)}
           class="size-full rounded-full bg-surface object-cover"
           loading="lazy"

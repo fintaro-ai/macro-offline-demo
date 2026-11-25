@@ -7,12 +7,12 @@ use model::document::response::{
     CreateDocumentRequest, CreateDocumentResponse, EMAIL_ATTACHMENT_NOT_FOUND_CODE,
 };
 use model::document::{
-    DocumentBasic,
+    DocumentBasic, FileType,
     response::{GetDocumentResponse, LocationResponseData, LocationResponseV3},
 };
 use model::document_storage_service_internal::{
-    ContentUploadedRequest, DocumentBasicQuery, DocumentBasicResponse, GetDocumentsMetadataRequest,
-    GetDocumentsMetadataResponse, InitializeStarterDocsResponse, StarterDocHowToGuide,
+    GetDocumentsMetadataRequest, GetDocumentsMetadataResponse, InitializeStarterDocsResponse,
+    StarterDocHowToGuide,
 };
 use models_permissions::share_permission::access_level::AccessLevel;
 use reqwest::StatusCode;
@@ -32,6 +32,12 @@ pub struct ExportDocumentResponse {
     pub presigned_url: String,
 }
 
+#[derive(Serialize)]
+struct ContentUploadedRequest {
+    file_type: FileType,
+    document_version_id: Option<String>,
+}
+
 impl DocumentStorageServiceClient {
     pub async fn get_document(&self, document_id: String) -> Result<GetDocumentResponse> {
         let res = self
@@ -47,22 +53,23 @@ impl DocumentStorageServiceClient {
     }
 
     /// Notify the document storage service that document content was uploaded.
-    #[tracing::instrument(skip(self, request), err)]
+    #[tracing::instrument(skip(self), err)]
     pub async fn publish_document_content_uploaded(
         &self,
         document_id: &str,
-        request: &ContentUploadedRequest,
+        file_type: FileType,
+        document_version_id: Option<String>,
     ) -> Result<()> {
-        let mut headers = reqwest::header::HeaderMap::new();
-        macro_tower_layers::inject_trace_headers(&mut headers);
         let response = self
             .client
             .post(format!(
                 "{}/internal/documents/{}/content-uploaded",
                 self.url, document_id
             ))
-            .headers(headers)
-            .json(request)
+            .json(&ContentUploadedRequest {
+                file_type,
+                document_version_id,
+            })
             .send()
             .await?;
 
@@ -82,33 +89,13 @@ impl DocumentStorageServiceClient {
         Ok(())
     }
 
-    #[tracing::instrument(name = "document_storage.get_document_basic", skip(self), err)]
     pub async fn get_document_basic(&self, document_id: &str) -> Result<Option<DocumentBasic>> {
-        Ok(self
-            .get_document_basic_with_version(document_id, false)
-            .await?
-            .map(|response| response.document))
-    }
-
-    /// Fetch basic metadata and optionally resolve the first stored version.
-    #[tracing::instrument(skip(self), err)]
-    pub async fn get_document_basic_with_version(
-        &self,
-        document_id: &str,
-        include_initial_version: bool,
-    ) -> Result<Option<DocumentBasicResponse>> {
-        let mut headers = reqwest::header::HeaderMap::new();
-        macro_tower_layers::inject_trace_headers(&mut headers);
         let res = self
             .client
             .get(format!(
                 "{}/internal/documents/{}/basic",
                 self.url, document_id
             ))
-            .headers(headers)
-            .query(&DocumentBasicQuery {
-                include_initial_version: include_initial_version.then_some(true),
-            })
             .send()
             .await?;
 
@@ -128,7 +115,7 @@ impl DocumentStorageServiceClient {
             anyhow::bail!("HTTP {}: {}", status_code, body);
         }
 
-        let doc_data = res.json().await?;
+        let doc_data: DocumentBasic = res.json().await?;
         Ok(Some(doc_data))
     }
 

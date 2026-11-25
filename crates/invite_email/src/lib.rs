@@ -17,7 +17,6 @@ pub use colleague_joined::ColleagueJoinedMacro;
 
 use askama::Template;
 use macro_env::Environment;
-use macro_service_urls::AppServiceUrl;
 use macro_user_id::cowlike::CowLike;
 use macro_user_id::email::EmailStr;
 use macro_user_id::email::ReadEmailParts;
@@ -90,12 +89,17 @@ impl Notification for InviteToMacro {
 const MINUTES_PER_WEEK: u64 = 60 * 24 * 7;
 
 fn frontend_host(env: Environment) -> Url {
-    // Respects `OVERRIDE_APP_SERVICE_URL` so self-hosted deployments link to
-    // their own origin instead of macro.com.
-    let host = AppServiceUrl::new_for_environment(env)
-        .unwrap_or_else(|_| AppServiceUrl::default_for_environment(env));
+    let host = match env {
+        Environment::Production => "https://macro.com".to_string(),
+        Environment::Develop => "https://dev.macro.com".to_string(),
+        Environment::Local => {
+            #[expect(clippy::disallowed_methods, reason = "Only used when running locally")]
+            let port = std::env::var("FRONTEND_PORT").unwrap_or_else(|_| "3000".to_string());
+            format!("http://localhost:{port}")
+        }
+    };
 
-    Url::parse(host.as_str()).expect("app service url is a valid url")
+    Url::parse(&host).expect("all the inputs are static, valid values")
 }
 
 fn signup_url(env: Environment) -> Url {

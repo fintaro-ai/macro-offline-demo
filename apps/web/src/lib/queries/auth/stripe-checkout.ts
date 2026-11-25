@@ -1,31 +1,21 @@
-import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { throwOnErr } from '@core/util/result';
 import { authServiceClient } from '@service-auth/client';
 import { stripeServiceClient } from '@service-stripe/client';
-import {
-  queryOptions,
-  skipToken,
-  useMutation,
-  useQuery,
-} from '@tanstack/solid-query';
+import { useMutation, useQuery } from '@tanstack/solid-query';
 import { queryClient } from '../client';
 import { authKeys } from './keys';
 
-function fetchTrialEligibility() {
-  return throwOnErr(() => authServiceClient.getTrialEligibility());
-}
-
 function trialEligibilityQueryOptions(enabled: boolean) {
-  return queryOptions({
+  return {
     queryKey: authKeys.trialEligibility.queryKey,
-    queryFn: ENABLE_UPSTREAM_BILLING ? fetchTrialEligibility : skipToken,
-    enabled: ENABLE_UPSTREAM_BILLING && enabled,
+    queryFn: () => throwOnErr(() => authServiceClient.getTrialEligibility()),
+    enabled,
     staleTime: 0,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     throwOnError: false,
     retry: 1,
-  });
+  };
 }
 
 /** Confirm introductory eligibility before advertising or requesting a trial. */

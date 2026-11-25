@@ -22,8 +22,6 @@ use livekit_protocol::{
 use macro_user_id::cowlike::CowLike;
 use macro_user_id::user_id::MacroUserIdStr;
 use notification::domain::models::apple::VoipPushPayload;
-use tracing_opentelemetry::OpenTelemetrySpanExt as _;
-use uuid::Uuid;
 
 use crate::domain::meetings::GuestId;
 use crate::domain::models::{
@@ -100,14 +98,12 @@ fn build_room_composite_egress_request(
 ) -> RoomCompositeEgressRequest {
     let output = EgressOutput::File(EncodedFileOutput {
         file_type: EncodedFileType::Mp4 as i32,
-        filepath: format!("calls/{room_name}/{}-{{time}}", Uuid::now_v7()),
+        filepath: format!("calls/{room_name}/{{time}}"),
         output: Some(encoded_file_output::Output::S3(S3Upload {
             bucket: s3_config.bucket.clone(),
             region: s3_config.region.clone(),
             access_key: s3_config.access_key.clone(),
             secret: s3_config.secret.clone(),
-            endpoint: s3_config.endpoint.clone().unwrap_or_default(),
-            force_path_style: s3_config.force_path_style,
             ..Default::default()
         })),
         ..Default::default()
@@ -131,172 +127,6 @@ fn build_room_composite_egress_request(
 }
 
 impl CallRtcClient for LivekitRtcClient {
-    async fn generate_voice_room_token(
-        &self,
-        room_name: &str,
-        identity: &str,
-        ttl_seconds: u64,
-        metadata: &str,
-        generation: Uuid,
-    ) -> anyhow::Result<String> {
-        let generation = generation.to_string();
-        let token = AccessToken::with_api_key(&self.api_key, &self.api_secret)
-            .with_identity(identity)
-            .with_name("Voice-Bot")
-            .with_metadata(metadata)
-            .with_attributes([
-                ("macro.program", "bot"),
-                ("macro.voice.role", "speaking"),
-                ("macro.voice.generation", generation.as_str()),
-            ])
-            .with_ttl(std::time::Duration::from_secs(ttl_seconds.clamp(1, 300)))
-            .with_grants(VideoGrants {
-                room_join: true,
-                room: room_name.to_owned(),
-                can_publish: true,
-                can_subscribe: true,
-                can_publish_data: false,
-                can_publish_sources: vec!["microphone".to_owned()],
-                ..Default::default()
-            })
-            .to_jwt()?;
-        // The SDK serializes an empty SIP grant by default. vcd deliberately
-        // rejects any SIP claim, so omit it and sign with the same server key.
-        let mut claims = serde_json::to_value(self.token_verifier.verify(&token)?)?;
-        claims
-            .as_object_mut()
-            .ok_or_else(|| anyhow::anyhow!("invalid room claims"))?
-            .remove("sip");
-        jsonwebtoken::encode(
-            &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
-            &claims,
-            &jsonwebtoken::EncodingKey::from_secret(self.api_secret.as_bytes()),
-        )
-        .map_err(Into::into)
-    }
-
-    async fn remove_voice_identity(&self, room_name: &str, identity: &str) -> anyhow::Result<()> {
-        match self
-            .room_client
-            .remove_participant(room_name, identity)
-            .await
-        {
-            Ok(_) => Ok(()),
-            Err(error) if is_not_found(&error) => Ok(()),
-            Err(_) => Err(anyhow::anyhow!("voice participant removal unavailable")),
-        }
-    }
-
-    #[tracing::instrument(skip_all, err)]
-    async fn voice_human_identities(&self, room_name: &str) -> anyhow::Result<Vec<String>> {
-        let participants = match tokio::time::timeout(
-            std::time::Duration::from_secs(3),
-            self.room_client.list_participants(room_name),
-        )
-        .await
-        .map_err(|_| anyhow::anyhow!("RTC presence timed out"))?
-        {
-            Ok(participants) => participants,
-            Err(error) if is_not_found(&error) => return Ok(Vec::new()),
-            Err(_) => return Err(anyhow::anyhow!("RTC presence unavailable")),
-        };
-        Ok(participants
-            .into_iter()
-            .filter(|participant| {
-                participant.kind == participant_info::Kind::Standard as i32
-                    && !participant.attributes.contains_key("macro.program")
-                    && MacroUserIdStr::parse_from_str(&participant.identity).is_ok()
-            })
-            .map(|participant| participant.identity)
-            .collect())
-    }
-
-    #[tracing::instrument(skip_all, err)]
-    async fn voice_dispatches(
-        &self,
-        room_name: &str,
-        agent_name: &str,
-    ) -> anyhow::Result<Vec<crate::domain::voice_participant::VoiceDispatch>> {
-        let dispatches = match tokio::time::timeout(
-            std::time::Duration::from_secs(3),
-            self.agent_dispatch_client.list_dispatch(room_name),
-        )
-        .await
-        .map_err(|_| anyhow::anyhow!("RTC dispatch reconciliation timed out"))?
-        {
-            Ok(dispatches) => dispatches,
-            Err(error) if is_not_found(&error) => return Ok(Vec::new()),
-            Err(_) => return Err(anyhow::anyhow!("RTC dispatch reconciliation unavailable")),
-        };
-        Ok(dispatches
-            .into_iter()
-            .filter(|dispatch| dispatch.agent_name == agent_name)
-            .filter_map(|dispatch| {
-                let metadata: VoiceDispatchMetadata =
-                    serde_json::from_str(&dispatch.metadata).ok()?;
-                Some(crate::domain::voice_participant::VoiceDispatch {
-                    id: dispatch.id,
-                    call_id: metadata.call_id,
-                    generation: metadata.generation,
-                })
-            })
-            .collect())
-    }
-
-    #[tracing::instrument(skip_all, fields(call_id = %call_id), err)]
-    async fn create_voice_dispatch(
-        &self,
-        room_name: &str,
-        agent_name: &str,
-        call_id: Uuid,
-        generation: Uuid,
-    ) -> anyhow::Result<String> {
-        let context = tracing::Span::current().context();
-        let mut carrier = std::collections::HashMap::<String, String>::new();
-        opentelemetry::global::get_text_map_propagator(|propagator| {
-            propagator.inject_context(&context, &mut carrier);
-        });
-        let metadata = serde_json::to_string(&VoiceDispatchMetadata {
-            call_id,
-            generation,
-            traceparent: carrier.remove("traceparent"),
-        })?;
-        let dispatch = tokio::time::timeout(
-            std::time::Duration::from_secs(3),
-            self.agent_dispatch_client
-                .create_dispatch(CreateAgentDispatchRequest {
-                    agent_name: agent_name.to_string(),
-                    room: room_name.to_string(),
-                    metadata,
-                    ..Default::default()
-                }),
-        )
-        .await
-        .map_err(|_| anyhow::anyhow!("RTC voice dispatch creation uncertain"))?
-        .map_err(|_| anyhow::anyhow!("RTC voice dispatch creation uncertain"))?;
-        Ok(dispatch.id)
-    }
-
-    #[tracing::instrument(skip_all, err)]
-    async fn delete_voice_dispatch(
-        &self,
-        room_name: &str,
-        dispatch_id: &str,
-    ) -> anyhow::Result<()> {
-        match tokio::time::timeout(
-            std::time::Duration::from_secs(3),
-            self.agent_dispatch_client
-                .delete_dispatch(dispatch_id, room_name),
-        )
-        .await
-        .map_err(|_| anyhow::anyhow!("RTC voice dispatch removal uncertain"))?
-        {
-            Ok(_) => Ok(()),
-            Err(error) if is_not_found(&error) => Ok(()),
-            Err(_) => Err(anyhow::anyhow!("RTC voice dispatch removal uncertain")),
-        }
-    }
-
     #[tracing::instrument(err, skip(self))]
     async fn prepare_room(&self, room_name: &str) -> anyhow::Result<()> {
         self.room_client
@@ -742,25 +572,11 @@ impl CallRtcClient for LivekitRtcClient {
             .and_then(|p| BotIdStr::parse_from_str(&p.identity).ok())
             .map(|id| id.bot_id());
 
-        let egress_started_at = event
-            .egress_info
-            .as_ref()
-            .and_then(|info| egress_timestamp(info.started_at));
-        let egress_ended_at = event
-            .egress_info
-            .as_ref()
-            .and_then(|info| egress_timestamp(info.ended_at));
-
         Ok(CallWebhookEvent {
             guest_identity,
             event: event.event,
             id: event.id,
-            room_name: event.room.map(|r| r.name).or_else(|| {
-                event
-                    .egress_info
-                    .filter(|info| !info.room_name.is_empty())
-                    .map(|info| info.room_name)
-            }),
+            room_name: event.room.map(|r| r.name),
             participant_identity: event.participant.and_then(|p| {
                 match MacroUserIdStr::parse_from_str(&p.identity) {
                     Ok(id) => Some(id.into_owned()),
@@ -776,8 +592,6 @@ impl CallRtcClient for LivekitRtcClient {
             bot_identity,
             egress_id,
             file_url,
-            egress_started_at,
-            egress_ended_at,
             created_at: event.created_at,
         })
     }
@@ -797,10 +611,6 @@ fn is_not_found(error: &ServiceError) -> bool {
         error,
         ServiceError::Twirp(TwirpError::Twirp(code)) if code.code == TwirpErrorCode::NOT_FOUND
     )
-}
-
-fn egress_timestamp(nanos: i64) -> Option<chrono::DateTime<chrono::Utc>> {
-    (nanos > 0).then(|| chrono::DateTime::from_timestamp_nanos(nanos))
 }
 
 const EGRESS_ENDED_EVENT: &str = "egress_ended";
@@ -825,13 +635,4 @@ fn recorded_file_location(info: &EgressInfo) -> Option<String> {
         return None;
     }
     Some(file.location.clone())
-}
-
-#[derive(serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct VoiceDispatchMetadata {
-    call_id: Uuid,
-    generation: Uuid,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    traceparent: Option<String>,
 }
