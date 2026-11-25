@@ -1,8 +1,7 @@
 //! Usage events for Umami: what happened, never who or what it was about.
 //!
 //! A [`UsageEvent`] can only carry values the code itself names: the event
-//! name and every detail value are `&'static str`, the detail keys are a
-//! closed enum, and the person and team reach Umami only as pseudonyms made
+//! name is a `&'static str`, every detail is a closed enum (key and value), and the person and team reach Umami only as pseudonyms made
 //! by [`crate::AnalyticsIdKeys`].
 
 #[cfg(test)]
@@ -40,36 +39,43 @@ impl UsageClient {
     }
 }
 
-/// The detail keys an event may carry. Anything else is dropped by
-/// construction.
+/// Subscription plan: a closed list, never free text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UsageKey {
-    /// Subscription plan.
-    Plan,
-    /// Sign-in method.
-    Method,
-    /// Integration provider.
-    Provider,
-    /// MCP tool.
-    Tool,
-    /// Kind of content (document, task).
-    Type,
-    /// Class of AI model.
-    ModelClass,
-    /// File type group.
-    FileTypeGroup,
+pub enum UsagePlan {
+    /// A personal subscription.
+    Personal,
+    /// A team subscription.
+    Team,
 }
 
-impl UsageKey {
-    fn as_str(self) -> &'static str {
+/// Kind of content: a closed list, never free text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UsageContentType {
+    /// A document.
+    Document,
+    /// A task.
+    Task,
+}
+
+/// A detail an event may carry. Key and value are both fixed by the code:
+/// there is no way to put a caller-supplied string into the payload. New
+/// details (provider, tool, model class, file type group) are added here as
+/// variants with their own closed value lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UsageDetail {
+    /// Subscription plan.
+    Plan(UsagePlan),
+    /// Kind of content.
+    Type(UsageContentType),
+}
+
+impl UsageDetail {
+    fn pair(self) -> (&'static str, &'static str) {
         match self {
-            Self::Plan => "plan",
-            Self::Method => "methode",
-            Self::Provider => "anbieter",
-            Self::Tool => "werkzeug",
-            Self::Type => "typ",
-            Self::ModelClass => "modellklasse",
-            Self::FileTypeGroup => "dateityp_gruppe",
+            Self::Plan(UsagePlan::Personal) => ("plan", "personal"),
+            Self::Plan(UsagePlan::Team) => ("plan", "team"),
+            Self::Type(UsageContentType::Document) => ("typ", "document"),
+            Self::Type(UsageContentType::Task) => ("typ", "task"),
         }
     }
 }
@@ -86,7 +92,7 @@ pub struct UsageEvent<'a> {
     /// The kind of app that caused the event.
     pub client: UsageClient,
     /// Allowlisted details with fixed values.
-    pub details: Vec<(UsageKey, &'static str)>,
+    pub details: Vec<UsageDetail>,
 }
 
 impl<'a> UsageEvent<'a> {
@@ -114,8 +120,8 @@ impl<'a> UsageEvent<'a> {
     }
 
     /// Adds a detail.
-    pub fn detail(mut self, key: UsageKey, value: &'static str) -> Self {
-        self.details.push((key, value));
+    pub fn detail(mut self, detail: UsageDetail) -> Self {
+        self.details.push(detail);
         self
     }
 }
@@ -155,8 +161,9 @@ pub(crate) fn data(
     internal: bool,
 ) -> Map<String, Value> {
     let mut data = Map::new();
-    for (key, value) in &event.details {
-        data.insert(key.as_str().to_owned(), (*value).into());
+    for detail in &event.details {
+        let (key, value) = detail.pair();
+        data.insert(key.to_owned(), value.into());
     }
     data.insert("env".to_owned(), env_name(environment).into());
     data.insert("client".to_owned(), event.client.as_str().into());

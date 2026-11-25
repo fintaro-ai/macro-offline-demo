@@ -11,7 +11,7 @@ pub use background::BackgroundSender;
 pub use identity::AnalyticsIdKeys;
 pub use product_event::ProductEventProperties;
 pub use providers::{MetaActionSource, MetaUserData};
-pub use usage::{UsageClient, UsageEvent, UsageKey};
+pub use usage::{UsageClient, UsageContentType, UsageDetail, UsageEvent, UsagePlan};
 
 use macro_env::Environment;
 use providers::{GoogleAnalyticsProvider, MetaProvider, PostHogProvider, UmamiProvider};

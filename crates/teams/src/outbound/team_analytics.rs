@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use analytics_client::{AnalyticsClient, UsageEvent};
 use serde::Serialize;
+use tracing::Instrument;
 
 use crate::domain::team_analytics::{TeamAnalytics, TeamAnalyticsEvent};
 
@@ -146,13 +147,20 @@ impl TeamAnalytics for AnalyticsClientTeamAnalytics {
         let posthog_event = PostHogTeamAnalyticsEvent::from_team_event(event);
         let event_name = posthog_event.event_name;
 
+        // Umami is best effort and runs detached: its latency or failure never
+        // delays or fails the team operation.
+        let client = Arc::clone(&self.client);
+        let user_id = posthog_event.distinct_id.clone();
         let team_id = posthog_event.properties.team_id.to_string();
-        let usage =
-            UsageEvent::new(event_name, Some(&posthog_event.distinct_id)).team(Some(&team_id));
-        // Umami is best effort: its failure never fails the team operation.
-        let _ = self.client.track_umami(&usage).await.inspect_err(|error| {
-            tracing::warn!(?error, event_name, "failed to track Umami team event")
-        });
+        tokio::spawn(
+            async move {
+                let usage = UsageEvent::new(event_name, Some(&user_id)).team(Some(&team_id));
+                let _ = client.track_umami(&usage).await.inspect_err(|error| {
+                    tracing::warn!(?error, event_name, "failed to track Umami team event")
+                });
+            }
+            .in_current_span(),
+        );
 
         self.client
             .track_posthog(

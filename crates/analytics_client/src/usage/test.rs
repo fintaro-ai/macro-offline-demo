@@ -45,13 +45,13 @@ fn payload_data_never_holds_plaintext_ids() {
     let event = UsageEvent::new("team_join", Some("macro|a@example.com"))
         .team(Some("team-1"))
         .client(UsageClient::Web)
-        .detail(UsageKey::Plan, "pro");
+        .detail(UsageDetail::Plan(UsagePlan::Team));
     let p = pseudonyms(&event, &keys(), true, false);
     let data = serde_json::to_string(&data(&event, Environment::Local, &p, false)).unwrap();
     let all = format!("{data}{}", p.id.unwrap());
     assert!(!all.contains("a@example.com"));
     assert!(!all.contains("team-1"));
-    assert!(data.contains(r#""plan":"pro""#));
+    assert!(data.contains(r#""plan":"team""#));
     assert!(data.contains(r#""client":"web""#));
     assert!(data.contains(r#""intern":false"#));
     assert!(data.contains(r#""env":"local""#));
