@@ -94,6 +94,7 @@ fn an_error_stop_reason_becomes_a_failure_with_a_class() {
     assert_eq!(
         event.details,
         vec![
+            UsageDetail::Model(UsageModelFamily::Unknown),
             UsageDetail::Outcome(UsageOutcome::Failure),
             UsageDetail::ErrorClass(UsageErrorClass::ModelError),
         ]
