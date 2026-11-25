@@ -1,5 +1,4 @@
 //! HTTP endpoint for sending chat messages with streaming responses.
-use analytics_client::{UsageDetail, UsageDuration, UsageModelFamily, UsageOutcome};
 use super::util::chat_message::ai_request::build_chat_messages;
 use super::util::chat_message::{store_conversation_messages, store_incoming_message};
 use super::util::chat_permissions;
@@ -19,6 +18,7 @@ use crate::cognition::service::notification::notify;
 use agent::types::{AssistantMessagePart, ChatMessage, ChatMessageContent};
 use agent::{AgentLoop, ModelSpeed, StreamAccumulator};
 use ai_billing::inbound::admission::admission_status;
+use analytics_client::{UsageDetail, UsageDuration, UsageModelFamily, UsageOutcome};
 use async_stream::stream;
 use attachment::FormattedParts;
 use axum::Json;

@@ -123,12 +123,9 @@ impl PostHogSink {
         let team = team_id.map(|team| team.to_string());
         let mut usage = UsageEvent::new(event, Some(user_id.as_ref())).team(team.as_deref());
         usage.details = details;
-        let _ = posthog
-            .track_umami(&usage)
-            .await
-            .inspect_err(|error| {
-                tracing::warn!(error=?error, event, "failed to track Umami usage event");
-            });
+        let _ = posthog.track_umami(&usage).await.inspect_err(|error| {
+            tracing::warn!(error=?error, event, "failed to track Umami usage event");
+        });
         let properties = ProductEventProperties::new(properties, self.environment, team_id);
         let _ = posthog
             .track_posthog(user_id.as_ref(), event, &properties)

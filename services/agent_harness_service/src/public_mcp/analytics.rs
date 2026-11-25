@@ -317,12 +317,9 @@ impl PostHogSink {
             .team(team.as_deref())
             .client(UsageClient::Mcp);
         usage.details = event.usage_details();
-        let _ = posthog
-            .track_umami(&usage)
-            .await
-            .inspect_err(|error| {
-                tracing::warn!(error=?error, event = event.name(), "failed to track Umami MCP event");
-            });
+        let _ = posthog.track_umami(&usage).await.inspect_err(|error| {
+            tracing::warn!(error=?error, event = event.name(), "failed to track Umami MCP event");
+        });
         let properties = ProductEventProperties::new(
             EventProperties::new(&event, &client),
             self.environment,

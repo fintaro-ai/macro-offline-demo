@@ -654,12 +654,8 @@ where
             Conversion::Purchase => UsageSubscriptionStep::Created,
             Conversion::Cancel => UsageSubscriptionStep::Canceled,
         };
-        self.track_subscription_step(
-            user.as_ref(),
-            team_id.as_deref(),
-            step,
-        )
-        .await;
+        self.track_subscription_step(user.as_ref(), team_id.as_deref(), step)
+            .await;
         Ok(())
     }
 
@@ -705,9 +701,9 @@ where
                     .detail(UsageDetail::Plan(plan)),
             )
             .await
-            .inspect_err(|error| {
-                tracing::warn!(error = ?error, "failed to track Umami subscription step")
-            });
+            .inspect_err(
+                |error| tracing::warn!(error = ?error, "failed to track Umami subscription step"),
+            );
     }
 
     /// An account that signed up through a GTM invite link converted the

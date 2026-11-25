@@ -182,8 +182,14 @@ fn the_part_two_events_are_on_the_allowlist() {
 
 #[test]
 fn an_unknown_tool_name_becomes_other() {
-    assert_eq!(UsageTool::from_name("ContentSearch"), UsageTool::ContentSearch);
-    assert_eq!(UsageTool::from_name("secret-tool-of-a-client"), UsageTool::Other);
+    assert_eq!(
+        UsageTool::from_name("ContentSearch"),
+        UsageTool::ContentSearch
+    );
+    assert_eq!(
+        UsageTool::from_name("secret-tool-of-a-client"),
+        UsageTool::Other
+    );
     let event = UsageEvent::new("mcp_tool_call", Some("macro|a@example.com"))
         .detail(UsageDetail::Tool(UsageTool::from_name("my secret tool")));
     let data = payload(&event);
@@ -194,9 +200,14 @@ fn an_unknown_tool_name_becomes_other() {
 #[test]
 fn an_integration_event_carries_provider_and_type_only() {
     assert_eq!(UsageProvider::from_slug("Slack"), UsageProvider::Slack);
-    assert_eq!(UsageProvider::from_slug("mcp.my-private.example"), UsageProvider::Other);
+    assert_eq!(
+        UsageProvider::from_slug("mcp.my-private.example"),
+        UsageProvider::Other
+    );
     let event = UsageEvent::new("integration_connected", Some("macro|a@example.com"))
-        .detail(UsageDetail::Provider(UsageProvider::from_slug("mcp.my-private.example")))
+        .detail(UsageDetail::Provider(UsageProvider::from_slug(
+            "mcp.my-private.example",
+        )))
         .detail(UsageDetail::Connection(UsageConnectionType::McpServer));
     let data = payload(&event);
     assert!(data.contains(r#""anbieter":"other""#));
@@ -244,8 +255,20 @@ fn a_subscription_step_carries_step_and_plan_never_an_amount() {
 
 #[test]
 fn model_family_comes_from_the_id_and_the_id_is_not_sent() {
-    assert_eq!(UsageModelFamily::from_model_id("claude-haiku-5-5"), UsageModelFamily::Fast);
-    assert_eq!(UsageModelFamily::from_model_id("claude-opus-5-5"), UsageModelFamily::Reasoning);
-    assert_eq!(UsageModelFamily::from_model_id("claude-sonnet-5-5"), UsageModelFamily::Standard);
-    assert_eq!(UsageModelFamily::from_model_id("custom-x"), UsageModelFamily::Standard);
+    assert_eq!(
+        UsageModelFamily::from_model_id("claude-haiku-5-5"),
+        UsageModelFamily::Fast
+    );
+    assert_eq!(
+        UsageModelFamily::from_model_id("claude-opus-5-5"),
+        UsageModelFamily::Reasoning
+    );
+    assert_eq!(
+        UsageModelFamily::from_model_id("claude-sonnet-5-5"),
+        UsageModelFamily::Standard
+    );
+    assert_eq!(
+        UsageModelFamily::from_model_id("custom-x"),
+        UsageModelFamily::Standard
+    );
 }
