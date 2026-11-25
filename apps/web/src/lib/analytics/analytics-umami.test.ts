@@ -125,7 +125,8 @@ describe('Umami', () => {
       appVersion: expect.stringMatching(/^[\w.+-]+$/),
     });
     expect(page?.payload.data).toEqual({
-      appVersion: event?.payload.data.appVersion,
+      appVersion: (event?.payload.data as { appVersion?: unknown } | undefined)
+        ?.appVersion,
     });
   });
 
