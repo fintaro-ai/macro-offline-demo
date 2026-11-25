@@ -9519,6 +9519,7 @@ dependencies = [
  "base64 0.22.1",
  "httpdate",
  "jsonwebtoken 10.3.0",
+ "macro_env_var",
  "macro_service_urls",
  "models_email",
  "regex",
