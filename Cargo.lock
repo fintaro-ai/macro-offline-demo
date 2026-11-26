@@ -1474,9 +1474,9 @@ dependencies = [
 name = "analytics_client"
 version = "0.1.0"
 dependencies = [
+ "analytics_id",
  "chrono",
  "hex",
- "hmac 0.12.1",
  "macro_env",
  "macro_env_var",
  "reqwest 0.13.4",
@@ -1487,6 +1487,16 @@ dependencies = [
  "tracing",
  "uuid",
  "wiremock",
+ "workspace-hack",
+]
+
+[[package]]
+name = "analytics_id"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "hmac 0.12.1",
+ "sha2 0.10.9",
  "workspace-hack",
 ]
 
@@ -22637,17 +22647,15 @@ dependencies = [
 name = "user_consent"
 version = "0.1.0"
 dependencies = [
+ "analytics_id",
  "axum",
  "chrono",
- "hex",
- "hmac 0.12.1",
  "macro_authorization",
  "macro_db_migrator",
  "macro_user_id",
  "model-error-response",
  "rootcause",
  "serde",
- "sha2 0.10.9",
  "sqlx",
  "thiserror 2.0.18",
  "tokio",
