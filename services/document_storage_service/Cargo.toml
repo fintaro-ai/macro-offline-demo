@@ -96,6 +96,7 @@ chat = { path = "../../crates/chat", default-features = false, features = [
   "outbound",
 ] }
 chrono = { workspace = true }
+chrono-tz = { workspace = true }
 collab_surface = { path = "../../crates/collab_surface", features = [
   "inbound",
   "postgres",

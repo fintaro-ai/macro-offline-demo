@@ -6865,6 +6865,7 @@ dependencies = [
  "channels",
  "chat",
  "chrono",
+ "chrono-tz",
  "cloudfront_sign",
  "collab_surface",
  "comms_db_client",

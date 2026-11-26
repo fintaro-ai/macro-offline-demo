@@ -1501,6 +1501,14 @@ pub trait ProgrammaticCallGate: Send + Sync + 'static {
     async fn enabled_for(&self, caller: MacroUserIdStr<'_>) -> bool;
 }
 
+/// Keeps a finished call's transcript as a document its host owns.
+// async_trait: the service holds this port as `Arc<dyn _>`.
+#[async_trait::async_trait]
+pub trait CallTranscriptDocuments: Send + Sync + 'static {
+    /// Save the archived record's transcript, at most once per call.
+    async fn save(&self, record: &CallRecord) -> Result<(), rootcause::Report>;
+}
+
 /// Creates the channel thread a new channel call discusses in.
 #[async_trait::async_trait]
 pub trait ChannelThreads: Send + Sync + 'static {

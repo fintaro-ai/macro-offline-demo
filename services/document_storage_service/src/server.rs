@@ -1041,6 +1041,22 @@ async fn run_server() -> anyhow::Result<()> {
         db.clone(),
         consumer_cancellation_token.clone(),
     ));
+    let document_creator = documents_hex::domain::create::DocumentCreator::new(
+        document_service.clone(),
+        markdown_initializer,
+        documents_hex::outbound::document_bytes_upload::ReqwestDocumentBytesUploader::default(),
+        documents_hex::outbound::mention_tracker::LexicalCommsMentionTracker::new(
+            db.clone(),
+            lexical_client.clone(),
+        ),
+    );
+    let call_service_builder = call_service_builder.with_transcript_documents(Arc::new(
+        crate::outbound::call_transcript_documents::CallTranscriptDocumentsAdapter::new(
+            db.clone(),
+            document_creator.clone(),
+            project_service.clone(),
+        ),
+    ));
     let call_service_builder = call_service_builder.with_channel_threads(Arc::new(
         call::outbound::channel_threads::MessageChannelThreads::new(call_root_poster.clone()),
     ));
@@ -1952,15 +1968,6 @@ async fn run_server() -> anyhow::Result<()> {
         )
         .with_entity_access((*entity_access_service).clone());
 
-    let document_creator = documents_hex::domain::create::DocumentCreator::new(
-        document_service.clone(),
-        markdown_initializer,
-        documents_hex::outbound::document_bytes_upload::ReqwestDocumentBytesUploader::default(),
-        documents_hex::outbound::mention_tracker::LexicalCommsMentionTracker::new(
-            db.clone(),
-            lexical_client.clone(),
-        ),
-    );
     // Forms' ids are their surfaces' ids, so the public surface API asks the
     // forms domain which ids are taken.
     let collab_surface_service = Arc::new(
