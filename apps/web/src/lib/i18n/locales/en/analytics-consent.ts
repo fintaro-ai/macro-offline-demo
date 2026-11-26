@@ -13,7 +13,7 @@ export default {
   settingsTitle: 'Privacy',
   statistikLabel: 'Usage statistics',
   settingsStatistikDescription:
-    'Clicks, pages, loading times, device and approximate location, pseudonymous, up to 14 months.',
+    'Clicks, pages, loading times, device and approximate location, pseudonymous, up to 14 months. This includes behaviour signals such as repeated clicks, clicks that do nothing and form errors, only with the name of the screen and control, never text or entries.',
   heatmapsLabel: 'Heatmaps',
   settingsHeatmapsDescription:
     'Click and scroll positions per page type, pseudonymous, up to 90 days. No screen recording.',
