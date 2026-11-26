@@ -1253,3 +1253,37 @@ Open an existing bot to edit its profile, channels, and tokens. Its Agent contro
 also lives under a collapsed **Advanced** section. Verify that expanding and
 collapsing Advanced preserves selected options and does not submit the form.
 After creation, copy the **Bot token** before leaving; it is shown only once.
+
+## Analytics consent (Account → Privacy)
+
+With `VITE_ANALYTICS_CONSENT=required` (default `none`: no consent UI, analytics
+as before), no analytics provider loads and no event is sent until the person
+says yes. After sign-in a dialog asks once: **Usage statistics** (off by
+default) and, only with `VITE_ANALYTICS_HEATMAPS=true`, **Heatmaps**, which
+needs statistics. Decline and Accept are the same size. Account settings show
+the same switches in a **Privacy** section; turning statistics off unloads the
+providers, resets analytics and also objects to the pseudonymous id on
+server-side events. The sign-in card has its own unchecked "Allow usage
+statistics" box, recorded after the first sign-in as source `registrierung`.
+A refusal is asked again after 6 months, a yes is confirmed after 13 months,
+and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
+decision is one row in `user_consent_event` (`crates/user_consent`). With
+consent required, PostHog does not start before a yes, so its feature flags
+stay off until then.
+
+### Umami
+
+Umami is a fourth analytics provider (`apps/web/src/lib/analytics/umami/`). It
+needs `VITE_ANALYTICS_CONSENT=required`, `VITE_UMAMI_HOST_URL` and
+`VITE_UMAMI_WEBSITE_ID` (either empty turns it off), a yes to statistics and the
+pseudonymous id, which arrives with `analytics.identify`. Until then events
+wait (at most 20); withdrawing consent or signing out drops them. The tracker
+(`client.ts`) and the heatmap recorder (`recorder.ts`) are adapted copies of
+Umami v3.5.0 shipped in the bundle; no script is loaded from the Umami host,
+because script code in the desktop app can reach Tauri IPC. Every event carries
+the channel as its tag (`web`, `windows`, `macos`, `linux`), the route pattern
+(`/channel/:id`, from the route definitions via `routePatternPath`) instead of
+the URL, and no title or referrer. Event properties pass `allowedProperties`
+(`properties.ts`): listed keys with short label values only. Heatmaps need
+`VITE_UMAMI_HEATMAPS=on` and the heatmaps yes; they send click positions and
+scroll depth per route pattern. There is no session replay.

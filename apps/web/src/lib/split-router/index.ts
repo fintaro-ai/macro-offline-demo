@@ -69,6 +69,7 @@ export {
   type SplitRoutesManifest,
 } from './routes/manifest';
 export { decodeSegment } from './routes/path';
+export { routePatternPath } from './routes/pattern-path';
 export {
   claimOf,
   externalSearchKeys,

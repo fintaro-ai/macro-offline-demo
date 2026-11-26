@@ -1,0 +1,18 @@
+//! Consent to usage analytics: the append-only proof of each decision, the
+//! pseudonymous analytics id, and the objection check for server events.
+//!
+//! # Architecture
+//!
+//! - **domain**: models, the repository port, and the service
+//! - **outbound**: the PostgreSQL repository (`postgres` feature)
+//! - **inbound**: the Axum router (`inbound` feature)
+
+#![deny(missing_docs)]
+
+pub mod domain;
+
+#[cfg(feature = "inbound")]
+pub mod inbound;
+
+#[cfg(feature = "outbound")]
+pub mod outbound;

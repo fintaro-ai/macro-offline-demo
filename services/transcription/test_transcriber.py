@@ -66,3 +66,38 @@ class UnalignedFinalTimingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MultiUserPrimarySessionTest(unittest.IsolatedAsyncioTestCase):
+    """Participants already in the room when the agent joins connect back to back."""
+
+    async def test_only_one_session_is_primary_when_participants_connect_together(self):
+        records: list[bool] = []
+
+        class FakeSession:
+            def __init__(self, **_kwargs):
+                pass
+
+            async def start(self, *, record, **_kwargs):
+                await transcriber.asyncio.sleep(0)  # yield like the real start does
+                if record and True in records:
+                    raise RuntimeError("Only one `AgentSession` can be the primary at a time.")
+                records.append(record)
+
+        ctx = type("Ctx", (), {})()
+        ctx.proc = type("Proc", (), {"userdata": {"vad": sentinel.vad}})()
+        ctx.room = type("Room", (), {"name": "room"})()
+        participants = [type("P", (), {"identity": f"user-{i}"})() for i in range(3)]
+
+        with (
+            patch.object(transcriber, "AgentSession", FakeSession),
+            patch.object(transcriber, "Transcriber", return_value=sentinel.agent),
+        ):
+            multi = transcriber.MultiUserTranscriber(ctx, sentinel.http_client)
+            for participant in participants:
+                multi.on_participant_connected(participant)
+            await transcriber.asyncio.gather(*list(multi._tasks), return_exceptions=True)
+            await transcriber.asyncio.sleep(0)
+
+        self.assertEqual(sorted(records), [False, False, True])
+        self.assertEqual(sorted(multi._sessions), ["user-0", "user-1", "user-2"])

@@ -711,6 +711,7 @@ pub async fn test_api_context(pool: sqlx::Pool<sqlx::Postgres>) -> std::sync::Ar
                 recorder.clone(),
             ),
         ),
+        analytics: crate::product_analytics::ProductAnalytics::disabled(),
         ai_admission: admission,
         ai_billing: Arc::new(
             ai_billing::domain::BillingServiceImpl::new(

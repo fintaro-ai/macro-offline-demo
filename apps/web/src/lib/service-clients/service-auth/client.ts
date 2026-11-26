@@ -53,6 +53,8 @@ import type {
 import type { AgentApiKey } from './generated/schemas/agentApiKey';
 import type { AgentSetupResponse } from './generated/schemas/agentSetupResponse';
 import type { AppleLoginRequest } from './generated/schemas/appleLoginRequest';
+import type { ConsentDecision } from './generated/schemas/consentDecision';
+import type { ConsentState } from './generated/schemas/consentState';
 import type { CreatedTeamInviteLinkResponse } from './generated/schemas/createdTeamInviteLinkResponse';
 import type { CreateGtmInviteLinkRequest } from './generated/schemas/createGtmInviteLinkRequest';
 import type { CreateTeamRequest } from './generated/schemas/createTeamRequest';
@@ -551,6 +553,21 @@ export const authServiceClient = {
     return (
       await fetchWithAuth<EmptyResponse>(`${authHost}/user/language`, {
         method: 'PUT',
+        body: JSON.stringify(args),
+      })
+    ).map((result) => result);
+  },
+  async getUserConsent() {
+    return (
+      await fetchWithAuth<ConsentState>(`${authHost}/user/consent`, {
+        method: 'GET',
+      })
+    ).map((result) => result);
+  },
+  async postUserConsent(args: ConsentDecision) {
+    return (
+      await fetchWithAuth<ConsentState>(`${authHost}/user/consent`, {
+        method: 'POST',
         body: JSON.stringify(args),
       })
     ).map((result) => result);

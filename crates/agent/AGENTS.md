@@ -18,7 +18,11 @@ and usage metering.
   product-facing model/speed vocabulary) and `metering.rs` (usage recording
   hook into `ai_usage`). Optional `GOOGLE_MODEL_FALLBACK` (an
   `anthropic/<model>` id) makes the router serve every `google/*` id with that
-  model, for deployments without a Gemini key.
+  model, for deployments without a Gemini key. Only `ANTHROPIC_API_KEY` and
+  `OPENAI_API_KEY` are required; `CEREBRAS_API_KEY`, `FIREWORK_API_KEY` and
+  `GOOGLE_GENERATIVE_AI_API_KEY` are optional (empty counts as unset). Ids of a
+  provider without its key fail with `AgentError::ProviderNotConfigured`;
+  `route_or_default` never reroutes them to Anthropic, only unknown ids.
 - `AgentLoop::with_streamed_tool_calls` opts hosts into early tool-call
   announcements and argument deltas; the accumulator persists only final calls.
 - `src/system_prompt.rs`: `SystemPrompt`, built from named `PromptSection`s

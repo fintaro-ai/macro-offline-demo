@@ -254,7 +254,7 @@ function promptForCalendarAccess() {
     {
       title: 'Calendar access required',
       content: () =>
-        `${APP_NAME} needs access to your Google Calendar to connect this account, so keep the calendar permissions checked. The account was not connected.`,
+        `${APP_NAME} needs access to your Google Calendar to connect this account. Google shows the calendar permissions unticked, so tick them before pressing Continue. The account was not connected.`,
       actions: [
         {
           label: 'Try again',

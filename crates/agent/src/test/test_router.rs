@@ -1,3 +1,4 @@
+use crate::AgentError;
 use crate::model::anthropic_prompt_layout::AnthropicPromptLayout;
 use crate::model::router::*;
 use crate::model::types::Model;
@@ -54,7 +55,7 @@ fn unroutable_ids_fall_back_to_the_smart_model() {
     for id in unroutable {
         assert!(router.route(id).is_err(), "`{id}` should not route");
 
-        let RoutedModel::Anthropic(fallback) = router.route_or_default(id) else {
+        let RoutedModel::Anthropic(fallback) = router.route_or_default(id).unwrap() else {
             panic!("`{id}` fallback should be native Anthropic");
         };
         let wire_id = fallback.completion().model;
@@ -251,7 +252,7 @@ fn brief_structured_answers_lower_only_gemini_thinking() {
         .unwrap();
     let router = test_router().with_gemini_client(gemini);
     let params = |model: &str, thinking: CompletionThinking| {
-        thinking.params_for(&router.route_or_default(model))
+        thinking.params_for(&router.route_or_default(model).unwrap())
     };
     assert_eq!(
         params("google/gemini-3.8-flash", CompletionThinking::Low),
@@ -267,4 +268,175 @@ fn brief_structured_answers_lower_only_gemini_thinking() {
         params("anthropic/claude-sonnet-5-5", CompletionThinking::Low),
         None
     );
+}
+
+fn keys() -> ProviderKeys<'static> {
+    ProviderKeys {
+        anthropic: "test-anthropic-key",
+        openai: "test-openai-key",
+        cerebras: Some("test-cerebras-key"),
+        fireworks: Some("test-fireworks-key"),
+        google: Some("test-google-key"),
+        google_fallback: None,
+    }
+}
+
+#[test]
+fn router_with_every_key_serves_every_provider() {
+    let router = ModelRouter::from_keys(keys()).unwrap();
+
+    assert!(matches!(
+        router.route("anthropic/claude-sonnet-5-5"),
+        Ok(RoutedModel::Anthropic(_))
+    ));
+    assert!(matches!(
+        router.route("openai/gpt-5.5"),
+        Ok(RoutedModel::OpenAiResponses(_))
+    ));
+    assert!(matches!(
+        router.route("cerebras/gpt-oss-120b"),
+        Ok(RoutedModel::OpenAiChatCompletions(_))
+    ));
+    assert!(matches!(
+        router.route("fireworks/kimi-k3"),
+        Ok(RoutedModel::OpenAiChatCompletions(_))
+    ));
+    assert!(matches!(
+        router.route("google/gemini-3.8-flash"),
+        Ok(RoutedModel::Gemini(_))
+    ));
+}
+
+#[test]
+fn a_missing_or_blank_optional_key_leaves_only_its_provider_unrouted() {
+    let cerebras_ids = ["cerebras/gpt-oss-120b"];
+    let fireworks_ids = ["fireworks/kimi-k3"];
+    let google_ids = ["google/gemini-3.8-flash"];
+
+    for blank in [None, Some(""), Some("  \n")] {
+        let without_cerebras = ModelRouter::from_keys(ProviderKeys {
+            cerebras: blank,
+            ..keys()
+        })
+        .unwrap();
+        let without_fireworks = ModelRouter::from_keys(ProviderKeys {
+            fireworks: blank,
+            ..keys()
+        })
+        .unwrap();
+        let without_google = ModelRouter::from_keys(ProviderKeys {
+            google: blank,
+            ..keys()
+        })
+        .unwrap();
+
+        for id in cerebras_ids {
+            assert!(matches!(
+                without_cerebras.route(id),
+                Err(AgentError::ProviderNotConfigured(_))
+            ));
+            assert!(without_fireworks.route(id).is_ok());
+            assert!(without_google.route(id).is_ok());
+        }
+        for id in fireworks_ids {
+            assert!(matches!(
+                without_fireworks.route(id),
+                Err(AgentError::ProviderNotConfigured(_))
+            ));
+            assert!(without_cerebras.route(id).is_ok());
+            assert!(without_google.route(id).is_ok());
+        }
+        for id in google_ids {
+            assert!(matches!(
+                without_google.route(id),
+                Err(AgentError::ProviderNotConfigured(_))
+            ));
+            assert!(without_cerebras.route(id).is_ok());
+            assert!(without_fireworks.route(id).is_ok());
+        }
+    }
+}
+
+#[test]
+fn router_builds_with_only_the_required_keys() {
+    let router = ModelRouter::from_keys(ProviderKeys {
+        cerebras: None,
+        fireworks: None,
+        google: None,
+        ..keys()
+    })
+    .unwrap();
+
+    assert!(router.route("anthropic/claude-sonnet-5-5").is_ok());
+    assert!(router.route("openai/gpt-5.5").is_ok());
+}
+
+#[test]
+fn a_missing_required_key_fails_the_build() {
+    for (anthropic, openai) in [("", "test-openai-key"), ("test-anthropic-key", "  ")] {
+        let built = ModelRouter::from_keys(ProviderKeys {
+            anthropic,
+            openai,
+            ..keys()
+        });
+
+        assert!(built.is_err(), "anthropic `{anthropic}`, openai `{openai}`");
+    }
+}
+
+#[test]
+fn an_unconfigured_provider_is_never_rerouted_to_another_one() {
+    let router = ModelRouter::from_keys(ProviderKeys {
+        cerebras: None,
+        fireworks: None,
+        google: None,
+        ..keys()
+    })
+    .unwrap();
+
+    for id in [
+        "cerebras/gpt-oss-120b",
+        "fireworks/kimi-k3",
+        "google/gemini-3.8-flash",
+    ] {
+        assert!(
+            matches!(
+                router.route_or_default(id),
+                Err(AgentError::ProviderNotConfigured(_))
+            ),
+            "`{id}` must fail, not fall back"
+        );
+    }
+
+    // An id no provider claims still falls back, as before.
+    assert!(matches!(
+        router.route_or_default("unregistered-provider/some-model"),
+        Ok(RoutedModel::Anthropic(_))
+    ));
+}
+
+#[test]
+fn google_ids_use_the_anthropic_fallback_without_a_google_key() {
+    let router = ModelRouter::from_keys(ProviderKeys {
+        google: None,
+        google_fallback: Some("anthropic/claude-haiku-5-5"),
+        ..keys()
+    })
+    .unwrap();
+
+    let RoutedModel::Anthropic(routed) = router.route("google/gemini-3.8-flash").unwrap() else {
+        panic!("google ids should be served by the configured Anthropic fallback");
+    };
+    assert_eq!(routed.completion().model, "claude-haiku-5-5");
+}
+
+#[test]
+fn an_invalid_google_fallback_fails_the_build() {
+    let built = ModelRouter::from_keys(ProviderKeys {
+        google: None,
+        google_fallback: Some("openai/gpt-5.5"),
+        ..keys()
+    });
+
+    assert!(built.is_err());
 }

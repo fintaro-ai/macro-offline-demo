@@ -21,6 +21,7 @@ const ACCOUNT_SOURCE_PREFIXES = [
   emailKeys.links._def,
   emailKeys.linksHealthProbe._def,
   authKeys.userNameSelf._def,
+  authKeys.userConsent.queryKey,
   scheduledActionKeys.draftJobs.queryKey,
 ];
 

@@ -1,4 +1,5 @@
 use crate::service::subscription_checkout::CheckoutRequest;
+use analytics_client::{UsageDetail, UsageEvent, UsagePlan, UsageSubscriptionStep};
 use axum::{Json, extract::State};
 use entity_access::domain::models::OwnerTeamRole;
 use entity_access::domain::ports::EntityAccessService;
@@ -79,9 +80,11 @@ pub async fn create_checkout_session<Eas: EntityAccessService>(
     let mut metadata = std::collections::HashMap::new();
 
     // If the user is the owner of a team, we need to insert team metadata into subscription
+    let mut team_id = None;
     if let Some(team) = optional_team.entity_access_receipt {
-        let team_id = team.entity().entity_id.clone();
-        metadata.insert("team_id".to_string(), team_id);
+        let id = team.entity().entity_id.clone();
+        metadata.insert("team_id".to_string(), id.clone());
+        team_id = Some(id);
 
         metadata.insert(
             "owner_id".to_string(),
@@ -111,6 +114,23 @@ pub async fn create_checkout_session<Eas: EntityAccessService>(
             metadata,
         })
         .await?;
+    let _ = ctx
+        .analytics_client
+        .track_umami(
+            &UsageEvent::new(
+                "subscription_step",
+                Some(user.authorization.user.macro_user_id.as_ref()),
+            )
+            .team(team_id.as_deref())
+            .detail(UsageDetail::Step(UsageSubscriptionStep::CheckoutStarted))
+            .detail(UsageDetail::Plan(if team_id.is_some() {
+                UsagePlan::Team
+            } else {
+                UsagePlan::Personal
+            })),
+        )
+        .await
+        .inspect_err(|error| tracing::warn!(error = ?error, "failed to track Umami checkout step"));
     Ok(Json(CheckoutSessionV2Response {
         url: checkout.url,
         trial_days: checkout.trial_days,

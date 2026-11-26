@@ -15,6 +15,7 @@ async fn main() -> anyhow::Result<()> {
     let dev_config = dev.load::<Config>().await?;
     dev_config.signup_policy_for_environment(Environment::Develop)?;
     dev_config.validate_account_link_state_secret()?;
+    dev_config.validate_analytics_id_secret()?;
     dev_config.validate_frontend_origins()?;
     dev_config.computer_prices()?;
 
@@ -28,6 +29,7 @@ async fn main() -> anyhow::Result<()> {
     let prd_config = prd.load::<Config>().await?;
     prd_config.signup_policy_for_environment(Environment::Production)?;
     prd_config.validate_account_link_state_secret()?;
+    prd_config.validate_analytics_id_secret()?;
     prd_config.validate_frontend_origins()?;
     prd_config.computer_prices()?;
 

@@ -23,6 +23,9 @@ pub enum AgentError {
     /// Unknown completion model
     #[error("unknown completion model [{0}]")]
     UnknownModel(String),
+    /// The model's provider has no API key in this deployment.
+    #[error("no API key is configured for the provider of completion model [{0}]")]
+    ProviderNotConfigured(String),
     /// Model id missing a `provider/` segment.
     #[error("malformed model")]
     MalformedModel(String),
@@ -50,6 +53,17 @@ impl AgentError {
             // wrapped: `Streaming(Prompt(PromptCancelled { .. }))`.
             Self::Streaming(StreamingError::Prompt(e)) => {
                 matches!(**e, PromptError::PromptCancelled { .. })
+            }
+            _ => false,
+        }
+    }
+
+    /// is the error a call to a tool the model may not use
+    pub fn is_tool_error(&self) -> bool {
+        match self {
+            Self::Prompt(PromptError::UnknownToolCall { .. }) => true,
+            Self::Streaming(StreamingError::Prompt(e)) => {
+                matches!(**e, PromptError::UnknownToolCall { .. })
             }
             _ => false,
         }

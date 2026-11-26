@@ -142,6 +142,8 @@ pub struct ApiContext {
     pub non_user_owners: NonUserOwners,
     /// Plan allowance gate for AI requests.
     pub ai_billing: Arc<DcsAiBillingService>,
+    /// Product analytics (PostHog and Umami); records nothing when unset.
+    pub analytics: crate::product_analytics::ProductAnalytics,
     /// Shared admission for new AI operations, after authorization.
     pub ai_admission: Arc<dyn ai_billing::AiAdmissionService>,
     /// General named decisions, with admission and metering in the Jev domain.

@@ -42,6 +42,9 @@ env_vars! {
     pub struct GoogleClientSecretKey;
     pub struct StripeSecretKey;
     pub struct ServiceInternalAuthKey;
+    /// Keys the pseudonymous analytics id (HMAC-SHA256 of the user id), shared
+    /// with the server-side events that carry it.
+    pub struct AnalyticsIdSecret;
     pub struct GithubClientId;
     pub struct GithubClientSecret;
     pub struct GithubIdpId;
@@ -222,6 +225,8 @@ pub struct Config {
     pub github_client_secret: GithubClientSecret,
     /// The github idp id
     pub github_idp_id: GithubIdpId,
+    /// Keys the analytics id; see [`Config::analytics_id_key`].
+    pub analytics_id_secret: AnalyticsIdSecret,
     /// Signs the `state` carried through account-link OAuth flows. Checked
     /// for length by [`Config::account_link_state_key`] at startup.
     pub account_link_state_secret: AccountLinkStateSecret,
@@ -520,6 +525,23 @@ impl Config {
     /// If the configured secret is blank or shorter than 32 bytes.
     pub(crate) fn account_link_state_key(&self) -> anyhow::Result<AccountLinkStateKey> {
         AccountLinkStateKey::new(self.account_link_state_secret.as_ref())
+    }
+
+    /// The key for the pseudonymous analytics id.
+    ///
+    /// # Errors
+    /// If the configured secret is blank.
+    pub(crate) fn analytics_id_key(
+        &self,
+    ) -> anyhow::Result<user_consent::domain::analytics_id::AnalyticsIdKey> {
+        user_consent::domain::analytics_id::AnalyticsIdKey::new(self.analytics_id_secret.as_ref())
+            .map_err(|e| anyhow::anyhow!(e))
+    }
+
+    /// Checks the analytics id secret without exposing it. Public for the
+    /// Doppler config check binary.
+    pub fn validate_analytics_id_secret(&self) -> anyhow::Result<()> {
+        self.analytics_id_key().map(drop)
     }
 
     /// Checks the account-link signing secret without exposing it. Public for

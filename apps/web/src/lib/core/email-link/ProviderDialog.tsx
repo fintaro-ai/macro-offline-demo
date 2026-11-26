@@ -31,6 +31,8 @@ export function EmailProviderDialog(
     outlookAvailable: boolean;
     /** Defaults to a Gmail mailbox. */
     google?: GoogleOffer;
+    /** The grant includes calendar permissions, which Google shows unchecked. */
+    calendarConsent?: boolean;
   }
 ) {
   const google = () => props.google ?? 'mailbox';
@@ -69,6 +71,13 @@ export function EmailProviderDialog(
               </Match>
             </Switch>
           </Dialog.Description>
+          <Show when={props.calendarConsent && google() !== 'none'}>
+            <p class="text-ink-muted text-sm/tight">
+              Google leaves its permission boxes unticked. Tick both Google
+              Calendar permissions before you press Continue, or the account
+              will not be connected.
+            </p>
+          </Show>
           <Show when={google() === 'mailbox'}>
             <p class="text-ink-muted text-sm/tight">
               {APP_NAME} connects an account's email and calendar together, so
@@ -119,13 +128,17 @@ export async function selectEmailProvider(
 ): Promise<EmailProvider | undefined> {
   const available = connectableProviders(providers, intent);
   if (available.length === 0) return undefined;
-  if (available.length === 1) return available[0];
+  // Google shows its calendar permissions unticked and connects nothing when
+  // they stay that way, so the hint is shown even with no choice to make.
+  const calendarConsent = intent === 'calendar' && available.includes('GMAIL');
+  if (available.length === 1 && !calendarConsent) return available[0];
   let selected: EmailProvider | undefined;
   const handle = openDialog(
     EmailProviderDialog,
     {
-      outlookAvailable: true,
+      outlookAvailable: available.includes('OUTLOOK'),
       google: providers.gmail ? 'mailbox' : 'calendar',
+      calendarConsent,
       onSelect: (provider) => {
         selected = provider;
         handle.close();

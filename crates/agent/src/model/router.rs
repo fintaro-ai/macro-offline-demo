@@ -14,7 +14,8 @@
 //!
 //! Ids are addressed as `provider/model` (e.g. `anthropic/claude-opus-4-8`,
 //! `fireworks/kimi-k3`); routing picks the provider from the segment, never by
-//! sniffing the id. Unroutable ids fall back to the default model.
+//! sniffing the id. Unknown ids fall back to the default model; ids of a
+//! provider whose key is missing fail instead.
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -54,15 +55,19 @@ use crate::telemetry::{ChatSpanHook, GenAiContext, TracedModel};
 env_var! {
     struct ApiKeys {
         AnthropicApiKey,
-        OpenaiApiKey,
-        CerebrasApiKey,
-        /// Doppler name is `FIREWORK_API_KEY` (singular), from `shared_ai`.
-        FireworkApiKey,
-        GoogleGenerativeAiApiKey
+        OpenaiApiKey
     }
 }
 
 maybe_env_vars! {
+    /// Optional: without it `cerebras/*` ids do not route.
+    struct CerebrasApiKey;
+    /// Optional: without it `fireworks/*` ids do not route. Doppler name is
+    /// `FIREWORK_API_KEY` (singular), from `shared_ai`.
+    struct FireworkApiKey;
+    /// Optional: without it `google/*` ids do not route to Gemini (see
+    /// `GOOGLE_MODEL_FALLBACK`).
+    struct GoogleGenerativeAiApiKey;
     /// Optional `anthropic/<model>` id that serves every `google/*` id, for
     /// deployments without a Gemini key.
     struct GoogleModelFallback;
@@ -287,6 +292,10 @@ pub(crate) enum ProviderAgent<
     OpenAiChatCompletions(Agent<TracedModel<CompatibleCompletionModel<H>>>),
     /// An agent over the OpenAI Responses model.
     OpenAiResponses(Agent<TracedModel<openai::responses_api::ResponsesCompletionModel<H>>>),
+    /// No agent: the model's provider has no key in this deployment. Running
+    /// it yields [`AgentError::ProviderNotConfigured`] and sends nothing, so
+    /// the turn never runs on another provider.
+    Unavailable(String),
     /// A test-only agent over an arbitrary completion model (e.g. a scripted
     /// fake), type-erased so arbitrary model types do not enter this enum.
     #[cfg(test)]
@@ -382,6 +391,12 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ProviderAge
                 )
                 .await
             }
+            ProviderAgent::Unavailable(model) => {
+                let error = AgentError::ProviderNotConfigured(model.clone());
+                Box::pin(futures::stream::once(async move {
+                    Err::<StreamPart, AgentError>(error)
+                }))
+            }
             #[cfg(test)]
             ProviderAgent::Test(agent) => {
                 agent
@@ -445,14 +460,64 @@ impl<H: HttpClientExt + Clone + 'static> ModelRouter<H> {
     }
 }
 
+/// The keys a router is built from. Anthropic and OpenAI are required; each
+/// other provider is registered only when its key is present and not blank.
+pub(crate) struct ProviderKeys<'a> {
+    pub(crate) anthropic: &'a str,
+    pub(crate) openai: &'a str,
+    pub(crate) cerebras: Option<&'a str>,
+    pub(crate) fireworks: Option<&'a str>,
+    pub(crate) google: Option<&'a str>,
+    /// `anthropic/<model>` id that serves `google/*` ids instead of Gemini.
+    pub(crate) google_fallback: Option<&'static str>,
+}
+
+/// `key` unless it is blank: an empty variable counts as not set.
+fn present(key: Option<&str>) -> Option<&str> {
+    key.map(str::trim).filter(|key| !key.is_empty())
+}
+
 impl ModelRouter {
     /// Build a router with the built-in providers from the environment.
     ///
-    /// Requires `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CEREBRAS_API_KEY`,
-    /// `FIREWORK_API_KEY`, and `GOOGLE_GENERATIVE_AI_API_KEY`. Chain
-    /// `with_openai_provider` on the returned router to add more.
+    /// Requires `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`. `CEREBRAS_API_KEY`,
+    /// `FIREWORK_API_KEY` and `GOOGLE_GENERATIVE_AI_API_KEY` are optional: a
+    /// missing or empty key leaves that provider unregistered, and its ids
+    /// then fail to route ([`AgentError::ProviderNotConfigured`]) rather than
+    /// run on another provider. Chain `with_openai_provider` on the returned
+    /// router to add more.
     pub fn try_from_env() -> Result<ModelRouter<MeteredHttpClient>, AgentError> {
         let env = ApiKeys::new()?;
+        let cerebras = CerebrasApiKey::new();
+        let fireworks = FireworkApiKey::new();
+        let google = GoogleGenerativeAiApiKey::new();
+        // Read once at startup for the process-wide router; leaking the id
+        // lets routed models borrow it for `'static`.
+        let google_fallback = GoogleModelFallback::new()
+            .map(|fallback| &*Box::leak(fallback.as_ref().to_owned().into_boxed_str()));
+
+        Self::from_keys(ProviderKeys {
+            anthropic: &env.anthropic_api_key,
+            openai: &env.openai_api_key,
+            cerebras: cerebras.as_deref(),
+            fireworks: fireworks.as_deref(),
+            google: google.as_deref(),
+            google_fallback,
+        })
+    }
+
+    /// Build a router from explicit keys; see [`ProviderKeys`].
+    pub(crate) fn from_keys(
+        keys: ProviderKeys<'_>,
+    ) -> Result<ModelRouter<MeteredHttpClient>, AgentError> {
+        let (Some(anthropic_key), Some(openai_key)) =
+            (present(Some(keys.anthropic)), present(Some(keys.openai)))
+        else {
+            return Err(AgentError::Other(anyhow::anyhow!(
+                "ANTHROPIC_API_KEY and OPENAI_API_KEY must not be empty"
+            )));
+        };
+
         // No executions may hide below the financial HTTP boundary.
         let http = ReqwestClient::builder()
             .retry(reqwest::retry::never())
@@ -460,7 +525,7 @@ impl ModelRouter {
             .build()
             .map_err(|error| rig_core::http_client::Error::Instance(Box::new(error)))?;
         let anthropic = anthropic_builder(
-            &env.anthropic_api_key,
+            anthropic_key,
             AnthropicPromptLayout::new(MeteredHttpClient::new(
                 http.clone(),
                 ANTHROPIC_PROVIDER,
@@ -471,38 +536,49 @@ impl ModelRouter {
         // Default base URL is api.openai.com (OPENAI_BASE_URL overrides); GPT models use
         // Responses API so reasoning models get max_output_tokens.
         let openai = openai_builder(
-            &env.openai_api_key,
+            openai_key,
             MeteredHttpClient::new(http.clone(), OPENAI_PROVIDER, WireProtocol::Responses),
         )
         .build()?;
+        let mut router = ModelRouter::new(anthropic, openai);
+
         // Cerebras and Fireworks speak the OpenAI Chat Completions API, so they
         // ride the compatible-provider registry: a `<provider>/` segment routes
-        // to the client registered under that name. Gemini uses GenerateContent
-        // so tool-call thought signatures survive the multi-step tool loop.
-        // Google's host unless `OVERRIDE_GOOGLE_GENERATIVE_AI_API_URL` names
-        // `crates/model_emulator`, which a local stack runs in its place.
-        let gemini = gemini::Client::builder()
-            .api_key(env.google_generative_ai_api_key.to_string())
-            .base_url(GoogleGenerativeAiApiUrl::new()?.as_str())
-            .http_client(MeteredHttpClient::new(
-                http.clone(),
-                GOOGLE_PROVIDER,
-                WireProtocol::Gemini,
-            ))
-            .build()?;
-        let router = ModelRouter::new(anthropic, openai)
-            .with_gemini_client(gemini)
-            .with_openai_provider(CEREBRAS_PROVIDER, CEREBRAS_BASE_URL, &env.cerebras_api_key)?
-            .with_openai_provider(
-                FIREWORKS_PROVIDER,
-                FIREWORKS_BASE_URL,
-                &env.firework_api_key,
-            )?;
-        match GoogleModelFallback::new() {
-            // Read once at startup for the process-wide router; leaking the
-            // id lets routed models borrow it for `'static`.
-            Some(fallback) => router
-                .with_google_fallback(Box::leak(fallback.as_ref().to_owned().into_boxed_str())),
+        // to the client registered under that name.
+        if let Some(key) = present(keys.cerebras) {
+            router = router.with_openai_provider(CEREBRAS_PROVIDER, CEREBRAS_BASE_URL, key)?;
+        } else {
+            tracing::warn!("CEREBRAS_API_KEY is not set; cerebras/* models are unavailable");
+        }
+        if let Some(key) = present(keys.fireworks) {
+            router = router.with_openai_provider(FIREWORKS_PROVIDER, FIREWORKS_BASE_URL, key)?;
+        } else {
+            tracing::warn!("FIREWORK_API_KEY is not set; fireworks/* models are unavailable");
+        }
+
+        // Gemini uses GenerateContent so tool-call thought signatures survive
+        // the multi-step tool loop. Google's host unless
+        // `OVERRIDE_GOOGLE_GENERATIVE_AI_API_URL` names `crates/model_emulator`,
+        // which a local stack runs in its place.
+        if let Some(key) = present(keys.google) {
+            let gemini = gemini::Client::builder()
+                .api_key(key.to_string())
+                .base_url(GoogleGenerativeAiApiUrl::new()?.as_str())
+                .http_client(MeteredHttpClient::new(
+                    http.clone(),
+                    GOOGLE_PROVIDER,
+                    WireProtocol::Gemini,
+                ))
+                .build()?;
+            router = router.with_gemini_client(gemini);
+        } else if keys.google_fallback.is_none() {
+            tracing::warn!(
+                "GOOGLE_GENERATIVE_AI_API_KEY is not set; google/* models are unavailable"
+            );
+        }
+
+        match keys.google_fallback {
+            Some(fallback) => router.with_google_fallback(fallback),
             None => Ok(router),
         }
     }
@@ -638,7 +714,9 @@ impl ModelRouter<MeteredHttpClient> {
 impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter<H> {
     /// Route a `provider/model` id to the provider that serves it.
     ///
-    /// Returns [`AgentError::UnknownModel`] if no provider claims it (and
+    /// Returns [`AgentError::ProviderNotConfigured`] if the id names Cerebras, Fireworks or
+    /// Google and the deployment has no key for it, [`AgentError::UnknownModel`] if no provider
+    /// claims it (and
     /// [`AgentError::MalformedModel`] if the id has no `provider/` segment).
     pub(crate) fn route<'a>(&self, model: &'a str) -> Result<RoutedModel<'a, H>, AgentError> {
         let parsed = Model::try_from(model)?;
@@ -663,7 +741,7 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter
                 )));
             }
             let Some(client) = &self.gemini else {
-                return Err(AgentError::UnknownModel(model.to_string()));
+                return Err(AgentError::ProviderNotConfigured(model.to_string()));
             };
             return Ok(RoutedModel::Gemini(GeminiModel::new(
                 parsed,
@@ -676,12 +754,32 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter
                 OpenAiChatCompletionsModel::new(parsed, client),
             ));
         }
+        // Providers the router registers only when their key is set: a
+        // missing key is a deployment gap, not an unknown id.
+        if [CEREBRAS_PROVIDER, FIREWORKS_PROVIDER].contains(&parsed.provider()) {
+            return Err(AgentError::ProviderNotConfigured(model.to_string()));
+        }
         Err(AgentError::UnknownModel(model.to_string()))
     }
 
     /// Route `model`, falling back to the default model on an unroutable id.
-    pub(crate) fn route_or_default<'a>(&self, model: &'a str) -> RoutedModel<'a, H> {
-        self.route(model).unwrap_or_else(|_| self.default_model())
+    ///
+    /// The fallback covers ids this router does not know (stored before
+    /// provider routing, or naming no registered provider). It never covers a
+    /// provider the deployment left unconfigured: that is
+    /// [`AgentError::ProviderNotConfigured`], so a prompt meant for that
+    /// provider is not sent to another one.
+    pub(crate) fn route_or_default<'a>(
+        &self,
+        model: &'a str,
+    ) -> Result<RoutedModel<'a, H>, AgentError> {
+        match self.route(model) {
+            Err(AgentError::ProviderNotConfigured(model)) => {
+                Err(AgentError::ProviderNotConfigured(model))
+            }
+            Err(_) => Ok(self.default_model()),
+            Ok(routed) => Ok(routed),
+        }
     }
 
     /// The fallback model: native Anthropic serving [`PredefinedModel::Smart`].

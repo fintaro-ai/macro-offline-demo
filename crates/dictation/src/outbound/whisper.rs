@@ -5,7 +5,7 @@
 //! can serve dictation without audio or transcripts being stored by the
 //! provider. This adapter never logs either.
 
-use crate::domain::{DictationError, Recording, Transcript, TranscriptionProvider};
+use crate::domain::{AudioFormat, DictationError, Recording, Transcript, TranscriptionProvider};
 use async_openai::{
     Client,
     config::OpenAIConfig,
@@ -94,12 +94,14 @@ impl TranscriptionProvider for WhisperTranscriber {
         audio.format = recording.format().extension(),
         audio.bytes = recording.bytes().len(),
         audio.duration_seconds = tracing::field::Empty,
+        audio.upload = tracing::field::Empty,
         error.type = tracing::field::Empty,
     ))]
     async fn transcribe(&self, recording: Recording) -> Result<Transcript, DictationError> {
         let (bytes, format, language) = recording.into_parts();
+        let (filename, bytes) = upload(format, bytes).await;
         let request = CreateTranscriptionRequest {
-            file: AudioInput::from_bytes(format.filename(), bytes),
+            file: AudioInput::from_bytes(filename, bytes),
             model: MODEL.to_owned(),
             language: language.map(|hint| hint.to_string()),
             response_format: Some(AudioResponseFormat::VerboseJson),
@@ -158,6 +160,41 @@ impl TranscriptionProvider for WhisperTranscriber {
             text: response.text,
             duration_seconds: response.duration,
         })
+    }
+}
+
+/// The file to upload. OpenAI-compatible gateways such as New API meter audio
+/// by parsing its duration from the filename's container, and cannot parse
+/// WebM (HTTP 500 before relaying). WebM/Opus is therefore remuxed losslessly
+/// to Ogg/Opus. If that fails, the original bytes go out named `.ogg`: the
+/// provider detects the container from the content, so transcription still
+/// works, only gateway metering sees no duration.
+async fn upload(format: AudioFormat, bytes: bytes::Bytes) -> (String, bytes::Bytes) {
+    if format != AudioFormat::Webm {
+        return (format.filename(), bytes);
+    }
+    let span = tracing::Span::current();
+    let original = bytes.clone();
+    let remuxed = tokio::task::spawn_blocking(move || super::media::webm_opus_to_ogg(bytes)).await;
+    let ogg = AudioFormat::Ogg.filename();
+    match remuxed {
+        Ok(Ok(ogg_bytes)) => {
+            span.record("audio.upload", "ogg_remuxed");
+            (ogg, ogg_bytes)
+        }
+        Ok(Err(error)) => {
+            span.record("audio.upload", "webm_as_ogg");
+            tracing::warn!(%error, "WebM remux failed; uploading original bytes");
+            (ogg, original)
+        }
+        Err(error) => {
+            span.record("audio.upload", "webm_as_ogg");
+            tracing::warn!(
+                panicked = error.is_panic(),
+                "WebM remux task failed; uploading original bytes"
+            );
+            (ogg, original)
+        }
     }
 }
 
