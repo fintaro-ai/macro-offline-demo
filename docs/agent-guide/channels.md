@@ -1,5 +1,14 @@
 # Channels and Messaging
 
+## Renaming or leaving a channel
+
+Use **Rename** in the channel title menu. When a member renames the channel,
+the new name appears for other members without reloading the page.
+
+Members can choose **Leave channel** in the title menu and confirm. The
+conversation closes after a successful leave. The action is disabled in a
+private channel with two user members, and direct messages have no leave action.
+
 ## Deleting a channel
 
 The channel owner can permanently delete their channel. A team owner or admin
