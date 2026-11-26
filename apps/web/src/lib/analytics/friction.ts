@@ -517,18 +517,9 @@ export function startFriction(options: FrictionOptions): () => void {
       }
     });
   }
-  // Route changes between two ticks still count for back_and_forth.
-  for (const method of ['pushState', 'replaceState'] as const) {
-    const orig = history[method];
-    const wrapped: typeof orig = function (this: History, ...args) {
-      orig.apply(this, args);
-      if (!stopped && !isPrivate()) checkPage();
-    };
-    history[method] = wrapped;
-    restoreFns.push(() => {
-      if (history[method] === wrapped) history[method] = orig;
-    });
-  }
+  // Known limit: back_and_forth polls the screen every 200 ms. Two route changes
+  // inside one tick (A -> B -> A in under 200 ms) are not seen. That is a
+  // programmatic redirect, not a user move, and is deliberately not reported.
 
   const on = <T extends Event>(
     type: string,
