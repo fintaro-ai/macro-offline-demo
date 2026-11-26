@@ -68,10 +68,11 @@ export const DEFAULT_DWELL_MS = 60_000;
 export const RETRY_COUNT = 3;
 export const THROTTLE_MS = 10_000;
 export const MAX_PER_PAGE_VIEW = 30;
+export const TICK_MS = 200;
 
 /** `key` is the clicked element itself, so two buttons never merge. */
 export type ClickSample = { t: number; x: number; y: number; key: unknown };
-export type PointSample = { t: number; x: number };
+export type PointSample = { t: number; x: number; y?: number };
 export type PageVisit = { page: string; t: number };
 
 /** Three or more clicks in one second within 30 px on the same element. */
@@ -88,10 +89,11 @@ export function isRageClick(
   return near.length + 1 >= RAGE_CLICKS;
 }
 
-/** Direction changes of the pointer along x within the window ending at `now`. */
+/** Direction changes of the pointer along one axis within the window ending at `now`. */
 export function countReversals(
   points: readonly PointSample[],
-  now: number
+  now: number,
+  axis: 'x' | 'y' = 'x'
 ): number {
   let reversals = 0;
   let direction = 0;
@@ -102,7 +104,7 @@ export function countReversals(
       last = p;
       continue;
     }
-    const dx = p.x - last.x;
+    const dx = (p[axis] ?? 0) - (last[axis] ?? 0);
     if (Math.abs(dx) < SHAKE_MIN_STEP_PX) continue;
     const next = dx > 0 ? 1 : -1;
     if (direction !== 0 && next !== direction) reversals++;
@@ -281,17 +283,25 @@ export function startFriction(options: FrictionOptions): () => void {
     } catch {
       po = undefined;
     }
+    const focusBefore = doc.activeElement;
     doc.addEventListener('focusin', mark, { once: true, capture: true });
+    doc.addEventListener('focusout', mark, { once: true, capture: true });
     const cleanup = () => {
       clearTimeout(timer);
       pending.delete(cleanup);
       mo.disconnect();
       po?.disconnect();
       doc.removeEventListener('focusin', mark, true);
+      doc.removeEventListener('focusout', mark, true);
     };
     const timer = setTimeout(() => {
       cleanup();
-      if (!effect && page === startPage && options.page() === startPage) {
+      if (
+        !effect &&
+        doc.activeElement === focusBefore &&
+        page === startPage &&
+        options.page() === startPage
+      ) {
         emit('dead_click', frictionTarget(el));
       }
     }, DEAD_CLICK_MS);
@@ -301,10 +311,11 @@ export function startFriction(options: FrictionOptions): () => void {
   const onClick = (e: MouseEvent) => {
     if (isPrivate()) return;
     checkPage();
-    acted = true;
     hover = undefined;
     const el = e.target instanceof Element ? e.target : null;
     if (!el) return;
+    // Only a click on a tagged main action counts as the page's main action.
+    if (el.closest('[data-friction-id]')) acted = true;
 
     const disabled = disabledOf(el);
     if (disabled) {
@@ -312,12 +323,15 @@ export function startFriction(options: FrictionOptions): () => void {
       return;
     }
 
-    const target = frictionTarget(el);
+    // A click on an icon inside a button belongs to the button.
+    const clickable = clickableOf(el);
+    const hit = clickable ?? el;
+    const target = frictionTarget(hit);
     const sample: ClickSample = {
       t: now(),
       x: e.clientX,
       y: e.clientY,
-      key: el,
+      key: hit,
     };
     if (isRageClick(clicks, sample)) {
       emit('rage_click', target, { count: RAGE_CLICKS });
@@ -327,13 +341,13 @@ export function startFriction(options: FrictionOptions): () => void {
       sample,
     ];
 
-    const clickable = clickableOf(el);
     if (
-      clickable &&
-      !clickable.matches('a[target="_blank"],[download]') &&
-      !(clickable instanceof HTMLInputElement && clickable.type === 'file')
+      hit !== doc.documentElement &&
+      hit !== doc.body &&
+      !hit.matches('a[target="_blank"],[download]') &&
+      !(hit instanceof HTMLInputElement && hit.type === 'file')
     ) {
-      watchForEffect(clickable);
+      watchForEffect(hit);
     }
   };
 
@@ -349,9 +363,12 @@ export function startFriction(options: FrictionOptions): () => void {
   const onMove = (e: MouseEvent) => {
     if (isPrivate()) return;
     const t = now();
-    points.push({ t, x: e.clientX });
+    points.push({ t, x: e.clientX, y: e.clientY });
     points = points.filter((p) => t - p.t <= SHAKE_WINDOW_MS);
-    const n = countReversals(points, t);
+    const n = Math.max(
+      countReversals(points, t),
+      countReversals(points, t, 'y')
+    );
     if (n >= SHAKE_REVERSALS && e.target instanceof Element) {
       points = [];
       emit('mouse_shake', frictionTarget(e.target), { count: n });
@@ -364,10 +381,22 @@ export function startFriction(options: FrictionOptions): () => void {
     }
   };
 
+  // The pointer left the hovered element or the document.
+  const onMouseOut = (e: MouseEvent) => {
+    if (!hover) return;
+    const to = e.relatedTarget;
+    if (!(to instanceof Node) || !hover.el.contains(to)) hover = undefined;
+  };
+
   const onInput = (e: Event) => {
     const el = e.target;
+    if (isPrivate()) return;
     if (
-      !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
+      !(
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement
+      )
     ) {
       return;
     }
@@ -399,6 +428,7 @@ export function startFriction(options: FrictionOptions): () => void {
   };
   const onSubmit = (e: Event) => {
     if (!(e.target instanceof HTMLFormElement)) return;
+    acted = true;
     for (const el of [...edited.keys()]) {
       if (e.target.contains(el)) edited.delete(el);
     }
@@ -424,14 +454,22 @@ export function startFriction(options: FrictionOptions): () => void {
   const onLeave = () => {
     if (!isPrivate()) flushAbandoned();
   };
-  const onVisibility = () => {
-    if (doc.visibilityState === 'hidden') onLeave();
-  };
 
-  // One second tick: page changes, hover and dwell checks.
+  // Short tick: a screen visited and left between two checks still counts.
   const tick = setInterval(() => {
-    if (isPrivate()) return;
+    if (isPrivate()) {
+      edited.clear();
+      hover = undefined;
+      return;
+    }
     checkPage();
+    // A form that left the document without a submit was abandoned.
+    for (const el of [...edited]) {
+      if (el.isConnected) continue;
+      edited.delete(el);
+      const field = frictionField(el);
+      emit('field_abandon', frictionTarget(el), field ? { field } : undefined);
+    }
     const t = now();
     if (hover && !hover.sent && t - hover.since > HOVER_MS) {
       hover.sent = true;
@@ -442,7 +480,7 @@ export function startFriction(options: FrictionOptions): () => void {
       dwellSent = true;
       emit('long_dwell', 'document');
     }
-  }, 1000);
+  }, TICK_MS);
 
   const on = <T extends Event>(
     type: string,
@@ -459,7 +497,7 @@ export function startFriction(options: FrictionOptions): () => void {
     on('input', onInput),
     on('invalid', onInvalid),
     on('submit', onSubmit),
-    on('visibilitychange', onVisibility),
+    on<MouseEvent>('mouseout', onMouseOut),
     on('pagehide', onLeave, window),
     on('popstate', checkPage, window),
   ];

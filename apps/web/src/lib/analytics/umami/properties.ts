@@ -145,8 +145,14 @@ export const UPLOAD_FILE_TYPES: ReadonlySet<string> = new Set([
 
 const VALUE_SETS: Readonly<Record<string, ReadonlySet<string>>> = {
   fileType: UPLOAD_FILE_TYPES,
-  kind: FRICTION_KINDS,
   field: FRICTION_FIELDS,
+};
+
+/** Value sets that apply to one event only; other events keep their own `kind`. */
+const EVENT_VALUE_SETS: Readonly<
+  Record<string, Readonly<Record<string, ReadonlySet<string>>>>
+> = {
+  friction: { kind: FRICTION_KINDS },
 };
 
 /** A route pattern (`/channel/:id`, `/(other)`): static segments, no IDs. */
@@ -197,7 +203,8 @@ export function umamiEventName(event: string): string | undefined {
 
 /** Keeps only allowlisted keys with token, number or boolean values. */
 export function allowedProperties(
-  data: Record<string, unknown> | undefined
+  data: Record<string, unknown> | undefined,
+  event?: string
 ): Record<string, string | number | boolean> {
   const kept: Record<string, string | number | boolean> = {};
   if (!data) return kept;
@@ -208,7 +215,8 @@ export function allowedProperties(
       if (typeof value === 'string' && isScreenId(value)) kept[key] = value;
       continue;
     }
-    const closedSet = VALUE_SETS[key];
+    const closedSet =
+      (event ? EVENT_VALUE_SETS[event]?.[key] : undefined) ?? VALUE_SETS[key];
     if (closedSet && !(typeof value === 'string' && closedSet.has(value))) {
       continue;
     }

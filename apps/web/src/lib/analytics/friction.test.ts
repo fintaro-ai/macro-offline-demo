@@ -143,9 +143,9 @@ describe('allowlist', () => {
     ).toMatchObject({ page: '/(other)' });
   });
   it('drops an unknown kind, field or a page with an id', () => {
-    expect(allowedProperties({ kind: 'mood', field: 'secret_thing' })).toEqual(
-      {}
-    );
+    expect(
+      allowedProperties({ kind: 'mood', field: 'secret_thing' }, 'friction')
+    ).toEqual({});
     expect(
       allowedProperties({
         page: '/channel/0197a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a6b',
@@ -336,8 +336,8 @@ describe('listeners', () => {
     expect(events.map((e) => e.kind)).toEqual(['long_dwell']);
   });
 
-  it('long dwell is skipped after a click', () => {
-    mount('<button>x</button>');
+  it('long dwell is skipped after a click on a main action', () => {
+    mount('<button data-friction-id="send">x</button>');
     begin();
     clickAt(q('button'));
     vi.advanceTimersByTime(61_000);

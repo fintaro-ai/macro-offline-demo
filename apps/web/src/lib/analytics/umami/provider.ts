@@ -67,7 +67,7 @@ export function createUmamiProvider() {
       fireAndForget(client.pageView(item.pattern), 'umami.page_view');
       return;
     }
-    const data = allowedProperties(item.data);
+    const data = allowedProperties(item.data, item.name);
     fireAndForget(client.event(item.pattern, item.name, data), 'umami.event');
   };
 
