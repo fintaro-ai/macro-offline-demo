@@ -183,6 +183,14 @@ The same stages are available immediately in DevTools as
 `performance.getEntriesByType('measure')` entries named `agent.prompt.*`, with
 session ID in `detail`; the `agent.prompt` entry includes the final outcome.
 
+## Task creation in an agent session
+
+In agent sessions, expand the tool group to see **Create Task · Created**
+after a successful SDK task create. If the optional view cannot be shown,
+the group and its presentation step say **Preview unavailable**. The task
+link in the reply remains openable if the first preview lookup misses a
+recently created task.
+
 ## Working with projects
 
 Project tools can list, read, create, update, delete, and share projects, and
