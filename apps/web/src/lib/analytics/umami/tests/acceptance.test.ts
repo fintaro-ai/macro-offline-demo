@@ -41,6 +41,7 @@ describe('Umami event properties', () => {
         tag: 'web',
         hostname: 'macro.test',
         distinctId: 'test-pseudonym',
+        appVersion: 'test',
         performance: false,
       },
       () => '/channel/:id'
