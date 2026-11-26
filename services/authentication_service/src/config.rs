@@ -86,6 +86,19 @@ maybe_env_vars! {
     pub struct MetaTestEventCode;
     pub struct PosthogApiKey;
     pub struct PosthogHost;
+    /// Umami host for server-side usage events (optional; off when unset).
+    pub struct UmamiHost;
+    /// Umami website id of "Macro · Server" (optional).
+    pub struct UmamiWebsiteId;
+    /// `an` sends the pseudonymous user id and team hash with each event.
+    /// Anything else, or unset, sends neither.
+    pub struct UmamiServerIds;
+    /// Key of the pseudonymous user id, shared with the consent flow.
+    pub struct AnalyticsIdSecret;
+    /// Key of the pseudonymous team hash.
+    pub struct AnalyticsTeamSecret;
+    /// Comma-separated email domains whose accounts count as `intern`.
+    pub struct UmamiInternalDomains;
     pub struct LoopsApiKey;
     /// JSON array of exact email addresses allowed to sign up in Develop.
     pub struct DevelopmentSignupAllowlistJson;
@@ -231,6 +244,18 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// PostHog host (optional)
     pub posthog_host: PosthogHost,
+    /// Umami host (optional)
+    pub umami_host: UmamiHost,
+    /// Umami website id (optional)
+    pub umami_website_id: UmamiWebsiteId,
+    /// Umami pseudonymous ids switch (optional, default off)
+    pub umami_server_ids: UmamiServerIds,
+    /// User id key (optional)
+    pub analytics_id_secret: AnalyticsIdSecret,
+    /// Team hash key (optional)
+    pub analytics_team_secret: AnalyticsTeamSecret,
+    /// Email domains counted as our own accounts (optional)
+    pub umami_internal_domains: UmamiInternalDomains,
     /// Loops API key (optional). When set, Macro sign-ups are added to our
     /// Loops audience.
     pub loops_api_key: LoopsApiKey,

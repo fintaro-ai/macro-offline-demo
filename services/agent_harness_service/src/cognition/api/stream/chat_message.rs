@@ -18,6 +18,7 @@ use crate::cognition::service::notification::notify;
 use agent::types::{AssistantMessagePart, ChatMessage, ChatMessageContent};
 use agent::{AgentLoop, ModelSpeed, StreamAccumulator};
 use ai_billing::inbound::admission::admission_status;
+use analytics_client::{UsageDetail, UsageDuration, UsageModelFamily, UsageOutcome};
 use async_stream::stream;
 use attachment::FormattedParts;
 use axum::Json;
@@ -304,6 +305,13 @@ async fn send_chat_message_inner(
             }
         })?;
     let user_message_id = resolved.message_id;
+
+    ctx.analytics.track_with_usage(
+        (*user_id).clone(),
+        "ai_message_sent",
+        serde_json::Map::new(),
+        vec![UsageDetail::Model(UsageModelFamily::from_model_id(&model))],
+    );
 
     if should_auto_rename_chat {
         spawn_initial_chat_rename(
@@ -625,6 +633,16 @@ fn stream_and_save_message(
                 if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                     yield json;
                 }
+                ctx.analytics.track_with_usage(
+                    user_id.clone(),
+                    "ai_run_finished",
+                    serde_json::Map::new(),
+                    vec![
+                        UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
+                        UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
+                        UsageDetail::Outcome(UsageOutcome::Failure),
+                    ],
+                );
                 return;
             }
         };
@@ -632,6 +650,7 @@ fn stream_and_save_message(
         let mut is_first_token = false;
         let idle_timeout = std::time::Duration::from_secs(3 * 60);
         let mut was_cancelled = false;
+        let mut stream_failed = false;
         let mut accumulator = StreamAccumulator::new();
 
         loop {
@@ -659,6 +678,7 @@ fn stream_and_save_message(
                             if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                                 yield json;
                             }
+                            stream_failed = true;
                             break
                         }
                     }
@@ -704,12 +724,28 @@ fn stream_and_save_message(
                     if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                         yield json;
                     }
+                    stream_failed = true;
                     break;
                 }
             }
         }
 
         drop(ai_stream);
+
+        ctx.analytics.track_with_usage(
+            user_id.clone(),
+            "ai_run_finished",
+            serde_json::Map::new(),
+            vec![
+                UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
+                UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
+                UsageDetail::Outcome(if stream_failed || was_cancelled {
+                    UsageOutcome::Failure
+                } else {
+                    UsageOutcome::Success
+                }),
+            ],
+        );
 
         // Send stream end message
         let end_msg = ChatStream::StreamEnd {

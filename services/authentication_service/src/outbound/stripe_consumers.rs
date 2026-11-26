@@ -11,7 +11,10 @@ use ai_billing::outbound::stripe_gateway::{
     PAYER_METADATA_KEY, PURPOSE_AI_CREDIT_RELOAD, PURPOSE_AI_CREDITS, PURPOSE_AI_OVERAGE,
     PURPOSE_METADATA_KEY, RELOAD_METADATA_KEY,
 };
-use analytics_client::{AnalyticsClient, MetaActionSource, MetaUserData};
+use analytics_client::{
+    AnalyticsClient, MetaActionSource, MetaUserData, UsageDetail, UsageEvent, UsagePlan,
+    UsageSubscriptionStep,
+};
 use gtm_invite::domain::ports::GtmInviteService;
 use macro_user_id::cowlike::CowLike;
 use macro_user_id::user_id::MacroUserIdStr;
@@ -135,10 +138,13 @@ where
                             None => Ok(()),
                         }
                     }
-                    Consumer::Computers
-                    | Consumer::Analytics
-                    | Consumer::Gtm
-                    | Consumer::AiCredits => Ok(()),
+                    Consumer::Analytics => {
+                        if !invoice.paid {
+                            self.payment_failed(subscription).await?;
+                        }
+                        Ok(())
+                    }
+                    Consumer::Computers | Consumer::Gtm | Consumer::AiCredits => Ok(()),
                 }
             }
         }
@@ -634,7 +640,70 @@ where
             .track_posthog(user.as_ref(), posthog_name, &posthog_event)
             .await
             .inspect_err(|error| tracing::warn!(error = ?error, "failed to track PostHog subscription event"));
+        let team_id = subscription.team_id.map(|team| team.to_string());
+        let _ = self
+            .analytics
+            .track_umami(
+                &UsageEvent::new(posthog_name, Some(user.as_ref())).team(team_id.as_deref()),
+            )
+            .await
+            .inspect_err(
+                |error| tracing::warn!(error = ?error, "failed to track Umami subscription event"),
+            );
+        let step = match conversion {
+            Conversion::Purchase => UsageSubscriptionStep::Created,
+            Conversion::Cancel => UsageSubscriptionStep::Canceled,
+        };
+        self.track_subscription_step(user.as_ref(), team_id.as_deref(), step)
+            .await;
         Ok(())
+    }
+
+    /// A failed payment attempt on a subscription's invoice: the step only,
+    /// never an amount.
+    #[tracing::instrument(skip_all, fields(subscription_id = %subscription.id), err)]
+    async fn payment_failed(&self, subscription: &SubscriptionFacts) -> Result<(), ApplyError> {
+        let user = match self.customer_user(&subscription.customer).await? {
+            Some(user) => Some(user),
+            None => subscription.owner_id.clone(),
+        };
+        let Some(user) = user else {
+            return Ok(());
+        };
+        let team_id = subscription.team_id.map(|team| team.to_string());
+        self.track_subscription_step(
+            user.as_ref(),
+            team_id.as_deref(),
+            UsageSubscriptionStep::PaymentFailed,
+        )
+        .await;
+        Ok(())
+    }
+
+    /// One `subscription_step` to Umami: the step and the plan kind.
+    async fn track_subscription_step(
+        &self,
+        user: &str,
+        team_id: Option<&str>,
+        step: UsageSubscriptionStep,
+    ) {
+        let plan = if team_id.is_some() {
+            UsagePlan::Team
+        } else {
+            UsagePlan::Personal
+        };
+        let _ = self
+            .analytics
+            .track_umami(
+                &UsageEvent::new("subscription_step", Some(user))
+                    .team(team_id)
+                    .detail(UsageDetail::Step(step))
+                    .detail(UsageDetail::Plan(plan)),
+            )
+            .await
+            .inspect_err(
+                |error| tracing::warn!(error = ?error, "failed to track Umami subscription step"),
+            );
     }
 
     /// An account that signed up through a GTM invite link converted the

@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod test;
 
-use analytics_client::{MetaActionSource, MetaUserData};
+use analytics_client::{MetaActionSource, MetaUserData, UsageEvent};
 use std::future::Future;
 
 use crate::service::signup_policy::SignupPolicy;
@@ -396,6 +396,11 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
                 .await
                 .inspect(|_| tracing::info!("tracked PostHog sign_up event"))
                 .inspect_err(|e| tracing::warn!(error=?e, "failed to track PostHog sign_up event"));
+
+            let _ = analytics_client
+                .track_umami(&UsageEvent::new("sign_up", Some(&user_id)))
+                .await
+                .inspect_err(|e| tracing::warn!(error=?e, "failed to track Umami sign_up event"));
 
             // Ad platforms optimize toward people who sign up.
             if is_agent {
