@@ -28,6 +28,9 @@ const MODEL: &str = "whisper-1";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(90);
 /// Total budget for retrying provider 429/5xx responses before giving up.
 const RETRY_BUDGET: Duration = Duration::from_secs(10);
+/// Deadline for reaching the provider, so an unreachable endpoint fails fast
+/// enough for a [`super::FallbackTranscriber`] to answer in time.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// Speech-to-text through OpenAI Whisper.
 pub struct WhisperTranscriber {
@@ -60,6 +63,7 @@ impl WhisperTranscriber {
             .with_api_base(api_base.unwrap_or("https://api.openai.com/v1"));
         let http_client = reqwest::Client::builder()
             .timeout(REQUEST_TIMEOUT)
+            .connect_timeout(CONNECT_TIMEOUT)
             .build()?;
         let backoff = backoff::ExponentialBackoffBuilder::new()
             .with_max_elapsed_time(Some(RETRY_BUDGET))

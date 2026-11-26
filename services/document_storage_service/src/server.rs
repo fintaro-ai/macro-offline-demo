@@ -1488,13 +1488,26 @@ async fn run_server() -> anyhow::Result<()> {
         tracing::info!("task dedup reranking disabled; using vector-similarity order");
         CohereReranker::disabled()
     };
-    let dictation_base_url = config.dictation_base_url.value().or(openai_base_url);
-    let dictation_state = dictation::inbound::axum_router::DictationRouterState::new(
-        dictation::domain::DictationServiceImpl::new(
+    // A dedicated dictation endpoint (e.g. a self-hosted Whisper server) is
+    // preferred; the OpenAI endpoint answers whenever it fails.
+    let dictation_base_url = config.dictation_base_url.value();
+    let mut dictation_transcriber = dictation::outbound::FallbackTranscriber::new(
+        dictation::outbound::WhisperTranscriber::with_api_base(
+            &config.openai_api_key,
+            dictation_base_url.or(openai_base_url),
+        )?,
+    );
+    if dictation_base_url.is_some_and(|url| Some(url) != openai_base_url) {
+        dictation_transcriber = dictation_transcriber.with_fallback(
             dictation::outbound::WhisperTranscriber::with_api_base(
                 &config.openai_api_key,
-                dictation_base_url,
+                openai_base_url,
             )?,
+        );
+    }
+    let dictation_state = dictation::inbound::axum_router::DictationRouterState::new(
+        dictation::domain::DictationServiceImpl::new(
+            dictation_transcriber,
             dictation::outbound::SymphoniaRecordingInspector,
             ai_usage::pg_recorder_with_enforcement(db.clone(), config.enable_ai_usage_enforcement),
         )
