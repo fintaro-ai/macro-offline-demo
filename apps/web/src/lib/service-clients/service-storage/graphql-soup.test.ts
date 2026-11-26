@@ -626,6 +626,22 @@ describe('legacy channel list notifications', () => {
     metadata,
   });
 
+  it('maps direct-message notifications to the notification channel type', async () => {
+    const { mapGraphqlNotification } = await import('./graphql-soup');
+    const mapped = mapGraphqlNotification(
+      notification({
+        __typename: 'GraphqlChannelMessageSendMetadata',
+        channelMessageSendSender: 'sender',
+        channelMessageSendMessageId: 'message',
+        channelMessageSendChannelType: 'DIRECT_MESSAGE',
+      })
+    );
+    expect(mapped.notification_metadata).toMatchObject({
+      tag: 'channel_message_send',
+      content: { channelType: 'directMessage' },
+    });
+  });
+
   it('maps unread sends without inventing missing presentation content', async () => {
     const { mapGraphqlNotification } = await import('./graphql-soup');
     const mapped = mapGraphqlNotification(
