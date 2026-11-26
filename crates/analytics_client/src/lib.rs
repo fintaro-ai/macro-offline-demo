@@ -122,6 +122,10 @@ impl UmamiConfig {
     /// must stay off: host and website id must both be set. Ids stay off
     /// unless `server_ids` is `an` and both secrets are set. `consent` is
     /// required: there is no default that ignores objections.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the raw settings of one service plus the required consent lookup"
+    )]
     pub fn from_optional(
         host: Option<&str>,
         website_id: Option<&str>,
