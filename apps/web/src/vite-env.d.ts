@@ -18,6 +18,8 @@ interface ImportMetaEnv {
   readonly VITE_UMAMI_WEBSITE_ID?: string;
   /** `on` lets the person's heatmaps consent start the Umami heatmap recorder. */
   readonly VITE_UMAMI_HEATMAPS?: string;
+  /** `on` lets the Umami consent start behaviour-signal (`friction`) events. Default off. */
+  readonly VITE_UMAMI_FRICTION?: string;
 
   /** `true` in bundles `just stack` builds, which count as local (`LOCAL_ONLY`). */
   readonly VITE_LOCAL_ONLY?: string;

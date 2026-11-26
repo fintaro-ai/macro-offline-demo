@@ -4,6 +4,8 @@
  * IDs. Pure; no storage, no network.
  */
 
+import { FRICTION_FIELDS, FRICTION_KINDS } from '../friction';
+
 /** Longest event name Umami keeps. */
 export const UMAMI_MAX_EVENT_NAME = 50;
 /** Most properties Umami accepts on one event. */
@@ -24,7 +26,9 @@ const ALLOWED_PROPERTY_KEYS: ReadonlySet<string> = new Set([
   'edited',
   'enabled',
   'entityType',
+  'count',
   'entry_step',
+  'field',
   'fallback',
   'fileType',
   'from',
@@ -36,6 +40,7 @@ const ALLOWED_PROPERTY_KEYS: ReadonlySet<string> = new Set([
   'method',
   'notificationType',
   'outcome',
+  'page',
   'placement',
   'plan',
   'position',
@@ -55,6 +60,7 @@ const ALLOWED_PROPERTY_KEYS: ReadonlySet<string> = new Set([
   'status',
   'step',
   'surface',
+  'target',
   'targetKind',
   'trigger',
   'triggerType',
@@ -139,7 +145,17 @@ export const UPLOAD_FILE_TYPES: ReadonlySet<string> = new Set([
 
 const VALUE_SETS: Readonly<Record<string, ReadonlySet<string>>> = {
   fileType: UPLOAD_FILE_TYPES,
+  kind: FRICTION_KINDS,
+  field: FRICTION_FIELDS,
 };
+
+/** A route pattern (`/channel/:id`, `/(other)`): static segments, no IDs. */
+const SCREEN_ID = /^\/[A-Za-z0-9_:/().*-]{0,79}$/;
+
+/** Whether a string is a screen id from the route table, not a URL with IDs. */
+export function isScreenId(value: string): boolean {
+  return SCREEN_ID.test(value) && !UUID.test(value) && !OPAQUE_RUN.test(value);
+}
 
 /** The upload file type Umami may receive: a known type, else `unknown`. */
 export function analyticsFileType(value: string | undefined): string {
@@ -188,6 +204,10 @@ export function allowedProperties(
   for (const [key, value] of Object.entries(data)) {
     if (Object.keys(kept).length >= UMAMI_MAX_PROPERTIES) break;
     if (!ALLOWED_PROPERTY_KEYS.has(key)) continue;
+    if (key === 'page') {
+      if (typeof value === 'string' && isScreenId(value)) kept[key] = value;
+      continue;
+    }
     const closedSet = VALUE_SETS[key];
     if (closedSet && !(typeof value === 'string' && closedSet.has(value))) {
       continue;

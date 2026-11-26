@@ -104,6 +104,10 @@ export function createUmamiProvider() {
       for (const item of queued) deliver(item);
       syncRecorder();
     },
+    /** Whether reporting is on: consent given and the id known. */
+    active() {
+      return armed && client !== undefined;
+    },
     /** Consent withdrawn or signed out: nothing more goes out. */
     disarm() {
       armed = false;

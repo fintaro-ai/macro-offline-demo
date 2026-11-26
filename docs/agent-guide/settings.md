@@ -1287,3 +1287,11 @@ the URL, and no title or referrer. Event properties pass `allowedProperties`
 (`properties.ts`): listed keys with short label values only. Heatmaps need
 `VITE_UMAMI_HEATMAPS=on` and the heatmaps yes; they send click positions and
 scroll depth per route pattern. There is no session replay.
+Behaviour signals (`friction` events: rage, dead and disabled clicks, form
+errors, abandoned or retried fields, hover hesitation, pointer shake, back and
+forth, long dwell) need `VITE_UMAMI_FRICTION=on` (default off) and the
+statistics yes. `apps/web/src/lib/analytics/friction.ts` listens only while
+consent and the pseudonymous id hold, sends to Umami only, and stops the moment
+consent is withdrawn. Events carry `{kind, page, target, field?, count?}`; the
+target is `data-friction-id`, else `id`, else the field name, else the tag name,
+never text, values or coordinates. Put `data-friction-id` on main actions.

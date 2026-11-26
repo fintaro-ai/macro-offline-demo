@@ -29,7 +29,34 @@ export type AccountDeletionReason =
   | 'privacy_or_security_concerns'
   | 'other';
 
+/** What a friction signal is named after: observed behaviour only. */
+export type FrictionKind =
+  | 'rage_click'
+  | 'dead_click'
+  | 'disabled_click'
+  | 'form_error'
+  | 'field_abandon'
+  | 'field_retry'
+  | 'hover_hesitation'
+  | 'mouse_shake'
+  | 'back_and_forth'
+  | 'long_dwell';
+
+/** Behaviour signal for Umami: no text, values, coordinates or class names. */
+export type FrictionEvent = {
+  kind: FrictionKind;
+  /** Screen id (route pattern). */
+  page: string;
+  /** `data-friction-id`, `id`, field `name` or tag name. */
+  target: string;
+  field?: string;
+  count?: number;
+};
+
 export type AppEvents = {
+  /** Behaviour signals; Umami only, behind `VITE_UMAMI_FRICTION=on`. */
+  friction: FrictionEvent;
+
   // --- Acquisition & auth -------------------------------------------------
   /**
    * Account creation, browser side (GA only). The authoritative PostHog
