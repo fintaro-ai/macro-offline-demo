@@ -56,8 +56,7 @@ import { SetupStatus } from './SetupStatus';
 
 // Only the overlay over an empty grid explains itself; the pill is title and
 // action alone.
-const CONNECT_DESCRIPTION =
-  'Connect a Google or Microsoft account to show your calendar events.';
+const CONNECT_DESCRIPTION = 'Connect an account to show your calendar events.';
 
 const link = (id: string, overrides: Partial<EmailLink> = {}): EmailLink =>
   ({
