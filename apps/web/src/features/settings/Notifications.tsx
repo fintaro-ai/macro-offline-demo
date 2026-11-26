@@ -22,6 +22,7 @@ import {
 } from '@queries/notification/unsubscribes';
 import { ToggleSwitch } from '@ui';
 import { createSignal, For, getOwner, Show } from 'solid-js';
+import { DesktopNotificationSettings } from './DesktopNotificationSettings';
 import { MutedItemRow } from './MutedItemRow';
 import { NotificationToastSettingRow } from './NotificationToastSettingRow';
 import {
@@ -144,6 +145,7 @@ export function Notifications() {
             )}
           </Show>
           <NotificationToastSettingRow />
+          <DesktopNotificationSettings />
           <SettingsRow
             label="Email digest"
             description="A periodic email of unread notifications. Inbox items are unchanged."

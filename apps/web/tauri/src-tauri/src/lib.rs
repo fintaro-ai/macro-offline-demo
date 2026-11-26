@@ -306,9 +306,14 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
         builder = builder
             .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
                 tracing::debug!("single instance callback with argv: {argv:?}");
-                desktop::main_window::reveal(app);
+                // A second login-item start must not pop the window up.
+                if !desktop::background::is_background_launch(&argv) {
+                    desktop::main_window::reveal(app);
+                }
             }))
             .plugin(window_state::plugin());
+        let (autostart, background) = desktop::background::plugins();
+        builder = builder.plugin(autostart).plugin(background);
     }
 
     #[cfg(target_os = "linux")]
@@ -535,6 +540,12 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             desktop::macrod::macrod_status,
             #[cfg(desktop)]
             desktop::pasteboard::stage_desktop_pasteboard_files,
+            #[cfg(desktop)]
+            desktop::background::get_background_settings,
+            #[cfg(desktop)]
+            desktop::background::set_hide_to_tray,
+            #[cfg(desktop)]
+            desktop::background::set_open_at_login,
         ])
         .setup(move |app| {
             add_self_hosted_http_capability(app)?;

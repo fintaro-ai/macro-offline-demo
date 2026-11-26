@@ -9,6 +9,7 @@
 
 #[cfg(target_os = "macos")]
 pub(crate) mod app_menu;
+pub(crate) mod background;
 #[cfg(target_os = "linux")]
 pub(crate) mod file_drop;
 pub(crate) mod macrod;
