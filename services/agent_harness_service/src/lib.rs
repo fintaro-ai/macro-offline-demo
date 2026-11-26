@@ -422,7 +422,9 @@ pub async fn run() -> anyhow::Result<()> {
         product_analytics::ProductAnalytics::new(
             config.posthog_api_key.value(),
             config.posthog_host.value(),
-            config.umami(),
+            config.umami(user_consent::objection_lookup::pg_objection_lookup(
+                pool.clone(),
+            )),
             config.environment,
             &pool,
         ),

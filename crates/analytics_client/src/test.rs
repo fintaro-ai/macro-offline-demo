@@ -83,6 +83,7 @@ mod umami_client {
             Some("t"),
             Some("example.org"),
             Environment::Local,
+            Arc::new(Allows),
         )
         .unwrap()
     }
@@ -108,6 +109,13 @@ mod umami_client {
         serde_json::from_slice(&requests[0].body).unwrap()
     }
 
+    struct Allows;
+    impl ConsentLookup for Allows {
+        fn objected<'a>(&'a self, _: &'a str) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+            Box::pin(async { false })
+        }
+    }
+
     struct Objects;
     impl ConsentLookup for Objects {
         fn objected<'a>(&'a self, _: &'a str) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
@@ -118,9 +126,31 @@ mod umami_client {
     #[test]
     fn stays_off_without_host_or_website() {
         let env = Environment::Local;
-        assert!(UmamiConfig::from_optional(None, Some("s"), None, None, None, None, env).is_none());
         assert!(
-            UmamiConfig::from_optional(Some("h"), Some(" "), None, None, None, None, env).is_none()
+            UmamiConfig::from_optional(
+                None,
+                Some("s"),
+                None,
+                None,
+                None,
+                None,
+                env,
+                Arc::new(Allows)
+            )
+            .is_none()
+        );
+        assert!(
+            UmamiConfig::from_optional(
+                Some("h"),
+                Some(" "),
+                None,
+                None,
+                None,
+                None,
+                env,
+                Arc::new(Allows)
+            )
+            .is_none()
         );
     }
 
@@ -128,7 +158,7 @@ mod umami_client {
     fn ids_default_to_off_and_need_both_secrets() {
         let env = Environment::Local;
         let on = |ids, u, t| {
-            UmamiConfig::from_optional(Some("h"), Some("s"), ids, u, t, None, env)
+            UmamiConfig::from_optional(Some("h"), Some("s"), ids, u, t, None, env, Arc::new(Allows))
                 .unwrap()
                 .server_ids
         };
@@ -194,4 +224,34 @@ mod umami_client {
         );
         assert!(started.elapsed() < std::time::Duration::from_secs(5));
     }
+}
+
+/// Bait: an implementation that ignores objections must not come back into a
+/// production path. `UmamiConfig::from_optional` takes the lookup as an
+/// argument, so a service has to pass a real one.
+#[test]
+fn no_source_file_uses_a_consent_lookup_that_ignores_objections() {
+    // Built so this file does not match its own search.
+    let needle = format!("{}{}", "NoObjec", "tions");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut stack = vec![root.join("crates"), root.join("services")];
+    let mut offenders = Vec::new();
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if entry.file_name() != "target" && entry.file_name() != "node_modules" {
+                    stack.push(path);
+                }
+            } else if path.extension().is_some_and(|e| e == "rs")
+                && std::fs::read_to_string(&path).is_ok_and(|s| s.contains(&needle))
+            {
+                offenders.push(path);
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "found {needle} in {offenders:?}");
 }

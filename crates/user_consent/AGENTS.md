@@ -43,6 +43,11 @@ Declining or revoking `statistik`/`heatmaps` (the bar, the consent switches)
 is not an objection. Never decided is `false`. Send `analytics_id(user_id)`
 instead of the user id; it is the same value the browser uses.
 
+Services with Umami use `objection_lookup::pg_objection_lookup` (feature
+`analytics`, with `postgres`): it reads only the `widerspruch` purpose, caches
+each answer for 2 minutes (an objection acts within that time) and fails closed
+when the store cannot be read.
+
 ## Retention
 
 History is kept while consent stands and for 3 years after it ended (latest

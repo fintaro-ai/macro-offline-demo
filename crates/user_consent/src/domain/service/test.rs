@@ -90,11 +90,7 @@ async fn granting_statistik_delivers_the_analytics_id() {
     let state = s
         .record(
             &u,
-            decision(
-                ConsentPurpose::Statistik,
-                true,
-                ConsentSource::Leiste,
-            ),
+            decision(ConsentPurpose::Statistik, true, ConsentSource::Leiste),
         )
         .await
         .unwrap();

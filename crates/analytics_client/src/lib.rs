@@ -87,24 +87,14 @@ pub struct PostHogConfig {
 
 /// Answers whether a user objected to being measured (Art. 21 GDPR).
 ///
-/// Implementations should cache: the answer is asked once per event.
+/// Implementations must cache: the answer is asked once per event. They must
+/// fail closed: when the answer cannot be read, return `true` so the event
+/// goes out without `id` and `team`.
 pub trait ConsentLookup: Send + Sync {
     /// `true` only when the user set the objection switch in settings or an
     /// objection was recorded by email. Declining the client consent banner is
     /// not an objection to server-side counting.
     fn objected<'a>(&'a self, user_id: &'a str) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
-}
-
-/// No objection is known for anyone. Used until the consent store is wired.
-pub struct NoObjections;
-
-impl ConsentLookup for NoObjections {
-    fn objected<'a>(
-        &'a self,
-        _user_id: &'a str,
-    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
-        Box::pin(async { false })
-    }
 }
 
 /// Configuration for Umami.
@@ -130,7 +120,8 @@ pub struct UmamiConfig {
 impl UmamiConfig {
     /// Builds the Umami configuration from raw settings, or `None` when Umami
     /// must stay off: host and website id must both be set. Ids stay off
-    /// unless `server_ids` is `an` and both secrets are set.
+    /// unless `server_ids` is `an` and both secrets are set. `consent` is
+    /// required: there is no default that ignores objections.
     pub fn from_optional(
         host: Option<&str>,
         website_id: Option<&str>,
@@ -139,6 +130,7 @@ impl UmamiConfig {
         team_secret: Option<&str>,
         internal_domains: Option<&str>,
         environment: Environment,
+        consent: Arc<dyn ConsentLookup>,
     ) -> Option<Self> {
         fn nonblank(v: Option<&str>) -> Option<&str> {
             v.map(str::trim).filter(|v| !v.is_empty())
@@ -156,7 +148,7 @@ impl UmamiConfig {
             environment,
             server_ids,
             id_keys,
-            consent: Arc::new(NoObjections),
+            consent,
             internal_domains: nonblank(internal_domains)
                 .map(|list| {
                     list.split(',')

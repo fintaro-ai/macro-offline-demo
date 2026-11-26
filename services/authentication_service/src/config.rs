@@ -93,8 +93,6 @@ maybe_env_vars! {
     /// `an` sends the pseudonymous user id and team hash with each event.
     /// Anything else, or unset, sends neither.
     pub struct UmamiServerIds;
-    /// Key of the pseudonymous user id, shared with the consent flow.
-    pub struct AnalyticsIdSecret;
     /// Key of the pseudonymous team hash.
     pub struct AnalyticsTeamSecret;
     /// Comma-separated email domains whose accounts count as `intern`.
@@ -250,8 +248,6 @@ pub struct Config {
     pub umami_website_id: UmamiWebsiteId,
     /// Umami pseudonymous ids switch (optional, default off)
     pub umami_server_ids: UmamiServerIds,
-    /// User id key (optional)
-    pub analytics_id_secret: AnalyticsIdSecret,
     /// Team hash key (optional)
     pub analytics_team_secret: AnalyticsTeamSecret,
     /// Email domains counted as our own accounts (optional)
