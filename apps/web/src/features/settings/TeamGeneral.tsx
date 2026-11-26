@@ -66,6 +66,7 @@ function SaveCancelButtons(props: {
         <Button
           variant="primary"
           size="icon-sm"
+          data-friction-id="save"
           disabled={props.saveDisabled}
           onClick={props.onSave}
         >

@@ -139,6 +139,7 @@ export const FooterActions = (props: {
       >
         <Button
           aria-label={t('nav.settings')}
+          data-friction-id="settings"
           variant="ghost"
           size="icon-md"
           class={cn(
