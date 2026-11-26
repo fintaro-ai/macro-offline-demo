@@ -5,6 +5,7 @@ import type {
 } from '@queries/preview/types';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { createRoot, createSignal, onCleanup } from 'solid-js';
+import { v7 as uuidv7 } from 'uuid';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   createLexicalWrapper,
@@ -17,12 +18,14 @@ const mocks = vi.hoisted(() => ({
   item: undefined as PreviewItem | undefined,
   touch: false,
   useItemPreview: vi.fn(),
+  invalidatePreview: vi.fn(),
   openDocument: vi.fn(),
   openCalendarEventSplit: vi.fn(),
 }));
 vi.mock('@queries/preview', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useItemPreview: mocks.useItemPreview,
+  invalidatePreview: mocks.invalidatePreview,
 }));
 vi.mock('@app/lib/analytics/posthog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -64,6 +67,7 @@ beforeEach(() => {
   mocks.openDocument.mockReset();
   mocks.openCalendarEventSplit.mockReset();
   mocks.useItemPreview.mockReset();
+  mocks.invalidatePreview.mockReset();
   mocks.useItemPreview.mockImplementation(() => [
     () => mocks.item,
     { documentProperties: () => undefined },
@@ -71,6 +75,71 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+it.each(['New task', ''])(
+  'keeps a newly created task link usable through a missing preview (%s)',
+  async (documentName) => {
+    vi.useFakeTimers();
+    try {
+      const id = uuidv7();
+      const [preview, setPreview] = createSignal<PreviewItem>({
+        id,
+        type: 'document',
+        access: 'does_not_exist',
+        loading: false,
+      });
+      mocks.useItemPreview.mockReturnValue([
+        preview,
+        {
+          documentProperties: () => ({
+            properties: [],
+            canEdit: false,
+            refetch: async () => {},
+          }),
+        },
+      ]);
+      mocks.invalidatePreview.mockImplementation(async () => {
+        setPreview({
+          id,
+          type: 'document',
+          access: 'access',
+          loading: false,
+          name: 'Published title',
+          rawName: 'Published title',
+          fileType: 'md',
+          subType: { type: 'task', is_completed: false },
+        });
+      });
+      render(() => (
+        <DocumentMention
+          key="mention"
+          documentId={id}
+          documentName={documentName}
+          blockName="task"
+          theme={{}}
+        />
+      ));
+
+      screen
+        .getByRole('link', { name: new RegExp(`${documentName || 'Task'}$`) })
+        .click();
+      expect(mocks.openDocument).toHaveBeenCalledWith(
+        'task',
+        id,
+        undefined,
+        true
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(mocks.invalidatePreview).toHaveBeenCalledExactlyOnceWith(id);
+      expect(
+        screen.getByRole('link', { name: /Published title$/ })
+      ).toBeTruthy();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  }
+);
 
 it('uses reactive host metadata without constructing a live preview query', () => {
   createRoot((dispose) => {

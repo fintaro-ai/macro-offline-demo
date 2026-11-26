@@ -53,6 +53,7 @@ import {
   type AccessiblePreviewItem,
   failedReadAccess,
   type ItemEntity,
+  invalidatePreview,
   isAccessiblePreviewItem,
   isCalendarEventPreviewItem,
   isPreviewItemFailed,
@@ -75,6 +76,7 @@ import {
 } from 'lexical';
 import type { Accessor, JSX } from 'solid-js';
 import {
+  createComputed,
   createEffect,
   createMemo,
   createSignal,
@@ -85,6 +87,7 @@ import {
   Switch,
   useContext,
 } from 'solid-js';
+import { validate as isUuid, version as uuidVersion } from 'uuid';
 import { LexicalWrapperContext } from '../../context/LexicalWrapperContext';
 import { useMarkdownHost } from '../../context/MarkdownHostContext';
 import { autoRegister, UPDATE_DOCUMENT_NAME_COMMAND } from '../../plugins';
@@ -236,7 +239,7 @@ function InlinePreview(props: {
   const shouldShowFallback = createMemo(() => {
     return (
       shouldUseFallbackForRecentMention(item(), props.isRecentMention()) &&
-      props.documentName
+      (props.documentName || props.blockName === 'task')
     );
   });
   const isSkill = () => props.blockName === 'skill';
@@ -317,7 +320,7 @@ function InlinePreview(props: {
                   data-block-name={props.blockName}
                   data-document-name={props.documentName}
                 >
-                  <Show when={props.documentName} fallback="Unknown">
+                  <Show when={props.documentName} fallback="Task">
                     {(name) => name().replaceAll('\n', ' ').trim()}
                   </Show>
                   <MentionAccessories
@@ -488,15 +491,17 @@ export function DocumentMention(props: DocumentMentionProps) {
 }
 
 /** Whether a mention was made in the last minute; it stops being recent while mounted. */
-function createRecentMention(createdAt: number | undefined) {
-  const recentForMs = createdAt
-    ? createdAt + RECENT_MENTION_THRESHOLD_MS - Date.now()
-    : 0;
-  const [isRecent, setIsRecent] = createSignal(recentForMs > 0);
-  if (recentForMs > 0) {
-    const timer = setTimeout(() => setIsRecent(false), recentForMs);
-    onCleanup(() => clearTimeout(timer));
-  }
+function createRecentMention(createdAt: Accessor<number | undefined>) {
+  const [isRecent, setIsRecent] = createSignal(false);
+  createComputed(() => {
+    const recentForMs =
+      (createdAt() ?? 0) + RECENT_MENTION_THRESHOLD_MS - Date.now();
+    setIsRecent(recentForMs > 0);
+    if (recentForMs > 0) {
+      const timer = setTimeout(() => setIsRecent(false), recentForMs);
+      onCleanup(() => clearTimeout(timer));
+    }
+  });
   return isRecent;
 }
 
@@ -674,7 +679,7 @@ function PreviewedRoutineMention(props: DocumentMentionProps) {
     id: props.documentId,
     type: 'routine',
   }));
-  const isRecentMention = createRecentMention(props.createdAt);
+  const isRecentMention = createRecentMention(() => props.createdAt);
   // A routine made in the last minute can briefly preview as missing; it
   // still opens rather than reading as deleted.
   const unavailable = () => {
@@ -1049,7 +1054,24 @@ function DocumentMentionInner(props: DocumentMentionProps) {
   // Check if this is a recently created mention that we should show fallback for.
   // It stops being recent while mounted, so a chip for an event deleted in the
   // meantime then reads and opens as deleted without a remount.
-  const isRecentMention = createRecentMention(props.createdAt);
+  const taskCreatedAt = createMemo(() => {
+    const id = props.documentId;
+    // Task mentions imported from Markdown have no mention creation time.
+    // Their server-assigned UUIDv7 carries the task's creation time.
+    if (
+      props.createdAt !== undefined ||
+      props.blockName !== 'task' ||
+      !isUuid(id) ||
+      uuidVersion(id) !== 7
+    ) {
+      return undefined;
+    }
+    const timestamp = Number.parseInt(id.slice(0, 8) + id.slice(9, 13), 16);
+    return timestamp <= Date.now() ? timestamp : undefined;
+  });
+  const isRecentMention = createRecentMention(
+    () => props.createdAt ?? taskCreatedAt()
+  );
 
   const showEmbedOption = createMemo(() => {
     if (!lexicalWrapper?.isInteractable()) return false;
@@ -1084,6 +1106,25 @@ function DocumentMentionInner(props: DocumentMentionProps) {
 
   const previewData = useItemPreviewData(itemEntity, props.inlinePreview);
   const { item } = previewData;
+
+  let retriedTaskId: string | undefined;
+  createEffect(() => {
+    const preview = item();
+    const id = props.documentId;
+    if (
+      taskCreatedAt() === undefined ||
+      preview.id !== id ||
+      retriedTaskId === id ||
+      !shouldUseFallbackForRecentMention(preview, isRecentMention())
+    ) {
+      return;
+    }
+    const retry = setTimeout(() => {
+      retriedTaskId = id;
+      fireAndForget(invalidatePreview(id), 'task-mention-preview');
+    }, 1_000);
+    onCleanup(() => clearTimeout(retry));
+  });
 
   const isSelectedAsNode = createMemo(() => {
     const sel = selection();
