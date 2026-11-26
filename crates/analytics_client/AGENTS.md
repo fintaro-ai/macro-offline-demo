@@ -44,9 +44,11 @@ Server-side analytics: Google Analytics, Meta Conversions, PostHog, and Umami
   to off and stays off through live acceptance.
 - `ConsentLookup` answers whether a user objected (settings objection switch or
   recorded email objection; declining the client consent banner does not count);
-  an objection sends the event
-  without `id` and `team`. The default is `NoObjections` until the consent store
-  is wired.
+  an objection sends the event without `id` and `team`. `UmamiConfig::from_optional`
+  requires one; services pass `user_consent::objection_lookup::pg_objection_lookup(pool)`
+  (latest `widerspruch` row, cached 2 minutes, fails closed: an unreadable store
+  counts as an objection). An implementation that ignores objections must not
+  exist in source; a test searches for it.
 - `UMAMI_INTERNAL_DOMAINS` (comma list) sets `intern`.
 
 ## Checks

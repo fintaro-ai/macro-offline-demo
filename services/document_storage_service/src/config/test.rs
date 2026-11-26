@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use super::Config;
 
 #[test]
@@ -11,6 +13,17 @@ fn missing_posthog_key_fails_config_loading() {
             .to_string()
             .contains("missing field `POSTHOG_API_KEY`")
     );
+}
+
+struct NoOneObjects;
+
+impl analytics_client::ConsentLookup for NoOneObjects {
+    fn objected<'a>(
+        &'a self,
+        _: &'a str,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = bool> + Send + 'a>> {
+        Box::pin(async { false })
+    }
 }
 
 /// Meta and Umami tracking are opt-in: the service must load its configuration without
@@ -28,7 +41,7 @@ fn config_loads_without_analytics_settings() {
             Ok(config) => {
                 assert!(config.meta_pixel_id.value().is_none());
                 assert!(config.meta_access_token.value().is_none());
-                assert!(config.umami().is_none());
+                assert!(config.umami(Arc::new(NoOneObjects)).is_none());
 
                 for (key, value) in [
                     ("UMAMI_HOST", "https://analytics.example.test"),
@@ -39,7 +52,7 @@ fn config_loads_without_analytics_settings() {
                     let config =
                         serde_json::from_value::<Config>(serde_json::Value::Object(partial))
                             .expect("partial Umami settings must load");
-                    assert!(config.umami().is_none());
+                    assert!(config.umami(Arc::new(NoOneObjects)).is_none());
                 }
 
                 settings.insert(
@@ -49,7 +62,9 @@ fn config_loads_without_analytics_settings() {
                 settings.insert("UMAMI_WEBSITE_ID".into(), serde_json::json!("test-site"));
                 let config = serde_json::from_value::<Config>(serde_json::Value::Object(settings))
                     .expect("complete Umami settings must load");
-                let umami = config.umami().expect("host and website id enable Umami");
+                let umami = config
+                    .umami(Arc::new(NoOneObjects))
+                    .expect("host and website id enable Umami");
                 assert!(!umami.server_ids);
                 return;
             }
