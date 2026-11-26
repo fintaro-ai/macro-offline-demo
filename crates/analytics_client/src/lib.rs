@@ -240,6 +240,12 @@ impl AnalyticsClient {
         }
     }
 
+    /// Whether Umami is configured. Callers on hot paths check this first so
+    /// they do no work for events that would be dropped.
+    pub fn umami_enabled(&self) -> bool {
+        self.umami.is_some()
+    }
+
     /// Creates a no-op analytics client (no providers configured).
     pub fn noop() -> Self {
         Self {

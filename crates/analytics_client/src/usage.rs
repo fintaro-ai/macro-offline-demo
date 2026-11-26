@@ -268,6 +268,77 @@ closed_enum!(
     Other => "other",
 });
 
+impl UsageMethod {
+    /// Maps an HTTP method; `None` for methods we do not count.
+    pub fn from_http(method: &str) -> Option<Self> {
+        match method {
+            "GET" => Some(Self::Get),
+            "POST" => Some(Self::Post),
+            "PUT" => Some(Self::Put),
+            "PATCH" => Some(Self::Patch),
+            "DELETE" => Some(Self::Delete),
+            _ => None,
+        }
+    }
+}
+
+impl UsageStatusClass {
+    /// Buckets a status code; `None` for 1xx and 3xx, which are not counted.
+    pub fn from_status(status: u16) -> Option<Self> {
+        match status {
+            200..=299 => Some(Self::Success),
+            400..=499 => Some(Self::ClientError),
+            500..=599 => Some(Self::ServerError),
+            _ => None,
+        }
+    }
+}
+
+impl UsageErrorCode {
+    /// The code for a failed status; `None` for a success.
+    pub fn from_status(status: u16) -> Option<Self> {
+        match status {
+            400 => Some(Self::BadRequest),
+            401 => Some(Self::Unauthorized),
+            403 => Some(Self::Forbidden),
+            404 => Some(Self::NotFound),
+            409 => Some(Self::Conflict),
+            429 => Some(Self::RateLimited),
+            408 | 504 => Some(Self::Timeout),
+            402 | 405..=407 | 410..=428 | 430..=499 => Some(Self::Other),
+            500..=599 => Some(Self::Internal),
+            _ => None,
+        }
+    }
+}
+
+impl UsageRouteGroup {
+    /// The group of a route template, from its first segment. A gateway
+    /// prefix (`/auth`, `/dss`) is skipped. Unknown segments are `other`.
+    pub fn from_template(route: &RouteTemplate) -> Self {
+        let mut segments = route.as_str().split('/').filter(|s| !s.is_empty());
+        let mut first = segments.next().unwrap_or_default();
+        if matches!(first, "auth" | "dss") {
+            first = segments.next().unwrap_or_default();
+        }
+        match first {
+            "documents" | "document" | "items" | "files" | "upload" | "recents" | "pins"
+            | "history" | "annotations" | "threads" => Self::Documents,
+            "tasks" | "task" | "projects" | "project" | "databases" | "database" => Self::Tasks,
+            "channels" | "channel" | "messages" | "message" | "chat" | "chats" | "calls"
+            | "call" => Self::Messages,
+            "email" | "emails" | "mail" | "calendar" | "contacts" => Self::Email,
+            "search" => Self::Search,
+            "agent" | "agents" | "ai" | "mcp" | "cognition" => Self::Ai,
+            "login" | "logout" | "session" | "oauth" | "oauth2" | "user" | "users" | "team"
+            | "teams" | "organization" | "organizations" | "link" | "signup" => Self::Account,
+            "billing" | "stripe" | "subscription" | "subscriptions" | "checkout" => Self::Billing,
+            "integrations" | "integration" | "connections" | "connection" => Self::Integrations,
+            _ => Self::Other,
+        }
+    }
+}
+
 closed_enum!(
     /// File type group, never the file name or extension.
     UsageFileGroup, "dateityp_gruppe", {
@@ -487,7 +558,7 @@ pub struct RouteTemplate(String);
 impl RouteTemplate {
     const MAX_LEN: usize = 100;
 
-    /// Accepts a template of at most 100 characters made of letters, `_`,
+    /// Accepts a template of at most 100 characters made of letters, digits, `_`,
     /// `-`, `/`, and `:param`/`{param}` placeholders. A segment that looks
     /// like an id (digits, a UUID, a long hex run) is refused.
     pub fn new(template: &str) -> Option<Self> {
@@ -495,12 +566,15 @@ impl RouteTemplate {
             return None;
         }
         let ok_chars = template.chars().all(|c| {
-            c.is_ascii_alphabetic() || matches!(c, '/' | '_' | '-' | ':' | '{' | '}' | '*')
+            c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | ':' | '{' | '}' | '*')
         });
         if !ok_chars {
             return None;
         }
-        if template.split('/').any(|segment| segment.len() > 32) {
+        if template
+            .split('/')
+            .any(|segment| segment.len() > 32 || looks_like_id(segment))
+        {
             return None;
         }
         Some(Self(template.to_owned()))
@@ -509,6 +583,20 @@ impl RouteTemplate {
     fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+/// A fixed segment that is only digits, or a hex/UUID run of 8+ characters
+/// with a digit in it, is an id and not part of a template. Placeholders
+/// (`:id`, `{id}`, `*rest`) and names such as `checkoutv2` are fine.
+fn looks_like_id(segment: &str) -> bool {
+    if segment.starts_with([':', '{', '*']) || segment.is_empty() {
+        return false;
+    }
+    let all_digits = segment.chars().all(|c| c.is_ascii_digit());
+    let hex_run = segment.len() >= 8
+        && segment.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+        && segment.chars().any(|c| c.is_ascii_digit());
+    all_digits || hex_run
 }
 
 /// An app version: digits and dots only.
@@ -612,6 +700,14 @@ pub(crate) enum ThrottleWindow {
 
 /// Remembers which `(event, user, route)` keys were already sent in the
 /// current window. In memory only; cleared when the window turns over.
+///
+/// Known limit (accepted, decision of 25.11.): the table is per process.
+/// With several replicas, `api` and `aktiv` can arrive once per replica
+/// instead of once per user, route and minute (or day). `aktiv` is sent
+/// by document_storage only; a user who calls only authentication is not
+/// an active user in the sense of the measurement. Evaluation counts
+/// distinct `id`, which stays correct; only event sums are inflated and
+/// are not used as a metric. No shared store (Redis) by design.
 #[derive(Debug, Default)]
 pub(crate) struct Throttle {
     state: std::sync::Mutex<ThrottleState>,
@@ -625,8 +721,8 @@ struct ThrottleState {
     day_keys: std::collections::HashSet<String>,
 }
 
-/// Upper bound of remembered keys per window; beyond it events pass
-/// unthrottled rather than growing memory.
+/// Upper bound of remembered keys per window; beyond it new keys are
+/// dropped, so a flood can neither grow memory nor exceed the send limit.
 const THROTTLE_MAX_KEYS: usize = 100_000;
 
 impl Throttle {
@@ -665,8 +761,8 @@ impl Throttle {
         if turned {
             keys.clear();
         }
-        if keys.len() >= THROTTLE_MAX_KEYS {
-            return true;
+        if keys.len() >= THROTTLE_MAX_KEYS && !keys.contains(&key) {
+            return false;
         }
         keys.insert(key)
     }

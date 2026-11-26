@@ -24,7 +24,7 @@ use agent_session_realtime::{
     domain::service::AgentSessionLogConsumerService,
     outbound::redis_stream::consumer::RedisLogStreamConsumer,
 };
-use analytics_client::{AnalyticsClient, AnalyticsClientConfig, MetaConfig};
+use analytics_client::{AnalyticsClient, AnalyticsClientConfig, MetaConfig, UmamiConfig};
 use anyhow::Context;
 use bots::{domain::service::BotServiceImpl, outbound::pg_bots_repo::PgBotsRepo};
 use cal::{
@@ -805,6 +805,18 @@ async fn run_server() -> anyhow::Result<()> {
             config.meta_test_event_code.value(),
         ),
         posthog: None,
+        umami: UmamiConfig::from_optional(
+            config.umami_host.value(),
+            config.umami_website_id.value(),
+            config.umami_server_ids.value(),
+            config.analytics_id_secret.value(),
+            config.analytics_team_secret.value(),
+            config.umami_internal_domains.value(),
+            config.environment,
+        )
+        .inspect(|umami| {
+            tracing::info!(server_ids = umami.server_ids, "configuring Umami");
+        }),
     }));
 
     let cal_event_type_meta: std::collections::HashMap<u64, CalEventMeta> =
@@ -2876,6 +2888,11 @@ async fn run_server() -> anyhow::Result<()> {
         passwords_state,
         passwords_agent_state,
         authorization_state: authorization_state.clone(),
+        usage_state: macro_middleware::usage::UsageState {
+            analytics: analytics_client.clone(),
+            jwt: jwt_validation_args.clone(),
+            report_active: true,
+        },
         jwt_validation_args,
         dss_auth_key,
         // Shared frecency storage and legacy channel list routes.
