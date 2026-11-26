@@ -36,7 +36,15 @@ const MAX_CACHED: usize = 50_000;
 pub struct ObjectionLookup<R> {
     repo: R,
     ttl: Duration,
-    cache: Mutex<HashMap<String, (bool, Instant)>>,
+    cache: Mutex<Cache>,
+}
+
+#[derive(Default)]
+struct Cache {
+    answers: HashMap<String, (bool, Instant)>,
+    /// Bumped on every store failure. A read that began under an older value
+    /// may be stale, so its answer is not stored.
+    generation: u64,
 }
 
 impl<R: UserConsentRepo> ObjectionLookup<R> {
@@ -50,43 +58,64 @@ impl<R: UserConsentRepo> ObjectionLookup<R> {
         Self {
             repo,
             ttl,
-            cache: Mutex::new(HashMap::new()),
+            cache: Mutex::new(Cache::default()),
         }
     }
 
     fn cached(&self, user_id: &str) -> Option<bool> {
         let cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         cache
+            .answers
             .get(user_id)
             .filter(|(_, at)| at.elapsed() < self.ttl)
             .map(|(objected, _)| *objected)
     }
 
-    fn store(&self, user_id: &str, objected: bool) {
+    fn generation(&self) -> u64 {
+        self.cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .generation
+    }
+
+    /// Stores an answer read under `generation`; dropped if a failure came since.
+    fn store(&self, user_id: &str, objected: bool, generation: u64) {
         let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
-        if cache.len() >= MAX_CACHED {
+        if cache.generation != generation {
+            return;
+        }
+        if cache.answers.len() >= MAX_CACHED {
             let ttl = self.ttl;
-            cache.retain(|_, (_, at)| at.elapsed() < ttl);
+            cache.answers.retain(|_, (_, at)| at.elapsed() < ttl);
         }
-        if cache.len() < MAX_CACHED {
-            cache.insert(user_id.to_owned(), (objected, Instant::now()));
+        if cache.answers.len() < MAX_CACHED {
+            cache
+                .answers
+                .insert(user_id.to_owned(), (objected, Instant::now()));
         }
+    }
+
+    fn invalidate(&self) {
+        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        cache.answers.clear();
+        cache.generation += 1;
     }
 
     async fn lookup(&self, user_id: &str) -> bool {
         if let Some(objected) = self.cached(user_id) {
             return objected;
         }
+        let generation = self.generation();
         match self.repo.latest(user_id, ConsentPurpose::Widerspruch).await {
             Ok(latest) => {
                 let objected = latest.is_some_and(|s| s.granted);
-                self.store(user_id, objected);
+                self.store(user_id, objected, generation);
                 objected
             }
             Err(error) => {
                 // A store that fails may be behind on objections: stop
                 // trusting every cached answer so each user is looked up again.
-                self.cache.lock().unwrap_or_else(|e| e.into_inner()).clear();
+                self.invalidate();
                 tracing::warn!(
                     error = %error,
                     "consent store unreadable; sending usage event without id"
