@@ -101,6 +101,7 @@ pub async fn main() -> anyhow::Result<()> {
 
         let digest_failure_sm =
             ::notification::domain::models::email_notification_digest::StateMachineDriverC {
+                digest_email_enabled: config.digest_email_enabled,
                 message_receipt_repo:
                     ::notification::outbound::message_receipt_repository::DbMessageReceiptRepository::new(
                         db.clone(),
@@ -259,6 +260,7 @@ pub async fn main() -> anyhow::Result<()> {
 
     let egress_state_machine =
         ::notification::domain::models::email_notification_digest::StateMachineDriverB {
+            digest_email_enabled: config.digest_email_enabled,
             message_receipt_repo:
                 ::notification::outbound::message_receipt_repository::DbMessageReceiptRepository::new(
                     db.clone(),
@@ -273,6 +275,7 @@ pub async fn main() -> anyhow::Result<()> {
         ::notification::outbound::digest_batcher::RedisDigestBatcher::new(redis_multiplexed_conn);
 
     let egress_service = NotificationEgressService {
+        digest_email_enabled: config.digest_email_enabled,
         queue: notification_queue,
         repository: egress_repository,
         realtime: realtime_adapter,
@@ -297,7 +300,10 @@ pub async fn main() -> anyhow::Result<()> {
     };
 
     tokio::spawn(async move {
-        tracing::info!("starting digest worker");
+        tracing::info!(
+            digest_email_enabled = config.digest_email_enabled,
+            "starting digest worker"
+        );
         worker.run_digests(digest_batch_to_email).await
     });
 
@@ -316,7 +322,7 @@ pub async fn main() -> anyhow::Result<()> {
         .await
         .context("failed to get redis connection for last online checker")?;
 
-    let ingress_state_machine =
+    let mut ingress_state_machine =
         ::notification::domain::models::email_notification_digest::StateMachineDriverA::new_with_defaults(
             ::notification::outbound::user_existence_checker::DbUserExistenceChecker::new(
                 db.clone(),
@@ -335,6 +341,7 @@ pub async fn main() -> anyhow::Result<()> {
             ::notification::outbound::digest_batcher::RedisDigestBatcher::new(ingress_redis_conn),
             model_notifications::digest_state::digest_email_block_list(),
         );
+    ingress_state_machine.digest_email_enabled = config.digest_email_enabled;
 
     let ingress_repository =
         ::notification::outbound::repository::DbNotificationRepository::new(db.clone());

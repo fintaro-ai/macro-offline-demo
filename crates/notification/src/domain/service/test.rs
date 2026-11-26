@@ -1653,6 +1653,7 @@ fn create_egress_service<R: rate_limit::RateLimitService>(
     MockDigestBatcher,
 > {
     NotificationEgressService {
+        digest_email_enabled: true,
         queue: MockQueue::new(),
         repository: MockRepository::new(),
         realtime: MockRealtimeSender,
@@ -2402,6 +2403,7 @@ async fn test_egress_ios_attempts_all_endpoints_even_if_some_fail() {
 
     let mobile_sender = std::sync::Arc::new(TrackingMobileSender::new(failing_endpoints));
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue: MockQueue::new(),
         repository: MockRepository::new(),
         realtime: MockRealtimeSender,
@@ -2499,6 +2501,7 @@ async fn test_egress_removes_unavailable_push_endpoints() {
     );
     let repository = Arc::new(MockRepository::new());
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue: MockQueue::new(),
         repository: repository.clone(),
         realtime: MockRealtimeSender,
@@ -2609,6 +2612,7 @@ async fn test_poll_email_digests_sends_email_for_ready_batch() {
 
     let queue = Arc::new(MockQueue::new());
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue: queue.clone(),
         repository: MockRepository::new(),
         realtime: MockRealtimeSender,
@@ -2630,6 +2634,52 @@ async fn test_poll_email_digests_sends_email_for_ready_batch() {
     let published = queue.get_published();
     assert_eq!(published.len(), 1);
     assert!(published[0]["content"]["Email"].is_object());
+}
+
+#[tokio::test]
+async fn disabled_digest_consumes_ready_batch_without_rendering_or_publishing() {
+    let user = test_user_id("recipient@example.com");
+    let notification = UserNotificationRow {
+        owner_id: user.clone(),
+        notification_id: Uuid::nil(),
+        notification_event_type: "test_notification".to_owned(),
+        entity: EntityType::Document.with_entity_str("doc-1"),
+        sent: false,
+        state: crate::domain::models::NotificationState::Unseen,
+        created_at: Utc::now(),
+        viewed_at: None,
+        updated_at: Utc::now(),
+        deleted_at: None,
+        notification_metadata: json!({"message": "hello"}),
+        sender_id: None,
+    };
+    let batcher = ReadyDigestBatcher {
+        batch: Mutex::new(Some(DigestBatch {
+            user_id: user,
+            notifications: vec![notification.into_tagged()],
+        })),
+    };
+    let service = NotificationEgressService {
+        digest_email_enabled: false,
+        queue: MockQueue::new(),
+        repository: MockRepository::new(),
+        realtime: MockRealtimeSender,
+        mobile: MockMobileSender,
+        email: MockEmailSender,
+        rate_limiter: allowing_rate_limiter(),
+        state_machine: MockEgressStateMachine,
+        digest_batcher: batcher,
+    };
+
+    fn render_digest(_: DigestBatch) -> Result<TestNotification, Report> {
+        panic!("disabled digests must not be rendered");
+    }
+
+    let result = service.poll_email_digests(&render_digest).await.unwrap();
+    assert!(matches!(result, ClaimResult::Ready(())));
+    assert!(service.queue.get_published().is_empty());
+    let result = service.poll_email_digests(&render_digest).await.unwrap();
+    assert!(matches!(result, ClaimResult::Empty));
 }
 
 #[tokio::test]
@@ -2664,6 +2714,7 @@ async fn test_poll_email_digests_skips_when_all_notifications_ineligible() {
 
     let queue = Arc::new(MockQueue::new());
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue: queue.clone(),
         repository: MockRepository::new().with_digest_eligible_notification_ids([]),
         realtime: MockRealtimeSender,
@@ -2732,6 +2783,7 @@ async fn test_poll_email_digests_filters_ineligible_notifications_before_renderi
 
     let queue = Arc::new(MockQueue::new());
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue: queue.clone(),
         repository: MockRepository::new().with_digest_eligible_notification_ids([eligible_id]),
         realtime: MockRealtimeSender,
@@ -2843,6 +2895,53 @@ impl NotificationSender for FailingMobileSender {
 }
 
 #[tokio::test]
+async fn test_disabled_digest_acknowledges_queued_email_without_sending() {
+    for enabled in [false, true] {
+        let emails = ["email-digest-notification", "test_notification"].map(|message_type| {
+            let recipient = test_user_id("recipient@example.com");
+            let email = EmailCreateBundle::new(&TestNotification {
+                message: "Hello".to_string(),
+            })
+            .with_recipient(recipient);
+            RawQueueMessage {
+                body: QueueMessage::new_test(
+                    message_type.to_owned(),
+                    NotificationChannel::Email(email),
+                ),
+                receipt_handle: message_type.to_owned(),
+            }
+        });
+        let service = NotificationEgressService {
+            queue: EgressTestQueue::new(emails.into()),
+            digest_email_enabled: enabled,
+            repository: MockRepository::new(),
+            realtime: MockRealtimeSender,
+            mobile: MockMobileSender,
+            email: MockEmailSender,
+            rate_limiter: allowing_rate_limiter(),
+            state_machine: MockEgressStateMachine,
+            digest_batcher: MockDigestBatcher,
+        };
+
+        let results = service.poll_and_deliver().await;
+
+        assert_eq!(results.len(), if enabled { 2 } else { 1 });
+        assert!(results.iter().all(Result::is_ok));
+        assert_eq!(
+            service
+                .queue
+                .deleted_handles()
+                .into_iter()
+                .collect::<HashSet<_>>(),
+            HashSet::from([
+                "email-digest-notification".to_owned(),
+                "test_notification".to_owned()
+            ])
+        );
+    }
+}
+
+#[tokio::test]
 async fn test_poll_and_deliver_deletes_rate_limited_message() {
     let recipient = test_user_id("user@example.com");
     let email = EmailCreateBundle::new(&TestNotification {
@@ -2859,6 +2958,7 @@ async fn test_poll_and_deliver_deletes_rate_limited_message() {
         receipt_handle: "receipt-rate-limited".to_string(),
     }]);
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue,
         repository: MockRepository::new(),
         realtime: MockRealtimeSender,
@@ -2904,6 +3004,7 @@ async fn test_poll_and_deliver_times_out_slow_delivery() {
     }]);
 
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue,
         repository: MockRepository::new(),
         realtime: HangingRealtimeSender,
@@ -2973,6 +3074,7 @@ async fn test_poll_and_deliver_deletes_message_when_all_ios_failures() {
     }]);
 
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue,
         repository: MockRepository::new(),
         realtime: MockRealtimeSender,
@@ -3191,6 +3293,7 @@ async fn test_poll_email_digests_skips_publish_when_user_disabled_type() {
 
     let queue = Arc::new(MockQueue::new());
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue: queue.clone(),
         repository: MockRepository::new().with_type_disabled_user(user),
         realtime: MockRealtimeSender,
@@ -3253,6 +3356,7 @@ async fn test_poll_email_digests_publishes_when_user_has_not_disabled_type() {
     let queue = Arc::new(MockQueue::new());
     // A different user has the type disabled, not the digest recipient
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue: queue.clone(),
         repository: MockRepository::new().with_type_disabled_user(other_user),
         realtime: MockRealtimeSender,

@@ -56,8 +56,9 @@ In `crates/model_notifications/src/metadata.rs` (or a submodule like
 - Add title/body tests to `crates/model_notifications/src/metadata/test.rs`.
 
 Only invite-style kinds send direct email (`NotificationExtEmail`, see
-`crates/invite_email`). Everything else reaches email through the digest, which
-formats any `NotifEvent` via `NotificationTitle`.
+`crates/invite_email`). The [notification digest](../../services/notification_service/README.md#notification-digest-emails)
+is off by default. When enabled, it formats eligible `NotifEvent` values via
+`NotificationTitle`.
 
 ## 2. Register the variant (required)
 

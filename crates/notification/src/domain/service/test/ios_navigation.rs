@@ -34,6 +34,7 @@ impl NotificationSender for CaptureIos {
 #[tokio::test]
 async fn one_queued_push_gets_the_correct_account_for_each_ios_recipient() {
     let service = NotificationEgressService {
+        digest_email_enabled: true,
         queue: MockQueue::new(),
         repository: MockRepository::new(),
         realtime: MockRealtimeSender,

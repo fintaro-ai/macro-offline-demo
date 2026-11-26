@@ -27,6 +27,9 @@ use std::{collections::HashSet, sync::Arc, time::Duration};
 /// Port traits for external dependencies (user existence, push notification checks).
 pub mod ports;
 
+/// Notification type used for rendered digest emails and their user preference.
+pub const EMAIL_DIGEST_NOTIFICATION_TYPE: &str = "email-digest-notification";
+
 #[cfg(test)]
 mod test;
 
@@ -291,6 +294,8 @@ pub trait BulkDigestStateMachine: Send + Sync + 'static {
 /// This state machine does not model the entire decision tree because it runs at a place in the program
 /// where not all actions have been taken yet.
 pub struct StateMachineDriverA<U, N, O, B> {
+    /// Whether this driver may schedule digest emails.
+    pub digest_email_enabled: bool,
     /// Adapter which implements [UserExistenceChecker].
     pub user_checker: U,
     /// Adapter which implements [PushNotificationChecker].
@@ -319,6 +324,7 @@ impl<U, N, O, B> StateMachineDriverA<U, N, O, B> {
         block_list: EmailBlockList,
     ) -> Self {
         Self {
+            digest_email_enabled: true,
             user_checker,
             notification_checker,
             online_checker,
@@ -358,6 +364,10 @@ where
         &self,
         notif: UserNotificationRow<Arc<T>>,
     ) -> Result<StateMachineDecisionA, Report> {
+        if !self.digest_email_enabled {
+            return Ok(StateMachineDecisionA::DontSend(DontSend(())));
+        }
+
         let allowed = match self.block_list.notification_is_allowed(notif) {
             Either::Left(l) => l,
             Either::Right(r) => {
@@ -424,6 +434,8 @@ where
 /// This state machine driver is able to pick up at a different place in the program
 /// Once we know what the delivery state of a push Notification to a users device is
 pub struct StateMachineDriverB<B, R> {
+    /// Whether this driver may schedule digest emails.
+    pub digest_email_enabled: bool,
     /// some R that implements [MessageReceiptRepo]
     pub message_receipt_repo: R,
     /// Some B that implements [DigestBatcher]
@@ -449,11 +461,11 @@ where
     /// We call this when its time to send the notification, on the egress side of the queue.
     ///
     /// Tries all endpoints for the user. Records message IDs for successes.
-    /// Only queues a batch email digest if ALL endpoints fail.
+    /// Queues a batch email digest when enabled and all endpoints fail.
     ///
     /// Returns a tuple of:
     /// - Per-endpoint results (for delivery status tracking)
-    /// - `Left(DontSend)` if any succeeded, `Right(batch_result)` if all failed
+    /// - `Right(batch_result)` for a digest enqueue attempt, `Left(DontSend)` otherwise
     #[allow(clippy::type_complexity)]
     pub async fn continue_machine<N: NotificationSendChecker>(
         &self,
@@ -473,16 +485,18 @@ where
         for send_notif in send_notifs {
             match send_notif.send_notification().await {
                 Ok(r) => {
-                    let message_id = N::extract_message_id(&r);
-                    // cant really do anything if this fails, so we just ignore the error
-                    let _ = self
-                        .message_receipt_repo
-                        .record_message_id(
-                            message_id,
-                            notification_enabled.inner.owner_id.copied(),
-                            notification_enabled.inner.notification_id,
-                        )
-                        .await;
+                    if self.digest_email_enabled {
+                        let message_id = N::extract_message_id(&r);
+                        // Receipt storage is best-effort and only used for digest fallback.
+                        let _ = self
+                            .message_receipt_repo
+                            .record_message_id(
+                                message_id,
+                                notification_enabled.inner.owner_id.copied(),
+                                notification_enabled.inner.notification_id,
+                            )
+                            .await;
+                    }
                     results.push(Ok(r));
                     any_succeeded = true;
                 }
@@ -492,7 +506,7 @@ where
             }
         }
 
-        if any_succeeded {
+        if any_succeeded || !self.digest_email_enabled {
             (results, Either::Left(DontSend(())))
         } else {
             let next = notification_enabled.assert_failed();
@@ -512,10 +526,9 @@ where
 /// not the specific implementation or its generic adapter parameters.
 pub trait BulkDigestEgressStateMachine: Send + Sync + 'static {
     /// Try all endpoints for a user. Records message IDs for successes.
-    /// Only queues a batch email digest if ALL endpoints fail.
+    /// Queues a batch email digest when enabled and all endpoints fail.
     ///
-    /// Returns per-endpoint results and either `DontSend` (any succeeded)
-    /// or the batch result (all failed).
+    /// Returns per-endpoint results and the result of any digest enqueue attempt.
     #[allow(clippy::type_complexity)]
     fn continue_machine<N: NotificationSendChecker>(
         &self,
@@ -549,6 +562,8 @@ where
 /// the driver of the state machine which is used to reconcile the SNS failure messages
 /// with the digests that should be sent due to failure
 pub struct StateMachineDriverC<B, R, N> {
+    /// Whether this driver may schedule digest emails.
+    pub digest_email_enabled: bool,
     /// some R that implements [MessageReceiptRepo]
     pub message_receipt_repo: R,
     /// Some B that implements [DigestBatcher]
@@ -579,10 +594,15 @@ where
         &self,
         message_id: MessageId,
     ) -> Result<StateMachineDecisionC, Report> {
+        if !self.digest_email_enabled {
+            return Ok(StateMachineDecisionC::NoAction);
+        }
+
         let (user_id, notif_id) = self
             .message_receipt_repo
             .mark_message_failed(message_id)
             .await?;
+
         let did_all_pushes_fail = self
             .message_receipt_repo
             .did_all_messages_fail(user_id.copied(), notif_id)
@@ -617,8 +637,8 @@ where
 /// This abstracts [`StateMachineDriverC`] so callers only depend on the capability,
 /// not the specific implementation or its generic adapter parameters.
 pub trait BulkDigestFailureStateMachine: Send + Sync + 'static {
-    /// Mark a push notification message as failed and, if all pushes for that
-    /// user+notification have now failed, queue the notification for batch email digest.
+    /// Mark a push notification message as failed. When digests are enabled and all
+    /// pushes for the user and notification have failed, queue it for the digest.
     fn mark_message_as_failed(
         &self,
         message_id: MessageId,

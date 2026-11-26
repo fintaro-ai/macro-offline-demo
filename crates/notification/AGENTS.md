@@ -109,6 +109,10 @@ through the same service.
 
 ## Gotchas
 
+- The digest enablement setting gates ingress, push-failure fallback, Redis
+  digest rendering, and delivery of previously queued digest emails. The
+  egress worker acknowledges discarded emails as terminal skips.
+
 - A `user_notification_item_unsubscribe` row with `mentions_only` silences its
   channel for every event type except a direct mention
   (`item_preferences::is_direct_mention`, today `channel_mention`). Ingress

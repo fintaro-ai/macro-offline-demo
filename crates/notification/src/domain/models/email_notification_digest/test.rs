@@ -1021,3 +1021,21 @@ async fn test_ingest_user_exists_push_disabled_offline_returns_batch_was_queued(
         "Offline user should have queued exactly one digest"
     );
 }
+
+#[tokio::test]
+async fn disabled_digest_does_not_schedule_for_offline_user() {
+    let (mut driver, digest_calls) = create_driver(
+        MockUserExistenceChecker::with_user_exists(),
+        MockPushNotificationChecker::with_push_disabled(),
+        MockLastOnlineChecker::with_last_online(Duration::from_hours(2)),
+    );
+    driver.digest_email_enabled = false;
+    let notification = create_test_notification_row(TestNotification {
+        message: "hello".to_owned(),
+    });
+
+    let result = driver.ingest(notification).await.unwrap();
+
+    assert!(matches!(result, StateMachineDecisionA::DontSend(_)));
+    assert_eq!(digest_calls.load(std::sync::atomic::Ordering::Relaxed), 0);
+}

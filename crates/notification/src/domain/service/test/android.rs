@@ -160,6 +160,7 @@ async fn delivers_android_even_when_the_same_users_ios_endpoint_fails() {
         .await
         .unwrap();
     let egress = NotificationEgressService {
+        digest_email_enabled: true,
         queue: MockQueue::new(),
         repository: MockRepository::new(),
         realtime: MockRealtimeSender,
@@ -221,6 +222,7 @@ async fn seen_and_done_deliver_silent_clear_to_android_only_users() {
         }
         assert_eq!(messages.len(), 1);
         let egress = NotificationEgressService {
+            digest_email_enabled: true,
             queue: MockQueue::new(),
             repository: MockRepository::new(),
             realtime: MockRealtimeSender,
