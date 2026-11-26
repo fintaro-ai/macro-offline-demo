@@ -34,6 +34,7 @@ import {
 import { match } from 'ts-pattern';
 import { useOptionalAgentSession } from '../context/AgentSessionContext';
 import { useOpenPromptOrigin } from '../open-prompt-origin';
+import { isUnavailableSessionPreview } from '../state/code-execution';
 import { isCodeModeSupportCall } from '../state/code-mode-support';
 import { isControlMessage } from '../state/control-message';
 import { isNotificationMessage } from '../state/notification-message';
@@ -216,7 +217,15 @@ function ToolGroupPart(props: {
   const programFailures = (program: ReturnType<typeof programs>[number]) =>
     program.steps() > 0
       ? program.failures()
-      : receiptRows(program.id).filter((row) => row.status === 'failed').length;
+      : receiptRows(program.id).filter(
+          (row) => row.status === 'failed' && !isUnavailableSessionPreview(row)
+        ).length;
+  const previewUnavailable = () =>
+    programs().some((program) =>
+      (program.record()?.activity ?? receiptRows(program.id)).some(
+        isUnavailableSessionPreview
+      )
+    );
   const count = () =>
     programs().reduce(
       (total, program) => total + programSteps(program),
@@ -274,6 +283,7 @@ function ToolGroupPart(props: {
       <ToolGroup
         count={count()}
         failed={failed()}
+        previewUnavailable={previewUnavailable()}
         live={props.live}
         steps={props.live ? steps() : undefined}
         summary={props.live ? activity() : undefined}

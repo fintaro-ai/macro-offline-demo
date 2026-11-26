@@ -144,6 +144,33 @@ describe('Task.slug', () => {
 });
 
 describe('Task.create', () => {
+  test('builds a task mention from the returned document ID without another read', async () => {
+    const requests: Request[] = [];
+    globalThis.fetch = (async (input, init) => {
+      requests.push(
+        input instanceof Request ? input : new Request(input, init),
+      );
+      return Response.json({
+        documentId: '0198a4cc-e138-7670-a308-a6b766602720',
+        teamTaskId: 42,
+      });
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+
+    const task = await macro.tasks.create({ name: 'Fix imported timestamps' });
+    expect(task.toMention()).toEqual({
+      tag: '<m-document-mention>{"documentId":"0198a4cc-e138-7670-a308-a6b766602720","documentName":"Fix imported timestamps","blockName":"task"}</m-document-mention>',
+      mention: {
+        entity_type: 'document',
+        entity_id: '0198a4cc-e138-7670-a308-a6b766602720',
+      },
+    });
+    expect(requests).toHaveLength(1);
+  });
+
   test('sends initiative, assignees and due date with the create', async () => {
     const requests: Request[] = [];
     globalThis.fetch = (async (input, init) => {
@@ -684,7 +711,7 @@ describe('Task.create options', () => {
         body: 'Signing in sends you back to the login page.',
       } as unknown as { name: string }),
     ).rejects.toThrow(
-      'tasks.create does not take `title`, `body`; its options are `name`, `markdown`, `project`, `initiative`, `assignees`, `dueDate`, `team`, `shareWithTeam`.',
+      'tasks.create does not take `title`, `body`; its options are `name`, `markdown`, `project`, `initiative`, `assignees`, `dueDate`, `priority`, `status`, `team`, `shareWithTeam`.',
     );
     expect(requests).toHaveLength(0);
   });

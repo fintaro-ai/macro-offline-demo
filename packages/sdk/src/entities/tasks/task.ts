@@ -164,10 +164,11 @@ export class Task extends Document {
     });
     if (typeof opts.name !== 'string' || !opts.name.trim())
       throw new MacroError('tasks.create needs `name`, the task title.');
+    const name = opts.name;
     const { documentId } = unwrap(
       await client.storage.createTaskHandler({
         body: {
-          taskName: opts.name,
+          taskName: name,
           markdown: opts.markdown ?? null,
           projectId: opts.project?.id ?? null,
           teamId: opts.team?.id ?? null,
@@ -176,7 +177,7 @@ export class Task extends Document {
         },
       }),
     );
-    return new Task(client, documentId);
+    return new Task(client, documentId).withListed({ documentName: name });
   }
 
   /**
@@ -350,6 +351,10 @@ export class Task extends Document {
    */
   override webUrl(): string {
     return `${this.client.webAppUrl}/app/task/${this.id}`;
+  }
+
+  protected override get mentionBlockName(): string {
+    return 'task';
   }
 
   /** Search tasks by name and content, most relevant first, auto-paginated; `maxItems` caps the total. */

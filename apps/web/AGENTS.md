@@ -1759,6 +1759,10 @@ Use the red five-dot × for persisted failed turns in the redesigned desktop
 Agents list; keep Home and the legacy phone list on their existing `bg-failure`
 status dot. Open the session to inspect its error.
 
+Keep failed `Present Session View` SDK activity visible as a preview notice in
+tool groups and exclude it from the failure count. Show the outcome of the
+task create on its own step and keep a runtime timeout visible.
+
 ### Agent transcript projection
 
 Key transcript rows by the fold's `FoldedMessage.key` (`<turn>:<author kind>`);
@@ -1899,6 +1903,7 @@ on mobile; retain power controls and polling while waiting.
 
 ## Interface icons
 - Task rows, property values, document mention pills, and @mention menu rows use `TaskStatusIcon` with the current status property; use the task subtype completion flag only when a recognized status is unavailable. Task lists edit status and priority through leading `TaskPropertyControl` icons before the title, not duplicate columns or trailing pills. Mention pills show status only in that leading icon, not again among the trailing task badges. Keep generic navigation and creation on the custom checked-square task icon, independent of task state.
+- For a task mention imported from Markdown, use the task UUIDv7 creation time for the existing recent-mention fallback and recheck a missing preview once during that window. Honor access denials immediately.
 - Read [the icon system rules](src/components/icon/system/README.md) before adding or changing interface icons. Reuse the original Macro SVG family via individual `@icon/system/...` imports; do not introduce another icon set.
 - If a glyph is missing, author original SVG geometry on the 24-unit grid with round caps/joins, restrained detail, `currentColor`, and the documented theme-aware weight. Never trace or import proprietary symbol paths. Match active/bold variants and review 14/16/20/24 px in light and dark mode.
 - Interface glyphs never animate on press or hover; do not add shared or per-button bounce, turn, or scale effects. Disclosure carets and loading spinners keep their state-driven motion. Preserve accessible control names.

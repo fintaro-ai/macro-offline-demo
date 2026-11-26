@@ -25,7 +25,7 @@ export interface ToolCardProps {
   args?: Record<string, string>;
   /** Status text or counts after the detail; a failed call says so by default. */
   trailing?: JSX.Element;
-  status: ToolStatus;
+  status: ToolStatus | 'unavailable';
   /** Fade the whole card, the chat block's failed-tool treatment. */
   muted?: boolean;
   /** Controlled open state; omit to let the card manage its own. */
@@ -39,7 +39,8 @@ export interface ToolCardProps {
 }
 
 export function ToolCard(props: ToolCardProps) {
-  const active = () => isToolActive(props.status);
+  const active = () =>
+    props.status !== 'unavailable' && isToolActive(props.status);
   const [uncontrolledOpen, setUncontrolledOpen] = createSignal(
     props.defaultOpen ?? false
   );
