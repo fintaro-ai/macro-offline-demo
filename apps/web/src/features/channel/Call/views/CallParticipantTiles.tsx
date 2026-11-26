@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
+import { Zoompinch, type ZoompinchHandle } from '@core/component/Zoompinch';
 import { touchHandler } from '@core/directive/touchHandler';
 import { isMobile } from '@core/mobile/isMobile';
 import { getDisplayName, tryMacroId } from '@core/user';
@@ -10,7 +11,15 @@ import Screencast from '@icon/system/regular/screencast.svg';
 import { Popover } from '@kobalte/core/popover';
 import { Badge, Button, cn } from '@ui';
 import type { RemoteParticipant, Track } from 'livekit-client';
-import { createSignal, type JSXElement, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  type JSXElement,
+  on,
+  onCleanup,
+  Show,
+} from 'solid-js';
 import { useCallContext } from '../CallContext';
 import { MutedForYouBadge } from '../components/MutedForYouBadge';
 import { useCallVolumeOptional } from '../context/call-volume';
@@ -41,6 +50,13 @@ function trackAspectRatio(track: Track | undefined) {
     : 16 / 9;
 }
 
+function containedDimensions(ratio: number) {
+  return {
+    width: `min(100cqw,calc(100cqh * ${ratio}))`,
+    height: `min(100cqh,calc(100cqw / ${ratio}))`,
+  };
+}
+
 function ParticipantTileWrapper(props: {
   isSpeaking: boolean;
   stage?: boolean;
@@ -52,11 +68,18 @@ function ParticipantTileWrapper(props: {
   onTogglePin?: () => void;
   pinName?: string;
   pinEnabled?: boolean;
+  screenShare?: {
+    track: Track | undefined;
+    zoomed: boolean;
+    onZoomed: (zoomed: boolean) => void;
+  };
   hidden?: boolean;
   actions?: JSXElement;
   class?: string;
 }) {
   const [menuOpen, setMenuOpen] = createSignal(false);
+  const shareZoomed = () => props.screenShare?.zoomed ?? false;
+  let zoomHandle: ZoompinchHandle | undefined;
   let tile: HTMLDivElement | undefined;
   const openMenu = () => {
     if (isMobile() && props.pinEnabled) setMenuOpen(true);
@@ -65,14 +88,23 @@ function ParticipantTileWrapper(props: {
   // tile crops a 16:9 camera to a zoomed-in strip. Taller cells (phones,
   // grids) still fill, so portrait video keeps the space.
   // Cells can shrink to fit the screen-share strip and picture-in-picture grid.
-  const stageDimensions = () => {
-    if (!props.stage) return undefined;
-    const ratio = props.aspectRatio ?? 16 / 9;
-    return {
-      width: `min(100cqw,calc(100cqh * ${ratio}))`,
-      height: `min(100cqh,calc(100cqw / ${ratio}))`,
-    };
-  };
+  const tileDimensions = () => containedDimensions(props.aspectRatio ?? 16 / 9);
+  const surfacePin = () => (
+    <Show when={props.pinEnabled && props.onTogglePin && !isMobile()}>
+      <button
+        type="button"
+        class={cn(
+          'absolute inset-0 z-30 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent',
+          shareZoomed() && 'pointer-events-none'
+        )}
+        aria-label={t(props.isPinned ? 'calls.unpinNamed' : 'calls.pinNamed', {
+          name: props.pinName ?? '',
+        })}
+        aria-pressed={props.isPinned ?? false}
+        onClick={props.onTogglePin}
+      />
+    </Show>
+  );
   return (
     <Popover
       open={menuOpen()}
@@ -110,30 +142,45 @@ function ParticipantTileWrapper(props: {
           }}
           data-call-tile=""
           data-call-stage={props.stage ? '' : undefined}
-          style={stageDimensions()}
+          style={props.stage ? tileDimensions() : undefined}
           data-call-participant={props.participantId}
           class={cn(
             'group/tile relative isolate flex h-full w-[min(100cqw,calc(100cqh*16/9))] items-center justify-center rounded-lg overflow-hidden bg-panel border border-edge-muted',
             props.isConnecting && 'animate-pulse'
           )}
         >
+          <Show when={props.screenShare} fallback={surfacePin()}>
+            {(share) => (
+              <div
+                class={cn(
+                  'size-full select-none',
+                  shareZoomed() && 'cursor-grab active:cursor-grabbing'
+                )}
+                onDblClick={() =>
+                  zoomHandle?.engine.applyTransform(1, [0.5, 0.5], [0.5, 0.5])
+                }
+              >
+                <Zoompinch
+                  class="relative size-full overflow-hidden [container-type:size]"
+                  canvasStyle={tileDimensions()}
+                  clampBounds
+                  zoomOnWheel
+                  handleRef={(handle) => {
+                    zoomHandle = handle;
+                  }}
+                  onUpdate={(engine) => share().onZoomed(engine.scale > 1)}
+                  overlay={surfacePin()}
+                >
+                  <TrackView track={share().track} fit="contain" />
+                </Zoompinch>
+              </div>
+            )}
+          </Show>
           {props.children}
           <Show when={props.isSpeaking}>
             <div
               aria-hidden="true"
               class="pointer-events-none absolute inset-0 z-20 rounded-[inherit] border-2 border-success"
-            />
-          </Show>
-          <Show when={props.pinEnabled && props.onTogglePin && !isMobile()}>
-            <button
-              type="button"
-              class="absolute inset-0 z-30 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-              aria-label={t(
-                props.isPinned ? 'calls.unpinNamed' : 'calls.pinNamed',
-                { name: props.pinName ?? '' }
-              )}
-              aria-pressed={props.isPinned ?? false}
-              onClick={props.onTogglePin}
             />
           </Show>
           <div
@@ -452,11 +499,23 @@ export function ScreenShareTile(props: {
   const displayName = () =>
     props.participant.name?.trim() ||
     (macroId() ? getDisplayName(macroId()) : t('calls.guest'));
+  const publication = createMemo(() => {
+    callCtx.trackVersion();
+    return props.participant.getTrackPublication(LK_TRACK_SOURCE.ScreenShare);
+  });
   const screenTrack = () => {
     callCtx.trackVersion();
-    return props.participant.getTrackPublication(LK_TRACK_SOURCE.ScreenShare)
-      ?.track;
+    return publication()?.track;
   };
+  const [zoomed, setZoomed] = createSignal(false);
+
+  createEffect(
+    on([publication, zoomed], ([share, isZoomed]) => {
+      if (!share || !isZoomed) return;
+      callCtx.setScreenShareZoomed(share, true);
+      onCleanup(() => callCtx.setScreenShareZoomed(share, false));
+    })
+  );
 
   return (
     <ParticipantTileWrapper
@@ -470,10 +529,17 @@ export function ScreenShareTile(props: {
       isPinned={props.isPinned}
       onTogglePin={props.onTogglePin}
       pinEnabled={props.pinEnabled}
+      screenShare={{
+        get track() {
+          return screenTrack();
+        },
+        get zoomed() {
+          return zoomed();
+        },
+        onZoomed: setZoomed,
+      }}
       pinName={t('calls.participantScreen', { name: displayName() })}
     >
-      <TrackView track={screenTrack()} fit="contain" />
-
       <VideoTag class="max-w-[80%]">
         <Show when={props.isPinned}>
           <PinIcon class="size-3 shrink-0" />

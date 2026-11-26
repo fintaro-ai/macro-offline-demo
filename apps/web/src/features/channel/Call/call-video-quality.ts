@@ -1,4 +1,5 @@
 import type {
+  RemoteTrackPublication,
   Room,
   ScreenShareCaptureOptions,
   TrackPublishOptions,
@@ -183,12 +184,30 @@ export function screenSharePublishOptions(
   };
 }
 
-/** Requests the viewer's chosen layer for every remote video track. */
-export function applyViewQuality(room: Room, quality: ViewQuality) {
-  const target = VIEW_QUALITIES[quality].quality;
-  for (const participant of room.remoteParticipants.values()) {
-    for (const publication of participant.videoTrackPublications.values()) {
-      publication.setVideoQuality(target);
-    }
-  }
+type VideoPublication = Pick<RemoteTrackPublication, 'setVideoQuality'>;
+
+export function createViewQualityController(viewQuality: () => ViewQuality) {
+  const zoomedShares = new WeakSet<VideoPublication>();
+  const qualityFor = (publication: VideoPublication) =>
+    zoomedShares.has(publication) ? 'auto' : viewQuality();
+
+  return {
+    qualityFor,
+    setScreenShareZoomed(publication: VideoPublication, zoomed: boolean) {
+      if (zoomed) zoomedShares.add(publication);
+      else zoomedShares.delete(publication);
+      publication.setVideoQuality(
+        VIEW_QUALITIES[qualityFor(publication)].quality
+      );
+    },
+    applyViewQuality(room: Room) {
+      for (const participant of room.remoteParticipants.values()) {
+        for (const publication of participant.videoTrackPublications.values()) {
+          publication.setVideoQuality(
+            VIEW_QUALITIES[qualityFor(publication)].quality
+          );
+        }
+      }
+    },
+  };
 }
