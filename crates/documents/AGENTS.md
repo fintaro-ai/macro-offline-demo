@@ -36,6 +36,8 @@ word docs, Illustrator/Photoshop files).
   An empty batch reads the revision with a view receipt; edits need an edit
   receipt. Stale revisions and ops that do not apply come back as `ok: false`
   results, not errors, so the caller can reread and rebuild.
+  Only a positive `applied` count confirms a write. A read or an unchanged
+  batch returns zero.
 - `src/domain/word_document.rs`: Word tools read and edit the DOCX live copy
   through the editing worker. A DOCX nobody has opened yet is seeded first from
   its stored parts (`S3DocumentFiles`), in the editor's exact Loro shape
@@ -59,9 +61,9 @@ word docs, Illustrator/Photoshop files).
 - `src/domain/ai_edit.rs`: SDK editing of markdown documents and tasks by
   instructions. `POST /{id}/ai-edit` runs EditDocument's `AiEditingService`
   (admission, models, metering) with a token minted like EditDocument's: 422
-  `edit_refused` is the worker's clarification, 502 `edit_failed` may have
-  partly applied, and a client disconnect drops the worker call (never spawn
-  it).
+  `edit_refused` means nothing was applied and can include a clarification,
+  502 `edit_failed` means an edit may have partly applied, and a client
+  disconnect drops the worker call (never spawn it).
 - `src/inbound/axum_router/canvas.rs`: the SDK's canvas routes,
   `POST /{id}/canvas/{scene,render,edits,ai-edit}`, over `CanvasService` with
   `CanvasRouteDeps`. Calls run as `CanvasCaller` (the acting user, plus the bot

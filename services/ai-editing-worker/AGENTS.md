@@ -17,6 +17,7 @@ before touching the edit flow.
 - `src/document-ops/`: `runDocumentOps` applies a validated `DocumentOp[]`
   batch to a markdown doc as a Loro peer, with no model: all ops or none,
   revision-checked, acknowledged by the sync service (`POST /document-ops`).
+  A read or a batch that leaves the document unchanged returns `applied: 0`.
 - `src/canvas/`: bounded CanvasEditor SDK, real QuickJS runner, live graphics/Loro
   session, supervised writers, renderer-based text fitting, vision reads and
   concurrency/acknowledgement tests. `direct.ts` runs main-agent SDK batches through
