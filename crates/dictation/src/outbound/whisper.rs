@@ -5,7 +5,9 @@
 //! can serve dictation without audio or transcripts being stored by the
 //! provider. This adapter never logs either.
 
-use crate::domain::{AudioFormat, DictationError, Recording, Transcript, TranscriptionProvider};
+use crate::domain::{
+    AudioFormat, DictationError, LanguageHint, Recording, Transcript, TranscriptionProvider,
+};
 use async_openai::{
     Client,
     config::OpenAIConfig,
@@ -31,6 +33,12 @@ const RETRY_BUDGET: Duration = Duration::from_secs(10);
 /// Deadline for reaching the provider, so an unreachable endpoint fails fast
 /// enough for a [`super::FallbackTranscriber`] to answer in time.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
+/// Punctuated sample sentences sent as the prompt. Whisper continues the style
+/// of its prompt; without one, some recordings come back lowercase and
+/// unpunctuated (seen with `large-v3-turbo`).
+const GERMAN_STYLE_PROMPT: &str = "Hallo, wie geht es dir? Gut, danke.";
+/// The English counterpart of [`GERMAN_STYLE_PROMPT`].
+const ENGLISH_STYLE_PROMPT: &str = "Hello, how are you? Fine, thanks.";
 
 /// Speech-to-text through OpenAI Whisper.
 pub struct WhisperTranscriber {
@@ -74,6 +82,16 @@ impl WhisperTranscriber {
     }
 }
 
+/// The style prompt for a recording in `language`. Other languages get none,
+/// because a prompt in the wrong language can steer Whisper toward it.
+fn style_prompt(language: Option<&LanguageHint>) -> Option<&'static str> {
+    match language?.as_str() {
+        "de" => Some(GERMAN_STYLE_PROMPT),
+        "en" => Some(ENGLISH_STYLE_PROMPT),
+        _ => None,
+    }
+}
+
 /// Startup failures for [`WhisperTranscriber::new`].
 #[derive(Debug, thiserror::Error)]
 pub enum WhisperConfigError {
@@ -107,6 +125,7 @@ impl TranscriptionProvider for WhisperTranscriber {
         let request = CreateTranscriptionRequest {
             file: AudioInput::from_bytes(filename, bytes),
             model: MODEL.to_owned(),
+            prompt: style_prompt(language.as_ref()).map(str::to_owned),
             language: language.map(|hint| hint.to_string()),
             response_format: Some(AudioResponseFormat::VerboseJson),
             ..Default::default()

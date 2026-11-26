@@ -48,12 +48,22 @@ async fn posts_whisper_multipart_with_server_credential_and_reads_duration() {
         "name=\"model\"\r\n\r\nwhisper-1",
         "name=\"response_format\"\r\n\r\nverbose_json",
         "name=\"language\"\r\n\r\nen",
+        "name=\"prompt\"\r\n\r\nHello, how are you? Fine, thanks.",
         "filename=\"dictation.ogg\"",
         "OggS",
     ] {
         assert!(body.contains(expected), "missing {expected:?} in {body:?}");
     }
     assert_eq!(recording().format(), AudioFormat::Ogg);
+}
+
+#[test]
+fn style_prompts_only_languages_that_have_one() {
+    let hint = |code: &str| code.parse::<LanguageHint>().unwrap();
+    assert_eq!(style_prompt(Some(&hint("de"))), Some(GERMAN_STYLE_PROMPT));
+    assert_eq!(style_prompt(Some(&hint("en"))), Some(ENGLISH_STYLE_PROMPT));
+    assert_eq!(style_prompt(Some(&hint("fr"))), None);
+    assert_eq!(style_prompt(None), None);
 }
 
 #[tokio::test]

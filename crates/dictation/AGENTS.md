@@ -12,7 +12,8 @@ and returns text — nothing is stored.
 - `src/domain/models.rs`: `Recording`/`Transcript` value objects and limits
   (`MAX_AUDIO_BYTES`, `MAX_AUDIO_DURATION`).
 - `src/domain/ports.rs`: `TranscriptionProvider` / `RecordingInspector` traits.
-- `src/outbound/whisper.rs`: the OpenAI Whisper adapter.
+- `src/outbound/whisper.rs`: the OpenAI Whisper adapter; sends a punctuated
+  style prompt for German and English so the text keeps case and punctuation.
 - `src/outbound/fallback.rs`: `FallbackTranscriber`, which retries a provider
   failure on a second provider (a self-hosted Whisper server first, OpenAI after).
 - `src/inbound/axum_router.rs`: the authenticated, rate-limited HTTP endpoint.
