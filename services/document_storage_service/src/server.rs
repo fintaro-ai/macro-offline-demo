@@ -918,9 +918,13 @@ async fn run_server() -> anyhow::Result<()> {
         recording_storage,
         config.livekit_server_url.as_ref(),
     )
-    .with_summarizer(AiCallSummarizer::new(
-        ai_usage::pg_recorder_with_enforcement(db.clone(), config.enable_ai_usage_enforcement),
-    ));
+    .with_summarizer(
+        AiCallSummarizer::new(ai_usage::pg_recorder_with_enforcement(
+            db.clone(),
+            config.enable_ai_usage_enforcement,
+        ))
+        .with_host_language(db.clone()),
+    );
     if let Some(secret) = internal_call_secret {
         call_service_builder = call_service_builder.with_internal_call_secret(secret);
     }
@@ -1052,6 +1056,25 @@ async fn run_server() -> anyhow::Result<()> {
         ),
         db.clone(),
         consumer_cancellation_token.clone(),
+    ));
+    let document_creator = documents_hex::domain::create::DocumentCreator::new(
+        document_service.clone(),
+        markdown_initializer,
+        documents_hex::outbound::document_bytes_upload::ReqwestDocumentBytesUploader::default(),
+        documents_hex::outbound::mention_tracker::LexicalCommsMentionTracker::new(
+            db.clone(),
+            lexical_client.clone(),
+        ),
+    )
+    .with_creation_observer(usage_analytics.clone().map(|analytics| {
+        analytics as Arc<dyn documents_hex::domain::create::DocumentCreationObserver>
+    }));
+    let call_service_builder = call_service_builder.with_transcript_documents(Arc::new(
+        crate::outbound::call_transcript_documents::CallTranscriptDocumentsAdapter::new(
+            db.clone(),
+            document_creator.clone(),
+            project_service.clone(),
+        ),
     ));
     let call_service_builder = call_service_builder.with_channel_threads(Arc::new(
         call::outbound::channel_threads::MessageChannelThreads::new(call_root_poster.clone()),
@@ -1484,16 +1507,30 @@ async fn run_server() -> anyhow::Result<()> {
         tracing::info!("task dedup reranking disabled; using vector-similarity order");
         CohereReranker::disabled()
     };
-    let dictation_base_url = config.dictation_base_url.value().or(openai_base_url);
-    let dictation_state = dictation::inbound::axum_router::DictationRouterState::new(
-        dictation::domain::DictationServiceImpl::new(
+    // A dedicated dictation endpoint (e.g. a self-hosted Whisper server) is
+    // preferred; the OpenAI endpoint answers whenever it fails.
+    let dictation_base_url = config.dictation_base_url.value();
+    let mut dictation_transcriber = dictation::outbound::FallbackTranscriber::new(
+        dictation::outbound::WhisperTranscriber::with_api_base(
+            &config.openai_api_key,
+            dictation_base_url.or(openai_base_url),
+        )?,
+    );
+    if dictation_base_url.is_some_and(|url| Some(url) != openai_base_url) {
+        dictation_transcriber = dictation_transcriber.with_fallback(
             dictation::outbound::WhisperTranscriber::with_api_base(
                 &config.openai_api_key,
-                dictation_base_url,
+                openai_base_url,
             )?,
+        );
+    }
+    let dictation_state = dictation::inbound::axum_router::DictationRouterState::new(
+        dictation::domain::DictationServiceImpl::new(
+            dictation_transcriber,
             dictation::outbound::SymphoniaRecordingInspector,
             ai_usage::pg_recorder_with_enforcement(db.clone(), config.enable_ai_usage_enforcement),
-        ),
+        )
+        .with_language_preferences(dictation::outbound::PgLanguagePreferences::new(db.clone())),
         RateLimitServiceImpl {
             repo: RedisRateLimitAdapter {
                 redis: redis_client.clone(),
@@ -1963,18 +2000,6 @@ async fn run_server() -> anyhow::Result<()> {
         )
         .with_entity_access((*entity_access_service).clone());
 
-    let document_creator = documents_hex::domain::create::DocumentCreator::new(
-        document_service.clone(),
-        markdown_initializer,
-        documents_hex::outbound::document_bytes_upload::ReqwestDocumentBytesUploader::default(),
-        documents_hex::outbound::mention_tracker::LexicalCommsMentionTracker::new(
-            db.clone(),
-            lexical_client.clone(),
-        ),
-    )
-    .with_creation_observer(usage_analytics.clone().map(|analytics| {
-        analytics as Arc<dyn documents_hex::domain::create::DocumentCreationObserver>
-    }));
     // Forms' ids are their surfaces' ids, so the public surface API asks the
     // forms domain which ids are taken.
     let collab_surface_service = Arc::new(

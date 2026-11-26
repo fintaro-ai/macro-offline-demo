@@ -74,8 +74,9 @@ maybe_env_vars! {
     /// OpenAI-compatible API base (e.g. an LLM gateway such as New API, with
     /// `/v1`) for task-dedup embeddings. Unset uses the public OpenAI API.
     pub struct OpenaiBaseUrl;
-    /// OpenAI-compatible API base for dictation (Whisper). Unset falls back to
-    /// `OPENAI_BASE_URL`, then to the public OpenAI API.
+    /// OpenAI-compatible API base for dictation (Whisper). Unset uses
+    /// `OPENAI_BASE_URL`, then the public OpenAI API; set, those answer each
+    /// recording this endpoint fails.
     pub struct DictationBaseUrl;
     /// Cohere-compatible rerank endpoint for task dedup. Unset uses Cohere.
     pub struct CohereRerankUrl;

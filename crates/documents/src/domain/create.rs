@@ -610,7 +610,7 @@ where
     }
 
     /// Create a plaintext document using the lifecycle implied by its file type.
-    #[tracing::instrument(skip(self, document), err)]
+    #[tracing::instrument(skip(self, principal, document), err)]
     pub async fn create_plain_text(
         &self,
         principal: &CreationPrincipal,
@@ -685,7 +685,7 @@ where
     }
 
     /// Create a markdown text document and initialize sync-service.
-    #[tracing::instrument(skip(self, document), err)]
+    #[tracing::instrument(skip(self, principal, document), err)]
     pub async fn create_markdown_text(
         &self,
         principal: &CreationPrincipal,
@@ -707,7 +707,7 @@ where
 
     /// Create a markdown document from a Notion page and initialize
     /// sync-service.
-    #[tracing::instrument(skip(self, document), err)]
+    #[tracing::instrument(skip(self, principal, document), err)]
     pub async fn create_notion_markdown(
         &self,
         principal: &CreationPrincipal,
@@ -856,7 +856,7 @@ where
     }
 
     /// Create a text file and upload it to document storage.
-    #[tracing::instrument(skip(self, document), err)]
+    #[tracing::instrument(skip(self, principal, document), err)]
     pub async fn create_text_file(
         &self,
         principal: &CreationPrincipal,

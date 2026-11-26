@@ -122,29 +122,110 @@ const CALL_NAME_MAX_CHARS: usize = 80;
 #[derive(Clone)]
 pub struct AiCallSummarizer {
     recorder: std::sync::Arc<dyn ai_usage::UsageRecorder>,
+    /// Reads the host's interface language; without it summaries follow the
+    /// transcript's language.
+    host_language_db: Option<sqlx::PgPool>,
 }
 
 impl AiCallSummarizer {
     /// Create a new [`AiCallSummarizer`] that records usage via `recorder`.
     pub fn new(recorder: std::sync::Arc<dyn ai_usage::UsageRecorder>) -> Self {
-        Self { recorder }
+        Self {
+            recorder,
+            host_language_db: None,
+        }
     }
+
+    /// Write summaries in the interface language of the call's host (their
+    /// own, else their team's), read from `db`.
+    pub fn with_host_language(mut self, db: sqlx::PgPool) -> Self {
+        self.host_language_db = Some(db);
+        self
+    }
+
+    /// The host's interface language as a BCP 47 tag, when one is set.
+    async fn host_language(&self, call_id: &Uuid) -> Option<String> {
+        let db = self.host_language_db.as_ref()?;
+        let language = sqlx::query_scalar!(
+            r#"
+            SELECT COALESCE(u.language, t.language) AS "language"
+            FROM "User" u
+            LEFT JOIN team_user tu ON tu.user_id = u.id
+            LEFT JOIN team t ON t.id = tu.team_id
+            WHERE u.id = (
+                SELECT created_by FROM call_records WHERE id = $1
+                UNION ALL
+                SELECT created_by FROM calls WHERE id = $1
+                LIMIT 1
+            )
+            LIMIT 1
+            "#,
+            call_id
+        )
+        .fetch_optional(db)
+        .await
+        .inspect_err(|e| tracing::warn!(error = ?e, %call_id, "failed to read call host language"))
+        .ok()
+        .flatten()
+        .flatten()?;
+        language_tag(&language)
+    }
+}
+
+/// Accept only a plain BCP 47 tag, since the value is placed in a prompt.
+fn language_tag(language: &str) -> Option<String> {
+    let tag = language.trim();
+    let plain = !tag.is_empty()
+        && tag.len() <= 35
+        && tag
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    plain.then(|| tag.to_string())
+}
+
+/// The summary prompt with the language the summary must be written in.
+fn summary_system_prompt(language: Option<&str>) -> String {
+    let rule = match language {
+        Some(tag) => format!(
+            "- Write the summary in the language with the BCP 47 tag `{tag}`, \
+             whatever language the transcript is in."
+        ),
+        None => "- Write the summary in the main language spoken in the transcript.".to_string(),
+    };
+    format!("{SUMMARIZATION_SYSTEM_PROMPT}\n{rule}")
+}
+
+/// The naming prompt, keeping the title in the summary's language.
+fn call_name_system_prompt() -> String {
+    format!(
+        "{CALL_NAME_SYSTEM_PROMPT}\n\nWrite the title in the language of the summary, \
+         keeping its capitalization rules for titles."
+    )
 }
 
 impl CallSummarizer for AiCallSummarizer {
     type Err = anyhow::Error;
 
-    #[tracing::instrument(skip(self, transcript), fields(segment_count = transcript.len()), err)]
+    #[tracing::instrument(
+        skip(self, transcript),
+        fields(segment_count = transcript.len(), summary.language = tracing::field::Empty),
+        err
+    )]
     async fn summarize_call(
         &self,
         call_id: &Uuid,
         transcript: Vec<CallRecordTranscriptSegment>,
     ) -> Result<Option<String>, Self::Err> {
         let user_message = format_transcript_prompt(call_id, &transcript);
+        let language = self.host_language(call_id).await;
+        tracing::Span::current().record(
+            "summary.language",
+            language.as_deref().unwrap_or("transcript"),
+        );
 
         let raw = agent::complete(
             SUMMARIZATION_MODEL,
-            SUMMARIZATION_SYSTEM_PROMPT,
+            &summary_system_prompt(language.as_deref()),
             &user_message,
             self.recorder.as_ref(),
             ai_usage::UsageContext::system(ai_usage::AiFeature::CallSummary),
@@ -182,7 +263,7 @@ impl CallSummarizer for AiCallSummarizer {
 
         let raw = agent::complete(
             SUMMARIZATION_MODEL,
-            CALL_NAME_SYSTEM_PROMPT,
+            &call_name_system_prompt(),
             &user_message,
             self.recorder.as_ref(),
             ai_usage::UsageContext::system(ai_usage::AiFeature::CallSummary),
