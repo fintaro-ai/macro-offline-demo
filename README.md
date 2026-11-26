@@ -258,14 +258,6 @@ To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <br />
 
-# Security
-
-<img width="520" alt="ISO 27001 and SOC 2 Type II badges" src=".github/readme/security-badges.svg" />
-
-Enterprise-grade security. Zero data retention with model providers, including no training on customer data. SOC 2 Type II certified. We welcome responsible security reports and pay bounties in accordance with severity and impact. Send reports to [security@macro.com](mailto:security@macro.com).
-
-<br />
-
 # License
 
 Macro is fully open source — not "open core" — under the GNU Affero General Public License v3.0. See `LICENSE.txt` for details.
