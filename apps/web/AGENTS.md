@@ -437,6 +437,9 @@ verify wrapped-thread reading gaps, drafts, fullscreen navigation, and local-vol
 indicators across call surfaces. Verify call-panel changes in the full call host
 with screenshots; list signed-in call checks separately instead of blocking on
 authentication.
+The full call host also exercises wheel zoom, drag, double-click reset, and
+touch pinch with two remote screen shares. Keep zoom state per tile and request
+the highest layer for that share until reset or teardown.
 Gate new speaking-agent admission with `enable-speaking-call-participant`; keep the shared account/call-scoped lifecycle query and existing-generation controls available when the flag is off or unavailable. Trust only the lifecycle's exact bot identity and generation together with the reserved server voice role; vcd is STANDARD and additionally requires the server bot attribute and owner-hashed UUIDv4 identity. Hide stale vcd identities even though they are not AGENT participants, preserve transcription-agent exclusion, and carry the observed generation and control version through authenticated controls. Refresh a stale-version conflict without replaying the command. Pause and global output mute stop listening and reset context. Verify controls and attached synthetic playback with `Call/discussion/browser-test/voice.playwright.config.ts` under the isolated network namespace; this fixture is not a provider or RTC transport acceptance test.
 Keep participant-volume fills inside their stationary track and desktop media-permission badges above the device-settings arrow; place avatar microphone-mute badges at bottom-right and personal-volume mute badges at bottom-left, with each bounded to half the avatar width so both stay visible. Verify these in the full call host.
 Keep participant-volume popovers limited to the slider and volume readout, and render inline mute statuses as bare icons so tile labels retain their height.

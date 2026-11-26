@@ -26,6 +26,7 @@ import type {
   LocalAudioTrack,
   LocalTrack,
   RemoteParticipant,
+  RemoteTrackPublication,
   Room,
   ScreenShareCaptureOptions,
 } from 'livekit-client';
@@ -50,8 +51,8 @@ import { publishCallResolution } from './call-resolution';
 import { createCallSoundPlayer } from './call-sound-player';
 import {
   applyShareMode,
-  applyViewQuality,
   CAMERA_CAPTURE,
+  createViewQualityController,
   isShareMode,
   isShareQuality,
   isViewQuality,
@@ -532,6 +533,10 @@ export type CallState = {
   setShareMode: (value: ShareMode) => Promise<void>;
   /** Which layer this viewer receives of other people's video */
   viewQuality: () => ViewQuality;
+  setScreenShareZoomed: (
+    publication: RemoteTrackPublication,
+    zoomed: boolean
+  ) => void;
   /** Choose the received layer; applies to the current call at once */
   setViewQuality: (value: ViewQuality) => void;
   /** Switch active audio input device */
@@ -1500,6 +1505,8 @@ function createCallState() {
     return livekitJsPromise;
   }
 
+  const viewQualityController =
+    createViewQualityController(persistedViewQuality);
   const livekitJsOptions: LivekitJsCallControllerOptions = {
     expectedVoiceParticipant: voice.expectedParticipant,
     room,
@@ -1510,7 +1517,7 @@ function createCallState() {
       connectionState: store.connectionState,
     }),
     currentMicrophoneCaptureOptions,
-    viewQuality: persistedViewQuality,
+    viewQuality: viewQualityController.qualityFor,
     isActiveConnectionState: isActiveCallConnectionState,
     cancelPendingMediaSetup,
     nextMediaSetupVersion,
@@ -2052,10 +2059,11 @@ function createCallState() {
       }
     },
     viewQuality: persistedViewQuality,
+    setScreenShareZoomed: viewQualityController.setScreenShareZoomed,
     setViewQuality: (value) => {
       setPersistedViewQuality(value);
       const r = room();
-      if (r) applyViewQuality(r, value);
+      if (r) viewQualityController.applyViewQuality(r);
     },
     switchAudioInput,
     switchAudioOutput,
