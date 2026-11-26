@@ -36,6 +36,8 @@ pub(crate) const ALLOWED_EVENTS: &[&str] = &[
     "ai_message_sent",
     "ai_run_started",
     "ai_run_finished",
+    "agent_run_started",
+    "agent_run_finished",
     "integration_connected",
     "integration_disconnected",
     "sync_finished",
@@ -169,6 +171,52 @@ closed_enum!(
     /// Any other failure.
     Other => "other",
 });
+
+closed_enum!(
+    /// Why an AI run or a sync ended badly: a fixed list, never an error
+    /// message.
+    UsageErrorClass, "fehlerklasse", {
+    /// It took too long or went quiet.
+    Timeout => "timeout",
+    /// The model or its provider failed.
+    ModelError => "model_error",
+    /// The user or the system stopped it.
+    Cancelled => "cancelled",
+    /// A tool failed.
+    ToolError => "tool_error",
+    /// The account or its connection was not allowed in.
+    Auth => "auth",
+    /// The provider asked us to slow down.
+    RateLimited => "rate_limited",
+    /// The provider was not reachable or answered with a server error.
+    ProviderUnavailable => "provider_unavailable",
+    /// Any other failure.
+    Other => "other",
+});
+
+impl UsageErrorClass {
+    /// Class of an ACP stop reason. `None` for the reasons that are not a
+    /// failure (`end_turn`, `max_tokens`, `max_turn_requests`).
+    pub fn from_stop_reason(reason: &str) -> Option<Self> {
+        match reason {
+            "end_turn" | "max_tokens" | "max_turn_requests" => None,
+            "cancelled" => Some(Self::Cancelled),
+            "refusal" | "error" => Some(Self::ModelError),
+            _ => Some(Self::Other),
+        }
+    }
+
+    /// Class of an HTTP status a provider answered with.
+    pub fn from_http_status(status: u16) -> Self {
+        match status {
+            401 | 403 => Self::Auth,
+            408 | 504 => Self::Timeout,
+            429 => Self::RateLimited,
+            500..=599 => Self::ProviderUnavailable,
+            _ => Self::Other,
+        }
+    }
+}
 
 closed_enum!(
     /// How long a call took.
@@ -330,6 +378,8 @@ closed_enum!(
     Standard => "standard",
     /// Large reasoning models.
     Reasoning => "reasoning",
+    /// The model is not known, e.g. a session opened before the service restarted.
+    Unknown => "unknown",
 });
 
 closed_enum!(
@@ -370,6 +420,126 @@ closed_enum!(
     /// Subscription canceled.
     Canceled => "canceled",
 });
+
+closed_enum!(
+    /// How an app is connected.
+    UsageConnectionType, "verbindung", {
+    /// Through Pipedream Connect.
+    Pipedream => "pipedream",
+    /// A native MCP server.
+    McpServer => "mcp_server",
+});
+
+closed_enum!(
+    /// What a sync handled.
+    UsageSyncKind, "sync", {
+    /// An email sync.
+    Email => "email",
+    /// A calendar sync.
+    Calendar => "calendar",
+});
+
+closed_enum!(
+    /// A public MCP tool, from a fixed list. Any other name is `other`.
+    UsageTool, "werkzeug", {
+    /// `ContentSearch`.
+    ContentSearch => "ContentSearch",
+    /// `NameSearch`.
+    NameSearch => "NameSearch",
+    /// `ReadContent`.
+    ReadContent => "ReadContent",
+    /// `ReadMetadata`.
+    ReadMetadata => "ReadMetadata",
+    /// `ReadAgentSession`.
+    ReadAgentSession => "ReadAgentSession",
+    /// `ReadChannelMessages`.
+    ReadChannelMessages => "ReadChannelMessages",
+    /// `ReadChannelThread`.
+    ReadChannelThread => "ReadChannelThread",
+    /// `ReadChannelMessageContext`.
+    ReadChannelMessageContext => "ReadChannelMessageContext",
+    /// `CreateDocument`.
+    CreateDocument => "CreateDocument",
+    /// `EditDocument`.
+    EditDocument => "EditDocument",
+    /// `ListEntities`.
+    ListEntities => "ListEntities",
+    /// `ListSkills`.
+    ListSkills => "ListSkills",
+    /// `ReadSkill`.
+    ReadSkill => "ReadSkill",
+    /// `RenderCanvas`.
+    RenderCanvas => "RenderCanvas",
+    /// `ExecuteCode`.
+    ExecuteCode => "ExecuteCode",
+    /// `DescribeCodeTools`.
+    DescribeCodeTools => "DescribeCodeTools",
+    /// `ReadCodeDocs`.
+    ReadCodeDocs => "ReadCodeDocs",
+    /// Any tool not on this list.
+    Other => "other",
+});
+
+impl UsageTool {
+    /// Maps a tool name to the fixed list; unknown names become `Other`, so
+    /// a client-chosen string never reaches Umami.
+    pub fn from_name(name: &str) -> Self {
+        [
+            Self::ContentSearch,
+            Self::NameSearch,
+            Self::ReadContent,
+            Self::ReadMetadata,
+            Self::ReadAgentSession,
+            Self::ReadChannelMessages,
+            Self::ReadChannelThread,
+            Self::ReadChannelMessageContext,
+            Self::CreateDocument,
+            Self::EditDocument,
+            Self::ListEntities,
+            Self::ListSkills,
+            Self::ReadSkill,
+            Self::RenderCanvas,
+            Self::ExecuteCode,
+            Self::DescribeCodeTools,
+            Self::ReadCodeDocs,
+        ]
+        .into_iter()
+        .find(|tool| tool.pair().1 == name)
+        .unwrap_or(Self::Other)
+    }
+}
+
+impl UsageModelFamily {
+    /// The family of a model id. The id itself is never sent; an unknown id
+    /// is `Standard`.
+    pub fn from_model_id(model: &str) -> Self {
+        let model = model.to_ascii_lowercase();
+        let has = |parts: &[&str]| parts.iter().any(|part| model.contains(part));
+        if has(&["haiku", "flash", "mini", "nano", "lite"]) {
+            Self::Fast
+        } else if has(&["opus", "thinking", "reason", "-o1", "-o3", "-o4"]) {
+            Self::Reasoning
+        } else {
+            Self::Standard
+        }
+    }
+}
+
+impl UsageProvider {
+    /// Maps an app slug or MCP host to the fixed list; anything else is
+    /// `Other`.
+    pub fn from_slug(slug: &str) -> Self {
+        let slug = slug.to_ascii_lowercase();
+        match slug.as_str() {
+            "gmail" | "google_gmail" => Self::Gmail,
+            "google_calendar" | "googlecalendar" => Self::GoogleCalendar,
+            "outlook" | "microsoft_outlook" => Self::Outlook,
+            "slack" => Self::Slack,
+            "github" | "api.githubcopilot.com" => Self::Github,
+            _ => Self::Other,
+        }
+    }
+}
 
 /// A route template such as `/documents/:id`. Built only from a template
 /// without ids, so a concrete URL cannot get in.
@@ -434,6 +604,8 @@ pub enum UsageDetail {
     Status(UsageStatusClass),
     /// Error code.
     Error(UsageErrorCode),
+    /// Error class of an AI run, agent run or sync.
+    ErrorClass(UsageErrorClass),
     /// Duration bucket.
     Duration(UsageDuration),
     /// Route group.
@@ -456,6 +628,12 @@ pub enum UsageDetail {
     Outcome(UsageOutcome),
     /// Subscription step.
     Step(UsageSubscriptionStep),
+    /// Connection type.
+    Connection(UsageConnectionType),
+    /// Sync kind.
+    Sync(UsageSyncKind),
+    /// MCP tool.
+    Tool(UsageTool),
 }
 
 impl UsageDetail {
@@ -466,6 +644,7 @@ impl UsageDetail {
             Self::Method(v) => v.pair(),
             Self::Status(v) => v.pair(),
             Self::Error(v) => v.pair(),
+            Self::ErrorClass(v) => v.pair(),
             Self::Duration(v) => v.pair(),
             Self::RouteGroup(v) => v.pair(),
             Self::Route(v) => ("route", v.as_str()),
@@ -477,6 +656,9 @@ impl UsageDetail {
             Self::Provider(v) => v.pair(),
             Self::Outcome(v) => v.pair(),
             Self::Step(v) => v.pair(),
+            Self::Connection(v) => v.pair(),
+            Self::Sync(v) => v.pair(),
+            Self::Tool(v) => v.pair(),
         }
     }
 }

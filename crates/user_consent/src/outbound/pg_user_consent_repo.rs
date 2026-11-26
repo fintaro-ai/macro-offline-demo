@@ -1,0 +1,110 @@
+//! PostgreSQL implementation of the [`UserConsentRepo`] port.
+
+#[cfg(test)]
+mod test;
+
+use macro_user_id::user_id::MacroUserIdStr;
+use sqlx::PgPool;
+
+use crate::domain::models::{ConsentDecision, ConsentPurpose, PurposeState};
+use crate::domain::ports::UserConsentRepo;
+
+/// PostgreSQL-backed consent repository, on `user_consent_event`.
+#[derive(Clone)]
+pub struct PgUserConsentRepo {
+    pool: PgPool,
+}
+
+impl PgUserConsentRepo {
+    /// Create a repository backed by the given connection pool.
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+impl UserConsentRepo for PgUserConsentRepo {
+    type Err = sqlx::Error;
+
+    #[tracing::instrument(err, skip_all)]
+    async fn user_exists(&self, user_id: &MacroUserIdStr<'_>) -> Result<bool, Self::Err> {
+        sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM "User" WHERE id = $1) AS "exists!""#,
+            user_id.as_ref(),
+        )
+        .fetch_one(&self.pool)
+        .await
+    }
+
+    #[tracing::instrument(err, skip_all)]
+    async fn append(
+        &self,
+        user_id: &MacroUserIdStr<'_>,
+        decision: &ConsentDecision,
+    ) -> Result<(), Self::Err> {
+        sqlx::query!(
+            r#"
+            INSERT INTO user_consent_event
+                (user_id, purpose, granted, text_version, app_version, client, source)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            "#,
+            user_id.as_ref(),
+            decision.purpose.as_str(),
+            decision.granted,
+            decision.text_version,
+            decision.app_version,
+            decision.client,
+            decision.source.as_str(),
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    #[tracing::instrument(err, skip_all)]
+    async fn latest(
+        &self,
+        user_id: &str,
+        purpose: ConsentPurpose,
+    ) -> Result<Option<PurposeState>, Self::Err> {
+        sqlx::query!(
+            r#"
+            SELECT granted, text_version, created_at
+            FROM user_consent_event
+            WHERE user_id = $1 AND purpose = $2
+            ORDER BY created_at DESC, id DESC
+            LIMIT 1
+            "#,
+            user_id,
+            purpose.as_str(),
+        )
+        .map(|row| PurposeState {
+            granted: row.granted,
+            text_version: row.text_version,
+            decided_at: row.created_at,
+        })
+        .fetch_optional(&self.pool)
+        .await
+    }
+
+    #[tracing::instrument(err, skip_all)]
+    async fn purge_ended(&self, retention_days: i32) -> Result<u64, Self::Err> {
+        let result = sqlx::query!(
+            r#"
+            DELETE FROM user_consent_event e
+            USING (
+                SELECT DISTINCT ON (user_id, purpose) user_id, purpose, granted, created_at
+                FROM user_consent_event
+                ORDER BY user_id, purpose, created_at DESC, id DESC
+            ) latest
+            WHERE e.user_id = latest.user_id
+              AND e.purpose = latest.purpose
+              AND NOT latest.granted
+              AND latest.created_at < now() - make_interval(days => $1)
+            "#,
+            retention_days,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected())
+    }
+}

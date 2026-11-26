@@ -552,6 +552,12 @@ async fn run_server() -> anyhow::Result<()> {
         db.clone(),
     )));
 
+    let user_consent_service =
+        Arc::new(user_consent::domain::service::UserConsentServiceImpl::new(
+            user_consent::outbound::pg_user_consent_repo::PgUserConsentRepo::new(db.clone()),
+            config.analytics_id_key()?,
+        ));
+
     // Invites that turn into teammates and referrals that sign up earn the
     // inviter AI credit (or more free allowance).
     let invite_rewards = crate::outbound::invite_rewards::BillingInviteRewards::new(
@@ -1056,6 +1062,7 @@ async fn run_server() -> anyhow::Result<()> {
             entity_access_service: entity_access_service_impl,
             referral_service: Arc::new(referral_service),
             user_language_service,
+            user_consent_service,
             gtm_invite_service,
             system_status_service,
             native_app_service: Arc::new(NativeAppServiceImpl {

@@ -831,6 +831,10 @@ impl BootStubEnv {
             "ACCOUNT_LINK_STATE_SECRET".into(),
             "local-account-link-state-secret-0123456789".into(),
         );
+        env.insert(
+            "ANALYTICS_ID_SECRET".into(),
+            "local-analytics-id-secret".into(),
+        );
         env.insert("STRIPE_SECRET_KEY".into(), "local-stripe-secret".into());
         env.insert("STRIPE_PRICE_ID".into(), "price_local".into());
         env.insert(

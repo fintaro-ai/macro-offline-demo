@@ -439,6 +439,63 @@ export type ComputerUsage = {
     points: Array<null | UsagePoint>;
 };
 
+/**
+ * One decision to record.
+ */
+export type ConsentDecision = {
+    /**
+     * Version of the app that showed it.
+     */
+    appVersion: string;
+    /**
+     * The client (`web`, `desktop`, `ios`, `android`).
+     */
+    client: string;
+    /**
+     * Granted, or refused/revoked.
+     */
+    granted: boolean;
+    /**
+     * What the decision is about.
+     */
+    purpose: ConsentPurpose;
+    /**
+     * Where the decision was made.
+     */
+    source: ConsentSource;
+    /**
+     * Version of the text shown with the choice.
+     */
+    textVersion: string;
+};
+
+/**
+ * What a person consents to.
+ */
+export type ConsentPurpose = 'statistik' | 'heatmaps' | 'widerspruch';
+
+/**
+ * Where the decision was made.
+ */
+export type ConsentSource = 'leiste' | 'einstellungen' | 'email';
+
+/**
+ * A person's current consent.
+ */
+export type ConsentState = {
+    /**
+     * The pseudonymous analytics id; present only while `statistik` is granted.
+     */
+    analyticsId?: string | null;
+    heatmaps?: null | PurposeState;
+    /**
+     * Whether the person objects to the pseudonymous id on server-side usage
+     * counts: the Settings switch, or an objection received by email.
+     */
+    serverObjection: boolean;
+    statistik?: null | PurposeState;
+};
+
 export type CreateAccountMergeRequest = {
     /**
      * The email address to generate the merge link for.
@@ -1934,6 +1991,24 @@ export type Purchased = {
      * Whether the computer exists yet.
      */
     state: PurchaseState;
+};
+
+/**
+ * The latest decision for one purpose.
+ */
+export type PurposeState = {
+    /**
+     * When it was decided.
+     */
+    decidedAt: string;
+    /**
+     * Granted, or refused/revoked.
+     */
+    granted: boolean;
+    /**
+     * Version of the text shown with the choice.
+     */
+    textVersion: string;
 };
 
 /**
@@ -5579,6 +5654,48 @@ export type AgentSetupResponses = {
 };
 
 export type AgentSetupResponse2 = AgentSetupResponses[keyof AgentSetupResponses];
+
+export type GetUserConsentData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/user/consent';
+};
+
+export type GetUserConsentErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetUserConsentError = GetUserConsentErrors[keyof GetUserConsentErrors];
+
+export type GetUserConsentResponses = {
+    200: ConsentState;
+};
+
+export type GetUserConsentResponse = GetUserConsentResponses[keyof GetUserConsentResponses];
+
+export type PostUserConsentData = {
+    body: ConsentDecision;
+    path?: never;
+    query?: never;
+    url: '/user/consent';
+};
+
+export type PostUserConsentErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PostUserConsentError = PostUserConsentErrors[keyof PostUserConsentErrors];
+
+export type PostUserConsentResponses = {
+    200: ConsentState;
+};
+
+export type PostUserConsentResponse = PostUserConsentResponses[keyof PostUserConsentResponses];
 
 export type GetUserNamesData = {
     body: PostGetNamesRequestBody;

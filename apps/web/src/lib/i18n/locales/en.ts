@@ -4,6 +4,7 @@ import agentControls from './en/agent-controls';
 import agentNavigation from './en/agent-navigation';
 import agentSetup from './en/agent-setup';
 import agentWork from './en/agent-work';
+import analyticsConsent from './en/analytics-consent';
 import appearance from './en/appearance';
 import calendarPrompt from './en/calendar-prompt';
 import calls from './en/calls';
@@ -88,6 +89,7 @@ export default {
   settingsEmail,
   runtimeSharing,
   settingsLanguage,
+  analyticsConsent,
   settingsMobileApp,
   settingsNav,
   splitMenu,

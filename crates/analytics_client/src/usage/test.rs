@@ -158,6 +158,168 @@ fn duration_buckets() {
     assert_eq!(UsageDuration::from_millis(2000), UsageDuration::Over2S);
 }
 
+fn payload(event: &UsageEvent<'_>) -> String {
+    let p = pseudonyms(event, &keys(), true, true);
+    serde_json::to_string(&data(event, Environment::Local, &p, false)).unwrap()
+}
+
+#[test]
+fn the_part_two_events_are_on_the_allowlist() {
+    for name in [
+        "ai_message_sent",
+        "ai_run_started",
+        "ai_run_finished",
+        "agent_run_started",
+        "agent_run_finished",
+        "integration_connected",
+        "integration_disconnected",
+        "mcp_initialize",
+        "mcp_tool_call",
+        "sync_finished",
+        "subscription_step",
+    ] {
+        assert!(is_allowed_event(name), "{name}");
+    }
+}
+
+#[test]
+fn an_unknown_tool_name_becomes_other() {
+    assert_eq!(
+        UsageTool::from_name("ContentSearch"),
+        UsageTool::ContentSearch
+    );
+    assert_eq!(
+        UsageTool::from_name("secret-tool-of-a-client"),
+        UsageTool::Other
+    );
+    let event = UsageEvent::new("mcp_tool_call", Some("macro|a@example.com"))
+        .detail(UsageDetail::Tool(UsageTool::from_name("my secret tool")));
+    let data = payload(&event);
+    assert!(data.contains(r#""werkzeug":"other""#));
+    assert!(!data.contains("secret"));
+}
+
+#[test]
+fn an_integration_event_carries_provider_and_type_only() {
+    assert_eq!(UsageProvider::from_slug("Slack"), UsageProvider::Slack);
+    assert_eq!(
+        UsageProvider::from_slug("mcp.my-private.example"),
+        UsageProvider::Other
+    );
+    let event = UsageEvent::new("integration_connected", Some("macro|a@example.com"))
+        .detail(UsageDetail::Provider(UsageProvider::from_slug(
+            "mcp.my-private.example",
+        )))
+        .detail(UsageDetail::Connection(UsageConnectionType::McpServer));
+    let data = payload(&event);
+    assert!(data.contains(r#""anbieter":"other""#));
+    assert!(data.contains(r#""verbindung":"mcp_server""#));
+    assert!(!data.contains("private"));
+}
+
+#[test]
+fn an_ai_run_event_carries_model_class_duration_and_error_class_only() {
+    let event = UsageEvent::new("ai_run_finished", Some("macro|a@example.com"))
+        .detail(UsageDetail::Model(UsageModelFamily::Reasoning))
+        .detail(UsageDetail::Duration(UsageDuration::from_millis(2500)))
+        .detail(UsageDetail::Outcome(UsageOutcome::Failure))
+        .detail(UsageDetail::Error(UsageErrorCode::Timeout));
+    let data = payload(&event);
+    for part in [
+        r#""modellklasse":"reasoning""#,
+        r#""dauer":">=2s""#,
+        r#""ergebnis":"failure""#,
+        r#""fehler":"timeout""#,
+    ] {
+        assert!(data.contains(part), "{part}");
+    }
+}
+
+#[test]
+fn a_sync_event_carries_kind_and_outcome_only() {
+    let event = UsageEvent::new("sync_finished", Some("macro|a@example.com"))
+        .detail(UsageDetail::Sync(UsageSyncKind::Calendar))
+        .detail(UsageDetail::Outcome(UsageOutcome::Success));
+    let data = payload(&event);
+    assert!(data.contains(r#""sync":"calendar""#));
+    assert!(data.contains(r#""ergebnis":"success""#));
+}
+
+#[test]
+fn a_subscription_step_carries_step_and_plan_never_an_amount() {
+    let event = UsageEvent::new("subscription_step", Some("macro|a@example.com"))
+        .detail(UsageDetail::Step(UsageSubscriptionStep::PaymentFailed))
+        .detail(UsageDetail::Plan(UsagePlan::Team));
+    let data = payload(&event);
+    assert!(data.contains(r#""schritt":"payment_failed""#));
+    assert!(!data.contains("betrag") && !data.contains("amount"));
+}
+
+#[test]
+fn model_family_comes_from_the_id_and_the_id_is_not_sent() {
+    assert_eq!(
+        UsageModelFamily::from_model_id("claude-haiku-5-5"),
+        UsageModelFamily::Fast
+    );
+    assert_eq!(
+        UsageModelFamily::from_model_id("claude-opus-5-5"),
+        UsageModelFamily::Reasoning
+    );
+    assert_eq!(
+        UsageModelFamily::from_model_id("claude-sonnet-5-5"),
+        UsageModelFamily::Standard
+    );
+    assert_eq!(
+        UsageModelFamily::from_model_id("custom-x"),
+        UsageModelFamily::Standard
+    );
+}
+
+#[test]
+fn an_error_class_is_a_fixed_word_never_a_message() {
+    let event = UsageEvent::new("agent_run_finished", Some("macro|a@example.com"))
+        .detail(UsageDetail::ErrorClass(UsageErrorClass::ToolError));
+    assert!(payload(&event).contains(r#""fehlerklasse":"tool_error""#));
+}
+
+#[test]
+fn stop_reasons_map_to_classes() {
+    assert_eq!(UsageErrorClass::from_stop_reason("end_turn"), None);
+    assert_eq!(
+        UsageErrorClass::from_stop_reason("cancelled"),
+        Some(UsageErrorClass::Cancelled)
+    );
+    assert_eq!(
+        UsageErrorClass::from_stop_reason("error"),
+        Some(UsageErrorClass::ModelError)
+    );
+    // A reason the runtime made up cannot reach the payload.
+    assert_eq!(
+        UsageErrorClass::from_stop_reason("secret@example.com"),
+        Some(UsageErrorClass::Other)
+    );
+}
+
+#[test]
+fn http_statuses_map_to_classes() {
+    assert_eq!(
+        UsageErrorClass::from_http_status(401),
+        UsageErrorClass::Auth
+    );
+    assert_eq!(
+        UsageErrorClass::from_http_status(429),
+        UsageErrorClass::RateLimited
+    );
+    assert_eq!(
+        UsageErrorClass::from_http_status(503),
+        UsageErrorClass::ProviderUnavailable
+    );
+    assert_eq!(
+        UsageErrorClass::from_http_status(418),
+        UsageErrorClass::Other
+    );
+}
+
 #[test]
 fn creation_events_have_allowlisted_names_and_only_common_fields() {
     for name in [

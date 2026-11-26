@@ -179,6 +179,7 @@ members = [
   "crates/account_manager",
   "crates/user_api_key",
   "crates/user_events",
+  "crates/user_consent",
   "crates/user_language",
   "crates/webhook_signature",
   "crates/whatsapp_e2e",

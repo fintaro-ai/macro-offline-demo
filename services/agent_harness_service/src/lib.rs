@@ -19,6 +19,7 @@ pub mod cognition;
 pub mod product_analytics;
 
 mod agent_git;
+mod agent_run_analytics;
 mod agent_runtime_directory;
 mod anthropic_gateway;
 mod api;
@@ -414,7 +415,18 @@ pub async fn run() -> anyhow::Result<()> {
             admission.clone(),
         ),
     );
-    let lifecycle_publisher = Arc::new(BrokerLifecyclePublisher::new(broker.clone()));
+    // Agent runs reach Umami as usage events (model family, duration bucket,
+    // outcome, error class) on their way to the broker.
+    let lifecycle_publisher = Arc::new(agent_run_analytics::AgentRunAnalytics::new(
+        BrokerLifecyclePublisher::new(broker.clone()),
+        product_analytics::ProductAnalytics::new(
+            config.posthog_api_key.value(),
+            config.posthog_host.value(),
+            config.umami(),
+            config.environment,
+            &pool,
+        ),
+    ));
     // Shared with every replica: runtime command forwarding, model probes,
     // and the agent session log stream.
     let redis = redis::Client::open(config.redis_uri.as_ref())

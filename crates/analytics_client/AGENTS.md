@@ -13,7 +13,10 @@ Server-side analytics: Google Analytics, Meta Conversions, PostHog, and Umami
   `ALLOWED_EVENTS` (others are dropped); every detail is a closed enum, except
   the validated `RouteTemplate` (no ids, no query) and `AppVersion` (digits and
   dots). Never add a free-text field. `api` is sent once per user, route and
-  minute, `aktiv` once per user and day (in-memory `Throttle`).
+  minute, `aktiv` once per user and day (in-memory `Throttle`). `UsageErrorClass`
+  (`fehlerklasse`) is the fixed failure vocabulary of AI runs, agent runs and
+  syncs; map reasons and HTTP statuses with its `from_*` functions, never pass
+  an error message.
 - `search_executed` buckets the number of results on the returned page into
   `0`, `1-9`, or `>=10`. `file_uploaded` accepts the original MIME type and byte
   length and emits only a file group and one of four decimal size buckets

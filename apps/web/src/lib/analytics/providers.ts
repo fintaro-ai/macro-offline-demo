@@ -1,5 +1,22 @@
 import { GOOGLE_ADS_ID } from '@app/lib/analytics/googleConversions';
 
+/** Marks every element a provider adds, so a withdrawn consent can remove them. */
+const CONSENT_ATTRIBUTE = 'data-analytics-consent';
+
+function appendProviderElement(element: HTMLElement) {
+  element.setAttribute(CONSENT_ATTRIBUTE, '');
+  document.head.appendChild(element);
+}
+
+/** Removes the scripts and pixels the providers added. Their already-loaded code stays in memory until reload. */
+export const removeProviderElements = () => {
+  for (const element of document.head.querySelectorAll(
+    `[${CONSENT_ATTRIBUTE}]`
+  )) {
+    element.remove();
+  }
+};
+
 export const initializeGoogleAnalytics = () => {
   const G_ID = 'G-52HPEL3FTV';
 
@@ -7,7 +24,7 @@ export const initializeGoogleAnalytics = () => {
   const gaScript = document.createElement('script');
   gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${G_ID}`;
   gaScript.async = true;
-  document.head.appendChild(gaScript);
+  appendProviderElement(gaScript);
 
   // Registering the AW account on page load is what lets gtag pick up
   // ?gclid=… from the URL into the _gcl_aw cookie, so subsequent
@@ -20,7 +37,7 @@ export const initializeGoogleAnalytics = () => {
     gtag('config', '${G_ID}', { send_page_view: false });
     gtag('config', '${GOOGLE_ADS_ID}');
   `;
-  document.head.appendChild(gaInit);
+  appendProviderElement(gaInit);
 
   // Google Tag Manager
   const gtmScript = document.createElement('script');
@@ -31,7 +48,7 @@ export const initializeGoogleAnalytics = () => {
     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
     })(window,document,'script','dataLayer','GTM-M58X7PJ8');
   `;
-  document.head.appendChild(gtmScript);
+  appendProviderElement(gtmScript);
 };
 
 export const initializeMetaPixel = () => {
@@ -51,7 +68,7 @@ export const initializeMetaPixel = () => {
       fbq('init', '${PIXEL_ID}');
     `;
 
-  document.head.appendChild(fbqInit);
+  appendProviderElement(fbqInit);
 
   const pixelImage = document.createElement('img');
 
@@ -63,5 +80,5 @@ export const initializeMetaPixel = () => {
   const pixelImageInit = document.createElement('noscript');
   pixelImageInit.append(pixelImage);
 
-  document.head.appendChild(pixelImageInit);
+  appendProviderElement(pixelImageInit);
 };

@@ -1014,6 +1014,7 @@ pub async fn build(
     );
     // Record connector connects and disconnects for product analytics.
     let integration_analytics = IntegrationAnalytics::from_config(&config, &db);
+    let integration_analytics_for_chat = integration_analytics.product_analytics();
     let analytics_for_auth_hook = integration_analytics.clone();
     let mcp_auth_hook: mcp_client::inbound::axum_router::McpAuthCompletedHook =
         Arc::new(move |record: mcp_client::domain::models::McpServerRecord| {
@@ -1111,6 +1112,7 @@ pub async fn build(
         authorization_state,
         user_permissions_service,
         non_user_owners,
+        analytics: integration_analytics_for_chat,
         ai_admission: tool_service_context.admission.clone(),
         decisions,
         tool_free_completions,
