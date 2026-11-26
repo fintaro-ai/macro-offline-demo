@@ -369,6 +369,10 @@ impl Config {
     }
 
     /// Validate exact additional public MCP hosts at startup and in config checks.
+    #[allow(
+        dead_code,
+        reason = "wired into the public MCP router by the app-origin change"
+    )]
     pub fn mcp_extra_allowed_hosts(&self) -> anyhow::Result<Vec<String>> {
         mcp_hosts::parse(self.mcp_extra_allowed_hosts.value())
     }
