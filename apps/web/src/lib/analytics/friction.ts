@@ -231,13 +231,17 @@ export function startFriction(options: FrictionOptions): () => void {
   const watchers = new Set<() => void>();
   let stopped = false;
 
-  const emit = (
-    kind: FrictionKind,
-    target: string,
-    extra?: { field?: string; count?: number }
-  ) => {
+  type Extra = { field?: string; count?: number };
+  // Sends with the page as stored; only checkPage and flushAbandoned use it.
+  const rawEmit = (kind: FrictionKind, target: string, extra?: Extra) => {
     if (stopped || isPrivate() || !throttle.allow(kind, target)) return;
     options.emit({ kind, page, target, ...extra });
+  };
+  // Every signal takes its page and its private check from the same moment.
+  const emit = (kind: FrictionKind, target: string, extra?: Extra) => {
+    if (stopped) return;
+    checkPage();
+    rawEmit(kind, target, extra);
   };
 
   // Page changes: back_and_forth, abandoned fields, dwell, fresh budget.
@@ -253,13 +257,17 @@ export function startFriction(options: FrictionOptions): () => void {
     throttle.reset();
     visits.push({ page, t: pageSince });
     if (visits.length > 3) visits.shift();
-    if (isBackAndForth(visits)) emit('back_and_forth', 'document');
+    if (isBackAndForth(visits)) rawEmit('back_and_forth', 'document');
   };
 
   function flushAbandoned() {
     for (const el of edited) {
       const field = frictionField(el);
-      emit('field_abandon', frictionTarget(el), field ? { field } : undefined);
+      rawEmit(
+        'field_abandon',
+        frictionTarget(el),
+        field ? { field } : undefined
+      );
     }
     edited.clear();
   }
@@ -358,7 +366,6 @@ export function startFriction(options: FrictionOptions): () => void {
   // Disabled controls swallow `click`; the earlier pointer event still arrives.
   const onPointerDown = (e: PointerEvent) => {
     if (isPrivate() || !(e.target instanceof Element)) return;
-    checkPage();
     const disabled = disabledOf(e.target);
     if (disabled && disabled.matches(':disabled')) {
       emit('disabled_click', frictionTarget(disabled));
