@@ -57,7 +57,12 @@ pub(crate) async fn setup_and_serve(state: ApiContext) -> anyhow::Result<()> {
         state.db.clone(),
         state.jwt_validation_args.clone(),
     );
+    let usage_state = state.usage_state.clone();
     let app = api_router(state.clone())
+        .layer(axum::middleware::from_fn_with_state(
+            usage_state,
+            macro_middleware::usage::track_api_usage,
+        ))
         .layer(axum::middleware::from_fn_with_state(
             correlation,
             agent_correlation::inbound::propagate,

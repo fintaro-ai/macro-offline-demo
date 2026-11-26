@@ -21,6 +21,8 @@ Server-side analytics: Google Analytics, Meta Conversions, PostHog, and Umami
   `0`, `1-9`, or `>=10`. `file_uploaded` accepts the original MIME type and byte
   length and emits only a file group and one of four decimal size buckets
   starting at 0, 100,000, 5,000,000, and 50,000,000 bytes.
+- `AnalyticsClient::umami_enabled()` lets hot paths (the `api` middleware in
+  `macro_middleware::usage`) skip all work when Umami is off.
 - `src/bin/analytics_ids.rs`: `analytics_ids user|team <id>` prints the
   pseudonym for deletion requests; reads `ANALYTICS_ID_SECRET` and
   `ANALYTICS_TEAM_SECRET` from the environment.

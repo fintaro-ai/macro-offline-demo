@@ -659,7 +659,9 @@ async fn run_server() -> anyhow::Result<()> {
             entity_access_management_service.clone(),
         ));
 
-    let umami = config.umami();
+    let umami = config.umami().inspect(|umami| {
+        tracing::info!(server_ids = umami.server_ids, "configuring Umami");
+    });
     let umami_enabled = umami.is_some();
     let analytics_client = Arc::new(AnalyticsClient::new(AnalyticsClientConfig {
         google_analytics: None,
@@ -2685,9 +2687,8 @@ async fn run_server() -> anyhow::Result<()> {
     ));
     let api_context = ApiContext {
         search_term_matching,
-        search_observer: usage_analytics.map(|analytics| {
-            analytics as Arc<dyn search_service::SearchObserver>
-        }),
+        search_observer: usage_analytics
+            .map(|analytics| analytics as Arc<dyn search_service::SearchObserver>),
         saved_views,
         sync_sessions,
         dictation_state,
@@ -2902,6 +2903,11 @@ async fn run_server() -> anyhow::Result<()> {
         passwords_state,
         passwords_agent_state,
         authorization_state: authorization_state.clone(),
+        usage_state: macro_middleware::usage::UsageState {
+            analytics: analytics_client.clone(),
+            jwt: jwt_validation_args.clone(),
+            report_active: true,
+        },
         jwt_validation_args,
         dss_auth_key,
         // Shared frecency storage and legacy channel list routes.

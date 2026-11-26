@@ -86,6 +86,8 @@ fn route_templates_refuse_ids_and_free_text() {
     assert!(RouteTemplate::new("/documents/:id/versions").is_some());
     assert!(RouteTemplate::new("/documents/{document_id}").is_some());
     assert!(RouteTemplate::new("/documents/123").is_none());
+    assert!(RouteTemplate::new("/user/stripe/checkoutv2").is_some());
+    assert!(RouteTemplate::new("/documents/deadbeef12").is_none());
     assert!(RouteTemplate::new("/documents/3f2504e0-4f89-11d3-9a0c-0305e82c3301").is_none());
     assert!(RouteTemplate::new("/search?q=secret").is_none());
     assert!(RouteTemplate::new("/mail/a@example.com").is_none());
@@ -156,6 +158,62 @@ fn duration_buckets() {
     assert_eq!(UsageDuration::from_millis(100), UsageDuration::Under500Ms);
     assert_eq!(UsageDuration::from_millis(1999), UsageDuration::Under2S);
     assert_eq!(UsageDuration::from_millis(2000), UsageDuration::Over2S);
+}
+
+#[test]
+fn status_and_error_buckets() {
+    assert_eq!(
+        UsageStatusClass::from_status(204),
+        Some(UsageStatusClass::Success)
+    );
+    assert_eq!(UsageStatusClass::from_status(302), None);
+    assert_eq!(
+        UsageStatusClass::from_status(503),
+        Some(UsageStatusClass::ServerError)
+    );
+    assert_eq!(UsageErrorCode::from_status(200), None);
+    assert_eq!(
+        UsageErrorCode::from_status(404),
+        Some(UsageErrorCode::NotFound)
+    );
+    assert_eq!(
+        UsageErrorCode::from_status(504),
+        Some(UsageErrorCode::Timeout)
+    );
+    assert_eq!(
+        UsageErrorCode::from_status(500),
+        Some(UsageErrorCode::Internal)
+    );
+    assert_eq!(
+        UsageErrorCode::from_status(422),
+        Some(UsageErrorCode::Other)
+    );
+}
+
+#[test]
+fn route_group_skips_gateway_prefix() {
+    let group = |t: &str| UsageRouteGroup::from_template(&RouteTemplate::new(t).unwrap());
+    assert_eq!(group("/documents/:document_id"), UsageRouteGroup::Documents);
+    assert_eq!(group("/dss/documents/{id}"), UsageRouteGroup::Documents);
+    assert_eq!(group("/auth/login/passwordless"), UsageRouteGroup::Account);
+    assert_eq!(group("/something/else"), UsageRouteGroup::Other);
+}
+
+#[test]
+fn http_method_only_known() {
+    assert_eq!(UsageMethod::from_http("PATCH"), Some(UsageMethod::Patch));
+    assert_eq!(UsageMethod::from_http("OPTIONS"), None);
+}
+
+#[test]
+fn a_full_throttle_drops_new_keys_instead_of_letting_them_pass() {
+    let throttle = Throttle::default();
+    let t = 1_000_000;
+    for i in 0..super::THROTTLE_MAX_KEYS {
+        assert!(throttle.allow(&api_event(&format!("u{i}"), "/documents/:id"), t));
+    }
+    assert!(!throttle.allow(&api_event("extra", "/documents/:id"), t));
+    assert!(!throttle.allow(&api_event("u0", "/documents/:id"), t));
 }
 
 fn payload(event: &UsageEvent<'_>) -> String {

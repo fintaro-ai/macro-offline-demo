@@ -1051,6 +1051,8 @@ pub(crate) struct ApiContext {
     pub opensearch_client: Arc<OpensearchClient>,
     pub authorization_state: MacroAuthorizationState<AuthorizationService>,
     pub jwt_validation_args: JwtValidationArgs,
+    /// Counts authenticated API calls for Umami.
+    pub usage_state: macro_middleware::usage::UsageState,
     pub config: Arc<Config>,
     pub dss_auth_key: DocumentStorageServiceAuthKey,
     // Shared frecency storage.
