@@ -108,7 +108,7 @@ export function createTauriNotificationInterface(
             threadId: conversation?.id,
             sender,
             // Older native builds ignore this and keep the system sound.
-            silent: data.options?.silent,
+            silent: data.options?.silent ?? undefined,
           });
         } catch (error) {
           // OTA frontend updates can reach an older native app. Its legacy
@@ -130,7 +130,7 @@ export function createTauriNotificationInterface(
       if (platform === 'linux') {
         return await showLinuxNotification(data.title, data.options, {
           notificationId: data.notificationId,
-          silent: data.options?.silent,
+          silent: data.options?.silent ?? undefined,
         });
       }
 

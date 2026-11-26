@@ -94,7 +94,7 @@ describe('desktop banners in background mode', () => {
   it('does not navigate again when native already opened the destination', async () => {
     const adapter = createTauriNotificationInterface(vi.fn());
     const handle = await adapter.showNotification(message);
-    if (handle === 'not-granted' || handle === 'disabled-in-ui') {
+    if (handle === 'not-granted') {
       throw new Error('Expected delivery');
     }
     const clicked = vi.fn();
