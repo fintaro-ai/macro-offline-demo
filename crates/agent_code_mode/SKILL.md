@@ -21,7 +21,7 @@ export async function main({macro, session, execution}: CodeContext) {
 
 Start every program with a brief comment saying what it does.
 
-Type main's argument as CodeContext, and every other parameter the checker cannot infer. Return an object with data; reviews is optional and defaults to []. Include review references when you prepare editable drafts. To look at a canvas, return up to two SDK PNGs in images, e.g. `images: [await canvas.render()]`: you see their pixels with the result.
+Type main's argument with the global `CodeContext` and annotate parameters the checker cannot infer. In `catch (e)`, use `String(e)` or narrow the `unknown` value before reading `e.message`. Return an object with `data`. The optional `reviews` field defaults to `[]`. Include review references when you prepare editable drafts. To look at a canvas, return up to two SDK PNGs in images, e.g. `images: [await canvas.render()]`. You see their pixels with the result.
 
 macro, session and execution are real SDK handles. You can instead import {Macro} from '@macro-inc/sdk' and construct it with main's token, hosts and webAppUrl. Do not log, return, persist or transmit that credential elsewhere. It is a short-lived normal user credential, with the user's API permissions. SDK operations make real HTTP calls. Messages are attributed to the session's agent, with the selected acting account recorded as the requesting user; do not supply sender identities yourself. No custom sdk.ToolName dispatcher, runtime help or package installation is involved.
 

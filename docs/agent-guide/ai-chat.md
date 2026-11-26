@@ -1450,6 +1450,8 @@ Ask the agent to discover SDK entities and write a TypeScript module exporting
 `async function main({macro, session, execution}: CodeContext)`. The harness
 type-checks it against the SDK first; a program with type errors never runs,
 and its `ExecuteCode` result is the checker's errors (`at main.ts:<line>:<column>`).
+TS7006 shows how to annotate a callback parameter, and TS7031 shows how to
+type a destructured `main` parameter with the global `CodeContext`.
 These are actual public SDK
 handles; for example, `macro.documents.search(...)` is an async iterator and
 `await document.content()` fetches a document as Macro's internal Markdown, with
