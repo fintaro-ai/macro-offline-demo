@@ -49,7 +49,7 @@ threads, pins, recents, notifications, folders, activity.
 - `src/outbound/call_transcript_documents.rs`: after a call's summary and name,
   saves its transcript as a markdown note in the host's "Call-Transkripte"
   folder (owner only, nothing shared). The document id is a UUIDv5 of the call
-  id, so a call gets at most one, and a deleted one is not recreated.
+  id, so a call gets at most one, and one in the trash is not recreated.
 - Authenticated call routes are composed from `crates/call` under `/call`;
   `src/api/swagger.rs` lists their OpenAPI paths and schemas, while
   `src/server.rs` supplies the per-caller start limiter.

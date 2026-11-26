@@ -31,6 +31,8 @@ const FOLDER_NAME: &str = "Call-Transkripte";
 
 /// Namespace for the transcript document id derived from the call id, so a
 /// call gets at most one document even when its completion runs twice.
+/// Two calls of one host ending together can still create two folders; later
+/// saves file into the oldest.
 const DOCUMENT_ID_NAMESPACE: Uuid = uuid::uuid!("4f0a5f9e-7c1d-4b8e-9a51-2d6c3b7e8f10");
 
 /// Times in the document are written in this zone.
@@ -179,7 +181,7 @@ where
             return Ok(());
         }
         let host = MacroUserIdStr::try_from(record.created_by.clone())
-            .map_err(|error| rootcause::report!("call host is not a user id: {error}"))?;
+            .map_err(|_| rootcause::report!("call host is not a user id"))?;
         let principal = CreationPrincipal::User(host);
         let names = speaker_names(record, self.member_names(record).await?);
         let folder = self.folder(&principal, &record.created_by).await?;
@@ -276,7 +278,6 @@ fn transcript_document(
                 .map(|guest| name_of(&guest.id.to_string())),
         )
         .collect();
-    participants.dedup();
     let mut seen = std::collections::HashSet::new();
     participants.retain(|name| seen.insert(name.clone()));
     if !participants.is_empty() {
