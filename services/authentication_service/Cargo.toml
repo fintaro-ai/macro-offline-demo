@@ -149,7 +149,6 @@ macro_middleware = { path = "../../crates/macro_middleware", default-features = 
   "tracking",
   "usage",
 ] }
-mention_utils = { path = "../../crates/mention_utils" }
 macro_service_urls = { path = "../../crates/macro_service_urls" }
 macro_tower_layers = { path = "../../crates/macro_tower_layers" }
 macro_user_id = { path = "../../crates/macro_user_id" }
@@ -159,7 +158,6 @@ mobile_welcome_email_db_client = { path = "../../crates/mobile_welcome_email_db_
 models_email = { path = "../../crates/models_email" }
 mockall = { workspace = true }
 model = { path = "../../crates/model" }
-model-entity = { path = "../../crates/model-entity" }
 models_permissions = { path = "../../crates/models_permissions" }
 native_app_service = { path = "../../crates/native_app_service" }
 non_empty = { path = "../../crates/non_empty" }
