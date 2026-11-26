@@ -26,7 +26,7 @@ Server-side analytics: Google Analytics, Meta Conversions, PostHog, and Umami
 - `src/bin/analytics_ids.rs`: `analytics_ids user|team <id>` prints the
   pseudonym for deletion requests; reads `ANALYTICS_ID_SECRET` and
   `ANALYTICS_TEAM_SECRET` from the environment.
-- `src/identity.rs`: the one pseudonym function. User id = HMAC-SHA256(user id,
+- `src/identity.rs`: keys around the `analytics_id` crate, which holds the one pseudonym function. User id = HMAC-SHA256(user id,
   `ANALYTICS_ID_SECRET`), lower hex, first 32 chars. Team hash =
   HMAC-SHA256(team id, `ANALYTICS_TEAM_SECRET`), lower hex, all 64 chars. The
   consent flow uses the same function; do not write a second one.

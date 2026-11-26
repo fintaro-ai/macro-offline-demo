@@ -4,11 +4,8 @@
 #[cfg(test)]
 mod test;
 
-use hmac::{Hmac, Mac};
-use sha2::Sha256;
-
 /// Length of the analytics id in hex characters.
-pub const ANALYTICS_ID_LEN: usize = 32;
+pub const ANALYTICS_ID_LEN: usize = ::analytics_id::USER_ID_LEN;
 
 /// The secret that keys [`AnalyticsIdKey::analytics_id`] (`ANALYTICS_ID_SECRET`).
 #[derive(Clone)]
@@ -32,12 +29,8 @@ impl AnalyticsIdKey {
         Ok(Self(secret.as_bytes().to_vec()))
     }
 
-    /// HMAC-SHA256 of the user id, as hex cut to [`ANALYTICS_ID_LEN`] characters.
+    /// The pseudonymous id of `user_id`, from the shared `analytics_id` crate.
     pub fn analytics_id(&self, user_id: &str) -> String {
-        let mut mac = Hmac::<Sha256>::new_from_slice(&self.0).expect("HMAC takes any key length");
-        mac.update(user_id.as_bytes());
-        let mut id = hex::encode(mac.finalize().into_bytes());
-        id.truncate(ANALYTICS_ID_LEN);
-        id
+        ::analytics_id::user_id(&self.0, user_id)
     }
 }

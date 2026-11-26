@@ -180,6 +180,7 @@ members = [
   "crates/user_api_key",
   "crates/user_events",
   "crates/user_consent",
+  "crates/analytics_id",
   "crates/user_language",
   "crates/webhook_signature",
   "crates/whatsapp_e2e",

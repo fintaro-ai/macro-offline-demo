@@ -32,3 +32,12 @@ fn id_matches_the_hmac_sha256_reference() {
 fn blank_secret_is_refused() {
     assert!(AnalyticsIdKey::new("  ").is_err());
 }
+
+#[test]
+fn id_matches_the_pinned_shipped_value() {
+    let key = AnalyticsIdKey::new("user-secret").unwrap();
+    assert_eq!(
+        key.analytics_id("macro|someone@example.com"),
+        "250eb79bac54aad47efae73d28c2ca14"
+    );
+}

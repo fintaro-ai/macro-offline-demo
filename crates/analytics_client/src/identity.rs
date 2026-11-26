@@ -7,12 +7,6 @@
 #[cfg(test)]
 mod test;
 
-use hmac::{Hmac, Mac};
-use sha2::Sha256;
-
-/// Hex characters of a user id. Umami's distinct id holds at most 50.
-const USER_ID_LEN: usize = 32;
-
 /// Keys for the pseudonymous user and team ids.
 #[derive(Clone)]
 pub struct AnalyticsIdKeys {
@@ -38,23 +32,12 @@ impl AnalyticsIdKeys {
     /// The user's pseudonymous id: HMAC-SHA256 of the user id as UTF-8, lower
     /// hex, first 32 characters.
     pub fn user_id(&self, user_id: &str) -> String {
-        let mut hex = hmac_hex(&self.user_key, user_id);
-        hex.truncate(USER_ID_LEN);
-        hex
+        analytics_id::user_id(&self.user_key, user_id)
     }
 
     /// The team's pseudonym: HMAC-SHA256 of the team id, lower hex, all 64
     /// characters.
     pub fn team_hash(&self, team_id: &str) -> String {
-        hmac_hex(&self.team_key, team_id)
+        analytics_id::team_hash(&self.team_key, team_id)
     }
-}
-
-fn hmac_hex(key: &[u8], message: &str) -> String {
-    // HMAC accepts keys of any length, so this never fails.
-    let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(key) else {
-        return String::new();
-    };
-    mac.update(message.as_bytes());
-    hex::encode(mac.finalize().into_bytes())
 }

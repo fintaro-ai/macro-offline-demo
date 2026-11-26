@@ -36,3 +36,16 @@ fn user_and_team_keys_differ() {
     let keys = AnalyticsIdKeys::new("a", "b");
     assert_ne!(keys.user_id("x"), keys.team_hash("x")[..32]);
 }
+
+#[test]
+fn ids_match_the_pinned_shipped_values() {
+    let keys = AnalyticsIdKeys::new("user-secret", "team-secret");
+    assert_eq!(
+        keys.user_id("macro|someone@example.com"),
+        "250eb79bac54aad47efae73d28c2ca14"
+    );
+    assert_eq!(
+        keys.team_hash("0191a4e0-0000-7000-8000-000000000001"),
+        "e5dc45738f779c0dacd5bc60f0b41e1da31c94f879192afbbfae91a5fb89ae34"
+    );
+}

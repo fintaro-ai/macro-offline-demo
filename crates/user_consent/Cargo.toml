@@ -18,16 +18,14 @@ ports = ["dep:tracing"]
 postgres = ["dep:sqlx", "outbound"]
 
 [dependencies]
+analytics_id = { path = "../analytics_id" }
 axum = { workspace = true, optional = true }
 chrono = { workspace = true }
-hex = { workspace = true }
-hmac = { workspace = true }
 macro_authorization = { path = "../macro_authorization", optional = true, default-features = false, features = ["axum"] }
 macro_user_id = { path = "../macro_user_id" }
 model-error-response = { path = "../model-error-response", optional = true }
 rootcause = { workspace = true }
 serde = { workspace = true }
-sha2 = { workspace = true }
 sqlx = { workspace = true, optional = true }
 thiserror = { workspace = true }
 tracing = { workspace = true, optional = true }
