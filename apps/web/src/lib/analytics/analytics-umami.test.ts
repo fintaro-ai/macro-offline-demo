@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const ANALYTICS_ID = 'pseud-3f9a1c';
 const HOST = 'https://umami.test';
 
-const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  fetch: vi.fn(),
+  posthogInit: vi.fn(),
+  gtag: vi.fn(),
+  fbq: vi.fn(),
+}));
 
 vi.mock('@core/util/platform', () => ({
   getPlatform: () => 'web',
@@ -19,7 +24,7 @@ vi.mock('posthog-js', () => ({
   PostHog: class {
     capture = vi.fn();
     identify = vi.fn();
-    init = vi.fn();
+    init = mocks.posthogInit;
     opt_in_capturing = vi.fn();
     opt_out_capturing = vi.fn();
     reset = vi.fn();
@@ -57,11 +62,12 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   vi.resetModules();
+  vi.clearAllMocks();
   mocks.fetch.mockReset();
   mocks.fetch.mockResolvedValue({ json: async () => ({ cache: 'token' }) });
   vi.stubGlobal('fetch', mocks.fetch);
-  vi.stubGlobal('gtag', vi.fn());
-  vi.stubGlobal('fbq', vi.fn());
+  vi.stubGlobal('gtag', mocks.gtag);
+  vi.stubGlobal('fbq', mocks.fbq);
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_POSTHOG_API_KEY', 'key');
 });
@@ -73,6 +79,66 @@ afterEach(() => {
 });
 
 describe('Umami', () => {
+  it.each(['', 'G-TEST123'])(
+    'keeps Google and Meta off after acceptance (GA id: %s)',
+    async (gaId) => {
+      const analytics = await load({
+        VITE_GA_ID: gaId,
+        VITE_GTM_ID: gaId ? 'GTM-TEST123' : '',
+        VITE_META_PIXEL_ID: gaId ? '123456789' : '',
+        VITE_GOOGLE_ADS_ID: gaId ? 'AW-123456789' : '',
+        VITE_POSTHOG_API_KEY: '',
+      });
+      analytics.setConsent({ statistik: true, heatmaps: true });
+      analytics.identify(ANALYTICS_ID, {});
+      analytics.track('open_view', { viewId: 'home' }, [
+        'ga',
+        'meta-pixel',
+        'umami',
+      ]);
+      analytics.trackMeta('Lead');
+      analytics.trackGoogleConversion('signup');
+      analytics.pageView('Home');
+      await flush();
+
+      expect(document.head.innerHTML).not.toMatch(
+        /googletagmanager\.com|google-analytics\.com|connect\.facebook\.net/
+      );
+      expect(mocks.gtag).not.toHaveBeenCalled();
+      expect(mocks.fbq).not.toHaveBeenCalled();
+      expect(mocks.posthogInit).not.toHaveBeenCalled();
+      expect(sent()).toContainEqual(
+        expect.objectContaining({
+          url: `${HOST}/api/send`,
+          payload: expect.objectContaining({ name: 'open_view' }),
+        })
+      );
+    }
+  );
+
+  it('starts GA with the configured id in a build without the Umami prompt', async () => {
+    const analytics = await load({
+      VITE_ANALYTICS_CONSENT: 'none',
+      VITE_GA_ID: 'G-TEST123',
+      VITE_GTM_ID: '',
+      VITE_META_PIXEL_ID: '',
+      VITE_GOOGLE_ADS_ID: '',
+    });
+    analytics.track('test_event', {}, ['ga']);
+
+    expect(
+      Array.from(document.scripts, (script) => script.src).filter(Boolean)
+    ).toEqual(['https://www.googletagmanager.com/gtag/js?id=G-TEST123']);
+    expect(mocks.gtag).toHaveBeenCalledWith(
+      'event',
+      'test_event',
+      expect.any(Object)
+    );
+    expect(document.head.innerHTML).not.toMatch(
+      /gtm\.js|connect\.facebook\.net/
+    );
+  });
+
   it('sends no request before consent', async () => {
     const analytics = await load();
 

@@ -13,9 +13,6 @@
  * shared with `leadValues.ts` for now; rebalance there.
  */
 
-/** Google Ads account ID (the `AW-...` prefix). */
-export const GOOGLE_ADS_ID = 'AW-11035820781';
-
 /**
  * Per-action conversion labels from the Ads UI.
  *
@@ -32,5 +29,7 @@ export const GOOGLE_CONVERSION_LABELS = {
 
 export type GoogleConversionAction = keyof typeof GOOGLE_CONVERSION_LABELS;
 
-export const googleConversionSendTo = (action: GoogleConversionAction) =>
-  `${GOOGLE_ADS_ID}/${GOOGLE_CONVERSION_LABELS[action]}`;
+export const googleConversionSendTo = (
+  adsId: string,
+  action: GoogleConversionAction
+) => `${adsId}/${GOOGLE_CONVERSION_LABELS[action]}`;

@@ -1256,20 +1256,21 @@ After creation, copy the **Bot token** before leaving; it is shown only once.
 
 ## Analytics consent (Account → Privacy)
 
-With `VITE_ANALYTICS_CONSENT=required` (default `none`: no consent UI, analytics
-as before), no analytics provider loads and no event is sent until the person
-says yes. After sign-in a dialog asks once: **Usage statistics** (off by
+With `VITE_ANALYTICS_CONSENT=required`, analytics collect events only after the
+person says yes. After sign-in a dialog asks once: **Usage statistics** (off by
 default) and, only with `VITE_ANALYTICS_HEATMAPS=true`, **Heatmaps**, which
 needs statistics. Decline and Accept are the same size. Account settings show
-the same switches in a **Privacy** section; turning statistics off unloads the
-providers, resets analytics and also objects to the pseudonymous id on
+the same switches in a **Privacy** section; turning statistics off stops
+collection, resets analytics and also objects to the pseudonymous id on
 server-side events. The sign-in card has its own unchecked "Allow usage
 statistics" box, recorded after the first sign-in as source `registrierung`.
 A refusal is asked again after 6 months, a yes is confirmed after 13 months,
 and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
-decision is one row in `user_consent_event` (`crates/user_consent`). With
-consent required, PostHog does not start before a yes, so its feature flags
-stay off until then.
+decision is one row in `user_consent_event` (`crates/user_consent`). In this
+mode, PostHog starts after a yes if a build key is configured. Google Analytics,
+Tag Manager and Meta Pixel stay off even when their build IDs are configured.
+The default mode, `none`, hides the consent UI and starts these integrations
+only when their respective build IDs are configured.
 
 ### Umami
 

@@ -1,11 +1,15 @@
 import { registerClient } from '@core/util/mockClient';
+import { isTauri } from '@core/util/platform';
 import type { PaidPlan } from '@service-auth/ai-billing-types';
 import { authServiceClient } from '@service-auth/client';
+import { GA_ID, META_PIXEL_ID } from '../../analytics/provider-config';
 
 /**
  * Gets Meta _fbp (browser ID) and _fbc (click ID) values from cookies set by the Meta Pixel.
  */
 function getMetaIds(): { fbp: string | undefined; fbc: string | undefined } {
+  if (!META_PIXEL_ID || isTauri()) return { fbp: undefined, fbc: undefined };
+
   const cookies = document.cookie;
   const fbp = cookies.match(/(?:^|; )_fbp=([^;]*)/)?.[1];
   const fbc = cookies.match(/(?:^|; )_fbc=([^;]*)/)?.[1];
@@ -19,14 +23,14 @@ function getMetaIds(): { fbp: string | undefined; fbc: string | undefined } {
  */
 function getGaClientId(): Promise<string | undefined> {
   return new Promise((resolve) => {
-    if (typeof gtag !== 'function') {
+    if (!GA_ID || typeof gtag !== 'function') {
       resolve(undefined);
       return;
     }
 
     const timeout = setTimeout(() => resolve(undefined), 500);
 
-    gtag('get', 'G-52HPEL3FTV', 'client_id', (clientId) => {
+    gtag('get', GA_ID, 'client_id', (clientId) => {
       clearTimeout(timeout);
       resolve(typeof clientId === 'string' ? clientId : undefined);
     });

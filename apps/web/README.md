@@ -18,6 +18,13 @@ or the ignored `apps/web/.env.production.local`. Vite loads this file
 automatically. CI continues to inject the GitHub `POSTHOG_API_KEY` secret. Keep
 the value out of tracked env files.
 
+Google Analytics, Tag Manager and Meta Pixel default to off in all app
+builds. Their optional build variables are `VITE_GA_ID`, `VITE_GTM_ID`
+and `VITE_META_PIXEL_ID`. Google Ads also needs `VITE_GOOGLE_ADS_ID` and
+configured Google Analytics. Meta Pixel runs only in browsers. Builds
+with `VITE_ANALYTICS_CONSENT=required` keep these integrations off because
+the statistics prompt grants consent for Umami.
+
 ### Toolchain Management
 
 If you have the [nix](https://nixos.org/learn/) package manager installed on your system then you can drop into a nix shell where everything you need is installed for you.

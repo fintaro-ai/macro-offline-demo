@@ -111,9 +111,7 @@ describe('with consent required', () => {
         disable_session_recording: true,
       })
     );
-    expect(
-      document.head.querySelector('[data-analytics-consent]')
-    ).not.toBeNull();
+    expect(document.head.querySelector('script')).toBeNull();
     expect(mocks.capture).toHaveBeenCalledWith(
       'event',
       expect.any(Object),
@@ -134,7 +132,7 @@ describe('with consent required', () => {
     expect(mocks.reset).toHaveBeenCalled();
     expect(mocks.capture).not.toHaveBeenCalled();
     expect(mocks.gtag).not.toHaveBeenCalled();
-    expect(document.head.querySelector('[data-analytics-consent]')).toBeNull();
+    expect(document.head.querySelector('script')).toBeNull();
   });
 
   it('opts back in without initializing PostHog twice', async () => {

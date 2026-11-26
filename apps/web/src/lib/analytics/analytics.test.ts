@@ -53,6 +53,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_POSTHOG_API_KEY', '');
+  vi.stubEnv('VITE_ANALYTICS_CONSENT', 'none');
+  vi.stubEnv('VITE_GA_ID', 'G-TEST123');
+  vi.stubEnv('VITE_META_PIXEL_ID', '123456789');
   vi.stubGlobal('gtag', mocks.gtag);
   vi.stubGlobal('fbq', mocks.fbq);
   mocks.platform = 'web';

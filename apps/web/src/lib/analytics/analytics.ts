@@ -5,8 +5,8 @@ import {
 } from '@app/lib/analytics/googleConversions';
 import {
   initializeGoogleAnalytics,
+  initializeGoogleTagManager,
   initializeMetaPixel,
-  removeProviderElements,
 } from '@app/lib/analytics/providers';
 import { frontendInstanceId } from '@app/observability/frontend-instance';
 import {
@@ -31,6 +31,7 @@ import type { AnalyticsConsent } from './consent/policy';
 import { isIgnorableException, rewriteNativeFrameUrls } from './exceptionList';
 import { normalizeAnalyticsEmail } from './mobileCaptureIdentity';
 import { getPlanAnalyticsProperties } from './planProperties';
+import { GA_ID, GOOGLE_ADS_ID, GTM_ID, META_PIXEL_ID } from './provider-config';
 import {
   clearMobileEmailAttribution,
   mobileEmailPersonProperties,
@@ -135,8 +136,6 @@ interface PageViewOptions {
   location?: string;
 }
 
-const GA_ID = 'G-52HPEL3FTV';
-
 // Meta Pixel distinguishes standard events (fbq('track', ...)) from custom
 // events (fbq('trackCustom', ...)). Calling `track` with a non-standard name
 // works but triggers Pixel Helper warnings and may affect Ads Manager
@@ -186,10 +185,11 @@ function setFlagEnvironment(
   );
 }
 
-const initializePosthog = (instance: PostHog, consent: AnalyticsConsent) => {
-  const key = import.meta.env.VITE_POSTHOG_API_KEY;
-  if (!key) return;
-
+const initializePosthog = (
+  instance: PostHog,
+  key: string,
+  consent: AnalyticsConsent
+) => {
   instance.init(key, {
     api_host: 'https://macro-prox.macroverse.workers.dev/i/ph',
     ui_host: 'https://us.posthog.com',
@@ -262,9 +262,12 @@ const createAnalytics = () => {
   let umamiId: string | undefined;
 
   const disabled = import.meta.env.DEV === true;
+  const gaId = GA_ID;
+  const gtmId = GTM_ID;
   // Meta can submit events through hidden frames. Native navigation handlers
   // can mistake those loads for external links and open the system browser.
-  const metaPixelEnabled = !isTauri();
+  const metaPixelId = isTauri() ? undefined : META_PIXEL_ID;
+  const posthogKey = import.meta.env.VITE_POSTHOG_API_KEY;
 
   let consent: AnalyticsConsent = {
     statistik: !CONSENT_REQUIRED,
@@ -283,14 +286,16 @@ const createAnalytics = () => {
     providersRunning = true;
 
     if (!isPrivateCallPage()) {
-      tryInitialize(initializeGoogleAnalytics);
-      if (metaPixelEnabled) tryInitialize(initializeMetaPixel);
+      if (gaId)
+        tryInitialize(() => initializeGoogleAnalytics(gaId, GOOGLE_ADS_ID));
+      if (gtmId) tryInitialize(() => initializeGoogleTagManager(gtmId));
+      if (metaPixelId) tryInitialize(() => initializeMetaPixel(metaPixelId));
     }
     if (posthogInitialized) {
       tryInitialize(() => posthog.opt_in_capturing());
-    } else {
+    } else if (posthogKey) {
+      tryInitialize(() => initializePosthog(posthog, posthogKey, consent));
       posthogInitialized = true;
-      tryInitialize(() => initializePosthog(posthog, consent));
     }
     if (CONSENT_REQUIRED) umami.arm();
   };
@@ -305,16 +310,12 @@ const createAnalytics = () => {
         posthog.opt_out_capturing();
         posthog.reset();
       }
-      (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
-        true;
-      if (typeof fbq === 'function') fbq('consent', 'revoke');
-      removeProviderElements();
     });
   };
 
   /**
-   * Applies the person's consent. A no unloads the providers and resets their
-   * identity; a yes starts them. Without `VITE_ANALYTICS_CONSENT=required`
+   * Applies the person's consent. A no stops collection and resets analytics
+   * identity; a yes starts collection. Without `VITE_ANALYTICS_CONSENT=required`
    * this does nothing.
    */
   const setConsent = (next: AnalyticsConsent) => {
@@ -326,8 +327,6 @@ const createAnalytics = () => {
       return;
     }
     if (!previous.statistik && next.statistik) {
-      (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
-        false;
       initializeProviders();
     }
     if (previous.heatmaps !== next.heatmaps) {
@@ -359,10 +358,11 @@ const createAnalytics = () => {
     try {
       match(provider)
         .with('ga', () => {
-          gtag('event', event, enriched);
+          if (GA_ID && typeof gtag === 'function')
+            gtag('event', event, enriched);
         })
         .with('meta-pixel', () => {
-          if (!metaPixelEnabled) return;
+          if (!metaPixelId || typeof fbq !== 'function') return;
           const fbqMethod = META_STANDARD_EVENTS.has(event)
             ? 'track'
             : 'trackCustom';
@@ -444,11 +444,17 @@ const createAnalytics = () => {
     action: GoogleConversionAction,
     data?: { value?: number; currency?: string; transaction_id?: string }
   ) => {
-    if (blocked()) return;
+    if (
+      blocked() ||
+      !GOOGLE_ADS_ID ||
+      typeof gtag !== 'function' ||
+      isPrivateCallPage()
+    )
+      return;
 
     try {
       gtag('event', 'conversion', {
-        send_to: googleConversionSendTo(action),
+        send_to: googleConversionSendTo(GOOGLE_ADS_ID, action),
         ...data,
       });
     } catch (e) {
@@ -519,14 +525,16 @@ const createAnalytics = () => {
     };
 
     try {
-      gtag('config', GA_ID, {
-        user_id: userID,
-        ...(email && { email }),
-        ...(rest.os && { os: rest.os }),
-      });
+      if (GA_ID && typeof gtag === 'function') {
+        gtag('config', GA_ID, {
+          user_id: userID,
+          ...(email && { email }),
+          ...(rest.os && { os: rest.os }),
+        });
+      }
 
-      if (metaPixelEnabled) {
-        fbq('init', '639142540393286', {
+      if (metaPixelId && typeof fbq === 'function') {
+        fbq('init', metaPixelId, {
           external_id: userID,
           em: email || undefined,
         });
@@ -622,7 +630,9 @@ const createAnalytics = () => {
     tryInitialize(() => umami.disarm());
 
     try {
-      gtag('config', GA_ID, { user_id: undefined });
+      if (GA_ID && typeof gtag === 'function') {
+        gtag('config', GA_ID, { user_id: undefined });
+      }
 
       // `posthog.reset()` clears the persisted groups.
       syncedTeamGroupKey = undefined;
@@ -649,15 +659,17 @@ const createAnalytics = () => {
     const environment = getEnvironment();
 
     try {
-      gtag('event', 'page_view', {
-        [DEVICE_PROPERTY]: deviceType,
-        [ENVIRONMENT_PROPERTY]: environment,
-        page_title: pageTitle,
-        page_location: pageLocation,
-        page_path: pagePath,
-      });
+      if (GA_ID && typeof gtag === 'function') {
+        gtag('event', 'page_view', {
+          [DEVICE_PROPERTY]: deviceType,
+          [ENVIRONMENT_PROPERTY]: environment,
+          page_title: pageTitle,
+          page_location: pageLocation,
+          page_path: pagePath,
+        });
+      }
 
-      if (metaPixelEnabled) {
+      if (metaPixelId && typeof fbq === 'function') {
         fbq('track', 'PageView', {
           [DEVICE_PROPERTY]: deviceType,
           [ENVIRONMENT_PROPERTY]: environment,
