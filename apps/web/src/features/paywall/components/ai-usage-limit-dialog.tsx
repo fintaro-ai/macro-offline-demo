@@ -44,6 +44,7 @@ export type AiUsageLimitDialogProps = {
   open: boolean;
   code?: AiDenyCode;
   freePlan: boolean;
+  billingEnabled?: boolean;
   /** When the monthly allowance resets. */
   resetsAt?: string;
   offer?: PurchaseOffer;
@@ -79,6 +80,10 @@ function DetailRow(props: { label: string; children: JSX.Element }) {
 export function AiUsageLimitDialogView(props: AiUsageLimitDialogProps) {
   const description = () => {
     const reset = resetLabel(props.resetsAt);
+    if (props.billingEnabled === false)
+      return reset
+        ? `Your included AI resets ${reset}.`
+        : 'Check your usage settings for details.';
     if (props.freePlan) return 'Subscribe to a paid plan to keep going.';
     const keepGoing = props.offer
       ? 'Add credits to keep going now.'
@@ -121,7 +126,10 @@ export function AiUsageLimitDialogView(props: AiUsageLimitDialogProps) {
   };
   const primaryLabel = () => {
     const offer = props.offer;
-    if (!offer) return props.freePlan ? 'View plans' : 'Open usage settings';
+    if (!offer)
+      return props.freePlan && props.billingEnabled !== false
+        ? 'View plans'
+        : 'Open usage settings';
     if (offer.mode === 'credits') {
       if (fixCard()) return offer.pending ? 'Opening…' : 'Add payment method';
       return offer.pending

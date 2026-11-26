@@ -35,6 +35,7 @@ import {
   desktopApp,
   ENABLE_APP_STORE_QR_CODE,
   ENABLE_EMAIL,
+  ENABLE_UPSTREAM_BILLING,
 } from './featureFlags';
 import { PERMISSION_IDS } from './permissions';
 import type { SettingsTab } from './SettingsState';
@@ -352,7 +353,11 @@ export const settingsTabToSlug = (tab: SettingsTab): string =>
 export const settingsSlugToTab = (
   slug: string | null | undefined
 ): SettingsTab | undefined =>
-  slug ? SETTINGS_SLUG_TO_TAB.get(slug) : undefined;
+  slug === 'billing' && !ENABLE_UPSTREAM_BILLING
+    ? 'Account'
+    : slug
+      ? SETTINGS_SLUG_TO_TAB.get(slug)
+      : undefined;
 
 /**
  * Returns a predicate gating which settings tabs are available given feature
@@ -370,8 +375,9 @@ export const useSettingsTabAvailable = () => {
       case 'Account':
       case 'Notifications':
       case 'Usage':
-      case 'Billing':
         return true;
+      case 'Billing':
+        return ENABLE_UPSTREAM_BILLING;
       case 'Email':
         return ENABLE_EMAIL;
       case 'Calendar':

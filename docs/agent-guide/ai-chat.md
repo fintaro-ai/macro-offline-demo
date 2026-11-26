@@ -1212,6 +1212,9 @@ For one chat it opens the same Share dialog (mobile: drawer) as documents:
 
 ## AI usage limits
 
+With upstream billing hidden (the self-host default), the limit dialog
+explains the limit and links to Usage without showing paid offers.
+
 Quota admission uses the backend's default-off `ENABLE_AI_USAGE_ENFORCEMENT`
 policy once configured by the host; it is independent of environment. Settlement
 (credit consumption and automatic credit reloads) is gated by the separate

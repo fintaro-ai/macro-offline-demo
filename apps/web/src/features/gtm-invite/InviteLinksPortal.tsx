@@ -1,6 +1,7 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { toast } from '@core/component/Toast/Toast';
 import { APP_NAME } from '@core/constant/appName';
+import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { useEmail, useIsAuthenticated } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -13,7 +14,7 @@ import {
   useGtmInviteLinksQuery,
   useRevokeGtmInviteLinkMutation,
 } from '@queries/gtm-invite/links';
-import { useNavigate } from '@solidjs/router';
+import { Navigate, useNavigate } from '@solidjs/router';
 import { Button, cn } from '@ui';
 import {
   createMemo,
@@ -44,6 +45,7 @@ const STAFF_EMAIL_DOMAIN = '@macro.com';
  * gate just keeps everyone else from seeing an empty shell.
  */
 export function InviteLinksPortal() {
+  if (!ENABLE_UPSTREAM_BILLING) return <Navigate href="/" />;
   const isAuthenticated = useIsAuthenticated();
   const email = useEmail();
   const navigate = useNavigate();

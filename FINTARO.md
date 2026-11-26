@@ -17,6 +17,9 @@ Betrieb und Deploy (Kubernetes, Images, Patches): [servas-ai/macro-deploy](https
 - Modellfreier Editierweg für Markdown-Dokumente: Worker-Endpoint `POST /document-ops` (`src/document-ops/`) und
   MCP-/Agent-Tool `ApplyDocumentEdits` (`crates/documents`). Strukturierte Ops, alles-oder-nichts, Revisionsprüfung.
 
+- Upstream-Billing und Pro-/Max-Angebote sind im gemeinsamen Web-/iOS-Bundle standardmäßig ausgeblendet. Mit
+  `VITE_ENABLE_UPSTREAM_BILLING=true` beim Build lässt sich die bisherige Oberfläche wieder einschalten.
+
 ## Upstream nachziehen
 
 ```sh

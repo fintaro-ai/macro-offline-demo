@@ -1616,6 +1616,11 @@ shared window. Verify with the [Finder-drop walkthrough](../../docs/agent-guide/
 
 ## Subscription offers
 
+The self-host defaults to hidden upstream subscription UI in web and iOS.
+`VITE_ENABLE_UPSTREAM_BILLING=true` restores Billing, plan selection, and paid
+offers. The disabled query uses `skipToken` to prevent trial eligibility
+requests even on manual refetch.
+
 Use `useTrialEligibilityQuery` for trial copy and checkout terms in Billing,
 paywall, and onboarding. Never infer first-subscription eligibility from Free
 access or legacy `hasTrialed`; show trial copy only for confirmed eligibility,

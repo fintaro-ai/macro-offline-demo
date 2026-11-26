@@ -453,6 +453,12 @@ export const ENABLE_UPSTREAM_VENDOR_LINKS = defineFlag({
   default: true,
 }).enabled;
 
+/** The self-host ships without upstream subscriptions, including in dev. */
+export const ENABLE_UPSTREAM_BILLING = defineFlag({
+  env: 'ENABLE_UPSTREAM_BILLING',
+  default: false,
+}).enabled;
+
 export const ENABLE_PR_DISCUSSION_INPUT = defineFlag({
   env: 'ENABLE_PR_DISCUSSION_INPUT',
   default: false,

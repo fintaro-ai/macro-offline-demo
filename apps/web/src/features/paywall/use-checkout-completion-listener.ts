@@ -1,5 +1,6 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { toast } from '@core/component/Toast/Toast';
+import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useUserInfoQuery } from '@queries/auth/user-info';
 import { useSearchParams } from '@solidjs/router';
@@ -13,6 +14,7 @@ const CHECKOUT_REFRESH_INTERVAL_MS = 1_000;
  * until the asynchronously updated license becomes available.
  */
 export function useCheckoutCompletionListener() {
+  if (!ENABLE_UPSTREAM_BILLING) return () => false;
   const analytics = useAnalytics();
   const [searchParams] = useSearchParams();
   const userInfoQuery = useUserInfoQuery();
