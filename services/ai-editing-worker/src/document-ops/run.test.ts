@@ -44,6 +44,81 @@ function idOf(node: Node): string {
 const source = () => createNoopLiveSyncSource(DOC);
 
 describe('applyDocumentOps', () => {
+  it('reopens with all occurrences replaced and the appended paragraph', async () => {
+    const { manager, peer } = await setup('Old and Old.\n\nOld.');
+    const [first, second] = blocks(peer).map(idOf);
+    const live = source();
+    const result = await applyDocumentOps(
+      manager,
+      {
+        ...live,
+        pushUpdate: async (updates) => {
+          for (const update of updates) peer.import(update);
+          return true;
+        },
+      },
+      {
+        ops: [
+          {
+            kind: 'replaceText',
+            node: first!,
+            find: 'Old',
+            to: 'New',
+            scope: { kind: 'all' },
+          },
+          {
+            kind: 'replaceText',
+            node: second!,
+            find: 'Old',
+            to: 'New',
+            scope: { kind: 'all' },
+          },
+          {
+            kind: 'insertNode',
+            ref: 'last',
+            spec: { block: 'paragraph', text: 'Appended paragraph.' },
+            at: { appendToRoot: true },
+          },
+        ],
+      }
+    );
+
+    expect(result).toMatchObject({ ok: true, applied: 3 });
+    const reopened = new LoroDoc();
+    reopened.import(peer.export({ mode: 'snapshot' }));
+    expect(blocks(reopened).map(textOf)).toEqual([
+      'New and New.',
+      'New.',
+      'Appended paragraph.',
+    ]);
+  });
+
+  it('reports zero applied edits when the batch leaves the document unchanged', async () => {
+    const { manager, peer } = await setup('Text.');
+    const [node] = blocks(peer).map(idOf);
+    const read = await applyDocumentOps(manager, source(), { ops: [] });
+
+    const result = await applyDocumentOps(manager, source(), {
+      ops: [{ kind: 'appendText', node: node!, text: '' }],
+    });
+
+    expect(result).toEqual(read);
+    expect(result).toMatchObject({ applied: 0 });
+  });
+
+  it('does not report a write if the sync service did not acknowledge it', async () => {
+    const { manager, peer } = await setup('Text.');
+    const [node] = blocks(peer).map(idOf);
+    await expect(
+      applyDocumentOps(
+        manager,
+        { ...source(), pushUpdate: async () => false },
+        { ops: [{ kind: 'appendText', node: node!, text: ' More.' }] }
+      )
+    ).rejects.toThrow('sync service did not acknowledge');
+    expect(blocks(peer).map(textOf)).toEqual(['Text.']);
+  });
+
   it('applies ops in order and reaches other peers', async () => {
     const { manager, peer } = await setup('First.\n\nSecond.');
     const [first, second] = blocks(peer).map(idOf);

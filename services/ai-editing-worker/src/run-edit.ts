@@ -20,6 +20,7 @@ import type { CodeRunner } from './ai-editing/runtime';
 import type { UsageEntry } from './ai-editing/token-tracker';
 import type { CoderRunCode, DispatchEditTrace } from './ai-editing/tools';
 import { serializeWithXml } from './ai-editing/utils';
+import { documentRevision } from './document-ops/run';
 import { EditingWorkspace } from './editing-workspace';
 import { buildTraceSession, type TraceSession } from './trace-log';
 
@@ -98,6 +99,7 @@ export type { UsageEntry };
 
 export type RunEditResult = {
   usage: UsageEntry[];
+  /** Operations for local replay, or applied operations when propagating. */
   ops: DocumentOp[];
   /** Structured trace of the session; stored as JSON, rendered to markdown on demand. */
   session: TraceSession;
@@ -178,6 +180,9 @@ export async function runEditSession(
   const sessionId = crypto.randomUUID();
   const startedAt = new Date();
   try {
+    const initialContentRevision = shouldPropagate
+      ? await documentRevision(manager.mirror!.getState())
+      : undefined;
     const shared = {
       borrowWriter: () => workspace.borrowWriter(),
       typingAnimations,
@@ -222,18 +227,31 @@ export async function runEditSession(
     // Drain the queued propagates (plus a final catch-all sync) and ensure every
     // commit reached the server before we disconnect. No-op sink when not
     // propagating, so this is harmless either way.
-    await Telemetry.span('edit.flush', async (span) => {
+    const committed = await Telemetry.span('edit.flush', async (span) => {
       await workspace.flush();
-      await wal.flush();
+      await wal.flushPending();
       // The socket closes on abort, so anything still unsent was dropped.
       args.signal?.throwIfAborted();
-      const { dirty } = await wal.summary();
+      const { count, dirty } = await wal.summary();
       span.setAttr('wal.dirty', dirty);
       if (dirty > 0)
         throw new Error(
           `sync service did not acknowledge ${dirty} document update(s); the edit may have applied`
         );
+      return count > 0;
     });
+    // An acknowledged update can undo a previous update from the same edit.
+    const changed =
+      shouldPropagate &&
+      committed &&
+      (await documentRevision(manager.mirror!.getState())) !==
+        initialContentRevision;
+    args.signal?.throwIfAborted();
+    if (changed && allOps.length === 0) {
+      throw new Error(
+        'Document updates were acknowledged, but no edit operation completed. Read the document before retrying.'
+      );
+    }
     const revision = shouldPropagate
       ? loroRevision(manager.doc)
       : startRevision;
@@ -259,7 +277,7 @@ export async function runEditSession(
 
     return {
       usage,
-      ops: allOps,
+      ops: shouldPropagate && !changed ? [] : allOps,
       session,
       clarification,
       revision,

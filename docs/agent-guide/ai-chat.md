@@ -1610,6 +1610,12 @@ Open a doc → side panel `Actions` → `Ask Macro`. Opens an agent session with
 document already mentioned as context (a link chip in the composer). The mention
 is an unsent draft: add a question, then Send.
 
+When you ask the agent to edit the document, check that the reply follows a
+confirmed write. A revision read or a batch that applied zero changes does not
+confirm an edit. If the write fails or the agent cannot confirm it, the reply
+should say so. To verify an in-place edit, reopen the document and check its
+content.
+
 ## Composer anatomy (a11y)
 
 On pointer devices, AI chat (including Home and doc-scoped chat) and agent
