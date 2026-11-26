@@ -205,6 +205,10 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `$mcp_tool_call` events (PostHog MCP analytics schema) in the background,
   with the user's team as the `team` group. At most 64 sends run at once
   (more are dropped) and each user's team is cached for 10 minutes.
+- `src/agent_run_analytics.rs`: wraps the session lifecycle publisher and sends
+  Umami `agent_run_started` / `agent_run_finished` (model family, duration
+  bucket, outcome, error class) from `turn_started` / `turn_ended` / `stopped`
+  facts. Never record session names, prompts or stop-reason text.
 - `src/cognition/`: existing chat, completions, and integrations; the library
   also exports their OpenAPI document.
   `src/cognition/service/integration_analytics.rs` sends PostHog

@@ -58,6 +58,17 @@ impl AgentError {
         }
     }
 
+    /// is the error a call to a tool the model may not use
+    pub fn is_tool_error(&self) -> bool {
+        match self {
+            Self::Prompt(PromptError::UnknownToolCall { .. }) => true,
+            Self::Streaming(StreamingError::Prompt(e)) => {
+                matches!(**e, PromptError::UnknownToolCall { .. })
+            }
+            _ => false,
+        }
+    }
+
     /// The innermost rig [`CompletionError`], if this error wraps one.
     ///
     /// rig nests the underlying completion error a few different ways depending
