@@ -5,6 +5,7 @@ import {
 import { readEntityAppearance } from '@app/features/entity-appearance/core/appearance';
 import { QUERY_FILTERS_BASE } from '@app/features/next-soup/filters/query-filters';
 import { itemToSafeName } from '@core/constant/allBlocks';
+import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import { DEFAULT_THREAD_MESSAGES_LIMIT } from '@core/constant/pagination';
 import { type ResultError, ThrownResultError } from '@core/util/result';
 import { toSubType } from '@entity/types/entity';
@@ -413,6 +414,15 @@ async function fetchFormPreviews(ids: string[]): Promise<PreviewItem[]> {
 
 /** A routine previews from its own read; one that is gone reads as deleted. */
 async function fetchRoutinePreviews(ids: string[]): Promise<PreviewItem[]> {
+  if (!ENABLE_SCHEDULED_ACTIONS) {
+    return ids.map((id) => ({
+      id,
+      type: 'routine',
+      loading: false,
+      access: 'no_access',
+    }));
+  }
+
   return Promise.all(
     ids.map(async (id): Promise<PreviewItem> => {
       const base = { id, type: 'routine', loading: false } as const;

@@ -6,7 +6,10 @@ const mocks = vi.hoisted(() => ({ enabled: true, touch: false }));
 vi.mock('@app/lib/analytics/posthog', () => ({
   useFeatureFlag: () => () => ({ enabled: mocks.enabled, loading: false }),
 }));
-vi.mock('@core/constant/featureFlags', () => ({ enableSuggestions: {} }));
+vi.mock('@core/constant/featureFlags', () => ({
+  ENABLE_SCHEDULED_ACTIONS: true,
+  enableSuggestions: {},
+}));
 vi.mock('@core/mobile/isTouchDevice', () => ({
   isTouchDevice: () => mocks.touch,
 }));

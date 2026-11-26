@@ -96,6 +96,17 @@ export function defineFlag(config: RemoteFlagConfig | EnvFlagConfig): Flag {
   };
 }
 
+// Self-hosted builds can omit these services. Keep the default behavior upstream.
+export const ENABLE_SCHEDULED_ACTIONS = defineFlag({
+  env: 'ENABLE_SCHEDULED_ACTIONS',
+  default: true,
+}).enabled;
+
+export const ENABLE_GITHUB_LINK_STATUS = defineFlag({
+  env: 'ENABLE_GITHUB_LINK_STATUS',
+  default: true,
+}).enabled;
+
 /** Opt into the carousel create menu; otherwise use the detailed launcher. */
 export const enableCarouselCreateMenu = defineFlag({
   key: 'enable-carousel-create-menu',

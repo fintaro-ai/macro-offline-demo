@@ -16,7 +16,10 @@ import { MaybeSoupEntityActionDrawerManager } from '@app/features/soup';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
-import { enableAgentUpdates } from '@core/constant/featureFlags';
+import {
+  ENABLE_SCHEDULED_ACTIONS,
+  enableAgentUpdates,
+} from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { unreadFilterFn } from '@entity/utils/filter';
@@ -409,15 +412,17 @@ export function AgentsSidebar(props: AgentsSidebarProps) {
                   </ViewSidebar.Icon>
                   <span>Agents</span>
                 </ViewSidebar.Item>
-                <ViewSidebar.Item
-                  active={props.activePage === 'routines'}
-                  onClick={() => props.onOpenPage('routines')}
-                >
-                  <ViewSidebar.Icon>
-                    <RoutineIcon />
-                  </ViewSidebar.Icon>
-                  <span>Routines</span>
-                </ViewSidebar.Item>
+                <Show when={ENABLE_SCHEDULED_ACTIONS}>
+                  <ViewSidebar.Item
+                    active={props.activePage === 'routines'}
+                    onClick={() => props.onOpenPage('routines')}
+                  >
+                    <ViewSidebar.Icon>
+                      <RoutineIcon />
+                    </ViewSidebar.Icon>
+                    <span>Routines</span>
+                  </ViewSidebar.Item>
+                </Show>
                 <ViewSidebar.Item
                   active={props.activePage === 'connections'}
                   onClick={() => props.onOpenPage('connections')}
@@ -650,14 +655,16 @@ export function AgentCreateMenu(props: {
               chosen = () => props.onCreate('coder');
             }}
           />
-          <CreateMenuItem
-            icon={RoutineIcon}
-            title={t('create.routineLabel')}
-            description={t('create.guideRoutine')}
-            onSelect={() => {
-              chosen = props.onRoutine;
-            }}
-          />
+          <Show when={ENABLE_SCHEDULED_ACTIONS}>
+            <CreateMenuItem
+              icon={RoutineIcon}
+              title={t('create.routineLabel')}
+              description={t('create.guideRoutine')}
+              onSelect={() => {
+                chosen = props.onRoutine;
+              }}
+            />
+          </Show>
         </Dropdown.Group>
       </Dropdown.Content>
     </Dropdown>

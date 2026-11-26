@@ -34,6 +34,14 @@
   [web-app delivery](../../infra/stacks/web-app/README.md); its publisher tests
   are backend-free, and its Pulumi tests must not run real staging/cloud commands.
 
+## Optional services in self-hosted builds
+
+Set `VITE_ENABLE_SCHEDULED_ACTIONS=false` at build time to hide For you and the
+routine surfaces, and skip requests to the scheduling service. Set
+`VITE_ENABLE_GITHUB_LINK_STATUS=false` to skip GitHub account status checks.
+Each switch defaults to true. Deployments that run the scheduler still use
+the existing PostHog flags for individual features.
+
 ## Product identity
 
 Keep the visible product name in `src/lib/core/constant/appName.ts` (`APP_NAME`).
