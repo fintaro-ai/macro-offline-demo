@@ -1827,8 +1827,13 @@ always on touch, without a footer. Keep system Share inside the touch Download
 menu; desktop Share belongs to Macro permissions. Do not add a custom
 confirmation sheet. Snapshot file/version before loading, cancel on disposal or
 selection change, and preserve original filenames from static-file metadata.
-Native Android and iOS use bounded byte exports. Older iOS binaries use Web
-Share until the optional file-export bridge ships. If browser activation expires
+Native Android and iOS use bounded byte exports.
+Linux desktop saves the original bytes through `save_linux_download` and its
+GTK save picker. Publish the chosen file only after the bytes are written.
+Treat dismissal as cancellation and show write errors in the existing toast.
+An older Linux binary shows an update message.
+Older iOS binaries use Web Share until the optional file-export bridge ships.
+If browser activation expires
 while preparing a share, retain the bytes and let the same action's next tap
 open the system sheet synchronously. Browser success means handoff, not confirmed
 disk completion. See the native bridge's `tauri/file_export_plugin/AGENTS.md`.
