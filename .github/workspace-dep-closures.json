@@ -1194,6 +1194,7 @@
       "crates/universal_input",
       "crates/upstream_error",
       "crates/user_api_key",
+      "crates/user_consent",
       "crates/user_events",
       "crates/user_quota",
       "crates/web_search",
@@ -6095,6 +6096,7 @@
       "crates/unfurl",
       "crates/upstream_error",
       "crates/user_api_key",
+      "crates/user_consent",
       "crates/user_events",
       "crates/user_quota",
       "crates/web_search",
@@ -17107,6 +17109,7 @@
       "crates/workspace-hack"
     ],
     "user_consent": [
+      "crates/analytics_client",
       "crates/analytics_id",
       "crates/bot_id",
       "crates/bot_token",
