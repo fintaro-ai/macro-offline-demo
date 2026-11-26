@@ -130,9 +130,13 @@ where
         ids.dedup();
         let rows = sqlx::query!(
             r#"
-            SELECT id, "firstName" AS first_name, "lastName" AS last_name, name
-            FROM "User"
-            WHERE id = ANY($1)
+            SELECT u.id,
+                   COALESCE(i.first_name, u."firstName") AS first_name,
+                   COALESCE(i.last_name, u."lastName") AS last_name,
+                   u.name
+            FROM "User" u
+            LEFT JOIN macro_user_info i ON i.macro_user_id = u.macro_user_id
+            WHERE u.id = ANY($1)
             "#,
             &ids,
         )
