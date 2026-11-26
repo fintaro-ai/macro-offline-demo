@@ -90,6 +90,7 @@ import {
 } from '@notifications';
 import { openRuntimesSettings } from '@notifications/notification-navigation';
 import { isTopLevelChannelNotification } from '@notifications/top-level-channel-notification';
+import { currentQueryAccount } from '@queries/auth/account-scope';
 import { hydrateChannelNotificationSelection } from '@queries/channel/notification-selection';
 import { queryClient } from '@queries/client';
 import { updateEmailThreadState } from '@queries/email/cache-cleanup';
@@ -632,6 +633,8 @@ const openEntity = async (
 ): Promise<void> => {
   // A team is an inbox notification group, never a generic page.
   if (entity.type === 'team') return;
+  const channelNameAccount =
+    entity.type === 'channel' ? currentQueryAccount() : undefined;
   const { allowDuplicate, openInNewSplit, splitHandle, mergeHistory } = options;
   let { location } = options;
 
@@ -772,6 +775,10 @@ const openEntity = async (
   let splitContent: SplitContent = hostedContent ?? {
     ...content,
     params: commentParams,
+    ...(entity.type === 'channel' &&
+      channelNameAccount && {
+        state: { channelName: entity.name, channelNameAccount },
+      }),
   };
   if (splitHandle && referredFrom && isListViewID(referredFrom)) {
     splitContent = withListNavigationSource(splitContent, splitHandle);

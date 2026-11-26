@@ -156,28 +156,33 @@ export function CreateChannelModal() {
     const participants =
       selectedVisibility === 'team' && userId() ? [userId()!] : [];
 
-    // The picture write has no account fence of its own: skip it if another
-    // account signed in while the channel was being created.
     const account = currentQueryAccount();
+    const submittedName = channelName();
     try {
       const { id } = await createChannelMutation.mutateAsync({
         channel_type: selectedVisibility,
-        name: channelName(),
+        name: submittedName,
         participants,
         team_id: selectedVisibility === 'team' ? selectedTeam?.id : undefined,
         // Apply the invite-page switch after creation so turning it off never
         // leaves the current team pre-added to the channel.
         auto_join_team: false,
       });
+      const isCurrentAccount = isCurrentQueryAccount(account);
       setCreatedChannelId(id);
       const chosenPicture = picture();
-      if (chosenPicture && isCurrentQueryAccount(account))
+      if (chosenPicture && isCurrentAccount)
         fireAndForget(
           pictureEditor.upload(id, chosenPicture),
           'create-channel'
         );
       setStep('invite');
-      replaceOrInsertSplit({ type: 'channel', id });
+      if (isCurrentAccount)
+        replaceOrInsertSplit({
+          type: 'channel',
+          id,
+          state: { channelName: submittedName, channelNameAccount: account },
+        });
     } catch (cause) {
       console.error('Failed to create channel', cause);
       setError('Failed to create channel. Try again.');

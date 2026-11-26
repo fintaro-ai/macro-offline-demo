@@ -60,6 +60,7 @@ import {
   onCleanup,
   Show,
   Switch,
+  useContext,
 } from 'solid-js';
 import { Transition } from 'solid-transition-group';
 import { ConsentSettings } from '../analytics-consent/ConsentSettings';
@@ -77,6 +78,7 @@ import {
   SettingsPage,
   SettingsRow,
   SettingsSection,
+  SettingsSheetContext,
 } from './primitives';
 
 const DELETE_HOLD_MS = 5000;
@@ -344,6 +346,7 @@ function AccountPlanCard() {
 
 // Not accessible if user is not authenticated
 export function Account() {
+  const inSheet = useContext(SettingsSheetContext);
   const analytics = useAnalytics();
   const email = useEmail();
   const userId = useUserId();
@@ -438,7 +441,14 @@ export function Account() {
   };
 
   return (
-    <SettingsPage title="Account">
+    <SettingsPage
+      title="Account"
+      contentClass={
+        inSheet
+          ? 'px-[12px] pb-[calc(24px+var(--mobile-sheet-safe-padding))]'
+          : undefined
+      }
+    >
       <SettingsSection title="Profile">
         <SettingsCard>
           <Show when={ENABLE_PROFILE_PICTURES}>
@@ -455,7 +465,7 @@ export function Account() {
               tabIndex={0}
               class="min-w-0 max-w-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <span class="ph-no-capture min-w-0 truncate text-sm text-ink-muted">
+              <span class="ph-no-capture min-w-0 truncate text-sm text-ink-muted touch:whitespace-normal touch:wrap-anywhere">
                 {email() ?? ''}
               </span>
             </Tooltip>
@@ -510,9 +520,15 @@ export function Account() {
         <SettingsRow
           label="Log out"
           description={`Sign out of ${APP_NAME} on this device.`}
+          stackOnNarrow={inSheet}
         >
-          <Button variant="secondary" size="sm" onClick={() => logout()}>
-            <SignOutIcon class="size-4" />
+          <Button
+            variant="secondary"
+            size="sm"
+            class="touch:h-auto touch:min-h-[44px] touch:max-w-full touch:gap-[8px] touch:px-[12px] touch:whitespace-normal"
+            onClick={() => logout()}
+          >
+            <SignOutIcon class="size-4 shrink-0 touch:size-[16px]" />
             Log out
           </Button>
         </SettingsRow>
@@ -521,13 +537,15 @@ export function Account() {
       {/* Deliberately quiet and outside a card, so it isn't mistaken for
           Log out. */}
       <SettingsRow
-        class="px-5"
+        class="px-5 touch:px-[20px]"
         label="Delete account"
         description="Permanently delete your account and all associated data."
+        stackOnNarrow={inSheet}
       >
         <Button
           variant="danger"
           size="sm"
+          class="touch:h-auto touch:min-h-[44px] touch:max-w-full touch:px-[12px] touch:whitespace-normal"
           onClick={() => {
             resetDeleteFlow();
             setShowDeleteModal(true);
@@ -711,9 +729,10 @@ function IrreversibleWarning() {
 // Every row's control starts at the same left edge, so values line up down the
 // card instead of each hugging the right side at its own width.
 function Row(props: { label: string; children?: JSX.Element }) {
+  const inSheet = useContext(SettingsSheetContext);
   return (
-    <SettingsRow label={props.label}>
-      <div class="flex w-80 max-w-[55cqw] min-w-0 items-center justify-start text-left">
+    <SettingsRow label={props.label} stackOnNarrow={inSheet}>
+      <div class="flex w-80 max-w-[55cqw] min-w-0 items-center justify-start text-left touch:max-w-full">
         {props.children}
       </div>
     </SettingsRow>
