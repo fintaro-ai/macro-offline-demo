@@ -31,7 +31,6 @@ import { isNativeMobilePlatform } from '../mobile/isNativeMobilePlatform';
 import { isTouchDevice } from '../mobile/isTouchDevice';
 import { isPlatform } from '../util/platform';
 import {
-  DEV_MODE_ENV,
   desktopApp,
   ENABLE_APP_STORE_QR_CODE,
   ENABLE_EMAIL,
@@ -410,8 +409,6 @@ export const useSettingsTabAvailable = () => {
         return isTouchDevice();
       case 'Bots':
         return true;
-      case 'Mobile':
-        return isNativeMobilePlatform() && DEV_MODE_ENV;
       case 'Admin':
         return hasAdminPanel();
       default:

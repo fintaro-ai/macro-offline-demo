@@ -10,7 +10,6 @@ const effect = vi.hoisted(() => ({
   invalidate: vi.fn<() => Promise<void>>(),
   replace: vi.fn(),
 }));
-vi.mock('@app/constants/routerBase', () => ({ ROUTER_BASE: '/app' }));
 vi.mock('@app/observability/reload', () => ({ reloadApp: vi.fn() }));
 vi.mock('@core/auth/direct-oidc-session', () => ({
   isDirectOidcLogoutPending: () => effect.pending(),
@@ -56,7 +55,9 @@ beforeEach(() => {
   effect.invalidate.mockReset().mockResolvedValue(undefined);
   effect.replace.mockReset();
   vi.stubGlobal('window', {
-    location: { search: '', replace: effect.replace },
+    location: Object.assign(new URL('https://macro.com/app/'), {
+      replace: effect.replace,
+    }),
   });
 });
 afterEach(() => {
