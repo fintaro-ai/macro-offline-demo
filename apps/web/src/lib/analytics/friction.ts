@@ -227,6 +227,8 @@ export function startFriction(options: FrictionOptions): () => void {
   const retries = new WeakMap<Element, { cleared: boolean; refills: number }>();
   let hover: { el: Element; since: number; sent: boolean } | undefined;
   const pending = new Set<() => void>();
+  // Watchers of clicks still waiting for an effect; a request counts as one.
+  const watchers = new Set<() => void>();
   let stopped = false;
 
   const emit = (
@@ -284,11 +286,13 @@ export function startFriction(options: FrictionOptions): () => void {
       po = undefined;
     }
     const focusBefore = doc.activeElement;
+    watchers.add(mark);
     doc.addEventListener('focusin', mark, { once: true, capture: true });
     doc.addEventListener('focusout', mark, { once: true, capture: true });
     const cleanup = () => {
       clearTimeout(timer);
       pending.delete(cleanup);
+      watchers.delete(mark);
       mo.disconnect();
       po?.disconnect();
       doc.removeEventListener('focusin', mark, true);
@@ -354,6 +358,7 @@ export function startFriction(options: FrictionOptions): () => void {
   // Disabled controls swallow `click`; the earlier pointer event still arrives.
   const onPointerDown = (e: PointerEvent) => {
     if (isPrivate() || !(e.target instanceof Element)) return;
+    checkPage();
     const disabled = disabledOf(e.target);
     if (disabled && disabled.matches(':disabled')) {
       emit('disabled_click', frictionTarget(disabled));
@@ -482,6 +487,49 @@ export function startFriction(options: FrictionOptions): () => void {
     }
   }, TICK_MS);
 
+  // A request started by a click is an effect (a pending one has no resource
+  // timing entry yet). Pass-through wrappers, removed again on stop.
+  const restoreFns: Array<() => void> = [];
+  const notify = () => {
+    for (const mark of [...watchers]) mark();
+  };
+  const origFetch = globalThis.fetch;
+  if (typeof origFetch === 'function') {
+    const wrapped: typeof fetch = function (this: unknown, ...args) {
+      notify();
+      return origFetch.apply(this, args);
+    };
+    globalThis.fetch = wrapped;
+    restoreFns.push(() => {
+      if (globalThis.fetch === wrapped) globalThis.fetch = origFetch;
+    });
+  }
+  if (typeof XMLHttpRequest !== 'undefined') {
+    const origSend = XMLHttpRequest.prototype.send;
+    const wrappedSend: typeof origSend = function (this: XMLHttpRequest, body) {
+      notify();
+      return origSend.call(this, body);
+    };
+    XMLHttpRequest.prototype.send = wrappedSend;
+    restoreFns.push(() => {
+      if (XMLHttpRequest.prototype.send === wrappedSend) {
+        XMLHttpRequest.prototype.send = origSend;
+      }
+    });
+  }
+  // Route changes between two ticks still count for back_and_forth.
+  for (const method of ['pushState', 'replaceState'] as const) {
+    const orig = history[method];
+    const wrapped: typeof orig = function (this: History, ...args) {
+      orig.apply(this, args);
+      if (!stopped && !isPrivate()) checkPage();
+    };
+    history[method] = wrapped;
+    restoreFns.push(() => {
+      if (history[method] === wrapped) history[method] = orig;
+    });
+  }
+
   const on = <T extends Event>(
     type: string,
     fn: (e: T) => void,
@@ -508,6 +556,8 @@ export function startFriction(options: FrictionOptions): () => void {
     for (const cleanup of [...pending]) cleanup();
     ariaObserver.disconnect();
     for (const remove of removers) remove();
+    for (const restore of restoreFns) restore();
+    watchers.clear();
     edited.clear();
     clicks = [];
     points = [];
