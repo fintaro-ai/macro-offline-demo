@@ -2,6 +2,9 @@
 
 ## Settings — `/app/settings/<section>`
 
+An unknown section opens Account. A known section that is unavailable shows
+a message and leaves the available sections in the settings navigation.
+
 ### Slack archive import
 
 Temporary message storage recovers closed IndexedDB connections without restarting

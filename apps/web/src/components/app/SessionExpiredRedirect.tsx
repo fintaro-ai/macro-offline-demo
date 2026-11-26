@@ -1,4 +1,4 @@
-import { ROUTER_BASE } from '@app/constants/routerBase';
+import { ROUTER_BASE, toBaseRelative } from '@app/constants/routerBase';
 import { reloadApp } from '@app/observability/reload';
 import { isDirectOidcLogoutPending } from '@core/auth/direct-oidc-session';
 import { clearLocalAuthSession } from '@core/auth/logout';
@@ -12,10 +12,21 @@ import { Navigate, useLocation, useNavigate } from '@solidjs/router';
 import { createResource, Show } from 'solid-js';
 
 export function getCurrentQueryString(routerSearch: string) {
-  const params = new URLSearchParams(
-    isNativeMobilePlatform() ? routerSearch : window.location.search
-  );
-  return params.toString().length > 0 ? `?${params.toString()}` : '';
+  return isNativeMobilePlatform() ? routerSearch : window.location.search;
+}
+
+function welcomePath(routerSearch: string) {
+  const search = getCurrentQueryString(routerSearch);
+  if (isTauri()) return `/welcome${search}`;
+
+  const { pathname, hash } = window.location;
+  const path = toBaseRelative(pathname);
+  if (path === '/' && !hash) return `/welcome${search}`;
+
+  const params = new URLSearchParams({ redirect: `${path}${search}${hash}` });
+  const referralCode = new URLSearchParams(search).get('referral_code');
+  if (referralCode) params.set('referral_code', referralCode);
+  return `/welcome?${params}`;
 }
 
 /**
@@ -26,7 +37,7 @@ export function getCurrentQueryString(routerSearch: string) {
 export function SessionExpiredRedirect() {
   const location = useLocation();
   const navigate = useNavigate();
-  const welcome = () => `/welcome${getCurrentQueryString(location.search)}`;
+  const welcome = () => welcomePath(location.search);
   // The UNAUTHORIZED that got us here can come from a latched refresh failure
   // without the server ever being consulted, so confirm with a fresh refresh
   // before destroying local session state. If the session turns out to be
@@ -65,6 +76,7 @@ export function SessionExpiredRedirect() {
         reloadApp('logout');
       } else {
         window.location.replace(`${ROUTER_BASE}${destination}`);
+        return false;
       }
       return true;
     }

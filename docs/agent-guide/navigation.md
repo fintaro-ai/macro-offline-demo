@@ -387,7 +387,11 @@ sit side by side; sizes are not in the URL. Legacy fixed `type/id`
 pane routes remain accepted. Known app-view URLs under `/app/component/` redirect
 to their canonical paths above; legacy composers keep their existing paths. Split-specific view state uses positionally
 namespaced query parameters such as `s0.drive.sort=created_at`. Route identity
-and breadcrumb nesting remain in the path. Home, Email, Tasks, Channels, and
+and breadcrumb nesting remain in the path. Opening a link retains its
+unprefixed query parameters, including repeated keys and percent escapes.
+After a web session expires, sign-in returns to the same path, query and
+fragment. Open `/app/tasks?tag=a%26b&tag=c%20d#section` to check that round trip.
+Home, Email, Tasks, Channels, and
 Customers store the selected tab under `sN.home.tab`, `sN.mail.tab`,
 `sN.tasks.tab`, `sN.channels.tab`, and `sN.crm.tab`. Customers uses `people`,
 `list:<uuid>`, or `hidden`; a pipeline is a path instead. Companies is the
