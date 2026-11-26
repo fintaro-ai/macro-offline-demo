@@ -31,7 +31,8 @@ const MAX_CACHED: usize = 50_000;
 ///
 /// Fails closed: when the store cannot be read, the user counts as having
 /// objected, so the event is sent without `id` and `team`. Such an answer is
-/// not cached.
+/// not cached, and a failure drops all cached answers, so no user keeps an
+/// older answer while the store is unreadable.
 pub struct ObjectionLookup<R> {
     repo: R,
     ttl: Duration,
@@ -83,6 +84,9 @@ impl<R: UserConsentRepo> ObjectionLookup<R> {
                 objected
             }
             Err(error) => {
+                // A store that fails may be behind on objections: stop
+                // trusting every cached answer so each user is looked up again.
+                self.cache.lock().unwrap_or_else(|e| e.into_inner()).clear();
                 tracing::warn!(
                     error = %error,
                     "consent store unreadable; sending usage event without id"
