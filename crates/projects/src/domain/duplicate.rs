@@ -92,7 +92,7 @@ where
             .map_err(invalid_id)?;
         let project = self
             .projects
-            .create_project(
+            .create_project_copy(
                 principal,
                 CreateProjectRequest {
                     name,

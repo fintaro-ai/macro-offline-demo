@@ -377,3 +377,80 @@ fn http_statuses_map_to_classes() {
         UsageErrorClass::Other
     );
 }
+
+#[test]
+fn creation_events_have_allowlisted_names_and_only_common_fields() {
+    for name in [
+        "document_created",
+        "task_created",
+        "project_created",
+        "db_row_created",
+    ] {
+        let event = UsageEvent::new(name, Some("macro|person@example.test"));
+        assert!(is_allowed_event(event.name));
+        let ids = pseudonyms(&event, &keys(), false, false);
+        assert_eq!(
+            Value::Object(data(&event, Environment::Develop, &ids, false)),
+            serde_json::json!({"env": "dev", "client": "api", "intern": false}),
+        );
+    }
+}
+
+#[test]
+fn search_event_sends_only_bucketed_result_count() {
+    for (count, expected) in [
+        (0, "0"),
+        (1, "1-9"),
+        (9, "1-9"),
+        (10, ">=10"),
+        (100, ">=10"),
+    ] {
+        let event = UsageEvent::search_executed(Some("macro|person@example.test"), count);
+        assert_eq!(event.name, "search_executed");
+        assert!(is_allowed_event(event.name));
+        let ids = pseudonyms(&event, &keys(), false, false);
+        assert_eq!(
+            Value::Object(data(&event, Environment::Develop, &ids, false)),
+            serde_json::json!({
+                "env": "dev", "client": "api", "intern": false, "treffer": expected,
+            }),
+        );
+    }
+}
+
+#[test]
+fn uploaded_file_sends_only_closed_mime_and_size_buckets() {
+    for (mime, bytes, group, size) in [
+        (Some("application/pdf"), 99_999, "document", "<100kb"),
+        (Some("IMAGE/PNG; charset=binary"), 100_000, "image", "<5mb"),
+        (Some("video/mp4"), 4_999_999, "video", "<5mb"),
+        (Some("audio/mpeg"), 5_000_000, "audio", "<50mb"),
+        (
+            Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            49_999_999,
+            "spreadsheet",
+            "<50mb",
+        ),
+        (
+            Some("application/vnd.ms-powerpoint"),
+            50_000_000,
+            "presentation",
+            ">=50mb",
+        ),
+        (Some("application/zip"), 0, "archive", "<100kb"),
+        (Some("confidential.pdf"), 0, "other", "<100kb"),
+        (None, 0, "other", "<100kb"),
+    ] {
+        let event = UsageEvent::file_uploaded(Some("macro|person@example.test"), mime, bytes);
+        assert_eq!(event.name, "file_uploaded");
+        assert!(is_allowed_event(event.name));
+        let ids = pseudonyms(&event, &keys(), false, false);
+        assert_eq!(
+            Value::Object(data(&event, Environment::Develop, &ids, false)),
+            serde_json::json!({
+                "env": "dev", "client": "api", "intern": false,
+                "dateityp_gruppe": group, "groesse": size,
+            }),
+        );
+    }
+}

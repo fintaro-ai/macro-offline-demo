@@ -1092,6 +1092,7 @@ pub async fn handler(
     let (results, _next_cursor) =
         perform_unified_search(&ctx, user, None, query_params, req).await?;
 
+    ctx.record_search(&user.macro_user_id, results.len());
     let results = results.into_iter().map(|a| a.into()).collect();
 
     // Note: SimpleSearchResponse doesn't have a next_cursor field

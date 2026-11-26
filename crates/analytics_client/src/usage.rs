@@ -346,13 +346,63 @@ closed_enum!(
     Document => "document",
     /// Images.
     Image => "image",
-    /// Audio and video.
-    Media => "media",
+    /// Audio.
+    Audio => "audio",
+    /// Video.
+    Video => "video",
+    /// Spreadsheets.
+    Spreadsheet => "spreadsheet",
+    /// Presentations.
+    Presentation => "presentation",
     /// Archives.
     Archive => "archive",
     /// Everything else.
     Other => "other",
 });
+
+impl UsageFileGroup {
+    /// Groups the original upload's MIME type, dropping any parameters.
+    pub fn from_mime(mime: Option<&str>) -> Self {
+        let mime = mime
+            .unwrap_or_default()
+            .split(';')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase();
+        match mime.as_str() {
+            "text/csv"
+            | "text/tab-separated-values"
+            | "application/vnd.ms-excel"
+            | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            | "application/vnd.oasis.opendocument.spreadsheet" => Self::Spreadsheet,
+            "application/vnd.ms-powerpoint"
+            | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            | "application/vnd.oasis.opendocument.presentation" => Self::Presentation,
+            "application/pdf"
+            | "application/rtf"
+            | "application/msword"
+            | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            | "application/vnd.oasis.opendocument.text" => Self::Document,
+            "application/zip"
+            | "application/gzip"
+            | "application/x-gzip"
+            | "application/x-tar"
+            | "application/vnd.rar"
+            | "application/x-rar-compressed"
+            | "application/x-7z-compressed"
+            | "application/x-bzip2"
+            | "application/x-xz" => Self::Archive,
+            _ => match mime.split_once('/') {
+                Some(("image", subtype)) if !subtype.is_empty() => Self::Image,
+                Some(("audio", subtype)) if !subtype.is_empty() => Self::Audio,
+                Some(("video", subtype)) if !subtype.is_empty() => Self::Video,
+                Some(("text", subtype)) if !subtype.is_empty() => Self::Document,
+                _ => Self::Other,
+            },
+        }
+    }
+}
 
 closed_enum!(
     /// File size bucket.
@@ -366,6 +416,18 @@ closed_enum!(
     /// 50 MB or more.
     Huge => ">=50mb",
 });
+
+impl UsageSize {
+    /// Buckets the original upload's byte length using decimal KB and MB.
+    pub fn from_bytes(bytes: u64) -> Self {
+        match bytes {
+            0..=99_999 => Self::Small,
+            100_000..=4_999_999 => Self::Medium,
+            5_000_000..=49_999_999 => Self::Large,
+            _ => Self::Huge,
+        }
+    }
+}
 
 closed_enum!(
     /// Result count bucket of a search.
@@ -793,6 +855,23 @@ impl<'a> UsageEvent<'a> {
             client: UsageClient::Api,
             details: Vec::new(),
         }
+    }
+
+    /// Records that a search returned a page of results.
+    pub fn search_executed(user_id: Option<&'a str>, count: usize) -> Self {
+        let hits = match count {
+            0 => UsageHits::None,
+            1..=9 => UsageHits::Few,
+            _ => UsageHits::Many,
+        };
+        Self::new("search_executed", user_id).detail(UsageDetail::Hits(hits))
+    }
+
+    /// Records a confirmed upload using only its MIME type and byte size.
+    pub fn file_uploaded(user_id: Option<&'a str>, mime: Option<&str>, bytes: u64) -> Self {
+        Self::new("file_uploaded", user_id)
+            .detail(UsageDetail::FileGroup(UsageFileGroup::from_mime(mime)))
+            .detail(UsageDetail::Size(UsageSize::from_bytes(bytes)))
     }
 
     /// Attributes the event to a team.

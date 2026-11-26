@@ -138,7 +138,15 @@ where
                 self.delete_unused_definition(*id).await;
             }
         }
-        match outcome.map_err(repository_error)? {
+        let outcome = outcome.map_err(repository_error)?;
+        if let Some(observer) = &self.row_creation_observer
+            && matches!(&outcome, ImportOutcome::Created(_))
+            && !request.rows.is_empty()
+        {
+            observer.rows_created(&viewer.user_id, request.rows.len());
+        }
+
+        match outcome {
             ImportOutcome::Created(table) | ImportOutcome::Replayed(table) => {
                 self.publish(
                     receipt_attribution(&receipt),

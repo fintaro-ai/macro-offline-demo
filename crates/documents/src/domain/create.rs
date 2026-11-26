@@ -10,8 +10,12 @@ mod test;
 
 pub mod upload;
 
+use std::sync::Arc;
+
 use anyhow::Context;
 use base64::Engine;
+use document_sub_type::DocumentSubType;
+use macro_user_id::user_id::MacroUserIdStr;
 use model::document::FileType;
 use model_owner::CreationPrincipal;
 use sha2::{Digest, Sha256};
@@ -511,6 +515,12 @@ impl CreatedDocument {
     }
 }
 
+/// Receives successful document and task creations.
+pub trait DocumentCreationObserver: Send + Sync {
+    /// Records a new document or task.
+    fn created(&self, user: Option<&MacroUserIdStr<'static>>, is_task: bool);
+}
+
 /// Service for creating backend-owned document content.
 #[derive(Clone)]
 pub struct DocumentCreator<Svc, MarkdownInit, BytesUpload, MentionTracker> {
@@ -518,6 +528,7 @@ pub struct DocumentCreator<Svc, MarkdownInit, BytesUpload, MentionTracker> {
     markdown_initializer: MarkdownInit,
     bytes_uploader: BytesUpload,
     mention_tracker: MentionTracker,
+    creation_observer: Option<Arc<dyn DocumentCreationObserver>>,
 }
 
 impl<Svc, MarkdownInit, BytesUpload, MentionTracker>
@@ -535,6 +546,22 @@ impl<Svc, MarkdownInit, BytesUpload, MentionTracker>
             markdown_initializer,
             bytes_uploader,
             mention_tracker,
+            creation_observer: None,
+        }
+    }
+
+    /// Observe document and task creations after their required setup succeeds.
+    pub fn with_creation_observer(
+        mut self,
+        observer: Option<Arc<dyn DocumentCreationObserver>>,
+    ) -> Self {
+        self.creation_observer = observer;
+        self
+    }
+
+    fn record_creation(&self, principal: &CreationPrincipal, is_task: bool) {
+        if let Some(observer) = &self.creation_observer {
+            observer.created(principal.user(), is_task);
         }
     }
 }
@@ -547,6 +574,22 @@ where
     BytesUpload: DocumentBytesUploadPort,
     MentionTracker: DocumentMentionTrackingPort,
 {
+    /// Create document metadata for a client-managed content upload.
+    pub async fn register_document(
+        &self,
+        principal: &CreationPrincipal,
+        document: NewDocument,
+        job_id: Option<String>,
+    ) -> Result<CreateDocumentResponseData, DocumentError> {
+        let is_task = document.sub_type == Some(DocumentSubType::Task);
+        let created = self
+            .document_service
+            .create_document(principal, document, job_id)
+            .await?;
+        self.record_creation(principal, is_task);
+        Ok(created)
+    }
+
     /// Create a blank native workbook. The document service initializes its shared
     /// sync room before returning; no browser or object-storage upload is needed.
     pub async fn create_spreadsheet(
@@ -561,8 +604,7 @@ where
             team_id: None,
             share_with_team: false,
         });
-        self.document_service
-            .create_document(principal, document, None)
+        self.register_document(principal, document, None)
             .await
             .map(CreatedDocument::new)
     }
@@ -638,6 +680,7 @@ where
         response.document_response.document_metadata.content =
             DocumentContent::ready(DocumentContentLocation::SyncService);
         response.document_response.presigned_url = None;
+        self.record_creation(principal, false);
         Ok(CreatedDocument::new(response))
     }
 
@@ -703,6 +746,7 @@ where
             } => Some((property_values.clone(), *share_with_team, *team_id)),
         };
 
+        let is_task = task.is_some();
         let task_name = metadata.document_name.clone();
         let project_id = metadata.project_id;
         let team_id = if let Some((_, _, team_id)) = task.as_ref() {
@@ -807,6 +851,7 @@ where
         response.document_response.document_metadata.content =
             DocumentContent::ready(DocumentContentLocation::SyncService);
 
+        self.record_creation(principal, is_task);
         Ok(CreatedDocument::new_markdown(response, initial_snapshot))
     }
 
@@ -893,6 +938,7 @@ where
         response.document_response.document_metadata.content =
             DocumentContent::ready(DocumentContentLocation::ObjectStorage);
 
+        self.record_creation(principal, false);
         Ok(CreatedDocument::new(response))
     }
 

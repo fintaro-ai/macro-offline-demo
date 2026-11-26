@@ -35,6 +35,11 @@ threads, pins, recents, notifications, folders, activity.
   notification/withdrawal/realtime ports. Policy lives in `crates/access_requests`.
   It also builds the attention feeds (Home's work feed and the notifications
   inbox) from one set of `attention_feed` adapters, triggers and viewer lookup.
+- `src/outbound/usage_analytics.rs` sends Umami events for successful document,
+  task, project, and database row creation and for completed search responses.
+  The sender is inactive without both `UMAMI_HOST` and `UMAMI_WEBSITE_ID` and
+  caps background sends at 32 tasks. A database row batch uses one task for up
+  to three seconds.
 - `src/external_chat.rs`: composes `ExternalChatService<WhatsAppProvider>`,
   mounts `/external-chats` (`crates/external_chat`) and `/whatsapp`
   (`crates/whatsapp_linked`) and runs the notification/import worker (LISTEN

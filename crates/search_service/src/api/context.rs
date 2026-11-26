@@ -6,6 +6,7 @@ use entity_access::outbound::PgAccessRepository;
 use macro_authorization::{
     MacroAuthJwtValidator, MacroAuthorizationServiceImpl, MacroAuthorizationState,
 };
+use macro_user_id::user_id::MacroUserIdStr;
 use opensearch_client::OpensearchClient;
 use readonly_pool::ReadOnlyPool;
 use std::sync::Arc;
@@ -44,9 +45,17 @@ pub struct SearchHandlerState {
     pub calendar_event_labels: Arc<dyn CalendarEventLabelReader>,
     /// Which callers get dynamic multi-term matching on document content.
     pub term_matching_rollout: Arc<dyn crate::TermMatchingRollout>,
+    /// Observes completed searches when the host enables usage analytics.
+    pub search_observer: Option<Arc<dyn crate::SearchObserver>>,
 }
 
 impl SearchHandlerState {
+    pub(crate) fn record_search(&self, user_id: &MacroUserIdStr<'static>, hits: usize) {
+        if let Some(observer) = &self.search_observer {
+            observer.searched(user_id, hits);
+        }
+    }
+
     /// Assemble the email search scoping use case from read-only adapters.
     pub(crate) fn email_search(
         &self,
