@@ -521,3 +521,26 @@ fn realtime_notif_has_identical_serialization() {
     assert_eq!(tagged_content_json["content"]["channelType"], "public");
     assert_eq!(tagged_content_json["content"]["channelName"], "my channel");
 }
+
+#[test]
+fn recent_notifications_skip_invalid_metadata_and_keep_valid_rows_in_order() {
+    let metadata = serde_json::json!({
+        "messageId": "msg-1",
+        "messageContent": "hello",
+        "channelType": "Public"
+    });
+    let mut newest = make_row("channel_mention", metadata.clone());
+    newest.notification_id = Uuid::from_u128(3);
+    let mut invalid = make_row("channel_mention", serde_json::json!({}));
+    invalid.notification_id = Uuid::from_u128(2);
+    let mut oldest = make_row("channel_mention", metadata);
+    oldest.notification_id = Uuid::from_u128(1);
+
+    let rows = typed_recent_notifications(vec![newest, invalid, oldest]);
+    assert_eq!(
+        rows.iter()
+            .map(|row| row.notification_id)
+            .collect::<Vec<_>>(),
+        vec![Uuid::from_u128(3), Uuid::from_u128(1)]
+    );
+}

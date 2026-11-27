@@ -402,6 +402,9 @@ pub async fn main() -> anyhow::Result<()> {
             section_settings: ::notification::domain::section_settings::SectionNotificationSettingsService::new(
                 ::notification::outbound::section_settings::PgSectionNotificationSettingsRepository(db.clone()),
             ),
+            recent_notifications: ::notification::domain::recent_notifications::RecentNotificationService(
+                ::notification::outbound::repository::PgRecentNotificationRepository(db.clone()),
+            ),
             internal_api_key: config.internal_api_key.clone(),
             db,
             sns_client: Arc::new(sns_client),

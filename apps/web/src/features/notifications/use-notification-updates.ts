@@ -71,7 +71,10 @@ async function refreshDeliveredEmailReminder(threadId: string) {
  * Known notification types are handled explicitly. Unknown types are ignored
  * so a newer backend cannot break clients that have not added support yet.
  */
-export function handleNotificationUpdate(notification: UnifiedNotification) {
+export function handleNotificationUpdate(
+  notification: UnifiedNotification,
+  live = true
+) {
   match(notification.notification_metadata)
     .with(
       { tag: P.union('entity_access_requested', 'entity_access_granted') },
@@ -192,6 +195,7 @@ export function handleNotificationUpdate(notification: UnifiedNotification) {
     .with({ tag: 'computer_setup' }, (metadata) => {
       queryClient.invalidateQueries({ queryKey: computerKeys.list.queryKey });
       queryClient.invalidateQueries({ queryKey: harnessKeys.list.queryKey });
+      if (!live) return;
       // Loaded on demand: the notice pulls in the settings UI.
       fireAndForget(
         import('./computer-setup-toast').then(({ showComputerSetupToast }) =>
@@ -248,6 +252,9 @@ export function handleNotificationUpdate(notification: UnifiedNotification) {
 
 /** Subscribe globally to notification-driven domain cache updates. */
 export function useNotificationUpdates(notificationSource: NotificationSource) {
-  const unsubscribe = notificationSource.subscribe(handleNotificationUpdate);
+  const unsubscribe = notificationSource.subscribe(
+    handleNotificationUpdate,
+    (notification) => handleNotificationUpdate(notification, false)
+  );
   onCleanup(unsubscribe);
 }

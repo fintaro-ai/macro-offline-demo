@@ -1,3 +1,5 @@
+import { playNotificationSound } from '@app/features/notification-sounds/primitives/sound-player';
+import { useNotificationSounds } from '@app/features/notification-sounds/use-notification-sounds';
 import { getEntityNotifications } from '@app/features/soup/entity-notifications';
 import type { EntityData } from '@entity/types/entity';
 import type { UserUnsubscribe } from '@service-notification/generated/schemas/userUnsubscribe';
@@ -17,6 +19,7 @@ import { type UnifiedNotification, unifiedNotificationSchema } from '../types';
 
 const mocks = vi.hoisted(() => ({
   fetchActiveNotificationIds: vi.fn(),
+  fetchRecentNotifications: vi.fn(),
   graphqlCacheEnabled: true,
   documentMentionsEnabled: true,
   reconnectCallbacks: new Set<() => void>(),
@@ -42,6 +45,11 @@ vi.mock('@core/constant/featureFlags', () => ({
   },
 }));
 
+vi.mock('@app/features/notification-sounds/primitives/sound-player', () => ({
+  playNotificationSound: vi.fn().mockResolvedValue(undefined),
+  unlockNotificationSounds: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock(
   '@queries/notification/graphql/active-notification-ids',
   async (importOriginal) => ({
@@ -55,6 +63,7 @@ vi.mock('@queries/notification/notification-soup', () => ({
 }));
 
 vi.mock('@queries/notification/user-notifications', () => ({
+  fetchRecentNotifications: mocks.fetchRecentNotifications,
   useMarkNotificationsAsDoneMutation: () => mocks.doneMutation,
   useMarkNotificationsAsSeenMutation: () => mocks.seenMutation,
   useUserNotificationsQuery: () => {
@@ -137,6 +146,7 @@ describe('createNotificationSource', () => {
     mocks.graphqlPatchCallback = undefined;
     mocks.reconnectCallbacks.clear();
     mocks.fetchActiveNotificationIds.mockReset().mockResolvedValue([]);
+    mocks.fetchRecentNotifications.mockReset().mockResolvedValue([]);
     mocks.updateSoupForNotification.mockReset();
     mocks.seenMutation.mutateAsync.mockReset().mockResolvedValue(undefined);
     mocks.doneMutation.mutateAsync.mockReset().mockResolvedValue(undefined);
@@ -960,6 +970,100 @@ describe('createNotificationSource', () => {
     function reconnect() {
       for (const listener of [...mocks.reconnectCallbacks]) listener();
     }
+
+    it('sounds once for missed mentions without starting the global feed', async () => {
+      vi.useFakeTimers();
+      const refetch = startFeed([]);
+      mocks.notificationsQuery.isStarted = false;
+      const userId = 'macro|viewer@example.com';
+      const settingsKey = `macro:notification-sounds:${encodeURIComponent(userId)}`;
+      localStorage.setItem(settingsKey, JSON.stringify({ enabled: true }));
+      vi.mocked(playNotificationSound).mockClear();
+      const existing = notification('existing', 'channel', 'channel-1');
+      const missed: UnifiedNotification = {
+        ...notification('missed', 'channel', 'channel-1'),
+        created_at: '2026-08-17T00:01:00.000Z',
+        notification_event_type: 'channel_mention',
+        notification_metadata: {
+          tag: 'channel_mention',
+          content: {
+            channelType: 'private',
+            messageId: 'message-1',
+            messageContent: 'Mention',
+          },
+        },
+      };
+      mocks.fetchRecentNotifications
+        .mockResolvedValueOnce([existing])
+        .mockResolvedValue([
+          missed,
+          { ...missed, id: 'another-missed' },
+          { ...missed, id: 'already-seen', state: 'seen' },
+          existing,
+        ]);
+      const notify = vi.fn();
+      const reader = vi.fn();
+      const dispose = createRoot((dispose) => {
+        const source = createNotificationSource(notify);
+        source.subscribe(reader);
+        useNotificationSounds(source, () => userId);
+        return dispose;
+      });
+      try {
+        await vi.advanceTimersByTimeAsync(0);
+        expect(reader).not.toHaveBeenCalled();
+        expect(playNotificationSound).not.toHaveBeenCalled();
+        reconnect();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(reader.mock.calls.map(([row]) => row.id)).toEqual([
+          'missed',
+          'another-missed',
+        ]);
+        expect(playNotificationSound).toHaveBeenCalledOnce();
+        expect(refetch).not.toHaveBeenCalled();
+        expect(notify).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(2_000);
+        reconnect();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(reader).toHaveBeenCalledTimes(2);
+        expect(playNotificationSound).toHaveBeenCalledOnce();
+      } finally {
+        dispose();
+        localStorage.removeItem(settingsKey);
+        vi.useRealTimers();
+      }
+    });
+
+    it('uses the recent baseline if the global feed starts while offline', async () => {
+      vi.useFakeTimers();
+      const existing = notification('existing', 'channel', 'channel-1');
+      const missed = notification('missed', 'channel', 'channel-1');
+      const refetch = startFeed([]);
+      mocks.notificationsQuery.isStarted = false;
+      mocks.fetchRecentNotifications
+        .mockResolvedValueOnce([existing])
+        .mockResolvedValueOnce([missed, existing]);
+      const reader = vi.fn();
+      const dispose = createRoot((dispose) => {
+        createNotificationSource().subscribe(reader);
+        return dispose;
+      });
+
+      try {
+        await vi.advanceTimersByTimeAsync(0);
+        expect(mocks.fetchRecentNotifications).toHaveBeenCalledOnce();
+        mocks.notificationsQuery.isStarted = true;
+        mocks.notificationsQuery.data = undefined;
+        reconnect();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(reader).toHaveBeenCalledWith(missed);
+        expect(refetch).toHaveBeenCalledOnce();
+      } finally {
+        dispose();
+        vi.useRealTimers();
+      }
+    });
 
     it('hands rows missed while the socket was down to readers, without a popup', async () => {
       const rows = [notification('existing', 'channel', 'channel-1')];

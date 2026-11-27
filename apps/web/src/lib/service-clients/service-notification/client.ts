@@ -156,6 +156,15 @@ export const notificationServiceClient = {
       return result;
     });
   },
+  recentNotifications(signal: AbortSignal) {
+    return notificationFetch<ApiUserNotification[]>(
+      '/user_notifications/recent',
+      {
+        method: 'GET',
+        signal,
+      }
+    );
+  },
   async getUserNotificationById(notificationId: string) {
     return (
       await notificationFetch<ApiUserNotification>(

@@ -38,6 +38,7 @@ use crate::{
 
                 /// /user_notifications
                 user_notification::list_typed_notifications,
+                user_notification::list_recent_notifications,
                 user_notification::bulk_get_typed_notifications_by_event_item_ids,
                 user_notification::get_typed_by_event_item_id,
                 user_notification::get_typed_notification_by_id,

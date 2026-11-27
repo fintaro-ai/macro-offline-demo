@@ -14,6 +14,7 @@ use crate::domain::models::{
     SendNotificationRequestBuilder, TaggedContent, UserNotificationRow,
 };
 use crate::domain::ports::NotificationRepository;
+use crate::domain::recent_notifications::RecentNotificationRepository;
 use crate::domain::section_settings::{ChannelSection, SectionNotificationSettings};
 use crate::outbound::channel_settings::settings_for_recipients;
 use crate::outbound::device_registration::DeviceRegistrationDbOps;
@@ -95,6 +96,77 @@ impl UpdatedUserNotificationRow {
             notification_metadata: self.notification_metadata,
             sender_id,
         })
+    }
+}
+
+/// Postgres reader for the bounded reconnect snapshot.
+#[derive(Clone)]
+pub struct PgRecentNotificationRepository(pub PgPool);
+
+impl RecentNotificationRepository for PgRecentNotificationRepository {
+    async fn recent_notifications(
+        &self,
+        user: MacroUserIdStr<'_>,
+    ) -> Result<Vec<UserNotificationRow<serde_json::Value>>, Report> {
+        let mut tx = self.0.begin_with("BEGIN READ ONLY").await?;
+        sqlx::query!("SET LOCAL statement_timeout = '5s'")
+            .execute(&mut *tx)
+            .await?;
+
+        // Bound the owner-index scan before looking up payloads. The lateral
+        // subquery keeps the notification join to one primary-key lookup per row.
+        // A literal LIMIT lets a generic plan choose the ordered index scan.
+        let rows = sqlx::query_as!(
+            UpdatedUserNotificationRow,
+            r#"
+            SELECT
+                recent.user_id AS "owner_id!",
+                recent.notification_id AS "notification_id!",
+                n.event_item_id AS "event_item_id!",
+                n.event_item_type AS "event_item_type!",
+                recent.sent AS "sent!",
+                recent.state AS "state!: NotificationState",
+                recent.created_at::timestamptz AS "created_at!",
+                recent.seen_at::timestamptz AS "viewed_at?",
+                recent.created_at::timestamptz AS "updated_at!",
+                NULL::timestamptz AS "deleted_at?",
+                n.metadata AS "notification_metadata!",
+                n.notification_event_type AS "notification_event_type!",
+                n.sender_id AS "sender_id?"
+            FROM (
+                SELECT user_id, notification_id, sent, state, created_at, seen_at
+                FROM user_notification
+                WHERE user_id = $1 AND deleted_at IS NULL
+                ORDER BY created_at DESC
+                LIMIT 50
+            ) recent
+            CROSS JOIN LATERAL (
+                SELECT event_item_id, event_item_type, metadata, notification_event_type, sender_id
+                FROM notification
+                WHERE id = recent.notification_id
+                OFFSET 0
+            ) n
+            ORDER BY recent.created_at DESC
+            "#,
+            user.as_ref(),
+        )
+        .fetch_all(&mut *tx)
+        .await?;
+        tx.commit().await?;
+
+        Ok(rows
+            .into_iter()
+            .filter_map(|row| {
+                let notification_id = row.notification_id;
+                match row.into_domain() {
+                    Ok(row) => Some(row),
+                    Err(_) => {
+                        tracing::warn!(%notification_id, "skipping invalid recent notification");
+                        None
+                    }
+                }
+            })
+            .collect())
     }
 }
 
