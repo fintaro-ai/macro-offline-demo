@@ -246,7 +246,11 @@ pub struct MatrixScenarioArgs {
 #[derive(Debug, Subcommand)]
 pub enum ScenarioCommand {
     /// Reset and apply the local Playwright smoke-test fixture data.
-    LocalE2eSmoke,
+    LocalE2eSmoke {
+        /// Prepare the seeded account for browser login through local FusionAuth.
+        #[arg(long)]
+        web_session: bool,
+    },
     /// Apply a scenario config file (resets the scenario's own rows first).
     Apply(ApplyScenarioArgs),
     /// Delete every row a scenario seeded.
@@ -263,8 +267,17 @@ impl ScenarioArgs {
     /// Validate environment-sensitive safety checks before connecting to services.
     pub fn validate_environment(&self, env_vars: &EnvVars) -> anyhow::Result<()> {
         match &self.command {
-            ScenarioCommand::LocalE2eSmoke => {
-                validate_local_e2e_environment(env_vars.database_url.as_ref())
+            ScenarioCommand::LocalE2eSmoke { web_session } => {
+                validate_local_e2e_environment(env_vars.database_url.as_ref())?;
+                if *web_session {
+                    let auth = url::Url::parse(env_vars.fusionauth_base_url.as_ref())
+                        .context("FUSIONAUTH_BASE_URL must be a valid URL")?;
+                    ensure!(
+                        matches!(auth.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")),
+                        "local E2E seeding requires a loopback FusionAuth URL"
+                    );
+                }
+                Ok(())
             }
             ScenarioCommand::Apply(_) | ScenarioCommand::Reset(_) => {
                 validate_scenario_environment(env_vars.database_url.as_ref())
@@ -278,7 +291,9 @@ impl ScenarioArgs {
     /// Execute the scenario command.
     pub async fn execute(self, ctx: SeedCliContext) -> anyhow::Result<()> {
         match self.command {
-            ScenarioCommand::LocalE2eSmoke => local_e2e_smoke(&ctx).await,
+            ScenarioCommand::LocalE2eSmoke { web_session } => {
+                local_e2e_smoke(&ctx, web_session).await
+            }
             ScenarioCommand::Apply(args) => apply_scenario(&ctx, &args).await,
             ScenarioCommand::Reset(args) => reset_scenario(&ctx, &args).await,
             ScenarioCommand::Matrix(args) => matrix_scenario(&ctx, &args).await,
@@ -504,19 +519,19 @@ mod tests {
 }
 
 #[tracing::instrument(skip(ctx), err)]
-async fn local_e2e_smoke(ctx: &SeedCliContext) -> anyhow::Result<()> {
+async fn local_e2e_smoke(ctx: &SeedCliContext, web_session: bool) -> anyhow::Result<()> {
     let seed_data = local_e2e_seed_data()?;
-    let local_e2e_user_id = seed_data
+    let local_e2e_user = seed_data
         .users
         .iter()
         .find(|user| user.email == seed_data.manifest.user.email)
-        .map(|user| user.user_id.clone())
         .with_context(|| {
             format!(
                 "local e2e user {} must exist in users.json",
                 seed_data.manifest.user.email
             )
         })?;
+    let local_e2e_user_id = &local_e2e_user.user_id;
 
     tracing::info!("resetting local e2e smoke data");
     ctx.db
@@ -534,6 +549,11 @@ async fn local_e2e_smoke(ctx: &SeedCliContext) -> anyhow::Result<()> {
     ctx.db
         .execute_sql_script(&seed_users_sql(&seed_data.users))
         .await?;
+    if web_session {
+        ctx.fusionauth_client
+            .ensure_local_e2e_user(&local_e2e_user.email, &local_e2e_user.macro_user_id)
+            .await?;
+    }
 
     tracing::info!("seeding local e2e smoke documents");
     let documents_path = seed_path("seed/documents/documents.json");
