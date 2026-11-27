@@ -58,14 +58,6 @@ export type AppEvents = {
   friction: FrictionEvent;
 
   // --- Acquisition & auth -------------------------------------------------
-  /**
-   * Account creation, browser side (GA only). The authoritative PostHog
-   * `sign_up` is emitted server-side from the create-user webhook; the
-   * browser fires this GA event plus the ad conversions when the backend
-   * flags the session via the `signed_up=true` redirect param. See
-   * signupCompletion.ts.
-   */
-  sign_up: Record<string, unknown>;
   /** Signup intent: user clicked a sign-up CTA (pre-redirect, may not convert). */
   sign_up_click: { method?: string } & Record<string, unknown>;
   login: Record<string, unknown>; // payload - include link status

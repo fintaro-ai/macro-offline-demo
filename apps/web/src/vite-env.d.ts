@@ -8,10 +8,6 @@ interface ImportMetaEnv {
 
   readonly VITE_SEGMENT_WRITE_KEY: string;
   readonly VITE_POSTHOG_API_KEY: string;
-  readonly VITE_GA_ID?: string;
-  readonly VITE_GTM_ID?: string;
-  readonly VITE_META_PIXEL_ID?: string;
-  readonly VITE_GOOGLE_ADS_ID?: string;
   /** `required`: no analytics before a yes. Default `none`. */
   readonly VITE_ANALYTICS_CONSENT?: string;
   /** `true` when heatmaps are configured, which shows their consent switch. */

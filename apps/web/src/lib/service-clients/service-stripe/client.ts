@@ -1,41 +1,6 @@
 import { registerClient } from '@core/util/mockClient';
-import { isTauri } from '@core/util/platform';
 import type { PaidPlan } from '@service-auth/ai-billing-types';
 import { authServiceClient } from '@service-auth/client';
-import { GA_ID, META_PIXEL_ID } from '../../analytics/provider-config';
-
-/**
- * Gets Meta _fbp (browser ID) and _fbc (click ID) values from cookies set by the Meta Pixel.
- */
-function getMetaIds(): { fbp: string | undefined; fbc: string | undefined } {
-  if (!META_PIXEL_ID || isTauri()) return { fbp: undefined, fbc: undefined };
-
-  const cookies = document.cookie;
-  const fbp = cookies.match(/(?:^|; )_fbp=([^;]*)/)?.[1];
-  const fbc = cookies.match(/(?:^|; )_fbc=([^;]*)/)?.[1];
-  return { fbp, fbc };
-}
-
-/**
- * Gets the Google Analytics client ID using gtag.
- * Returns a promise that resolves with the client ID or undefined if GA is blocked/unavailable.
- * Times out after 500ms to avoid blocking checkout if GA is blocked by an ad blocker.
- */
-function getGaClientId(): Promise<string | undefined> {
-  return new Promise((resolve) => {
-    if (!GA_ID || typeof gtag !== 'function') {
-      resolve(undefined);
-      return;
-    }
-
-    const timeout = setTimeout(() => resolve(undefined), 500);
-
-    gtag('get', GA_ID, 'client_id', (clientId) => {
-      clearTimeout(timeout);
-      resolve(typeof clientId === 'string' ? clientId : undefined);
-    });
-  });
-}
 
 export const stripeServiceClient = {
   /**
@@ -65,8 +30,6 @@ export const stripeServiceClient = {
       plan,
       onboardingTrial,
     } = args;
-    const gaClientId = await getGaClientId();
-    const { fbp, fbc } = getMetaIds();
 
     const result = await authServiceClient.createCheckoutSessionV2({
       successUrl:
@@ -75,11 +38,6 @@ export const stripeServiceClient = {
       cancelUrl:
         cancelUrl ?? `${window.location.origin}/app?subscriptionCancel=true`,
       discount: discount ?? null,
-      metadata: {
-        gaClientId: gaClientId ?? null,
-        fbp: fbp ?? null,
-        fbc: fbc ?? null,
-      },
       plan,
       onboardingTrial,
     });

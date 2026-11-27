@@ -911,11 +911,6 @@ export const authServiceClient = {
     successUrl: string;
     cancelUrl: string;
     discount?: string | null;
-    metadata?: {
-      gaClientId?: string | null;
-      fbp?: string | null;
-      fbc?: string | null;
-    };
     /** The plan to subscribe to. The backend defaults to Premium. */
     plan?: PaidPlan;
     /** Request the server-validated first-subscription trial. */
@@ -929,7 +924,6 @@ export const authServiceClient = {
           successUrl: args.successUrl,
           cancelUrl: args.cancelUrl,
           discount: args.discount ?? undefined,
-          metadata: args.metadata,
           plan: args.plan,
           onboardingTrial: args.onboardingTrial,
         }),

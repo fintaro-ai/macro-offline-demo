@@ -77,9 +77,7 @@ describe('with consent required', () => {
     const analytics = await load('required');
 
     analytics.initializeProviders();
-    analytics.track('event', {}, ['posthog', 'ga', 'meta-pixel']);
-    analytics.trackMeta('Lead');
-    analytics.trackGoogleConversion('signup' as never);
+    analytics.track('event', {}, ['posthog', 'umami']);
     analytics.identify('user', { email: 'a@b.c' });
     analytics.pageView('Home');
     analytics.setPlanProperties('free');
@@ -125,7 +123,7 @@ describe('with consent required', () => {
     mocks.capture.mockClear();
 
     analytics.setConsent({ statistik: false, heatmaps: false });
-    analytics.track('event', {}, ['posthog', 'ga']);
+    analytics.track('event', {}, ['posthog', 'umami']);
     analytics.pageView('Home');
 
     expect(mocks.optOut).toHaveBeenCalled();

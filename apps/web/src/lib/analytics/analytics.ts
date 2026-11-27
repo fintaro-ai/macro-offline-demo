@@ -1,13 +1,4 @@
 import type { AppEventNames, AppEvents } from '@app/lib/analytics/app-events';
-import {
-  type GoogleConversionAction,
-  googleConversionSendTo,
-} from '@app/lib/analytics/googleConversions';
-import {
-  initializeGoogleAnalytics,
-  initializeGoogleTagManager,
-  initializeMetaPixel,
-} from '@app/lib/analytics/providers';
 import { frontendInstanceId } from '@app/observability/frontend-instance';
 import {
   DEV_MODE_ENV,
@@ -32,7 +23,6 @@ import { isIgnorableException, rewriteNativeFrameUrls } from './exceptionList';
 import { FRICTION_BUILT, startFriction } from './friction';
 import { normalizeAnalyticsEmail } from './mobileCaptureIdentity';
 import { getPlanAnalyticsProperties } from './planProperties';
-import { GA_ID, GOOGLE_ADS_ID, GTM_ID, META_PIXEL_ID } from './provider-config';
 import {
   clearMobileEmailAttribution,
   mobileEmailPersonProperties,
@@ -86,7 +76,7 @@ function getDeviceType():
   return isTouchDevice() ? 'mobile-web' : 'desktop-web';
 }
 
-export type AnalyticsProvider = 'ga' | 'meta-pixel' | 'posthog' | 'umami';
+export type AnalyticsProvider = 'posthog' | 'umami';
 
 const DEFAULT_ANALYTICS_PROVIDERS: AnalyticsProvider[] = ['posthog', 'umami'];
 
@@ -137,35 +127,6 @@ interface PageViewOptions {
   /** Override the page location/URL (defaults to window.location.href) */
   location?: string;
 }
-
-// Meta Pixel distinguishes standard events (fbq('track', ...)) from custom
-// events (fbq('trackCustom', ...)). Calling `track` with a non-standard name
-// works but triggers Pixel Helper warnings and may affect Ads Manager
-// categorization. https://developers.facebook.com/docs/meta-pixel/reference
-const META_STANDARD_EVENT_NAMES = [
-  'AddPaymentInfo',
-  'AddToCart',
-  'AddToWishlist',
-  'CompleteRegistration',
-  'Contact',
-  'CustomizeProduct',
-  'Donate',
-  'FindLocation',
-  'InitiateCheckout',
-  'Lead',
-  'PageView',
-  'Purchase',
-  'Schedule',
-  'Search',
-  'StartTrial',
-  'SubmitApplication',
-  'Subscribe',
-  'ViewContent',
-] as const;
-
-export type MetaStandardEvent = (typeof META_STANDARD_EVENT_NAMES)[number];
-
-const META_STANDARD_EVENTS: Set<string> = new Set(META_STANDARD_EVENT_NAMES);
 
 // Privacy filter lists block the upstream filename; the proxy maps this opaque alias back.
 const POSTHOG_RECORDER_SCRIPT_NAME = 'posthog-recorder.js';
@@ -270,11 +231,6 @@ const createAnalytics = () => {
   };
 
   const disabled = import.meta.env.DEV === true;
-  const gaId = GA_ID;
-  const gtmId = GTM_ID;
-  // Meta can submit events through hidden frames. Native navigation handlers
-  // can mistake those loads for external links and open the system browser.
-  const metaPixelId = isTauri() ? undefined : META_PIXEL_ID;
   const posthogKey = import.meta.env.VITE_POSTHOG_API_KEY;
 
   let consent: AnalyticsConsent = {
@@ -293,12 +249,6 @@ const createAnalytics = () => {
     if (blocked() || providersRunning) return;
     providersRunning = true;
 
-    if (!isPrivateCallPage()) {
-      if (gaId)
-        tryInitialize(() => initializeGoogleAnalytics(gaId, GOOGLE_ADS_ID));
-      if (gtmId) tryInitialize(() => initializeGoogleTagManager(gtmId));
-      if (metaPixelId) tryInitialize(() => initializeMetaPixel(metaPixelId));
-    }
     if (posthogInitialized) {
       tryInitialize(() => posthog.opt_in_capturing());
     } else if (posthogKey) {
@@ -354,7 +304,7 @@ const createAnalytics = () => {
     provider: AnalyticsProvider,
     event: EventName,
     data?: Record<string, unknown>,
-    options?: TrackOptions & { eventID?: string }
+    options?: TrackOptions
   ) => {
     if (blocked() || isPrivateCallPage()) return;
 
@@ -366,22 +316,6 @@ const createAnalytics = () => {
 
     try {
       match(provider)
-        .with('ga', () => {
-          if (GA_ID && typeof gtag === 'function')
-            gtag('event', event, enriched);
-        })
-        .with('meta-pixel', () => {
-          if (!metaPixelId || typeof fbq !== 'function') return;
-          const fbqMethod = META_STANDARD_EVENTS.has(event)
-            ? 'track'
-            : 'trackCustom';
-          fbq(
-            fbqMethod,
-            event,
-            enriched,
-            options?.eventID ? { eventID: options.eventID } : undefined
-          );
-        })
         .with('posthog', () => {
           posthog.capture(event, enriched, options?.posthog);
         })
@@ -402,72 +336,6 @@ const createAnalytics = () => {
   ) => {
     for (const provider of providersToSendTo) {
       sendEvent(provider, event, data, options);
-    }
-  };
-
-  /**
-   * Fires a Meta Pixel **standard** event via `fbq('track', ...)`. `event` is
-   * typed to `MetaStandardEvent` (Lead, Purchase, CompleteRegistration, etc.),
-   * so custom names and typos fail at compile time.
-   *
-   * Prefer this over `track(..., ['meta-pixel'])` for anything that maps to a
-   * standard event: Meta's optimization models are pre-trained on the standard
-   * taxonomy (faster learning-phase exit), standard events get priority slots
-   * in iOS 14.5+ Aggregated Event Measurement, and Ads Manager surfaces them
-   * natively in reports and conversion pickers.
-   *
-   * To split one standard event across multiple surfaces (e.g. two `Lead`
-   * funnels), attach a `content_name` in `data` and filter on it via a Custom
-   * Conversion in Ads Manager.
-   *
-   * For the rare event with no standard equivalent, fall back to
-   * `track(event, data, ['meta-pixel'])` — that path uses `trackCustom`.
-   *
-   * Pass `options.eventID` when the backend fires the same event through the
-   * Conversions API — Meta dedupes browser and server fires that share an
-   * event name + event id, so the pair counts once while keeping the
-   * browser's click-id cookies for attribution.
-   */
-  const trackMeta = (
-    event: MetaStandardEvent,
-    data?: Record<string, unknown>,
-    options?: { eventID?: string }
-  ) => {
-    sendEvent('meta-pixel', event, data, options);
-  };
-
-  /**
-   * Fires a Google Ads conversion via `gtag('event', 'conversion', ...)`.
-   * `action` is typed to `GoogleConversionAction`, resolved to its `AW-{id}/{label}`
-   * `send_to` via `googleConversionSendTo`.
-   *
-   * Pass `transaction_id` whenever possible — Google dedupes server-side on it,
-   * which matters here because both call sites fire from `onMount` and a refresh
-   * re-fires. A user id (post-signup) or the submitted email (mobile lead capture)
-   * are both fine.
-   *
-   * Per-action `value` lets a single campaign optimize across multiple primaries
-   * (Smart Bidding sums values across the goal). See `googleConversions.ts`.
-   */
-  const trackGoogleConversion = (
-    action: GoogleConversionAction,
-    data?: { value?: number; currency?: string; transaction_id?: string }
-  ) => {
-    if (
-      blocked() ||
-      !GOOGLE_ADS_ID ||
-      typeof gtag !== 'function' ||
-      isPrivateCallPage()
-    )
-      return;
-
-    try {
-      gtag('event', 'conversion', {
-        send_to: googleConversionSendTo(GOOGLE_ADS_ID, action),
-        ...data,
-      });
-    } catch (e) {
-      console.error('[Analytics] Failed to send Google Ads conversion:', e);
     }
   };
 
@@ -543,21 +411,6 @@ const createAnalytics = () => {
     };
 
     try {
-      if (GA_ID && typeof gtag === 'function') {
-        gtag('config', GA_ID, {
-          user_id: userID,
-          ...(email && { email }),
-          ...(rest.os && { os: rest.os }),
-        });
-      }
-
-      if (metaPixelId && typeof fbq === 'function') {
-        fbq('init', metaPixelId, {
-          external_id: userID,
-          em: email || undefined,
-        });
-      }
-
       if (setOnce && Object.keys(setOnce).length > 0) {
         posthog.identify(userID, properties, setOnce);
       } else {
@@ -649,10 +502,6 @@ const createAnalytics = () => {
     tryInitialize(() => umami.disarm());
 
     try {
-      if (GA_ID && typeof gtag === 'function') {
-        gtag('config', GA_ID, { user_id: undefined });
-      }
-
       // `posthog.reset()` clears the persisted groups.
       syncedTeamGroupKey = undefined;
 
@@ -678,24 +527,6 @@ const createAnalytics = () => {
     const environment = getEnvironment();
 
     try {
-      if (GA_ID && typeof gtag === 'function') {
-        gtag('event', 'page_view', {
-          [DEVICE_PROPERTY]: deviceType,
-          [ENVIRONMENT_PROPERTY]: environment,
-          page_title: pageTitle,
-          page_location: pageLocation,
-          page_path: pagePath,
-        });
-      }
-
-      if (metaPixelId && typeof fbq === 'function') {
-        fbq('track', 'PageView', {
-          [DEVICE_PROPERTY]: deviceType,
-          [ENVIRONMENT_PROPERTY]: environment,
-          content_name: pageTitle,
-        });
-      }
-
       umami.pageView();
 
       posthog.capture('$pageview', {
@@ -715,8 +546,6 @@ const createAnalytics = () => {
     initializeProviders,
     setConsent,
     track,
-    trackMeta,
-    trackGoogleConversion,
     identify,
     linkMobileCapturePerson,
     setPlanProperties,
@@ -733,15 +562,6 @@ export type AnalyticsInterface = {
   /** Applies the person's analytics consent; see `VITE_ANALYTICS_CONSENT`. */
   setConsent: (consent: AnalyticsConsent) => void;
   track: TrackFn;
-  trackMeta: (
-    event: MetaStandardEvent,
-    data?: Record<string, unknown>,
-    options?: { eventID?: string }
-  ) => void;
-  trackGoogleConversion: (
-    action: GoogleConversionAction,
-    data?: { value?: number; currency?: string; transaction_id?: string }
-  ) => void;
   identify: (userID: string, info: Partial<UserIdentifyInfo>) => void;
   linkMobileCapturePerson: (
     userId: string,

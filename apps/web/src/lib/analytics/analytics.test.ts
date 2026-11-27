@@ -54,8 +54,6 @@ beforeEach(() => {
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_POSTHOG_API_KEY', '');
   vi.stubEnv('VITE_ANALYTICS_CONSENT', 'none');
-  vi.stubEnv('VITE_GA_ID', 'G-TEST123');
-  vi.stubEnv('VITE_META_PIXEL_ID', '123456789');
   vi.stubGlobal('gtag', mocks.gtag);
   vi.stubGlobal('fbq', mocks.fbq);
   mocks.platform = 'web';
@@ -83,85 +81,44 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function hasMetaPixel() {
-  return document.head.innerHTML.includes('connect.facebook.net');
-}
-
-describe('Meta pixel platform support', () => {
-  it.each(['ios', 'android', 'desktop'] as const)(
-    'does not load or call Meta on %s, while keeping other analytics working',
-    async (platform) => {
+describe('analytics platform support', () => {
+  it.each([
+    ['web', false, 'desktop-web'],
+    ['web', true, 'mobile-web'],
+    ['ios', false, 'mobile-app'],
+    ['android', false, 'mobile-app'],
+    ['desktop', false, 'desktop-app'],
+  ] as const)(
+    'uses PostHog without Google or Meta on %s (touch: %s)',
+    async (platform, touch, device) => {
       mocks.platform = platform;
-      // Native builds never install fbq. A missed guard would also prevent
-      // the subsequent PostHog identify/pageview in the shared try blocks.
-      vi.stubGlobal('fbq', undefined);
+      mocks.touch = touch;
+      vi.stubEnv('VITE_POSTHOG_API_KEY', 'test-key');
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
       const { analytics } = await import('./analytics');
 
       analytics.initializeProviders();
-      expect(hasMetaPixel()).toBe(false);
-      expect(document.head.querySelector('noscript')).toBeNull();
-
-      analytics.trackMeta('Lead');
-      analytics.track('test_event', {}, ['meta-pixel', 'ga', 'posthog']);
+      analytics.track('test_event', {}, ['posthog']);
       analytics.identify('test-user', {});
       analytics.pageView('Inbox');
 
+      expect(document.head.innerHTML).not.toMatch(
+        /googletagmanager\.com|google-analytics\.com|connect\.facebook\.net/
+      );
+      expect(document.head.querySelector('noscript')).toBeNull();
+      expect(mocks.gtag).not.toHaveBeenCalled();
+      expect(mocks.fbq).not.toHaveBeenCalled();
       expect(mocks.identify).toHaveBeenCalledWith('test-user', {});
       expect(mocks.capture).toHaveBeenCalledWith(
         'test_event',
-        expect.any(Object),
+        expect.objectContaining({ macro_device: device }),
         undefined
       );
       expect(mocks.capture).toHaveBeenCalledWith(
         '$pageview',
-        expect.objectContaining({ $title: 'Inbox' })
-      );
-      expect(mocks.gtag).toHaveBeenCalledWith(
-        'event',
-        'page_view',
-        expect.objectContaining({ page_title: 'Inbox' })
+        expect.objectContaining({ $title: 'Inbox', macro_device: device })
       );
       expect(error).not.toHaveBeenCalled();
-    }
-  );
-
-  it.each([false, true])(
-    'keeps Meta initialization and tracking on web (touch: %s)',
-    async (touch) => {
-      mocks.touch = touch;
-      const { analytics } = await import('./analytics');
-      expect(hasMetaPixel()).toBe(true);
-
-      analytics.trackMeta('Lead', {}, { eventID: 'test-lead' });
-      analytics.track('test_custom_event', {}, ['meta-pixel']);
-      analytics.identify('test-user', {});
-      analytics.pageView('Inbox');
-
-      expect(mocks.fbq).toHaveBeenCalledWith(
-        'track',
-        'Lead',
-        expect.objectContaining({
-          macro_device: touch ? 'mobile-web' : 'desktop-web',
-        }),
-        { eventID: 'test-lead' }
-      );
-      expect(mocks.fbq).toHaveBeenCalledWith(
-        'trackCustom',
-        'test_custom_event',
-        expect.any(Object),
-        undefined
-      );
-      expect(mocks.fbq).toHaveBeenCalledWith(
-        'init',
-        expect.any(String),
-        expect.objectContaining({ external_id: 'test-user' })
-      );
-      expect(mocks.fbq).toHaveBeenCalledWith(
-        'track',
-        'PageView',
-        expect.objectContaining({ content_name: 'Inbox' })
-      );
     }
   );
 });
@@ -383,14 +340,6 @@ describe('mobile capture linked to the account', () => {
     expect(mocks.identify).toHaveBeenCalledWith('macro|person@example.com', {
       email: 'person@example.com',
     });
-    expect(mocks.gtag).toHaveBeenCalledWith(
-      'config',
-      expect.any(String),
-      expect.objectContaining({
-        user_id: 'macro|person@example.com',
-        email: 'person@example.com',
-      })
-    );
     expect(mocks.capture).toHaveBeenCalledWith('$merge_dangerously', {
       alias: 'person@example.com',
     });

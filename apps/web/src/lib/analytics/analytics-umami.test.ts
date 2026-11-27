@@ -79,63 +79,25 @@ afterEach(() => {
 });
 
 describe('Umami', () => {
-  it.each(['', 'G-TEST123'])(
-    'keeps Google and Meta off after acceptance (GA id: %s)',
-    async (gaId) => {
-      const analytics = await load({
-        VITE_GA_ID: gaId,
-        VITE_GTM_ID: gaId ? 'GTM-TEST123' : '',
-        VITE_META_PIXEL_ID: gaId ? '123456789' : '',
-        VITE_GOOGLE_ADS_ID: gaId ? 'AW-123456789' : '',
-        VITE_POSTHOG_API_KEY: '',
-      });
-      analytics.setConsent({ statistik: true, heatmaps: true });
-      analytics.identify(ANALYTICS_ID, {});
-      analytics.track('open_view', { viewId: 'home' }, [
-        'ga',
-        'meta-pixel',
-        'umami',
-      ]);
-      analytics.trackMeta('Lead');
-      analytics.trackGoogleConversion('signup');
-      analytics.pageView('Home');
-      await flush();
+  it('runs Umami without Google, Meta or unconfigured PostHog after acceptance', async () => {
+    const analytics = await load({ VITE_POSTHOG_API_KEY: '' });
+    analytics.setConsent({ statistik: true, heatmaps: true });
+    analytics.identify(ANALYTICS_ID, {});
+    analytics.track('open_view', { viewId: 'home' });
+    analytics.pageView('Home');
+    await flush();
 
-      expect(document.head.innerHTML).not.toMatch(
-        /googletagmanager\.com|google-analytics\.com|connect\.facebook\.net/
-      );
-      expect(mocks.gtag).not.toHaveBeenCalled();
-      expect(mocks.fbq).not.toHaveBeenCalled();
-      expect(mocks.posthogInit).not.toHaveBeenCalled();
-      expect(sent()).toContainEqual(
-        expect.objectContaining({
-          url: `${HOST}/api/send`,
-          payload: expect.objectContaining({ name: 'open_view' }),
-        })
-      );
-    }
-  );
-
-  it('starts GA with the configured id in a build without the Umami prompt', async () => {
-    const analytics = await load({
-      VITE_ANALYTICS_CONSENT: 'none',
-      VITE_GA_ID: 'G-TEST123',
-      VITE_GTM_ID: '',
-      VITE_META_PIXEL_ID: '',
-      VITE_GOOGLE_ADS_ID: '',
-    });
-    analytics.track('test_event', {}, ['ga']);
-
-    expect(
-      Array.from(document.scripts, (script) => script.src).filter(Boolean)
-    ).toEqual(['https://www.googletagmanager.com/gtag/js?id=G-TEST123']);
-    expect(mocks.gtag).toHaveBeenCalledWith(
-      'event',
-      'test_event',
-      expect.any(Object)
-    );
     expect(document.head.innerHTML).not.toMatch(
-      /gtm\.js|connect\.facebook\.net/
+      /googletagmanager\.com|google-analytics\.com|connect\.facebook\.net/
+    );
+    expect(mocks.gtag).not.toHaveBeenCalled();
+    expect(mocks.fbq).not.toHaveBeenCalled();
+    expect(mocks.posthogInit).not.toHaveBeenCalled();
+    expect(sent()).toContainEqual(
+      expect.objectContaining({
+        url: `${HOST}/api/send`,
+        payload: expect.objectContaining({ name: 'open_view' }),
+      })
     );
   });
 

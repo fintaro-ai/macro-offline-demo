@@ -38,7 +38,6 @@ describe('mobile-web sign-up', () => {
       expect.arrayContaining([
         'identify:visitor@example.com',
         'mobileWelcome:visitor@example.com',
-        'lead:visitor@example.com',
       ])
     );
     expect(calls.indexOf('identify:visitor@example.com')).toBeLessThan(

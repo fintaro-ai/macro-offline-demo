@@ -25,12 +25,7 @@ const GA_ID = 'G-52HPEL3FTV';
 /** Meta Pixel id — same pixel the base code in index.html initializes. */
 const META_PIXEL_ID = '639142540393286';
 
-/**
- * Google Ads account id and Conversion Action labels, mirroring the app's
- * `apps/web/src/lib/analytics/googleConversions.ts`. The site fires these
- * directly now that mobile email capture happens here instead of in the app —
- * keep the labels in step with that file.
- */
+/** Google Ads account id and Conversion Action labels for the marketing site. */
 const GOOGLE_ADS_ID = 'AW-11035820781';
 
 const GOOGLE_CONVERSION_LABELS = {
