@@ -5,7 +5,7 @@
 Serves Notifications across the product: a deployable service that composes
 the `notification` domain crate into a running process. Exposes an HTTP API
 for reading/unsubscribing from notifications, plus the Kafka-driven egress
-worker that sends email/mobile-push/websocket notifications.
+worker that sends email, mobile push, browser push, and websocket notifications.
 
 ## Start here
 
@@ -20,6 +20,11 @@ worker that sends email/mobile-push/websocket notifications.
   list, update to its own full set of kinds or back to inheriting, and reset;
   `sections.rs` for Chat section settings),
   `health.rs`.
+- Browser subscriptions use `UserOnly` HTTP routes under `/v1/web_push`.
+  Ingress and egress both use `WEB_PUSH_ENABLED`, which defaults to off.
+  Enable the channel after migrating the database and updating all consumers
+  to understand Web Push queue messages. Provide `VAPID_PRIVATE_KEY` from the
+  runtime secret store and use the configured app origin as VAPID contact.
 - The ingress worker reads Chat section membership through
   `channel_labels::outbound::section_membership`, wired in `main.rs`.
 - `src/model/notification.rs`: service-local request/response shapes.

@@ -28,6 +28,10 @@ import type { UpdateChannelNotificationSettingsRequest } from './generated/schem
 import type { UpdateSectionNotificationSettingsRequest } from './generated/schemas/updateSectionNotificationSettingsRequest';
 import type { UserUnsubscribe } from './generated/schemas/userUnsubscribe';
 
+import type { VapidPublicKeyResponse } from './generated/schemas/vapidPublicKeyResponse';
+import type { WebPushSubscriptionRequest } from './generated/schemas/webPushSubscriptionRequest';
+import type { WebPushUnsubscribeRequest } from './generated/schemas/webPushUnsubscribeRequest';
+
 const notificationHost: string = SERVER_HOSTS['notification-service'];
 // const notificationHost: string = 'http://localhost:8086';
 
@@ -225,6 +229,34 @@ export const notificationServiceClient = {
   async unregisterDevice(args: DeviceRequest) {
     return notificationFetch<{}>('/device/unregister', {
       method: 'DELETE',
+      body: JSON.stringify(args),
+    });
+  },
+  async getVapidPublicKey() {
+    return notificationFetch<VapidPublicKeyResponse>(
+      '/web_push/vapid_public_key',
+      {
+        method: 'GET',
+      }
+    );
+  },
+  async putWebPushSubscription(
+    args: WebPushSubscriptionRequest,
+    signal: AbortSignal
+  ) {
+    return notificationFetch<{}>('/web_push/subscriptions', {
+      method: 'PUT',
+      signal,
+      body: JSON.stringify(args),
+    });
+  },
+  async deleteWebPushSubscription(
+    args: WebPushUnsubscribeRequest,
+    signal: AbortSignal
+  ) {
+    return notificationFetch<{}>('/web_push/subscriptions', {
+      method: 'DELETE',
+      signal,
       body: JSON.stringify(args),
     });
   },

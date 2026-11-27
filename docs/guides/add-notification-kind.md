@@ -109,6 +109,11 @@ the domain decides *whether* and *to whom*; an outbound adapter calls
    `notificationIngressQueueArn` from `getMacroNotify()`
    (`infra/packages/shared/src/macro_notify.ts`), as `infra/stacks/email-service/index.ts` does.
 
+Browser push uses realtime delivery for a small set of event types. When adding
+a kind to browser push, update both `crates/notification/src/domain/service/ingress.rs`
+and `BROWSER_PUSH_TYPES` in `apps/web/src/features/notifications/notification-platform.ts`
+so hidden tabs leave those popups to the push worker.
+
 Pitfalls, each of which shipped once:
 
 - **Sender.** Set `sender_id` to the acting Macro user; ingress then drops the

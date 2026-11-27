@@ -17,6 +17,8 @@ export type NotificationNavigationIntent = {
   deliveryId?: string;
   receivedAtMs?: number;
   acknowledge?: () => Promise<void>;
+  /** A missing inbox row stays on the inbox, with no error toast. */
+  quietNotFound?: boolean;
 };
 
 export const [pendingNotificationNavigation, setPendingNotificationNavigation] =

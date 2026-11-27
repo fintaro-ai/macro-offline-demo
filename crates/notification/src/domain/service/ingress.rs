@@ -12,7 +12,7 @@ use crate::domain::models::mobile::{MessageAttributes, PushType};
 use crate::domain::models::queue_message::IngressQueueMessage;
 use crate::domain::models::queue_message::{
     APNSTargets, ClearPushIdentifier, ConnGatewayNotification, QueueMessage,
-    QueueMessageNeedsStateMachine, UserApnsEndpoints,
+    QueueMessageNeedsStateMachine, UserApnsEndpoints, WebPushNotification,
 };
 use crate::domain::models::request::{
     BuildApnsOutput, GetNotificationsByEventItemIdsRequest, NotificationListFilters,
@@ -180,6 +180,40 @@ pub trait NotificationReader: Send + Sync + 'static {
         user_id: MacroUserIdStr<'_>,
         type_name: &str,
     ) -> impl Future<Output = Result<(), Report>> + Send;
+
+    /// Public VAPID key for `pushManager.subscribe`.
+    ///
+    /// `None` means the channel is off. The HTTP handler answers 503.
+    fn web_push_vapid_public_key(&self) -> Option<String> {
+        None
+    }
+
+    /// Store a browser push subscription for `user_id`.
+    ///
+    /// `endpoint_host` is the allowlisted host. The endpoint and keys are not logged.
+    fn upsert_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+        endpoint_host: &str,
+        p256dh: &str,
+        auth_secret: &str,
+    ) -> impl Future<Output = Result<(), Report>> + Send {
+        let _ = (user_id, endpoint, endpoint_host, p256dh, auth_secret);
+        std::future::ready(Err(rootcause::report!("unable to store subscription")))
+    }
+
+    /// Delete the browser push subscription owned by `user_id`.
+    ///
+    /// Returns whether a row was removed.
+    fn delete_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+    ) -> impl Future<Output = Result<bool, Report>> + Send {
+        let _ = (user_id, endpoint);
+        std::future::ready(Ok(false))
+    }
 }
 
 /// Service for sending notifications (ingress side).
@@ -193,6 +227,7 @@ pub struct NotificationIngressService<N, Q, S, M = NoChannelSections> {
     /// Which Chat sections hold a channel, for section notification settings.
     channel_sections: M,
     service_name: &'static str,
+    web_push_enabled: bool,
 }
 
 impl<N, Q, S, M> NotificationIngress for NotificationIngressService<N, Q, S, M>
@@ -227,6 +262,7 @@ where
             state_machine_driver,
             channel_sections: NoChannelSections,
             service_name: std::env!("CARGO_PKG_NAME"),
+            web_push_enabled: false,
         }
     }
 
@@ -242,6 +278,7 @@ where
             state_machine_driver: self.state_machine_driver,
             channel_sections,
             service_name: self.service_name,
+            web_push_enabled: self.web_push_enabled,
         }
     }
 }
@@ -253,6 +290,12 @@ where
     S: BulkDigestStateMachine,
     M: ChannelSectionMembershipReader,
 {
+    /// Enable browser push fanout after storage and the sender are configured.
+    pub fn with_web_push(mut self, enabled: bool) -> Self {
+        self.web_push_enabled = enabled;
+        self
+    }
+
     /// Send a notification to the specified recipients.
     ///
     /// This method performs the following steps:
@@ -589,6 +632,44 @@ where
             }
         }
 
+        // Keep the event types aligned with BROWSER_PUSH_TYPES in notification-platform.ts.
+        if self.web_push_enabled
+            && notification.send_conn_gateway
+            && matches!(
+                typename.as_ref(),
+                CHANNEL_INVITE_EVENT_TYPE
+                    | "channel_mention"
+                    | "channel_message_send"
+                    | "channel_message_reply"
+                    | "mentioned_in_document_comment"
+                    | "task_assigned"
+            )
+        {
+            // Browser push: one message per subscription of a recipient who passed
+            // the same filter as the inbox. No row means the channel stays quiet.
+            let recipients: Vec<_> = notification
+                .req
+                .recipient_ids
+                .iter()
+                .map(CowLike::copied)
+                .collect();
+            let subscriptions = self
+                .repository
+                .list_web_push_subscriptions(&recipients)
+                .await
+                .context(SendNotificationError::Other)?;
+            for subscription in subscriptions {
+                messages.push(QueueMessage::new_from_web_push(
+                    WebPushNotification {
+                        notification_id,
+                        subscription_id: subscription.id,
+                        user_id: subscription.user_id,
+                    },
+                    typename,
+                ));
+            }
+        }
+
         Ok((
             QueueMessageNeedsStateMachine::new(messages),
             apns_collapse_key,
@@ -678,6 +759,8 @@ pub struct NotificationReaderService<N, Q, S, R = NoopNotificationRealtimePublis
     pub platform_config: PlatformArnConfig,
     /// Realtime update publisher.
     pub realtime: R,
+    /// Uncompressed VAPID public key, base64url. `None` leaves browser push off.
+    pub vapid_public_key: Option<String>,
 }
 
 impl<N, Q, S, R> NotificationReaderService<N, Q, S, R>
@@ -1185,6 +1268,33 @@ where
     ) -> Result<(), Report> {
         self.repository
             .enable_notification_type(user_id, type_name)
+            .await
+    }
+
+    fn web_push_vapid_public_key(&self) -> Option<String> {
+        self.vapid_public_key.clone()
+    }
+
+    async fn upsert_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+        endpoint_host: &str,
+        p256dh: &str,
+        auth_secret: &str,
+    ) -> Result<(), Report> {
+        self.repository
+            .upsert_web_push_subscription(user_id, endpoint, endpoint_host, p256dh, auth_secret)
+            .await
+    }
+
+    async fn delete_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+    ) -> Result<bool, Report> {
+        self.repository
+            .delete_web_push_subscription(user_id, endpoint)
             .await
     }
 }

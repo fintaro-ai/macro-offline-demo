@@ -631,7 +631,9 @@ export const createAppViteConfig = (): UserConfigFn => {
     const NO_MINIFY = process.env.NO_MINIFY === 'true';
 
     return {
-      base: command === 'serve' ? '/' : '/app',
+      // The value must end with /. Vite's %BASE_URL% is the URL pathname, so
+      // "/app" becomes "/app" and "%BASE_URL%manifest.json" is "/appmanifest.json".
+      base: command === 'serve' ? '/' : '/app/',
       assetsInclude: ['**/*.glb'],
       css: {
         preprocessorMaxWorkers: true,

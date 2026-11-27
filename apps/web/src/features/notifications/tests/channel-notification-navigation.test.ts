@@ -7,6 +7,7 @@ import {
   isFeatureEnabled,
 } from '@core/constant/featureFlags';
 import type { BlockOrchestrator } from '@core/orchestrator';
+import { ThrownResultError } from '@core/util/result';
 import { getNotificationById } from '@queries/notification/user-notifications';
 import { createRoot } from 'solid-js';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
@@ -240,6 +241,22 @@ it('returns to Home from a channel opened by a cold push launch', async () => {
     { type: 'component', id: 'home' },
   ]);
   expect(stack.canGoBack()).toBe(false);
+});
+
+it('classifies an authenticated notification lookup 404 as missing', async () => {
+  const { layout } = setup('closed');
+  vi.mocked(getNotificationById).mockRejectedValueOnce(
+    new ThrownResultError([{ code: 'NOT_FOUND', message: 'Missing' }])
+  );
+
+  const result = await openNotificationFromId('notification', layout, {
+    notifications: () => [],
+  });
+
+  expect(result.isErr() && result.error).toEqual({
+    tag: 'NotFoundError',
+    notificationId: 'notification',
+  });
 });
 
 it('acknowledges a failed lookup and opens the next native tap', async () => {

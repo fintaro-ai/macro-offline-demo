@@ -525,6 +525,7 @@ async fn run_server() -> anyhow::Result<()> {
                 apns_voip_platform_arn: String::new(),
             },
             realtime: notification::domain::ports::NoopNotificationRealtimePublisher,
+            vapid_public_key: None,
         });
     // State changes made through GraphQL are published, so every session of
     // the viewer's hears them.
@@ -543,6 +544,7 @@ async fn run_server() -> anyhow::Result<()> {
             realtime: notification::outbound::kafka_notification_realtime::KafkaNotificationRealtimePublisher::new(
                 macro_event_broker.clone(),
             ),
+            vapid_public_key: None,
         });
     tracing::trace!("initialized notification ingress service");
 
