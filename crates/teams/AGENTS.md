@@ -155,6 +155,10 @@ event contract (schema, sanitization, delivery semantics).
   (`TeamRepository::get_user_display_name`). A failed lookup is logged and the
   email falls back to the inviter's address, so it never blocks an invite.
 
+- `GET /team/join/{team_invite_id}` accepts an invitation addressed to the
+  caller. A missing invitation and one addressed to someone else both return
+  404.
+
 - `team_invite.is_agent` makes an address with no account sign up as an agent.
   `authentication_service`'s agent setup joins the team, so the seat is added
   without a separate acceptance. Existing accounts accept like any other invite.

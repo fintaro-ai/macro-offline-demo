@@ -413,6 +413,18 @@ impl IntoResponse for InviteUsersToTeamError {
 impl IntoResponse for JoinTeamError {
     fn into_response(self) -> Response {
         match self {
+            JoinTeamError::TeamError(TeamError::TeamInviteDoesNotExist) => (
+                StatusCode::NOT_FOUND,
+                Json(ErrorResponse {
+                    message: "team invite does not exist".into(),
+                }),
+            ),
+            JoinTeamError::UserNotInvited => (
+                StatusCode::FORBIDDEN,
+                Json(ErrorResponse {
+                    message: "user not invited".into(),
+                }),
+            ),
             JoinTeamError::CustomerError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(ErrorResponse {

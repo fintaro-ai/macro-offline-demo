@@ -1139,6 +1139,15 @@ async fn test_accept_team_invite(pool: Pool<Postgres>) -> anyhow::Result<()> {
 
     let team_invite_id = macro_uuid::string_to_uuid("22222222-2222-2222-2222-222222222222")?;
 
+    let other_team_id = macro_uuid::string_to_uuid("22222222-2222-2222-2222-222222222222")?;
+    let other_user_id = team_repo.get_team_owner(&other_team_id).await?;
+    assert!(matches!(
+        team_repo
+            .accept_team_invite(&team_invite_id, &other_user_id)
+            .await,
+        Err(TeamError::TeamInviteDoesNotExist)
+    ));
+
     let user_id = MacroUserIdStr::parse_from_str("macro|user3@user.com")?;
 
     let accepted_invite = team_repo
@@ -1150,13 +1159,12 @@ async fn test_accept_team_invite(pool: Pool<Postgres>) -> anyhow::Result<()> {
     assert_eq!(team_member.role, TeamRole::Member);
 
     let team_invite_id = macro_uuid::string_to_uuid("33333333-3333-3333-3333-333333333333")?;
-    let err = team_repo
-        .accept_team_invite(&team_invite_id, &user_id)
-        .await
-        .err()
-        .unwrap();
-
-    assert!(err.to_string().contains("The team does not exist"));
+    assert!(matches!(
+        team_repo
+            .accept_team_invite(&team_invite_id, &user_id)
+            .await,
+        Err(TeamError::TeamInviteDoesNotExist)
+    ));
 
     Ok(())
 }
