@@ -11,6 +11,8 @@
 pub(crate) mod app_menu;
 #[cfg(target_os = "linux")]
 pub(crate) mod file_drop;
+#[cfg(target_os = "linux")]
+pub(crate) mod linux_download;
 pub(crate) mod macrod;
 pub(crate) mod main_window;
 pub(crate) mod pasteboard;
