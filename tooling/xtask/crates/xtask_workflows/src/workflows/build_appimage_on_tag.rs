@@ -60,6 +60,7 @@ pub fn build_appimage_job(ref_expr: &str) -> Job {
         .add_step(prepare_desktop_release(ref_expr))
         .add_step(nix_build_appimage())
         .add_step(collect_appimage())
+        .add_step(verify_appimage_glibc())
         .add_step(steps::upload_artifact(
             "macro-appimage-${{ steps.metadata.outputs.safe_tag }}",
             xtask_paths::runtime_path!("artifacts/*"),
@@ -101,5 +102,11 @@ fn nix_build_appimage() -> Step<Run> {
 fn collect_appimage() -> Step<Run> {
     Step::new("Collect AppImage artifact")
         .run(include_str!("scripts/collect_appimage.sh"))
+        .shell("bash")
+}
+
+fn verify_appimage_glibc() -> Step<Run> {
+    Step::new("Verify AppImage glibc floor and start")
+        .run(include_str!("scripts/verify_appimage_glibc.sh"))
         .shell("bash")
 }

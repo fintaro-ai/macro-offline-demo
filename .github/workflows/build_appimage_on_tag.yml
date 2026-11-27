@@ -132,6 +132,20 @@ jobs:
         cp apps/web/tauri/desktop-release.json artifacts/linux-x86_64.release.json
         (cd artifacts && sha256sum -- *.AppImage > macro-appimage-SHA256SUMS)
       shell: bash
+    - name: Verify AppImage glibc floor and start
+      run: |
+        set -euo pipefail
+        # The AppImage ships no libc. It must not need a glibc newer than the oldest
+        # host we support (Ubuntu 24.04, glibc 2.39), and must start there and on
+        # Debian 13.
+        appimage=$(ls artifacts/*.AppImage)
+        extract_dir=$(mktemp -d)
+        (cd "$extract_dir" && "$OLDPWD/$appimage" --appimage-extract >/dev/null)
+        python3 nix/appimage/glibc_floor.py check "$extract_dir/squashfs-root" --max 2.39
+        for image in ubuntu:24.04 debian:13; do
+          nix/appimage/smoke_start.sh "$image" "$extract_dir/squashfs-root"
+        done
+      shell: bash
     - name: Upload macro-appimage-${{ steps.metadata.outputs.safe_tag }} artifact
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:

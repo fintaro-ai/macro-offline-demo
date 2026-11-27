@@ -33,6 +33,11 @@ if [ -z "${SSL_CERT_FILE:-}" ]; then
     export SSL_CERT_FILE="$ca_file"
   fi
 fi
+# The bundled fontconfig is newer than the host's. Its compiled-in config path
+# is a build-time one, so read the host's configuration and font cache.
+if [ -z "${FONTCONFIG_FILE:-}" ] && [ -r /etc/fonts/fonts.conf ]; then
+  export FONTCONFIG_FILE=/etc/fonts/fonts.conf
+fi
 gio_modules="$APPDIR/usr/lib/gio/modules"
 if [ -d "$gio_modules" ]; then
   case ":${GIO_EXTRA_MODULES:-}:" in
