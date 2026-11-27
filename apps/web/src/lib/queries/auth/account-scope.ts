@@ -22,12 +22,17 @@ const ACCOUNT_SOURCE_PREFIXES = [
   emailKeys.linksHealthProbe._def,
   authKeys.userNameSelf._def,
   authKeys.userConsent.queryKey,
+  authKeys.workspaceTerms._def,
   scheduledActionKeys.draftJobs.queryKey,
 ];
 
 /** Captured before async work; a new login fences even a return to the same account. */
 export type QueryAccount = { userId: string; session: number };
-const [session, setSession] = createSignal({ epoch: 0, pending: false });
+const [session, setSession] = createSignal({
+  epoch: 0,
+  pending: false,
+  workspaceRegistration: false,
+});
 let stopWaitingForIdentity: (() => void) | undefined;
 
 export class QueryAccountChangedError extends Error {
@@ -53,6 +58,12 @@ export function queryAccountSessionPending(): boolean {
  * changes it, even to the same account, and a failed identity read doesn't. */
 export function queryAccountSession(): number {
   return session().epoch;
+}
+
+/** Whether this account session came through Macro's registration flow. */
+export function isWorkspaceRegistration(epoch: number): boolean {
+  const current = session();
+  return current.epoch === epoch && current.workspaceRegistration;
 }
 
 export function currentQueryAccount(): QueryAccount | undefined {
@@ -109,11 +120,14 @@ export function mutationQueryAccount(
 /** Keep the app shell's retained identity, but stop account-source reads until
  * a new auth request confirms the replacement session. Cached/manual writes
  * cannot reopen this gate. An old auth request is canceled before invalidation. */
-export async function resetQueryAccountSession(): Promise<void> {
+export async function resetQueryAccountSession(options?: {
+  workspaceRegistration?: boolean;
+}): Promise<void> {
   stopWaitingForIdentity?.();
   resetMacroApiToken();
   const epoch = session().epoch + 1;
-  setSession({ epoch, pending: true });
+  const workspaceRegistration = options?.workspaceRegistration === true;
+  setSession({ epoch, pending: true, workspaceRegistration });
   const cache = queryClient.getQueryCache();
   for (const query of cache.findAll({
     predicate: (query) =>
@@ -141,6 +155,6 @@ export async function resetQueryAccountSession(): Promise<void> {
       return;
     stopWaitingForIdentity?.();
     stopWaitingForIdentity = undefined;
-    setSession({ epoch, pending: false });
+    setSession({ epoch, pending: false, workspaceRegistration });
   });
 }

@@ -51,6 +51,7 @@ AI system prompts: one module per prompt section, each exporting a
   `images: [await canvas.render()]`, which reach the model as image blocks.
 The agent-session prompt distinguishes typed `<m-notifications>` system facts
 from user requests and defines the notification-only `<noop/>` contract.
+It requires a confirmed write in the current turn before reporting a saved change.
 In-app replies use `m-document-mention` with `blockName: "routine"` for routines;
 external MCP replies use `/app/routines/<id>` URLs.
 A form for a channel is a poll (one required select question, tally visible),

@@ -975,8 +975,6 @@ impl BootStubEnv {
         env.insert("OPENAI_API_KEY".into(), "local-openai-key".into());
         // Required by the agent router. Present so it builds on a stack with no
         // Doppler; real provider calls still fail on the dummy keys.
-        // Doppler's shared_ai name is singular: FIREWORK_API_KEY.
-        env.insert("FIREWORK_API_KEY".into(), "local-firework-key".into());
         env.insert("CEREBRAS_API_KEY".into(), "local-cerebras-key".into());
         env.insert(
             super::model_emulator::API_KEY_VAR.into(),

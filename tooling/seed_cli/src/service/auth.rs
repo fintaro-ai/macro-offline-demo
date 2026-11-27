@@ -7,7 +7,7 @@ pub use MockSeedAuth as Auth;
 #[cfg(not(test))]
 pub use SeedAuth as Auth;
 
-use fusionauth::FusionAuthClient;
+use fusionauth::{FusionAuthClient, error::FusionAuthClientError};
 #[allow(unused_imports)]
 use mockall::automock;
 
@@ -47,6 +47,38 @@ impl SeedAuth {
     /// returns false when FusionAuth is unreachable.
     pub async fn user_exists(&self, email: &str) -> anyhow::Result<bool> {
         Ok(self.inner.get_user_id_by_email(email).await.is_ok())
+    }
+
+    /// Match a local E2E session to the account already seeded in MacroDB.
+    pub async fn ensure_local_e2e_user(&self, email: &str, id: &str) -> anyhow::Result<()> {
+        match self.inner.get_user_id_by_email(email).await {
+            Ok(existing) => {
+                anyhow::ensure!(
+                    existing == id,
+                    "FusionAuth user does not match the seeded account"
+                );
+            }
+            Err(FusionAuthClientError::UserDoesNotExist) => {
+                self.inner
+                    .create_user_with_id(
+                        id,
+                        fusionauth::user::create::User {
+                            email: email.into(),
+                            password: format!("E2e!{}", uuid::Uuid::new_v4()).into(),
+                            username: None,
+                            data: None,
+                        },
+                        true,
+                        IpAddr::V4(Ipv4Addr::LOCALHOST),
+                    )
+                    .await?;
+            }
+            Err(error) => return Err(error.into()),
+        }
+        match self.inner.register_user(id).await {
+            Ok(()) | Err(FusionAuthClientError::UserAlreadyRegistered) => Ok(()),
+            Err(error) => Err(error.into()),
+        }
     }
 
     /// Ensure a FusionAuth user exists and is registered to the application,

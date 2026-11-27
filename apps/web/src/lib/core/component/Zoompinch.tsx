@@ -12,6 +12,8 @@ type ZoompinchProps = {
   maxScale?: number;
   clampBounds?: boolean;
   rotation?: boolean;
+  /** Zoom with the wheel and native trackpad pinch. */
+  zoomOnWheel?: boolean;
   /** Called on every transform update. */
   onUpdate?: (engine: ZoompinchEngine) => void;
   /**
@@ -36,6 +38,7 @@ type ZoompinchProps = {
    * contain-fits it into the wrapper via naturalScale).
    */
   canvasStyle?: JSX.CSSProperties;
+  overlay?: JSX.Element;
   children?: JSX.Element;
 };
 
@@ -57,6 +60,7 @@ export function Zoompinch(props: ZoompinchProps) {
   const maxScale = props.maxScale ?? 5;
   const clampBounds = props.clampBounds ?? false;
   const rotation = props.rotation ?? false;
+  const zoomOnWheel = props.zoomOnWheel ?? false;
   const onUpdate = props.onUpdate;
   const onWheelOverride = props.onWheel;
   const touch = props.touch ?? {};
@@ -89,6 +93,7 @@ export function Zoompinch(props: ZoompinchProps) {
     }
 
     // Apply the centering identity transform once bounds are valid.
+    const center: [number, number] = [0.5, 0.5];
     let initialTransformApplied = false;
     const tryApplyInitialTransform = () => {
       if (initialTransformApplied) return;
@@ -99,52 +104,181 @@ export function Zoompinch(props: ZoompinchProps) {
         e.wrapperBounds.height > 0
       ) {
         initialTransformApplied = true;
-        e.applyTransform(1, [0.5, 0.5], [0.5, 0.5]);
+        e.applyTransform(1, center, center);
       }
     };
     e.addEventListener('init', tryApplyInitialTransform);
     e.addEventListener('update', tryApplyInitialTransform);
-    if (onUpdate) e.addEventListener('update', () => onUpdate(e));
+    let previousSize:
+      | {
+          width: number;
+          height: number;
+          fittedWidth: number;
+          fittedHeight: number;
+        }
+      | undefined;
+    e.addEventListener('update', () => {
+      const { width, height } = e.wrapperBounds;
+      const fittedWidth = e.canvasBounds.width * e.naturalScale;
+      const fittedHeight = e.canvasBounds.height * e.naturalScale;
+      if (zoomOnWheel && fittedWidth > 0 && fittedHeight > 0) {
+        const previous = previousSize;
+        previousSize = { width, height, fittedWidth, fittedHeight };
 
-    // Mouse pan (mousedown on wrapper, move/up on window)
-    const handleMouseDown = (ev: MouseEvent) => e.handleMousedown(ev);
-    const handleWindowMouseMove = (ev: MouseEvent) => e.handleMousemove(ev);
-    const handleWindowMouseUp = (ev: MouseEvent) => e.handleMouseup(ev);
+        // A share stays mounted when it moves between the stage and the strip.
+        // Keep the point under its center when its full-size canvas resizes.
+        if (
+          previous &&
+          (width !== previous.width ||
+            height !== previous.height ||
+            fittedWidth !== previous.fittedWidth ||
+            fittedHeight !== previous.fittedHeight)
+        ) {
+          e.applyTransform(e.scale, center, [
+            (previous.width / 2 - e.translateX) /
+              (previous.fittedWidth * e.scale),
+            (previous.height / 2 - e.translateY) /
+              (previous.fittedHeight * e.scale),
+          ]);
+          return;
+        }
+      }
+      onUpdate?.(e);
+    });
+
+    // Only the wrapper that started a drag should consume window events.
+    let dragging = false;
+    const handleMouseDown = (ev: MouseEvent) => {
+      if (
+        ev.button !== 0 ||
+        (ev.target instanceof Element && ev.target.closest('button'))
+      )
+        return;
+      dragging = true;
+      e.handleMousedown(ev);
+    };
+    const handleWindowMouseMove = (ev: MouseEvent) => {
+      if (dragging) e.handleMousemove(ev);
+    };
+    const handleWindowMouseUp = (ev: MouseEvent) => {
+      if (!dragging || ev.button !== 0) return;
+      dragging = false;
+      e.handleMouseup(ev);
+    };
     wrapper.addEventListener('mousedown', handleMouseDown);
     window.addEventListener('mousemove', handleWindowMouseMove);
     window.addEventListener('mouseup', handleWindowMouseUp);
 
     // Scroll wheel zoom
-    const handleWheel = (ev: WheelEvent) =>
-      onWheelOverride ? onWheelOverride(ev, e) : e.handleWheel(ev);
+    const zoomAt = (scale: number, x: number, y: number) => {
+      // A tile can move without a resize, for example when a panel opens.
+      e.wrapperBounds = wrapper.getBoundingClientRect();
+      const [canvasX, canvasY] = e.normalizeClientCoords(x, y);
+      const targetScale = Math.min(maxScale, Math.max(minScale, scale));
+      e.applyTransform(
+        targetScale,
+        [
+          (x - e.wrapperInnerX) / e.wrapperInnerWidth,
+          (y - e.wrapperInnerY) / e.wrapperInnerHeight,
+        ],
+        [canvasX / e.canvasBounds.width, canvasY / e.canvasBounds.height]
+      );
+    };
+    const handleWheel = (ev: WheelEvent) => {
+      if (onWheelOverride) {
+        onWheelOverride(ev, e);
+      } else if (zoomOnWheel && ev.deltaY !== 0) {
+        ev.preventDefault();
+        let delta = ev.deltaY;
+        if (ev.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 16;
+        if (ev.deltaMode === WheelEvent.DOM_DELTA_PAGE)
+          delta *= wrapper.clientHeight;
+        zoomAt(e.scale * Math.exp(-delta / 400), ev.clientX, ev.clientY);
+      } else {
+        e.handleWheel(ev);
+      }
+    };
     wrapper.addEventListener('wheel', handleWheel);
 
     // Safari desktop pinch-to-zoom via gesture events
-    const handleGestureStart = (ev: Event) =>
-      e.handleGesturestart(ev as UIEvent);
-    const handleGestureChange = (ev: Event) =>
-      e.handleGesturechange(ev as UIEvent);
-    const handleGestureEnd = (ev: Event) => e.handleGestureend(ev as UIEvent);
+    let touching = false;
+    let gestureStartScale: number | undefined;
+    const handleGestureStart = (ev: Event) => {
+      // WebKit also emits gesture events for the touchscreen pinch handled below.
+      if (zoomOnWheel && touching) return;
+      gestureStartScale = e.scale;
+      if (zoomOnWheel) ev.preventDefault();
+      else e.handleGesturestart(ev as UIEvent);
+    };
+    const handleGestureChange = (ev: Event) => {
+      if (gestureStartScale === undefined || (zoomOnWheel && touching)) return;
+      if (!zoomOnWheel) {
+        e.handleGesturechange(ev as UIEvent);
+      } else if (
+        'scale' in ev &&
+        typeof ev.scale === 'number' &&
+        'clientX' in ev &&
+        typeof ev.clientX === 'number' &&
+        'clientY' in ev &&
+        typeof ev.clientY === 'number'
+      ) {
+        ev.preventDefault();
+        zoomAt(gestureStartScale * ev.scale, ev.clientX, ev.clientY);
+      }
+    };
+    const handleGestureEnd = (ev: Event) => {
+      if (gestureStartScale === undefined) return;
+      gestureStartScale = undefined;
+      if (zoomOnWheel) ev.preventDefault();
+      else e.handleGestureend(ev as UIEvent);
+    };
     wrapper.addEventListener('gesturestart', handleGestureStart);
     window.addEventListener('gesturechange', handleGestureChange);
     window.addEventListener('gestureend', handleGestureEnd);
 
     // Touch — overrideable for swipe navigation etc.
+    const touchesInWrapper = (ev: TouchEvent) =>
+      Array.from(ev.touches).every(
+        ({ target }) => target instanceof Node && wrapper.contains(target)
+      );
     const onTouchStart = touch.onStart ?? ((ev) => e.handleTouchstart(ev));
     const onWindowTouchMove =
-      touch.onWindowMove ?? ((ev) => e.handleTouchmove(ev));
+      touch.onWindowMove ??
+      ((ev) => {
+        if (touching && ev.touches.length && touchesInWrapper(ev)) {
+          e.handleTouchmove(ev);
+        }
+      });
     const onWindowTouchEnd =
-      touch.onWindowEnd ?? ((ev) => e.handleTouchend(ev));
-    const handleTouchStart = (ev: TouchEvent) => onTouchStart(ev, e);
+      touch.onWindowEnd ??
+      ((ev) => {
+        if (!touching) return;
+        touching = ev.touches.length > 0 && touchesInWrapper(ev);
+        e.handleTouchend(ev);
+      });
+    const handleTouchStart = (ev: TouchEvent) => {
+      touching = touchesInWrapper(ev);
+      if (!touching && !touch.onStart) return;
+      e.wrapperBounds = wrapper.getBoundingClientRect();
+      onTouchStart(ev, e);
+    };
     const handleWindowTouchMove = (ev: TouchEvent) => onWindowTouchMove(ev, e);
     const handleWindowTouchEnd = (ev: TouchEvent) => onWindowTouchEnd(ev, e);
-    wrapper.addEventListener('touchstart', handleTouchStart, { passive: true });
+    const handleTouchCancel = (ev: TouchEvent) => {
+      if (!touching) return;
+      touching = false;
+      e.handleTouchend(ev);
+    };
+    wrapper.addEventListener('touchstart', handleTouchStart, {
+      passive: !!touch.onStart,
+    });
     window.addEventListener('touchmove', handleWindowTouchMove, {
       passive: false,
     });
     window.addEventListener('touchend', handleWindowTouchEnd, {
       passive: true,
     });
+    wrapper.addEventListener('touchcancel', handleTouchCancel);
 
     ref?.({ engine: e, wrapperElement: wrapper });
 
@@ -159,6 +293,7 @@ export function Zoompinch(props: ZoompinchProps) {
       window.removeEventListener('gesturechange', handleGestureChange);
       window.removeEventListener('gestureend', handleGestureEnd);
       wrapper.removeEventListener('touchstart', handleTouchStart);
+      wrapper.removeEventListener('touchcancel', handleTouchCancel);
       window.removeEventListener('touchmove', handleWindowTouchMove);
       window.removeEventListener('touchend', handleWindowTouchEnd);
     });
@@ -176,6 +311,7 @@ export function Zoompinch(props: ZoompinchProps) {
       >
         {props.children}
       </div>
+      {props.overlay}
     </div>
   );
 }

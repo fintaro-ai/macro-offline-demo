@@ -34,8 +34,8 @@ key issuance, and account merge/link flows.
   `crates/macro_authorization`; metered AI credits → `crates/ai_billing`;
   team lifecycle and seats → `crates/teams`; a person's interface language
   (`/user/language`) → `crates/user_language`; analytics consent, the
-  pseudonymous analytics id and `/user/consent` → `crates/user_consent`
-  (needs `ANALYTICS_ID_SECRET`).
+  pseudonymous analytics id, `/user/consent`, and versioned workspace terms
+  at `/user/terms` → `crates/user_consent` (needs `ANALYTICS_ID_SECRET` for analytics).
 
 ## Recipes
 

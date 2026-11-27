@@ -3,6 +3,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { useVoiceParticipant } from '@queries/call/voice';
 import { createClient, fetchExchange } from '@urql/core';
 import { createSignal, type ParentProps } from 'solid-js';
+import { createViewQualityController } from '../../call-video-quality';
 import { createCallMediaPermissions } from '../../primitives/call-media-permissions';
 import { createCallPin } from '../../primitives/create-call-pin';
 
@@ -29,19 +30,28 @@ const [screenSharing, setScreenSharing] = createSignal(
 );
 const [shareAudio, setShareAudio] = createSignal(false);
 const [noiseSuppressed, setNoiseSuppressed] = createSignal(false);
+const viewQualityController = createViewQualityController(() => 'low');
 
 function videoTrack(name: string, portrait = false) {
   const width = portrait ? 720 : 1280;
   const height = portrait ? 1280 : 720;
   const attached: HTMLCanvasElement[] = [];
+  let quality = 0;
   return {
     dimensions: { width, height },
     mediaStreamTrack: { getSettings: () => ({ width, height }) },
+    setVideoQuality(value: number) {
+      quality = value;
+      for (const canvas of attached) {
+        canvas.dataset.fixtureVideoQuality = String(quality);
+      }
+    },
     attach() {
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       canvas.dataset.fixtureTrack = name;
+      canvas.dataset.fixtureVideoQuality = String(quality);
       const context = canvas.getContext('2d');
       if (context) {
         context.fillStyle = '#303942';
@@ -80,7 +90,16 @@ const participants = Array.from(
       name,
       params.get('portrait') === 'true' && index === 0
     );
-    const screen = videoTrack(`Shared screen ${index + 1}`);
+    const screen = videoTrack(
+      `Shared screen ${index + 1}`,
+      params.get('portraitShare') === String(index + 1)
+    );
+    const screenPublication = {
+      track: screen,
+      isMuted: false,
+      isSubscribed: true,
+      setVideoQuality: screen.setVideoQuality,
+    };
     let volume = params.get('sdkVolume') === 'zero' ? 0 : 1;
     return {
       identity,
@@ -97,7 +116,7 @@ const participants = Array.from(
             index === 0) ||
             (params.get('share') === 'remote-pair' && index < 2))
         )
-          return { track: screen, isMuted: false, isSubscribed: true };
+          return screenPublication;
         return undefined;
       },
       getVolume: () => volume,
@@ -358,6 +377,7 @@ const call = {
     setScreenSharing(!screenSharing());
   },
   shareScreenAudio: shareAudio,
+  setScreenShareZoomed: viewQualityController.setScreenShareZoomed,
   setShareScreenAudio: setShareAudio,
   audioInputDevices: () => [],
   audioOutputDevices: () =>

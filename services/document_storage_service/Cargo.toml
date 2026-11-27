@@ -52,7 +52,7 @@ async-trait = { workspace = true }
 ai_billing = { path = "../../crates/ai_billing" }
 teams = { path = "../../crates/teams", default-features = false, features = ["outbound"] }
 agent_changes = { path = "../../crates/agent_changes", default-features = false, features = ["outbound"] }
-dictation = { path = "../../crates/dictation", features = ["inbound", "outbound"] }
+dictation = { path = "../../crates/dictation", features = ["inbound", "outbound", "postgres"] }
 initiative_description = { path = "../../crates/initiative_description" }
 agent_session = { path = "../../crates/agent_session", features = ["outbound"] }
 agent_session_realtime = { path = "../../crates/agent_session_realtime" }
@@ -60,6 +60,7 @@ activity = { path = "../../crates/activity" }
 ai_tools = { path = "../../crates/ai_tools" }
 ai_usage = { path = "../../crates/ai_usage" }
 analytics_client = { path = "../../crates/analytics_client" }
+user_consent = { path = "../../crates/user_consent", features = ["analytics", "postgres"] }
 attention_feed = { path = "../../crates/attention_feed", features = ["inbound", "outbound"] }
 anyhow = { workspace = true }
 async-graphql = { workspace = true }
@@ -96,6 +97,7 @@ chat = { path = "../../crates/chat", default-features = false, features = [
   "outbound",
 ] }
 chrono = { workspace = true }
+chrono-tz = { workspace = true }
 collab_surface = { path = "../../crates/collab_surface", features = [
   "inbound",
   "postgres",

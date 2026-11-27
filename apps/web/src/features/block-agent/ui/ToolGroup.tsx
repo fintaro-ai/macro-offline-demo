@@ -19,6 +19,8 @@ export interface ToolGroupProps {
   count: number;
   /** How many of them failed; the settled row says so. */
   failed?: number;
+  /** A presentation step could not show its optional preview. */
+  previewUnavailable?: boolean;
   /**
    * The turn is in this run: the row is its live line over these steps. A
    * turn has at most one live run.
@@ -58,15 +60,20 @@ export function ToolGroup(props: ToolGroupProps) {
         <Show
           when={props.live}
           fallback={
-            <span class="flex min-w-0">
-              <span class="min-w-0 truncate">
-                {`Used ${props.count} ${props.count === 1 ? 'tool' : 'tools'}`}
-              </span>
-              {/* Never cut off: a narrow row shortens the count first. */}
-              <Show when={failed() > 0}>
-                <span class="shrink-0 whitespace-pre text-failure">
-                  {` · ${failed()} failed`}
+            <span class="flex min-w-0 flex-wrap">
+              <span class="flex min-w-0">
+                <span class="min-w-0 truncate">
+                  {`Used ${props.count} ${props.count === 1 ? 'tool' : 'tools'}`}
                 </span>
+                {/* Never cut off: a narrow row shortens the count first. */}
+                <Show when={failed() > 0}>
+                  <span class="shrink-0 whitespace-pre text-failure">
+                    {` · ${failed()} failed`}
+                  </span>
+                </Show>
+              </span>
+              <Show when={props.previewUnavailable}>
+                <span class="whitespace-pre">{' · Preview unavailable'}</span>
               </Show>
             </span>
           }

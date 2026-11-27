@@ -164,17 +164,21 @@ export async function applyDocumentOps(
       }
     }
     await workspace.flush();
-    await wal.flush();
+    await wal.flushPending();
     // A flush the server never acknowledged resolves all the same; the caller
     // must not be told edits landed that nobody else has.
-    const { dirty } = await wal.summary();
+    const { count, dirty } = await wal.summary();
     if (dirty > 0)
       throw new Error(
         `sync service did not acknowledge ${dirty} document update(s)`
       );
+    const currentRevision = await documentRevision(manager.mirror!.getState());
+    if (count === 0 || currentRevision === revision)
+      return { ok: true, revision: currentRevision, applied: 0, refs: {} };
+
     return {
       ok: true,
-      revision: await documentRevision(manager.mirror!.getState()),
+      revision: currentRevision,
       applied: request.ops.length,
       refs,
     };

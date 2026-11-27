@@ -10,8 +10,8 @@ pub struct EditResult {
     /// Per-model token usage reported by the editing worker (the worker runs
     /// several models, supervisor, interpret, coder; this is one entry each).
     pub usage: Vec<EditUsage>,
-    /// If set, the worker needs more information. Invoke again with the
-    /// requested details appended to the instructions.
+    /// If set, the worker needs more information. If edits were applied,
+    /// read the document again before requesting the remaining edits.
     pub clarification: Option<String>,
     /// The document's version after the edit, as sync-service encodes it.
     pub revision: Option<String>,

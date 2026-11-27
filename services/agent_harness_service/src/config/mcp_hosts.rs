@@ -3,6 +3,10 @@ use anyhow::{Context, bail};
 #[cfg(test)]
 mod test;
 
+#[allow(
+    dead_code,
+    reason = "wired into the public MCP router by the app-origin change"
+)]
 pub(super) fn parse(value: Option<&str>) -> anyhow::Result<Vec<String>> {
     let Some(value) = value else {
         return Ok(Vec::new());
@@ -29,6 +33,10 @@ pub(super) fn parse(value: Option<&str>) -> anyhow::Result<Vec<String>> {
 
 /// rmcp treats a portless host as any port; deployment aliases must keep an
 /// exact HTTPS port instead. Unconfigured hosts retain rmcp's existing policy.
+#[allow(
+    dead_code,
+    reason = "wired into the public MCP router by the app-origin change"
+)]
 pub(crate) fn has_allowed_port(value: &str, hosts: &[String]) -> bool {
     let Ok(authority) = value.parse::<http::uri::Authority>() else {
         return false;

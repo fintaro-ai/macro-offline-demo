@@ -1239,16 +1239,24 @@ export class Document
    * @readonly
    */
   toMention(): MentionPart {
-    const loaded = this.detail.peek();
     return {
       tag: wrapXml('m-document-mention', {
         documentId: this.id,
         documentName:
-          loaded?.documentName ?? this.detail.listedField('documentName') ?? '',
-        blockName:
-          loaded?.fileType ?? this.detail.listedField('fileType') ?? 'md',
+          this.detail.peek()?.documentName ??
+          this.detail.listedField('documentName') ??
+          '',
+        blockName: this.mentionBlockName,
       }),
       mention: { entity_type: 'document', entity_id: this.id },
     };
+  }
+
+  protected get mentionBlockName(): string {
+    return (
+      this.detail.peek()?.fileType ??
+      this.detail.listedField('fileType') ??
+      'md'
+    );
   }
 }

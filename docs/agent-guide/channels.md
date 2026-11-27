@@ -85,6 +85,10 @@ Notifications list.
 
 ## Message links
 
+In the native app, `macro:///channel/<id>` and `macro:///app/channel/<id>`
+open the same channel. Query parameters and fragments still apply to the channel
+route.
+
 A channel search namespace with `threadId` and no `messageId` targets the thread
 root. Home, Chat, and the full-screen touch conversation normalize this URL in
 the shared channel search schema; an explicit message continues to target its
