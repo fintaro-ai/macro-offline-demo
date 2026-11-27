@@ -13,7 +13,7 @@ async fn unconfigured_provider_fails_the_turn_and_sends_nothing() {
 
     let (bodies, collected) = run_session(
         &transport,
-        "fireworks/kimi-k3",
+        "cerebras/gpt-oss-120b",
         crate::SystemPrompt::default(),
         "private task text",
     )
@@ -23,7 +23,7 @@ async fn unconfigured_provider_fails_the_turn_and_sends_nothing() {
     assert!(
         matches!(
             collected.error,
-            Some(AgentError::ProviderNotConfigured(ref model)) if model == "fireworks/kimi-k3"
+            Some(AgentError::ProviderNotConfigured(ref model)) if model == "cerebras/gpt-oss-120b"
         ),
         "{:?}",
         collected.error

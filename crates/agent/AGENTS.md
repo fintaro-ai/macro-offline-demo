@@ -19,7 +19,7 @@ and usage metering.
   hook into `ai_usage`). Optional `GOOGLE_MODEL_FALLBACK` (an
   `anthropic/<model>` id) makes the router serve every `google/*` id with that
   model, for deployments without a Gemini key. Only `ANTHROPIC_API_KEY` and
-  `OPENAI_API_KEY` are required; `CEREBRAS_API_KEY`, `FIREWORK_API_KEY` and
+  `OPENAI_API_KEY` are required; `CEREBRAS_API_KEY` and
   `GOOGLE_GENERATIVE_AI_API_KEY` are optional (empty counts as unset). Ids of a
   provider without its key fail with `AgentError::ProviderNotConfigured`;
   `route_or_default` never reroutes them to Anthropic, only unknown ids.
@@ -81,7 +81,9 @@ and usage metering.
   bump both together and check `test-utils` feature compatibility.
 - `AgentLoop::with_provider_api_key` rekeys only the loop's own model calls
   (native Anthropic/OpenAI); call it after `with_model`. Tools and
-  `complete*` still use the deployment's keys.
+  `complete*` still use the deployment's keys. `complete_with_openai_gateway`
+  requires the deployment's approved HTTPS gateway as `OPENAI_BASE_URL`.
+  It uses the Responses API without provider fallback and records metadata only.
 - Rig records a streamed call's usage onto the `chat` span once per chunk,
   and the first write is the one Datadog shows. Gemini's interim chunks lack
   cache reads, so `MeteredHttpClient` strips their usage

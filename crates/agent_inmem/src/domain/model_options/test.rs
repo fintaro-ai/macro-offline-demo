@@ -4,11 +4,11 @@ use agent_fold::domain::model_selection::model_selection;
 #[test]
 fn routed_options_use_house_names() {
     let options = model_config_options(
-        "fireworks/kimi-k3",
-        &["fireworks/kimi-k3", "anthropic/claude-sonnet-5-5"],
+        "google/gemini-3.8-flash",
+        &["google/gemini-3.8-flash", "anthropic/claude-sonnet-5-5"],
     );
     let selection = model_selection(&options).expect("a model select");
-    assert_eq!(selection.current, "fireworks/kimi-k3");
+    assert_eq!(selection.current, "google/gemini-3.8-flash");
     assert_eq!(
         selection
             .options
@@ -16,7 +16,7 @@ fn routed_options_use_house_names() {
             .map(|model| (model.id.as_str(), model.name.as_str()))
             .collect::<Vec<_>>(),
         vec![
-            ("fireworks/kimi-k3", "Kimi K3"),
+            ("google/gemini-3.8-flash", "Gemini 3.8 Flash"),
             ("anthropic/claude-sonnet-5-5", "anthropic/claude-sonnet-5-5"),
         ]
     );
@@ -25,11 +25,11 @@ fn routed_options_use_house_names() {
 #[test]
 fn model_image_capability_survives_acp_projection() {
     let options = model_config_options(
-        "fireworks/glm-5p3",
+        "cerebras/gpt-oss-120b",
         &[
-            "fireworks/glm-5p3",
-            "fireworks/kimi-k3",
             "cerebras/gpt-oss-120b",
+            "google/gemini-3.8-flash",
+            "anthropic/claude-sonnet-5-5",
             "custom/model",
         ],
     );
@@ -39,7 +39,7 @@ fn model_image_capability_survives_acp_projection() {
             .iter()
             .map(|model| model.supports_images)
             .collect::<Vec<_>>(),
-        vec![Some(false), Some(true), Some(false), None]
+        vec![Some(false), Some(true), Some(true), None]
     );
     assert!(
         models[0]

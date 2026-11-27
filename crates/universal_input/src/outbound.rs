@@ -1,4 +1,4 @@
-//! Tool-free extraction adapters for Clairic and the shared model router.
+//! Tool-free extraction adapters for the configured OpenAI gateway.
 pub mod clairic;
 pub mod temporal;
 #[cfg(test)]
@@ -8,14 +8,14 @@ use crate::domain::{
     ExtractInputRequest, FIELD_EXTRACTION_GUIDANCE, FieldExtractor, InputError, InputIntent,
     InputSuggestions,
 };
-use agent::{Message, complete_with_history_and_params};
+use agent::complete_with_openai_gateway;
 use ai_usage::{UsageContext, UsageRecorder};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-const EXTRACTION_MODEL: &str = "fireworks/nemotron-lightning-3p5-30b-a3b";
+const EXTRACTION_MODEL: &str = "openai/gpt-5.4-mini";
 
-/// Tool-free Nemotron extraction through the shared model router and usage recorder.
+/// Tool-free extraction through the OpenAI gateway and usage recorder.
 pub struct AgentFieldExtractor {
     recorder: Arc<dyn UsageRecorder>,
 }
@@ -74,15 +74,12 @@ impl AgentFieldExtractor {
             FIELD_EXTRACTION_GUIDANCE, guidance, schema
         );
         let prompt = json!({"draft": input.text, "intent": input.intent, "property_definitions": input.property_definitions}).to_string();
-        let result = complete_with_history_and_params(
+        let result = complete_with_openai_gateway(
             EXTRACTION_MODEL,
             &system,
-            vec![Message::user(prompt)],
-            Some(json!({"reasoning_effort": "none", "temperature": 0,
-                "response_format": {"type": "json_schema", "json_schema": {
-                    "name": "UniversalInputFields", "strict": true, "schema": schema
-                }}
-            })),
+            &prompt,
+            16_000,
+            Some(("UniversalInputFields", schema)),
             self.recorder.as_ref(),
             usage,
         )
