@@ -515,7 +515,7 @@ export function startFriction(options: FrictionOptions): () => void {
     const origSend = XMLHttpRequest.prototype.send;
     const wrappedSend: typeof origSend = function (this: XMLHttpRequest, body) {
       notify();
-      return origSend.call(this, body);
+      return Reflect.apply(origSend, this, [body]);
     };
     XMLHttpRequest.prototype.send = wrappedSend;
     restoreFns.push(() => {
