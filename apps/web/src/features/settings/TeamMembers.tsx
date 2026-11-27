@@ -5,7 +5,10 @@ import { t } from '@app/lib/i18n';
 import { AgentTag } from '@core/component/AgentTag';
 import { toast } from '@core/component/Toast/Toast';
 import { UserIcon } from '@core/component/UserIcon';
-import { enableAgentTeammates } from '@core/constant/featureFlags';
+import {
+  ENABLE_UPSTREAM_BILLING,
+  enableAgentTeammates,
+} from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import {
   getDisplayName,
@@ -423,6 +426,7 @@ export function TeamMembers(props: { team: TeamSummary }) {
   // seat from Billing.
   const billingSummary = useAiBillingSummaryQuery();
   const showSeatPlans = () => {
+    if (!ENABLE_UPSTREAM_BILLING) return false;
     const team = teamQuery.data?.team;
     if (!team) return false;
     if (team.enterprise) return true;

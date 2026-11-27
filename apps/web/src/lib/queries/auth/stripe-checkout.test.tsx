@@ -13,7 +13,17 @@ import {
   useTrialEligibilityQuery,
 } from './stripe-checkout';
 
-const mocks = vi.hoisted(() => ({ eligibility: vi.fn(), checkout: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  eligibility: vi.fn(),
+  checkout: vi.fn(),
+  billingEnabled: true,
+}));
+vi.mock('@core/constant/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/constant/featureFlags')>()),
+  get ENABLE_UPSTREAM_BILLING() {
+    return mocks.billingEnabled;
+  },
+}));
 vi.mock('@service-auth/client', () => ({
   authServiceClient: { getTrialEligibility: mocks.eligibility },
 }));
@@ -64,6 +74,7 @@ function setup() {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  mocks.billingEnabled = true;
   mocks.eligibility
     .mockResolvedValueOnce(ok({ eligible: true, existingSubscription: false }))
     .mockResolvedValue(ok({ eligible: false, existingSubscription: false }));
@@ -75,6 +86,13 @@ afterEach(() => {
   onlineManager.setOnline(true);
   vi.resetAllMocks();
   vi.useRealTimers();
+});
+
+it('does not request trial eligibility when upstream billing is disabled', async () => {
+  mocks.billingEnabled = false;
+  setup();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(mocks.eligibility).not.toHaveBeenCalled();
 });
 
 it.each(['focus', 'reconnect'])(

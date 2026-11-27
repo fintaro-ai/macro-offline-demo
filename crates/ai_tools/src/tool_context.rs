@@ -12,6 +12,7 @@ use call::domain::service::{CallRecordQueryServiceImpl, CallServiceImpl};
 use call::inbound::toolset::CallToolContext;
 use call::outbound::pg_call_repo::PgCallRepo;
 use call::outbound::s3_recording_storage::S3RecordingStorage;
+use channels::domain::participant_policy::{AllowAllParticipantPolicy, ParticipantPolicy};
 use channels::domain::ports::ChannelEventDispatcher;
 use channels::domain::service::NoopChannelEventDispatcher;
 use channels::domain::side_effects::{ChannelSideEffectService, SpawnedChannelEventDispatcher};
@@ -187,6 +188,7 @@ pub fn build_bot_tool_context(
     entity_access_service: Arc<ToolEntityAccessService>,
     document_storage_service_url: String,
     pipedream: Option<Arc<pipedream_mcp::outbound::api::PipedreamClient>>,
+    participant_policy: Arc<dyn ParticipantPolicy>,
 ) -> ToolBotToolContext {
     BotToolContext {
         service: Arc::new(
@@ -198,6 +200,7 @@ pub fn build_bot_tool_context(
                     hosted_runtimes::outbound::pg::PgComputerAgents::new(pool),
                 ),
             )
+            .with_participant_policy(participant_policy)
             .with_mcp_apps(crate::mcp_app_catalog::PipedreamMcpAppCatalog::new(
                 pipedream,
             )),
@@ -266,6 +269,7 @@ pub fn build_channel_tool_context_without_side_effects(
         pool,
         std::sync::Arc::new(NoopChannelEventDispatcher),
         messages,
+        Arc::new(AllowAllParticipantPolicy),
     )
 }
 
@@ -337,6 +341,7 @@ pub fn build_channel_tool_context_with_side_effects(
     pool: sqlx::PgPool,
     lexical_client: Arc<lexical_client::LexicalClient>,
     clients: &ChannelSideEffectClients,
+    participant_policy: Arc<dyn ParticipantPolicy>,
 ) -> ToolChannelToolContext {
     let dispatcher = channel_event_dispatcher(&pool, clients);
     let messages = message_service_with_side_effects(
@@ -345,7 +350,7 @@ pub fn build_channel_tool_context_with_side_effects(
         clients,
         dispatcher.clone(),
     );
-    build_channel_tool_context_with_dispatcher(pool, dispatcher, messages)
+    build_channel_tool_context_with_dispatcher(pool, dispatcher, messages, participant_policy)
 }
 
 /// Build the shared message service with the same delivery as the
@@ -451,6 +456,7 @@ pub fn build_channel_tool_context_with_dispatcher(
     pool: sqlx::PgPool,
     dispatcher: ToolChannelEventDispatcher,
     messages: Arc<dyn messages::domain::api::MessageServiceApi>,
+    participant_policy: Arc<dyn ParticipantPolicy>,
 ) -> ToolChannelToolContext {
     let access = entity_access::domain::service::EntityAccessServiceImpl::new(
         entity_access::outbound::PgAccessRepository::new(pool.clone()),
@@ -461,7 +467,8 @@ pub fn build_channel_tool_context_with_dispatcher(
             PgChannelsRepo::new(pool.clone()),
             dispatcher,
             PgChannelReferenceSharePermissions::new(pool, Arc::new(access.clone())),
-        ),
+        )
+        .with_participant_policy(participant_policy),
         access,
     )
 }

@@ -26,7 +26,7 @@ pub fn resolve(id: &str) -> &str {
 pub const ROUTED_MODELS: &[(&str, &str)] = &[
     (AUTO_MODEL, "Auto"),
     ("cerebras/gpt-oss-120b", "GPT OSS 120B"),
-    ("google/gemini-3.8-flash", "Gemini 3.8 Flash"),
+    ("google/gemini-3.8-flash", "Fast"),
 ];
 
 /// House name for an advertised id, or the id itself when the catalog has

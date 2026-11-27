@@ -953,16 +953,25 @@ where
                 .map_err(DeleteTeamError::CustomerError)?;
         }
 
-        // The team row holds the marker, so read it before the row goes.
-        let feedback_channel_id = self.feedback_channel.team_deleting(team_id).await;
-        self.team_repository
+        let revoked_feedback = self
+            .team_repository
             .delete_team(&cleared)
             .await
             .map_err(DeleteTeamError::TeamError)?;
-        if let Some(channel_id) = feedback_channel_id {
+        if let Some(channel_id) = revoked_feedback.channel_id {
             // Only the owner deletes a team, and the owner owns the channel.
             self.feedback_channel
-                .team_deleted(team_id, channel_id, actor_user_id.clone())
+                .team_deleted(
+                    team_id,
+                    channel_id,
+                    actor_user_id.clone(),
+                    revoked_feedback.participant_ids,
+                )
+                .await;
+        }
+        for (member, channel_id) in revoked_feedback.revoked {
+            self.feedback_channel
+                .member_removed(team_id, member, vec![channel_id])
                 .await;
         }
         self.publish_team_event(&TeamMacroEvent::deleted(TeamDeletedMetadata {
@@ -1226,7 +1235,14 @@ where
         // Last, after every rollback point: a removal that was undone never
         // reaches this.
         self.feedback_channel
-            .member_removed(team_id, user_id.clone().into_owned())
+            .member_removed(
+                team_id,
+                user_id.clone().into_owned(),
+                removed_member
+                    .feedback_memberships
+                    .map(|feedback| feedback.channel_ids)
+                    .unwrap_or_default(),
+            )
             .await;
 
         Ok(())

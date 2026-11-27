@@ -1,3 +1,4 @@
+import { setInterfaceLanguage } from '@app/lib/i18n';
 import type { InputAttachmentData } from '@channel/Input/types';
 import { APP_NAME } from '@core/constant/appName';
 import { CURSOR_BOT_ID } from '@core/constant/cursorAgent';
@@ -413,7 +414,7 @@ describe('agent-led new conversation', () => {
       'Sonnet 5.5',
       'GPT-5.6',
       'GPT-6 Astra',
-      'Gemini 3.8 Flash',
+      'Fast',
       'All models',
     ]);
     expect(screen.queryByRole('group', { name: 'Google' })).toBeNull();
@@ -1393,13 +1394,7 @@ describe('agent-led new conversation', () => {
     ).toBeNull();
     expect(
       models.getAllByRole('menuitemradio').map((item) => item.textContent)
-    ).toEqual([
-      'Opus 5.5',
-      'Sonnet 5.5',
-      'GPT-5.6',
-      'GPT-6 Astra',
-      'Gemini 3.8 Flash',
-    ]);
+    ).toEqual(['Opus 5.5', 'Sonnet 5.5', 'GPT-5.6', 'GPT-6 Astra', 'Fast']);
     const sonnet = models.getByRole('menuitemradio', { name: 'Sonnet 5.5' });
     expect(
       sonnet.querySelector('[data-ai-provider="anthropic"] svg')
@@ -1495,14 +1490,19 @@ describe('agent-led new conversation', () => {
         .textContent
     ).toBe('Sonnet 5.5');
   });
-  it('uses the free catalog default instead of a persisted paid model', async () => {
+  it('uses the free catalog default instead of a persisted paid model', async ({
+    onTestFinished,
+  }) => {
     mocks.freePlan = true;
     mocks.preferredInmemModel = 'anthropic/claude-sonnet-5-5';
     const send = page();
     expect(
       screen.getByRole('button', { name: 'Choose an agent or model' })
         .textContent
-    ).toBe('Gemini 3.8 Flash');
+    ).toBe('Fast');
+    onTestFinished(() => setInterfaceLanguage('en'));
+    setInterfaceLanguage('de');
+    await screen.findByText('Schnell');
     openAgents();
     await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());
     expect(
@@ -1510,7 +1510,7 @@ describe('agent-led new conversation', () => {
     ).toBeNull();
     expect(
       within(screen.getByRole('menu')).getByRole('menuitemradio', {
-        name: 'Gemini 3.8 Flash',
+        name: 'Schnell',
       })
     ).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });

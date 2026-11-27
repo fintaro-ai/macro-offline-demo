@@ -14,8 +14,7 @@ import { createMemo, For, Show } from 'solid-js';
 const SETUP_MESSAGES = {
   connect: {
     title: 'Connect your calendar',
-    description:
-      'Connect a Google or Microsoft account to show your calendar events.',
+    description: 'Connect an account to show your calendar events.',
     action: 'Connect calendar',
   },
   permission: {

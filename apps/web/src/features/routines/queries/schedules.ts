@@ -1,5 +1,6 @@
 import { removeAcceptedSuggestion } from '@app/features/routine-suggestions/queries/routine-suggestions';
 import { analytics } from '@app/lib/analytics';
+import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import { throwOnErr } from '@core/util/result';
 import { queryClient } from '@queries/client';
 import { type MutationCallbacks, withCallbacks } from '@queries/utils';
@@ -82,7 +83,7 @@ function fetchSchedules() {
 export function useSchedulesQuery(enabled: Accessor<boolean>) {
   return useQuery(() => ({
     queryKey: scheduledActionKeys.list.queryKey,
-    enabled: enabled(),
+    enabled: ENABLE_SCHEDULED_ACTIONS && enabled(),
     queryFn: fetchSchedules,
     placeholderData: keepPreviousData,
     reconcile: 'id',

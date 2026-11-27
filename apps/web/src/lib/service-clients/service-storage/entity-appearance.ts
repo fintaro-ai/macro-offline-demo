@@ -1,5 +1,4 @@
-import { SERVER_HOSTS } from '@core/constant/servers';
-import { fetchWithToken } from '@core/util/fetchWithToken';
+import { fetchScheduledAction } from '@service-scheduled-action/client';
 import { dssFetch } from './client';
 import type { EntityAppearance } from './generated/schemas/entityAppearance';
 
@@ -28,7 +27,7 @@ export function setEntityAppearance(
   const request = { method: 'PUT' as const, body: JSON.stringify(appearance) };
   const url = `/${path}/${encodeURIComponent(id)}/appearance`;
   if (type === 'scheduled_action') {
-    return fetchWithToken(`${SERVER_HOSTS['scheduled-action']}${url}`, request);
+    return fetchScheduledAction(url, request);
   }
   return dssFetch(url, request);
 }

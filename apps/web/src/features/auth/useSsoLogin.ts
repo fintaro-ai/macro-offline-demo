@@ -153,9 +153,7 @@ export function useSsoLogin(opts?: {
       toast.failure(DIRECT_OIDC_BROWSER_MESSAGE);
       return;
     }
-    // Both events are pre-redirect *intent*. The authoritative sign_up (and
-    // the ad conversions) fire post-auth when the backend marks the session
-    // as a freshly created account — see lib/analytics/signupCompletion.ts.
+    // The create-user webhook reports completed signups.
     const analyticsEvent = opts?.signupMode ? 'sign_up_click' : 'login';
     const analyticsProviders: AnalyticsProvider[] = ['posthog'];
 

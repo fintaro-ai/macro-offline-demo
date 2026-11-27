@@ -18,6 +18,7 @@ async fn deduplicates_push_clears_by_collapse_key() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     let rows = service
@@ -80,6 +81,7 @@ async fn clears_pushes_only_for_authoritative_owned_rows() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     service
@@ -128,6 +130,7 @@ async fn no_owned_rows_skips_push_lookup_and_publication() {
         sns_endpoint: MockSnsEndpoint,
         platform_config: test_platform_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
 
     service

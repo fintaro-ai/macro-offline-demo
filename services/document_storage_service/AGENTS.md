@@ -195,6 +195,9 @@ threads, pins, recents, notifications, folders, activity.
 ## Related
 
 - Rules: `.agents/rules/rust/db.md`, `.agents/rules/observability.md`
+- Configure `TEAM_FEEDBACK_CHANNEL_CONTACTS` with the same contacts as authentication.
+  The shared feedback policy uses the primary database for channel and bot mutations,
+  including mutations from the channel-bot tools.
 
 - Negotiate Mail cache profiles through `x-macro-mail-cache-profile` (CORS-enabled HTTP) and `mailCacheProfile` (WebSocket connection init); preserve authenticated connection data and default unknown capabilities to v2.
 

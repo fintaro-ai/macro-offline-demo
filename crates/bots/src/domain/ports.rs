@@ -520,6 +520,9 @@ pub enum BotError {
     /// Unauthorized.
     #[error("unauthorized")]
     Unauthorized,
+    /// The channel does not permit bot membership.
+    #[error("{0}")]
+    Forbidden(&'static str),
     /// The harness is an agent teammate's computer. People message the agent;
     /// no other agent runs there.
     #[error("This computer belongs to an agent teammate. Message them instead.")]

@@ -120,6 +120,9 @@ Main benefits starts with Replace 27+ apps (`/replace-apps`), followed by Compan
 
 On `/pricing`, verify Free ($0), Pro ($40), and Max ($200) prices, signup links, the expandable plan comparison, and shared FAQ keyboard toggles. Test calculator seats and tool selection on desktop and mobile. The customer story uses a native video with an accessible play button.
 
+Self-hosted web builds with `VITE_ENABLE_SCHEDULED_ACTIONS=false` hide For you
+and Routines. Old For you links open Home and old routine links open Agents.
+
 Agent API hosting: chat, routines, preview control, and public MCP share the
 agent harness service; browser gateway paths remain unchanged. See the
 [service consolidation guide](../guides/consolidate-agent-services.md).

@@ -63,6 +63,9 @@ DMs, and the shared message store other domains discuss things on.
 
 ## Gotchas
 
+- Hosts wire `ParticipantPolicy` to enforce additional membership and lifecycle rules for
+  feedback channels. Apply it before the first write, including approval of an access
+  request. The upstream default preserves ordinary channel behavior.
 - Deletion is authorized in `ChannelServiceImpl::delete_channel`: the channel
   participant owner may delete it; a team owner/admin may delete only a `team`
   channel whose `team_id` matches their membership. Membership in a channel or
@@ -71,6 +74,8 @@ DMs, and the shared message store other domains discuss things on.
   It reads the active members before the delete removes them, and
   `channel.deleted` carries them so `soup_realtime` can drop the channel from
   their open lists.
+  Marked feedback channels are deleted in the team deletion transaction, even if the owner
+  left earlier. The lifecycle hook announces the committed deletion.
 
 - `match_channel_names.sql` starts from the viewer's memberships and looks
   every channel, participant, person and bot up by key behind `OFFSET 0`

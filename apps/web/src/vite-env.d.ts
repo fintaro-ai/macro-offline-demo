@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly __APP_BUILD_TIME__?: number;
   readonly __LOCAL_JWT__: string;
   readonly __GIT_BRANCH__: string;
+  readonly __VITE_COMMAND__: 'serve' | 'build';
 
   readonly VITE_SEGMENT_WRITE_KEY: string;
   readonly VITE_POSTHOG_API_KEY: string;
@@ -36,7 +37,12 @@ interface ImportMetaEnv {
   /** `true` logs each `perfMark` as a `[perf]` console line. */
   readonly VITE_PERF_LOG?: string;
   readonly VITE_ENABLE_REMINDERS?: string;
+  readonly VITE_ENABLE_UPSTREAM_BILLING?: string;
   readonly VITE_ENABLE_ENTITY_APPEARANCE?: string;
+  /** Defaults to true. False omits scheduling, routines, and For you. */
+  readonly VITE_ENABLE_SCHEDULED_ACTIONS?: string;
+  /** Defaults to true. False skips GitHub account status checks. */
+  readonly VITE_ENABLE_GITHUB_LINK_STATUS?: string;
   readonly VITE_ENABLE_ROUTINE_SHARING?: string;
   readonly VITE_ENABLE_EVENT_ROUTINES?: string;
   readonly VITE_ENABLE_ROUTINE_STARTER_TEMPLATES?: string;

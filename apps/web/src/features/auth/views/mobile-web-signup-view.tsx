@@ -30,7 +30,7 @@ export function MobileWebSignupView(props: {
         />
       }
     >
-      {(email) => <Sent email={email} onBackHome={props.onBackHome} />}
+      <Sent onBackHome={props.onBackHome} />
     </Show>
   );
 }
@@ -41,11 +41,8 @@ function Welcome(props: Parameters<typeof MobileWebWelcome>[0]) {
   return <MobileWebWelcome {...props} />;
 }
 
-function Sent(props: { email: string; onBackHome: () => void }) {
+function Sent(props: { onBackHome: () => void }) {
   const context = useAuthContext();
-  onMount(() => {
-    context.track('mobile_web_signup_sent_viewed');
-    context.trackMobileSignupLead(props.email);
-  });
+  onMount(() => context.track('mobile_web_signup_sent_viewed'));
   return <MobileWebSignupSent onBackHome={props.onBackHome} />;
 }

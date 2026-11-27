@@ -27,12 +27,23 @@
   and the ast-grep rules `ts-browser-floor-apis` and `tsx-browser-floor-apis`
   ban APIs that turned out to be newer; add one there when it bites, or raise
   the floor.
-- The app does not register a service worker. Keep `public/sw.js` as a retirement
-  endpoint for existing installations; see the [startup bundle rule](../../.agents/rules/web/startup-bundle.md).
+- A push worker at `public/web-push-sw.js` may be registered after the desktop
+  notification opt-in. It has no fetch handler and no cache. Keep `public/sw.js`
+  as the retirement endpoint for existing installations; see the
+  [startup bundle rule](../../.agents/rules/web/startup-bundle.md).
+  Only events eligible for browser push suppress the existing hidden-tab popup.
   Loro uses async WASM loading and HTML preloads independently of service workers.
 - Web asset publication and cache headers are covered by
   [web-app delivery](../../infra/stacks/web-app/README.md); its publisher tests
   are backend-free, and its Pulumi tests must not run real staging/cloud commands.
+
+## Optional services in self-hosted builds
+
+Set `VITE_ENABLE_SCHEDULED_ACTIONS=false` at build time to hide For you and the
+routine surfaces, and skip requests to the scheduling service. Set
+`VITE_ENABLE_GITHUB_LINK_STATUS=false` to skip GitHub account status checks.
+Each switch defaults to true. Deployments that run the scheduler still use
+the existing PostHog flags for individual features.
 
 ## Product identity
 
@@ -1629,6 +1640,11 @@ window settings aligned with `tauri/src-tauri/tauri.conf.json` when changing the
 shared window. Verify with the [Finder-drop walkthrough](../../docs/agent-guide/documents.md#desktop-file-drops).
 
 ## Subscription offers
+
+The self-host defaults to hidden upstream subscription UI in web and iOS.
+`VITE_ENABLE_UPSTREAM_BILLING=true` restores Billing, plan selection, and paid
+offers. The disabled query uses `skipToken` to prevent trial eligibility
+requests even on manual refetch.
 
 Use `useTrialEligibilityQuery` for trial copy and checkout terms in Billing,
 paywall, and onboarding. Never infer first-subscription eligibility from Free

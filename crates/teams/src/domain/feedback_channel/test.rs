@@ -6,19 +6,23 @@ use std::{
 
 use channels::domain::{
     models::{
-        AttachmentEntityReference, ChannelAttachmentType, ChannelParticipant, CreateChannelResponse,
+        AttachmentEntityReference, ChannelAttachmentType, ChannelParticipant,
+        CreateChannelResponse, RemoveParticipantsRequest,
     },
     ports::{ChannelAttachmentsPage, ChannelMessagesErr, ChannelMutationErr, ChannelPictureAccess},
 };
 use models_pagination::{CreatedAt, Query};
 
 use super::*;
+use crate::domain::feedback_participant_policy::TeamAccount;
+use channels::domain::participant_policy::ParticipantPolicyPermit;
 
 fn user(email: &str) -> MacroUserIdStr<'static> {
     MacroUserIdStr::try_from_email(email).unwrap()
 }
 
 const TEAM: Uuid = Uuid::from_u128(0x7e);
+const OPERATOR_TEAM: Uuid = Uuid::from_u128(0x7f);
 
 // -- Fakes --
 
@@ -33,7 +37,7 @@ struct ChannelState {
 }
 
 #[derive(Clone, Default)]
-struct FakeChannels(Arc<Mutex<ChannelState>>);
+struct FakeChannels(Arc<Mutex<ChannelState>>, FakeRepo);
 
 impl ChannelService for FakeChannels {
     async fn set_channel_picture(
@@ -77,18 +81,25 @@ impl ChannelService for FakeChannels {
         unimplemented!("not used by the feedback channel")
     }
 
-    fn create_system_channel(
+    fn create_marked_feedback_channel(
         &self,
         owner: MacroUserIdStr<'static>,
+        team_id: Uuid,
         req: CreateChannelRequest,
-    ) -> impl Future<Output = Result<CreateChannelResponse, ChannelMutationErr>> + Send {
+    ) -> impl Future<Output = Result<Option<CreateChannelResponse>, ChannelMutationErr>> + Send
+    {
         let mut state = self.0.lock().unwrap();
+        let mut teams = self.1.0.lock().unwrap();
         if state.fail_create {
             return std::future::ready(Err(ChannelMutationErr::Repo(anyhow::anyhow!("boom"))));
         }
+        if teams.markers.contains_key(&team_id) {
+            return std::future::ready(Ok(None));
+        }
         state.created.push((owner, req));
         let id = Uuid::from_u128(0x1000 + state.created.len() as u128);
-        std::future::ready(Ok(CreateChannelResponse { id: id.to_string() }))
+        teams.markers.insert(team_id, id);
+        std::future::ready(Ok(Some(CreateChannelResponse { id: id.to_string() })))
     }
 
     fn add_participants(
@@ -119,21 +130,35 @@ impl ChannelService for FakeChannels {
         std::future::ready(Ok(()))
     }
 
-    fn delete_channel(
+    fn notify_feedback_membership_revoked(
         &self,
-        actor: Sender,
+        user: MacroUserIdStr<'static>,
         channel_id: Uuid,
     ) -> impl Future<Output = Result<(), ChannelMutationErr>> + Send {
+        let participants = vec![user.as_ref().to_owned()];
+        self.remove_participants(
+            Sender::new_from_user(user),
+            channel_id,
+            RemoveParticipantsRequest { participants },
+        )
+    }
+
+    async fn notify_feedback_channel_deleted(
+        &self,
+        owner: MacroUserIdStr<'static>,
+        channel_id: Uuid,
+        _: Vec<MacroUserIdStr<'static>>,
+    ) {
         let mut state = self.0.lock().unwrap();
         state.deleted.push(channel_id);
-        state.deleted_by.push(actor);
-        std::future::ready(Ok(()))
+        state.deleted_by.push(Sender::new_from_user(owner));
     }
 }
 
 #[derive(Default)]
 struct RepoState {
     accounts: HashSet<MacroUserIdStr<'static>>,
+    teams: HashMap<MacroUserIdStr<'static>, Uuid>,
     markers: HashMap<Uuid, Uuid>,
     /// Makes the marker invisible to lookups, as when another call claims it
     /// between this call's lookup and its claim.
@@ -142,6 +167,41 @@ struct RepoState {
 
 #[derive(Clone, Default)]
 struct FakeRepo(Arc<Mutex<RepoState>>);
+
+impl FeedbackParticipantRepository for FakeRepo {
+    async fn feedback_teams(&self, channels: &[Uuid]) -> anyhow::Result<Vec<Uuid>> {
+        Ok(self
+            .0
+            .lock()
+            .unwrap()
+            .markers
+            .iter()
+            .filter_map(|(team, channel)| channels.contains(channel).then_some(*team))
+            .collect())
+    }
+
+    async fn team_accounts(
+        &self,
+        users: &[String],
+    ) -> anyhow::Result<(HashMap<String, TeamAccount>, ParticipantPolicyPermit)> {
+        let state = self.0.lock().unwrap();
+        let accounts = state
+            .teams
+            .iter()
+            .filter_map(|(user, &team_id)| {
+                let id = user.as_ref().to_owned();
+                (state.accounts.contains(user) && users.contains(&id)).then_some((
+                    id,
+                    TeamAccount {
+                        team_id,
+                        is_agent: false,
+                    },
+                ))
+            })
+            .collect();
+        Ok((accounts, ParticipantPolicyPermit::default()))
+    }
+}
 
 impl FeedbackChannelRepository for FakeRepo {
     async fn existing_users(
@@ -162,19 +222,6 @@ impl FeedbackChannelRepository for FakeRepo {
             return Ok(None);
         }
         Ok(state.markers.get(&team_id).copied())
-    }
-
-    async fn claim_feedback_channel(
-        &self,
-        team_id: Uuid,
-        channel_id: Uuid,
-    ) -> Result<bool, anyhow::Error> {
-        let mut state = self.0.lock().unwrap();
-        if state.markers.contains_key(&team_id) {
-            return Ok(false);
-        }
-        state.markers.insert(team_id, channel_id);
-        Ok(true)
     }
 }
 
@@ -210,8 +257,8 @@ struct Fixture {
 }
 
 fn fixture(config: FeedbackChannelConfig, poster: FakePoster) -> Fixture {
-    let channels = FakeChannels::default();
     let repo = FakeRepo::default();
+    let channels = FakeChannels(Arc::default(), repo.clone());
     // Everybody has an account unless a test removes them.
     repo.0.lock().unwrap().accounts = [
         "ops@example.test",
@@ -222,9 +269,15 @@ fn fixture(config: FeedbackChannelConfig, poster: FakePoster) -> Fixture {
     .into_iter()
     .map(user)
     .collect();
+    repo.0.lock().unwrap().teams = HashMap::from([
+        (user("ops@example.test"), OPERATOR_TEAM),
+        (user("help@example.test"), OPERATOR_TEAM),
+        (user("owner@customer.test"), TEAM),
+        (user("member@customer.test"), TEAM),
+    ]);
     Fixture {
         provisioner: FeedbackChannelProvisioner::new(
-            config,
+            Some(config),
             channels.clone(),
             repo.clone(),
             poster.clone(),
@@ -347,7 +400,7 @@ async fn a_repeated_call_makes_no_second_channel_and_no_second_welcome() {
 }
 
 #[tokio::test]
-async fn losing_the_claim_removes_the_surplus_channel_and_posts_nothing() {
+async fn losing_the_claim_publishes_no_extra_channel_or_message() {
     let f = fixture(config(), FakePoster::default());
     let winner = Uuid::from_u128(0xabc);
     {
@@ -360,11 +413,8 @@ async fn losing_the_claim_removes_the_surplus_channel_and_posts_nothing() {
         .team_created(TEAM, "Acme".into(), user("owner@customer.test"))
         .await;
 
-    assert_eq!(f.channels.0.lock().unwrap().created.len(), 1);
-    assert_eq!(
-        *f.channels.0.lock().unwrap().deleted,
-        [Uuid::from_u128(0x1001)]
-    );
+    assert!(f.channels.0.lock().unwrap().created.is_empty());
+    assert!(f.channels.0.lock().unwrap().deleted.is_empty());
     assert_eq!(f.repo.0.lock().unwrap().markers.get(&TEAM), Some(&winner));
     assert!(f.poster.posts.lock().unwrap().is_empty());
 }
@@ -510,8 +560,18 @@ async fn a_member_who_leaves_is_removed_from_the_channel() {
         .team_created(TEAM, "Acme".into(), user("owner@customer.test"))
         .await;
 
+    f.repo
+        .0
+        .lock()
+        .unwrap()
+        .teams
+        .remove(&user("member@customer.test"));
     f.provisioner
-        .member_removed(TEAM, user("member@customer.test"))
+        .member_removed(
+            TEAM,
+            user("member@customer.test"),
+            vec![Uuid::from_u128(0x1001)],
+        )
         .await;
 
     let state = f.channels.0.lock().unwrap();
@@ -524,15 +584,15 @@ async fn a_member_who_leaves_is_removed_from_the_channel() {
 }
 
 #[tokio::test]
-async fn a_contact_is_never_removed_from_the_channel() {
+async fn a_contact_who_still_belongs_to_the_operator_team_keeps_the_channel() {
     let f = fixture(config(), FakePoster::default());
     f.provisioner
         .team_created(TEAM, "Acme".into(), user("owner@customer.test"))
         .await;
 
-    // A contact who also happened to be on the customer's team.
+    // Reconciliation observes the contact's current operator membership.
     f.provisioner
-        .member_removed(TEAM, user("ops@example.test"))
+        .member_removed(TEAM, user("ops@example.test"), vec![])
         .await;
 
     assert!(f.channels.0.lock().unwrap().removed.is_empty());
@@ -543,23 +603,22 @@ async fn removing_a_member_of_a_team_without_a_channel_does_nothing() {
     let f = fixture(config(), FakePoster::default());
 
     f.provisioner
-        .member_removed(TEAM, user("member@customer.test"))
+        .member_removed(TEAM, user("member@customer.test"), vec![])
         .await;
 
     assert!(f.channels.0.lock().unwrap().removed.is_empty());
 }
 
 #[tokio::test]
-async fn deleting_the_team_deletes_the_channel_as_its_owner() {
+async fn deleting_the_team_announces_the_feedback_channel_deletion() {
     let f = fixture(config(), FakePoster::default());
     f.provisioner
         .team_created(TEAM, "Acme".into(), user("owner@customer.test"))
         .await;
 
-    let channel = f.provisioner.team_deleting(TEAM).await;
-    assert_eq!(channel, Some(Uuid::from_u128(0x1001)));
+    let channel = Uuid::from_u128(0x1001);
     f.provisioner
-        .team_deleted(TEAM, channel.unwrap(), user("owner@customer.test"))
+        .team_deleted(TEAM, channel, user("owner@customer.test"), Vec::new())
         .await;
 
     let state = f.channels.0.lock().unwrap();
@@ -576,8 +635,8 @@ async fn deleting_the_team_deletes_the_channel_as_its_owner() {
 async fn a_team_without_a_channel_has_nothing_to_delete() {
     let f = fixture(config(), FakePoster::default());
 
-    assert_eq!(f.provisioner.team_deleting(TEAM).await, None);
-    assert_eq!(NoOpTeamFeedbackChannel.team_deleting(TEAM).await, None);
+    assert_eq!(f.repo.feedback_channel_id(TEAM).await.unwrap(), None);
+    assert!(f.channels.0.lock().unwrap().deleted.is_empty());
 }
 
 #[tokio::test]
@@ -589,9 +648,14 @@ async fn the_noop_hook_does_nothing() {
         .member_joined(TEAM, user("member@customer.test"))
         .await;
     NoOpTeamFeedbackChannel
-        .member_removed(TEAM, user("member@customer.test"))
+        .member_removed(TEAM, user("member@customer.test"), vec![])
         .await;
     NoOpTeamFeedbackChannel
-        .team_deleted(TEAM, Uuid::from_u128(1), user("owner@customer.test"))
+        .team_deleted(
+            TEAM,
+            Uuid::from_u128(1),
+            user("owner@customer.test"),
+            Vec::new(),
+        )
         .await;
 }

@@ -99,6 +99,7 @@ function setup(
     step?: string;
     next?: string;
     checkoutReturn?: CheckoutReturn;
+    billingEnabled?: boolean;
   } = {}
 ) {
   if (options.resume) saveStep(FAKE_VIEWER_ID, options.resume);
@@ -108,6 +109,7 @@ function setup(
   const { fake } = renderWithFakeOnboarding(
     () => (
       <OnboardingFlowView
+        billingEnabled={options.billingEnabled ?? true}
         next={options.next}
         step={options.step}
         checkoutReturn={options.checkoutReturn}
@@ -128,6 +130,22 @@ const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
 describe('onboarding flow', () => {
+  it('continues from an existing team to the workspace with billing off', async () => {
+    const { fake, navigate } = setup({
+      billingEnabled: false,
+      resume: 'team',
+      next: '/channel/launch',
+      world: { teams: [{ name: 'Acme' }] },
+    });
+
+    await screen.findByText("You're on Acme");
+    click('Continue');
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/channel/launch')
+    );
+    expect(fake.calls()).toContain('completeOnboarding');
+  });
+
   it('walks every step and finishes with Free', async () => {
     const { fake, navigate } = setup({ next: '/channel/launch' });
 

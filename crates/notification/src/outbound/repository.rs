@@ -5,6 +5,7 @@ mod test;
 
 use crate::domain::channel_settings::ChannelNotificationSettings;
 use crate::domain::models::device::DeviceType;
+use crate::domain::models::queue_message::{WebPushStoredSubscription, WebPushSubscriptionRef};
 use crate::domain::models::request::{
     NotificationCategory, NotificationListFilters, NotificationStatus,
 };
@@ -17,6 +18,7 @@ use crate::domain::section_settings::{ChannelSection, SectionNotificationSetting
 use crate::outbound::channel_settings::settings_for_recipients;
 use crate::outbound::device_registration::DeviceRegistrationDbOps;
 use crate::outbound::section_settings::section_settings_for_recipients;
+use crate::outbound::web_push_subscription::WebPushSubscriptionDbOps;
 use chrono::{DateTime, Utc};
 use macro_user_id::cowlike::CowLike;
 use macro_user_id::user_id::MacroUserIdStr;
@@ -1608,7 +1610,10 @@ impl NotificationDbOps for PgPool {
     }
 }
 
-impl<D: NotificationDbOps + Send + Sync> NotificationRepository for DbNotificationRepository<D> {
+impl<D> NotificationRepository for DbNotificationRepository<D>
+where
+    D: NotificationDbOps + WebPushSubscriptionDbOps + Send + Sync,
+{
     async fn get_muted_users<'a>(
         &self,
         user_ids: &[MacroUserIdStr<'a>],
@@ -1910,6 +1915,63 @@ impl<D: NotificationDbOps + Send + Sync> NotificationRepository for DbNotificati
     ) -> Result<(), Report> {
         self.db
             .enable_notification_type(user_id, notification_event_type)
+            .await
+    }
+
+    async fn upsert_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+        endpoint_host: &str,
+        p256dh: &str,
+        auth_secret: &str,
+    ) -> Result<(), Report> {
+        self.db
+            .upsert_web_push_subscription(user_id, endpoint, endpoint_host, p256dh, auth_secret)
+            .await
+    }
+
+    async fn delete_web_push_subscription(
+        &self,
+        user_id: MacroUserIdStr<'_>,
+        endpoint: &str,
+    ) -> Result<bool, Report> {
+        self.db
+            .delete_web_push_subscription(user_id, endpoint)
+            .await
+    }
+
+    async fn list_web_push_subscriptions<'a>(
+        &self,
+        user_ids: &[MacroUserIdStr<'a>],
+    ) -> Result<Vec<WebPushSubscriptionRef>, Report> {
+        self.db.list_web_push_subscriptions(user_ids).await
+    }
+
+    async fn load_web_push_subscription(
+        &self,
+        subscription_id: Uuid,
+        user_id: MacroUserIdStr<'_>,
+    ) -> Result<Option<WebPushStoredSubscription>, Report> {
+        self.db
+            .load_web_push_subscription(subscription_id, user_id)
+            .await
+    }
+
+    async fn record_web_push_success(&self, subscription_id: Uuid) -> Result<(), Report> {
+        self.db.record_web_push_success(subscription_id).await
+    }
+
+    async fn record_web_push_rate_limit(&self, subscription_id: Uuid) -> Result<(), Report> {
+        self.db.record_web_push_rate_limit(subscription_id).await
+    }
+
+    async fn delete_web_push_subscription_by_id(
+        &self,
+        subscription_id: Uuid,
+    ) -> Result<(), Report> {
+        self.db
+            .delete_web_push_subscription_by_id(subscription_id)
             .await
     }
 }

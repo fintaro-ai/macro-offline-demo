@@ -22,8 +22,8 @@ describe('modelLabel', () => {
     expect(modelLabel('fireworks/nemotron-lightning-3p5-30b-a3b')).toBe(
       'Nemotron Lightning 3.5 30B A3B'
     );
-    expect(modelLabel('google/gemini-3.8-flash')).toBe('Gemini 3.8 Flash');
-    expect(modelLabel('gemini-3.8-flash')).toBe('Gemini 3.8 Flash');
+    expect(modelLabel('google/gemini-3.8-flash')).toBe('Fast');
+    expect(modelLabel('gemini-3.8-flash')).toBe('Fast');
   });
 
   it('reads an unknown slug as a name rather than showing it raw', () => {
@@ -32,7 +32,7 @@ describe('modelLabel', () => {
     expect(modelLabel('anthropic/claude-sonnet-5')).toBe('Sonnet 5');
     expect(modelLabel('openai/gpt-5.5')).toBe('GPT-5.5');
     expect(modelLabel('openai/gpt-5-mini')).toBe('GPT-5 mini');
-    expect(modelLabel('google/gemini-3.8-flash')).toBe('Gemini 3.8 Flash');
+    expect(modelLabel('google/gemini-3.8-flash')).toBe('Fast');
     expect(modelLabel('claude-3-7-sonnet-20250219')).toBe('3.7 Sonnet');
   });
 

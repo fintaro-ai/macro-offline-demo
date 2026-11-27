@@ -62,7 +62,7 @@ impl SQSWorker {
     }
 
     /// Deletes the messages from the queue.
-    #[tracing::instrument(skip(self))]
+    #[tracing::instrument(skip(self, message), fields(message_id = message.message_id()), err)]
     pub async fn cleanup_message(
         &self,
         message: &aws_sdk_sqs::types::Message,

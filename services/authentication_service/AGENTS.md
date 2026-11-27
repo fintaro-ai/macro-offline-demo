@@ -61,6 +61,10 @@ key issuance, and account merge/link flows.
   test-only queries need a live `DATABASE_URL`) and
   `cargo run -p authentication_service --bin authentication_service_doppler_config`.
 
+The feedback provisioner uses `TEAM_FEEDBACK_CHANNEL_CONTACTS` to resolve operator
+membership for new channels. It stays wired for existing-channel revocation events and
+team deletion even without configured contacts.
+
 ## Existing-user lookup
 
 - Keep `POST /internal/get_existing_users` aligned with the internal client and

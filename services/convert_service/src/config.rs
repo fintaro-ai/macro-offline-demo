@@ -14,18 +14,16 @@ pub static LOK_PATH: LazyLock<String> = LazyLock::new(|| {
         .to_string()
 });
 
-/// The websocket response lambda
-pub static WEB_SOCKET_RESPONSE_LAMBDA: LazyLock<String> = LazyLock::new(|| {
-    WebSocketResponseLambda::new()
-        .expect("WEB_SOCKET_RESPONSE_LAMBDA must be provided via APP_SECRETS_JSON or env")
-        .as_ref()
-        .to_string()
-});
-
 env_vars! {
     pub struct LokPath;
     pub struct DocumentStorageBucket;
+    #[derive(Clone)]
     pub struct WebSocketResponseLambda;
+}
+
+#[cfg(feature = "local_queue")]
+macro_env_var::maybe_env_vars! {
+    pub struct AwsEndpointUrlSqs;
 }
 
 /// The configuration parameters for the application.
@@ -55,8 +53,14 @@ pub struct Config {
     pub document_storage_bucket: DocumentStorageBucket,
 
     /// The lambda function to send job responses to for conversion
-    #[allow(dead_code)]
-    pub web_socket_response_lambda: WebSocketResponseLambda,
+    #[cfg(not(feature = "local_queue"))]
+    web_socket_response_lambda: WebSocketResponseLambda,
+    /// Self-hosted deployments can run without the job update Lambda.
+    #[cfg(feature = "local_queue")]
+    web_socket_response_lambda: Option<WebSocketResponseLambda>,
+    /// Separate SQS endpoint when `LOCAL_AWS_URL` points to object storage.
+    #[cfg(feature = "local_queue")]
+    pub aws_endpoint_url_sqs: AwsEndpointUrlSqs,
 
     /// The port to listen for HTTP requests on.
     #[macro_config_default(8080)]
@@ -74,4 +78,19 @@ impl Config {
         macro_config::ConfigLoader::load::<Config>()
             .context("failed to load convert service config")
     }
+
+    pub fn job_update_lambda(&self) -> Option<&WebSocketResponseLambda> {
+        #[cfg(feature = "local_queue")]
+        {
+            self.web_socket_response_lambda.as_ref()
+        }
+
+        #[cfg(not(feature = "local_queue"))]
+        {
+            Some(&self.web_socket_response_lambda)
+        }
+    }
 }
+
+#[cfg(test)]
+mod test;

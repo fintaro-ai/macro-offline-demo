@@ -38,6 +38,10 @@ import {
 } from './tests/select-helpers';
 
 const device = vi.hoisted(() => ({ touch: false }));
+vi.mock('@core/constant/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/constant/featureFlags')>()),
+  ENABLE_UPSTREAM_BILLING: true,
+}));
 vi.mock('@core/mobile/isTouchDevice', () => ({
   isTouchDevice: () => device.touch,
 }));
