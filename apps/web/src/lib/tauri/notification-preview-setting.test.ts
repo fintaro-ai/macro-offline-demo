@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readHidePreviews, writeHidePreviews } from './notification-preview-setting';
+import {
+  readHidePreviews,
+  writeHidePreviews,
+} from './notification-preview-setting';
 
 describe('hide message previews', () => {
   afterEach(() => {
