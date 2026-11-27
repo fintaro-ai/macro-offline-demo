@@ -56,6 +56,10 @@ pub struct Config {
     /// Internal API key.
     pub(crate) internal_api_key: InternalApiKey,
 
+    /// Enable scheduling and sending notification digest emails.
+    #[macro_config_default(false)]
+    pub(crate) digest_email_enabled: bool,
+
     /// Secret name/value for digest unsubscribe URL signing.
     pub(crate) url_signing_hmac: UrlSigningHmac,
 
@@ -140,3 +144,6 @@ impl Config {
         self.sns_apns_voip_platform_arn.value().unwrap_or("")
     }
 }
+
+#[cfg(test)]
+mod test;

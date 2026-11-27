@@ -30,8 +30,7 @@ worker that sends email, mobile push, browser push, and websocket notifications.
 - `src/model/notification.rs`: service-local request/response shapes.
 - Push payload schemas come from `notification::domain::models::apple`; keep the
   frontend push validators generated from those same OpenAPI components.
-- `README.md`: local DB setup (`sqlx database setup` from
-  `crates/notification_db_client`).
+- `README.md`: local DB setup.
 
 ## Scope
 
@@ -50,10 +49,12 @@ worker that sends email, mobile push, browser push, and websocket notifications.
 ## Checks
 
 - `cargo test -p notification_service` (`SQLX_OFFLINE` unset; needs local
-  MacroDB — `just run_dbs -d`, then `sqlx database setup` from
-  `crates/notification_db_client`).
+  MacroDB — `just run_dbs -d`, then `just setup_macrodb`).
 
 ## Gotchas
+
+- `DIGEST_EMAIL_ENABLED` defaults to `false`. Keep the digest worker running
+  so it consumes and discards ready batches while delivery is disabled.
 
 - PostgreSQL delete forwarding emits `notification.delete.publish` spans and
   logs publication failures. The retention Lambda is a separate binary/role;

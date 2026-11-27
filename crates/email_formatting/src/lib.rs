@@ -8,7 +8,7 @@ use model_notifications::NotifEvent;
 use notification::domain::models::{
     Notification, NotificationExtEmail, NotificationTitle, RateLimitConfig, RateLimitKey,
     UserNotificationRow,
-    email_notification_digest::ports::DigestBatch,
+    email_notification_digest::{EMAIL_DIGEST_NOTIFICATION_TYPE, ports::DigestBatch},
     queue_message::EmailContent,
     signing::{self, SignedUrl},
 };
@@ -134,7 +134,7 @@ impl EmailDigestNotification {
 }
 
 impl Notification for EmailDigestNotification {
-    const TYPE_NAME: &'static str = "email-digest-notification";
+    const TYPE_NAME: &'static str = EMAIL_DIGEST_NOTIFICATION_TYPE;
 }
 
 impl NotificationExtEmail for EmailDigestNotification {

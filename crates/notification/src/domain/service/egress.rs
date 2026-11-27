@@ -9,7 +9,7 @@ use crate::domain::models::email_notification_digest::ports::{
     ClaimResult, DigestBatch, DigestBatcher, MessageId, NotificationSendChecker,
 };
 use crate::domain::models::email_notification_digest::{
-    BulkDigestEgressStateMachine, ResumeMachineBRequest,
+    BulkDigestEgressStateMachine, EMAIL_DIGEST_NOTIFICATION_TYPE, ResumeMachineBRequest,
 };
 use crate::domain::models::mobile::{MessageAttributes, PushEndpointUnavailable, PushType};
 use crate::domain::models::queue_message::{
@@ -145,6 +145,8 @@ pub struct NotificationEgressService<Q, N, RT, M, E, R, S, D> {
     pub rate_limiter: R,
     /// Bulk digest egress state machine.
     pub state_machine: S,
+    /// Whether digest emails may be published and sent.
+    pub digest_email_enabled: bool,
     /// Digest batcher for claiming ready email digests.
     pub digest_batcher: D,
     /// VAPID signing key. `None` skips browser push and does not retry it.
@@ -211,6 +213,14 @@ where
                 .deliver_conn_gateway(conn)
                 .await
                 .context(DeliveryFailure::Other)]),
+            NotificationChannel::Email(_)
+                if !self.digest_email_enabled && message_type == EMAIL_DIGEST_NOTIFICATION_TYPE =>
+            {
+                tracing::debug!(
+                    "Discarding queued digest email because digest delivery is disabled"
+                );
+                return Vec::new();
+            }
             NotificationChannel::Email(email) => {
                 Either::Left([self.deliver_email(&message_type, email).await])
             }
@@ -308,8 +318,8 @@ where
     ///
     /// Iterates per-user. If a user has a digest state machine entry, all
     /// endpoints are passed to [`BulkDigestEgressStateMachine::continue_machine`]
-    /// in a single call. The state machine records SNS message IDs for successes
-    /// and only queues a batch email if ALL endpoints fail.
+    /// in a single call. When digests are enabled, the state machine records SNS
+    /// message IDs for successes and queues a batch email if all endpoints fail.
     /// Users without a state machine entry are sent directly.
     async fn deliver_mobile(
         &self,
@@ -506,7 +516,8 @@ where
 
         for (receipt_handle, delivery_results) in outcomes {
             let any_succeeded = delivery_results.iter().any(Result::is_ok);
-            let all_mobile_failed = delivery_results.iter().all(
+            let skipped = delivery_results.is_empty();
+            let all_mobile_failed = !skipped && delivery_results.iter().all(
                 |e| matches!(e, Err(e) if matches!(e.current_context(), DeliveryFailure::Mobile )),
             );
             let rate_limited = delivery_results.iter().any(|e| {
@@ -516,12 +527,9 @@ where
                 )
             });
 
-            // Delete from the queue if any delivery succeeded, all failures were
-            // mobile push failures, or delivery was rejected by the rate limit. Rate-limit
-            // rejection is terminal; retrying the same notification would only
-            // deliver stale notifications after the limit window expires.
-            // `DeliveryFailure::WebPushRetry` is none of those, so that message stays.
-            if (any_succeeded || all_mobile_failed || rate_limited)
+            // Skips are terminal, as are rate limits and mobile-only delivery failures.
+            // A failed browser push marked for retry stays in the queue.
+            if (skipped || any_succeeded || all_mobile_failed || rate_limited)
                 && let Err(e) = self.queue.delete_message(&receipt_handle).await
             {
                 results.push(Err(e))
@@ -552,6 +560,11 @@ where
                 ClaimResult::Ready(batch) => batch,
                 v @ ClaimResult::Empty | v @ ClaimResult::Wait(_) => return Ok(v.map(|_| ())),
             };
+
+        if !self.digest_email_enabled {
+            tracing::debug!("Discarding claimed digest batch because digest delivery is disabled");
+            return Ok(ClaimResult::Ready(()));
+        }
 
         let recipient: MacroUserIdStr<'static> = batch.user_id.clone();
         let notification_ids: Vec<_> = batch

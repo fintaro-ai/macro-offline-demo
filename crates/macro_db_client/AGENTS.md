@@ -100,6 +100,10 @@ data checks and explicit vault purge. It does not depend on a successful item.
 
 ## Gotchas
 
+- New `"User"` rows start with a disabled digest email preference. The
+  account lifecycle trigger creates that preference and removes it when
+  the profile is deleted. Profile updates do not reseed the preference.
+
 - `document_email` has a statement-level `AFTER DELETE` trigger
   (`document_email_release`, migration `20261116200143`) that queues each
   document a statement unlinks in `released_email_attachment_documents`, even
