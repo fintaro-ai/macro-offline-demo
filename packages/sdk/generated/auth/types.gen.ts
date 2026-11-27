@@ -5349,6 +5349,14 @@ export type JoinTeamData = {
 export type JoinTeamErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
+    /**
+     * User is not invited
+     */
+    403: ErrorResponse;
+    /**
+     * No matching invitation for this account
+     */
+    404: ErrorResponse;
     500: ErrorResponse;
 };
 

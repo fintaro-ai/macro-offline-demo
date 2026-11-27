@@ -969,8 +969,9 @@ impl TeamRepository for TeamRepositoryImpl {
         )
         .bind(team_invite_id)
         .bind(user_email.as_ref())
-        .fetch_one(&mut *transaction)
-        .await?;
+        .fetch_optional(&mut *transaction)
+        .await?
+        .ok_or(TeamError::TeamInviteDoesNotExist)?;
 
         let invite_snapshot = TeamInviteSnapshot {
             id: invite.try_get("id")?,

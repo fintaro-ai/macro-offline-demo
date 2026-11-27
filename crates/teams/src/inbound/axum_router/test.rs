@@ -159,6 +159,27 @@ async fn join_team_customer_error_response_is_obfuscated() {
     assert_customer_error_is_obfuscated(JoinTeamError::CustomerError(customer_error())).await;
 }
 
+#[test]
+fn join_team_errors_map_to_their_statuses() {
+    assert_eq!(
+        JoinTeamError::TeamError(TeamError::TeamInviteDoesNotExist)
+            .into_response()
+            .status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        JoinTeamError::UserNotInvited.into_response().status(),
+        StatusCode::FORBIDDEN
+    );
+    let storage_error = TeamError::StorageLayerError(anyhow::anyhow!("storage failure"));
+    assert_eq!(
+        JoinTeamError::TeamError(storage_error)
+            .into_response()
+            .status(),
+        StatusCode::INTERNAL_SERVER_ERROR
+    );
+}
+
 #[tokio::test]
 async fn remove_team_invite_customer_error_response_is_obfuscated() {
     assert_customer_error_is_obfuscated(RemoveTeamInviteError::CustomerError(customer_error()))

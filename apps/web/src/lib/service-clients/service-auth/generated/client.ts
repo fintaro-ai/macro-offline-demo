@@ -6257,6 +6257,16 @@ export type joinTeamResponse401 = {
   status: 401;
 };
 
+export type joinTeamResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type joinTeamResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
 export type joinTeamResponse500 = {
   data: ErrorResponse;
   status: 500;
@@ -6268,6 +6278,8 @@ export type joinTeamResponseSuccess = joinTeamResponse200 & {
 export type joinTeamResponseError = (
   | joinTeamResponse400
   | joinTeamResponse401
+  | joinTeamResponse403
+  | joinTeamResponse404
   | joinTeamResponse500
 ) & {
   headers: Headers;

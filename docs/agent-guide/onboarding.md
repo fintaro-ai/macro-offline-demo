@@ -38,7 +38,8 @@ no contacts are fetched. A failed lookup opens the plain editable form.
 
 The form takes its first settled seed only. Renaming the workspace, removing a
 suggestion or changing an invite address must survive later domain/contact refreshes.
-Joining an existing team or accepting an invitation keeps its existing behavior.
+Accepting an invitation requires the invited account. A missing invitation or
+an invitation for a different account returns 404 from the acceptance endpoint.
 
 ## Setup plan step — `/app/onboarding`
 
