@@ -12,7 +12,6 @@ import {
 import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
 import { PosthogProvider, usePosthog } from '@app/lib/analytics/posthog';
 import { rememberMobileEmailAttribution } from '@app/lib/analytics/signupAttribution';
-import { trackSignupCompletion } from '@app/lib/analytics/signupCompletion';
 import { setHotkeyRoot } from '@app/signal/hotkeyRoot';
 import { IncomingCallEvents } from '@block-call/sidebar/incoming-calls';
 import { CallProvider } from '@channel/Call/CallContext';
@@ -86,8 +85,6 @@ const rootPreload: RoutePreloadFunc = async (args) => {
     'fbclid',
     'gclid',
     'twclid',
-    '_fbc',
-    '_fbp',
   ];
 
   const searchParams = new URLSearchParams(url.search);
@@ -177,10 +174,6 @@ function useUserInfoSideEffects() {
         syncedPlanKey = planKey;
         analytics.setPlanProperties(user.licenseStatus);
       }
-
-      // Fires sign_up + ad conversions once when the auth service flagged this
-      // session as a freshly created account (signed_up=true redirect param).
-      trackSignupCompletion(analytics, { id: user.id });
     })
   );
 
@@ -201,7 +194,6 @@ function useUserInfoSideEffects() {
           syncedPlanKey = planKey;
           analytics.setPlanProperties(user.licenseStatus);
         }
-        trackSignupCompletion(analytics, { id: analyticsId });
       }
     )
   );

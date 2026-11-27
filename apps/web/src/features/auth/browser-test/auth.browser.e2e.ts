@@ -254,7 +254,6 @@ test('a mobile-web visitor gets a desktop link instead of signing up', async ({
   await expect(
     page.getByRole('heading', { name: 'Macro is better on desktop.' })
   ).toBeVisible();
-  expect(await fakeCalls(page)).toContain('lead:visitor@acme.com');
 });
 
 test('a failed provider sign-up falls back to the email form with the reason', async ({

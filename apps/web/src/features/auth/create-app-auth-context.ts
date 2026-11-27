@@ -1,5 +1,4 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
-import { MOBILE_WEB_SIGNUP_LEAD_VALUE } from '@app/lib/analytics/leadValues';
 import { adAttributionForCapture } from '@app/lib/analytics/signupAttribution';
 import { GOOGLE_GMAIL_IDP, MICROSOFT_IDP } from '@core/auth/email';
 import { LOGIN_IDP } from '@core/auth/login-idp';
@@ -116,22 +115,6 @@ export function createAppAuthContext(registration = false): AuthContext {
         os: detect(navigator.userAgent)?.os?.replaceAll(' ', ''),
         setOnce: user.setOnce,
       }),
-    trackMobileSignupLead: (email) => {
-      // Lead feeds an existing custom conversion; Meta's Maximize Value
-      // campaigns need CompleteRegistration, so both fire.
-      const lead = {
-        content_name: 'mobile_web_signup',
-        value: MOBILE_WEB_SIGNUP_LEAD_VALUE,
-        currency: 'USD',
-      };
-      analytics.trackMeta('Lead', lead);
-      analytics.trackMeta('CompleteRegistration', lead);
-      analytics.trackGoogleConversion('mobile_web_lead', {
-        value: MOBILE_WEB_SIGNUP_LEAD_VALUE,
-        currency: 'USD',
-        transaction_id: email,
-      });
-    },
     pageView: (name) => analytics.pageView(name),
     track: (event, data) => analytics.track(event, data),
     notifyFailure: (message) => toast.failure(message),

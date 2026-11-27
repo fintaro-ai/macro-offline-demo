@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ checkout: vi.fn() }));
 vi.mock('@service-auth/client', () => ({
@@ -13,6 +13,27 @@ const url = 'https://checkout.stripe.com/test';
 const response = (trialDays?: number | null) => ({
   isOk: () => true,
   value: { url, trialDays },
+});
+
+afterEach(() => {
+  document.cookie = '_fbp=; max-age=0; path=/';
+  document.cookie = '_fbc=; max-age=0; path=/';
+  vi.unstubAllGlobals();
+});
+
+it('creates checkout without browser tracking metadata', async () => {
+  const gtag = vi.fn();
+  vi.stubGlobal('gtag', gtag);
+  document.cookie = '_fbp=browser-id; path=/';
+  document.cookie = '_fbc=click-id; path=/';
+  mocks.checkout.mockResolvedValue(response());
+
+  await expect(stripeServiceClient.createCheckoutSessionV2()).resolves.toBe(
+    url
+  );
+
+  expect(mocks.checkout.mock.calls[0]?.[0]).not.toHaveProperty('metadata');
+  expect(gtag).not.toHaveBeenCalled();
 });
 
 describe('automatic onboarding trial checkout', () => {
