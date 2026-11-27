@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly __APP_BUILD_TIME__?: number;
   readonly __LOCAL_JWT__: string;
   readonly __GIT_BRANCH__: string;
+  readonly __VITE_COMMAND__: 'serve' | 'build';
 
   readonly VITE_SEGMENT_WRITE_KEY: string;
   readonly VITE_POSTHOG_API_KEY: string;

@@ -230,7 +230,10 @@ const createAnalytics = () => {
     stopFriction = undefined;
   };
 
-  const disabled = import.meta.env.DEV === true;
+  // Self-hosted static builds can preserve DEV for local backend routing.
+  const disabled =
+    import.meta.env.__VITE_COMMAND__ === 'serve' ||
+    (import.meta.env.DEV === true && !CONSENT_REQUIRED);
   const posthogKey = import.meta.env.VITE_POSTHOG_API_KEY;
 
   let consent: AnalyticsConsent = {
