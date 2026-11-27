@@ -5,6 +5,7 @@ import {
   openDesktopAuthSession,
 } from '@core/auth/native-auth';
 import { toast } from '@core/component/Toast/Toast';
+import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { PaywallKey, usePaywallState } from '@core/constant/PaywallState';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -294,6 +295,10 @@ export function useAddInboxFlow() {
   const initOutlookLink = useInitOutlookLink();
   const { query, initEmailLink } = useEmailLinks();
   const { showPaywall } = usePaywallState();
+  const showInboxLimit = () => {
+    if (ENABLE_UPSTREAM_BILLING) showPaywall(PaywallKey.MULTI_INBOX);
+    else toast.failure('Inbox limit reached');
+  };
 
   const completeNativeLink = async (
     linkId: string,
@@ -307,7 +312,7 @@ export function useAddInboxFlow() {
       },
       async (error) => {
         if (error.tag === 'PaymentRequired') {
-          showPaywall(PaywallKey.MULTI_INBOX);
+          showInboxLimit();
           return;
         }
         if (error.tag === 'AlreadyInitialized') {
@@ -362,7 +367,7 @@ export function useAddInboxFlow() {
     );
     if (result.isErr()) {
       if (isPaymentRequired(result.error)) {
-        showPaywall(PaywallKey.MULTI_INBOX);
+        showInboxLimit();
         return;
       }
       if (isTooManyPendingLinks(result.error)) {
@@ -498,7 +503,7 @@ export function useAddInboxFlow() {
       }
       window.location.href = authorizationUrl;
     } else if (isPaymentRequired(result.error)) {
-      showPaywall(PaywallKey.MULTI_INBOX);
+      showInboxLimit();
     } else if (isTooManyPendingLinks(result.error)) {
       toast.failure(TOO_MANY_PENDING_LINKS_MESSAGE);
     } else {

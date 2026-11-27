@@ -20,6 +20,10 @@ const mocks = vi.hoisted(() => ({
   paywall: vi.fn(),
 }));
 
+vi.mock('@core/constant/featureFlags', () => ({
+  ENABLE_UPSTREAM_BILLING: true,
+}));
+
 vi.mock('@app/constants/routerBase', () => ({
   ROUTER_BASE_CONCAT: '/app/',
   toBaseRelative: (value: string) => value.replace(/^\/app/, ''),

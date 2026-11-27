@@ -22,6 +22,7 @@ export default defineConfig({
     },
   },
   webServer: {
+    env: { VITE_ENABLE_UPSTREAM_BILLING: 'true' },
     command: `bunx vite --config src/features/settings/browser-test/team-agents/vite.config.ts --port ${port}`,
     cwd: web,
     url: `http://127.0.0.1:${port}`,

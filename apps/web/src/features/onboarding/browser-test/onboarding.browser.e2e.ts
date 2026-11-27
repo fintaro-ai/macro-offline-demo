@@ -148,6 +148,34 @@ test('an unknown step link starts at welcome', async ({ page }) => {
   await expect(heading(page, 'Create your workspace')).toBeVisible();
 });
 
+test.describe('upstream billing switch', () => {
+  for (const width of [1280, 390]) {
+    test(`restored plan links at ${width}px`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openFixture(page, '/?view=flow&step=plan', {
+        trialEligible: false,
+      });
+      await expect(heading(page, 'Get more with Pro.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Get Pro' })).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath('billing-before.png'),
+      });
+
+      await page.goto('/?view=flow&step=plan&billing=off');
+      const continueButton = page.getByRole('button', {
+        name: 'Continue to workspace',
+      });
+      await expect(continueButton).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Get Pro' })).toHaveCount(
+        0
+      );
+      await page.screenshot({ path: testInfo.outputPath('billing-after.png') });
+      await continueButton.click();
+      await expectLanded(page, 'Entered Macro at /home');
+    });
+  }
+});
+
 test('Free, Pro, and Max appear below the unchanged trial offer', async ({
   page,
 }) => {

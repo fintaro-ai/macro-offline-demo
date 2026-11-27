@@ -461,7 +461,11 @@ update also installs on normal app quit. Closing a window only triggers
 installation if it exits the app. Browser, mobile, and development builds do not
 show this native updater row.
 
-Below Profile, **Account** shows a card naming the current plan (**Free plan**,
+In self-hosted builds, Billing and the plan card are hidden by default. Old
+Billing links open Account. The Billing sections below apply to builds with
+`VITE_ENABLE_UPSTREAM_BILLING=true`.
+
+With billing enabled, below Profile, **Account** shows a card naming the current plan (**Free plan**,
 **Pro plan**, or **Max plan**; **Loading plan…** until the billing summary
 arrives). Clicking it opens **Billing** settings.
 
@@ -595,7 +599,9 @@ language has loaded, PostHog stores it on the person as `interface_language`
 Existing settings URLs remain valid; `connections` still opens Integrations,
 `agent-connections` aliases Integrations, and `harness` aliases Machines (tab id `Harness`, slug `runtimes`).
 
-`Usage` appears directly above Billing, including for Free accounts. The
+`Usage` remains available with billing hidden and shows the monthly usage meter.
+With billing enabled it appears directly above Billing, including for Free
+accounts. The
 usage-limit dialog's
 **Monthly limit** meter displays a percentage using the backend's current-period
 usage and allowance. The info button explains AI agent chat and AI document
