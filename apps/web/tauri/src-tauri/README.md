@@ -668,9 +668,11 @@ No network work is started during quit. Errors retry with backoff.
 
 The ready notification and Settings → Account offer **Restart to update**. Explicit
 restart waits for registered canvas/PDF saves and local query persistence, and is
-blocked during calls, uploads and imports. Native installation closes the native
-cache and excludes concurrent frontend OTA reloads. Neither update channel wipes
-user data. Mobile updates remain managed by the app stores. Debug, recording,
+blocked during calls, uploads and imports. Native installation excludes concurrent
+frontend OTA reloads and waits up to ten seconds for running cache commands
+before closing the cache. If a command still holds the cache, the app exits and
+skips installation. Neither update channel wipes user data. Mobile updates
+remain managed by the app stores. Debug, recording,
 branch, and `--no-default-features` builds do not auto-install native updates.
 
 `../desktop-release.json` is the public release configuration; its checked-in

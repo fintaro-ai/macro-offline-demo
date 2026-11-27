@@ -28,6 +28,7 @@ From the repository root:
 
 ## Gotchas
 
+- Shutdown rejects new cache commands and initialization before it waits for active engine handles. The native updater calls it on a blocking thread and proceeds only after the cache closes.
 - `graphql_cache_contact_snapshot` and `graphql_cache_contact_reconcile` reuse the existing engine and exact-lookup backfill lane; return only bounded IDs/scalar progress and publish committed invalidations after removals. Older binaries must explicitly refuse this capability without disabling context/search.
 - Hold the engine lock across scoped hydration's generation/identity/contact-fence check and
   write. A stale background response must not clear or rebind the current account.

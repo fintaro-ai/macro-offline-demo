@@ -684,8 +684,12 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
                 desktop::macrod::kill_now(&state);
             }
             if let Some(state) = app_handle.try_state::<graphql_cache_plugin::CacheState>() {
-                state
-                    .shutdown()
+                // This callback runs on the event loop, so keep the wait short.
+                #[cfg(desktop)]
+                let result = state.shutdown_within(std::time::Duration::from_millis(500));
+                #[cfg(mobile)]
+                let result = state.shutdown();
+                result
                     .inspect_err(
                         |error| tracing::error!(error=?error, "failed to close graphql cache"),
                     )
