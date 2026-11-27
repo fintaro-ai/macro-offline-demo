@@ -173,8 +173,6 @@ test('every prod monitor is graphed on its dashboard with its thresholds', () =>
     'agent-runtime-reattach-sessions',
     'agent-tool-failures',
     'ai-editing-provider-account-unavailable',
-    'ai-fireworks-spend-nearing-cap',
-    'ai-fireworks-spend-reached-cap',
     'ai-provider-account-unavailable',
     'apm-consumer-error-anomaly',
     'apm-internal-error-anomaly',

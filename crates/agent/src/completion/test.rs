@@ -43,6 +43,44 @@ fn chat_spans(spans: &[SpanData]) -> Vec<&SpanData> {
 }
 
 #[tokio::test]
+async fn gateway_completion_sends_a_strict_responses_schema_with_supported_unions() {
+    use rig_core::providers::openai::responses_api::CompletionRequest;
+    use serde_json::json;
+
+    let model = MockCompletionModel::text(r#"{"deadline":"tomorrow"}"#);
+    let schema = json!({
+        "type": "object",
+        "properties": {
+            "deadline": { "oneOf": [{ "type": "string" }, { "type": "null" }] }
+        }
+    });
+
+    prompt_openai_gateway(
+        model.clone(),
+        "Extract the deadline.",
+        "Send it tomorrow.",
+        100,
+        Some(("Deadline", schema)),
+        GenAiContext::new(None, "extract".to_owned(), ContentPolicy::disabled(), false),
+    )
+    .await
+    .expect("completion succeeds");
+
+    let [request] = model.requests().try_into().expect("one model request");
+    let request = CompletionRequest::try_from(("gpt-5.4-mini".to_owned(), request))
+        .expect("valid Responses request");
+    let wire = serde_json::to_value(request).expect("serializable request");
+    assert_eq!(wire["store"], false);
+    assert_eq!(wire["max_output_tokens"], 100);
+    assert_eq!(wire["text"]["format"]["name"], "Deadline");
+    assert_eq!(wire["text"]["format"]["strict"], true);
+    assert_eq!(
+        wire["text"]["format"]["schema"]["properties"]["deadline"],
+        json!({ "anyOf": [{ "type": "string" }, { "type": "null" }] })
+    );
+}
+
+#[tokio::test]
 async fn a_one_shot_completion_traces_its_model_call() {
     let (exporter, provider, _guard) = otel_test_pipeline();
     let telemetry = GenAiContext::new(None, "summarize".to_owned(), ContentPolicy::enabled(), true);

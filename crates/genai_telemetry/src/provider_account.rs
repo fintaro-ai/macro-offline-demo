@@ -18,9 +18,7 @@ mod test;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::IntoStaticStr)]
 #[strum(serialize_all = "snake_case")]
 pub enum AccountUnavailable {
-    /// The provider suspended, deactivated or disabled the account, e.g.
-    /// Fireworks' `412 Precondition Failed: Account … is suspended`. The body
-    /// decides, not the 412: other preconditions fail with 412 too.
+    /// The provider suspended, deactivated or disabled the account.
     Suspended,
     /// The account ran out of prepaid credit or reached its spending limit.
     OutOfCredit,
@@ -28,7 +26,7 @@ pub enum AccountUnavailable {
 
 /// Body text, lowercased, that marks a suspended account.
 const SUSPENDED: &[&str] = &[
-    // Fireworks (412), Gemini (403 `CONSUMER_SUSPENDED`).
+    // Account suspension messages.
     "is suspended",
     "has been suspended",
     // OpenAI (401).
@@ -75,7 +73,7 @@ pub fn account_unavailable(status: Option<u16>, body: &str) -> Option<AccountUna
 }
 
 /// Log `ai provider account unavailable` when a response from `provider`
-/// (`anthropic`, `fireworks`, …) means Macro's account there is unusable.
+/// (`anthropic`, `openai`, …) means Macro's account there is unusable.
 /// Only call it for requests made with Macro's own key: an agent's own key
 /// failing is that agent owner's billing, not an outage.
 pub fn report_provider_error(provider: &str, status: Option<u16>, body: &str) {

@@ -729,7 +729,7 @@ async fn responses_sdk_uses_the_capped_wire_budget_and_preserves_usage_on_parse_
 }
 
 #[tokio::test]
-async fn compatible_sdk_authorizes_the_account_qualified_wire_model() {
+async fn compatible_sdk_authorizes_the_catalog_wire_model() {
     use crate::model::openai::OpenAiChatCompletionsModel;
     use crate::model::types::Model;
     use rig_agent::agent::AgentBuilder;
@@ -745,21 +745,21 @@ async fn compatible_sdk_authorizes_the_account_qualified_wire_model() {
         .api_key("test")
         .http_client(MeteredHttpClient::new(
             transport.clone(),
-            "fireworks",
+            "cerebras",
             WireProtocol::ChatCompletions,
         ))
         .build()
         .unwrap();
     let model = OpenAiChatCompletionsModel::new(
-        Model::try_from("fireworks/kimi").unwrap(),
+        Model::try_from("cerebras/gpt-oss-120b").unwrap(),
         Arc::new(client),
     );
     let agent = AgentBuilder::new(model.completion()).max_tokens(50).build();
     context(
         journal.clone(),
         WireProtocol::ChatCompletions,
-        "fireworks",
-        "accounts/fireworks/models/kimi",
+        "cerebras",
+        "gpt-oss-120b",
     )
     .scope(async {
         assert!(agent.prompt("hello").await.is_err());
@@ -768,7 +768,7 @@ async fn compatible_sdk_authorizes_the_account_qualified_wire_model() {
     assert_eq!(transport.bodies.lock().unwrap()[0]["max_tokens"], 20);
     assert_eq!(
         journal.begins.lock().unwrap()[0].model.model(),
-        "accounts/fireworks/models/kimi"
+        "gpt-oss-120b"
     );
     assert_eq!(
         journal.finals.lock().unwrap()[0].usage,

@@ -22,23 +22,10 @@ pub fn resolve(id: &str) -> &str {
 /// with the house name the picker shows.
 ///
 /// Catalog ids are `<provider>/<slug>`, matching the router's provider
-/// registry. The router expands a Fireworks slug to its
-/// `accounts/fireworks/models/<slug>` wire id; other providers send the slug
-/// verbatim.
+/// registry.
 pub const ROUTED_MODELS: &[(&str, &str)] = &[
     (AUTO_MODEL, "Auto"),
-    ("fireworks/kimi-k3", "Kimi K3"),
-    ("fireworks/deepseek-v4p1-flash-1017", "DeepSeek V4.1 Flash"),
-    ("fireworks/glm-5p3", "GLM 5.3"),
-    ("fireworks/muse-glimmer-30b", "Muse Glimmer"),
-    ("fireworks/glm-5p3-flash", "GLM 5.3 Flash"),
-    ("fireworks/qwen3p8-max", "Qwen 3.8 Max"),
-    ("fireworks/minimax-m3", "MiniMax M3"),
     ("cerebras/gpt-oss-120b", "GPT OSS 120B"),
-    (
-        "fireworks/nemotron-lightning-3p5-30b-a3b",
-        "Nemotron Lightning 3.5 30B A3B",
-    ),
     ("google/gemini-3.8-flash", "Gemini 3.8 Flash"),
 ];
 
@@ -73,11 +60,6 @@ pub fn advertised_models() -> &'static [&'static str] {
 
 /// Image input support for the models in Macro's catalog.
 ///
-/// This is model-specific, not provider-specific. Sources (2026-10-08):
-/// https://fireworks.ai/models (Vision versus LLM classification) and
-/// https://huggingface.co/openai/gpt-oss-120b
-/// Verified with image requests as well: Fireworks' list-models metadata
-/// incorrectly marks MiniMax M3 as text-only, but it reads image colors and text.
 /// Unknown models remain unknown rather than being advertised as text-only.
 #[must_use]
 pub fn supports_images(id: &str) -> Option<bool> {
@@ -86,28 +68,13 @@ pub fn supports_images(id: &str) -> Option<bool> {
         return Some(true);
     }
     match id {
-        "fireworks/kimi-k3"
-        | "fireworks/deepseek-v4p1-flash-1017"
-        | "fireworks/muse-glimmer-30b"
-        | "fireworks/glm-5p3-flash"
-        | "fireworks/qwen3p8-max"
-        | "fireworks/minimax-m3" => Some(true),
-        "fireworks/glm-5p3"
-        | "fireworks/nemotron-lightning-3p5-30b-a3b"
-        | "cerebras/gpt-oss-120b" => Some(false),
+        "cerebras/gpt-oss-120b" => Some(false),
         _ => None,
     }
 }
 
-/// How many tokens of context each model in Macro's catalog takes, as the
-/// provider Macro routes it to serves it, which can be less than the model
-/// itself reads: Fireworks serves MiniMax M3 at 512k of its native 1M.
-///
-/// Sources (2026-10-10): the model pages at https://developers.openai.com/api/docs/models
-/// and https://fireworks.ai/models, Google's Gemini 3.8 Flash model card,
-/// Anthropic's model overview, and Cerebras' gpt-oss-120b listing. Fireworks
-/// lists no window for Qwen 3.8 Max; 262,144 is the model's own. Unknown
-/// models stay unknown rather than being given a guess.
+/// How many tokens of context the provider accepts for each catalog model.
+/// Unknown models have no context limit in the catalog.
 #[must_use]
 pub fn context_window(id: &str) -> Option<u64> {
     Some(match resolve(id) {
@@ -120,14 +87,6 @@ pub fn context_window(id: &str) -> Option<u64> {
         }
         "openai/gpt-5.6-mini" | "openai/gpt-5-mini" => 400_000,
         "google/gemini-3.8-flash" => 1_048_576,
-        "fireworks/kimi-k3"
-        | "fireworks/deepseek-v4p1-flash-1017"
-        | "fireworks/glm-5p3"
-        | "fireworks/glm-5p3-flash" => 1_040_000,
-        "fireworks/minimax-m3" => 512_000,
-        "fireworks/qwen3p8-max" => 262_144,
-        "fireworks/nemotron-lightning-3p5-30b-a3b" => 262_000,
-        "fireworks/muse-glimmer-30b" => 131_000,
         "cerebras/gpt-oss-120b" => 131_072,
         _ => return None,
     })

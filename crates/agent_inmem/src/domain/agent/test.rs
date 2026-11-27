@@ -2900,7 +2900,7 @@ async fn text_only_model_rejects_new_and_historical_images_without_running_the_e
                     )],
                 )
             };
-            state.set_model("fireworks/glm-5p3".to_owned());
+            state.set_model("cerebras/gpt-oss-120b".to_owned());
             let error = connection
                 .send_request(image_prompt())
                 .block_task()
@@ -2916,13 +2916,13 @@ async fn text_only_model_rejects_new_and_historical_images_without_running_the_e
                 .block_task()
                 .await
                 .expect("text-only turns still work");
-            state.set_model("fireworks/kimi-k3".to_owned());
+            state.set_model("anthropic/claude-sonnet-5-5".to_owned());
             connection
                 .send_request(image_prompt())
                 .block_task()
                 .await
                 .expect("vision model accepts the original image");
-            state.set_model("fireworks/glm-5p3".to_owned());
+            state.set_model("cerebras/gpt-oss-120b".to_owned());
             let error = connection
                 .send_request(text_prompt(&session, "what color was it?"))
                 .block_task()

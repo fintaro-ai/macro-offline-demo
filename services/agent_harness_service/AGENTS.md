@@ -15,7 +15,7 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `macro.channels`-derived triggers into `macro.agent_sessions`. All modules
   live in the library so the crate compiles once and caches; `src/main.rs` only
   starts it (allocator, `MacroEntrypoint`, `run()`). Never add a `mod` to
-  `main.rs`.
+  `main.rs`. The entrypoint suppresses the model SDK's raw payload logs.
 - `src/api.rs`: the full agent-session HTTP API (durable metadata/log reads
   plus live in-memory transport operations), composed from each domain
   crate's own router (`agent_session`, `agent_changes`, `agent_egress`,
@@ -228,8 +228,8 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `WebSearch`/`WebFetch` tools; `TAVILY_API_KEY` comes from Doppler `shared_ai`.
 - `crates/universal_input` owns Command K's authenticated `/universal_input/classify`
   and `/universal_input/extract` routes, mounted directly by `src/api.rs`. The root
-  composes staged search type/field extraction and Clairic content extraction
-  with Nemotron temporal extraction and the shared admission/usage services.
+  composes search, content, and temporal extraction through the configured
+  OpenAI gateway, with shared admission and usage services.
   It also mounts the internal `/universal_input/thread-due-date` route, which reads
   a thread's due date for `email_focus_worker` and meters it as `EmailFocus`.
 - `src/scheduling.rs`: routine HTTP routes and background scheduling;

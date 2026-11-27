@@ -109,7 +109,7 @@ pub struct Config {
     /// Optional TypeSafe key for Command K classification and for routing
     /// unmentioned thread replies to agents.
     pub typesafe_api_key: jev::outbound::TypesafeApiKey,
-    /// Optional Workers AI account for Clairic extraction and Auto mode's Clef Flash.
+    /// Optional Workers AI account for Auto mode's Clef Flash.
     pub cloudflare_account_id: universal_input::outbound::clairic::CloudflareAccountId,
     /// Workers AI token paired with the account ID.
     pub cloudflare_api_token: universal_input::outbound::clairic::CloudflareApiToken,

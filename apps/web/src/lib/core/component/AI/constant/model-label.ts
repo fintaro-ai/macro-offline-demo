@@ -14,9 +14,9 @@
 import { MODEL_PRETTYNAME, type Model } from './model';
 
 /**
- * House names for in-memory Macro models that are not in the closed chat
- * {@link Model} set. Keyed by the bare slug so a routed id and the bare id a
- * session row may store both resolve to one entry.
+ * House names for current and historical runtime models outside the closed
+ * chat {@link Model} set. A routed id and the bare id a session stores both
+ * resolve to the same label.
  */
 const HARNESS_PRETTYNAME: Record<string, string> = {
   auto: 'Auto',
@@ -125,7 +125,7 @@ export function modelLabel(
   const reported = name?.trim();
   if (reported && reported !== id.trim())
     return reported
-      .replace(/^(anthropic|openai|google|fireworks)\//, '')
+      .replace(/^(anthropic|openai|google)\//, '')
       .replace(/^Claude /, '');
   return humanizeModelId(id);
 }

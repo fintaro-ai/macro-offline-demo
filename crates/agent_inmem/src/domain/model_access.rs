@@ -2,7 +2,7 @@
 
 use agent_api_keys::domain::ModelProvider;
 use async_trait::async_trait;
-use chat::domain::models::FREE_MODEL;
+use chat::domain::models::{FREE_MODEL, PAID_DEFAULT_MODEL};
 use model_owner::Owner;
 use roles_and_permissions::domain::{model::PermissionId, port::UserRolesAndPermissionsService};
 
@@ -73,10 +73,9 @@ impl SessionModels {
         }
     }
 
-    /// Keep a persisted/default model the session may run. Without a key, an
-    /// inaccessible one becomes the free model; with one, a model from
-    /// another provider (saved before the key) becomes the first `supported`
-    /// model the key can run.
+    /// Keep an accessible configured model. Paid sessions use the chat
+    /// default when their saved model leaves the catalog. Sessions with an
+    /// agent key keep its provider or pick its first supported model.
     #[must_use]
     pub fn default_model<'a>(self, configured: &'a str, supported: &[&'a str]) -> &'a str {
         match self.agent_key {
@@ -86,6 +85,9 @@ impl SessionModels {
                 .copied()
                 .find(|model| self.allows(model))
                 .unwrap_or(configured),
+            None if self.access == ModelAccess::Paid && !supported.contains(&configured) => {
+                PAID_DEFAULT_MODEL
+            }
             None => self.access.default_model(configured),
         }
     }

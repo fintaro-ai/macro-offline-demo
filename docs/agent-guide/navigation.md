@@ -900,15 +900,12 @@ type prediction. The classifier chooses a form; extraction supplies its addressi
 and outgoing body. It recognizes AI, global Macro search, email,
 Markdown note, task, calendar event, or message/DM. The main editor keeps focus
 while editable fields appear below it. **Content type** defaults to **Auto**;
-the strongest candidate starts a draft even when the scores are close. Field
-extraction uses Cloudflare Clairic when its Workers AI account/token are configured,
-with Nemotron as the fallback for missing configuration, provider errors, timeouts,
-or unusable results. Clairic selects text from the draft; it does not rewrite prose.
-Nemotron separately extracts structured temporal expressions and exact source
-spans for tasks and events. Rust resolves these against the request time and
-timezone, including this/next calendar-week semantics. Only complete, valid suggestions enter the editable form.
-Absent Clairic values remain empty; uncertain nonempty values and outgoing body
-spans that end early use the existing fallback. Manual edits retain precedence.
+the strongest candidate starts a draft even when the scores are close.
+GPT-5.4 mini extracts fields and temporal facts through the configured OpenAI
+gateway. Rust resolves the exact temporal source spans against the request
+time and timezone, including this/next calendar-week semantics. Only complete,
+valid suggestions enter the editable form. When extraction is unavailable,
+the form still accepts manual entry. Manual edits retain precedence.
 Bug reports and prioritized problems count as tasks. **Cmd/Ctrl+Shift+Right** cycles through
 types in likelihood order; **Cmd/Ctrl+Shift+Left** cycles backward. The icon and
 type pill opens **Content type**; there is no Next type button. Choosing a type, cycling, or editing a field locks the type.
@@ -1035,7 +1032,7 @@ cue beneath the date/time range draws attention to the inferred AM/PM; editing t
 time removes that cue. The temporal model identifies clock facts, explicit AM/PM and day parts;
 Rust resolves them, marks assumed AM/PM, validates timestamps and supplies
 a one-hour end when absent. Explicit equal or reversed ends remain unresolved. Extraction suggestions remain
-editable and require review, particularly when using the preview Clairic model.
+editable and require review.
 This flow creates new emails/events/tasks; replying, forwarding and updating
 existing entities remain follow-up scope.
 Relative starts such as “in 30 minutes” do not set the event's duration;
