@@ -103,6 +103,7 @@ import {
   currentQueryAccount,
   isCurrentQueryAccount,
 } from '@queries/auth/account-scope';
+import { useQueryAccount } from '@queries/auth/use-query-account';
 import { useChannelParticipantsQuery } from '@queries/channel/channel-participants';
 import { useLeaveChannelMutation } from '@queries/channel/leave';
 import { ChannelType } from '@service-storage/generated/schemas/channelType';
@@ -155,7 +156,26 @@ const initialChannelTab = (options: {
 function NewTop(props: { channelId: string }) {
   const { activeTab, setActiveTab } = useChannelTab();
   const panel = useSplitPanelOrThrow();
-  const channelName = useChannelName(props.channelId);
+  const liveName = useChannelName(props.channelId);
+  const queryAccount = useQueryAccount();
+  const openedName = () => {
+    const account = queryAccount();
+    const entry = panel.handle.currentEntryState();
+    const owner = entry?.channelNameAccount;
+    if (
+      account &&
+      owner &&
+      typeof owner === 'object' &&
+      'userId' in owner &&
+      'session' in owner &&
+      owner.userId === account.userId &&
+      owner.session === account.session &&
+      typeof entry?.channelName === 'string'
+    ) {
+      return entry.channelName;
+    }
+  };
+  const channelName = () => liveName() ?? openedName() ?? 'New Channel';
   const channelType = useChannelType(props.channelId);
   const channel = useChannel(props.channelId);
   const userId = useUserId();
@@ -268,7 +288,7 @@ function NewTop(props: { channelId: string }) {
     return {
       type: 'channel' as const,
       id: props.channelId,
-      name: channelName() ?? 'New Channel',
+      name: channelName(),
       channelType: type,
     };
   };
@@ -308,7 +328,7 @@ function NewTop(props: { channelId: string }) {
         channelId={props.channelId}
         channelType={channelType()!}
         participants={participants() ?? []}
-        channelName={channelName() ?? 'New Channel'}
+        channelName={channelName()}
         tabs={tabs()}
         activeTab={activeTab()}
         onTabChange={setActiveTab}
@@ -317,7 +337,7 @@ function NewTop(props: { channelId: string }) {
         <BlockSplitFileMenu
           id={props.channelId}
           itemType="channel"
-          name={channelName() ?? 'New Channel'}
+          name={channelName()}
           ops={[]}
           // Generic chrome can't reconstruct a ChannelEntity (it lacks the
           // channelType), so supply it for the menu's entity-gated items.
@@ -387,7 +407,7 @@ function NewTop(props: { channelId: string }) {
           <HeaderIsland class="px-1">
             <ChannelInviteButton
               channelId={props.channelId}
-              channelName={channelName() ?? 'New Channel'}
+              channelName={channelName()}
               channelType={channelType()}
             />
           </HeaderIsland>

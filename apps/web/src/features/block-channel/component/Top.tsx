@@ -9,8 +9,6 @@ import {
   titleFileMenuMount,
 } from '@components/app/split-layout/components/SplitLabel';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
-import { useBlockId } from '@core/block';
-import { useChannelName } from '@core/context/channels';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { ChannelParticipant } from '@queries/channel/types';
 import type { ChannelType } from '@service-storage/generated/schemas/channelType';
@@ -33,11 +31,6 @@ type ChannelTopLeftProps = TopProps & {
 
 export function ChannelTopLeft(props: ChannelTopLeftProps) {
   const panel = useSplitPanelOrThrow();
-  const blockId = useBlockId();
-  const channelName = useChannelName(
-    blockId,
-    props.channelName ?? 'New Channel'
-  );
 
   const hasTabsMenu = () => !!(props.tabs?.length && props.onTabChange);
 
@@ -51,7 +44,7 @@ export function ChannelTopLeft(props: ChannelTopLeftProps) {
             participants={props.participants}
           />
           <SplitLabel
-            label={channelName() ?? 'New Channel'}
+            label={props.channelName}
             lockRename={props.lockRename}
             renameOverrides={{ channelType: props.channelType }}
             maxDisplayLength={48}

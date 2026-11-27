@@ -19,6 +19,7 @@ import {
 import { useSendMessageToPeople } from '@core/util/channels';
 import { getDestinationFromOptions } from '@core/util/destination';
 import InfoIcon from '@icon/system/regular/info.svg';
+import { currentQueryAccount } from '@queries/auth/account-scope';
 import { useCreateChannelMutation } from '@queries/channel/channels';
 import { useGetOrCreateDirectMessageMutation } from '@queries/channel/get-or-create-dm';
 import { useContactRecipientSource } from '@queries/contacts/recipient-source';
@@ -127,14 +128,16 @@ export function ChannelCompose() {
         );
       return;
     }
+    const submittedName = channelName();
     if (
       destination.type === 'users' &&
-      channelName() &&
+      submittedName &&
       destination.users.length > 1
     ) {
+      const account = currentQueryAccount();
       const { id } = await createChannelMutation.mutateAsync({
         channel_type: 'private',
-        name: channelName() ?? null,
+        name: submittedName,
         participants: destination.users,
       });
       await sendToChannel({
@@ -142,7 +145,14 @@ export function ChannelCompose() {
         content,
         mentions,
         attachments,
-        navigate: { navigate: true, mergeHistory: true },
+        navigate: {
+          navigate: true,
+          mergeHistory: true,
+          entryState: {
+            channelName: submittedName,
+            channelNameAccount: account,
+          },
+        },
       });
     } else {
       await sendToUsers({

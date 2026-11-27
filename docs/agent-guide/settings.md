@@ -469,11 +469,13 @@ With billing enabled, below Profile, **Account** shows a card naming the current
 **Pro plan**, or **Max plan**; **Loading plan…** until the billing summary
 arrives). Clicking it opens **Billing** settings.
 
-Below the plan card, a **Log out** card signs out. Under it, outside any card,
-**Delete account** opens a two-step dialog: an irreversibility warning with
-optional feedback (and a **Log out instead** link), then a final step whose
-**Hold to delete my account** button deletes only after it is held for 5
-seconds (pointer, or Space/Enter); releasing early cancels.
+Below the plan card, a **Log out** card signs out. On phones, scroll inside the
+Account sheet to reach this card. The labels and controls stack on narrow
+screens, and the scroll area includes space above the home indicator. Under
+the sign-out card, **Delete account** opens a two-step dialog with an
+irreversibility warning, optional feedback and a **Log out instead** link.
+In the final step, hold **Hold to delete my account** for 5 seconds (pointer
+or Space/Enter). Releasing early cancels.
 
 Left nav (feature and platform gates still apply):
 

@@ -106,6 +106,8 @@ vi.mock('@queries/client', () => ({
     cancelQueries: operationMocks.cancelQueries,
     invalidateQueries: operationMocks.invalidateQueries,
     getQueriesData: vi.fn(() => []),
+    getQueryState: vi.fn(),
+    getQueryData: vi.fn(() => ({ id: 'user-1', authenticated: true })),
   },
 }));
 vi.mock('@queries/notification/entity-mutations', () => ({
@@ -642,6 +644,21 @@ describe('non-blocking latest channel opens', () => {
     await vi.waitFor(() => expect(test.findOpenView).toHaveBeenCalled());
     expect(test.bulkMarkAsRead).not.toHaveBeenCalled();
     expect(test.notificationsByEntity).not.toHaveBeenCalled();
+  });
+
+  it('hands the opened channel its row name before its detail loads', async () => {
+    const test = setup();
+    test.channel.name = 'Release planning';
+
+    await test.open();
+
+    expect(test.openWithSplit.mock.calls[0]?.[0]).toMatchObject({
+      id: 'channel-1',
+      state: {
+        channelName: 'Release planning',
+        channelNameAccount: { userId: 'user-1', session: 0 },
+      },
+    });
   });
 
   it('applies explicit message targets without waiting for notification hydration', async () => {
