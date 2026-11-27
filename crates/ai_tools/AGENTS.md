@@ -76,6 +76,8 @@ execution, display) that don't belong to a single domain.
   plus `bot_id`, `attachment`, `static_file`.
 - Used by: `document_storage_service`, `agent_harness_service` (session
   tools, cognition, and public MCP).
+- The host provides the same channel participant policy for the channel and bot
+  tool contexts. Wire it in every context that can mutate those memberships.
 
 ## Recipes
 

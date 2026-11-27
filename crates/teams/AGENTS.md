@@ -37,13 +37,21 @@ event contract (schema, sanitization, delivery semantics).
   private feedback channel each new team gets with its owner and the configured
   operator contacts (`TeamFeedbackChannel` hook, called best-effort at the end of
   `create_team`, `join_team` and `join_team_directly`, never for agents; a removed
-  member is taken out at the end of `remove_member`, after every rollback point, unless
-  they are a contact; `delete_team_as` reads the marker before the team row goes and
-  deletes the channel as the team owner afterwards). Off unless `authentication_service`
-  wires a provisioner (`TEAM_FEEDBACK_CHANNEL_*`); `team.feedback_channel_id` is the
-  atomic once-only marker, and joins only add members to an existing channel. The team
-  owner owns the channel and cannot be removed from the team, so they leave only by
-  deleting it.
+  member's feedback memberships are suspended in the same transaction as their team
+  removal and restored if the removal rolls back. The hook publishes revocation events
+  after every rollback point. Team deletion reads the locked marker and deletes its channel
+  in the same transaction, even if the owner left it). Authentication
+  provisions new channels only with configured operator contacts. `team.feedback_channel_id` is the
+  atomic once-only marker, and joins only add members to an existing channel.
+- `src/domain/feedback_participant_policy.rs`: uses that marker and current team
+  membership to authorize channel and bot mutations. The document storage and agent
+  harness hosts share the policy. Authentication uses the trusted lifecycle hook for
+  team provisioning and cleanup. Admission keeps a shared lock on the current account and team
+  rows through the channel membership write, including when the request is cancelled.
+  Revocation holds the team membership row lock and suspends feedback access in the same
+  transaction as deleting that team membership row.
+- `feedback_channel_audit.sql` reports existing active memberships outside that rule in a read-only
+  transaction. Pass the configured contacts as the psql variable `feedback_contacts`.
 - `src/domain/owned_entity_cleanup.rs` + `open_seat_release.rs`: account/team
   deletion side effects (owned-entity transfer, seat release). Team deletion
   calls `OwnedEntityCleanup::release_computers` after the purge and before

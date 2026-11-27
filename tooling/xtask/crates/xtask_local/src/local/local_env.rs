@@ -735,6 +735,8 @@ impl BootStubEnv {
     fn write(&self, env: &mut BTreeMap<String, String>) {
         // DSS requires a project key at boot; real flag evaluation needs Doppler.
         env.insert("POSTHOG_API_KEY".into(), "local-posthog-project-key".into());
+        // No operator contacts are provisioned in a stack without Doppler.
+        env.insert("TEAM_FEEDBACK_CHANNEL_CONTACTS".into(), String::new());
         // Blank optional values keep Umami inactive in a stack without Doppler.
         for key in [
             "UMAMI_HOST",

@@ -200,6 +200,7 @@ fn caller_from_receipt(
         (status = 201, body = CreateChannelScopedBotResponse),
         (status = 400, body = ErrorResponse),
         (status = 401, body = ErrorResponse),
+        (status = 403, body = ErrorResponse),
         (status = 404, body = ErrorResponse),
         (status = 500, body = ErrorResponse),
     )
@@ -433,7 +434,9 @@ impl IntoResponse for ChannelBotWebhookHandlerErr {
                 StatusCode::CONFLICT
             }
             Self::Bot(BotError::Unauthorized) => StatusCode::UNAUTHORIZED,
-            Self::Message(MessageError::Forbidden) | Self::Forbidden(_) => StatusCode::FORBIDDEN,
+            Self::Message(MessageError::Forbidden)
+            | Self::Forbidden(_)
+            | Self::Bot(BotError::Forbidden(_)) => StatusCode::FORBIDDEN,
             Self::Bot(BotError::NotFound(_)) | Self::Message(MessageError::NotFound) => {
                 StatusCode::NOT_FOUND
             }

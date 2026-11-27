@@ -1966,7 +1966,7 @@ without declining.
 Signup creates no channel. Instead, a deployment that sets
 `TEAM_FEEDBACK_CHANNEL_CONTACTS` (operator emails, comma-separated) gives every new
 team exactly one private channel (a normal `private` channel, not a team channel) with
-the team owner and those contacts that have an account. Nobody else sees it, not even
+the team owner and contacts who belong to the configured operator team. Nobody else sees it, not even
 teammates who are not in it.
 
 - Members who join the team later (accepted invite, domain auto-join, invite link; never
@@ -1978,9 +1978,23 @@ teammates who are not in it.
 - No contacts configured: the feature is off and nothing is created. A team owned by one
   of the contacts gets no channel. Teams that existed before the feature was switched on
   stay without one.
-- A member who leaves or is removed from the team is taken out of the channel (contacts
-  stay). Deleting the team deletes the channel for everyone; the team owner owns it and
-  cannot be removed from the team, so that is the only way the owner leaves.
+- Manual invitations, join links, and approved access requests are limited to current
+  members of the customer or operator team. Customer agents and bot principals cannot
+  join. A hosted operator agent can be added by its own user account.
+- Only operator team members can remove another operator participant. The server accepts
+  a request to leave even when only two people remain. Eligible members can be added again.
+- A team removal revokes active feedback memberships in the same database transaction, including
+  memberships in other teams' feedback channels held through the operator team. Joining a
+  customer team again adds the account to that team's feedback channel. The channel
+  cannot be renamed, converted, or deleted separately from
+  its team. Team deletion removes the channel even if the team owner already left it.
+- Document storage and the agent harness need the same `TEAM_FEEDBACK_CHANNEL_CONTACTS`
+  as authentication. Membership of those contacts identifies the operator team. If the
+  contacts cannot identify one operator team, the channel stays protected and only eligible
+  customer team members can be added.
+- `crates/teams/feedback_channel_audit.sql` reports existing active memberships outside the
+  rule in a read-only transaction. Pass the same contacts via the `feedback_contacts` psql
+  variable. The output contains account identifiers.
 - One channel per team: `team.feedback_channel_id` is claimed atomically, so retries and
   concurrent calls never make a second channel. Failures are logged and never fail team
   creation or joining.

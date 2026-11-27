@@ -13,6 +13,8 @@ use macro_db_migrator::MACRO_DB_MIGRATIONS;
 use sqlx::PgPool;
 use std::sync::{Arc, Mutex};
 
+mod participant_policy;
+
 const PRIVATE: Uuid = Uuid::from_u128(0x10);
 const PUBLIC: Uuid = Uuid::from_u128(0x11);
 const DIRECT_MESSAGE: Uuid = Uuid::from_u128(0x12);

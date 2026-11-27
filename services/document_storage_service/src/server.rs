@@ -382,6 +382,10 @@ async fn run_server() -> anyhow::Result<()> {
         event_broker_tracker.clone(),
     );
     let bots_repo = PgBotsRepo::new(db.clone());
+    let participant_policy = teams::outbound::feedback_channel_repo::participant_policy(
+        db.clone(),
+        config.team_feedback_channel_contacts.value(),
+    );
     // The agent API checks a newly selected MCP app against Pipedream's
     // directory, the same check the ConfigureAgent tool makes.
     let bots_service = BotServiceImpl::new(
@@ -392,6 +396,7 @@ async fn run_server() -> anyhow::Result<()> {
             hosted_runtimes::outbound::pg::PgComputerAgents::new(db.clone()),
         ),
     )
+    .with_participant_policy(participant_policy.clone())
     .with_mcp_apps(ai_tools::PipedreamMcpAppCatalog::new(
         ai_tools::pipedream_client_from_env()?,
     ));
@@ -1581,6 +1586,7 @@ async fn run_server() -> anyhow::Result<()> {
             SpawnedChannelEventDispatcher::new(channel_side_effects.clone()),
             PgChannelReferenceSharePermissions::new(db.clone(), entity_access_service.clone()),
         )
+        .with_participant_policy(participant_policy.clone())
         .with_agent_direct_messages(Arc::new(channels::domain::agent_dm::AgentDmService::new(
             channels_repo,
             outbound::agent_dm_authorizer::BotServiceDmAuthorizer(bots_service.clone()),
@@ -1812,6 +1818,7 @@ async fn run_server() -> anyhow::Result<()> {
                 send_as_auth_client,
             ),
         ),
+        participant_policy.clone(),
     )
     .await
     .context("failed to build Macro agent tool context")?;
@@ -1826,6 +1833,7 @@ async fn run_server() -> anyhow::Result<()> {
                 channel_side_effects.clone(),
             )),
             message_service.clone(),
+            participant_policy,
         );
     let macro_agent_tools = ai_tools::tools_for(ai_tools::AiHost::ChannelBot);
     let conversation_access = Arc::new(
