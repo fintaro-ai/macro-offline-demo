@@ -27,6 +27,7 @@ export function readHidePreviews(): boolean {
   }
 }
 
+/** Throws when storage rejects the write; the value still holds for the session. */
 export function writeHidePreviews(hide: boolean): void {
   if (typeof localStorage === 'undefined') {
     sessionValue = hide;
@@ -38,6 +39,9 @@ export function writeHidePreviews(hide: boolean): void {
   } catch (error) {
     sessionValue = hide;
     console.error('Failed to save the hide previews setting', error);
+    // The session value protects this run; the caller must tell the user it
+    // will not survive a reload.
+    throw error;
   }
 }
 

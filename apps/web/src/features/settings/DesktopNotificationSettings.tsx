@@ -96,8 +96,14 @@ function DesktopNotificationSettingRows() {
           labelClass="sr-only"
           checked={hidePreviews()}
           onChange={(hide) => {
-            writeHidePreviews(hide);
-            setHidePreviews(hide);
+            try {
+              writeHidePreviews(hide);
+            } catch {
+              toast.failure(
+                'Could not save this setting. It applies until you restart the app.'
+              );
+            }
+            setHidePreviews(readHidePreviews());
           }}
         />
       </SettingsRow>

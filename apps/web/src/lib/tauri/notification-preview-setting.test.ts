@@ -18,10 +18,10 @@ describe('hide message previews', () => {
     });
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    writeHidePreviews(true);
+    expect(() => writeHidePreviews(true)).toThrow('Storage quota reached');
 
     expect(readHidePreviews()).toBe(true);
-    writeHidePreviews(false);
+    expect(() => writeHidePreviews(false)).toThrow();
     expect(readHidePreviews()).toBe(false);
   });
 });
