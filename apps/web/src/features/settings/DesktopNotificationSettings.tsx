@@ -99,9 +99,7 @@ function DesktopNotificationSettingRows() {
             try {
               writeHidePreviews(hide);
             } catch {
-              toast.failure(
-                'Could not save this setting. It applies until you restart the app.'
-              );
+              toast.failure('Could not save this setting.');
             }
             setHidePreviews(readHidePreviews());
           }}

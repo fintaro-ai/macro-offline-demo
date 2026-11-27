@@ -11,36 +11,27 @@ const STORAGE_KEY = 'macro:desktop-notification-hide-previews';
 export const HIDDEN_PREVIEW_TITLE = 'New notification';
 
 /**
- * The value chosen in this session when storage could not hold it. It wins, so a failed write
- * (full or blocked storage) never leaves message text in banners after the
- * user turned previews on.
+ * Reads only the saved value. When storage cannot be read the protection is on:
+ * showing message text by mistake is worse than hiding it.
  */
-let sessionValue: boolean | undefined;
-
 export function readHidePreviews(): boolean {
-  if (sessionValue !== undefined) return sessionValue;
-  if (typeof localStorage === 'undefined') return false;
+  if (typeof localStorage === 'undefined') return true;
   try {
     return localStorage.getItem(STORAGE_KEY) === 'true';
   } catch {
-    return false;
+    return true;
   }
 }
 
-/** Throws when storage rejects the write; the value still holds for the session. */
+/** Throws when the value cannot be saved; nothing changes in that case. */
 export function writeHidePreviews(hide: boolean): void {
   if (typeof localStorage === 'undefined') {
-    sessionValue = hide;
-    return;
+    throw new Error('Local storage is not available');
   }
   try {
     localStorage.setItem(STORAGE_KEY, String(hide));
-    sessionValue = undefined;
   } catch (error) {
-    sessionValue = hide;
     console.error('Failed to save the hide previews setting', error);
-    // The session value protects this run; the caller must tell the user it
-    // will not survive a reload.
     throw error;
   }
 }

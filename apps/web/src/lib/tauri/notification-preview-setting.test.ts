@@ -9,19 +9,28 @@ describe('hide message previews', () => {
     vi.unstubAllGlobals();
   });
 
-  it('stays on for the session when storage rejects the write', () => {
+  it('keeps the saved value when storage rejects the write', () => {
     vi.stubGlobal('localStorage', {
-      getItem: () => null,
+      getItem: () => 'true',
       setItem: () => {
         throw new DOMException('Storage quota reached', 'QuotaExceededError');
       },
     });
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(() => writeHidePreviews(true)).toThrow('Storage quota reached');
+    expect(() => writeHidePreviews(false)).toThrow('Storage quota reached');
+    expect(readHidePreviews()).toBe(true);
+  });
 
+  it('protects previews when storage cannot be read or is missing', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+    });
+    expect(readHidePreviews()).toBe(true);
+    vi.stubGlobal('localStorage', undefined);
     expect(readHidePreviews()).toBe(true);
     expect(() => writeHidePreviews(false)).toThrow();
-    expect(readHidePreviews()).toBe(false);
   });
 });
