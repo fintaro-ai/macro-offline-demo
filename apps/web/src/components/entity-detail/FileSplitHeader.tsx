@@ -33,9 +33,10 @@ import type { FileDownloadController } from '@core/util/createFileDownload';
 import { fireAndForget } from '@core/util/fireAndForget';
 import IconShared from '@icon/share.svg';
 import Download from '@icon/system/regular/download.svg';
-import { useItemRawName } from '@queries/preview';
+import { useItemIdentity } from '@queries/preview';
 import type { AccessLevel } from '@service-storage/generated/schemas/accessLevel';
 import type { DocumentMetadata } from '@service-storage/generated/schemas/documentMetadata';
+import { formatDocumentTitle } from '@service-storage/util/filename';
 import { Show } from 'solid-js';
 
 /** Kinds whose standalone title shows the file's type beside its name. */
@@ -68,15 +69,20 @@ export function FileSplitHeader(props: {
   onDuplicate?: (id: string, name: string) => void;
 }) {
   const documentId = () => props.documentMetadata.documentId;
-  const liveName = useItemRawName(() => ({
+  const identity = useItemIdentity(() => ({
     id: documentId(),
     type: 'document',
   }));
   const name = () =>
-    liveName() ??
+    identity()?.rawName ??
     props.documentMetadata.documentName ??
     props.fallbackName ??
     'Untitled';
+  const title = () =>
+    formatDocumentTitle(
+      name(),
+      identity()?.fileType ?? props.documentMetadata.fileType
+    );
   const permissions = () => getPermissions(props.userAccessLevel);
   const canEdit = () => hasPermissions(permissions(), Permissions.CAN_EDIT);
   const targetType = () =>
@@ -146,7 +152,7 @@ export function FileSplitHeader(props: {
       <SplitHeaderLeft>
         <EntitySplitLabel
           targetType={targetType()}
-          name={name()}
+          name={title()}
           document={{
             documentId: documentId(),
             ownerId: props.documentMetadata.owner,
