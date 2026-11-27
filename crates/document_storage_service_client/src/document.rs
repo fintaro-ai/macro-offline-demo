@@ -60,12 +60,15 @@ impl DocumentStorageServiceClient {
         file_type: FileType,
         document_version_id: Option<String>,
     ) -> Result<()> {
+        let mut headers = reqwest::header::HeaderMap::new();
+        macro_tower_layers::inject_trace_headers(&mut headers);
         let response = self
             .client
             .post(format!(
                 "{}/internal/documents/{}/content-uploaded",
                 self.url, document_id
             ))
+            .headers(headers)
             .json(&ContentUploadedRequest {
                 file_type,
                 document_version_id,
@@ -89,13 +92,17 @@ impl DocumentStorageServiceClient {
         Ok(())
     }
 
+    #[tracing::instrument(name = "document_storage.get_document_basic", skip(self), err)]
     pub async fn get_document_basic(&self, document_id: &str) -> Result<Option<DocumentBasic>> {
+        let mut headers = reqwest::header::HeaderMap::new();
+        macro_tower_layers::inject_trace_headers(&mut headers);
         let res = self
             .client
             .get(format!(
                 "{}/internal/documents/{}/basic",
                 self.url, document_id
             ))
+            .headers(headers)
             .send()
             .await?;
 

@@ -45,6 +45,8 @@ documents, projects, threads, notifications, and uploads.
 
 ## Gotchas
 
+- The document basic lookup and content-upload notification propagate the
+  current trace to DSS.
 - Two `reqwest::Client`s: `client` carries the internal auth header for
   service-to-service calls; `external_client` (via `external_request`) sends
   a caller's JWT instead — don't mix them up. A third private shared
