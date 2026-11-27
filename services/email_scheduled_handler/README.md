@@ -15,7 +15,7 @@ process that runs the same `ScheduledRecovery::scan()` every
 next tick retries. SIGTERM finishes the running round, then exits.
 
 Env: `DATABASE_URL` (required), `LOCAL_AWS_URL` (SQS endpoint, e.g. ElasticMQ),
-`OVERRIDE_EMAIL_SCHEDULED_QUEUE` (queue URL/name), `SCAN_INTERVAL_SECS`
+`OVERRIDE_EMAIL_SCHEDULED_QUEUE` (full queue URL, e.g. `http://elasticmq:9324/000000000000/email-service-scheduled-queue`; a bare queue name is sent as `QueueUrl` and ElasticMQ rejects it with HTTP 400), `SCAN_INTERVAL_SECS`
 (optional). The queue is consumed by the `pubsub_workers` binary of
 `email_service`. Build the image with `SERVICE_NAME=email_scheduled_local_worker`
 in `docker/Dockerfile`.
