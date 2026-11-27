@@ -1271,7 +1271,10 @@ A refusal is asked again after 6 months, a yes is confirmed after 13 months,
 and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
 decision is one row in `user_consent_event` (`crates/user_consent`). In this
 mode, PostHog starts after a yes if a build key is configured. The default
-mode, `none`, hides the consent UI and starts PostHog if its key is configured.
+mode, `none`, hides the consent UI and starts PostHog if its key is configured
+and the build has `DEV=false`. The Vite dev server disables analytics. A
+self-hosted bundle that preserves `DEV=true` can collect analytics with
+`VITE_ANALYTICS_CONSENT=required` after the person agrees.
 Google Analytics, Tag Manager and Meta Pixel have been removed from the app.
 
 ### Umami

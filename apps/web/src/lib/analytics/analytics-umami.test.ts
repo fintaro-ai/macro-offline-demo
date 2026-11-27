@@ -69,6 +69,7 @@ beforeEach(() => {
   vi.stubGlobal('gtag', mocks.gtag);
   vi.stubGlobal('fbq', mocks.fbq);
   vi.stubEnv('DEV', false);
+  vi.stubEnv('__VITE_COMMAND__', 'build');
   vi.stubEnv('VITE_POSTHOG_API_KEY', 'key');
 });
 
@@ -79,6 +80,50 @@ afterEach(() => {
 });
 
 describe('Umami', () => {
+  it('sends a page view from a self-hosted DEV build after consent and identification', async () => {
+    const analytics = await load({ DEV: 'true' });
+    const id = 'ab'.repeat(32);
+
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.identify(id, {});
+    analytics.pageView('Home');
+    await flush();
+
+    expect(sent()).toContainEqual({
+      url: `${HOST}/api/send`,
+      type: 'event',
+      payload: expect.objectContaining({ id, tag: 'web', url: '/(other)' }),
+    });
+  });
+
+  it('sends nothing from a self-hosted DEV build after refusing statistics', async () => {
+    const analytics = await load({ DEV: 'true' });
+
+    analytics.setConsent({ statistik: false, heatmaps: false });
+    analytics.identify('ab'.repeat(32), {});
+    analytics.pageView('Home');
+    await flush();
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps providers off on the Vite dev server even with consent', async () => {
+    vi.stubEnv('__VITE_COMMAND__', 'serve');
+    const analytics = await load({ DEV: 'true' });
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.identify('ab'.repeat(32), {});
+    analytics.pageView('Home');
+    await flush();
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.posthogInit).not.toHaveBeenCalled();
+  });
+
   it('runs Umami without Google, Meta or unconfigured PostHog after acceptance', async () => {
     const analytics = await load({ VITE_POSTHOG_API_KEY: '' });
     analytics.setConsent({ statistik: true, heatmaps: true });
