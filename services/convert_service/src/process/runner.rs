@@ -1,16 +1,16 @@
-use crate::process::convert;
+use crate::{config::WebSocketResponseLambda, process::convert};
 
 /// Runs the worker in a loop to handle restarting should it fail.
 pub async fn run_worker(
     worker: sqs_worker::SQSWorker,
     s3_client: s3_client::S3,
-    lambda_client: lambda_client::Lambda,
+    job_notifier: Option<(lambda_client::Lambda, WebSocketResponseLambda)>,
 ) {
     loop {
         let worker_result = tokio::spawn({
             let worker = worker.clone();
             let s3_client = s3_client.clone();
-            let lambda_client = lambda_client.clone();
+            let job_notifier = job_notifier.clone();
             async move {
                 tracing::info!("worker started");
                 loop {
@@ -23,13 +23,13 @@ pub async fn run_worker(
                             let tasks = messages.clone().into_iter().map(|message| {
                                 let worker = worker.clone();
                                 let s3_client = s3_client.clone();
-                                let lambda_client = lambda_client.clone();
+                                let job_notifier = job_notifier.clone();
 
                                 tokio::spawn(async move {
                                     let result = convert::process_message(
                                         &worker,
                                         &s3_client,
-                                        &lambda_client,
+                                        job_notifier.as_ref(),
                                         &message,
                                     )
                                     .await;
