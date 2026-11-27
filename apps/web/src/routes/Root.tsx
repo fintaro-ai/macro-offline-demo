@@ -1,5 +1,6 @@
 import { ROUTER_BASE } from '@app/constants/routerBase';
 import { useAnalyticsConsentSync } from '@app/features/analytics-consent/use-analytics-consent';
+import { WorkspaceTermsGate } from '@app/features/auth/workspace-terms-gate';
 import { usePendingInviteRedemption } from '@app/features/gtm-invite/usePendingInviteRedemption';
 import { GlobalShareInboxConflictDialog } from '@app/features/inbox/ShareInboxConflictDialog';
 import { MeetingSessionProvider } from '@app/features/meetings/meeting-session-provider';
@@ -231,7 +232,11 @@ function AppRouteFrame(props: RouteSectionProps) {
     }, BOOT_SHELL_MAX_WAIT_MS);
     onCleanup(() => clearTimeout(cap));
   });
-  return <RootFrame>{props.children}</RootFrame>;
+  return (
+    <RootFrame>
+      <WorkspaceTermsGate>{props.children}</WorkspaceTermsGate>
+    </RootFrame>
+  );
 }
 
 export function Root() {

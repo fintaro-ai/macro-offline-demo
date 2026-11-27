@@ -24,7 +24,7 @@ import {
 import { useSsoLogin } from './useSsoLogin';
 
 /** Real auth service, analytics, and session refresh behind the auth contract. */
-export function createAppAuthContext(): AuthContext {
+export function createAppAuthContext(registration = false): AuthContext {
   const analytics = useAnalytics();
   const userInfo = useUserInfoQuery();
   const { initEmailLink } = useEmailLinks();
@@ -59,7 +59,7 @@ export function createAppAuthContext(): AuthContext {
     // Reset token state only after the session cookies have changed; resetting
     // earlier lets a visibility-triggered refresh re-latch the old generation.
     unsetTokenPromise();
-    await invalidateAllAfterLogin();
+    await invalidateAllAfterLogin({ workspaceRegistration: registration });
     await initEmailLink().match(
       () => {},
       (error) => {

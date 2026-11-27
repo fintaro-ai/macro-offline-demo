@@ -238,6 +238,8 @@ use model::user::{
                 /// /user/consent
                 user_consent::inbound::axum_router::get_user_consent_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
                 user_consent::inbound::axum_router::post_user_consent_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
+                user_consent::inbound::axum_router::get_workspace_terms_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
+                user_consent::inbound::axum_router::accept_workspace_terms_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
                 /// /referral
                 referral::inbound::axum_router::get_referral_code_handler::<crate::api::context::ReferralServiceType, crate::api::context::RateLimiter, crate::api::context::AuthorizationService>,
                 referral::inbound::axum_router::post_referral_invite_handler::<crate::api::context::ReferralServiceType, crate::api::context::RateLimiter, crate::api::context::AuthorizationService>,

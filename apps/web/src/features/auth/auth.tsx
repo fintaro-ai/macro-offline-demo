@@ -50,7 +50,9 @@ export function Login(props: { signupMode?: boolean }) {
     !isMobile() &&
     !isNativeMobilePlatform();
   return (
-    <AuthProvider value={createAppAuthContext()}>
+    <AuthProvider
+      value={createAppAuthContext(props.signupMode === true && !ssoLabel)}
+    >
       <AuthView
         intent={props.signupMode ? 'signup' : 'login'}
         showApple={getNativeMobilePlatform() === 'ios'}
@@ -100,7 +102,7 @@ export function AgentSignup() {
   const teamInvite = () =>
     typeof params.team_invite === 'string' ? params.team_invite : undefined;
   return (
-    <AuthProvider value={createAppAuthContext()}>
+    <AuthProvider value={createAppAuthContext(true)}>
       <AuthView
         intent="agent-signup"
         showApple={false}

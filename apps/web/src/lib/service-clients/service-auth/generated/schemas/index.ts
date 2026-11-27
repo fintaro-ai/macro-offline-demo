@@ -6,6 +6,7 @@
  */
 
 export * from './aBGroup';
+export * from './acceptWorkspaceTerms';
 export * from './agentApiKey';
 export * from './agentApiKeyKey';
 export * from './agentApiKeyProvider';
@@ -336,6 +337,8 @@ export * from './teamWithMembers';
 export * from './teamWithMembersCrmMemberAccess';
 export * from './teamWithMembersScheduledSeatPlans';
 export * from './teamWithMembersScheduledSeatPlansAnyOf';
+export * from './termsClient';
+export * from './termsSource';
 export * from './toggleAutoJoinDomainResponse';
 export * from './toggleAutoJoinDomainResponseAutoJoinDomain';
 export * from './toggleNonAdminInvitesResponse';
@@ -362,3 +365,4 @@ export * from './userProfilePicture';
 export * from './userProfilePictureChecksum';
 export * from './userQuota';
 export * from './userTokensResponse';
+export * from './workspaceTermsStatus';

@@ -47,6 +47,14 @@ URLs as symlink aliases into `branding/` for other runtimes and cached clients.
 Preserve internal asset
 filenames, stored theme IDs, native identifiers/deep links and agent IDs.
 
+## Workspace terms
+
+`WorkspaceTermsGate` sits above signed-in routes. It reads `/user/terms` for
+the confirmed account session and holds workspace content until the current
+version is accepted. Keep logout available while loading or after a failure.
+Only completed Macro registration uses `registrierung`. Direct identity
+provider sign-in uses `dialog`. The auth browser fixture exercises both.
+
 ## Account-scoped source queries
 
 Shared display names and `useUserNames` participant labels use the same account/session-

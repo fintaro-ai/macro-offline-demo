@@ -48,6 +48,8 @@ export const agentHarnessBacklog =
   [] as const satisfies readonly (keyof AgentHarnessSdk)[];
 
 export const authExcluded = [
+  // Explicit workspace terms acceptance is an app sign-in step.
+  'acceptWorkspaceTerms',
   'appleLogin',
   'cancelCodexLogin',
   'changePlan',
@@ -99,6 +101,7 @@ export const authExcluded = [
   'getUserOrganization',
   'getUserPermissions',
   'getUserQuota',
+  'getWorkspaceTerms',
   'healthHandler',
   'initGithubLink',
   'initGmailLink',
