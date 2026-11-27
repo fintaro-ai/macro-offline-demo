@@ -22,9 +22,4 @@ export default {
     'If this is on, we count your steps on our servers without an ID.',
   signupObjectionLead: 'Right to object:',
   signupObjectionNotice: `${APP_NAME} counts pseudonymously on its servers which features are used (Art. 6(1)(f) GDPR). You can object at any time in Settings under “Privacy” or by email to office@fintaro.ai.`,
-  signupTermsLead: 'By continuing, you agree to our ',
-  signupTermsLink: 'terms',
-  signupTermsMid: '. Our ',
-  signupPrivacyLink: 'privacy notice',
-  signupTermsTail: ' explains how we process your data.',
 };

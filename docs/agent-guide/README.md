@@ -58,6 +58,14 @@ Email magic links retain the page's HTTP or HTTPS scheme and port.
 On allowed OAuth origins such as `https://localhost`, standalone Vite uses the
 session-code handoff to establish cookies on the local hostname after SSO.
 
+After signing in to the workspace without an acceptance of the current terms,
+expect a dialog before the workspace opens. The dialog links the terms and
+privacy notice, shows the current version, and offers **Accept** and
+**Sign out**. After accepting, reload and check that the workspace opens
+directly. A newly published version requires a fresh acceptance. The
+[auth browser fixture](../../apps/web/src/features/auth/browser-test/README.md)
+exercises this flow with synthetic accounts and versions.
+
 For the standalone marketing site, verify cold product-page navigation with the
 route module delayed: prerendered content must remain until the page is ready.
 On mobile, the single hamburger opens and closes navigation; there is no separate

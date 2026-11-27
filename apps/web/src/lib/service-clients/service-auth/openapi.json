@@ -7754,6 +7754,132 @@
         }
       }
     },
+    "/user/terms": {
+      "get": {
+        "tags": ["user"],
+        "summary": "Get the signed-in user's acceptance status for the current workspace terms.",
+        "operationId": "get_workspace_terms",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceTermsStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["user"],
+        "summary": "Accept the terms version shown to the signed-in user.",
+        "operationId": "accept_workspace_terms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptWorkspaceTerms"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceTermsStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/user/tutorial": {
       "patch": {
         "tags": ["user::patch_tutorial"],
@@ -7819,6 +7945,40 @@
       "ABGroup": {
         "type": "string",
         "enum": ["A", "B"]
+      },
+      "AcceptWorkspaceTerms": {
+        "type": "object",
+        "description": "The information supplied by the client on explicit acceptance.",
+        "required": [
+          "expectedUserId",
+          "textVersion",
+          "appVersion",
+          "client",
+          "source"
+        ],
+        "properties": {
+          "appVersion": {
+            "type": "string",
+            "description": "App version that showed the terms."
+          },
+          "client": {
+            "$ref": "#/components/schemas/TermsClient",
+            "description": "Client that showed the terms."
+          },
+          "expectedUserId": {
+            "type": "string",
+            "description": "The account that was shown the terms. The authenticated identity owns the write."
+          },
+          "source": {
+            "$ref": "#/components/schemas/TermsSource",
+            "description": "Screen on which the user accepted."
+          },
+          "textVersion": {
+            "type": "string",
+            "description": "Version shown to the user."
+          }
+        },
+        "additionalProperties": false
       },
       "AgentApiKey": {
         "type": "object",
@@ -11542,6 +11702,16 @@
           }
         }
       },
+      "TermsClient": {
+        "type": "string",
+        "description": "App platform that showed the terms.",
+        "enum": ["web", "desktop", "ios", "android"]
+      },
+      "TermsSource": {
+        "type": "string",
+        "description": "Where the user explicitly accepted the terms.",
+        "enum": ["dialog", "registrierung"]
+      },
       "ToggleAutoJoinDomainResponse": {
         "type": "object",
         "description": "Response for the toggle auto-join domain endpoint.",
@@ -11932,6 +12102,25 @@
           "refresh_token": {
             "type": "string",
             "description": "The users refresh token"
+          }
+        }
+      },
+      "WorkspaceTermsStatus": {
+        "type": "object",
+        "description": "Whether the caller has accepted the current terms.",
+        "required": ["userId", "textVersion", "accepted"],
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "description": "Whether the caller accepted that exact version."
+          },
+          "textVersion": {
+            "type": "string",
+            "description": "Current version of the terms."
+          },
+          "userId": {
+            "type": "string",
+            "description": "Signed-in account for which this status was read."
           }
         }
       }

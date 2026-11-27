@@ -45,6 +45,7 @@ import tabs from './en/tabs';
 import teamAgents from './en/team-agents';
 import tutorials from './en/tutorials';
 import viewMenus from './en/view-menus';
+import workspaceTerms from './en/workspace-terms';
 
 /**
  * English, the source catalog. Each namespace lives in its own file under
@@ -98,4 +99,5 @@ export default {
   teamAgents,
   tutorials,
   viewMenus,
+  workspaceTerms,
 };
