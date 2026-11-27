@@ -223,3 +223,98 @@ async fn support_callbacks_share_one_claim_independent_of_signup_attribution() {
     assert!(cache.take_user_just_signed_up(&key).await.unwrap());
     assert!(!cache.take_signup_support_pending(&key).await.unwrap());
 }
+
+#[tokio::test]
+async fn sso_transaction_redeems_once_under_concurrency() {
+    let cache = cache();
+    let key = fresh_code("sso-race");
+    cache
+        .store_sso_transaction(&key, "fixture-transaction", 600, &fresh_code("sso-rate"))
+        .await
+        .unwrap();
+    let (first, second) = tokio::join!(
+        cache.take_sso_transaction(&key),
+        cache.take_sso_transaction(&key)
+    );
+    assert_eq!(
+        usize::from(first.unwrap().is_some()) + usize::from(second.unwrap().is_some()),
+        1
+    );
+    assert!(cache.take_sso_transaction(&key).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn sso_transaction_expires_and_missing_binding_does_not_consume_it() {
+    let cache = cache();
+    let key = fresh_code("sso-expiry");
+    cache
+        .store_sso_transaction(&key, "fixture-transaction", 600, &fresh_code("sso-rate"))
+        .await
+        .unwrap();
+    assert!(
+        cache
+            .take_sso_transaction(&fresh_code("wrong-browser"))
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let mut connection = cache
+        .inner
+        .get_multiplexed_async_connection()
+        .await
+        .unwrap();
+    let ttl: i64 = redis::cmd("TTL")
+        .arg(&key)
+        .query_async(&mut connection)
+        .await
+        .unwrap();
+    assert!((1..=600).contains(&ttl));
+    let _: i64 = redis::cmd("EXPIRE")
+        .arg(&key)
+        .arg(0)
+        .query_async(&mut connection)
+        .await
+        .unwrap();
+    assert!(cache.take_sso_transaction(&key).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn sso_start_limit_rejects_without_persisting_another_transaction() {
+    let cache = cache();
+    let rate_key = fresh_code("sso-limit");
+    for _ in 0..30 {
+        let key = fresh_code("sso-accepted");
+        assert!(
+            cache
+                .store_sso_transaction(&key, "fixture", 600, &rate_key)
+                .await
+                .unwrap()
+        );
+        assert!(cache.take_sso_transaction(&key).await.unwrap().is_some());
+    }
+    let rejected = fresh_code("sso-rejected");
+    assert!(
+        !cache
+            .store_sso_transaction(&rejected, "fixture", 600, &rate_key)
+            .await
+            .unwrap()
+    );
+    assert!(
+        cache
+            .take_sso_transaction(&rejected)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let mut connection = cache
+        .inner
+        .get_multiplexed_async_connection()
+        .await
+        .unwrap();
+    let ttl: i64 = redis::cmd("TTL")
+        .arg(&rate_key)
+        .query_async(&mut connection)
+        .await
+        .unwrap();
+    assert!((1..=60).contains(&ttl));
+}

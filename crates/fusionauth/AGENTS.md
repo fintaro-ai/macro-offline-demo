@@ -72,6 +72,10 @@ passwordless/password flows against the FusionAuth HTTP API.
 - Bound identity-provider link lookup, creation, and deletion requests to thirty
   seconds, including response-body reads; their callers may hold account locks.
 
+- Browser SSO uses `complete_authorization_code_grant_with_pkce`. Preserve
+  the verifier and optional OIDC ID token through the exchange. Token grant
+  spans and `Debug` omit credentials.
+
 ## Related
 
 - Rules: `.agents/rules/config-and-service-urls.md` (FusionAuth base URL/keys

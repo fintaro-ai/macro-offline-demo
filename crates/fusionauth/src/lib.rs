@@ -157,10 +157,15 @@ impl FusionAuthClient {
         &self.google_client_id
     }
 
+    /// The registered callback used for authorization and token exchange.
+    pub fn oauth_redirect_uri(&self) -> &str {
+        &self.oauth_redirect_uri
+    }
+
     /// Constructs the oauth2 authorize url for the given idp
     /// If login_hint is provided, it will be used as the login_hint parameter. This is used to
     /// ensure users are correctly redirected for domain specific SSO
-    #[tracing::instrument(skip(self, state), level = tracing::Level::TRACE)]
+    #[tracing::instrument(skip_all, level = tracing::Level::TRACE)]
     pub fn construct_oauth2_authorize_url<T>(
         &self,
         idp_id: &str,
@@ -177,7 +182,7 @@ impl FusionAuthClient {
     /// `prompt` (such as `select_account`) that FusionAuth passes on to the
     /// identity provider. Use it for an identity provider that discovers its
     /// endpoints from an issuer, whose authorize URL can't carry the prompt.
-    #[tracing::instrument(skip(self, state), level = tracing::Level::TRACE)]
+    #[tracing::instrument(skip_all, level = tracing::Level::TRACE)]
     pub fn construct_oauth2_authorize_url_with_prompt<T>(
         &self,
         idp_id: &str,
