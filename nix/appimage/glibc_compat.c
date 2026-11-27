@@ -30,8 +30,7 @@ void *__memset_explicit_chk(void *s, int c, size_t n, size_t destlen) {
 }
 
 int __inet_pton_chk(int af, const char *src, void *dst, size_t dstlen) {
-  size_t need = af == AF_INET ? 4 : 16;
-  if (dstlen < need)
+  if ((af == AF_INET && dstlen < 4) || (af == AF_INET6 && dstlen < 16))
     abort();
   return inet_pton(af, src, dst);
 }
