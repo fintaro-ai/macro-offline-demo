@@ -1103,9 +1103,14 @@ resolved session ID; keep the existing `AgentSessionProvider` subscription to
   Review current toast specimens under **Current app toasts** at `/app/component/ui?ui=toast`; keep the gallery's actions inert, regions isolated, and account details synthetic.
 - Keep signed-out Drive document routes on the shared detail viewer without
   mounting private list/sidebar sources; let document access checks decide visibility.
+  Copy Markdown links as `/app/drive/md/<id>` and route legacy `/app/md/<id>`
+  links to that viewer on touch too. Serve those app URLs without automatic SSO
+  so the viewer can check document access.
 - Gate account-only queries, comment readers, and account WebSockets on confirmed
   authentication; keep public document loading independent of those services
   and distinguish unresolved identity from confirmed sign-out in UI prompts.
+  The multiplexed DSS sync socket also needs an account. Public readers use
+  the direct document socket with a scoped token even when its rollout flag is on.
 - Probe identity on deploy-preview origins even without a local login hint;
   shared HttpOnly dev cookies are not visible to JavaScript or localStorage.
 - Leave the login hint (`syncLoginStorage(true)`) before a full-page hosted

@@ -1,6 +1,6 @@
 # Document sync through DSS
 
-When PostHog `sync-via-gateway` is enabled, the browser opens a dedicated
+When PostHog `sync-via-gateway` is enabled, a signed-in browser opens a dedicated
 WebSocket at DSS `/sync/ws` (public gateway prefix: `/dss/sync/ws`). The historical
 flag key remains unchanged. Notifications retain their separate connection-gateway
 socket. DSS hosts the reusable `crates/sync_router` library; no new service,
@@ -22,6 +22,9 @@ sync-service Durable Object validates that token and continues to own document
 state, permission enforcement, and durable acknowledgements. Only a successful
 upstream handshake produces `RouterSubscribed`; duplicate subscribes cannot
 acknowledge a pending or rejected handshake.
+
+Public readers without a confirmed account connect directly to sync-service
+using the scoped token issued after the document access check.
 
 `SyncRouterTransport` multiplexes document virtual sockets using the generated
 Bebop `ToRouter` and `FromRouter` envelopes. The router reads the outer document

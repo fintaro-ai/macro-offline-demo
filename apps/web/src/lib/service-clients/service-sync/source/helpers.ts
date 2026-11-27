@@ -19,6 +19,7 @@ import {
 import type { UrlResolver } from '@macro-inc/collaboration/websocket';
 import { createWebsocketStateSignal } from '@macro-inc/collaboration/websocket/solid/state-signal';
 import type { Span } from '@macro-inc/observability';
+import { currentQueryAccount } from '@queries/auth/account-scope';
 import { storageServiceClient } from '@service-storage/client';
 import type { ResultAsync } from 'neverthrow';
 import { resolveSyncRouterWsUrl } from '../websocket-url';
@@ -93,6 +94,7 @@ export function createSyncServiceSocket(
   authorization?: DocumentSyncAuthorization,
   parentSpan?: Span
 ): SyncWebsocket {
+  const hasAccount = currentQueryAccount() !== undefined;
   return createTokenRefreshingSocket(
     documentId,
     authorization ? undefined : initialToken,
@@ -104,8 +106,11 @@ export function createSyncServiceSocket(
               document_id: documentId,
             });
           if (response.isErr()) {
-            console.error('failed to fetch permission token', response);
             throwIfRefused(response.error);
+            if (!hasAccount) {
+              throw new Error('Unable to authorize sync connection');
+            }
+            console.error('failed to fetch permission token', response);
             return undefined;
           }
           return response.value.token;
@@ -141,17 +146,18 @@ export const createSyncServiceSource = (
   source: LiveSyncSource;
   doInitialSync: () => ResultAsync<InitialSync, SyncError>;
 } => {
-  // Pick a transport for this source's lifetime. Later flag changes apply to
-  // newly created sources without interrupting an editor's active sync session.
-  const ws: SyncSocket = isFeatureEnabled(syncViaGateway)
-    ? syncRouterTransport().attach(
-        documentId,
-        authorization ? undefined : token,
-        authorization
-          ? stopWhenRefused(authorization.getToken)
-          : () => refreshPermissionToken(documentId)
-      )
-    : createSyncServiceSocket(documentId, token, authorization, parentSpan);
+  // The DSS socket requires an account. Public readers use a scoped token
+  // for the direct socket. Keep the chosen transport for this source's lifetime.
+  const ws: SyncSocket =
+    currentQueryAccount() && isFeatureEnabled(syncViaGateway)
+      ? syncRouterTransport().attach(
+          documentId,
+          authorization ? undefined : token,
+          authorization
+            ? stopWhenRefused(authorization.getToken)
+            : () => refreshPermissionToken(documentId)
+        )
+      : createSyncServiceSocket(documentId, token, authorization, parentSpan);
   const state = createWebsocketStateSignal(ws);
   const source = new SyncServiceSource(ws, documentId, {
     status: () => mapToSyncStatus(state()),

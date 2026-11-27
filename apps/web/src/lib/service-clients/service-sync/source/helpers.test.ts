@@ -13,7 +13,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   createPermissionToken: vi.fn(),
-  socket: vi.fn<(resolver: UrlResolver) => object>(() => ({})),
+  socket: vi.fn<(resolver: UrlResolver) => object>(() => ({
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })),
+  isFeatureEnabled: vi.fn(() => false),
+  currentQueryAccount:
+    vi.fn<() => { userId: string; session: number } | undefined>(),
+}));
+vi.mock('@queries/auth/account-scope', () => ({
+  currentQueryAccount: mocks.currentQueryAccount,
 }));
 vi.mock('@macro-inc/collaboration/sync-service/socket', () => ({
   createSyncSocket: mocks.socket,
@@ -24,7 +33,7 @@ vi.mock('@core/constant/servers', async (importOriginal) => ({
 }));
 vi.mock('@core/constant/featureFlags', () => ({
   syncViaGateway: { key: 'sync-via-gateway', override: undefined },
-  isFeatureEnabled: () => false,
+  isFeatureEnabled: mocks.isFeatureEnabled,
 }));
 vi.mock('../websocket-url', () => ({
   resolveSyncRouterWsUrl: () => 'ws://dss.test/sync/ws',
@@ -37,6 +46,7 @@ vi.mock('@service-storage/client', () => ({
 
 import {
   createSyncServiceSocket,
+  createSyncServiceSource,
   createTokenRefreshingSocket,
 } from './helpers';
 
@@ -47,7 +57,26 @@ function resolveUrl() {
   return resolver();
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.currentQueryAccount.mockReset();
+  mocks.isFeatureEnabled.mockReturnValue(false);
+});
+
+it('uses the scoped document token without an account when DSS sync is enabled', async () => {
+  mocks.isFeatureEnabled.mockReturnValue(true);
+  const dispose = createRoot((dispose) => {
+    createSyncServiceSource('document', 'public-view-token');
+    return dispose;
+  });
+  try {
+    expect(await resolveUrl()).toBe(
+      'wss://sync.test/document/document/connect?token=public-view-token'
+    );
+  } finally {
+    dispose();
+  }
+});
 
 describe('deferred document authorization', () => {
   it('reports failed authorization as disconnected rather than waiting for a nonexistent close event', async () => {
@@ -158,15 +187,28 @@ describe('refused document authorization', () => {
     }
   );
 
-  it.each(failures)('keeps the initial token through %s', async (code) => {
+  it.each(failures)(
+    'keeps the signed-in initial token through %s',
+    async (code) => {
+      mocks.currentQueryAccount.mockReturnValue({ userId: 'user', session: 1 });
+      mocks.createPermissionToken.mockResolvedValue(
+        err([{ code, message: code }])
+      );
+      createSyncServiceSocket('doc', 'initial-token');
+      await resolveUrl();
+      expect(new URL(await resolveUrl()).searchParams.get('token')).toBe(
+        'initial-token'
+      );
+    }
+  );
+
+  it.each(failures)('requires a fresh public token after %s', async (code) => {
     mocks.createPermissionToken.mockResolvedValue(
       err([{ code, message: code }])
     );
-    createSyncServiceSocket('doc', 'initial-token');
+    createSyncServiceSocket('doc', 'public-view-token');
     await resolveUrl();
-    expect(new URL(await resolveUrl()).searchParams.get('token')).toBe(
-      'initial-token'
-    );
+    await expect(resolveUrl()).rejects.toThrow('Unable to authorize');
   });
 
   const authorization = (code: string) => ({
