@@ -45,7 +45,7 @@ fn auto_defaults_to_gemini() {
 #[test]
 fn routed_models_have_house_names() {
     assert_eq!(display_name("cerebras/gpt-oss-120b"), "GPT OSS 120B");
-    assert_eq!(display_name("google/gemini-3.8-flash"), "Gemini 3.8 Flash");
+    assert_eq!(display_name("google/gemini-3.8-flash"), "Fast");
     assert_eq!(
         display_name("anthropic/claude-sonnet-5-5"),
         "anthropic/claude-sonnet-5-5"

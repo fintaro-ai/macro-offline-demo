@@ -17,7 +17,7 @@ export const PLAN_COMPARISON = [
   },
   {
     feature: 'AI models',
-    values: { free: 'Gemini Flash', premium: 'All models', max: 'All models' },
+    values: { free: 'Fast', premium: 'All models', max: 'All models' },
   },
   {
     feature: 'Storage',

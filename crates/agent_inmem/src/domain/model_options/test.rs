@@ -16,7 +16,7 @@ fn routed_options_use_house_names() {
             .map(|model| (model.id.as_str(), model.name.as_str()))
             .collect::<Vec<_>>(),
         vec![
-            ("google/gemini-3.8-flash", "Gemini 3.8 Flash"),
+            ("google/gemini-3.8-flash", "Fast"),
             ("anthropic/claude-sonnet-5-5", "anthropic/claude-sonnet-5-5"),
         ]
     );
