@@ -37,6 +37,7 @@ describe.each(['/', '/app/'])('build metadata at %s', (base) => {
           logLevel: 'silent',
         });
         const html = readFileSync(join(root, 'dist/index.html'), 'utf8');
+        expect(html).toContain(`href="${base}manifest.json"`);
         expect(html).toContain(`<title>${APP_NAME}</title>`);
         expect(html).toContain(`href="${base}branding/macro-favicon.svg"`);
         expect(html).toContain(`src="${base}branding/fintaro-icon.svg"`);
@@ -58,6 +59,12 @@ describe.each(['/', '/app/'])('build metadata at %s', (base) => {
           new URL(manifest.start_url, `https://example.test${base}manifest.json`)
             .pathname
         ).toBe(base);
+        expect(manifest.icons).toEqual(
+          expect.arrayContaining([
+            { src: './branding/logo192.png', sizes: '192x192', type: 'image/png' },
+            { src: './branding/logo512.png', sizes: '512x512', type: 'image/png' },
+          ])
+        );
         for (const icon of manifest.icons) {
           const iconUrl = new URL(
             icon.src,

@@ -210,8 +210,8 @@ when it is visible. With browser permission and in-app delivery enabled, switch
 to an unrelated tab and trigger a notification from another session. Check that
 the alert arrives before returning to Macro and does not repeat on return. Try
 with one Macro tab and with several all hidden; only the elected notification
-leader should show the alert. This does not promise delivery after every Macro
-tab is closed or the browser suspends the page.
+leader or browser push worker should show the alert. Servers with Web Push
+enabled also deliver after all app tabs close when the profile opted in.
 
 GraphQL notification callbacks run on network receipt, independently of the local
 cache, which parks while all Macro tabs are hidden. Cache updates and channel
@@ -270,6 +270,21 @@ binary reports **Update Macro to receive desktop notifications.** Activation is
 supported while the app process is running, not after quitting it. The isolated
 Linux WebKit/D-Bus regression is `bun run native:e2e:notifications`; compositor
 focus behavior still needs a real Wayland/X11 desktop check.
+
+### Browser and installed web app
+
+In notification settings, turn on **Desktop notifications** and grant the
+browser permission. This opts the current account into background delivery
+on that browser profile when the server has Web Push enabled. Mentions,
+assignments and channel messages follow the inbox's type, item and channel
+preferences. A background alert displays generic text. Clicking it opens the
+notification through the signed-in inbox. Two tabs share one subscription,
+and signing out or turning the setting off unregisters that profile.
+
+On a test instance with Web Push enabled, close all app tabs and trigger a
+mention from a second test account. Click the alert and verify that the inbox
+opens the matching item for the signed-in recipient. Repeat from an installed
+Chromium web app, and with the browser permission revoked.
 
 On iOS builds with durable push navigation, a tapped channel push chooses the
 first route after verifying its recipient account. Cold launches open the

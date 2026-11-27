@@ -14,13 +14,14 @@ use crate::domain::models::email_notification_digest::{
 use crate::domain::models::mobile::{MessageAttributes, PushEndpointUnavailable, PushType};
 use crate::domain::models::queue_message::{
     APNSTargets, ConnGatewayNotification, DeliveryFailure, DeliverySuccess, EmailCreateBundle,
-    EmailNotification, NotificationChannel, QueueMessage,
+    EmailNotification, NotificationChannel, QueueMessage, WebPushNotification,
 };
 use crate::domain::models::{NotificationExtEmail, NotificationTypeName, RateLimitResult};
 use crate::domain::ports::{
     EmailSender, NotificationEgress, NotificationQueue, NotificationRepository, NotificationSender,
-    RateLimitService, RealtimeSender,
+    RateLimitService, RealtimeSender, WebPushSender,
 };
+use crate::domain::web_push::{WebPushRowWrite, web_push_payload, web_push_row_write};
 use cowlike::CowLike;
 use either::Either;
 use futures::stream::{FuturesUnordered, StreamExt};
@@ -146,6 +147,8 @@ pub struct NotificationEgressService<Q, N, RT, M, E, R, S, D> {
     pub state_machine: S,
     /// Digest batcher for claiming ready email digests.
     pub digest_batcher: D,
+    /// VAPID signing key. `None` skips browser push and does not retry it.
+    pub web_push: Option<std::sync::Arc<dyn WebPushSender>>,
 }
 
 impl<Q, N, RT, M, E, R, S, D> NotificationEgressService<Q, N, RT, M, E, R, S, D>
@@ -190,6 +193,7 @@ where
                     return vec![Err(report!("access requests do not use email delivery")
                         .context(DeliveryFailure::Other))];
                 }
+                NotificationChannel::WebPush(push) => push.notification_id,
             };
             match self
                 .repository
@@ -216,9 +220,66 @@ where
                     .into_iter()
                     .map(|r| r.context(DeliveryFailure::Mobile)),
             ),
+            NotificationChannel::WebPush(push) => {
+                Either::Left([self.deliver_browser_push(&message_type, push).await])
+            }
         };
 
         results.into_iter().collect()
+    }
+
+    /// Deliver one browser subscription. Only a retry keeps the queue message.
+    #[tracing::instrument(skip_all, fields(notification_type))]
+    async fn deliver_browser_push(
+        &self,
+        notification_type: &str,
+        push: WebPushNotification,
+    ) -> Result<DeliverySuccess, Report<DeliveryFailure>> {
+        let Some(sender) = self.web_push.as_deref() else {
+            return Ok(DeliverySuccess::WebPush);
+        };
+        let Some(stored) = self
+            .repository
+            .load_web_push_subscription(push.subscription_id, push.user_id.clone())
+            .await
+            .context(DeliveryFailure::Other)?
+        else {
+            return Ok(DeliverySuccess::WebPush);
+        };
+        let payload = web_push_payload(push.notification_id, notification_type)
+            .context(DeliveryFailure::Other)?;
+        let delivery = sender
+            .send(&stored, &payload)
+            .await
+            .context(DeliveryFailure::Other)?;
+        let subscription_id = push.subscription_id;
+        match web_push_row_write(delivery) {
+            WebPushRowWrite::Success => {
+                self.repository
+                    .record_web_push_success(subscription_id)
+                    .await
+                    .context(DeliveryFailure::Other)?;
+                Ok(DeliverySuccess::WebPush)
+            }
+            WebPushRowWrite::Delete => {
+                self.repository
+                    .delete_web_push_subscription_by_id(subscription_id)
+                    .await
+                    .context(DeliveryFailure::Other)?;
+                Ok(DeliverySuccess::WebPush)
+            }
+            WebPushRowWrite::RateLimit => {
+                self.repository
+                    .record_web_push_rate_limit(subscription_id)
+                    .await
+                    .context(DeliveryFailure::Other)?;
+                Err(report!("web push rate limited").context(DeliveryFailure::WebPushRetry))
+            }
+            WebPushRowWrite::Retry => {
+                Err(report!("web push retry").context(DeliveryFailure::WebPushRetry))
+            }
+            WebPushRowWrite::None => Ok(DeliverySuccess::WebPush),
+        }
     }
 
     /// Deliver via connection gateway (WebSocket).
@@ -448,6 +509,7 @@ where
             // mobile push failures, or delivery was rejected by the rate limit. Rate-limit
             // rejection is terminal; retrying the same notification would only
             // deliver stale notifications after the limit window expires.
+            // `DeliveryFailure::WebPushRetry` is none of those, so that message stays.
             if (any_succeeded || all_mobile_failed || rate_limited)
                 && let Err(e) = self.queue.delete_message(&receipt_handle).await
             {

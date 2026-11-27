@@ -324,3 +324,6 @@ export * from './updateSectionNotificationSettingsRequest';
 export * from './updateSectionNotificationSettingsRequestMute';
 export * from './userUnsubscribe';
 export * from './userUnsubscribeSnoozedUntil';
+export * from './vapidPublicKeyResponse';
+export * from './webPushSubscriptionRequest';
+export * from './webPushUnsubscribeRequest';
