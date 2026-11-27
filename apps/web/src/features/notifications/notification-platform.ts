@@ -1,6 +1,8 @@
 import { getFaviconUrl } from '@app/util/favicon';
 import type { SplitManager } from '@components/app/split-layout/layoutManager';
+import { $convertFromMarkdownString, TRANSFORMERS } from '@lexical/markdown';
 import { markdownToPlainText } from '@macro-inc/lexical-core';
+import { $getRoot, createEditor } from 'lexical';
 import { committedThemeAccent } from '../theme/signals/themeSignals';
 import type { PlatformNotificationState } from './components/PlatformNotificationProvider';
 import { GITHUB_EVENT_TYPES } from './github-event-types';
@@ -21,6 +23,19 @@ import {
 } from './notification-resolvers';
 import { getNotificationSenderAvatarUrl } from './notification-sender';
 import type { UnifiedNotification } from './types';
+import { browserPushWorkerIsActive } from './web-push-registration';
+
+// Keep aligned with the browser-push event types in notification ingress.
+const BROWSER_PUSH_TYPES = new Set<
+  UnifiedNotification['notification_metadata']['tag']
+>([
+  'channel_invite',
+  'channel_mention',
+  'channel_message_send',
+  'channel_message_reply',
+  'mentioned_in_document_comment',
+  'task_assigned',
+]);
 
 /// the interface for a singular notification on this device
 export interface PlatformNotificationHandle {
@@ -47,6 +62,25 @@ export interface PlatformNotificationData {
 }
 
 const USER_NAME_FALLBACK = 'Someone';
+
+const markdownNodes = [
+  ...new Set(
+    TRANSFORMERS.flatMap((transformer) =>
+      'dependencies' in transformer ? transformer.dependencies : []
+    )
+  ),
+];
+
+function messagePreview(markdown: string): string {
+  const editor = createEditor({ nodes: markdownNodes });
+  editor.update(
+    () => {
+      $convertFromMarkdownString(markdownToPlainText(markdown), TRANSFORMERS);
+    },
+    { discrete: true }
+  );
+  return editor.getEditorState().read(() => $getRoot().getTextContent());
+}
 
 /**
  * Who the notification reads as being from. Agent notifications and bot
@@ -126,22 +160,40 @@ export async function toPlatformNotificationData(
   const actor = actorName ?? USER_NAME_FALLBACK;
 
   // An unresolved target is left out of the title, not shown as a placeholder.
+  const isDirectMessageInvite =
+    metadata.tag === 'channel_invite' && metadata.content.isDirectMessage;
   const targetName =
-    getNotificationTargetName(notification) ??
-    (await resolveDocumentName(
-      notification.entity_id,
-      notification.entity_type
-    ));
-  const showTarget =
-    shouldShowNotificationTarget(notification) && targetName !== undefined;
+    !isDirectMessageInvite && shouldShowNotificationTarget(notification)
+      ? getNotificationTargetName(notification) ||
+        (await resolveDocumentName(
+          notification.entity_id,
+          notification.entity_type
+        ))
+      : undefined;
 
   const content = getNotificationContent(notification);
   const action = getNotificationAction(notification);
+  let body: string;
+  switch (metadata.tag) {
+    case 'channel_invite':
+      body = isDirectMessageInvite
+        ? 'sent you a direct message'
+        : `${action} ${targetName ?? 'a channel'}`;
+      break;
+    case 'channel_message_send':
+    case 'channel_mention':
+    case 'channel_message_reply':
+    case 'channel_message_reaction':
+      body = (content && messagePreview(content)) || action;
+      break;
+    default:
+      body = content ? markdownToPlainText(content) : action;
+  }
 
   return {
-    title: `${actor}${showTarget ? ` <${targetName}>` : ''}`,
+    title: `${actor}${targetName ? ` <${targetName}>` : ''}`,
     options: {
-      body: content ? markdownToPlainText(content) : action,
+      body,
       icon,
     },
     sender: actorName
@@ -153,7 +205,7 @@ export async function toPlatformNotificationData(
       : undefined,
     conversation: {
       id: notification.entity_id,
-      name: showTarget ? targetName : undefined,
+      name: targetName,
     },
   };
 }
@@ -177,6 +229,15 @@ export async function maybeHandlePlatformNotification(
     (GITHUB_EVENT_TYPES as readonly string[]).includes(
       notification.notification_metadata.tag
     )
+  ) {
+    return;
+  }
+
+  // Only events delivered by the worker can duplicate a hidden tab's popup.
+  if (
+    document.visibilityState === 'hidden' &&
+    BROWSER_PUSH_TYPES.has(notification.notification_metadata.tag) &&
+    (await browserPushWorkerIsActive())
   ) {
     return;
   }

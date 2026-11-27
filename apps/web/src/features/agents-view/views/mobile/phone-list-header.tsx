@@ -2,6 +2,7 @@ import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { MobileHeader } from '@components/app/mobile-header/mobile-header';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
+import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import ArchiveIcon from '@icon/system/regular/archive.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
@@ -125,15 +126,17 @@ export function PhoneListHeader(
                       <AgentIcon class="size-[18px]" />
                       {t('agentWork.agents')}
                     </MobileDrawer.Item>
-                    <MobileDrawer.Item
-                      onClick={() => {
-                        setMenuOpen(false);
-                        props.onOpenPage('routines');
-                      }}
-                    >
-                      <RoutineIcon class="size-[18px]" />
-                      {t('agentWork.routines')}
-                    </MobileDrawer.Item>
+                    <Show when={ENABLE_SCHEDULED_ACTIONS}>
+                      <MobileDrawer.Item
+                        onClick={() => {
+                          setMenuOpen(false);
+                          props.onOpenPage('routines');
+                        }}
+                      >
+                        <RoutineIcon class="size-[18px]" />
+                        {t('agentWork.routines')}
+                      </MobileDrawer.Item>
+                    </Show>
                     <MobileDrawer.Item
                       onClick={() => {
                         setMenuOpen(false);

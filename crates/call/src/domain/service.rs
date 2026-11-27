@@ -100,6 +100,7 @@ pub struct CallServiceImpl<
     ring_status_base_url: Option<String>,
     event_broker: B,
     channel_threads: Option<Arc<dyn crate::domain::ports::ChannelThreads>>,
+    transcript_documents: Option<Arc<dyn crate::domain::ports::CallTranscriptDocuments>>,
     start_limiter: Option<Arc<dyn CallStartLimiter>>,
     programmatic_call_gate: Option<Arc<dyn ProgrammaticCallGate>>,
     speaking_participant: Option<Arc<super::voice_participant::SpeakingParticipant>>,
@@ -141,6 +142,7 @@ impl<
             ring_status_base_url: None,
             event_broker: NoopMacroEventBroker,
             channel_threads: None,
+            transcript_documents: None,
             start_limiter: None,
             programmatic_call_gate: None,
             speaking_participant: None,
@@ -167,6 +169,15 @@ impl<
         channel_threads: Arc<dyn crate::domain::ports::ChannelThreads>,
     ) -> Self {
         self.channel_threads = Some(channel_threads);
+        self
+    }
+
+    /// Save each finished call's transcript as a document its host owns.
+    pub fn with_transcript_documents(
+        mut self,
+        transcript_documents: Arc<dyn crate::domain::ports::CallTranscriptDocuments>,
+    ) -> Self {
+        self.transcript_documents = Some(transcript_documents);
         self
     }
 
@@ -231,6 +242,7 @@ impl<
             ring_status_base_url: self.ring_status_base_url,
             event_broker: self.event_broker,
             channel_threads: self.channel_threads,
+            transcript_documents: self.transcript_documents,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
             speaking_participant: self.speaking_participant,
@@ -258,6 +270,7 @@ impl<
             ring_status_base_url: self.ring_status_base_url,
             event_broker: self.event_broker,
             channel_threads: self.channel_threads,
+            transcript_documents: self.transcript_documents,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
             speaking_participant: self.speaking_participant,
@@ -285,6 +298,7 @@ impl<
             ring_status_base_url: self.ring_status_base_url,
             event_broker,
             channel_threads: self.channel_threads,
+            transcript_documents: self.transcript_documents,
             start_limiter: self.start_limiter,
             programmatic_call_gate: self.programmatic_call_gate,
             speaking_participant: self.speaking_participant,
@@ -2579,88 +2593,23 @@ impl<
     /// Called after the `call_records` row is persisted so that summarization
     /// can run off the request path without blocking call completion. The
     /// spawned task owns cloned handles to `repo`, `summarizer`, and the event
-    /// broker; errors are logged, never propagated. When no summarizer is
-    /// configured this is a no-op and no task is spawned.
+    /// broker; errors are logged, never propagated. Afterwards it saves the
+    /// transcript as the host's document, so the document carries the summary
+    /// and the generated name. With neither configured no task is spawned.
     fn spawn_summarize_call(&self, call_id: Uuid) {
-        let Some(summarizer) = self.summarizer.clone() else {
+        let summarizer = self.summarizer.clone();
+        let transcript_documents = self.transcript_documents.clone();
+        if summarizer.is_none() && transcript_documents.is_none() {
             return;
-        };
+        }
         let repo = self.repo.clone();
         let event_broker = self.event_broker.clone();
         tokio::spawn(async move {
-            if let Err(e) = generate_and_persist_custom_speakers(&repo, &summarizer, &call_id).await
-            {
-                tracing::error!(error=?e, %call_id, "failed to generate custom speakers before summarization");
+            if let Some(summarizer) = summarizer {
+                summarize_on_completion(&repo, &summarizer, &event_broker, call_id).await;
             }
-
-            let record = match repo.get_call_record_by_call_id(&call_id).await {
-                Ok(Some(record)) => record,
-                Ok(None) => {
-                    tracing::warn!(%call_id, "call record not found for summarization; skipping");
-                    return;
-                }
-                Err(e) => {
-                    tracing::error!(error=?e, %call_id, "failed to load call record for summarization");
-                    return;
-                }
-            };
-
-            if record.transcript.is_empty() {
-                tracing::info!(%call_id, "call has empty transcript; skipping summarization");
-                return;
-            }
-
-            let summary = match summarizer
-                .summarize_call(
-                    &call_id,
-                    summary_transcript(record.transcript, &record.guests),
-                )
-                .await
-            {
-                Ok(Some(summary)) => summary,
-                Ok(None) => {
-                    tracing::info!(
-                        %call_id,
-                        "summarizer returned no summary (uninformative transcript); skipping persistence"
-                    );
-                    return;
-                }
-                Err(e) => {
-                    tracing::error!(error=?e, %call_id, "failed to summarize call on completion");
-                    return;
-                }
-            };
-
-            let summary_persisted = match repo.insert_call_summary(&call_id, &summary).await {
-                Ok(persisted) => persisted,
-                Err(e) => {
-                    tracing::error!(error=?e, %call_id, "failed to persist call summary");
-                    return;
-                }
-            };
-
-            let ai_name_generated = generate_and_persist_call_name(
-                &repo,
-                &summarizer,
-                &call_id,
-                &summary,
-                record.custom_name.is_none(),
-            )
-            .await;
-
-            if summary_persisted {
-                publish_call_event(
-                    &event_broker,
-                    &CallMacroEvent::record_summarized(CallRecordSummarizedMetadata {
-                        call_id,
-                        channel_id: record.channel_id,
-                        ai_name_generated,
-                    }),
-                );
-                publish_call_notification(
-                    &event_broker,
-                    CallNotificationEvent::Summarized(CallNotificationMetadata::new(call_id, None)),
-                );
+            if let Some(transcript_documents) = transcript_documents {
+                save_transcript_document(&repo, transcript_documents.as_ref(), call_id).await;
             }
         });
     }
@@ -2678,6 +2627,116 @@ impl<
         tokio::spawn(async move {
             enroll_stable_speaker_voices_for_call_record(&repo, &voice_repo, call_record_id).await;
         });
+    }
+}
+
+/// Speaker naming, summary and AI call name for a call that just ended.
+async fn summarize_on_completion<R, Sm, B>(
+    repo: &R,
+    summarizer: &Sm,
+    event_broker: &B,
+    call_id: Uuid,
+) where
+    R: CallRepository,
+    Sm: CallSummarizer,
+    B: MacroEventBroker,
+{
+    if let Err(e) = generate_and_persist_custom_speakers(repo, summarizer, &call_id).await {
+        tracing::error!(error=?e, %call_id, "failed to generate custom speakers before summarization");
+    }
+
+    let record = match repo.get_call_record_by_call_id(&call_id).await {
+        Ok(Some(record)) => record,
+        Ok(None) => {
+            tracing::warn!(%call_id, "call record not found for summarization; skipping");
+            return;
+        }
+        Err(e) => {
+            tracing::error!(error=?e, %call_id, "failed to load call record for summarization");
+            return;
+        }
+    };
+
+    if record.transcript.is_empty() {
+        tracing::info!(%call_id, "call has empty transcript; skipping summarization");
+        return;
+    }
+
+    let summary = match summarizer
+        .summarize_call(
+            &call_id,
+            summary_transcript(record.transcript, &record.guests),
+        )
+        .await
+    {
+        Ok(Some(summary)) => summary,
+        Ok(None) => {
+            tracing::info!(
+                %call_id,
+                "summarizer returned no summary (uninformative transcript); skipping persistence"
+            );
+            return;
+        }
+        Err(e) => {
+            tracing::error!(error=?e, %call_id, "failed to summarize call on completion");
+            return;
+        }
+    };
+
+    let summary_persisted = match repo.insert_call_summary(&call_id, &summary).await {
+        Ok(persisted) => persisted,
+        Err(e) => {
+            tracing::error!(error=?e, %call_id, "failed to persist call summary");
+            return;
+        }
+    };
+
+    let ai_name_generated = generate_and_persist_call_name(
+        repo,
+        summarizer,
+        &call_id,
+        &summary,
+        record.custom_name.is_none(),
+    )
+    .await;
+
+    if summary_persisted {
+        publish_call_event(
+            event_broker,
+            &CallMacroEvent::record_summarized(CallRecordSummarizedMetadata {
+                call_id,
+                channel_id: record.channel_id,
+                ai_name_generated,
+            }),
+        );
+        publish_call_notification(
+            event_broker,
+            CallNotificationEvent::Summarized(CallNotificationMetadata::new(call_id, None)),
+        );
+    }
+}
+
+/// Save the finished call's transcript as the host's document. Reloads the
+/// record so the document sees the summary and name written just before.
+#[tracing::instrument(name = "call.transcript_document", skip(repo, transcript_documents))]
+async fn save_transcript_document<R: CallRepository>(
+    repo: &R,
+    transcript_documents: &dyn crate::domain::ports::CallTranscriptDocuments,
+    call_id: Uuid,
+) {
+    let record = match repo.get_call_record_by_call_id(&call_id).await {
+        Ok(Some(record)) => record,
+        Ok(None) => return,
+        Err(e) => {
+            tracing::error!(error=?e, %call_id, "failed to load call record for its transcript document");
+            return;
+        }
+    };
+    if record.transcript.is_empty() || record.is_active {
+        return;
+    }
+    if let Err(error) = transcript_documents.save(&record).await {
+        tracing::error!(error=?error, %call_id, "failed to save call transcript document");
     }
 }
 

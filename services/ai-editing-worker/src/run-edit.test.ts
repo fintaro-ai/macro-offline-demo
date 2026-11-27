@@ -27,13 +27,14 @@ const usage: LanguageModelV3Usage = {
 
 /** A model that answers every step with one runCode call. */
 function editingModel() {
+  let calls = 0;
   return new MockLanguageModelV3({
     modelId: 'fast-mock',
     doGenerate: async () => ({
       content: [
         {
           type: 'tool-call' as const,
-          toolCallId: 'call-1',
+          toolCallId: `call-${++calls}`,
           toolName: 'runCode',
           input: JSON.stringify({ code: 'editor.anything()', snippets: [] }),
         },
@@ -118,6 +119,45 @@ describe('runEditSession', () => {
       )
     ).toBe(0);
     expect(JSON.stringify(server.toJSON())).toContain('Ship in Q4.');
+  });
+
+  it('reports no applied edits when acknowledged writes restore the original text', async () => {
+    const original = 'Ship in Q3.';
+    const snapshot = (await markdownToLoroSnapshot(original))!;
+    const { source, server } = syncService(snapshot);
+    const paragraph = await paragraphId(snapshot);
+    const added = ' Temporary.';
+    const batches: DocumentOp[][] = [
+      [
+        { kind: 'appendText', node: paragraph, text: added },
+        { kind: 'setCell', table: paragraph, row: 0, col: 0, text: 'x' },
+      ],
+      [
+        {
+          kind: 'removeText',
+          node: paragraph,
+          at: original.length,
+          len: added.length,
+        },
+      ],
+    ];
+
+    const result = await runEditSession({
+      source,
+      documentId: DOC,
+      prompt: 'Change the shipping paragraph.',
+      models: { fast: editingModel() },
+      mode: 'fast',
+      typingAnimations: true,
+      sleep: async () => {},
+      runner: () => batches.shift() ?? [],
+    });
+
+    const initial = new LoroDoc();
+    initial.import(snapshot);
+    expect(server.toJSON()).toEqual(initial.toJSON());
+    expect(server.opCount()).toBeGreaterThan(initial.opCount());
+    expect(result.ops).toEqual([]);
   });
 
   it('stops applying when the request aborts and does not report success', async () => {

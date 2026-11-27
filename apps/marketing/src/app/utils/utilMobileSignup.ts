@@ -20,10 +20,8 @@ export const MOBILE_SIGNUP_PATH = '/mobile-signup';
 export const MOBILE_SIGNUP_SENT_PATH = '/mobile-signup-sent';
 
 /**
- * USD value attached to the Meta `Lead` / Google Ads conversion for a captured
- * mobile email. Mirrors `MOBILE_WEB_SIGNUP_LEAD_VALUE` in the app
- * (`apps/web/src/lib/analytics/leadValues.ts`) — Meta's Value Optimization
- * weighs each Lead by it, so keep the two in step when rebalancing.
+ * USD value attached to the marketing site's Meta `Lead` and Google Ads
+ * conversion for a captured mobile email.
  */
 export const MOBILE_WEB_SIGNUP_LEAD_VALUE = 5;
 

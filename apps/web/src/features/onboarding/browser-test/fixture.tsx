@@ -139,6 +139,7 @@ function Fixture() {
         </Match>
         <Match when={true}>
           <OnboardingFlowView
+            billingEnabled={params.billing !== 'off'}
             next={params.next}
             step={params.step}
             checkoutReturn={parseCheckoutReturn(params)}

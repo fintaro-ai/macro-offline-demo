@@ -29,7 +29,8 @@ The 200 response carries the ops, usage and any clarification, plus
 `revision`: base64 of the Loro oplog version once the sync service acknowledged
 every update, as sync-service encodes revisions (entry order varies, so compare
 decoded versions); with `propagate: false` it is the version the edit started
-from. Unacknowledged updates answer 502.
+from. For a live edit, the response includes only successfully applied ops
+backed by acknowledged updates. Unacknowledged updates answer 502.
 
 Cancelling the request stops the edit, with no rollback. Every op and typing
 step propagates as it lands, and the sync socket closes on abort, so the
@@ -112,6 +113,7 @@ edit; its default remains supervised. For exact, known edits the backend
 `ApplyDocumentEdits` tool skips the models: it posts a `DocumentOp[]` batch to
 `POST /document-ops`, which applies every op or none against an expected
 revision and pushes the result as one change (`src/document-ops/run.ts`).
+A read or an unchanged batch returns `applied: 0`.
 
 ### DocumentEditor and ops
 

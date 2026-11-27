@@ -33,6 +33,7 @@ Object.assign(agentHarnessServiceClient, {
 const params = new URLSearchParams(location.search);
 const speed = Number(params.get('speed') ?? 1) || 1;
 const summarize = params.get('summary') === '1';
+const taskCreate = params.get('taskCreate') === '1';
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
@@ -58,7 +59,9 @@ function Turn() {
               app's user and layout contexts a prompt message reads. */}
           <div class="flex w-full flex-col items-end">
             <UserMessageBubble>
-              <p class="whitespace-pre-wrap">{PROMPT}</p>
+              <p class="whitespace-pre-wrap">
+                {taskCreate ? 'Create a task.' : PROMPT}
+              </p>
             </UserMessageBubble>
           </div>
         </div>
@@ -85,4 +88,4 @@ render(
   ),
   root
 );
-await playTurn({ speed, summarize });
+await playTurn({ speed, summarize, taskCreate });

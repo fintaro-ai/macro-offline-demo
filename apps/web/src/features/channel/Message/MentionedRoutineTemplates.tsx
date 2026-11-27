@@ -1,5 +1,8 @@
 import { ShowFeatureFlag } from '@app/lib/analytics/posthog';
-import { enableRoutineSharing } from '@core/constant/featureFlags';
+import {
+  ENABLE_SCHEDULED_ACTIONS,
+  enableRoutineSharing,
+} from '@core/constant/featureFlags';
 import { getDocumentMentions } from '@core/util/documentMentions';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { createMemo, For, Show, Suspense } from 'solid-js';
@@ -23,7 +26,7 @@ export function MentionedRoutineTemplates(props: { content: string }) {
       .map((mention) => mention.documentId)
   );
   return (
-    <Show when={routineIds().length > 0}>
+    <Show when={ENABLE_SCHEDULED_ACTIONS && routineIds().length > 0}>
       <ShowFeatureFlag flag={enableRoutineSharing}>
         <Suspense>
           <For each={routineIds()}>

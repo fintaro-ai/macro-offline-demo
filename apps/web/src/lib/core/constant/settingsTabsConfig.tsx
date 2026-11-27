@@ -1,6 +1,7 @@
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import settingsNavMessages from '@app/lib/i18n/locales/en/settings-nav';
+import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import BellIcon from '@icon/system/regular/bell-simple.svg';
 import BugIcon from '@icon/system/regular/bug.svg';
 import BuildingsIcon from '@icon/system/regular/buildings.svg';
@@ -31,10 +32,10 @@ import { isNativeMobilePlatform } from '../mobile/isNativeMobilePlatform';
 import { isTouchDevice } from '../mobile/isTouchDevice';
 import { isPlatform } from '../util/platform';
 import {
-  DEV_MODE_ENV,
   desktopApp,
   ENABLE_APP_STORE_QR_CODE,
   ENABLE_EMAIL,
+  ENABLE_UPSTREAM_BILLING,
 } from './featureFlags';
 import { PERMISSION_IDS } from './permissions';
 import type { SettingsTab } from './SettingsState';
@@ -352,7 +353,11 @@ export const settingsTabToSlug = (tab: SettingsTab): string =>
 export const settingsSlugToTab = (
   slug: string | null | undefined
 ): SettingsTab | undefined =>
-  slug ? SETTINGS_SLUG_TO_TAB.get(slug) : undefined;
+  slug === 'billing' && !ENABLE_UPSTREAM_BILLING
+    ? 'Account'
+    : slug
+      ? SETTINGS_SLUG_TO_TAB.get(slug)
+      : undefined;
 
 /**
  * Returns a predicate gating which settings tabs are available given feature
@@ -370,8 +375,9 @@ export const useSettingsTabAvailable = () => {
       case 'Account':
       case 'Notifications':
       case 'Usage':
-      case 'Billing':
         return true;
+      case 'Billing':
+        return ENABLE_UPSTREAM_BILLING;
       case 'Email':
         return ENABLE_EMAIL;
       case 'Calendar':
@@ -407,11 +413,9 @@ export const useSettingsTabAvailable = () => {
       // Touch hides the Agents sidebar that lists Routines on desktop, so
       // phones and tablets reach the list here, beside Agents.
       case 'Routines':
-        return isTouchDevice();
+        return ENABLE_SCHEDULED_ACTIONS && isTouchDevice();
       case 'Bots':
         return true;
-      case 'Mobile':
-        return isNativeMobilePlatform() && DEV_MODE_ENV;
       case 'Admin':
         return hasAdminPanel();
       default:

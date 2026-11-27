@@ -1,4 +1,5 @@
 import { APP_NAME } from '@core/constant/appName';
+import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { createSignal } from 'solid-js';
 
 const DAILY_LIMIT = 5;
@@ -95,6 +96,7 @@ const [paywallKey, setPaywallKey] = createSignal<PaywallKey | null>(null);
 
 export const usePaywallState = () => {
   const showPaywall = (errorKey?: PaywallKey | null) => {
+    if (!ENABLE_UPSTREAM_BILLING) return;
     if (errorKey) {
       setPaywallKey(errorKey);
     }

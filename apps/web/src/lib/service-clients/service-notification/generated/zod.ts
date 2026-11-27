@@ -9577,3 +9577,40 @@ export const getTypedNotificationByIdResponse = zod
 export const deleteUserNotificationV2Params = zod.object({
   notification_id: zod.uuid().describe('ID of the notification'),
 });
+
+/**
+ * @summary Store the signed-in user's browser push subscription.
+ */
+export const putWebPushSubscriptionBody = zod
+  .object({
+    auth: zod.string().describe('Browser auth secret, base64url.'),
+    endpoint: zod
+      .string()
+      .describe('Push service URL. The path is a token and is not logged.'),
+    p256dh: zod.string().describe('Browser P-256 public key, base64url.'),
+  })
+  .describe('Browser push subscription sent by `pushManager.subscribe`.');
+
+/**
+ * @summary Delete the signed-in user's browser push subscription.
+ */
+export const deleteWebPushSubscriptionBody = zod
+  .object({
+    endpoint: zod
+      .string()
+      .describe('Push service URL to delete for this user.'),
+  })
+  .describe('Endpoint to remove for the signed-in user.');
+
+/**
+ * @summary Return the public VAPID key, or 503 when the channel is off.
+ */
+export const getWebPushVapidPublicKeyResponse = zod
+  .object({
+    publicKey: zod
+      .string()
+      .describe(
+        "Uncompressed public key, base64url, derived from the server's private key."
+      ),
+  })
+  .describe('Response for the public VAPID key.');

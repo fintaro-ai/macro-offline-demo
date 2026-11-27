@@ -98,7 +98,9 @@ export function invalidateUserInfo() {
 }
 
 /** Invalidate all queries after a successful login. */
-export function invalidateAllAfterLogin() {
+export function invalidateAllAfterLogin(options?: {
+  workspaceRegistration?: boolean;
+}) {
   return Telemetry.anonymousSpan('auth.refresh_after_login', async (span) => {
     const cacheSession = replaceCacheWriteSession();
     try {
@@ -107,7 +109,9 @@ export function invalidateAllAfterLogin() {
       resetGraphqlSoupDoneSession();
       resetGraphqlPresenceRequests();
       resetTeamCalendarSession();
-      await span.span('auth.reset_account_sources', resetQueryAccountSession);
+      await span.span('auth.reset_account_sources', () =>
+        resetQueryAccountSession(options)
+      );
       const invalidated = cacheSession.ready
         .catch((error: unknown) => {
           toast.failure('Sign-in could not finish', {

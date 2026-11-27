@@ -11,8 +11,10 @@ import {
   createContext,
   For,
   type JSX,
+  Match,
   type ParentProps,
   Show,
+  Switch,
   useContext,
 } from 'solid-js';
 import {
@@ -627,23 +629,43 @@ function Submit() {
   const form = useEventForm();
   const label = () => (form.isEdit() ? 'Save' : 'Create event');
   return (
-    <Show
-      when={!form.calendarFirstSync()}
-      fallback={<CalendarFirstSyncNotice />}
-    >
-      <Button
-        type="submit"
-        // Names the form so the action submits it from pinned sheet chrome too.
-        form={form.ids.form}
-        variant="primary"
-        disabled={!form.controller.canSave() || form.formIsDisabled()}
-        aria-label={label()}
+    <Switch>
+      <Match when={form.calendarFirstSync()}>
+        <CalendarFirstSyncNotice />
+      </Match>
+      <Match
+        when={
+          !form.isEdit() &&
+          form.controller.calendarOptions().length === 0 &&
+          form.props.onConnectCalendar
+        }
       >
-        <Show when={form.props.pending} fallback={label()}>
-          <SpinnerIcon class="size-4 animate-spin" />
-        </Show>
-      </Button>
-    </Show>
+        {(connectCalendar) => (
+          <Button
+            type="button"
+            variant="primary"
+            disabled={form.formIsDisabled()}
+            onClick={() => connectCalendar()()}
+          >
+            Connect calendar
+          </Button>
+        )}
+      </Match>
+      <Match when={true}>
+        <Button
+          type="submit"
+          // Names the form so the action submits it from pinned sheet chrome too.
+          form={form.ids.form}
+          variant="primary"
+          disabled={!form.canSubmit()}
+          aria-label={label()}
+        >
+          <Show when={form.props.pending} fallback={label()}>
+            <SpinnerIcon class="size-4 animate-spin" />
+          </Show>
+        </Button>
+      </Match>
+    </Switch>
   );
 }
 

@@ -8,6 +8,8 @@ import type {
   MessageThread,
   TimelineActivity,
 } from '@service-storage/messages';
+import { invalidateChannelParticipants } from '../channel/channel-participants';
+import { invalidateListChannels } from '../channel/channels';
 import { queryClient } from '../client';
 import { consumeNonce } from '../nonce';
 import { MessageNonceKeys, messageKeys } from './keys';
@@ -88,6 +90,23 @@ export function handleTimelineActivity(event: {
   parent: MessageParent;
   activities: TimelineActivity[];
 }) {
+  if (event.parent.type === 'channel') {
+    if (event.activities.some(({ action }) => action === 'renamed')) {
+      fireAndForget(invalidateListChannels(), 'messages-sync');
+    }
+    if (
+      event.activities.some(
+        ({ action }) =>
+          action === 'participant_added' || action === 'participant_removed'
+      )
+    ) {
+      fireAndForget(
+        invalidateChannelParticipants(event.parent.id),
+        'messages-sync'
+      );
+    }
+  }
+
   // A fact committed before the bottom page's first fetch resolved may be
   // missing from a response the server already computed. Loaded windows still
   // take it below.

@@ -96,6 +96,17 @@ export function defineFlag(config: RemoteFlagConfig | EnvFlagConfig): Flag {
   };
 }
 
+// Self-hosted builds can omit these services. Keep the default behavior upstream.
+export const ENABLE_SCHEDULED_ACTIONS = defineFlag({
+  env: 'ENABLE_SCHEDULED_ACTIONS',
+  default: true,
+}).enabled;
+
+export const ENABLE_GITHUB_LINK_STATUS = defineFlag({
+  env: 'ENABLE_GITHUB_LINK_STATUS',
+  default: true,
+}).enabled;
+
 /** Opt into the carousel create menu; otherwise use the detailed launcher. */
 export const enableCarouselCreateMenu = defineFlag({
   key: 'enable-carousel-create-menu',
@@ -451,6 +462,12 @@ export const ENABLE_APP_STORE_QR_CODE = defineFlag({
 export const ENABLE_UPSTREAM_VENDOR_LINKS = defineFlag({
   env: 'ENABLE_UPSTREAM_VENDOR_LINKS',
   default: true,
+}).enabled;
+
+/** The self-host ships without upstream subscriptions, including in dev. */
+export const ENABLE_UPSTREAM_BILLING = defineFlag({
+  env: 'ENABLE_UPSTREAM_BILLING',
+  default: false,
 }).enabled;
 
 export const ENABLE_PR_DISCUSSION_INPUT = defineFlag({

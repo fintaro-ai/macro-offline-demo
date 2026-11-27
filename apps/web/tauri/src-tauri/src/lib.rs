@@ -459,6 +459,8 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             linux_notification::close_linux_notification,
             #[cfg(target_os = "linux")]
             desktop::file_drop::read_dropped_file,
+            #[cfg(target_os = "linux")]
+            desktop::linux_download::save_linux_download,
             #[cfg(target_os = "macos")]
             macos_notification_permission::get_macos_notification_permission,
             #[cfg(target_os = "macos")]

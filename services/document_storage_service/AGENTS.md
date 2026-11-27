@@ -51,6 +51,10 @@ threads, pins, recents, notifications, folders, activity.
   No backend switch: the web flag `enable-whatsapp-linked` gates rollout.
 - Guest call chat is mounted outside account auth at `/call/guest-chat/{call_id}`;
   `call` verifies the RTC session and `messages` owns the shared discussion.
+- `src/outbound/call_transcript_documents.rs`: after a call's summary and name,
+  saves its transcript as a markdown note in the host's "Call-Transkripte"
+  folder (owner only, nothing shared). The document id is a UUIDv5 of the call
+  id, so a call gets at most one, and one in the trash is not recreated.
 - Authenticated call routes are composed from `crates/call` under `/call`;
   `src/api/swagger.rs` lists their OpenAPI paths and schemas, while
   `src/server.rs` supplies the per-caller start limiter.
@@ -191,6 +195,9 @@ threads, pins, recents, notifications, folders, activity.
 ## Related
 
 - Rules: `.agents/rules/rust/db.md`, `.agents/rules/observability.md`
+- Configure `TEAM_FEEDBACK_CHANNEL_CONTACTS` with the same contacts as authentication.
+  The shared feedback policy uses the primary database for channel and bot mutations,
+  including mutations from the channel-bot tools.
 
 - Negotiate Mail cache profiles through `x-macro-mail-cache-profile` (CORS-enabled HTTP) and `mailCacheProfile` (WebSocket connection init); preserve authenticated connection data and default unknown capabilities to v2.
 

@@ -245,12 +245,17 @@ Macro API signing keys are placeholders: supply a local-only generated RSA key
 pair to the services and token generator, or use local FusionAuth login. Never use
 hosted credentials. Warm the browser WASM builds before Playwright's 60-second
 server-start deadline, and do not run Docker teardown tests concurrently with
-Chromium (network-interface changes can abort module requests). The checked-in Playwright testDir is
+Chromium (network-interface changes can abort module requests). When using a
+custom local account, sign in and accept the current workspace terms first.
+Export that browser context's Playwright storage state and point
+`LOCAL_E2E_STORAGE_STATE` at the file. Use the same local account for
+`LOCAL_JWT` and keep both credentials in ignored files or environment variables.
+The checked-in Playwright testDir is
 `tests/e2e`, not `tests`:
 
 ```sh
 # From apps/web, with LOCAL_E2E_BASE_URL, LOCAL_E2E_BACKEND_ORIGIN and
-# LOCAL_JWT for the isolated stack (never a hosted account):
+# LOCAL_E2E_STORAGE_STATE and LOCAL_JWT for the same local account:
 SLACK_IMPORT_LIVE_E2E=true bun run local:e2e tests/e2e/slack-import.spec.ts
 ```
 

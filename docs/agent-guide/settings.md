@@ -2,6 +2,9 @@
 
 ## Settings — `/app/settings/<section>`
 
+An unknown section opens Account. A known section that is unavailable shows
+a message and leaves the available sections in the settings navigation.
+
 ### Slack archive import
 
 Temporary message storage recovers closed IndexedDB connections without restarting
@@ -458,7 +461,11 @@ update also installs on normal app quit. Closing a window only triggers
 installation if it exits the app. Browser, mobile, and development builds do not
 show this native updater row.
 
-Below Profile, **Account** shows a card naming the current plan (**Free plan**,
+In self-hosted builds, Billing and the plan card are hidden by default. Old
+Billing links open Account. The Billing sections below apply to builds with
+`VITE_ENABLE_UPSTREAM_BILLING=true`.
+
+With billing enabled, below Profile, **Account** shows a card naming the current plan (**Free plan**,
 **Pro plan**, or **Max plan**; **Loading plan…** until the billing summary
 arrives). Clicking it opens **Billing** settings.
 
@@ -594,7 +601,9 @@ language has loaded, PostHog stores it on the person as `interface_language`
 Existing settings URLs remain valid; `connections` still opens Integrations,
 `agent-connections` aliases Integrations, and `harness` aliases Machines (tab id `Harness`, slug `runtimes`).
 
-`Usage` appears directly above Billing, including for Free accounts. The
+`Usage` remains available with billing hidden and shows the monthly usage meter.
+With billing enabled it appears directly above Billing, including for Free
+accounts. The
 usage-limit dialog's
 **Monthly limit** meter displays a percentage using the backend's current-period
 usage and allowance. The info button explains AI agent chat and AI document
@@ -1258,28 +1267,33 @@ After creation, copy the **Bot token** before leaving; it is shown only once.
 
 ## Analytics consent (Account → Privacy)
 
-With `VITE_ANALYTICS_CONSENT=required` (default `none`: no consent UI, analytics
-as before), no analytics provider loads and no event is sent until the person
-says yes. After sign-in a dialog asks once: **Usage statistics** (off by
-default) and, only with `VITE_ANALYTICS_HEATMAPS=true`, **Heatmaps**, which
-needs statistics. Decline and Accept are the same size. Account settings show
-the same switches in a **Privacy** section; turning statistics off unloads the
-providers, resets analytics and also objects to the pseudonymous id on
+With `VITE_ANALYTICS_CONSENT=required`, analytics collect events only after the
+person says yes. After sign-in, the consent bar offers one choice for usage
+statistics and, when `VITE_ANALYTICS_HEATMAPS=true`, heatmaps. Decline and
+Accept are the same size. The **Privacy** section in account settings has
+separate switches. Heatmaps need statistics. Turning statistics off stops
+collection, resets analytics and also objects to the pseudonymous id on
 server-side events. The sign-in card has its own unchecked "Allow usage
 statistics" box, recorded after the first sign-in as source `registrierung`.
 A refusal is asked again after 6 months, a yes is confirmed after 13 months,
 and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
-decision is one row in `user_consent_event` (`crates/user_consent`). With
-consent required, PostHog does not start before a yes, so its feature flags
-stay off until then.
+decision is one row in `user_consent_event` (`crates/user_consent`). In this
+mode, PostHog starts after a yes if a build key is configured. The default
+mode, `none`, hides the consent UI and starts PostHog if its key is configured
+and the build has `DEV=false`. The Vite dev server disables analytics. A
+self-hosted bundle that preserves `DEV=true` can collect analytics with
+`VITE_ANALYTICS_CONSENT=required` after the person agrees.
+Google Analytics, Tag Manager and Meta Pixel have been removed from the app.
 
 ### Umami
 
-Umami is a fourth analytics provider (`apps/web/src/lib/analytics/umami/`). It
+Umami is an analytics provider (`apps/web/src/lib/analytics/umami/`). It
 needs `VITE_ANALYTICS_CONSENT=required`, `VITE_UMAMI_HOST_URL` and
 `VITE_UMAMI_WEBSITE_ID` (either empty turns it off), a yes to statistics and the
-pseudonymous id, which arrives with `analytics.identify`. Until then events
-wait (at most 20); withdrawing consent or signing out drops them. The tracker
+pseudonymous id, which arrives with `analytics.identify`. If the id arrives
+first, it stays in memory until statistics consent is applied. Declining,
+withdrawing consent, or signing out clears the id. After consent, up to 20
+events can wait for the id. The tracker
 (`client.ts`) and the heatmap recorder (`recorder.ts`) are adapted copies of
 Umami v3.5.0 shipped in the bundle; no script is loaded from the Umami host,
 because script code in the desktop app can reach Tauri IPC. Every event carries
@@ -1289,3 +1303,11 @@ the URL, and no title or referrer. Event properties pass `allowedProperties`
 (`properties.ts`): listed keys with short label values only. Heatmaps need
 `VITE_UMAMI_HEATMAPS=on` and the heatmaps yes; they send click positions and
 scroll depth per route pattern. There is no session replay.
+Behaviour signals (`friction` events: rage, dead and disabled clicks, form
+errors, abandoned or retried fields, hover hesitation, pointer shake, back and
+forth, long dwell) need `VITE_UMAMI_FRICTION=on` (default off) and the
+statistics yes. `apps/web/src/lib/analytics/friction.ts` listens only while
+consent and the pseudonymous id hold, sends to Umami only, and stops the moment
+consent is withdrawn. Events carry `{kind, page, target, field?, count?}`; the
+target is `data-friction-id`, else `id`, else the field name, else the tag name,
+never text, values or coordinates. Put `data-friction-id` on main actions.

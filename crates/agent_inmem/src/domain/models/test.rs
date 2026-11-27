@@ -25,9 +25,18 @@ fn advertised_models_lead_with_auto_then_chat_then_routed() {
 }
 
 #[test]
+fn removed_provider_is_not_advertised() {
+    assert!(
+        advertised_models()
+            .iter()
+            .all(|model| !model.starts_with("fireworks/"))
+    );
+}
+
+#[test]
 fn auto_defaults_to_gemini() {
     assert_eq!(resolve(AUTO_MODEL), "google/gemini-3.8-flash");
-    assert_eq!(resolve("fireworks/glm-5p3"), "fireworks/glm-5p3");
+    assert_eq!(resolve("cerebras/gpt-oss-120b"), "cerebras/gpt-oss-120b");
     assert_eq!(display_name(AUTO_MODEL), "Auto");
     assert_eq!(super::supports_images(AUTO_MODEL), Some(true));
     assert_eq!(super::context_window(AUTO_MODEL), Some(1_048_576));
@@ -35,22 +44,8 @@ fn auto_defaults_to_gemini() {
 
 #[test]
 fn routed_models_have_house_names() {
-    assert_eq!(display_name("fireworks/kimi-k3"), "Kimi K3");
-    assert_eq!(
-        display_name("fireworks/deepseek-v4p1-flash-1017"),
-        "DeepSeek V4.1 Flash"
-    );
-    assert_eq!(display_name("fireworks/muse-glimmer-30b"), "Muse Glimmer");
-    assert_eq!(display_name("fireworks/glm-5p3"), "GLM 5.3");
-    assert_eq!(display_name("fireworks/glm-5p3-flash"), "GLM 5.3 Flash");
-    assert_eq!(display_name("fireworks/qwen3p8-max"), "Qwen 3.8 Max");
-    assert_eq!(display_name("fireworks/minimax-m3"), "MiniMax M3");
     assert_eq!(display_name("cerebras/gpt-oss-120b"), "GPT OSS 120B");
-    assert_eq!(
-        display_name("fireworks/nemotron-lightning-3p5-30b-a3b"),
-        "Nemotron Lightning 3.5 30B A3B"
-    );
-    assert_eq!(display_name("google/gemini-3.8-flash"), "Gemini 3.8 Flash");
+    assert_eq!(display_name("google/gemini-3.8-flash"), "Fast");
     assert_eq!(
         display_name("anthropic/claude-sonnet-5-5"),
         "anthropic/claude-sonnet-5-5"
@@ -65,7 +60,7 @@ fn routed_models_use_known_providers() {
         let model = resolve(model);
         let provider = model.split('/').next().expect("a provider segment");
         assert!(
-            matches!(provider, "cerebras" | "fireworks" | "google"),
+            matches!(provider, "cerebras" | "google"),
             "unregistered provider in {model}"
         );
     }

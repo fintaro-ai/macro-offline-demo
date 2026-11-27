@@ -48,6 +48,8 @@ export const agentHarnessBacklog =
   [] as const satisfies readonly (keyof AgentHarnessSdk)[];
 
 export const authExcluded = [
+  // Explicit workspace terms acceptance is an app sign-in step.
+  'acceptWorkspaceTerms',
   'appleLogin',
   'cancelCodexLogin',
   'changePlan',
@@ -99,6 +101,7 @@ export const authExcluded = [
   'getUserOrganization',
   'getUserPermissions',
   'getUserQuota',
+  'getWorkspaceTerms',
   'healthHandler',
   'initGithubLink',
   'initGmailLink',
@@ -282,12 +285,16 @@ export const emailBacklog = [
 
 export const notificationExcluded = [
   'bulkGetTypedNotificationsByEventItemIds',
+  // Browser service workers own this opt-in and its device credentials.
+  'deleteWebPushSubscription',
   'getTypedNotificationsByEventItemId',
   'getUnsubscribes',
+  'getWebPushVapidPublicKey',
   'healthHandler',
   // Chat sidebar sections remain app-only navigation, like their storage
   // endpoints; so do their notification settings.
   'listSectionNotificationSettings',
+  'putWebPushSubscription',
   'removeUnsubscribeAll',
   'removeUnsubscribeItems',
   'unsubscribeAll',

@@ -13,6 +13,7 @@ import {
   useCreateMeetingMutation,
   useUpdateMeetingMutation,
 } from '@queries/call/meetings';
+import { queryReadyGate } from '@queries/gate';
 import type { CalendarUpdateScope } from '@service-email/client';
 import {
   type Accessor,
@@ -165,8 +166,12 @@ export function useEventEditor(props: UseEventEditorProps) {
       }))
     )
   );
-  const writableCalendars = createMemo(
-    () => calendarsQuery.data?.filter((calendar) => calendar.isWritable) ?? []
+  const calendarsLoaded = () =>
+    calendarsQuery.isSuccess && !calendarsQuery.isPlaceholderData;
+  const writableCalendars = createMemo(() =>
+    queryReadyGate(calendarsQuery) && !calendarsQuery.isPlaceholderData
+      ? calendarsQuery.data.filter((calendar) => calendar.isWritable)
+      : []
   );
   const spansInboxes = createMemo(() =>
     spansMultipleInboxes(writableCalendars())
@@ -545,6 +550,7 @@ export function useEventEditor(props: UseEventEditorProps) {
     detailsReadOnlyReason: () =>
       detailsLocked() ? GUEST_EDITS_RESTRICTED : undefined,
     calendarOptions,
+    calendarsLoaded,
     guestOptions,
     showRecurringEditNotice,
     pending,

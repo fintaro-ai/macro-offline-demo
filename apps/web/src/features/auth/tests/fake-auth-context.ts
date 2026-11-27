@@ -191,7 +191,6 @@ export function createFakeAuth(
       call(`identify:${user.id}`);
       setIdentifiedUsers((list) => [...list, user]);
     },
-    trackMobileSignupLead: (email) => call(`lead:${email}`),
     pageView: (name) => call(`pageView:${name}`),
     track: (event, data) => setEvents((list) => [...list, { event, data }]),
     notifyFailure: (message) => setNotifications((list) => [...list, message]),

@@ -773,6 +773,16 @@ describe('split router', () => {
     });
   });
 
+  it('retains the spelling and order of explicit query parameters', async () => {
+    const { history, router } = track(
+      setup('/home?tag=a%20b&label=%7e&tag=c%2Bd')
+    );
+    expect(history.read().search).toBe('?tag=a%20b&label=%7e&tag=c%2Bd');
+
+    await router.navigate('/home?label=%7E&tag=a+b&tag=c%2Bd');
+    expect(history.read().search).toBe('?label=%7E&tag=a+b&tag=c%2Bd');
+  });
+
   it('a leave guard can keep a pane open', () => {
     const { router } = track(setup('/home/~/mail'));
     router.registerGuard('pane-2' as PaneId, PANE_ROUTE_LEVEL, () => false);

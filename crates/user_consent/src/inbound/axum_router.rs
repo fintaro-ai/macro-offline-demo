@@ -5,18 +5,20 @@ use std::sync::Arc;
 use axum::{
     Json, Router,
     extract::{FromRef, State},
-    http::StatusCode,
+    http::{StatusCode, header},
     response::IntoResponse,
     routing::get,
 };
 use macro_authorization::{
-    MacroAuthorizationExtractor, MacroAuthorizationService, MacroAuthorizationState, UserOrInternal,
+    MacroAuthorizationExtractor, MacroAuthorizationService, MacroAuthorizationState, UserOnly,
+    UserOrInternal,
 };
 use model_error_response::ErrorResponse;
 
 use crate::domain::{
     models::{ConsentDecision, ConsentState, UserConsentError},
     ports::UserConsentService,
+    terms::{AcceptWorkspaceTerms, WorkspaceTermsService, WorkspaceTermsStatus},
 };
 
 /// Router state for the consent endpoints.
@@ -55,9 +57,10 @@ impl<S, Auth> FromRef<UserConsentRouterState<S, Auth>> for MacroAuthorizationSta
 /// Routes:
 /// - `GET /consent` — the caller's current consent.
 /// - `POST /consent` — record one decision.
+/// - `GET /terms` and `POST /terms` — check or accept the current terms.
 pub fn user_consent_router<S, Auth, T>(state: UserConsentRouterState<S, Auth>) -> Router<T>
 where
-    S: UserConsentService,
+    S: UserConsentService + WorkspaceTermsService,
     Auth: MacroAuthorizationService,
     T: Send + Sync + 'static,
 {
@@ -65,6 +68,11 @@ where
         .route(
             "/consent",
             get(get_user_consent_handler::<S, Auth>).post(post_user_consent_handler::<S, Auth>),
+        )
+        .route(
+            "/terms",
+            get(get_workspace_terms_handler::<S, Auth>)
+                .post(accept_workspace_terms_handler::<S, Auth>),
         )
         .with_state(state)
 }
@@ -131,9 +139,82 @@ where
     Ok(Json(consent))
 }
 
+/// Get the signed-in user's acceptance status for the current workspace terms.
+#[utoipa::path(
+    get,
+    tag = "user",
+    operation_id = "get_workspace_terms",
+    path = "/user/terms",
+    responses(
+        (status = 200, body = WorkspaceTermsStatus),
+        (status = 401, body = ErrorResponse),
+        (status = 403, body = ErrorResponse),
+        (status = 500, body = ErrorResponse),
+    )
+)]
+#[tracing::instrument(err, skip_all)]
+pub async fn get_workspace_terms_handler<S, Auth>(
+    State(state): State<UserConsentRouterState<S, Auth>>,
+    user: MacroAuthorizationExtractor<Auth, UserOnly>,
+) -> Result<impl IntoResponse, UserConsentError>
+where
+    S: WorkspaceTermsService,
+    Auth: MacroAuthorizationService,
+{
+    let user = user.authorization;
+    if !user.is_human_session() || user.routine_id.is_some() {
+        return Err(UserConsentError::PersonalSessionRequired);
+    }
+
+    let status = state
+        .service
+        .workspace_terms_status(&user.macro_user_id)
+        .await?;
+    Ok(([(header::CACHE_CONTROL, "private, no-store")], Json(status)))
+}
+
+/// Accept the terms version shown to the signed-in user.
+#[utoipa::path(
+    post,
+    tag = "user",
+    operation_id = "accept_workspace_terms",
+    path = "/user/terms",
+    request_body = AcceptWorkspaceTerms,
+    responses(
+        (status = 200, body = WorkspaceTermsStatus),
+        (status = 400, body = ErrorResponse),
+        (status = 401, body = ErrorResponse),
+        (status = 403, body = ErrorResponse),
+        (status = 404, body = ErrorResponse),
+        (status = 500, body = ErrorResponse),
+    )
+)]
+#[tracing::instrument(err, skip_all)]
+pub async fn accept_workspace_terms_handler<S, Auth>(
+    State(state): State<UserConsentRouterState<S, Auth>>,
+    user: MacroAuthorizationExtractor<Auth, UserOnly>,
+    Json(acceptance): Json<AcceptWorkspaceTerms>,
+) -> Result<Json<WorkspaceTermsStatus>, UserConsentError>
+where
+    S: WorkspaceTermsService,
+    Auth: MacroAuthorizationService,
+{
+    let user = user.authorization;
+    if !user.is_human_session() || user.routine_id.is_some() {
+        return Err(UserConsentError::PersonalSessionRequired);
+    }
+
+    let status = state
+        .service
+        .accept_workspace_terms(&user.macro_user_id, acceptance)
+        .await?;
+    Ok(Json(status))
+}
+
 impl IntoResponse for UserConsentError {
     fn into_response(self) -> axum::response::Response {
         let (status_code, message) = match &self {
+            UserConsentError::PersonalSessionRequired => (StatusCode::FORBIDDEN, self.to_string()),
             UserConsentError::UserNotFound => (StatusCode::NOT_FOUND, self.to_string()),
             UserConsentError::Invalid(_) => (StatusCode::BAD_REQUEST, self.to_string()),
             UserConsentError::Internal(_) => {

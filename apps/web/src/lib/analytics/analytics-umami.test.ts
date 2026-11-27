@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const ANALYTICS_ID = 'pseud-3f9a1c';
 const HOST = 'https://umami.test';
 
-const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  fetch: vi.fn(),
+  posthogInit: vi.fn(),
+  gtag: vi.fn(),
+  fbq: vi.fn(),
+}));
 
 vi.mock('@core/util/platform', () => ({
   getPlatform: () => 'web',
@@ -19,7 +24,7 @@ vi.mock('posthog-js', () => ({
   PostHog: class {
     capture = vi.fn();
     identify = vi.fn();
-    init = vi.fn();
+    init = mocks.posthogInit;
     opt_in_capturing = vi.fn();
     opt_out_capturing = vi.fn();
     reset = vi.fn();
@@ -57,12 +62,14 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   vi.resetModules();
+  vi.clearAllMocks();
   mocks.fetch.mockReset();
   mocks.fetch.mockResolvedValue({ json: async () => ({ cache: 'token' }) });
   vi.stubGlobal('fetch', mocks.fetch);
-  vi.stubGlobal('gtag', vi.fn());
-  vi.stubGlobal('fbq', vi.fn());
+  vi.stubGlobal('gtag', mocks.gtag);
+  vi.stubGlobal('fbq', mocks.fbq);
   vi.stubEnv('DEV', false);
+  vi.stubEnv('__VITE_COMMAND__', 'build');
   vi.stubEnv('VITE_POSTHOG_API_KEY', 'key');
 });
 
@@ -73,6 +80,155 @@ afterEach(() => {
 });
 
 describe('Umami', () => {
+  it('sends a page view after consent when identify arrived first', async () => {
+    const analytics = await load({ DEV: 'true' });
+    const id = 'ab'.repeat(16);
+
+    analytics.setConsent({ statistik: false, heatmaps: false });
+    analytics.identify(id, {});
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+
+    expect(sent().filter(({ type }) => type === 'event')).toEqual([
+      {
+        url: `${HOST}/api/send`,
+        type: 'event',
+        payload: expect.objectContaining({ id, url: '/(other)' }),
+      },
+    ]);
+  });
+
+  it('drops an early identity when statistics are refused', async () => {
+    const analytics = await load();
+
+    analytics.identify(ANALYTICS_ID, {});
+    analytics.setConsent({ statistik: false, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('requires a new identity after consent is withdrawn and granted again', async () => {
+    const analytics = await load();
+
+    analytics.identify(ANALYTICS_ID, {});
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(sent().filter(({ type }) => type === 'event')).toHaveLength(1);
+    mocks.fetch.mockClear();
+
+    analytics.setConsent({ statistik: false, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('ignores an early account id even after consent', async () => {
+    const analytics = await load();
+
+    analytics.identify('macro|test-account', {});
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(analytics.posthog.identify).not.toHaveBeenCalled();
+  });
+
+  it('forgets an early identity when analytics is reset before consent', async () => {
+    const analytics = await load();
+
+    analytics.identify(ANALYTICS_ID, {});
+    analytics.reset();
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('sends a page view from a self-hosted DEV build after consent and identification', async () => {
+    const analytics = await load({ DEV: 'true' });
+    const id = 'ab'.repeat(32);
+
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.identify(id, {});
+    analytics.pageView('Home');
+    await flush();
+
+    expect(sent()).toContainEqual({
+      url: `${HOST}/api/send`,
+      type: 'event',
+      payload: expect.objectContaining({ id, tag: 'web', url: '/(other)' }),
+    });
+  });
+
+  it('sends nothing from a self-hosted DEV build after refusing statistics', async () => {
+    const analytics = await load({ DEV: 'true' });
+
+    analytics.setConsent({ statistik: false, heatmaps: false });
+    analytics.identify('ab'.repeat(32), {});
+    analytics.pageView('Home');
+    await flush();
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps providers off on the Vite dev server even with consent', async () => {
+    vi.stubEnv('__VITE_COMMAND__', 'serve');
+    const analytics = await load({ DEV: 'true' });
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.identify('ab'.repeat(32), {});
+    analytics.pageView('Home');
+    await flush();
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(mocks.posthogInit).not.toHaveBeenCalled();
+  });
+
+  it('runs Umami without Google, Meta or unconfigured PostHog after acceptance', async () => {
+    const analytics = await load({ VITE_POSTHOG_API_KEY: '' });
+    analytics.setConsent({ statistik: true, heatmaps: true });
+    analytics.identify(ANALYTICS_ID, {});
+    analytics.track('open_view', { viewId: 'home' });
+    analytics.pageView('Home');
+    await flush();
+
+    expect(document.head.innerHTML).not.toMatch(
+      /googletagmanager\.com|google-analytics\.com|connect\.facebook\.net/
+    );
+    expect(mocks.gtag).not.toHaveBeenCalled();
+    expect(mocks.fbq).not.toHaveBeenCalled();
+    expect(mocks.posthogInit).not.toHaveBeenCalled();
+    expect(sent()).toContainEqual(
+      expect.objectContaining({
+        url: `${HOST}/api/send`,
+        payload: expect.objectContaining({ name: 'open_view' }),
+      })
+    );
+  });
+
   it('sends no request before consent', async () => {
     const analytics = await load();
 

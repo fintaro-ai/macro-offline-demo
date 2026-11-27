@@ -1194,6 +1194,7 @@
       "crates/universal_input",
       "crates/upstream_error",
       "crates/user_api_key",
+      "crates/user_consent",
       "crates/user_events",
       "crates/user_quota",
       "crates/web_search",
@@ -6095,6 +6096,7 @@
       "crates/unfurl",
       "crates/upstream_error",
       "crates/user_api_key",
+      "crates/user_consent",
       "crates/user_events",
       "crates/user_quota",
       "crates/web_search",
@@ -14780,6 +14782,7 @@
       "crates/harness_token",
       "crates/macro_auth",
       "crates/macro_authorization",
+      "crates/macro_aws_config",
       "crates/macro_entrypoint",
       "crates/macro_env",
       "crates/macro_env_var",
@@ -14800,6 +14803,7 @@
       "crates/prompt",
       "crates/remote_env_var",
       "crates/s3_key",
+      "crates/sqs_worker",
       "crates/workspace-hack",
       "services/search_upload_handler"
     ],
@@ -17107,6 +17111,7 @@
       "crates/workspace-hack"
     ],
     "user_consent": [
+      "crates/analytics_client",
       "crates/analytics_id",
       "crates/bot_id",
       "crates/bot_token",

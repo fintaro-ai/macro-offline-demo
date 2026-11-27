@@ -1,13 +1,4 @@
 import type { AppEventNames, AppEvents } from '@app/lib/analytics/app-events';
-import {
-  type GoogleConversionAction,
-  googleConversionSendTo,
-} from '@app/lib/analytics/googleConversions';
-import {
-  initializeGoogleAnalytics,
-  initializeMetaPixel,
-  removeProviderElements,
-} from '@app/lib/analytics/providers';
 import { frontendInstanceId } from '@app/observability/frontend-instance';
 import {
   DEV_MODE_ENV,
@@ -29,6 +20,7 @@ import { match } from 'ts-pattern';
 import { CONSENT_REQUIRED } from './consent/config';
 import type { AnalyticsConsent } from './consent/policy';
 import { isIgnorableException, rewriteNativeFrameUrls } from './exceptionList';
+import { FRICTION_BUILT, startFriction } from './friction';
 import { normalizeAnalyticsEmail } from './mobileCaptureIdentity';
 import { getPlanAnalyticsProperties } from './planProperties';
 import {
@@ -36,6 +28,7 @@ import {
   mobileEmailPersonProperties,
 } from './signupAttribution';
 import { createUmamiProvider } from './umami/provider';
+import { currentRoutePattern } from './umami/route-pattern';
 
 /**
  * Resolves the user's device context for analytics enrichment.
@@ -83,7 +76,7 @@ function getDeviceType():
   return isTouchDevice() ? 'mobile-web' : 'desktop-web';
 }
 
-export type AnalyticsProvider = 'ga' | 'meta-pixel' | 'posthog' | 'umami';
+export type AnalyticsProvider = 'posthog' | 'umami';
 
 const DEFAULT_ANALYTICS_PROVIDERS: AnalyticsProvider[] = ['posthog', 'umami'];
 
@@ -135,37 +128,6 @@ interface PageViewOptions {
   location?: string;
 }
 
-const GA_ID = 'G-52HPEL3FTV';
-
-// Meta Pixel distinguishes standard events (fbq('track', ...)) from custom
-// events (fbq('trackCustom', ...)). Calling `track` with a non-standard name
-// works but triggers Pixel Helper warnings and may affect Ads Manager
-// categorization. https://developers.facebook.com/docs/meta-pixel/reference
-const META_STANDARD_EVENT_NAMES = [
-  'AddPaymentInfo',
-  'AddToCart',
-  'AddToWishlist',
-  'CompleteRegistration',
-  'Contact',
-  'CustomizeProduct',
-  'Donate',
-  'FindLocation',
-  'InitiateCheckout',
-  'Lead',
-  'PageView',
-  'Purchase',
-  'Schedule',
-  'Search',
-  'StartTrial',
-  'SubmitApplication',
-  'Subscribe',
-  'ViewContent',
-] as const;
-
-export type MetaStandardEvent = (typeof META_STANDARD_EVENT_NAMES)[number];
-
-const META_STANDARD_EVENTS: Set<string> = new Set(META_STANDARD_EVENT_NAMES);
-
 // Privacy filter lists block the upstream filename; the proxy maps this opaque alias back.
 const POSTHOG_RECORDER_SCRIPT_NAME = 'posthog-recorder.js';
 const POSTHOG_RECORDER_PROXY_SCRIPT_NAME = 'runtime.js';
@@ -186,10 +148,11 @@ function setFlagEnvironment(
   );
 }
 
-const initializePosthog = (instance: PostHog, consent: AnalyticsConsent) => {
-  const key = import.meta.env.VITE_POSTHOG_API_KEY;
-  if (!key) return;
-
+const initializePosthog = (
+  instance: PostHog,
+  key: string,
+  consent: AnalyticsConsent
+) => {
   instance.init(key, {
     api_host: 'https://macro-prox.macroverse.workers.dev/i/ph',
     ui_host: 'https://us.posthog.com',
@@ -260,11 +223,19 @@ const createAnalytics = () => {
   // Umami runs only with consent and the pseudonymous id; see `identify`.
   const umami = createUmamiProvider();
   let umamiId: string | undefined;
+  let pendingAnalyticsId: string | undefined;
+  /** Removes the friction listeners; set only while consent and the id hold. */
+  let stopFriction: (() => void) | undefined;
+  const endFriction = () => {
+    stopFriction?.();
+    stopFriction = undefined;
+  };
 
-  const disabled = import.meta.env.DEV === true;
-  // Meta can submit events through hidden frames. Native navigation handlers
-  // can mistake those loads for external links and open the system browser.
-  const metaPixelEnabled = !isTauri();
+  // Self-hosted static builds can preserve DEV for local backend routing.
+  const disabled =
+    import.meta.env.__VITE_COMMAND__ === 'serve' ||
+    (import.meta.env.DEV === true && !CONSENT_REQUIRED);
+  const posthogKey = import.meta.env.VITE_POSTHOG_API_KEY;
 
   let consent: AnalyticsConsent = {
     statistik: !CONSENT_REQUIRED,
@@ -282,55 +253,55 @@ const createAnalytics = () => {
     if (blocked() || providersRunning) return;
     providersRunning = true;
 
-    if (!isPrivateCallPage()) {
-      tryInitialize(initializeGoogleAnalytics);
-      if (metaPixelEnabled) tryInitialize(initializeMetaPixel);
-    }
     if (posthogInitialized) {
       tryInitialize(() => posthog.opt_in_capturing());
-    } else {
+    } else if (posthogKey) {
+      tryInitialize(() => initializePosthog(posthog, posthogKey, consent));
       posthogInitialized = true;
-      tryInitialize(() => initializePosthog(posthog, consent));
     }
-    if (CONSENT_REQUIRED) umami.arm();
+    if (CONSENT_REQUIRED) {
+      umami.arm();
+      tryInitialize(() => umami.setHeatmaps(consent.heatmaps));
+
+      // The identity effect can run before the consent effect. Only the
+      // pseudonymous id is retained across that gap.
+      const id = pendingAnalyticsId;
+      pendingAnalyticsId = undefined;
+      if (id !== undefined) identify(id, {});
+    }
   };
 
   const stopProviders = () => {
+    pendingAnalyticsId = undefined;
     if (!providersRunning) return;
     providersRunning = false;
     umamiId = undefined;
+    endFriction();
     tryInitialize(() => umami.disarm());
     tryInitialize(() => {
       if (posthogInitialized) {
         posthog.opt_out_capturing();
         posthog.reset();
       }
-      (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
-        true;
-      if (typeof fbq === 'function') fbq('consent', 'revoke');
-      removeProviderElements();
     });
   };
 
   /**
-   * Applies the person's consent. A no unloads the providers and resets their
-   * identity; a yes starts them. Without `VITE_ANALYTICS_CONSENT=required`
+   * Applies the person's consent. A no stops collection and resets analytics
+   * identity; a yes starts collection. Without `VITE_ANALYTICS_CONSENT=required`
    * this does nothing.
    */
   const setConsent = (next: AnalyticsConsent) => {
     if (!CONSENT_REQUIRED) return;
     const previous = consent;
     consent = next;
-    if (previous.statistik && !next.statistik) {
+    if (!next.statistik) {
       stopProviders();
       return;
     }
     if (!previous.statistik && next.statistik) {
-      (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] =
-        false;
       initializeProviders();
-    }
-    if (previous.heatmaps !== next.heatmaps) {
+    } else if (previous.heatmaps !== next.heatmaps) {
       tryInitialize(() => umami.setHeatmaps(next.heatmaps));
     }
     if (previous.heatmaps !== next.heatmaps && posthogInitialized) {
@@ -340,13 +311,11 @@ const createAnalytics = () => {
     }
   };
 
-  initializeProviders();
-
   const sendEvent = (
     provider: AnalyticsProvider,
     event: EventName,
     data?: Record<string, unknown>,
-    options?: TrackOptions & { eventID?: string }
+    options?: TrackOptions
   ) => {
     if (blocked() || isPrivateCallPage()) return;
 
@@ -358,21 +327,6 @@ const createAnalytics = () => {
 
     try {
       match(provider)
-        .with('ga', () => {
-          gtag('event', event, enriched);
-        })
-        .with('meta-pixel', () => {
-          if (!metaPixelEnabled) return;
-          const fbqMethod = META_STANDARD_EVENTS.has(event)
-            ? 'track'
-            : 'trackCustom';
-          fbq(
-            fbqMethod,
-            event,
-            enriched,
-            options?.eventID ? { eventID: options.eventID } : undefined
-          );
-        })
         .with('posthog', () => {
           posthog.capture(event, enriched, options?.posthog);
         })
@@ -393,66 +347,6 @@ const createAnalytics = () => {
   ) => {
     for (const provider of providersToSendTo) {
       sendEvent(provider, event, data, options);
-    }
-  };
-
-  /**
-   * Fires a Meta Pixel **standard** event via `fbq('track', ...)`. `event` is
-   * typed to `MetaStandardEvent` (Lead, Purchase, CompleteRegistration, etc.),
-   * so custom names and typos fail at compile time.
-   *
-   * Prefer this over `track(..., ['meta-pixel'])` for anything that maps to a
-   * standard event: Meta's optimization models are pre-trained on the standard
-   * taxonomy (faster learning-phase exit), standard events get priority slots
-   * in iOS 14.5+ Aggregated Event Measurement, and Ads Manager surfaces them
-   * natively in reports and conversion pickers.
-   *
-   * To split one standard event across multiple surfaces (e.g. two `Lead`
-   * funnels), attach a `content_name` in `data` and filter on it via a Custom
-   * Conversion in Ads Manager.
-   *
-   * For the rare event with no standard equivalent, fall back to
-   * `track(event, data, ['meta-pixel'])` — that path uses `trackCustom`.
-   *
-   * Pass `options.eventID` when the backend fires the same event through the
-   * Conversions API — Meta dedupes browser and server fires that share an
-   * event name + event id, so the pair counts once while keeping the
-   * browser's click-id cookies for attribution.
-   */
-  const trackMeta = (
-    event: MetaStandardEvent,
-    data?: Record<string, unknown>,
-    options?: { eventID?: string }
-  ) => {
-    sendEvent('meta-pixel', event, data, options);
-  };
-
-  /**
-   * Fires a Google Ads conversion via `gtag('event', 'conversion', ...)`.
-   * `action` is typed to `GoogleConversionAction`, resolved to its `AW-{id}/{label}`
-   * `send_to` via `googleConversionSendTo`.
-   *
-   * Pass `transaction_id` whenever possible — Google dedupes server-side on it,
-   * which matters here because both call sites fire from `onMount` and a refresh
-   * re-fires. A user id (post-signup) or the submitted email (mobile lead capture)
-   * are both fine.
-   *
-   * Per-action `value` lets a single campaign optimize across multiple primaries
-   * (Smart Bidding sums values across the goal). See `googleConversions.ts`.
-   */
-  const trackGoogleConversion = (
-    action: GoogleConversionAction,
-    data?: { value?: number; currency?: string; transaction_id?: string }
-  ) => {
-    if (blocked()) return;
-
-    try {
-      gtag('event', 'conversion', {
-        send_to: googleConversionSendTo(action),
-        ...data,
-      });
-    } catch (e) {
-      console.error('[Analytics] Failed to send Google Ads conversion:', e);
     }
   };
 
@@ -494,20 +388,32 @@ const createAnalytics = () => {
   };
 
   const identify = (userID: string, info: Partial<UserIdentifyInfo>) => {
-    if (blocked()) return;
-
     // With consent required only the pseudonymous analytics id may identify
     // a person. An account id (`macro|<email>`) or an email would reach
     // Umami and PostHog in clear text, so refuse it.
     if (CONSENT_REQUIRED && /[@|]/.test(userID)) return;
 
+    if (blocked()) {
+      if (CONSENT_REQUIRED && !disabled) pendingAnalyticsId = userID;
+      return;
+    }
+
     // With consent required, `userID` is the pseudonymous analytics id.
     if (CONSENT_REQUIRED && umamiId !== userID) {
       if (umamiId !== undefined) tryInitialize(() => umami.disarm());
+      endFriction();
       umamiId = userID;
       tryInitialize(() => {
         umami.arm();
         umami.start(userID);
+        // Behaviour signals go to Umami only, never to PostHog.
+        if (FRICTION_BUILT && umami.active()) {
+          stopFriction = startFriction({
+            emit: (data) => track('friction', data, ['umami']),
+            page: currentRoutePattern,
+            isPrivate: isPrivateCallPage,
+          });
+        }
       });
     }
 
@@ -519,19 +425,6 @@ const createAnalytics = () => {
     };
 
     try {
-      gtag('config', GA_ID, {
-        user_id: userID,
-        ...(email && { email }),
-        ...(rest.os && { os: rest.os }),
-      });
-
-      if (metaPixelEnabled) {
-        fbq('init', '639142540393286', {
-          external_id: userID,
-          em: email || undefined,
-        });
-      }
-
       if (setOnce && Object.keys(setOnce).length > 0) {
         posthog.identify(userID, properties, setOnce);
       } else {
@@ -616,14 +509,14 @@ const createAnalytics = () => {
   };
 
   const reset = () => {
+    pendingAnalyticsId = undefined;
     if (blocked()) return;
 
     umamiId = undefined;
+    endFriction();
     tryInitialize(() => umami.disarm());
 
     try {
-      gtag('config', GA_ID, { user_id: undefined });
-
       // `posthog.reset()` clears the persisted groups.
       syncedTeamGroupKey = undefined;
 
@@ -649,22 +542,6 @@ const createAnalytics = () => {
     const environment = getEnvironment();
 
     try {
-      gtag('event', 'page_view', {
-        [DEVICE_PROPERTY]: deviceType,
-        [ENVIRONMENT_PROPERTY]: environment,
-        page_title: pageTitle,
-        page_location: pageLocation,
-        page_path: pagePath,
-      });
-
-      if (metaPixelEnabled) {
-        fbq('track', 'PageView', {
-          [DEVICE_PROPERTY]: deviceType,
-          [ENVIRONMENT_PROPERTY]: environment,
-          content_name: pageTitle,
-        });
-      }
-
       umami.pageView();
 
       posthog.capture('$pageview', {
@@ -679,13 +556,13 @@ const createAnalytics = () => {
     }
   };
 
+  initializeProviders();
+
   return {
     posthog,
     initializeProviders,
     setConsent,
     track,
-    trackMeta,
-    trackGoogleConversion,
     identify,
     linkMobileCapturePerson,
     setPlanProperties,
@@ -702,15 +579,6 @@ export type AnalyticsInterface = {
   /** Applies the person's analytics consent; see `VITE_ANALYTICS_CONSENT`. */
   setConsent: (consent: AnalyticsConsent) => void;
   track: TrackFn;
-  trackMeta: (
-    event: MetaStandardEvent,
-    data?: Record<string, unknown>,
-    options?: { eventID?: string }
-  ) => void;
-  trackGoogleConversion: (
-    action: GoogleConversionAction,
-    data?: { value?: number; currency?: string; transaction_id?: string }
-  ) => void;
   identify: (userID: string, info: Partial<UserIdentifyInfo>) => void;
   linkMobileCapturePerson: (
     userId: string,

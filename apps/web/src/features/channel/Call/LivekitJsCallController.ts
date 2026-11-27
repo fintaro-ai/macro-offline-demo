@@ -6,6 +6,7 @@ import {
   type ConnectionState,
   type LocalTrackPublication,
   type RemoteParticipant,
+  type RemoteTrackPublication,
   Room,
   RoomEvent,
   Track,
@@ -40,8 +41,8 @@ type LivekitJsCallControllerOptions = {
   setRoom: (room: Room | null) => void;
   state: () => LivekitJsCallControllerState;
   currentMicrophoneCaptureOptions: () => AudioCaptureOptions;
-  /** The layer this viewer asks for on every remote video track. */
-  viewQuality: () => ViewQuality;
+  /** The layer this viewer asks for on this remote video track. */
+  viewQuality: (publication: RemoteTrackPublication) => ViewQuality;
   isActiveConnectionState: (state: ConnectionState) => boolean;
   cancelPendingMediaSetup: () => void;
   nextMediaSetupVersion: () => number;
@@ -137,7 +138,7 @@ export function createLivekitJsCallController(
     room.on(RoomEvent.TrackSubscribed, (track, publication) => {
       if (track.kind === Track.Kind.Video) {
         publication.setVideoQuality(
-          VIEW_QUALITIES[options.viewQuality()].quality
+          VIEW_QUALITIES[options.viewQuality(publication)].quality
         );
       }
       bumpTrackVersion();

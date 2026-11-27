@@ -9,7 +9,7 @@ use anyhow::Context;
 use model::convert::ConvertQueueMessage;
 
 use crate::{
-    config::{LOK_PATH, WEB_SOCKET_RESPONSE_LAMBDA},
+    config::{LOK_PATH, WebSocketResponseLambda},
     model::{BomPart, DocxUploadJobData, DocxUploadJobResult, DocxUploadJobSuccessDataInner},
     utils::{
         cleanup_folder, conversion_timeout, get_lok_filter_from_file_types, resolve_file_type,
@@ -27,11 +27,11 @@ pub(super) fn is_docx_key(key: &str) -> bool {
 /// never created does not error it, so a job that failed before creating its
 /// folder still shows that failure; any other cleanup failure logs an error
 /// and errors the span.
-#[tracing::instrument(err(Debug), skip(worker, s3_client, lambda_client, message), fields(message_id = message.message_id))]
+#[tracing::instrument(err(Debug), skip(worker, s3_client, job_notifier, message), fields(message_id = message.message_id))]
 pub async fn process_message(
     worker: &sqs_worker::SQSWorker,
     s3_client: &s3_client::S3,
-    lambda_client: &lambda_client::Lambda,
+    job_notifier: Option<&(lambda_client::Lambda, WebSocketResponseLambda)>,
     message: &aws_sdk_sqs::types::Message,
 ) -> anyhow::Result<()> {
     tracing::info!("processing message");
@@ -76,11 +76,11 @@ pub async fn process_message(
         tracing::error!(error=?e, job_id=%job_id, "unable to cleanup folder");
     }
 
-    if let Some(update) = job_update(&job_id, &req, result.is_ok()) {
+    if let Some((client, function_name)) = job_notifier
+        && let Some(update) = job_update(&job_id, &req, result.is_ok())
+    {
         tracing::trace!(status=%update.status, "sending job update to lambda");
-        lambda_client
-            .invoke_event(&WEB_SOCKET_RESPONSE_LAMBDA, &update)
-            .await?;
+        client.invoke_event(function_name.as_ref(), &update).await?;
     }
 
     result?;

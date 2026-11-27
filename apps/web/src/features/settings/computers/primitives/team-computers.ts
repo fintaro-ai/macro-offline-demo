@@ -1,3 +1,4 @@
+import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import {
   useComputersQuery,
   useMacroComputersRollout,
@@ -25,7 +26,7 @@ export function useTeamComputers() {
 
   return {
     enabled,
-    canPurchase: enabled,
+    canPurchase: () => ENABLE_UPSTREAM_BILLING && enabled(),
     computers,
     failed: () => query.isError,
   };

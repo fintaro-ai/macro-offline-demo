@@ -301,9 +301,6 @@ export function InteractiveOnboardingModal(
 
   const open = () => props.open ?? internalOpen();
 
-  // NOTE: signup/acquisition conversions used to fire when this modal closed.
-  // The tutorial is optional, so acquisition tracking now fires at actual
-  // account creation instead (see lib/analytics/signupCompletion.ts).
   const setOpen = (nextOpen: boolean) => {
     if (!nextOpen) {
       completeTutorial.mutate(undefined);

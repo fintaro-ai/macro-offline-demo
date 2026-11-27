@@ -120,7 +120,8 @@ export function BasePathComponent() {
 
   // Preserve existing query parameters when redirecting
   const queryString = () => getCurrentQueryString(location.search);
-  const redirectPath = () => `${DEFAULT_ROUTE}${queryString()}`;
+  const redirectPath = () =>
+    `${DEFAULT_ROUTE}${queryString()}${location.hash ?? ''}`;
 
   return (
     <Switch>

@@ -183,6 +183,14 @@ The same stages are available immediately in DevTools as
 `performance.getEntriesByType('measure')` entries named `agent.prompt.*`, with
 session ID in `detail`; the `agent.prompt` entry includes the final outcome.
 
+## Task creation in an agent session
+
+In agent sessions, expand the tool group to see **Create Task · Created**
+after a successful SDK task create. If the optional view cannot be shown,
+the group and its presentation step say **Preview unavailable**. The task
+link in the reply remains openable if the first preview lookup misses a
+recently created task.
+
 ## Working with projects
 
 Project tools can list, read, create, update, delete, and share projects, and
@@ -664,12 +672,11 @@ the shimmer.
   button at the bottom right with a subtle background. Models have readable
   names (for example, **Sonnet 5.5**) and provider or model icons aligned with the
   agent icons. The in-memory catalog leads with **Auto**, where Jev sorts each
-  turn's prompt: hard prompts run on **Opus 5.5**, simple ones on **Gemini 3.8
-  Flash**, and the rest on **GPT-6.1 Sol**. It then offers the closed Anthropic and OpenAI chat
-  models; Kimi, DeepSeek, Muse, GLM, Qwen, MiniMax, GPT OSS, and Nemotron
-  open-weight models; and Google's **Gemini 3.8 Flash**. The Anthropic models
-  are **Sonnet 5.5**, **Opus 5.5**, and **Haiku 4.5**; older Claude versions
-  (Sonnet 5, Opus 5, Fable 5.1) are not offered.
+  turn's prompt: hard prompts run on **Opus 5.5**, simple ones on **Fast**, and
+  the rest on **GPT-6.1 Sol**. It then offers the closed Anthropic and OpenAI chat
+  models; the open-weight **GPT OSS 120B**; and **Fast**. The Anthropic models
+  are **Sonnet 5.5**, **Opus 5.5**, and **Haiku 5.5**; older Claude versions
+  (Sonnet 5, Opus 5, Haiku 4.5, Fable 5.1) are not offered.
   Selecting a model here selects
   the default runtime and applies that model to the next send, hiding the repository controls while keeping the mode bar visible.
   A model chosen from that catalog is remembered in local storage as the
@@ -1212,6 +1219,9 @@ For one chat it opens the same Share dialog (mobile: drawer) as documents:
 
 ## AI usage limits
 
+With upstream billing hidden (the self-host default), the limit dialog
+explains the limit and links to Usage without showing paid offers.
+
 Quota admission uses the backend's default-off `ENABLE_AI_USAGE_ENFORCEMENT`
 policy once configured by the host; it is independent of environment. Settlement
 (credit consumption and automatic credit reloads) is gated by the separate
@@ -1442,6 +1452,8 @@ Ask the agent to discover SDK entities and write a TypeScript module exporting
 `async function main({macro, session, execution}: CodeContext)`. The harness
 type-checks it against the SDK first; a program with type errors never runs,
 and its `ExecuteCode` result is the checker's errors (`at main.ts:<line>:<column>`).
+TS7006 shows how to annotate a callback parameter, and TS7031 shows how to
+type a destructured `main` parameter with the global `CodeContext`.
 These are actual public SDK
 handles; for example, `macro.documents.search(...)` is an async iterator and
 `await document.content()` fetches a document as Macro's internal Markdown, with
@@ -1610,6 +1622,12 @@ Open a doc → side panel `Actions` → `Ask Macro`. Opens an agent session with
 document already mentioned as context (a link chip in the composer). The mention
 is an unsent draft: add a question, then Send.
 
+When you ask the agent to edit the document, check that the reply follows a
+confirmed write. A revision read or a batch that applied zero changes does not
+confirm an edit. If the write fails or the agent cannot confirm it, the reply
+should say so. To verify an in-place edit, reopen the document and check its
+content.
+
 ## Composer anatomy (a11y)
 
 On pointer devices, AI chat (including Home and doc-scoped chat) and agent
@@ -1657,11 +1675,11 @@ Desktop composer and conversation body text use 15px type. Mobile keeps its
 existing text sizing.
 
 - Contenteditable composer (placeholder `Ask AI, @mention anything` / `Describe the edit…`).
-- Model picker button showing the current model (e.g. `Gemini 3.8 Flash`). Paid plans list
-  `Sonnet 5.5`, `Opus 5.5`, `Haiku 4.5`, `GPT-6 Astra`, `GPT-5.6`, `GPT-5.6 mini`,
-  and `Gemini 3.8 Flash`;
+- Model picker button showing the current model (e.g. `Fast`). Paid plans list
+  `Sonnet 5.5`, `Opus 5.5`, `Haiku 5.5`, `GPT-6 Astra`, `GPT-5.6`, `GPT-5.6 mini`,
+  and `Fast`;
   in dev, heavy models carry a `2.5× usage` / `5× usage` hint.
-  On the free plan everything but `Gemini 3.8 Flash` is
+  On the free plan everything but `Fast` is
   dimmed with a lock and opens the `Smart models are premium` paywall when clicked.
 - `Send` button (disabled when empty). While streaming it becomes `Stop generating`.
 
@@ -2613,16 +2631,17 @@ agent settings leave a usable reservation available for the default agent.
 ### Free-plan models in the new Macro agent
 
 The in-memory Macro runtime uses the session owner's current permissions.
-Free users see only Gemini 3.8 Flash in model discovery and the live session
-picker. New and resumed sessions replace an inaccessible saved model with Gemini.
+Free users see only Fast in model discovery and the live session
+picker. New and resumed sessions replace an inaccessible saved model with Fast.
 A direct request to select a paid model is rejected, and each prompt rechecks
 permissions before inference, including after a plan downgrade. Permission
 lookup failures prevent inference. Paid users retain the full supported catalog.
 Cursor and paired external runtimes keep their own model rules.
 
 To verify, start a Macro conversation as a free user with a previously saved
-paid-model preference: the composer should show Gemini and send that model.
-In a live session, confirm the model options contain only Gemini. Backend tests
+paid-model preference. The composer should show **Fast** (**Schnell** in German)
+and send `google/gemini-3.8-flash`.
+In a live session, confirm the model options contain only Fast. Backend tests
 also exercise direct ACP model-change requests, downgrade, and resume.
 
 ## Composing routines from a conversation

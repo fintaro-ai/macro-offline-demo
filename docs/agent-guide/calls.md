@@ -778,6 +778,11 @@ proof does not establish real-provider quality or production acceptance.
 
 Hover or keyboard-focus a participant, your own view, or a shared screen to reveal Pin. Clicking the tile also pins it. The pinned tile takes the stage, with everyone else, including your own view, and active shares in the strip. A share normally occupies the stage when nobody is pinned. Hover the pinned tile for Unpin, or click it again. Switching directly to another tile replaces the pin. Pinning uses Speaker placement unless Sidebar is selected and never changes the saved Layout choice. If the pinned person leaves or the shared screen ends, the pin clears and does not return on reconnection. Pin actions record `call.pin` interactions. On phones, hold a tile for the anchored Pin/Unpin menu; plain taps do not pin. The selected tile lifts above a dimmed stage. A pinned person fills the top, with everyone else including you in one row below. The Unpin pill stays visible on phones. Moving the touch cancels the hold; Escape or touching outside dismisses the menu.
 
+Scroll over a shared screen or pinch on a trackpad or touchscreen to zoom.
+Drag the zoomed image to move around it and double-click to return to fit.
+Use the Pin or Unpin button while zoomed. Each shared screen has its own zoom
+and requests the highest available video layer while zoomed.
+
 On supported desktop browsers, hover or focus a remote person's tile for Volume,
 beside Pin. The same control is available in the call roster and floating player.
 The slider changes only that person's microphone playback for you, from 0–100%.

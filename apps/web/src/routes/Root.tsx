@@ -1,5 +1,6 @@
 import { ROUTER_BASE } from '@app/constants/routerBase';
 import { useAnalyticsConsentSync } from '@app/features/analytics-consent/use-analytics-consent';
+import { WorkspaceTermsGate } from '@app/features/auth/workspace-terms-gate';
 import { usePendingInviteRedemption } from '@app/features/gtm-invite/usePendingInviteRedemption';
 import { GlobalShareInboxConflictDialog } from '@app/features/inbox/ShareInboxConflictDialog';
 import { MeetingSessionProvider } from '@app/features/meetings/meeting-session-provider';
@@ -11,7 +12,6 @@ import {
 import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
 import { PosthogProvider, usePosthog } from '@app/lib/analytics/posthog';
 import { rememberMobileEmailAttribution } from '@app/lib/analytics/signupAttribution';
-import { trackSignupCompletion } from '@app/lib/analytics/signupCompletion';
 import { setHotkeyRoot } from '@app/signal/hotkeyRoot';
 import { IncomingCallEvents } from '@block-call/sidebar/incoming-calls';
 import { CallProvider } from '@channel/Call/CallContext';
@@ -85,8 +85,6 @@ const rootPreload: RoutePreloadFunc = async (args) => {
     'fbclid',
     'gclid',
     'twclid',
-    '_fbc',
-    '_fbp',
   ];
 
   const searchParams = new URLSearchParams(url.search);
@@ -176,10 +174,6 @@ function useUserInfoSideEffects() {
         syncedPlanKey = planKey;
         analytics.setPlanProperties(user.licenseStatus);
       }
-
-      // Fires sign_up + ad conversions once when the auth service flagged this
-      // session as a freshly created account (signed_up=true redirect param).
-      trackSignupCompletion(analytics, { id: user.id });
     })
   );
 
@@ -200,7 +194,6 @@ function useUserInfoSideEffects() {
           syncedPlanKey = planKey;
           analytics.setPlanProperties(user.licenseStatus);
         }
-        trackSignupCompletion(analytics, { id: analyticsId });
       }
     )
   );
@@ -231,7 +224,11 @@ function AppRouteFrame(props: RouteSectionProps) {
     }, BOOT_SHELL_MAX_WAIT_MS);
     onCleanup(() => clearTimeout(cap));
   });
-  return <RootFrame>{props.children}</RootFrame>;
+  return (
+    <RootFrame>
+      <WorkspaceTermsGate>{props.children}</WorkspaceTermsGate>
+    </RootFrame>
+  );
 }
 
 export function Root() {

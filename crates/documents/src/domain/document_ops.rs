@@ -22,12 +22,12 @@ pub struct DocumentOpsRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DocumentOpsResult {
-    /// True when every op applied and the sync service acknowledged it.
+    /// True for a revision read, an unchanged batch, or an acknowledged write.
     pub ok: bool,
     /// Revision after the batch, or the current one when refused. Pass it as
     /// `expectedRevision` on the next call.
     pub revision: String,
-    /// Ops applied; 0 when refused.
+    /// Ops in the acknowledged batch; 0 if the document was not changed.
     #[serde(default)]
     pub applied: usize,
     /// Caller `ref` label to the id of the node that op inserted.

@@ -91,16 +91,24 @@ import { isMobile } from '@core/mobile/isMobile';
 import { createMethodRegistration } from '@core/orchestrator';
 import { blockHotkeyScopeSignal } from '@core/signal/blockElement';
 import { blockHandleSignal } from '@core/signal/load';
+import { isMacroId } from '@core/user/macroId';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { buildEntityData, canEditChannelIdentity } from '@entity';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
 import PictureIcon from '@icon/system/regular/image.svg';
 import RenameIcon from '@icon/system/regular/pencil-line.svg';
+import SignOutIcon from '@icon/system/regular/sign-out.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
+import {
+  currentQueryAccount,
+  isCurrentQueryAccount,
+} from '@queries/auth/account-scope';
 import { useQueryAccount } from '@queries/auth/use-query-account';
 import { useChannelParticipantsQuery } from '@queries/channel/channel-participants';
+import { useLeaveChannelMutation } from '@queries/channel/leave';
+import { ChannelType } from '@service-storage/generated/schemas/channelType';
 import { useSearchParams } from '@solidjs/router';
-import { Button, cn } from '@ui';
+import { Button, cn, confirmDialog } from '@ui';
 import {
   createComputed,
   createEffect,
@@ -173,12 +181,82 @@ function NewTop(props: { channelId: string }) {
   const userId = useUserId();
   const renameAction = makeRenameAction({ userId });
   const participantsQuery = useChannelParticipantsQuery(() => props.channelId);
+  const leave = useLeaveChannelMutation();
+  const [confirmingLeave, setConfirmingLeave] = createSignal(false);
+  let mounted = true;
+  onCleanup(() => {
+    mounted = false;
+  });
   const call = useCall(() => props.channelId);
   const isActivePhoneCall = () =>
     isMobile() && activeTab() === 'call' && call.isInThisChannel();
   const participants = () =>
     participantsQuery.isLoading ? [] : participantsQuery.data;
   const tabs = useChannelTabItems(props.channelId);
+  const isParticipant = () =>
+    participantsQuery.isSuccess &&
+    participantsQuery.data.some(
+      (participant) => participant.user_id === userId()
+    );
+  const showLeave = () => {
+    const type = channelType();
+    return !!type && type !== ChannelType.direct_message && isParticipant();
+  };
+  const cannotLeavePrivateChannel = () =>
+    channelType() === ChannelType.private &&
+    participantsQuery.isSuccess &&
+    participantsQuery.data.filter(({ user_id }) => isMacroId(user_id))
+      .length === 2;
+
+  const leaveChannel = async () => {
+    if (
+      !showLeave() ||
+      cannotLeavePrivateChannel() ||
+      confirmingLeave() ||
+      leave.isPending
+    )
+      return;
+    const account = currentQueryAccount();
+    const channelId = props.channelId;
+    setConfirmingLeave(true);
+    try {
+      const confirmed = await confirmDialog(() => ({
+        title: t('entityActions.leaveChannelTitle'),
+        body: t('entityActions.leaveChannelDescription'),
+        confirmLabel: t('entityActions.leaveChannel'),
+        cancelLabel: t('common.cancel'),
+        tone: 'danger',
+      }));
+      const type = channelType();
+      if (
+        !confirmed ||
+        !mounted ||
+        !isCurrentQueryAccount(account) ||
+        channelId !== props.channelId ||
+        !type ||
+        !showLeave() ||
+        cannotLeavePrivateChannel()
+      )
+        return;
+
+      leave.mutate(
+        { channelId, channelType: type },
+        {
+          onSuccess: () => {
+            if (
+              mounted &&
+              isCurrentQueryAccount(account) &&
+              channelId === props.channelId
+            ) {
+              panel.handle.close();
+            }
+          },
+        }
+      );
+    } finally {
+      setConfirmingLeave(false);
+    }
+  };
 
   const channelEntity = () => {
     const ch = channel();
@@ -190,11 +268,7 @@ function NewTop(props: { channelId: string }) {
       channelType: ch.channel_type,
       teamId: ch.team_id ?? undefined,
       ownerId: ch.owner_id,
-      isParticipant: participantsQuery.isSuccess
-        ? (participantsQuery.data ?? []).some(
-            (participant) => participant.user_id === userId()
-          )
-        : undefined,
+      isParticipant: participantsQuery.isSuccess ? isParticipant() : undefined,
     });
   };
 
@@ -308,6 +382,20 @@ function NewTop(props: { channelId: string }) {
               icon: TrashIcon,
               action: picture.remove,
               condition: () => picture.isAvailable() && picture.hasPicture(),
+            },
+            {
+              group: 'delete',
+              label: () => t('entityActions.leaveChannel'),
+              icon: SignOutIcon,
+              condition: showLeave,
+              get disabledReason() {
+                if (cannotLeavePrivateChannel())
+                  return t('entityActions.leaveChannelMinimumMembers');
+                if (confirmingLeave() || leave.isPending)
+                  return t('entityActions.leaveChannel');
+                return undefined;
+              },
+              action: () => fireAndForget(leaveChannel(), 'channel-header'),
             },
           ]}
         />

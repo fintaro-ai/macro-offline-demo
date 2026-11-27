@@ -20,6 +20,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
+    env: { VITE_ENABLE_UPSTREAM_BILLING: 'true' },
     command: `bunx vite --config src/features/settings/computers/browser-test/vite.config.ts --port ${port}`,
     cwd: webDirectory,
     url: `http://127.0.0.1:${port}`,

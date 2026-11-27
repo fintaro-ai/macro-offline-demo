@@ -147,7 +147,10 @@ pub fn run(args: &LocalE2eArgs) -> Result<()> {
         endpoints.generated_env.display()
     );
 
-    run_seed(&endpoints)?;
+    run_seed(
+        &endpoints,
+        matches!(args.suite, LocalE2eSuite::Web | LocalE2eSuite::All),
+    )?;
     let test_env = endpoints.test_env();
     match args.suite {
         LocalE2eSuite::Web => run_web(&test_env, args.ui, &args.test_args),
@@ -167,7 +170,7 @@ fn validate_args(args: &LocalE2eArgs) -> Result<()> {
     Ok(())
 }
 
-fn run_seed(endpoints: &Endpoints) -> Result<()> {
+fn run_seed(endpoints: &Endpoints, web_session: bool) -> Result<()> {
     println!("\nSeeding local E2E fixtures...");
     let mut env = load_generated_env(&endpoints.generated_env)?;
     env.insert("LOCAL_E2E_SEED".into(), "true".into());
@@ -190,6 +193,9 @@ fn run_seed(endpoints: &Endpoints) -> Result<()> {
         .args(["-p", "seed_cli", "--", "scenario", "local-e2e-smoke"])
         .envs(env)
         .env_remove("SQLX_OFFLINE");
+    if web_session {
+        command.arg("--web-session");
+    }
     require_success(&mut command, "local E2E seed")
 }
 

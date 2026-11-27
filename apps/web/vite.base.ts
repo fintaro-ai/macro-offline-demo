@@ -631,7 +631,9 @@ export const createAppViteConfig = (): UserConfigFn => {
     const NO_MINIFY = process.env.NO_MINIFY === 'true';
 
     return {
-      base: command === 'serve' ? '/' : '/app',
+      // The value must end with /. Vite's %BASE_URL% is the URL pathname, so
+      // "/app" becomes "/app" and "%BASE_URL%manifest.json" is "/appmanifest.json".
+      base: command === 'serve' ? '/' : '/app/',
       assetsInclude: ['**/*.glb'],
       css: {
         preprocessorMaxWorkers: true,
@@ -821,6 +823,7 @@ function defineEnv(mode: string, command: string) {
   return {
     'import.meta.env.__APP_VERSION__': JSON.stringify(appVersion),
     'import.meta.env.__APP_BUILD_TIME__': JSON.stringify(appBuildTime),
+    'import.meta.env.__VITE_COMMAND__': JSON.stringify(command),
     'import.meta.env.ASSETS_PATH': JSON.stringify(getAssetsPath(mode, command)),
     'import.meta.env.__LOCAL_DOCKER__': process.env.LOCAL_DOCKER === 'true',
     'import.meta.env.__LOCAL_JWT__': JSON.stringify(process.env.LOCAL_JWT),

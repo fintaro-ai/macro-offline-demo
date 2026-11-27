@@ -22,6 +22,11 @@ export default {
   askMacro: `Ask ${APP_NAME}`,
   setChannelPicture: 'Set channel picture',
   removeChannelPicture: 'Remove channel picture',
+  leaveChannel: 'Leave channel',
+  leaveChannelTitle: 'Leave this channel?',
+  leaveChannelDescription:
+    'You will stop receiving messages from this channel.',
+  leaveChannelMinimumMembers: 'Invite a third member',
   favorite: 'Favorite',
   unfavorite: 'Unfavorite',
   removeFromFavorites: 'Remove from favorites',
@@ -126,6 +131,7 @@ export default {
   toastChannelAccessRequestFailed: 'Could not send your request to join',
   toastChannelAccessWithdrawalFailed: 'Could not withdraw your request',
   toastChannelAccessResolveFailed: 'Could not answer this request',
+  toastChannelLeaveFailed: 'Could not leave this channel. Please try again.',
   toastAutoArchiveFailed: 'Could not update auto-archive',
   toastCopied: 'Copied',
   toastCopiedCount: {

@@ -1909,6 +1909,44 @@ export type UserUnsubscribe = {
     snoozed_until?: string | null;
 };
 
+/**
+ * Response for the public VAPID key.
+ */
+export type VapidPublicKeyResponse = {
+    /**
+     * Uncompressed public key, base64url, derived from the server's private key.
+     */
+    publicKey: string;
+};
+
+/**
+ * Browser push subscription sent by `pushManager.subscribe`.
+ */
+export type WebPushSubscriptionRequest = {
+    /**
+     * Browser auth secret, base64url.
+     */
+    auth: string;
+    /**
+     * Push service URL. The path is a token and is not logged.
+     */
+    endpoint: string;
+    /**
+     * Browser P-256 public key, base64url.
+     */
+    p256dh: string;
+};
+
+/**
+ * Endpoint to remove for the signed-in user.
+ */
+export type WebPushUnsubscribeRequest = {
+    /**
+     * Push service URL to delete for this user.
+     */
+    endpoint: string;
+};
+
 export type HealthHandlerData = {
     body?: never;
     path?: never;
@@ -2518,3 +2556,62 @@ export type GetTypedNotificationByIdResponses = {
 };
 
 export type GetTypedNotificationByIdResponse = GetTypedNotificationByIdResponses[keyof GetTypedNotificationByIdResponses];
+
+export type DeleteWebPushSubscriptionData = {
+    body: WebPushUnsubscribeRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/web_push/subscriptions';
+};
+
+export type DeleteWebPushSubscriptionErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+};
+
+export type DeleteWebPushSubscriptionError = DeleteWebPushSubscriptionErrors[keyof DeleteWebPushSubscriptionErrors];
+
+export type DeleteWebPushSubscriptionResponses = {
+    200: unknown;
+};
+
+export type PutWebPushSubscriptionData = {
+    body: WebPushSubscriptionRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/web_push/subscriptions';
+};
+
+export type PutWebPushSubscriptionErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    500: ErrorResponse;
+    503: ErrorResponse;
+};
+
+export type PutWebPushSubscriptionError = PutWebPushSubscriptionErrors[keyof PutWebPushSubscriptionErrors];
+
+export type PutWebPushSubscriptionResponses = {
+    200: unknown;
+};
+
+export type GetWebPushVapidPublicKeyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/web_push/vapid_public_key';
+};
+
+export type GetWebPushVapidPublicKeyErrors = {
+    401: ErrorResponse;
+    503: ErrorResponse;
+};
+
+export type GetWebPushVapidPublicKeyError = GetWebPushVapidPublicKeyErrors[keyof GetWebPushVapidPublicKeyErrors];
+
+export type GetWebPushVapidPublicKeyResponses = {
+    200: VapidPublicKeyResponse;
+};
+
+export type GetWebPushVapidPublicKeyResponse = GetWebPushVapidPublicKeyResponses[keyof GetWebPushVapidPublicKeyResponses];

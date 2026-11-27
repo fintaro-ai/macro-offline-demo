@@ -17,7 +17,6 @@ default = ["inbound", "outbound", "ports"]
 inbound = [
   "dep:axum",
   "dep:axum-extra",
-  "dep:channels",
   "dep:entity_access",
   "entity_access/inbound",
   "entity_access/ports",
@@ -41,7 +40,7 @@ realtime = [
   "macro_event_broker/outbound",
   "outbound",
 ]
-ports = ["dep:entity_access", "entity_access/ports", "dep:rootcause", "dep:tokio", "messages/ports"]
+ports = ["dep:channels", "dep:entity_access", "entity_access/ports", "dep:rootcause", "dep:tokio", "messages/ports"]
 test-utils = ["dep:mockall", "ports"]
 
 [dependencies]

@@ -33,6 +33,9 @@ pub mod mention_events;
 pub mod message_delivery;
 /// Domain models for channel messages.
 pub mod models;
+/// Deployment-specific constraints on membership and lifecycle changes.
+#[cfg(feature = "ports")]
+pub mod participant_policy;
 #[cfg(feature = "ports")]
 /// Port traits for channel messages.
 pub mod ports;

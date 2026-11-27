@@ -394,14 +394,7 @@ pub async fn run() -> anyhow::Result<()> {
             .map(|provider| jev::domain::JevClassifier::new(provider, recorder.clone())),
         universal_input::domain::temporal::WithTemporalExtraction::new(
             universal_input::domain::search::WithSearchExtraction::new(
-                universal_input::domain::FallbackFieldExtractor::new(
-                    universal_input::outbound::clairic::ClairicFieldExtractor::from_config(
-                        &config.cloudflare_account_id,
-                        &config.cloudflare_api_token,
-                        recorder.clone(),
-                    )?,
-                    universal_input::outbound::AgentFieldExtractor::new(recorder.clone()),
-                ),
+                universal_input::outbound::AgentFieldExtractor::new(recorder.clone()),
             ),
             universal_input::outbound::temporal::AgentTemporalExtractor::new(recorder.clone()),
         ),
@@ -422,7 +415,9 @@ pub async fn run() -> anyhow::Result<()> {
         product_analytics::ProductAnalytics::new(
             config.posthog_api_key.value(),
             config.posthog_host.value(),
-            config.umami(),
+            config.umami(user_consent::objection_lookup::pg_objection_lookup(
+                pool.clone(),
+            )),
             config.environment,
             &pool,
         ),
@@ -684,6 +679,10 @@ pub async fn run() -> anyhow::Result<()> {
     // Notion imports started from sessions, public MCP, and the cognition
     // routes share these jobs and hand their runs over on shutdown.
     let import_jobs = ai_tools::ImportJobs::new();
+    let participant_policy = teams::outbound::feedback_channel_repo::participant_policy(
+        pool.clone(),
+        config.team_feedback_channel_contacts.value(),
+    );
     let tool_context = ai_tools::build_tool_service_context_from_env(
         pool.clone(),
         event_broker_tracker.clone(),
@@ -700,6 +699,7 @@ pub async fn run() -> anyhow::Result<()> {
                 Arc::new(config.auth_service_client()?),
             ),
         ),
+        participant_policy.clone(),
     )
     .await
     .context("failed to build the in-memory agent tool context")?;
@@ -709,6 +709,7 @@ pub async fn run() -> anyhow::Result<()> {
         event_broker_tracker.clone(),
         import_jobs.clone(),
         mcp_http,
+        participant_policy,
     )
     .await
     .context("failed to compose cognition APIs")?;
@@ -1778,7 +1779,7 @@ pub async fn run() -> anyhow::Result<()> {
     // harness's prompt queue and capture what the turn changed, and a
     // runtime closed on purpose archives its session when its owner opted in.
     let auto_archive_tasks = tokio_util::task::TaskTracker::new();
-    // While a turn runs tool calls, Nemotron words them as one live status
+    // While a turn runs tool calls, the gateway model words them as one live status
     // line for the session's viewers, throttled per turn.
     let activity_summary_tasks = tokio_util::task::TaskTracker::new();
     let activity_summaries = agent_session::domain::activity_summary::ActivitySummaries::new(
@@ -1787,7 +1788,7 @@ pub async fn run() -> anyhow::Result<()> {
             connection_gateway.clone(),
             session_audience.clone(),
         ),
-        agent_session::outbound::activity_summarizer::NemotronActivitySummarizer::new(
+        agent_session::outbound::activity_summarizer::GatewayActivitySummarizer::new(
             recorder.clone(),
         ),
         admission.clone(),

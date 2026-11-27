@@ -18,38 +18,35 @@
 //! # Idempotency
 //!
 //! `team.feedback_channel_id` is the marker. It is claimed with a single
-//! `UPDATE ... WHERE feedback_channel_id IS NULL`, so of any number of
-//! concurrent or repeated attempts exactly one keeps its channel; the others
-//! delete the channel they just made. Joins never create a channel: they only
+//! `UPDATE ... WHERE feedback_channel_id IS NULL` in the channel creation
+//! transaction, so concurrent attempts can publish only the channel they marked. Joins never create a channel: they only
 //! add the member to the channel the marker names. A team that has no marker
 //! (created before the feature, or while it was off) stays without one.
 //!
 //! # Leaving and deleting
 //!
 //! A member who is removed or leaves is taken out of the channel, unless they
-//! are one of the contacts. The team owner can never be removed from their
-//! team (the repository refuses it), so the owner, who owns the channel and
-//! cannot be taken out of it, only ever leaves by deleting the team. Deleting
-//! the team deletes the channel: the owner may delete it, and every other
-//! participant, whether customer or contact, loses it with it. The marker is
-//! read before the team row goes, because the row takes the marker with it.
+//! are one of the contacts. The channel remains tied to its team even when
+//! the team owner leaves the channel. Team deletion reads the locked marker
+//! and removes the channel in the same transaction as the team row.
 //!
 //! # Owner is a contact
 //!
 //! A team owned by one of the contacts is the operator's own team, and
 //! "feedback to yourself" is noise, so no channel is made for it.
 
-use std::{collections::HashSet, fmt, future::Future, pin::Pin};
+use std::{collections::HashSet, fmt, future::Future, pin::Pin, sync::Arc};
 
 use channels::domain::{
-    models::{
-        AddParticipantsRequest, ChannelType, CreateChannelRequest, RemoveParticipantsRequest,
-        Sender,
-    },
+    models::{AddParticipantsRequest, ChannelType, CreateChannelRequest, Sender},
     ports::ChannelService,
 };
 use macro_user_id::user_id::MacroUserIdStr;
 use uuid::Uuid;
+
+use super::feedback_participant_policy::{
+    FeedbackParticipantRepository, is_eligible, operator_team,
+};
 
 #[cfg(test)]
 mod test;
@@ -168,26 +165,21 @@ pub trait TeamFeedbackChannel: fmt::Debug + Send + Sync + 'static {
         member: MacroUserIdStr<'static>,
     ) -> FeedbackChannelFuture<'_>;
 
-    /// `member` left the team or was removed from it, and every effect of
-    /// that has been committed.
+    /// Notify about feedback memberships revoked by a committed team removal.
     fn member_removed(
         &self,
         team_id: Uuid,
         member: MacroUserIdStr<'static>,
+        revoked_channels: Vec<Uuid>,
     ) -> FeedbackChannelFuture<'_>;
 
-    /// The team is about to be deleted: returns its feedback channel, which
-    /// must be read now because the team row holds the marker. Pass the
-    /// result to [`TeamFeedbackChannel::team_deleted`] once the team is gone.
-    fn team_deleting(&self, team_id: Uuid) -> FeedbackChannelFuture<'_, Option<Uuid>>;
-
-    /// The team was deleted. `channel_id` is what [`TeamFeedbackChannel::team_deleting`]
-    /// returned and `owner` the team's owner, who owns the channel.
+    /// The team was deleted. The deletion transaction recorded its feedback channel.
     fn team_deleted(
         &self,
         team_id: Uuid,
         channel_id: Uuid,
         owner: MacroUserIdStr<'static>,
+        participant_ids: Vec<MacroUserIdStr<'static>>,
     ) -> FeedbackChannelFuture<'_>;
 }
 
@@ -209,12 +201,13 @@ impl TeamFeedbackChannel for NoOpTeamFeedbackChannel {
         Box::pin(async {})
     }
 
-    fn member_removed(&self, _: Uuid, _: MacroUserIdStr<'static>) -> FeedbackChannelFuture<'_> {
+    fn member_removed(
+        &self,
+        _: Uuid,
+        _: MacroUserIdStr<'static>,
+        _: Vec<Uuid>,
+    ) -> FeedbackChannelFuture<'_> {
         Box::pin(async {})
-    }
-
-    fn team_deleting(&self, _: Uuid) -> FeedbackChannelFuture<'_, Option<Uuid>> {
-        Box::pin(async { None })
     }
 
     fn team_deleted(
@@ -222,13 +215,14 @@ impl TeamFeedbackChannel for NoOpTeamFeedbackChannel {
         _: Uuid,
         _: Uuid,
         _: MacroUserIdStr<'static>,
+        _: Vec<MacroUserIdStr<'static>>,
     ) -> FeedbackChannelFuture<'_> {
         Box::pin(async {})
     }
 }
 
 /// Storage the feedback channel needs.
-pub trait FeedbackChannelRepository: Send + Sync + 'static {
+pub trait FeedbackChannelRepository: FeedbackParticipantRepository {
     /// The subset of `users` that have an account.
     fn existing_users(
         &self,
@@ -240,14 +234,6 @@ pub trait FeedbackChannelRepository: Send + Sync + 'static {
         &self,
         team_id: Uuid,
     ) -> impl Future<Output = Result<Option<Uuid>, anyhow::Error>> + Send;
-
-    /// Records `channel_id` as the team's feedback channel unless it already
-    /// has one, atomically. Returns whether this call recorded it.
-    fn claim_feedback_channel(
-        &self,
-        team_id: Uuid,
-        channel_id: Uuid,
-    ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
 }
 
 /// Posts the configured first message.
@@ -263,16 +249,17 @@ pub trait FeedbackWelcomePoster: Send + Sync + 'static {
 
 /// Creates the feedback channel for new teams and adds joiners to it.
 pub struct FeedbackChannelProvisioner<CS, R, P> {
-    config: FeedbackChannelConfig,
-    channels: CS,
-    repo: R,
+    config: Option<FeedbackChannelConfig>,
+    contacts: Vec<String>,
+    channels: Arc<CS>,
+    repo: Arc<R>,
     welcome: P,
 }
 
 impl<CS, R, P> fmt::Debug for FeedbackChannelProvisioner<CS, R, P> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("FeedbackChannelProvisioner")
-            .field("contacts", &self.config.contacts.len())
+            .field("contacts", &self.contacts.len())
             .finish_non_exhaustive()
     }
 }
@@ -284,11 +271,22 @@ where
     P: FeedbackWelcomePoster,
 {
     /// A provisioner for the configured contacts.
-    pub fn new(config: FeedbackChannelConfig, channels: CS, repo: R, welcome: P) -> Self {
+    pub fn new(config: Option<FeedbackChannelConfig>, channels: CS, repo: R, welcome: P) -> Self {
+        let contacts = config
+            .as_ref()
+            .map(|config| {
+                config
+                    .contacts()
+                    .iter()
+                    .map(|contact| contact.as_ref().to_owned())
+                    .collect()
+            })
+            .unwrap_or_default();
         Self {
             config,
-            channels,
-            repo,
+            contacts,
+            channels: Arc::new(channels),
+            repo: Arc::new(repo),
             welcome,
         }
     }
@@ -301,7 +299,8 @@ where
         team_name: &str,
         owner: MacroUserIdStr<'static>,
     ) {
-        if self.config.contacts.contains(&owner) {
+        let Some(config) = &self.config else { return };
+        if config.contacts.contains(&owner) {
             tracing::info!(
                 %team_id,
                 "no team feedback channel: the team owner is one of the contacts"
@@ -319,15 +318,14 @@ where
                 return;
             }
         }
-        let existing = match self.repo.existing_users(&self.config.contacts).await {
+        let existing = match self.repo.existing_users(&config.contacts).await {
             Ok(existing) => existing,
             Err(error) => {
                 tracing::error!(?error, %team_id, "unable to look up the team feedback channel contacts");
                 return;
             }
         };
-        let (present, missing): (Vec<_>, Vec<_>) = self
-            .config
+        let (present, missing): (Vec<_>, Vec<_>) = config
             .contacts
             .iter()
             .cloned()
@@ -335,65 +333,62 @@ where
         for contact in &missing {
             tracing::warn!(%team_id, %contact, "team feedback channel contact has no account; skipping them");
         }
+        let (accounts, permit) = match self.repo.team_accounts(&self.contacts).await {
+            Ok(accounts) => accounts,
+            Err(error) => {
+                tracing::error!(?error, %team_id, "unable to look up feedback channel contact memberships");
+                return;
+            }
+        };
+        let operator = operator_team(&self.contacts, &accounts).filter(|&id| id != team_id);
+        let present: Vec<_> = present
+            .into_iter()
+            .filter(|contact| {
+                accounts
+                    .get(contact.as_ref())
+                    .is_some_and(|account| Some(account.team_id) == operator && !account.is_agent)
+            })
+            .collect();
         let Some(sender) = present.first().cloned() else {
-            tracing::warn!(%team_id, "no team feedback channel: none of the contacts has an account");
+            tracing::warn!(%team_id, "no team feedback channel: no contact belongs to an unambiguous operator team");
             return;
         };
 
-        let channel_id = match self
-            .channels
-            .create_system_channel(
-                owner.clone(),
-                CreateChannelRequest {
-                    name: Some(self.config.channel_name(team_name)),
-                    channel_type: ChannelType::Private,
-                    team_id: None,
-                    auto_join_team: false,
-                    participants: present.iter().cloned().collect(),
+        let channels = self.channels.clone();
+        let participant_count = present.len() + 1;
+        let request = CreateChannelRequest {
+            name: Some(config.channel_name(team_name)),
+            channel_type: ChannelType::Private,
+            team_id: None,
+            auto_join_team: false,
+            participants: present.into_iter().collect(),
+        };
+        let result = permit
+            .persist(
+                async move {
+                    channels
+                        .create_marked_feedback_channel(owner, team_id, request)
+                        .await?
+                        .map(|created| created.id.parse::<Uuid>().map_err(anyhow::Error::from))
+                        .transpose()
                 },
+                anyhow::Error::from,
             )
-            .await
-            .map_err(anyhow::Error::from)
-            .and_then(|created| created.id.parse::<Uuid>().map_err(anyhow::Error::from))
-        {
-            Ok(channel_id) => channel_id,
+            .await;
+        let channel_id = match result {
+            Ok(Some(channel_id)) => channel_id,
+            Ok(None) => return,
             Err(error) => {
                 tracing::error!(?error, %team_id, "unable to create the team feedback channel");
                 return;
             }
         };
-
-        match self.repo.claim_feedback_channel(team_id, channel_id).await {
-            Ok(true) => {}
-            outcome => {
-                match outcome {
-                    Ok(_) => tracing::info!(
-                        %team_id, %channel_id,
-                        "another call already made the team feedback channel; removing this one"
-                    ),
-                    Err(error) => tracing::error!(
-                        ?error, %team_id, %channel_id,
-                        "unable to record the team feedback channel; removing it"
-                    ),
-                }
-                // The owner created it, so the owner may delete it. A failed
-                // delete leaves an unreferenced private channel, nothing worse.
-                if let Err(error) = self
-                    .channels
-                    .delete_channel(Sender::new_from_user(owner), channel_id)
-                    .await
-                {
-                    tracing::error!(?error, %team_id, %channel_id, "unable to remove the surplus team feedback channel");
-                }
-                return;
-            }
-        }
         tracing::info!(
-            %team_id, %channel_id, participants = present.len() + 1,
+            %team_id, %channel_id, participants = participant_count,
             "created the team feedback channel"
         );
 
-        if let Some(welcome) = self.config.welcome()
+        if let Some(welcome) = config.welcome()
             && let Err(error) = self
                 .welcome
                 .post_welcome(sender, channel_id, welcome.to_owned())
@@ -414,18 +409,40 @@ where
                 return;
             }
         };
-        if let Err(error) = self
-            .channels
-            .add_participants(
-                Sender::new_from_user(member.clone()),
-                channel_id,
-                AddParticipantsRequest {
-                    participants: HashSet::from([member.clone()]),
+        let users = [member.as_ref().to_owned()];
+        let (accounts, permit) = match self.repo.team_accounts(&users).await {
+            Ok(accounts) => accounts,
+            Err(error) => {
+                tracing::error!(?error, %team_id, %channel_id, "unable to check feedback channel membership");
+                return;
+            }
+        };
+        if !accounts
+            .get(member.as_ref())
+            .is_some_and(|account| is_eligible(account, team_id, None, false))
+        {
+            return;
+        }
+        let channels = self.channels.clone();
+        if let Err(error) = permit
+            .persist(
+                async move {
+                    channels
+                        .add_participants(
+                            Sender::new_from_user(member.clone()),
+                            channel_id,
+                            AddParticipantsRequest {
+                                participants: HashSet::from([member]),
+                            },
+                        )
+                        .await
+                        .map_err(anyhow::Error::from)
                 },
+                anyhow::Error::from,
             )
             .await
         {
-            tracing::error!(?error, %team_id, %channel_id, %member, "unable to add the new team member to the feedback channel");
+            tracing::error!(?error, %team_id, %channel_id, "unable to add the new team member to the feedback channel");
         }
     }
 }
@@ -436,62 +453,15 @@ where
     R: FeedbackChannelRepository,
     P: FeedbackWelcomePoster,
 {
-    /// Takes `member` out of the team's feedback channel, if it has one,
-    /// unless they are one of the contacts. Removing someone who is not in
-    /// the channel changes nothing.
-    async fn remove_member(&self, team_id: Uuid, member: MacroUserIdStr<'static>) {
-        if self.config.contacts.contains(&member) {
-            return;
-        }
-        let channel_id = match self.repo.feedback_channel_id(team_id).await {
-            Ok(Some(channel_id)) => channel_id,
-            Ok(None) => return,
-            Err(error) => {
-                tracing::error!(?error, %team_id, %member, "unable to look up the team feedback channel");
-                return;
+    async fn notify_member_removed(&self, member: MacroUserIdStr<'static>, channels: &[Uuid]) {
+        for &channel_id in channels {
+            if let Err(error) = self
+                .channels
+                .notify_feedback_membership_revoked(member.clone(), channel_id)
+                .await
+            {
+                tracing::error!(?error, %channel_id, "unable to notify a feedback membership revocation");
             }
-        };
-        if let Err(error) = self
-            .channels
-            .remove_participants(
-                Sender::new_from_user(member.clone()),
-                channel_id,
-                RemoveParticipantsRequest {
-                    participants: vec![member.as_ref().to_owned()],
-                },
-            )
-            .await
-        {
-            tracing::error!(?error, %team_id, %channel_id, %member, "unable to remove the former team member from the feedback channel");
-        }
-    }
-
-    /// The team's feedback channel, for the caller to hand back once the team is gone.
-    async fn channel_before_deletion(&self, team_id: Uuid) -> Option<Uuid> {
-        self.repo
-            .feedback_channel_id(team_id)
-            .await
-            .inspect_err(|error| {
-                tracing::error!(?error, %team_id, "unable to look up the team feedback channel before the team is deleted");
-            })
-            .ok()
-            .flatten()
-    }
-
-    /// Deletes the channel of a deleted team. Only its owner may, and the
-    /// owner of a team's channel is the team's owner.
-    async fn delete_channel(
-        &self,
-        team_id: Uuid,
-        channel_id: Uuid,
-        owner: MacroUserIdStr<'static>,
-    ) {
-        if let Err(error) = self
-            .channels
-            .delete_channel(Sender::new_from_user(owner), channel_id)
-            .await
-        {
-            tracing::error!(?error, %team_id, %channel_id, "unable to delete the feedback channel of a deleted team");
         }
     }
 }
@@ -521,22 +491,24 @@ where
 
     fn member_removed(
         &self,
-        team_id: Uuid,
+        _: Uuid,
         member: MacroUserIdStr<'static>,
+        revoked_channels: Vec<Uuid>,
     ) -> FeedbackChannelFuture<'_> {
-        Box::pin(async move { self.remove_member(team_id, member).await })
-    }
-
-    fn team_deleting(&self, team_id: Uuid) -> FeedbackChannelFuture<'_, Option<Uuid>> {
-        Box::pin(async move { self.channel_before_deletion(team_id).await })
+        Box::pin(async move { self.notify_member_removed(member, &revoked_channels).await })
     }
 
     fn team_deleted(
         &self,
-        team_id: Uuid,
+        _: Uuid,
         channel_id: Uuid,
         owner: MacroUserIdStr<'static>,
+        participant_ids: Vec<MacroUserIdStr<'static>>,
     ) -> FeedbackChannelFuture<'_> {
-        Box::pin(async move { self.delete_channel(team_id, channel_id, owner).await })
+        Box::pin(async move {
+            self.channels
+                .notify_feedback_channel_deleted(owner, channel_id, participant_ids)
+                .await
+        })
     }
 }

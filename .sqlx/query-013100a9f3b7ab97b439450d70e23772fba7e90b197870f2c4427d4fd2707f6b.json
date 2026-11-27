@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT endpoint, endpoint_host, p256dh, auth_secret\n            FROM notification_web_push_subscription\n            WHERE id = $1 AND user_id = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "endpoint",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "endpoint_host",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 2,
+        "name": "p256dh",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 3,
+        "name": "auth_secret",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "013100a9f3b7ab97b439450d70e23772fba7e90b197870f2c4427d4fd2707f6b"
+}

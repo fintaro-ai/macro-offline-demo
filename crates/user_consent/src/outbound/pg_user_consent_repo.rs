@@ -8,6 +8,7 @@ use sqlx::PgPool;
 
 use crate::domain::models::{ConsentDecision, ConsentPurpose, PurposeState};
 use crate::domain::ports::UserConsentRepo;
+use crate::domain::terms::{AcceptWorkspaceTerms, TermsAcceptance, WorkspaceTermsRepo};
 
 /// PostgreSQL-backed consent repository, on `user_consent_event`.
 #[derive(Clone)]
@@ -106,5 +107,54 @@ impl UserConsentRepo for PgUserConsentRepo {
         .execute(&self.pool)
         .await?;
         Ok(result.rows_affected())
+    }
+}
+
+impl WorkspaceTermsRepo for PgUserConsentRepo {
+    #[tracing::instrument(err, skip_all)]
+    async fn terms_acceptance(
+        &self,
+        user_id: &MacroUserIdStr<'_>,
+        text_version: &str,
+    ) -> Result<Option<TermsAcceptance>, Self::Err> {
+        sqlx::query_as!(
+            TermsAcceptance,
+            r#"
+            SELECT created_at AS accepted_at, client
+            FROM user_consent_event
+            WHERE user_id = $1
+              AND text_version = $2
+              AND purpose = 'nutzungsbedingungen'
+            "#,
+            user_id.as_ref(),
+            text_version,
+        )
+        .fetch_optional(&self.pool)
+        .await
+    }
+
+    #[tracing::instrument(err, skip_all)]
+    async fn append_terms_acceptance(
+        &self,
+        user_id: &MacroUserIdStr<'_>,
+        acceptance: &AcceptWorkspaceTerms,
+    ) -> Result<(), Self::Err> {
+        sqlx::query!(
+            r#"
+            INSERT INTO user_consent_event
+                (user_id, purpose, granted, text_version, app_version, client, source)
+            VALUES ($1, 'nutzungsbedingungen', true, $2, $3, $4, $5)
+            ON CONFLICT (user_id, text_version) WHERE purpose = 'nutzungsbedingungen'
+            DO NOTHING
+            "#,
+            user_id.as_ref(),
+            acceptance.text_version,
+            acceptance.app_version,
+            acceptance.client.as_str(),
+            acceptance.source.as_str(),
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
     }
 }

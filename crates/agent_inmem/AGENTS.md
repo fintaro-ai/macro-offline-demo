@@ -53,6 +53,8 @@ milliseconds instead of waiting on container provisioning.
 - `src/domain/model_access.rs` (`SessionModels`) and `AgentState::turn_agent_key`:
   an agent with its own usable API key (`agent_api_keys`) runs every turn on
   it without admission, and its session offers only that provider's models.
+  Paid sessions on deployment keys resume with the chat default when their
+  saved model leaves the supported catalog.
 
 ## Scope
 
@@ -128,7 +130,7 @@ MCP catalog lacks any `mcp__macro_internal__` code tool fails
   before it, so a follow-up keeps the previous turn's entities.
 - `auto` is a picker entry, not a routable id: `RigTurnEngine` asks its
   `AutoModelSelector` (Jev through cognition's named decisions, 1 s budget) per turn and runs
-  Opus 5.5 (hard), GPT-6.1 Sol (mid) or Gemini 3.8 Flash (simple, and
+  Opus 5.5 (hard), GPT-6.1 Sol (mid) or the Fast model (simple, and
   whenever Jev is unavailable). Capability lookups go through
   `models::resolve`.
 - Owners with the `auto-skills` flag route each turn's request to their skills

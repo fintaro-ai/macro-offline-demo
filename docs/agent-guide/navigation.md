@@ -387,7 +387,11 @@ sit side by side; sizes are not in the URL. Legacy fixed `type/id`
 pane routes remain accepted. Known app-view URLs under `/app/component/` redirect
 to their canonical paths above; legacy composers keep their existing paths. Split-specific view state uses positionally
 namespaced query parameters such as `s0.drive.sort=created_at`. Route identity
-and breadcrumb nesting remain in the path. Home, Email, Tasks, Channels, and
+and breadcrumb nesting remain in the path. Opening a link retains its
+unprefixed query parameters, including repeated keys and percent escapes.
+After a web session expires, sign-in returns to the same path, query and
+fragment. Open `/app/tasks?tag=a%26b&tag=c%20d#section` to check that round trip.
+Home, Email, Tasks, Channels, and
 Customers store the selected tab under `sN.home.tab`, `sN.mail.tab`,
 `sN.tasks.tab`, `sN.channels.tab`, and `sN.crm.tab`. Customers uses `people`,
 `list:<uuid>`, or `hidden`; a pipeline is a path instead. Companies is the
@@ -896,15 +900,12 @@ type prediction. The classifier chooses a form; extraction supplies its addressi
 and outgoing body. It recognizes AI, global Macro search, email,
 Markdown note, task, calendar event, or message/DM. The main editor keeps focus
 while editable fields appear below it. **Content type** defaults to **Auto**;
-the strongest candidate starts a draft even when the scores are close. Field
-extraction uses Cloudflare Clairic when its Workers AI account/token are configured,
-with Nemotron as the fallback for missing configuration, provider errors, timeouts,
-or unusable results. Clairic selects text from the draft; it does not rewrite prose.
-Nemotron separately extracts structured temporal expressions and exact source
-spans for tasks and events. Rust resolves these against the request time and
-timezone, including this/next calendar-week semantics. Only complete, valid suggestions enter the editable form.
-Absent Clairic values remain empty; uncertain nonempty values and outgoing body
-spans that end early use the existing fallback. Manual edits retain precedence.
+the strongest candidate starts a draft even when the scores are close.
+GPT-5.4 mini extracts fields and temporal facts through the configured OpenAI
+gateway. Rust resolves the exact temporal source spans against the request
+time and timezone, including this/next calendar-week semantics. Only complete,
+valid suggestions enter the editable form. When extraction is unavailable,
+the form still accepts manual entry. Manual edits retain precedence.
 Bug reports and prioritized problems count as tasks. **Cmd/Ctrl+Shift+Right** cycles through
 types in likelihood order; **Cmd/Ctrl+Shift+Left** cycles backward. The icon and
 type pill opens **Content type**; there is no Next type button. Choosing a type, cycling, or editing a field locks the type.
@@ -1031,7 +1032,7 @@ cue beneath the date/time range draws attention to the inferred AM/PM; editing t
 time removes that cue. The temporal model identifies clock facts, explicit AM/PM and day parts;
 Rust resolves them, marks assumed AM/PM, validates timestamps and supplies
 a one-hour end when absent. Explicit equal or reversed ends remain unresolved. Extraction suggestions remain
-editable and require review, particularly when using the preview Clairic model.
+editable and require review.
 This flow creates new emails/events/tasks; replying, forwarding and updating
 existing entities remain follow-up scope.
 Relative starts such as “in 30 minutes” do not set the event's duration;
