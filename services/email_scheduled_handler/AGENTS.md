@@ -5,11 +5,15 @@
 Email feature: Lambda, triggered every minute by EventBridge, that finds
 due delivery/reconciliation work and terminal deferred message deletions, then
 publishes a `ScheduledPubsubMessage` for the email worker to process.
+Self-hosted stacks have no EventBridge: the `email_scheduled_local_worker`
+binary (`src/bin/local_worker.rs`) runs the same scan in a loop.
 
 ## Start here
 
 - `src/outbound.rs`: recovery selection and queue adapters;
   `src/handler.rs` invokes the email domain recovery scanner;
+  `src/context.rs` builds it for both entry points; `src/worker.rs` is the
+  fixed-interval loop (`SCAN_INTERVAL_SECS`, default 60) with SIGTERM shutdown;
   `README.md` explains the trigger cadence and the `scheduled_messages` table.
 
 ## Scope
