@@ -126,9 +126,8 @@ async function nativeSsoLogin(
 /**
  * The hosted OAuth callback sets cookies on macro.com. A proxied browser, and
  * every native shell, needs the session-code handoff to establish cookies
- * locally instead. A local stack's callback runs on the auth service's own
- * port, where its cookies would reach every stack on the machine, so its proxy
- * ignores them and needs the handoff too.
+ * locally instead. Local stacks use the handoff so the session lands on the
+ * frontend's hostname even when it differs from the configured callback host.
  */
 function needsSessionCodeHandoff(authUrl: URL): boolean {
   return (

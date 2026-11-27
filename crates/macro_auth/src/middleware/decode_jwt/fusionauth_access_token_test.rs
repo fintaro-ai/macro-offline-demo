@@ -154,3 +154,70 @@ fn tokens_not_issued_by_fusionauth_for_this_application_are_rejected() {
         );
     }
 }
+
+#[test]
+fn sso_id_token_is_bound_to_nonce_issuer_audience_and_signature() {
+    let claims = serde_json::json!({"sub":"fusion-user", "nonce":"expected-nonce", "aud":"macro-app", "iss":"auth.macro.test", "exp":4_102_444_800_u64});
+    let access_claims = with("exp", 4_102_444_800_u64.into());
+    let access_token = sign(Algorithm::HS256, FUSIONAUTH_SECRET, &access_claims);
+    let token = sign(Algorithm::HS256, FUSIONAUTH_SECRET, &claims);
+    let validate = |id_token: &str, nonce: &str| {
+        validate_fusionauth_sso_tokens(id_token, &access_token, nonce, &args())
+    };
+
+    // The provider may temporarily omit the custom Macro claims.
+    assert!(validate_macro_access_token(&access_token, &args()).is_err());
+    assert!(validate(&token, "expected-nonce").is_ok());
+    assert!(validate(&token, "other-nonce").is_err());
+    assert!(
+        validate(
+            &sign(Algorithm::HS256, "wrong-key", &claims),
+            "expected-nonce"
+        )
+        .is_err()
+    );
+    for (claim, value) in [
+        ("aud", "wrong-app".into()),
+        ("iss", "wrong-issuer".into()),
+        ("exp", 1.into()),
+        ("nonce", serde_json::Value::Null),
+    ] {
+        let mut invalid = claims.clone();
+        invalid[claim] = value;
+        assert!(
+            validate(
+                &sign(Algorithm::HS256, FUSIONAUTH_SECRET, &invalid),
+                "expected-nonce"
+            )
+            .is_err()
+        );
+    }
+    for claim in ["exp", "aud", "iss", "sub", "nonce"] {
+        let mut invalid = claims.clone();
+        invalid.as_object_mut().unwrap().remove(claim);
+        assert!(
+            validate(
+                &sign(Algorithm::HS256, FUSIONAUTH_SECRET, &invalid),
+                "expected-nonce",
+            )
+            .is_err(),
+            "missing {claim}"
+        );
+    }
+
+    for (claim, value) in [
+        ("sub", "other-user".into()),
+        ("iss", "other-issuer".into()),
+        ("aud", "other-app".into()),
+        ("exp", 1.into()),
+    ] {
+        let mut invalid = access_claims.clone();
+        invalid[claim] = value;
+        let invalid_access = sign(Algorithm::HS256, FUSIONAUTH_SECRET, &invalid);
+        assert!(
+            validate_fusionauth_sso_tokens(&token, &invalid_access, "expected-nonce", &args())
+                .is_err(),
+            "wrong access token {claim}"
+        );
+    }
+}

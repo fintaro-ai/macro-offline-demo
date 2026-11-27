@@ -348,8 +348,19 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
   `gmail: false`. The Google account then connects for its calendar alone
   (`email_service` provisions no mailbox). Keep it equal to `email_service`'s
   switch and the FusionAuth stack's `enable-gmail-mailbox`.
-- `/oauth/redirect` without a code logs `auth_handoff_failure=missing_code`
-  with FusionAuth's error. When the state names an allowed `original_url`, it
+- `/login/sso` sends the browser to `/login/sso/start` on the configured
+  FusionAuth callback origin, including its service path prefix. Only the
+  second route sets the Secure, HttpOnly, host-only SameSite=Lax cookie and
+  requires `CookieManagerLayer`. A local stack uses its HTTPS proxy for both
+  routes. The browser must present both opaque state and the cookie within
+  ten minutes. The callback consumes the Redis transaction once, before
+  exchanging the authorization code with PKCE S256. Redis unavailability
+  closes the flow with 503. Compare the signed ID token's nonce and subject
+  with the stored nonce and validated access-token identity. FusionAuth must
+  use the configured HS256 key for both tokens. Keep provider descriptions,
+  authorization URLs, codes and PKCE verifiers out of telemetry.
+- A bound `/oauth/redirect` without a code logs `auth_handoff_failure=missing_code`
+  with the classified outcome. When stored state has an allowed `original_url`, it
   sends the browser back there with `sso_error` (`admin_consent_required`,
   `cancelled`, `failed`), and the sign-in page opens on email-code sign-up;
   otherwise it answers "Sign-in failed". `invalid_origin`

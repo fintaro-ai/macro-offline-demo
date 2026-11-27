@@ -31,6 +31,8 @@ struct AuthorizationCodeGrantCompleteRequest<'a> {
     pub client_secret: Cow<'a, str>,
     /// The authorization code
     pub code: Cow<'a, str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code_verifier: Option<Cow<'a, str>>,
     /// The redirect uri
     pub redirect_uri: Cow<'a, str>,
     /// The grant type (should always be authorization_code)
@@ -42,6 +44,8 @@ struct AuthorizationCodeGrantCompleteRequest<'a> {
 struct AuthorizationCodeGrantCompleteResponse<'a> {
     /// The access token
     pub access_token: Cow<'a, str>,
+    #[serde(default)]
+    pub id_token: Option<String>,
     /// The refresh token
     pub refresh_token: Cow<'a, str>,
     /// The expiration time of the access token
@@ -50,14 +54,24 @@ struct AuthorizationCodeGrantCompleteResponse<'a> {
 }
 
 /// Tokens returned by a successful OAuth2 grant.
-#[derive(Debug)]
 pub struct OAuth2Grant {
     /// The access token.
     pub access_token: String,
+    /// OIDC ID token, present for authorization-code grants with openid scope.
+    pub id_token: Option<String>,
     /// The refresh token.
     pub refresh_token: String,
     /// Seconds until the access token expires, as reported by FusionAuth.
     pub expires_in: u64,
+}
+
+impl std::fmt::Debug for OAuth2Grant {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OAuth2Grant")
+            .field("tokens", &"<redacted>")
+            .field("expires_in", &self.expires_in)
+            .finish()
+    }
 }
 
 /// Completes the authorization code grant
@@ -98,6 +112,7 @@ async fn complete(
 
             Ok(OAuth2Grant {
                 access_token: body.access_token.into(),
+                id_token: body.id_token,
                 refresh_token: body.refresh_token.into(),
                 expires_in: body.expires_in,
             })
@@ -109,17 +124,23 @@ async fn complete(
                 Ok(refusal) => {
                     tracing::warn!(
                         %status,
-                        error = %refusal.error,
-                        error_reason = refusal.error_reason.as_deref(),
-                        error_description = refusal.error_description.as_deref(),
+                        invalid_grant = refusal.is_invalid_grant(),
                         "fusionauth refused the oauth2 token request"
                     );
                     Err(FusionAuthClientError::OAuth2TokenRefused(refusal))
                 }
-                Err(_) => Err(FusionAuthClientError::unexpected(status, &headers, body)),
+                Err(_) => Err(FusionAuthClientError::unexpected_token_response(
+                    status, &headers, body,
+                )),
             }
         }
-        _ => Err(FusionAuthClientError::unexpected_response(res).await),
+        status => {
+            let headers = res.headers().clone();
+            let body = res.text().await.map_err(FusionAuthClientError::transport)?;
+            Err(FusionAuthClientError::unexpected_token_response(
+                status, &headers, body,
+            ))
+        }
     }
 }
 
@@ -127,6 +148,20 @@ impl FusionAuthClient {
     /// Completes the OAuth2 authorization code grant flow.
     #[tracing::instrument(skip(self, code), fields(application_id=%self.client_id, fusion_auth_base_url=%self.fusion_auth_base_url))]
     pub async fn complete_authorization_code_grant(&self, code: &str) -> Result<OAuth2Grant> {
+        self.complete_code_grant(code, None).await
+    }
+
+    /// Exchanges a browser-bound authorization code using PKCE.
+    #[tracing::instrument(skip_all)]
+    pub async fn complete_authorization_code_grant_with_pkce(
+        &self,
+        code: &str,
+        verifier: &str,
+    ) -> Result<OAuth2Grant> {
+        self.complete_code_grant(code, Some(verifier)).await
+    }
+
+    async fn complete_code_grant(&self, code: &str, verifier: Option<&str>) -> Result<OAuth2Grant> {
         complete(
             &self.unauth_client,
             &self.fusion_auth_base_url,
@@ -134,6 +169,7 @@ impl FusionAuthClient {
                 client_id: Cow::Borrowed(&self.client_id),
                 client_secret: Cow::Borrowed(&self.client_secret),
                 code: Cow::Borrowed(code),
+                code_verifier: verifier.map(Cow::Borrowed),
                 redirect_uri: Cow::Borrowed(&self.oauth_redirect_uri),
                 grant_type: Cow::Borrowed("authorization_code"),
             },

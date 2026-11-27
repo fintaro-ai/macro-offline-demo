@@ -363,6 +363,16 @@ fn agent_oauth_redirects_follow_the_instance_proxy_port() {
 }
 
 #[test]
+fn browser_sso_callback_uses_each_instances_https_proxy() {
+    for (auth_port, proxy_port) in [(8080, 8090), (31011, 31019)] {
+        let redirects = authorized_redirects(3000, auth_port, proxy_port);
+        assert!(redirects.contains(&format!(
+            "https://localhost:{proxy_port}/auth/oauth/redirect"
+        )));
+    }
+}
+
+#[test]
 fn agent_oauth_redirects_authorize_the_machine_hostname_and_loopback() {
     let doc = build(
         redirect_urls(

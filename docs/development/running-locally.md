@@ -92,7 +92,10 @@ hostnames do not need to be added to the deployed CORS allowlist. Authentication
 cookies are scoped to the visiting hostname; sign in with an email code on that
 hostname rather than relying on an existing `.macro.com` cookie. Google/SSO
 redirects still use the hosted authentication service’s redirect allowlist, which
-does not currently include arbitrary development hostnames.
+does not currently include arbitrary development hostnames. The proxy forwards
+the SSO start redirect to the browser. The registered callback origin sets the
+browser binding, and an allowed frontend redeems the returned session code
+through its own proxy.
 
 Use `MACRO_DEV_HTTPS=false bun run dev` for an HTTP-only workflow. Tauri and the
 local stack's internal Vite server keep using HTTP automatically; the stack
@@ -603,10 +606,12 @@ instance's cookies, under their real names, so services and the app behave as
 usual on `localhost`, the machine hostname, a tailnet name, or a tunnel. Every
 other cookie stays in the browser: other instances' cookies, and unprefixed ones
 such as tokens from older stacks or a service's own host port, which no instance
-can claim, and cookies the app's JavaScript sets, which no service reads. That
-includes the SSO callback on the auth service's own port, so SSO against a local
-stack hands the app a session code, which it redeems through the proxy. `run_dev`
-keeps hosted-style cookies and the usual SSO return.
+can claim, and cookies the app's JavaScript sets, which no service reads. Browser SSO starts and returns through the instance's HTTPS proxy at
+`https://localhost:<proxy-port>/auth`. The proxy namespaces the host-only
+binding cookie, and the frontend redeems the session code on its own origin
+even when that origin uses another hostname. Start the local stack with the
+current configuration so FusionAuth registers the HTTPS callback and the auth
+service uses it. `run_dev` keeps hosted-style cookies and the usual SSO return.
 localStorage and IndexedDB were already separate, since they key on the port.
 
 An existing stack keeps its data. `just stack update` recreates its proxy with

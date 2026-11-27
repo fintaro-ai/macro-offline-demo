@@ -192,6 +192,7 @@ pub fn redirect_urls(frontend_port: u16, auth_port: u16, proxy_origins: &[String
     // Authorize the exact origins used by either local frontend mode.
     for origin in proxy_origins {
         for path in [
+            "/auth/oauth/redirect",
             "/cognition/mcp/servers/auth/callback",
             "/mcp/oauth/callback",
         ] {
