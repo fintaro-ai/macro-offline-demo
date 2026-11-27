@@ -25,6 +25,8 @@ vi.mock('@service-storage/messages', async (importOriginal) => ({
   entityMessagesClient: { thread: mocks.thread },
 }));
 
+import { authKeys } from '../../auth/keys';
+import { channelKeys } from '../../channel/keys';
 import { registerNonce } from '../../nonce';
 import { MessageNonceKeys, messageKeys } from '../keys';
 import {
@@ -766,6 +768,99 @@ describe('live timeline activity', () => {
             : entry.message.id
         )
       );
+
+  it('refreshes the signed-in viewer’s channel list after another member renames a channel', async () => {
+    const viewer = 'macro|viewer@example.com';
+    const list = channelKeys.listChannels(viewer).queryKey;
+    const otherList = channelKeys.listChannels(
+      'macro|other@example.com'
+    ).queryKey;
+    testQueryClient.setQueryData(authKeys.userInfo.queryKey, {
+      id: viewer,
+      authenticated: true,
+    });
+    testQueryClient.setQueryData(list, [{ id: parent.id, name: 'Old name' }]);
+    testQueryClient.setQueryData(otherList, [
+      { id: parent.id, name: 'Old name' },
+    ]);
+    const refetched = Promise.withResolvers<void>();
+    const observer = new QueryObserver(testQueryClient, {
+      queryKey: list,
+      queryFn: async () => [{ id: parent.id, name: 'Planning' }],
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe((result) => {
+      if (result.data?.[0]?.name === 'Planning') refetched.resolve();
+    });
+    try {
+      handleTimelineActivity({ parent, activities: [activity] });
+      expect(testQueryClient.getQueryState(list)?.fetchStatus).toBe('fetching');
+      await refetched.promise;
+      expect(testQueryClient.getQueryData(list)).toEqual([
+        { id: parent.id, name: 'Planning' },
+      ]);
+      expect(testQueryClient.getQueryState(otherList)?.isInvalidated).toBe(
+        false
+      );
+    } finally {
+      stop();
+    }
+  });
+
+  it('replaces an initial channel-list read that raced a rename', async () => {
+    const viewer = 'macro|viewer@example.com';
+    const list = channelKeys.listChannels(viewer).queryKey;
+    testQueryClient.setQueryData(authKeys.userInfo.queryKey, {
+      id: viewer,
+      authenticated: true,
+    });
+    const initial = Promise.withResolvers<{ id: string; name: string }[]>();
+    const updated = [{ id: parent.id, name: 'Planning' }];
+    const fetchList = vi
+      .fn()
+      .mockReturnValueOnce(initial.promise)
+      .mockResolvedValue(updated);
+    const observer = new QueryObserver(testQueryClient, {
+      queryKey: list,
+      queryFn: fetchList,
+      staleTime: Infinity,
+    });
+    const refetched = Promise.withResolvers<void>();
+    const stop = observer.subscribe((result) => {
+      if (result.data === updated) refetched.resolve();
+    });
+
+    try {
+      handleTimelineActivity({ parent, activities: [activity] });
+      initial.resolve([{ id: parent.id, name: 'Old name' }]);
+      await refetched.promise;
+      expect(fetchList).toHaveBeenCalledTimes(2);
+      expect(testQueryClient.getQueryData(list)).toEqual(updated);
+    } finally {
+      stop();
+    }
+  });
+
+  it('invalidates the roster when another member adds a participant', () => {
+    const roster = channelKeys.participants(parent.id).queryKey;
+    testQueryClient.setQueryData(roster, [
+      { user_id: 'macro|first@example.com' },
+      { user_id: 'macro|second@example.com' },
+    ]);
+
+    handleTimelineActivity({
+      parent,
+      activities: [
+        {
+          ...activity,
+          action: 'participant_added',
+          payload: { participant: 'macro|third@example.com' },
+        },
+      ],
+    });
+
+    expect(testQueryClient.getQueryState(roster)?.isInvalidated).toBe(true);
+  });
 
   it('refetches a bottom page that is still loading when activity arrives', async () => {
     const latest = getMessageTimelineQueryKey(parent);

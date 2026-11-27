@@ -409,6 +409,7 @@ function Submit() {
       variant="primary"
       size="sm"
       onClick={composer.createTask}
+      data-friction-id="create_task"
       disabled={composer.title().trim().length === 0 || composer.isCreating()}
       hasContent={composer.title().trim().length > 0}
     >

@@ -350,8 +350,12 @@ pub struct Config {
 
 impl Config {
     /// The Umami configuration, or `None` when `UMAMI_HOST` or
-    /// `UMAMI_WEBSITE_ID` is unset.
-    pub fn umami(&self) -> Option<analytics_client::UmamiConfig> {
+    /// `UMAMI_WEBSITE_ID` is unset. `consent` answers who objected to the
+    /// pseudonymous id; pass `user_consent::objection_lookup::pg_objection_lookup`.
+    pub fn umami(
+        &self,
+        consent: std::sync::Arc<dyn analytics_client::ConsentLookup>,
+    ) -> Option<analytics_client::UmamiConfig> {
         analytics_client::UmamiConfig::from_optional(
             self.umami_host.value(),
             self.umami_website_id.value(),
@@ -360,10 +364,15 @@ impl Config {
             self.analytics_team_secret.value(),
             self.umami_internal_domains.value(),
             self.environment,
+            consent,
         )
     }
 
     /// Validate exact additional public MCP hosts at startup and in config checks.
+    #[allow(
+        dead_code,
+        reason = "wired into the public MCP router by the app-origin change"
+    )]
     pub fn mcp_extra_allowed_hosts(&self) -> anyhow::Result<Vec<String>> {
         mcp_hosts::parse(self.mcp_extra_allowed_hosts.value())
     }

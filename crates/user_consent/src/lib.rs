@@ -16,3 +16,6 @@ pub mod inbound;
 
 #[cfg(feature = "outbound")]
 pub mod outbound;
+
+#[cfg(feature = "analytics")]
+pub mod objection_lookup;

@@ -659,9 +659,13 @@ async fn run_server() -> anyhow::Result<()> {
             entity_access_management_service.clone(),
         ));
 
-    let umami = config.umami().inspect(|umami| {
-        tracing::info!(server_ids = umami.server_ids, "configuring Umami");
-    });
+    let umami = config
+        .umami(user_consent::objection_lookup::pg_objection_lookup(
+            db.clone(),
+        ))
+        .inspect(|umami| {
+            tracing::info!(server_ids = umami.server_ids, "configuring Umami");
+        });
     let umami_enabled = umami.is_some();
     let analytics_client = Arc::new(AnalyticsClient::new(AnalyticsClientConfig {
         google_analytics: None,

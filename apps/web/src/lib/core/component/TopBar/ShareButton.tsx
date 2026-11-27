@@ -2032,6 +2032,7 @@ export function ShareTrigger(props: {
       >
         <HeaderActionButton
           grouped
+          frictionId="share"
           size={isTouchDevice() ? undefined : props.size}
           label="Share"
           tooltip={

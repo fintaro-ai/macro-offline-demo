@@ -177,6 +177,21 @@ describe('useSsoLogin', () => {
     );
   });
 
+  it('round-trips a nested web destination through the legacy auth service', async () => {
+    const target = '/tasks?tag=a%26b&tag=c%20d#section';
+    const login = new URL('https://localhost:3003/app/welcome');
+    login.searchParams.set('redirect', target);
+    window.location.href = login.href;
+
+    await useSsoLogin()('google');
+
+    const authUrl = new URL(window.location.href);
+    const original = authUrl.searchParams.get('original_url') ?? '';
+    const callback = new URL(decodeURIComponent(original));
+    expect(callback.pathname).toBe('/app/welcome');
+    expect(callback.searchParams.get('redirect')).toBe(target);
+  });
+
   // The desktop shell must not depend on the native navigation plugin
   // rewriting this URL: that only happens for navigations it classifies as
   // external, which the development proxy's same-origin auth host is not.

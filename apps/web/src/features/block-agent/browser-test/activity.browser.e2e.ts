@@ -148,3 +148,26 @@ test("the live line carries the session's status line when it has one", async ({
     session.getByRole('button', { name: /^Used \d+ tools?/ })
   ).toHaveCount(2);
 });
+
+test('shows a completed task create when its optional preview fails', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto('/activity.html?taskCreate=1&speed=4');
+  const group = page.getByRole('button', {
+    name: 'Used 2 tools · Preview unavailable',
+  });
+  await expect(group).toBeVisible({ timeout: 30_000 });
+  await group.click();
+
+  const calls = page.getByRole('region', { name: 'Tool calls' });
+  const create = calls.locator('[data-tool-status="completed"]');
+  await expect(create.getByLabel('Create Task', { exact: true })).toBeVisible();
+  await expect(create.getByText('Created', { exact: true })).toBeVisible();
+  await expect(
+    calls
+      .locator('[data-tool-status="unavailable"]')
+      .getByText('Preview unavailable')
+  ).toBeVisible();
+  await expect(calls.locator('[data-tool-status="failed"]')).toHaveCount(0);
+});

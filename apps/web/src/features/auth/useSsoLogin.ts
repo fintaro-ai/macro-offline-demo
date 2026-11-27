@@ -148,7 +148,8 @@ export function useSsoLogin(opts?: {
   const { initEmailLink } = useEmailLinks();
 
   return async (idp_name: string) => {
-    if (usesDirectOidcSession() && !canCoordinateSessionRefresh()) {
+    const directOidc = usesDirectOidcSession();
+    if (directOidc && !canCoordinateSessionRefresh()) {
       toast.failure(DIRECT_OIDC_BROWSER_MESSAGE);
       return;
     }
@@ -216,16 +217,18 @@ export function useSsoLogin(opts?: {
       return;
     }
 
-    if (location.state?.originalLocation) {
-      const { pathname, search, hash } = location.state.originalLocation;
-
-      authUrl.searchParams.set(
-        'original_url',
-        `${window.location.origin}${pathname}${search}${hash}`
-      );
-    } else {
-      authUrl.searchParams.set('original_url', window.location.href);
+    let callback = window.location.href;
+    const originalLocation = location.state?.originalLocation;
+    if (originalLocation) {
+      const { pathname, search, hash } = originalLocation;
+      callback = `${window.location.origin}${pathname}${search}${hash}`;
     }
+    // The legacy endpoint decodes original_url after reading the outer query.
+    // Protect escapes so a nested redirect still has its own query delimiters.
+    if (!directOidc && callback.includes('%')) {
+      callback = encodeURIComponent(callback);
+    }
+    authUrl.searchParams.set('original_url', callback);
 
     analytics.track(analyticsEvent, { method: idp_name }, analyticsProviders);
 

@@ -446,6 +446,8 @@ Team → Members (see Agent teammates in [settings.md](settings.md)).
 a short in-app toast (title, preview, **Open**) for a notification that arrives
 while Macro is open. It is on by default and saved per person on each device
 (user-scoped localStorage `macro:notification-toast`), like notification sounds.
+Direct messages show the sender without a channel label. Channel invitations
+name their destination, and channel message previews display plain text.
 
 Only live deliveries toast: rows found by the reconnect catch-up never do.
 A toast appears only in the tab that is visible and focused, so several open

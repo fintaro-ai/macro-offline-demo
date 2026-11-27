@@ -437,6 +437,9 @@ verify wrapped-thread reading gaps, drafts, fullscreen navigation, and local-vol
 indicators across call surfaces. Verify call-panel changes in the full call host
 with screenshots; list signed-in call checks separately instead of blocking on
 authentication.
+The full call host also exercises wheel zoom, drag, double-click reset, and
+touch pinch with two remote screen shares. Keep zoom state per tile and request
+the highest layer for that share until reset or teardown.
 Gate new speaking-agent admission with `enable-speaking-call-participant`; keep the shared account/call-scoped lifecycle query and existing-generation controls available when the flag is off or unavailable. Trust only the lifecycle's exact bot identity and generation together with the reserved server voice role; vcd is STANDARD and additionally requires the server bot attribute and owner-hashed UUIDv4 identity. Hide stale vcd identities even though they are not AGENT participants, preserve transcription-agent exclusion, and carry the observed generation and control version through authenticated controls. Refresh a stale-version conflict without replaying the command. Pause and global output mute stop listening and reset context. Verify controls and attached synthetic playback with `Call/discussion/browser-test/voice.playwright.config.ts` under the isolated network namespace; this fixture is not a provider or RTC transport acceptance test.
 Keep participant-volume fills inside their stationary track and desktop media-permission badges above the device-settings arrow; place avatar microphone-mute badges at bottom-right and personal-volume mute badges at bottom-left, with each bounded to half the avatar width so both stay visible. Verify these in the full call host.
 Keep participant-volume popovers limited to the slider and volume readout, and render inline mute statuses as bare icons so tile labels retain their height.
@@ -1756,6 +1759,10 @@ Use the red five-dot × for persisted failed turns in the redesigned desktop
 Agents list; keep Home and the legacy phone list on their existing `bg-failure`
 status dot. Open the session to inspect its error.
 
+Keep failed `Present Session View` SDK activity visible as a preview notice in
+tool groups and exclude it from the failure count. Show the outcome of the
+task create on its own step and keep a runtime timeout visible.
+
 ### Agent transcript projection
 
 Key transcript rows by the fold's `FoldedMessage.key` (`<turn>:<author kind>`);
@@ -1827,8 +1834,13 @@ always on touch, without a footer. Keep system Share inside the touch Download
 menu; desktop Share belongs to Macro permissions. Do not add a custom
 confirmation sheet. Snapshot file/version before loading, cancel on disposal or
 selection change, and preserve original filenames from static-file metadata.
-Native Android and iOS use bounded byte exports. Older iOS binaries use Web
-Share until the optional file-export bridge ships. If browser activation expires
+Native Android and iOS use bounded byte exports.
+Linux desktop saves the original bytes through `save_linux_download` and its
+GTK save picker. Publish the chosen file only after the bytes are written.
+Treat dismissal as cancellation and show write errors in the existing toast.
+An older Linux binary shows an update message.
+Older iOS binaries use Web Share until the optional file-export bridge ships.
+If browser activation expires
 while preparing a share, retain the bytes and let the same action's next tap
 open the system sheet synchronously. Browser success means handoff, not confirmed
 disk completion. See the native bridge's `tauri/file_export_plugin/AGENTS.md`.
@@ -1896,6 +1908,7 @@ on mobile; retain power controls and polling while waiting.
 
 ## Interface icons
 - Task rows, property values, document mention pills, and @mention menu rows use `TaskStatusIcon` with the current status property; use the task subtype completion flag only when a recognized status is unavailable. Task lists edit status and priority through leading `TaskPropertyControl` icons before the title, not duplicate columns or trailing pills. Mention pills show status only in that leading icon, not again among the trailing task badges. Keep generic navigation and creation on the custom checked-square task icon, independent of task state.
+- For a task mention imported from Markdown, use the task UUIDv7 creation time for the existing recent-mention fallback and recheck a missing preview once during that window. Honor access denials immediately.
 - Read [the icon system rules](src/components/icon/system/README.md) before adding or changing interface icons. Reuse the original Macro SVG family via individual `@icon/system/...` imports; do not introduce another icon set.
 - If a glyph is missing, author original SVG geometry on the 24-unit grid with round caps/joins, restrained detail, `currentColor`, and the documented theme-aware weight. Never trace or import proprietary symbol paths. Match active/bold variants and review 14/16/20/24 px in light and dark mode.
 - Interface glyphs never animate on press or hover; do not add shared or per-button bounce, turn, or scale effects. Disclosure carets and loading spinners keep their state-driven motion. Preserve accessible control names.

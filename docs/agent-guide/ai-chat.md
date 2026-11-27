@@ -183,6 +183,14 @@ The same stages are available immediately in DevTools as
 `performance.getEntriesByType('measure')` entries named `agent.prompt.*`, with
 session ID in `detail`; the `agent.prompt` entry includes the final outcome.
 
+## Task creation in an agent session
+
+In agent sessions, expand the tool group to see **Create Task · Created**
+after a successful SDK task create. If the optional view cannot be shown,
+the group and its presentation step say **Preview unavailable**. The task
+link in the reply remains openable if the first preview lookup misses a
+recently created task.
+
 ## Working with projects
 
 Project tools can list, read, create, update, delete, and share projects, and
@@ -1442,6 +1450,8 @@ Ask the agent to discover SDK entities and write a TypeScript module exporting
 `async function main({macro, session, execution}: CodeContext)`. The harness
 type-checks it against the SDK first; a program with type errors never runs,
 and its `ExecuteCode` result is the checker's errors (`at main.ts:<line>:<column>`).
+TS7006 shows how to annotate a callback parameter, and TS7031 shows how to
+type a destructured `main` parameter with the global `CodeContext`.
 These are actual public SDK
 handles; for example, `macro.documents.search(...)` is an async iterator and
 `await document.content()` fetches a document as Macro's internal Markdown, with
@@ -1609,6 +1619,12 @@ a local token for an existing user and passes only the Macro MCP; its
 Open a doc → side panel `Actions` → `Ask Macro`. Opens an agent session with the
 document already mentioned as context (a link chip in the composer). The mention
 is an unsent draft: add a question, then Send.
+
+When you ask the agent to edit the document, check that the reply follows a
+confirmed write. A revision read or a batch that applied zero changes does not
+confirm an edit. If the write fails or the agent cannot confirm it, the reply
+should say so. To verify an in-place edit, reopen the document and check its
+content.
 
 ## Composer anatomy (a11y)
 

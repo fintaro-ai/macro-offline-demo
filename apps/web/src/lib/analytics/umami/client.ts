@@ -153,7 +153,7 @@ export function createUmamiClient(
         {
           ...payload(pattern),
           name,
-          data: { ...allowedProperties(data), appVersion },
+          data: { ...allowedProperties(data, name), appVersion },
         },
         'event'
       );

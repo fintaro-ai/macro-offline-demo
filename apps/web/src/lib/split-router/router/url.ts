@@ -44,9 +44,14 @@ export function createUrl(options: {
       const layout = untrack(panes.layout);
       const next = encodePanes(routes, shown, basis, {
         keepHash,
+        keepExternalSearch: landed !== undefined,
         layout: layout && layoutShape(layout),
       });
-      if (sameExternalLocation(next, lastKnown)) return;
+      if (
+        (!landed || next.search === lastKnown.search) &&
+        sameExternalLocation(next, lastKnown)
+      )
+        return;
 
       // A write that throws never reached the URL, so it isn't known yet.
       history.write(next, { mode });

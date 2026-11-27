@@ -243,7 +243,7 @@ describe('maybeHandlePlatformNotification', () => {
         title: 'Someone <General>',
         notificationId: 'notification-1',
         options: expect.objectContaining({
-          body: 'invited you to',
+          body: 'invited you to General',
         }),
       })
     );
@@ -369,6 +369,7 @@ describe('platform notification sender and conversation', () => {
           messageContent: 'Ship it',
           sender: 'macro|ada@example.com',
           channelType,
+          channelName: channelType === 'directMessage' ? 'Grace' : undefined,
           senderProfilePictureUrl,
         },
       },
@@ -415,6 +416,23 @@ describe('platform notification sender and conversation', () => {
     expect(result?.sender?.avatarUrl).toBe('https://cdn.example.com/ada.png');
     expect(result?.conversation).toEqual({ id: 'channel-1', name: undefined });
     expect(resolveUserAvatar).not.toHaveBeenCalled();
+  });
+
+  it('converts formatted channel messages to readable notification text', async () => {
+    const notification = channelMessage('public');
+    const metadata = notification.notification_metadata;
+    if (metadata.tag !== 'channel_message_send')
+      throw new Error('Expected a message');
+    metadata.content.messageContent = '**Ship** *it* with `code`';
+
+    const result = await toPlatformNotificationData(
+      notification,
+      async () => 'Ada',
+      async () => 'design',
+      async () => undefined
+    );
+
+    expect(result?.options?.body).toBe('Ship it with code');
   });
 
   it('names the bot and the channel for a bot reply', async () => {

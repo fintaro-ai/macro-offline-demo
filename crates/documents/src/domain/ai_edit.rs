@@ -132,9 +132,10 @@ pub async fn edit_with_instructions<Worker: EditingWorkerService>(
         })?;
     // A clarification with applied ops is a partial edit, not a refusal: the
     // caller must know part of it landed so a retry doesn't apply it twice.
-    if result.edits_applied == 0
-        && let Some(reason) = result.clarification
-    {
+    if result.edits_applied == 0 {
+        let reason = result
+            .clarification
+            .unwrap_or_else(|| "No edits were applied to the document.".to_string());
         return Err(DocumentAiEditError::Refused(reason));
     }
     let Some(revision) = result.revision else {
