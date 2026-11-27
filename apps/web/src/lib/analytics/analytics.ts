@@ -223,6 +223,7 @@ const createAnalytics = () => {
   // Umami runs only with consent and the pseudonymous id; see `identify`.
   const umami = createUmamiProvider();
   let umamiId: string | undefined;
+  let pendingAnalyticsId: string | undefined;
   /** Removes the friction listeners; set only while consent and the id hold. */
   let stopFriction: (() => void) | undefined;
   const endFriction = () => {
@@ -258,10 +259,20 @@ const createAnalytics = () => {
       tryInitialize(() => initializePosthog(posthog, posthogKey, consent));
       posthogInitialized = true;
     }
-    if (CONSENT_REQUIRED) umami.arm();
+    if (CONSENT_REQUIRED) {
+      umami.arm();
+      tryInitialize(() => umami.setHeatmaps(consent.heatmaps));
+
+      // The identity effect can run before the consent effect. Only the
+      // pseudonymous id is retained across that gap.
+      const id = pendingAnalyticsId;
+      pendingAnalyticsId = undefined;
+      if (id !== undefined) identify(id, {});
+    }
   };
 
   const stopProviders = () => {
+    pendingAnalyticsId = undefined;
     if (!providersRunning) return;
     providersRunning = false;
     umamiId = undefined;
@@ -284,14 +295,13 @@ const createAnalytics = () => {
     if (!CONSENT_REQUIRED) return;
     const previous = consent;
     consent = next;
-    if (previous.statistik && !next.statistik) {
+    if (!next.statistik) {
       stopProviders();
       return;
     }
     if (!previous.statistik && next.statistik) {
       initializeProviders();
-    }
-    if (previous.heatmaps !== next.heatmaps) {
+    } else if (previous.heatmaps !== next.heatmaps) {
       tryInitialize(() => umami.setHeatmaps(next.heatmaps));
     }
     if (previous.heatmaps !== next.heatmaps && posthogInitialized) {
@@ -300,8 +310,6 @@ const createAnalytics = () => {
       );
     }
   };
-
-  initializeProviders();
 
   const sendEvent = (
     provider: AnalyticsProvider,
@@ -380,12 +388,15 @@ const createAnalytics = () => {
   };
 
   const identify = (userID: string, info: Partial<UserIdentifyInfo>) => {
-    if (blocked()) return;
-
     // With consent required only the pseudonymous analytics id may identify
     // a person. An account id (`macro|<email>`) or an email would reach
     // Umami and PostHog in clear text, so refuse it.
     if (CONSENT_REQUIRED && /[@|]/.test(userID)) return;
+
+    if (blocked()) {
+      if (CONSENT_REQUIRED && !disabled) pendingAnalyticsId = userID;
+      return;
+    }
 
     // With consent required, `userID` is the pseudonymous analytics id.
     if (CONSENT_REQUIRED && umamiId !== userID) {
@@ -498,6 +509,7 @@ const createAnalytics = () => {
   };
 
   const reset = () => {
+    pendingAnalyticsId = undefined;
     if (blocked()) return;
 
     umamiId = undefined;
@@ -543,6 +555,8 @@ const createAnalytics = () => {
       console.error('[Analytics] Failed to send page_view:', e);
     }
   };
+
+  initializeProviders();
 
   return {
     posthog,

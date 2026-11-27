@@ -1282,8 +1282,10 @@ Google Analytics, Tag Manager and Meta Pixel have been removed from the app.
 Umami is an analytics provider (`apps/web/src/lib/analytics/umami/`). It
 needs `VITE_ANALYTICS_CONSENT=required`, `VITE_UMAMI_HOST_URL` and
 `VITE_UMAMI_WEBSITE_ID` (either empty turns it off), a yes to statistics and the
-pseudonymous id, which arrives with `analytics.identify`. Until then events
-wait (at most 20); withdrawing consent or signing out drops them. The tracker
+pseudonymous id, which arrives with `analytics.identify`. If the id arrives
+first, it stays in memory until statistics consent is applied. Declining,
+withdrawing consent, or signing out clears the id. After consent, up to 20
+events can wait for the id. The tracker
 (`client.ts`) and the heatmap recorder (`recorder.ts`) are adapted copies of
 Umami v3.5.0 shipped in the bundle; no script is loaded from the Umami host,
 because script code in the desktop app can reach Tauri IPC. Every event carries
