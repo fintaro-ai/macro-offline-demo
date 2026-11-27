@@ -19,7 +19,7 @@ macro_queues = { path = "../../crates/macro_queues" }
 models_email = { path = "../../crates/models_email" }
 sqlx = { workspace = true }
 sqs_client = { path = "../../crates/sqs_client" }
-tokio = { workspace = true }
+tokio = { workspace = true, features = ["signal", "time"] }
 tracing = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
 
@@ -27,4 +27,13 @@ workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
 ignored = []
 
 [dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
 macro_db_migrator = { path = "../../crates/macro_db_migrator" }
+
+[[bin]]
+name = "email_scheduled_handler"
+path = "src/main.rs"
+
+[[bin]]
+name = "email_scheduled_local_worker"
+path = "src/bin/local_worker.rs"
