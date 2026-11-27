@@ -447,7 +447,10 @@ mod tests {
         assert_eq!(loggable_host("https://evil.example/token"), "invalid");
     }
 
-    #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+    #[sqlx::test(
+        migrator = "MACRO_DB_MIGRATIONS",
+        fixtures(path = "../../fixtures", scripts("web_push_users"))
+    )]
     async fn web_push_send_applies_push_service_status_to_the_row(pool: sqlx::PgPool) {
         let server = FakePushServer::spawn().expect("bind fake push server");
         let keys = fixture_keys();

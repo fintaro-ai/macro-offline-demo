@@ -25,6 +25,18 @@ import { getNotificationSenderAvatarUrl } from './notification-sender';
 import type { UnifiedNotification } from './types';
 import { browserPushWorkerIsActive } from './web-push-registration';
 
+// Keep aligned with the browser-push event types in notification ingress.
+const BROWSER_PUSH_TYPES = new Set<
+  UnifiedNotification['notification_metadata']['tag']
+>([
+  'channel_invite',
+  'channel_mention',
+  'channel_message_send',
+  'channel_message_reply',
+  'mentioned_in_document_comment',
+  'task_assigned',
+]);
+
 /// the interface for a singular notification on this device
 export interface PlatformNotificationHandle {
   onClick: (cb: () => void) => void;
@@ -221,9 +233,10 @@ export async function maybeHandlePlatformNotification(
     return;
   }
 
-  // A hidden tab would duplicate the generic push. A visible tab stays rich.
+  // Only events delivered by the worker can duplicate a hidden tab's popup.
   if (
     document.visibilityState === 'hidden' &&
+    BROWSER_PUSH_TYPES.has(notification.notification_metadata.tag) &&
     (await browserPushWorkerIsActive())
   ) {
     return;

@@ -289,7 +289,10 @@ mod test {
         .expect("read subscription owner")
     }
 
-    #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+    #[sqlx::test(
+        migrator = "MACRO_DB_MIGRATIONS",
+        fixtures(path = "../../fixtures", scripts("web_push_users"))
+    )]
     async fn web_push_repo_second_upsert_replaces_user_without_a_second_row(pool: PgPool) {
         let first = user("first@example.com");
         let second = user("second@example.com");
@@ -305,7 +308,10 @@ mod test {
         assert_eq!(stored_user(&pool).await, second.as_ref());
     }
 
-    #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+    #[sqlx::test(
+        migrator = "MACRO_DB_MIGRATIONS",
+        fixtures(path = "../../fixtures", scripts("web_push_users"))
+    )]
     async fn web_push_repo_stale_delivery_cannot_delete_rebound_endpoint(pool: PgPool) {
         let owner = user("owner@example.com");
         let second = user("second@example.com");
@@ -340,7 +346,10 @@ mod test {
         assert_eq!(stored_user(&pool).await, second.as_ref());
     }
 
-    #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+    #[sqlx::test(
+        migrator = "MACRO_DB_MIGRATIONS",
+        fixtures(path = "../../fixtures", scripts("web_push_users"))
+    )]
     async fn web_push_repo_delete_for_another_user_removes_nothing(pool: PgPool) {
         let owner = user("owner@example.com");
         let other = user("other@example.com");

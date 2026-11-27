@@ -229,13 +229,22 @@ where
     }
 
     /// Deliver one browser subscription. Only a retry keeps the queue message.
-    #[tracing::instrument(skip_all, fields(notification_type))]
+    #[tracing::instrument(
+        skip_all,
+        fields(
+            notification_type = %notification_type,
+            subscription_id = %push.subscription_id,
+            outcome = tracing::field::Empty,
+        ),
+        err
+    )]
     async fn deliver_browser_push(
         &self,
         notification_type: &str,
         push: WebPushNotification,
     ) -> Result<DeliverySuccess, Report<DeliveryFailure>> {
         let Some(sender) = self.web_push.as_deref() else {
+            tracing::Span::current().record("outcome", "disabled");
             return Ok(DeliverySuccess::WebPush);
         };
         let Some(stored) = self
@@ -244,6 +253,7 @@ where
             .await
             .context(DeliveryFailure::Other)?
         else {
+            tracing::Span::current().record("outcome", "subscription_missing");
             return Ok(DeliverySuccess::WebPush);
         };
         let payload = web_push_payload(push.notification_id, notification_type)
@@ -252,6 +262,7 @@ where
             .send(&stored, &payload)
             .await
             .context(DeliveryFailure::Other)?;
+        tracing::Span::current().record("outcome", tracing::field::debug(delivery));
         let subscription_id = push.subscription_id;
         match web_push_row_write(delivery) {
             WebPushRowWrite::Success => {

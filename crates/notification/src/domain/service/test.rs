@@ -3502,6 +3502,86 @@ fn browser_fixture_keys() -> (String, String, String, web_push_native::p256::Sec
 }
 
 #[tokio::test]
+async fn web_push_only_queues_supported_realtime_events() {
+    let recipient = test_user_id("recipient@example.com");
+    let repository = MockRepository::new().with_web_push(mock_web_push(
+        recipient.clone(),
+        Uuid::now_v7(),
+        "https://updates.push.services.mozilla.com/wpush/v2/recipient",
+        "browser-key",
+        "browser-auth",
+    ));
+    let queue = Arc::new(MockQueue::new());
+    let service = NotificationIngressService::new(repository, queue.clone(), MockStateMachine)
+        .with_web_push(true);
+
+    for (kind, realtime) in [
+        ("github_pr_status_changed", true),
+        ("github_pr_event", true),
+        ("routine_run_finished", true),
+        ("document_mention", true),
+        ("invite_to_team", true),
+        ("channel_invite", false),
+        ("channel_invite", true),
+        ("channel_mention", true),
+        ("mentioned_in_document_comment", true),
+        ("task_assigned", true),
+        ("channel_message_send", true),
+        ("channel_message_reply", true),
+    ] {
+        let mut request = SendNotificationRequestBuilder {
+            notification_entity: EntityType::Document.with_entity_str("entity_1"),
+            secondary_notification_entity: None,
+            notification: TestNotification {
+                message: WEB_PUSH_MESSAGE_TEXT.to_string(),
+            },
+            sender_id: None,
+            recipient_ids: HashSet::from([recipient.clone()]),
+        }
+        .into_request();
+        request.req.notification.tag = serde_json::from_value(json!(kind)).unwrap();
+        let request = if realtime {
+            request.with_conn_gateway()
+        } else {
+            request.with_email()
+        };
+        service.send_notification(request).await.unwrap();
+    }
+
+    let published = queue.get_published();
+    let browser_kinds: Vec<_> = published
+        .iter()
+        .filter(|message| message["content"].get("WebPush").is_some())
+        .map(|message| message["message_type"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        browser_kinds,
+        [
+            "channel_invite",
+            "channel_mention",
+            "mentioned_in_document_comment",
+            "task_assigned",
+            "channel_message_send",
+            "channel_message_reply"
+        ]
+    );
+    assert_eq!(
+        published
+            .iter()
+            .filter(|message| message["content"].get("ConnGateway").is_some())
+            .count(),
+        11
+    );
+    assert_eq!(
+        published
+            .iter()
+            .filter(|message| message["content"].get("Email").is_some())
+            .count(),
+        1
+    );
+}
+
+#[tokio::test]
 async fn deliver_notification_skips_web_push_when_the_type_is_disabled() {
     use std::sync::Arc;
 
@@ -3528,7 +3608,7 @@ async fn deliver_notification_skips_web_push_when_the_type_is_disabled() {
         ));
     let service = NotificationIngressService::new(repository, queue.clone(), MockStateMachine)
         .with_web_push(true);
-    let request = SendNotificationRequestBuilder {
+    let mut request = SendNotificationRequestBuilder {
         notification_entity: EntityType::Document.with_entity_str("entity_1"),
         secondary_notification_entity: None,
         notification: TestNotification {
@@ -3537,7 +3617,9 @@ async fn deliver_notification_skips_web_push_when_the_type_is_disabled() {
         sender_id: None,
         recipient_ids: HashSet::from([disabled, allowed.clone()]),
     }
-    .into_request();
+    .into_request()
+    .with_conn_gateway();
+    request.req.notification.tag = serde_json::from_value(json!("task_assigned")).unwrap();
 
     service.send_notification(request).await.unwrap();
 
@@ -3551,7 +3633,7 @@ async fn deliver_notification_skips_web_push_when_the_type_is_disabled() {
         web_push[0]["content"]["WebPush"]["user_id"],
         allowed.as_ref()
     );
-    let encoded = serde_json::to_string(&published).unwrap();
+    let encoded = serde_json::to_string(&web_push).unwrap();
     assert!(
         !encoded.contains(WEB_PUSH_MESSAGE_TEXT),
         "queue payload contains message text"

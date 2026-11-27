@@ -269,6 +269,28 @@ describe('maybeHandlePlatformNotification', () => {
     }
   });
 
+  it('keeps the rich popup for a reminder handled by a hidden tab with an active worker', async () => {
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('hidden');
+    const worker = vi.mocked(browserPushWorkerIsActive);
+    worker.mockResolvedValue(true);
+    const showNotification = vi.fn<
+      PlatformNotificationState['showNotification']
+    >(async () => createNotificationHandle());
+    try {
+      await maybeHandlePlatformNotification(
+        createReminderNotification(),
+        createNotificationInterface(showNotification),
+        {} as SplitManager
+      );
+      expect(showNotification).toHaveBeenCalledOnce();
+    } finally {
+      worker.mockResolvedValue(false);
+      visibility.mockRestore();
+    }
+  });
+
   it('still renders non-GitHub browser notifications', async () => {
     const handle = createNotificationHandle();
     const showNotification = vi.fn<

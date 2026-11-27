@@ -275,11 +275,13 @@ focus behavior still needs a real Wayland/X11 desktop check.
 
 In notification settings, turn on **Desktop notifications** and grant the
 browser permission. This opts the current account into background delivery
-on that browser profile when the server has Web Push enabled. Mentions,
-assignments and channel messages follow the inbox's type, item and channel
-preferences. A background alert displays generic text. Clicking it opens the
-notification through the signed-in inbox. Two tabs share one subscription,
-and signing out or turning the setting off unregisters that profile.
+on that browser profile when the server has Web Push enabled. Eligible events
+include channel mentions, messages, replies and invitations, task assignments,
+and mentions in document comments. Delivery uses the same recipient filters as
+the inbox. A background alert displays generic text. Clicking it opens the
+notification through the signed-in inbox. Two tabs share one subscription.
+Signing out or turning the setting off unregisters that profile, and deleting
+the account removes its subscriptions.
 
 On a test instance with Web Push enabled, close all app tabs and trigger a
 mention from a second test account. Click the alert and verify that the inbox

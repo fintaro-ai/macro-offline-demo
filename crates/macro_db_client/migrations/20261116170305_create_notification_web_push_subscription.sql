@@ -1,10 +1,12 @@
 -- Browser push subscriptions. The endpoint is the upsert key and contains the
 -- push token, so callers log endpoint_host instead of the URL.
--- New table: no lock on an existing relation. Deployed code does not read it.
+-- The foreign key briefly locks the referenced user table against writes.
+
+SET LOCAL lock_timeout = '2s';
 
 CREATE TABLE notification_web_push_subscription (
   id UUID PRIMARY KEY NOT NULL,
-  user_id TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES "User" (id) ON DELETE CASCADE ON UPDATE CASCADE,
   endpoint TEXT NOT NULL UNIQUE,
   endpoint_host TEXT NOT NULL,
   p256dh TEXT NOT NULL,

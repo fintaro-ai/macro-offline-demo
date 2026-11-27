@@ -31,6 +31,7 @@
   notification opt-in. It has no fetch handler and no cache. Keep `public/sw.js`
   as the retirement endpoint for existing installations; see the
   [startup bundle rule](../../.agents/rules/web/startup-bundle.md).
+  Only events eligible for browser push suppress the existing hidden-tab popup.
   Loro uses async WASM loading and HTML preloads independently of service workers.
 - Web asset publication and cache headers are covered by
   [web-app delivery](../../infra/stacks/web-app/README.md); its publisher tests

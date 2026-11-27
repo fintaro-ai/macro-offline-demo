@@ -632,7 +632,19 @@ where
             }
         }
 
-        if self.web_push_enabled {
+        // Keep the event types aligned with BROWSER_PUSH_TYPES in notification-platform.ts.
+        if self.web_push_enabled
+            && notification.send_conn_gateway
+            && matches!(
+                typename.as_ref(),
+                CHANNEL_INVITE_EVENT_TYPE
+                    | "channel_mention"
+                    | "channel_message_send"
+                    | "channel_message_reply"
+                    | "mentioned_in_document_comment"
+                    | "task_assigned"
+            )
+        {
             // Browser push: one message per subscription of a recipient who passed
             // the same filter as the inbox. No row means the channel stays quiet.
             let recipients: Vec<_> = notification
