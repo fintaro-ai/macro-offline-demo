@@ -14,7 +14,8 @@ worker that sends email, mobile push, browser push, and websocket notifications.
   (`EmailAdapter`, `MobilePushAdapter`, `WebSocketGatewayAdapter`,
   `Kafka*RealtimePublisher`, `RedisRateLimitAdapter`) from `crates/notification`.
 - `src/api.rs` + `src/api/context.rs`: HTTP routes — `user_notification.rs`
-  (list/read), `unsubscribe.rs` (single and atomic bulk item mute/snooze, and a
+  (list/read, including the read-only `GET /user_notifications/recent` that
+  skips invalid metadata), `unsubscribe.rs` (single and atomic bulk item mute/snooze, and a
   channel's `mentions_only` level on the single route),
   `notification_settings.rs` (a user's per-channel notification settings:
   list, update to its own full set of kinds or back to inheriting, and reset;

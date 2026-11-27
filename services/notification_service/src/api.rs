@@ -95,6 +95,10 @@ fn api_router<S: ::notification::domain::service::NotificationReader>(
         )
         .nest("/user_notifications", user_notification::router())
         .with_state(ingress_state)
+        .route(
+            "/user_notifications/recent",
+            axum::routing::get(user_notification::list_recent_notifications),
+        )
         .nest("/unsubscribe", unsubscribe::router())
         .nest("/notification_settings", notification_settings::router())
         .layer(middleware);

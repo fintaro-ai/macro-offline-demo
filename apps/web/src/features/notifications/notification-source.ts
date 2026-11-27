@@ -19,6 +19,7 @@ import {
   useUnmuteItemMutation,
 } from '@queries/notification/unsubscribes';
 import {
+  fetchRecentNotifications,
   type UserNotificationsQuery,
   useMarkNotificationsAsDoneMutation,
   useMarkNotificationsAsSeenMutation,
@@ -109,8 +110,8 @@ export type NotificationSource = {
     notification: Pick<UnifiedNotification, 'id' | 'state'>
   ) => UnifiedNotification['state'];
 
-  /** subscribe to new notifications */
-  subscribe: (subscribe: SubscribeFn) => UnsubscribeFn;
+  /** Subscribe to live deliveries, optionally handling reconnect replays separately. */
+  subscribe: (live: SubscribeFn, replay?: SubscribeFn) => UnsubscribeFn;
 };
 
 const QUERY_LIMIT = 500;
@@ -266,7 +267,8 @@ export function createNotificationSource(
   onNotification?: (notification: UnifiedNotification) => void,
   enabled: Accessor<boolean> = () => true
 ): NotificationSource {
-  const subscriptions: Set<SubscribeFn> = new Set();
+  const subscriptions = new Map<SubscribeFn, SubscribeFn>();
+  const [hasReaders, setHasReaders] = createSignal(false);
 
   const notificationsQuery = useUserNotificationsQuery(
     () => ({ limit: QUERY_LIMIT }),
@@ -387,13 +389,14 @@ export function createNotificationSource(
         if (enabled()) startDocumentMentionCleanup();
       })
     );
-    subscriptions.add((notification) => {
+    const discardLiveDocumentMention: SubscribeFn = (notification) => {
       if (notification.notification_event_type !== DOCUMENT_MENTION) return;
       fireAndForget(
         discardDocumentMentions([notification.id]),
         'notifications'
       );
-    });
+    };
+    subscriptions.set(discardLiveDocumentMention, () => {});
   }
 
   // Readers (bell, sounds, domain caches) hear an id once across the live
@@ -417,7 +420,7 @@ export function createNotificationSource(
     onNotification?.(notification);
     if (replayReaderIds.has(notification.id)) return;
     rememberReaderId(liveReaderIds, notification.id);
-    subscriptions.forEach((subscribe) => subscribe(notification));
+    for (const live of subscriptions.keys()) live(notification);
   };
 
   let graphqlRefetchScheduled = false;
@@ -488,9 +491,20 @@ export function createNotificationSource(
     return new Set(rows.map((row) => row.id));
   };
 
-  const publishMissedNotifications = (baseline: ReadonlySet<string>): void => {
+  const publishMissedNotifications = (
+    baseline: ReadonlySet<string>,
+    rows: readonly UnifiedNotification[]
+  ): void => {
     if (!enabled() || graphqlSubscriptionDisposed) return;
-    const next = (notificationsQuery.data ?? []).map(withNotificationOverrides);
+    const next = rows
+      .filter(
+        (notification) =>
+          !liveReaderIds.has(notification.id) &&
+          !replayReaderIds.has(notification.id) &&
+          (ENABLE_DOCUMENT_MENTION_NOTIFICATIONS ||
+            notification.notification_event_type !== DOCUMENT_MENTION)
+      )
+      .map(withNotificationOverrides);
     const caughtUp = unseenNotificationsSince(baseline, next);
     if (caughtUp.truncated) {
       console.warn(
@@ -498,43 +512,127 @@ export function createNotificationSource(
       );
     }
     for (const notification of caughtUp.notifications) {
-      if (
-        !ENABLE_DOCUMENT_MENTION_NOTIFICATIONS &&
-        notification.notification_event_type === DOCUMENT_MENTION
-      ) {
-        continue;
-      }
-      if (
-        liveReaderIds.has(notification.id) ||
-        replayReaderIds.has(notification.id)
-      ) {
-        continue;
-      }
+      if (replayReaderIds.has(notification.id)) continue;
       rememberReaderId(replayReaderIds, notification.id);
-      subscriptions.forEach((subscribe) => subscribe(notification));
+      for (const replay of subscriptions.values()) replay(notification);
     }
   };
 
-  // Anything published while the GraphQL socket was down never reaches its
-  // listener. Refetch the feed on reconnect and hand the rows that appeared
-  // meanwhile to in-app readers. A feed nobody has read yet has no baseline to
-  // diff against; its first reader loads current data anyway.
+  // Keep a small baseline for sessions where no view reads the global feed.
+  // The first successful snapshot is silent. Reconnect reads are serialized so
+  // a slower response cannot overwrite a more recent baseline.
+  let recent:
+    | {
+        account: QueryAccount;
+        ids?: ReadonlySet<string>;
+        newestAt: number;
+        controller?: AbortController;
+        read?: Promise<void>;
+      }
+    | undefined;
+
+  const readRecent = (
+    snapshot: NonNullable<typeof recent>,
+    replay: boolean
+  ) => {
+    const isCurrent = () =>
+      recent === snapshot &&
+      enabled() &&
+      !graphqlSubscriptionDisposed &&
+      isCurrentQueryAccount(snapshot.account);
+
+    snapshot.read = (async () => {
+      await snapshot.read;
+      if (!isCurrent()) return;
+      const controller = new AbortController();
+      snapshot.controller = controller;
+      const timeout = setTimeout(() => controller.abort(), 8_000);
+      try {
+        const next = await fetchRecentNotifications(
+          snapshot.account.userId,
+          controller.signal
+        );
+        if (!isCurrent()) return;
+        const previous = snapshot.ids;
+        const previousNewestAt = snapshot.newestAt;
+        snapshot.ids = new Set(next.map((row) => row.id));
+        if (next[0]) {
+          snapshot.newestAt = Math.max(
+            previousNewestAt,
+            Date.parse(next[0].created_at)
+          );
+        }
+        if (!replay || previous === undefined) return;
+
+        // Deletion can bring older rows into the snapshot. Compare them with
+        // the newest row already observed, even after an empty response.
+        const arrived = next.filter(
+          (row) => Date.parse(row.created_at) >= previousNewestAt
+        );
+        publishMissedNotifications(previous, arrived);
+      } catch {
+        if (isCurrent()) console.warn('Failed to read recent notifications');
+      } finally {
+        clearTimeout(timeout);
+        snapshot.controller = undefined;
+      }
+    })();
+    return snapshot.read;
+  };
+
+  createEffect(() => {
+    const account = enabled() ? currentQueryAccount() : undefined;
+    if (
+      recent &&
+      (!account ||
+        recent.account.userId !== account.userId ||
+        recent.account.session !== account.session)
+    ) {
+      recent.controller?.abort();
+      recent = undefined;
+      liveReaderIds.clear();
+      replayReaderIds.clear();
+    }
+    if (!account || recent || !hasReaders() || notificationsQuery.isStarted)
+      return;
+    const snapshot = { account, newestAt: Number.NEGATIVE_INFINITY };
+    recent = snapshot;
+    fireAndForget(readRecent(snapshot, false), 'notifications');
+  });
+
+  // The reconnect callback is invoked after the socket is live again. Readers
+  // get missed rows without alerting the OS, regardless of which feed is open.
   const refetchForCatchUp = async (): Promise<void> => {
     if (!enabled() || graphqlSubscriptionDisposed) return;
-    if (!notificationsQuery.isStarted) return;
+    const account = currentQueryAccount();
+    if (!account) return;
     const baseline = loadedNotificationIds();
+    if (
+      baseline === undefined &&
+      recent &&
+      isCurrentQueryAccount(recent.account)
+    ) {
+      fireAndForget(readRecent(recent, true), 'notifications');
+    }
+    if (!notificationsQuery.isStarted) return;
+
     // A refetch that began before the reconnect may predate the missed rows:
     // wait it out, then read once more.
     await graphqlRefetchRun;
-    if (!enabled() || graphqlSubscriptionDisposed) return;
+    if (
+      !enabled() ||
+      graphqlSubscriptionDisposed ||
+      !isCurrentQueryAccount(account)
+    )
+      return;
     try {
       await notificationsQuery.refetch();
     } catch (error) {
       console.warn('Failed to refresh notifications after reconnect', error);
       return;
     }
-    if (baseline == null) return;
-    publishMissedNotifications(baseline);
+    if (baseline == null || !isCurrentQueryAccount(account)) return;
+    publishMissedNotifications(baseline, notificationsQuery.data ?? []);
   };
 
   const unsubscribeFromReconnect = subscribeGraphqlSoupReconnected(() => {
@@ -542,6 +640,7 @@ export function createNotificationSource(
   });
   onCleanup(() => {
     graphqlSubscriptionDisposed = true;
+    recent?.controller?.abort();
     unsubscribeFromGraphql();
     unsubscribeFromReconnect();
   });
@@ -600,8 +699,9 @@ export function createNotificationSource(
     await unmuteItem.mutateAsync(toMuteItem(entity));
   };
 
-  const subscribe = (subscribeFn: SubscribeFn) => {
-    subscriptions.add(subscribeFn);
+  const subscribe = (subscribeFn: SubscribeFn, replay = subscribeFn) => {
+    subscriptions.set(subscribeFn, replay);
+    setHasReaders(true);
     return () => {
       subscriptions.delete(subscribeFn);
     };

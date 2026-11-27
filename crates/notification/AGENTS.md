@@ -53,6 +53,10 @@ through the same service.
 - `outbound/notification_consumer/health.rs`: periodic per-instance Kafka
   backlog and telemetry-health logs; offsets stay uncommitted.
 - `domain/retention.rs` + `outbound/retention.rs`: bounded 30-day cleanup.
+- `domain/recent_notifications.rs` and `PgRecentNotificationRepository`: the
+  reconnect snapshot reads up to 50 non-deleted rows for one user through
+  `idx_user_notification_user_created_active`, then looks up the notification
+  payloads by primary key. Keep the transaction read-only.
 - `domain/active_notification_ids.rs` + `outbound/active_notification_ids.rs`:
   the ids of a user's active notifications of known event types (default 100,
   at most 500), for clients that act on a type without reading their feed.

@@ -291,6 +291,7 @@ export const notificationExcluded = [
   'getUnsubscribes',
   'getWebPushVapidPublicKey',
   'healthHandler',
+  'listRecentNotifications', // Web socket reconnect snapshot.
   // Chat sidebar sections remain app-only navigation, like their storage
   // endpoints; so do their notification settings.
   'listSectionNotificationSettings',
