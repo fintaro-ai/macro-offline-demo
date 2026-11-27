@@ -388,10 +388,11 @@ async fn run_server() -> anyhow::Result<()> {
             config.umami_host.value(),
             config.umami_website_id.value(),
             config.umami_server_ids.value(),
-            config.analytics_id_secret.value(),
+            Some(config.analytics_id_secret.as_ref()),
             config.analytics_team_secret.value(),
             config.umami_internal_domains.value(),
             config.environment,
+            user_consent::objection_lookup::pg_objection_lookup(db.clone()),
         )
         .inspect(|umami| {
             tracing::info!(server_ids = umami.server_ids, "configuring Umami");

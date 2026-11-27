@@ -4,7 +4,11 @@ import type {
   RecordedToolCall,
 } from '@service-agent-harness/generated/schemas';
 import { For, Show } from 'solid-js';
-import { programEnded } from '../../state/code-execution';
+import {
+  isUnavailableSessionPreview,
+  programEnded,
+  timedOutAfterPreviewFailure,
+} from '../../state/code-execution';
 import { isToolActive, ToolCard, type ToolStatus } from '../../ui';
 import { MacroToolCall } from './MacroToolCall';
 import type { ToolCallCommon, ToolCallContext } from './shared';
@@ -19,16 +23,19 @@ export function CodeExecutionToolCall(props: {
   common: ToolCallCommon;
   context: ToolCallContext;
   record?: ExecutionRecord;
+  receiptStatus?: ExecutionRecord['status'];
+  activity?: readonly ExecutionActivity[];
   error?: string | null;
   loading: boolean;
   unavailable: boolean;
 }) {
   const calls = () => props.record?.calls ?? [];
-  const activity = () => props.record?.activity ?? [];
+  const activity = () => props.activity ?? props.record?.activity ?? [];
+  const executionStatus = () => props.record?.status ?? props.receiptStatus;
   const ended = () =>
     programEnded({
       error: props.error,
-      recordRunning: props.record?.status === 'running',
+      recordRunning: executionStatus() === 'running',
       active: isToolActive(props.common.status),
     });
 
@@ -85,12 +92,22 @@ export function CodeExecutionToolCall(props: {
           />
         )}
       </For>
+      <Show when={timedOutAfterPreviewFailure(executionStatus(), activity())}>
+        <ToolCard
+          title="Workspace activity"
+          status="failed"
+          muted
+          trailing="Timed out"
+        />
+      </Show>
     </div>
   );
 }
 
 function ActivityRow(props: { item: ExecutionActivity; turnActive: boolean }) {
-  const status = (): ToolStatus => {
+  const previewUnavailable = () => isUnavailableSessionPreview(props.item);
+  const status = (): ToolStatus | 'unavailable' => {
+    if (previewUnavailable()) return 'unavailable';
     if (props.item.status === 'failed') return 'failed';
     if (props.item.status === 'running' && props.turnActive) return 'running';
     if (props.item.status === 'completed') return 'completed';
@@ -100,12 +117,18 @@ function ActivityRow(props: { item: ExecutionActivity; turnActive: boolean }) {
   const uncertain = () =>
     props.item.status === 'unknown' ||
     (props.item.status === 'running' && !props.turnActive);
+  const trailing = () => {
+    if (previewUnavailable()) return 'Preview unavailable';
+    if (uncertain()) return 'Outcome unknown';
+    if (props.item.label === 'Create Task' && props.item.status === 'completed')
+      return 'Created';
+  };
   return (
     <ToolCard
       title={props.item.label}
       status={status()}
       muted={uncertain()}
-      trailing={uncertain() ? 'Outcome unknown' : undefined}
+      trailing={trailing()}
     />
   );
 }

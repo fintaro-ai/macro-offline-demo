@@ -11,6 +11,9 @@ be run through the `just seed` base command.
 
 ## Scenarios
 
+`just local-e2e` seeds the smoke-test account in MacroDB and FusionAuth with the
+same identity. Playwright uses the account's local session for workspace terms.
+
 ### CRM sample data in an existing local team
 
 Enable CRM for your local team in Settings → CRM, then run from the repository root:

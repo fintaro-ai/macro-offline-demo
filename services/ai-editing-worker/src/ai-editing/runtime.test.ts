@@ -1,6 +1,6 @@
 import { $getId } from '@macro-inc/lexical-core/plugins/nodeIdPlugin';
 import { $getRoot } from 'lexical';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mockAwarenessSource } from './awareness/awareness-source';
 import { Doc } from './doc/doc';
 import { DocumentEditor } from './editor/document-editor';
@@ -107,6 +107,26 @@ describe('runtime — end to end against real Lexical', () => {
     );
     expect(serializeWithXml(session)).toContain('<h3');
     expect(serializeWithXml(session)).toContain('beta');
+  });
+
+  it('collects applied operations without the operations that failed', async () => {
+    const { session } = build('alpha\n\nbeta');
+    const [alpha, beta] = topIds(session);
+    const onOps = vi.fn();
+
+    await runEditorCode({
+      session,
+      doc: new Doc(session),
+      code: `editor.setCell('${alpha}', 9, 9, 'x'); editor.setText('${beta}', 'changed');`,
+      runner: newFunctionRunner,
+      awarenessSource: mockAwarenessSource(),
+      typingAnimations: false,
+      onOps,
+    });
+
+    expect(onOps).toHaveBeenCalledExactlyOnceWith([
+      { kind: 'setText', node: beta, text: 'changed' },
+    ]);
   });
 });
 

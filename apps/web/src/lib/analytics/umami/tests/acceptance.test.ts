@@ -41,6 +41,7 @@ describe('Umami event properties', () => {
         tag: 'web',
         hostname: 'macro.test',
         distinctId: 'test-pseudonym',
+        appVersion: 'test',
         performance: false,
       },
       () => '/channel/:id'
@@ -66,7 +67,10 @@ describe('Umami event properties', () => {
     const eventBody = fetchMock.mock.calls
       .map(([, options]) => JSON.parse(String(options?.body)))
       .find((body) => body.type === 'event');
-    expect(eventBody?.payload.data).toEqual({ source: 'launcher' });
+    expect(eventBody?.payload.data).toEqual({
+      source: 'launcher',
+      appVersion: 'test',
+    });
   });
 });
 

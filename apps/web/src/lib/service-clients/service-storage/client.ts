@@ -1273,12 +1273,9 @@ export const storageServiceClient = {
   },
 
   async leaveChannel(args: WithChannelId) {
-    const { channel_id } = args;
-    return (
-      await dssFetch<MessageResponse>(`/channels/${channel_id}/leave`, {
-        method: 'POST',
-      })
-    ).map((result) => result);
+    return await dssFetch(`/channels/${args.channel_id}/leave`, {
+      method: 'POST',
+    });
   },
 
   async getBatchChannelPreviews(args: GetBatchChannelPreviewRequest) {

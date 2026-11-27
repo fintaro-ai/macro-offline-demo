@@ -106,6 +106,7 @@ import {
   type ChannelListItemFieldsFragment,
   type ChannelListNotificationFieldsFragment,
   type GraphqlEmailView,
+  type GraphqlNotificationChannelType,
   type GroupedSoupInput,
   type GroupSoupQuery,
   GroupSoupDocument as GroupSoupQueryDocument,
@@ -1218,6 +1219,13 @@ function normalizeChannelType(channelType: string) {
   return channelType.toLowerCase();
 }
 
+const notificationChannelTypes = {
+  DIRECT_MESSAGE: 'directMessage',
+  PRIVATE: 'private',
+  PUBLIC: 'public',
+  TEAM: 'team',
+} satisfies Record<GraphqlNotificationChannelType, ChannelType>;
+
 function toNotificationDocumentSubType(
   subType: string | null
 ): NotificationDocumentSubType | null {
@@ -1301,7 +1309,7 @@ function mapGraphqlNotificationMetadata(
             threadId: metadata.channelMentionThreadId,
             senderDisplayName: metadata.channelMentionSenderDisplayName,
             channelType:
-              metadata.channelMentionChannelType.toLowerCase() as ChannelType,
+              notificationChannelTypes[metadata.channelMentionChannelType],
             channelName: metadata.channelMentionChannelName,
             senderProfilePictureUrl:
               metadata.channelMentionSenderProfilePictureUrl,
@@ -1326,7 +1334,7 @@ function mapGraphqlNotificationMetadata(
             threadId: metadata.documentMentionThreadId,
             senderDisplayName: metadata.documentMentionSenderDisplayName,
             channelType:
-              metadata.documentMentionChannelType.toLowerCase() as ChannelType,
+              notificationChannelTypes[metadata.documentMentionChannelType],
             channelName: metadata.documentMentionChannelName,
             senderProfilePictureUrl:
               metadata.documentMentionSenderProfilePictureUrl,
@@ -1515,7 +1523,7 @@ function mapGraphqlNotificationMetadata(
             messageId: metadata.channelMessageSendMessageId,
             hasAttachments: metadata.channelMessageSendHasAttachments,
             channelType:
-              metadata.channelMessageSendChannelType.toLowerCase() as ChannelType,
+              notificationChannelTypes[metadata.channelMessageSendChannelType],
             channelName: metadata.channelMessageSendChannelName,
             senderProfilePictureUrl:
               metadata.channelMessageSendSenderProfilePictureUrl,
@@ -1533,7 +1541,9 @@ function mapGraphqlNotificationMetadata(
             messageContent: metadata.channelMessageReactionMessageContent,
             emoji: metadata.channelMessageReactionEmoji,
             channelType:
-              metadata.channelMessageReactionChannelType.toLowerCase() as ChannelType,
+              notificationChannelTypes[
+                metadata.channelMessageReactionChannelType
+              ],
             channelName: metadata.channelMessageReactionChannelName,
             senderProfilePictureUrl:
               metadata.channelMessageReactionSenderProfilePictureUrl,
@@ -1548,7 +1558,9 @@ function mapGraphqlNotificationMetadata(
           content: {
             requestId: metadata.channelAccessRequestedRequestId,
             channelType:
-              metadata.channelAccessRequestedChannelType.toLowerCase() as ChannelType,
+              notificationChannelTypes[
+                metadata.channelAccessRequestedChannelType
+              ],
             channelName: metadata.channelAccessRequestedChannelName,
             senderProfilePictureUrl:
               metadata.channelAccessRequestedSenderProfilePictureUrl,
@@ -1569,7 +1581,7 @@ function mapGraphqlNotificationMetadata(
             hasAttachments: metadata.channelReplyHasAttachments,
             threadParentSenderId: metadata.channelReplyThreadParentSenderId,
             channelType:
-              metadata.channelReplyChannelType.toLowerCase() as ChannelType,
+              notificationChannelTypes[metadata.channelReplyChannelType],
             channelName: metadata.channelReplyChannelName,
             senderProfilePictureUrl:
               metadata.channelReplySenderProfilePictureUrl,

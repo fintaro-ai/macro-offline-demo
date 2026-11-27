@@ -7,6 +7,32 @@ export type ClientOptions = {
 export type AbGroup = 'A' | 'B';
 
 /**
+ * The information supplied by the client on explicit acceptance.
+ */
+export type AcceptWorkspaceTerms = {
+    /**
+     * App version that showed the terms.
+     */
+    appVersion: string;
+    /**
+     * Client that showed the terms.
+     */
+    client: TermsClient;
+    /**
+     * The account that was shown the terms. The authenticated identity owns the write.
+     */
+    expectedUserId: string;
+    /**
+     * Screen on which the user accepted.
+     */
+    source: TermsSource;
+    /**
+     * Version shown to the user.
+     */
+    textVersion: string;
+};
+
+/**
  * An agent's API key, and whether its turns can run on it.
  */
 export type AgentApiKey = {
@@ -2774,6 +2800,16 @@ export type TeamWithMembers = {
 };
 
 /**
+ * App platform that showed the terms.
+ */
+export type TermsClient = 'web' | 'desktop' | 'ios' | 'android';
+
+/**
+ * Where the user explicitly accepted the terms.
+ */
+export type TermsSource = 'dialog' | 'registrierung';
+
+/**
  * Response for the toggle auto-join domain endpoint.
  */
 export type ToggleAutoJoinDomainResponse = {
@@ -3051,6 +3087,24 @@ export type UserTokensResponse = {
      * The users refresh token
      */
     refresh_token: string;
+};
+
+/**
+ * Whether the caller has accepted the current terms.
+ */
+export type WorkspaceTermsStatus = {
+    /**
+     * Whether the caller accepted that exact version.
+     */
+    accepted: boolean;
+    /**
+     * Current version of the terms.
+     */
+    textVersion: string;
+    /**
+     * Signed-in account for which this status was read.
+     */
+    userId: string;
 };
 
 export type DeleteAgentApiKeyData = {
@@ -6245,6 +6299,50 @@ export type GetTrialEligibilityResponses = {
 };
 
 export type GetTrialEligibilityResponse = GetTrialEligibilityResponses[keyof GetTrialEligibilityResponses];
+
+export type GetWorkspaceTermsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/user/terms';
+};
+
+export type GetWorkspaceTermsErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetWorkspaceTermsError = GetWorkspaceTermsErrors[keyof GetWorkspaceTermsErrors];
+
+export type GetWorkspaceTermsResponses = {
+    200: WorkspaceTermsStatus;
+};
+
+export type GetWorkspaceTermsResponse = GetWorkspaceTermsResponses[keyof GetWorkspaceTermsResponses];
+
+export type AcceptWorkspaceTermsData = {
+    body: AcceptWorkspaceTerms;
+    path?: never;
+    query?: never;
+    url: '/user/terms';
+};
+
+export type AcceptWorkspaceTermsErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type AcceptWorkspaceTermsError = AcceptWorkspaceTermsErrors[keyof AcceptWorkspaceTermsErrors];
+
+export type AcceptWorkspaceTermsResponses = {
+    200: WorkspaceTermsStatus;
+};
+
+export type AcceptWorkspaceTermsResponse = AcceptWorkspaceTermsResponses[keyof AcceptWorkspaceTermsResponses];
 
 export type PatchUserTutorialData = {
     body: PatchUserTutorialRequest;

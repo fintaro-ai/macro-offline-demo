@@ -6,6 +6,10 @@ use crate::model::{PredefinedModel, ReasoningEffort};
 use rig_core::providers::{anthropic, gemini, openai};
 
 fn test_router() -> ModelRouter {
+    test_router_with_openai_base("https://api.openai.com/v1")
+}
+
+fn test_router_with_openai_base(base_url: &str) -> ModelRouter {
     let anthropic = anthropic::Client::builder()
         .api_key("test-anthropic-key")
         .http_client(AnthropicPromptLayout::default())
@@ -13,6 +17,7 @@ fn test_router() -> ModelRouter {
         .unwrap();
     let openai = openai::Client::builder()
         .api_key("test-openai-key")
+        .base_url(base_url)
         .build()
         .unwrap();
     let compatible = openai::CompletionsClient::builder()
@@ -78,20 +83,32 @@ fn registered_openai_compatible_provider_routes_to_chat_completions() {
 }
 
 #[test]
-fn fireworks_provider_routes_to_chat_completions() {
-    let router = test_router().with_openai_client(
-        "fireworks",
-        openai::CompletionsClient::builder()
-            .api_key("test-fireworks-key")
-            .base_url("https://api.fireworks.ai/inference/v1")
-            .build()
-            .unwrap(),
-    );
+fn removed_provider_is_not_registered() {
+    let router = ModelRouter::from_keys(keys()).unwrap();
+    assert!(matches!(
+        router.route("fireworks/kimi-k3"),
+        Err(AgentError::UnknownModel(_))
+    ));
+}
 
-    let routed = router.route("fireworks/kimi-k3").unwrap();
-    assert!(matches!(routed, RoutedModel::OpenAiChatCompletions(_)));
-    assert_eq!(routed.provider(), "fireworks");
-    assert_eq!(routed.model_name(), "kimi-k3");
+#[test]
+fn background_inference_requires_an_openai_gateway_and_an_openai_model() {
+    let model = "openai/gpt-5.4-mini";
+    let direct = test_router();
+    let plaintext_gateway = test_router_with_openai_base("http://newapi.servas.ai/v1");
+    let gateway = test_router_with_openai_base("https://newapi.servas.ai/v1");
+    let other_provider = test_router_with_openai_base("https://api.fireworks.ai/inference/v1");
+    let misleading_host = test_router_with_openai_base("https://newapi.servas.ai.example.invalid");
+
+    assert!(direct.route_openai_gateway(model).is_err());
+    assert!(plaintext_gateway.route_openai_gateway(model).is_err());
+    assert!(other_provider.route_openai_gateway(model).is_err());
+    assert!(misleading_host.route_openai_gateway(model).is_err());
+    assert!(gateway.route_openai_gateway("fireworks/bait").is_err());
+    assert!(matches!(
+        gateway.route_openai_gateway(model),
+        Ok(RoutedModel::OpenAiResponses(_))
+    ));
 }
 
 #[test]
@@ -275,7 +292,6 @@ fn keys() -> ProviderKeys<'static> {
         anthropic: "test-anthropic-key",
         openai: "test-openai-key",
         cerebras: Some("test-cerebras-key"),
-        fireworks: Some("test-fireworks-key"),
         google: Some("test-google-key"),
         google_fallback: None,
     }
@@ -298,10 +314,6 @@ fn router_with_every_key_serves_every_provider() {
         Ok(RoutedModel::OpenAiChatCompletions(_))
     ));
     assert!(matches!(
-        router.route("fireworks/kimi-k3"),
-        Ok(RoutedModel::OpenAiChatCompletions(_))
-    ));
-    assert!(matches!(
         router.route("google/gemini-3.8-flash"),
         Ok(RoutedModel::Gemini(_))
     ));
@@ -310,17 +322,11 @@ fn router_with_every_key_serves_every_provider() {
 #[test]
 fn a_missing_or_blank_optional_key_leaves_only_its_provider_unrouted() {
     let cerebras_ids = ["cerebras/gpt-oss-120b"];
-    let fireworks_ids = ["fireworks/kimi-k3"];
     let google_ids = ["google/gemini-3.8-flash"];
 
     for blank in [None, Some(""), Some("  \n")] {
         let without_cerebras = ModelRouter::from_keys(ProviderKeys {
             cerebras: blank,
-            ..keys()
-        })
-        .unwrap();
-        let without_fireworks = ModelRouter::from_keys(ProviderKeys {
-            fireworks: blank,
             ..keys()
         })
         .unwrap();
@@ -335,15 +341,6 @@ fn a_missing_or_blank_optional_key_leaves_only_its_provider_unrouted() {
                 without_cerebras.route(id),
                 Err(AgentError::ProviderNotConfigured(_))
             ));
-            assert!(without_fireworks.route(id).is_ok());
-            assert!(without_google.route(id).is_ok());
-        }
-        for id in fireworks_ids {
-            assert!(matches!(
-                without_fireworks.route(id),
-                Err(AgentError::ProviderNotConfigured(_))
-            ));
-            assert!(without_cerebras.route(id).is_ok());
             assert!(without_google.route(id).is_ok());
         }
         for id in google_ids {
@@ -352,7 +349,6 @@ fn a_missing_or_blank_optional_key_leaves_only_its_provider_unrouted() {
                 Err(AgentError::ProviderNotConfigured(_))
             ));
             assert!(without_cerebras.route(id).is_ok());
-            assert!(without_fireworks.route(id).is_ok());
         }
     }
 }
@@ -361,7 +357,6 @@ fn a_missing_or_blank_optional_key_leaves_only_its_provider_unrouted() {
 fn router_builds_with_only_the_required_keys() {
     let router = ModelRouter::from_keys(ProviderKeys {
         cerebras: None,
-        fireworks: None,
         google: None,
         ..keys()
     })
@@ -388,17 +383,12 @@ fn a_missing_required_key_fails_the_build() {
 fn an_unconfigured_provider_is_never_rerouted_to_another_one() {
     let router = ModelRouter::from_keys(ProviderKeys {
         cerebras: None,
-        fireworks: None,
         google: None,
         ..keys()
     })
     .unwrap();
 
-    for id in [
-        "cerebras/gpt-oss-120b",
-        "fireworks/kimi-k3",
-        "google/gemini-3.8-flash",
-    ] {
+    for id in ["cerebras/gpt-oss-120b", "google/gemini-3.8-flash"] {
         assert!(
             matches!(
                 router.route_or_default(id),

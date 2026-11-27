@@ -35,6 +35,11 @@ export interface TaskStandard {
  *
  * @agent
  * Never edit, merge or delete the tasks `findSimilar` matches unless the user asks.
+ * In an agent session, return `task.toMention().tag` from ExecuteCode and paste
+ * the returned tag into your reply to link a created task. The chip uses the
+ * created document UUID. Keep this result if an optional
+ * `execution.views.present(view)` call throws: handle the preview error separately
+ * and do not repeat a successful create.
  */
 export class TaskNamespace {
   constructor(private readonly client: MacroClient) {}

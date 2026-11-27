@@ -74,8 +74,9 @@ maybe_env_vars! {
     /// OpenAI-compatible API base (e.g. an LLM gateway such as New API, with
     /// `/v1`) for task-dedup embeddings. Unset uses the public OpenAI API.
     pub struct OpenaiBaseUrl;
-    /// OpenAI-compatible API base for dictation (Whisper). Unset falls back to
-    /// `OPENAI_BASE_URL`, then to the public OpenAI API.
+    /// OpenAI-compatible API base for dictation (Whisper). Unset uses
+    /// `OPENAI_BASE_URL`, then the public OpenAI API; set, those answer each
+    /// recording this endpoint fails.
     pub struct DictationBaseUrl;
     /// Cohere-compatible rerank endpoint for task dedup. Unset uses Cohere.
     pub struct CohereRerankUrl;
@@ -321,8 +322,12 @@ pub struct Config {
 
 impl Config {
     /// The Umami configuration, or `None` when `UMAMI_HOST` or
-    /// `UMAMI_WEBSITE_ID` is unset.
-    pub fn umami(&self) -> Option<analytics_client::UmamiConfig> {
+    /// `UMAMI_WEBSITE_ID` is unset. `consent` answers who objected to the
+    /// pseudonymous id; pass `user_consent::objection_lookup::pg_objection_lookup`.
+    pub fn umami(
+        &self,
+        consent: std::sync::Arc<dyn analytics_client::ConsentLookup>,
+    ) -> Option<analytics_client::UmamiConfig> {
         analytics_client::UmamiConfig::from_optional(
             self.umami_host.value(),
             self.umami_website_id.value(),
@@ -331,6 +336,7 @@ impl Config {
             self.analytics_team_secret.value(),
             self.umami_internal_domains.value(),
             self.environment,
+            consent,
         )
     }
 

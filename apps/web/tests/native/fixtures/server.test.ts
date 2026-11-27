@@ -24,6 +24,17 @@ afterEach(async () => {
   await server?.disconnect();
 });
 
+test('the signed-in fixture has accepted the workspace terms', async () => {
+  server = startFixtureServer();
+  const response = await fetch(`${server.origin}/auth/user/terms`);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({
+    userId: USER_ID,
+    textVersion: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    accepted: true,
+  });
+});
+
 function transportQuery(document: DocumentNode): string {
   return print(
     visit(document, {

@@ -67,7 +67,7 @@ export function createUmamiProvider() {
       fireAndForget(client.pageView(item.pattern), 'umami.page_view');
       return;
     }
-    const data = allowedProperties(item.data);
+    const data = allowedProperties(item.data, item.name);
     fireAndForget(client.event(item.pattern, item.name, data), 'umami.event');
   };
 
@@ -103,6 +103,10 @@ export function createUmamiProvider() {
       waiting = [];
       for (const item of queued) deliver(item);
       syncRecorder();
+    },
+    /** Whether reporting is on: consent given and the id known. */
+    active() {
+      return armed && client !== undefined;
     },
     /** Consent withdrawn or signed out: nothing more goes out. */
     disarm() {

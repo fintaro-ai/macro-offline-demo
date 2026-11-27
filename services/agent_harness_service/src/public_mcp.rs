@@ -294,7 +294,9 @@ fn build_mcp_resources(harness_public_url: &str, chatgpt_public_url: &str) -> Mc
 
 /// PostHog MCP analytics when `POSTHOG_API_KEY` is set; otherwise disabled.
 fn build_analytics(config: &Config, db: sqlx::PgPool) -> McpAnalytics {
-    let umami = config.umami();
+    let umami = config.umami(user_consent::objection_lookup::pg_objection_lookup(
+        db.clone(),
+    ));
     let api_key = config.posthog_api_key.value();
     if api_key.is_none() && umami.is_none() {
         tracing::info!("POSTHOG_API_KEY and UMAMI_HOST unset; MCP analytics disabled");

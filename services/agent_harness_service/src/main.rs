@@ -13,7 +13,10 @@ static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let entrypoint = MacroEntrypoint::default().init();
+    // The SDK's TRACE diagnostics include full model payloads.
+    let entrypoint = MacroEntrypoint::default()
+        .suppress_dependency_logs(&["rig::completions"])
+        .init();
     let result = agent_harness_service::run().await;
     entrypoint.shutdown();
     result

@@ -27,6 +27,8 @@ enforced by the ordinary backend APIs.
   `Document.bytes()` downloads through the CloudFront export host (`document-content`
   in the harness's `sdk_endpoints`). Never return a presigned S3 URL as the only path.
 - `src/entities/entity.ts`: lazy detail reads, mutation invalidation and safe JSON.
+- `tasks.create()` returns a handle whose `toMention().tag` uses the created
+  document UUID and the task renderer, without another read.
 - `Document.readPresentation`/`editPresentation`/`copyPresentation`,
   `readWord`/`editWord`, and `readDesign`/`readPhotoshop`/`readIllustrator`
   run the matching direct tools' services through storage routes; the edit

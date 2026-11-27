@@ -10,7 +10,7 @@ import {
   safeFetch,
   statusError,
 } from '@core/util/safeFetch';
-import { Telemetry } from '@macro-inc/observability';
+import { Telemetry, type TraceContext } from '@macro-inc/observability';
 
 import { makePersisted } from '@solid-primitives/storage';
 import { err, ok } from 'neverthrow';
@@ -50,6 +50,7 @@ import type {
   TrialEligibility,
   UserQuota,
 } from './generated/schemas';
+import type { AcceptWorkspaceTerms } from './generated/schemas/acceptWorkspaceTerms';
 import type { AgentApiKey } from './generated/schemas/agentApiKey';
 import type { AgentSetupResponse } from './generated/schemas/agentSetupResponse';
 import type { AppleLoginRequest } from './generated/schemas/appleLoginRequest';
@@ -99,6 +100,7 @@ import type { UserName } from './generated/schemas/userName';
 import type { UserNames } from './generated/schemas/userNames';
 import type { UserOrganizationResponse } from './generated/schemas/userOrganizationResponse';
 import type { UserTokensResponse } from './generated/schemas/userTokensResponse';
+import type { WorkspaceTermsStatus } from './generated/schemas/workspaceTermsStatus';
 
 const authHost = SERVER_HOSTS['auth-service'];
 
@@ -571,6 +573,24 @@ export const authServiceClient = {
         body: JSON.stringify(args),
       })
     ).map((result) => result);
+  },
+  async getWorkspaceTerms(signal: AbortSignal) {
+    return fetchWithToken<WorkspaceTermsStatus>(`${authHost}/user/terms`, {
+      method: 'GET',
+      sessionOnly: true,
+      signal,
+    });
+  },
+  async acceptWorkspaceTerms(
+    acceptance: AcceptWorkspaceTerms,
+    parentSpan: TraceContext
+  ) {
+    return fetchWithToken<WorkspaceTermsStatus>(`${authHost}/user/terms`, {
+      method: 'POST',
+      sessionOnly: true,
+      body: JSON.stringify(acceptance),
+      trace: { parentSpan },
+    });
   },
   async getUserNames(args: PostGetNamesRequestBody) {
     return (

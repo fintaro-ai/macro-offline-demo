@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type {
+  AcceptWorkspaceTerms,
   AgentApiKey,
   AgentSetupResponse,
   AgentVoice,
@@ -146,6 +147,7 @@ import type {
   UserOrganizationResponse,
   UserQuota,
   UserTokensResponse,
+  WorkspaceTermsStatus,
 } from './schemas';
 
 /**
@@ -8988,6 +8990,144 @@ export const getTrialEligibility = async (
     status: res.status,
     headers: res.headers,
   } as getTrialEligibilityResponse;
+};
+
+/**
+ * @summary Get the signed-in user's acceptance status for the current workspace terms.
+ */
+export type getWorkspaceTermsResponse200 = {
+  data: WorkspaceTermsStatus;
+  status: 200;
+};
+
+export type getWorkspaceTermsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getWorkspaceTermsResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getWorkspaceTermsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getWorkspaceTermsResponseSuccess = getWorkspaceTermsResponse200 & {
+  headers: Headers;
+};
+export type getWorkspaceTermsResponseError = (
+  | getWorkspaceTermsResponse401
+  | getWorkspaceTermsResponse403
+  | getWorkspaceTermsResponse500
+) & {
+  headers: Headers;
+};
+
+export type getWorkspaceTermsResponse =
+  | getWorkspaceTermsResponseSuccess
+  | getWorkspaceTermsResponseError;
+
+export const getGetWorkspaceTermsUrl = () => {
+  return `/user/terms`;
+};
+
+export const getWorkspaceTerms = async (
+  options?: RequestInit
+): Promise<getWorkspaceTermsResponse> => {
+  const res = await fetch(getGetWorkspaceTermsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getWorkspaceTermsResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getWorkspaceTermsResponse;
+};
+
+/**
+ * @summary Accept the terms version shown to the signed-in user.
+ */
+export type acceptWorkspaceTermsResponse200 = {
+  data: WorkspaceTermsStatus;
+  status: 200;
+};
+
+export type acceptWorkspaceTermsResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type acceptWorkspaceTermsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type acceptWorkspaceTermsResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type acceptWorkspaceTermsResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type acceptWorkspaceTermsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type acceptWorkspaceTermsResponseSuccess =
+  acceptWorkspaceTermsResponse200 & {
+    headers: Headers;
+  };
+export type acceptWorkspaceTermsResponseError = (
+  | acceptWorkspaceTermsResponse400
+  | acceptWorkspaceTermsResponse401
+  | acceptWorkspaceTermsResponse403
+  | acceptWorkspaceTermsResponse404
+  | acceptWorkspaceTermsResponse500
+) & {
+  headers: Headers;
+};
+
+export type acceptWorkspaceTermsResponse =
+  | acceptWorkspaceTermsResponseSuccess
+  | acceptWorkspaceTermsResponseError;
+
+export const getAcceptWorkspaceTermsUrl = () => {
+  return `/user/terms`;
+};
+
+export const acceptWorkspaceTerms = async (
+  acceptWorkspaceTerms: AcceptWorkspaceTerms,
+  options?: RequestInit
+): Promise<acceptWorkspaceTermsResponse> => {
+  const res = await fetch(getAcceptWorkspaceTermsUrl(), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(acceptWorkspaceTerms),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: acceptWorkspaceTermsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as acceptWorkspaceTermsResponse;
 };
 
 /**

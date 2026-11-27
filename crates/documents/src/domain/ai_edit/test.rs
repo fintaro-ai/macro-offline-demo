@@ -229,6 +229,39 @@ async fn a_clarification_is_a_refused_edit() {
 }
 
 #[tokio::test]
+async fn an_acknowledged_read_revision_does_not_make_an_empty_edit_successful() {
+    let mut worker = MockEditingWorkerService::new();
+    worker.expect_edit().times(1).returning(|_, _, _, _, _| {
+        Box::pin(async {
+            Ok(EditResult {
+                edits_applied: 0,
+                usage: Vec::new(),
+                clarification: None,
+                revision: Some("AQID".to_string()),
+            })
+        })
+    });
+
+    let result = edit_with_instructions(
+        &ai_editing(
+            worker,
+            Arc::new(ai_billing::domain::admission::DisabledAiAdmissionService),
+        ),
+        SECRET,
+        edit_receipt(DOCUMENT),
+        &document("md"),
+        "Replace all occurrences of the old name",
+        false,
+    )
+    .await;
+
+    assert!(
+        matches!(result, Err(DocumentAiEditError::Refused(_))),
+        "{result:?}"
+    );
+}
+
+#[tokio::test]
 async fn a_clarification_after_applied_ops_keeps_what_changed() {
     let mut worker = MockEditingWorkerService::new();
     worker.expect_edit().times(1).returning(|_, _, _, _, _| {

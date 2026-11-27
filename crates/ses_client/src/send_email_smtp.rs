@@ -142,7 +142,8 @@ pub(crate) fn decode_q_words(name: &str) -> String {
                     let [Some(high), Some(low)] = hex else {
                         return name.to_owned();
                     };
-                    let Ok(decoded) = u8::from_str_radix(&String::from_utf8_lossy(&[high, low]), 16)
+                    let Ok(decoded) =
+                        u8::from_str_radix(&String::from_utf8_lossy(&[high, low]), 16)
                     else {
                         return name.to_owned();
                     };

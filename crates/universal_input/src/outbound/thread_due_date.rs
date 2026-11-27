@@ -1,11 +1,11 @@
-//! Nemotron reads a thread's deadline facts; the domain resolves their dates.
+//! The gateway model reads a thread's deadline facts; the domain resolves their dates.
 use super::temporal::require_explicit_fields;
 use crate::domain::InputError;
 use crate::domain::temporal::thread_due_date::{
     DueDateUsage, ExtractedFacts, ThreadDueDateRequest, ThreadFactExtractor, ThreadFacts,
 };
+use agent::complete_with_openai_gateway;
 use agent::structured_output::{DynamicSchema, validate_schema};
-use agent::{Message, complete_with_history_and_params};
 use ai_usage::{UsageAmount, UsageContext, UsageEvent, UsageRecorder, UsageTracking};
 use schemars::generate::SchemaSettings;
 use serde_json::{Value, json};
@@ -130,18 +130,12 @@ impl ThreadFactExtractor for AgentThreadFactExtractor {
             inner: self.recorder.as_ref(),
             usage: Mutex::new(None),
         };
-        let result = complete_with_history_and_params(
+        let result = complete_with_openai_gateway(
             super::EXTRACTION_MODEL,
             &system,
-            vec![Message::user(Self::model_input(request))],
-            Some(json!({
-                "reasoning_effort": "none",
-                "temperature": 0,
-                "max_tokens": 1000,
-                "response_format": {"type": "json_schema", "json_schema": {
-                    "name": SCHEMA_NAME, "strict": true, "schema": schema
-                }}
-            })),
+            &Self::model_input(request),
+            1_000,
+            Some((SCHEMA_NAME, schema)),
             &recorder,
             usage,
         )

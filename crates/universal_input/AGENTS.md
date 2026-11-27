@@ -13,10 +13,9 @@ the due date read from an email thread for Focus.
   `prompts/extract_search_query_prompt.txt` so filter-only searches have no query.
 - `prompts/` holds classification questions and all extraction instructions, including typed field guidance
   and temporal task/output instructions; see `prompts/README.md` for the file map.
-- `src/outbound.rs` implements the field-extraction port through the shared
-  model router; `outbound/clairic.rs` implements Cloudflare typed content extraction,
-  rejects search field claims that reuse source occurrences, and
-  `outbound/temporal.rs` extracts temporal facts with Nemotron.
+- `src/outbound.rs` implements field extraction and `outbound/temporal.rs`
+  extracts temporal facts through the configured OpenAI gateway. The separate
+  Clairic adapter is exercised by extractor evaluations.
 - `src/inbound/axum_router.rs` owns authenticated HTTP routes. The harness root
   composes providers and mounts the router under `/universal_input`.
 - `domain/temporal/thread_due_date.rs` and `outbound/thread_due_date.rs` read a

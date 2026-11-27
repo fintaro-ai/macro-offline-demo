@@ -1,5 +1,14 @@
 # Channels and Messaging
 
+## Renaming or leaving a channel
+
+Use **Rename** in the channel title menu. When a member renames the channel,
+the new name appears for other members without reloading the page.
+
+Members can choose **Leave channel** in the title menu and confirm. The
+conversation closes after a successful leave. The action is disabled in a
+private channel with two user members, and direct messages have no leave action.
+
 ## Deleting a channel
 
 The channel owner can permanently delete their channel. A team owner or admin
@@ -75,6 +84,10 @@ then click another conversation and type. Repeat from Home and from the
 Notifications list.
 
 ## Message links
+
+In the native app, `macro:///channel/<id>` and `macro:///app/channel/<id>`
+open the same channel. Query parameters and fragments still apply to the channel
+route.
 
 A channel search namespace with `threadId` and no `messageId` targets the thread
 root. Home, Chat, and the full-screen touch conversation normalize this URL in

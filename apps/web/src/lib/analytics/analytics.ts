@@ -29,6 +29,7 @@ import { match } from 'ts-pattern';
 import { CONSENT_REQUIRED } from './consent/config';
 import type { AnalyticsConsent } from './consent/policy';
 import { isIgnorableException, rewriteNativeFrameUrls } from './exceptionList';
+import { FRICTION_BUILT, startFriction } from './friction';
 import { normalizeAnalyticsEmail } from './mobileCaptureIdentity';
 import { getPlanAnalyticsProperties } from './planProperties';
 import { GA_ID, GOOGLE_ADS_ID, GTM_ID, META_PIXEL_ID } from './provider-config';
@@ -37,6 +38,7 @@ import {
   mobileEmailPersonProperties,
 } from './signupAttribution';
 import { createUmamiProvider } from './umami/provider';
+import { currentRoutePattern } from './umami/route-pattern';
 
 /**
  * Resolves the user's device context for analytics enrichment.
@@ -260,6 +262,12 @@ const createAnalytics = () => {
   // Umami runs only with consent and the pseudonymous id; see `identify`.
   const umami = createUmamiProvider();
   let umamiId: string | undefined;
+  /** Removes the friction listeners; set only while consent and the id hold. */
+  let stopFriction: (() => void) | undefined;
+  const endFriction = () => {
+    stopFriction?.();
+    stopFriction = undefined;
+  };
 
   const disabled = import.meta.env.DEV === true;
   const gaId = GA_ID;
@@ -304,6 +312,7 @@ const createAnalytics = () => {
     if (!providersRunning) return;
     providersRunning = false;
     umamiId = undefined;
+    endFriction();
     tryInitialize(() => umami.disarm());
     tryInitialize(() => {
       if (posthogInitialized) {
@@ -510,10 +519,19 @@ const createAnalytics = () => {
     // With consent required, `userID` is the pseudonymous analytics id.
     if (CONSENT_REQUIRED && umamiId !== userID) {
       if (umamiId !== undefined) tryInitialize(() => umami.disarm());
+      endFriction();
       umamiId = userID;
       tryInitialize(() => {
         umami.arm();
         umami.start(userID);
+        // Behaviour signals go to Umami only, never to PostHog.
+        if (FRICTION_BUILT && umami.active()) {
+          stopFriction = startFriction({
+            emit: (data) => track('friction', data, ['umami']),
+            page: currentRoutePattern,
+            isPrivate: isPrivateCallPage,
+          });
+        }
       });
     }
 
@@ -627,6 +645,7 @@ const createAnalytics = () => {
     if (blocked()) return;
 
     umamiId = undefined;
+    endFriction();
     tryInitialize(() => umami.disarm());
 
     try {

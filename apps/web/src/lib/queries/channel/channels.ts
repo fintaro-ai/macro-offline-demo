@@ -146,11 +146,17 @@ export function useCachedGraphqlChannelsQuery(
   });
 }
 
-export function invalidateListChannels(account = currentQueryAccount()) {
-  if (!isCurrentQueryAccount(account)) return Promise.resolve();
-  return queryClient.invalidateQueries({
-    queryKey: channelKeys.listChannels(account.userId).queryKey,
-  });
+export async function invalidateListChannels(account = currentQueryAccount()) {
+  if (!isCurrentQueryAccount(account)) return;
+  const queryKey = channelKeys.listChannels(account.userId).queryKey;
+  const state = queryClient.getQueryState(queryKey);
+  // Invalidation reuses a pending first request. Replace it so a response
+  // computed before the change cannot make the old list fresh again.
+  if (state?.fetchStatus === 'fetching' && state.data === undefined) {
+    await queryClient.cancelQueries({ queryKey, exact: true });
+    if (!isCurrentQueryAccount(account)) return;
+  }
+  await queryClient.invalidateQueries({ queryKey });
 }
 
 /**

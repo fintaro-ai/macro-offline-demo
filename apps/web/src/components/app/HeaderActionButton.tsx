@@ -13,6 +13,8 @@ export function HeaderActionButton(props: {
   class?: string;
   grouped?: boolean;
   size?: ButtonSize;
+  /** Stable name for behaviour signals; see `data-friction-id`. */
+  frictionId?: string;
 }) {
   const Control = props.grouped ? ButtonGroup.Button : Button;
   const iconOnly = () => props.size?.startsWith('icon-') ?? false;
@@ -22,6 +24,7 @@ export function HeaderActionButton(props: {
       variant="ghost"
       size={props.size ?? (props.grouped ? undefined : 'md')}
       data-header-action
+      data-friction-id={props.frictionId}
       aria-label={props.label}
       tooltip={props.tooltip}
       onClick={props.onClick}

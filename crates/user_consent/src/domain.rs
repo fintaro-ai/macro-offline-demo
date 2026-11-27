@@ -2,6 +2,7 @@
 
 pub mod analytics_id;
 pub mod models;
+pub mod terms;
 
 #[cfg(feature = "ports")]
 pub mod ports;
