@@ -7,6 +7,15 @@ const FULLY_QUALIFIED_DOCUMENT_NAME_BLOCKS: Array<BlockName | BlockAlias> = [
   'image',
 ];
 
+const DOCUMENT_TITLE_BLOCKS: Array<BlockName | BlockAlias> = [
+  ...FULLY_QUALIFIED_DOCUMENT_NAME_BLOCKS,
+  'csv',
+  'video',
+  'pdf',
+  'write',
+  'pptx',
+];
+
 /**
  * Gets the filename without the extension.
  * @param filename - The filename to get the extension from.
@@ -81,10 +90,11 @@ export const formatDocumentName = (
 ) => {
   if (!fileType) return originalName;
 
-  const blockName = fileTypeToBlockName(fileType);
   if (
     options?.fullyQualifiedBlockName &&
-    !FULLY_QUALIFIED_DOCUMENT_NAME_BLOCKS.includes(blockName)
+    !FULLY_QUALIFIED_DOCUMENT_NAME_BLOCKS.includes(
+      fileTypeToBlockName(fileType)
+    )
   )
     return originalName;
 
@@ -102,3 +112,14 @@ export const formatDocumentName = (
 
   return `${originalName}.${fileType}`;
 };
+
+/** Format a visible title without changing the name used by file operations. */
+export function formatDocumentTitle(name: string, fileType?: string | null) {
+  if (
+    !fileType ||
+    !DOCUMENT_TITLE_BLOCKS.includes(fileTypeToBlockName(fileType))
+  )
+    return name;
+
+  return formatDocumentName(name, fileType, { caseInsensitiveSuffix: true });
+}
