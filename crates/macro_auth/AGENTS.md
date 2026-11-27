@@ -53,6 +53,10 @@ key-holders signing for a verified context set them, never from request input.
   principals, policies, or 403s — don't add authorization decisions here,
   add them in `macro_authorization`.
 
+- `validate_fusionauth_sso_tokens` checks the configured HS256 key, issuer,
+  audience, expiry, matching subjects and login nonce. Both token types use
+  the same signing key. Custom claims can recover on session refresh.
+
 ## Related
 
 - Rules: `.agents/rules/rust/security.md`

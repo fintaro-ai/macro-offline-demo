@@ -29,6 +29,18 @@ redis.call('DEL', KEYS[1])
 return {refresh_token, remaining_ms}
 ";
 
+const STORE_SSO_TRANSACTION: &str = r"
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then
+  redis.call('EXPIRE', KEYS[1], 60)
+end
+if count > 30 then
+  return 0
+end
+redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[2])
+return 1
+";
+
 fn mobile_login_session_key(session_code: &str) -> String {
     format!("{MACRO_MOBILE_LOGIN_SESSION_PREFIX}{session_code}")
 }
@@ -212,3 +224,29 @@ impl MacroCache {
 
 #[cfg(test)]
 mod test;
+
+impl MacroCache {
+    /// Stores a browser-bound SSO transaction, allowing at most thirty starts
+    /// per rate key per minute. Admission and persistence are atomic.
+    pub async fn store_sso_transaction(
+        &self,
+        key: &str,
+        payload: &str,
+        ttl: u64,
+        rate_key: &str,
+    ) -> anyhow::Result<bool> {
+        let mut connection = self.inner.get_multiplexed_async_connection().await?;
+        let admitted: i64 = redis::Script::new(STORE_SSO_TRANSACTION)
+            .key(rate_key)
+            .key(key)
+            .arg(payload)
+            .arg(ttl)
+            .invoke_async(&mut connection)
+            .await?;
+        Ok(admitted == 1)
+    }
+    /// Atomically consumes the transaction. A replay cannot exchange another code.
+    pub async fn take_sso_transaction(&self, key: &str) -> anyhow::Result<Option<String>> {
+        macro_redis::get::get_del_optional::<String>(&self.inner, key).await
+    }
+}

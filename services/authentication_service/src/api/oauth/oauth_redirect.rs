@@ -1,3 +1,4 @@
+use crate::api::login::sso::transaction::{SSO_COOKIE, SsoTransaction, cache_key};
 use crate::api::webhooks::user::create_user_webhook::{
     mark_sso_signup_as_agent, revert_unconfirmed_agent,
 };
@@ -15,16 +16,17 @@ use crate::original_url::OriginalUrlPolicy;
 use axum::{
     Json,
     extract::{self, State},
-    http::{HeaderValue, StatusCode},
+    http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use macro_auth::middleware::decode_jwt::decode_macro_access_token_allow_expired;
+use macro_auth::middleware::decode_jwt::{
+    decode_macro_access_token_allow_expired, validate_fusionauth_sso_tokens,
+};
 use maud::{DOCTYPE, Markup, html};
 use model::response::ErrorResponse;
 use referral::domain::{models::ReferralCode, ports::ReferralService};
 use reqwest::{Url, header::CONTENT_TYPE};
 use serde::Deserialize;
-use serde_utils::JsonEncoded;
 use std::time::Duration;
 use thiserror::Error;
 use tokio::time::sleep;
@@ -33,16 +35,14 @@ use tower_cookies::Cookies;
 #[cfg(test)]
 mod tests;
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 pub(crate) struct OAuthCbParams {
     code: Option<String>,
-    state: Option<JsonEncoded<SsoState>>,
+    state: Option<String>,
     #[serde(default)]
     error: Option<String>,
     #[serde(default)]
     error_description: Option<String>,
-    #[serde(default)]
-    error_reason: Option<String>,
 }
 
 /// Handles oauth redirect
@@ -64,6 +64,35 @@ pub async fn handler(
     cookies: Cookies,
     extract::Query(params): extract::Query<OAuthCbParams>,
 ) -> Result<Response, Response> {
+    let key = browser_transaction_key(params.state.as_deref(), &cookies).ok_or_else(|| {
+        tracing::warn!(
+            auth_handoff_failure = "binding_missing",
+            "SSO binding missing or invalid"
+        );
+        StatusCode::BAD_REQUEST.into_response()
+    })?;
+    let payload = ctx
+        .macro_cache_client
+        .take_sso_transaction(&key)
+        .await
+        .map_err(|_| {
+            tracing::error!(
+                auth_handoff_failure = "transaction_store_unavailable",
+                "unable to read SSO transaction"
+            );
+            StatusCode::SERVICE_UNAVAILABLE.into_response()
+        })?
+        .ok_or_else(|| {
+            tracing::warn!(
+                auth_handoff_failure = "transaction_missing",
+                "SSO transaction unavailable"
+            );
+            StatusCode::BAD_REQUEST.into_response()
+        })?;
+    let transaction: SsoTransaction = serde_json::from_str(&payload)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let state = Some(transaction.state);
+
     let code = match params.code {
         Some(c) => c,
         None => {
@@ -74,12 +103,8 @@ pub async fn handler(
             tracing::warn!(
                 auth_handoff_failure = "missing_code",
                 outcome = failure.as_str(),
-                error = ?params.error,
-                error_reason = ?params.error_reason,
-                error_description = ?params.error_description,
                 "oauth redirect received without code",
             );
-            let state = params.state.and_then(|state| state.decode().ok());
             if let Some(url) =
                 sign_in_failure_url(&ctx.original_url_policy, state.as_ref(), failure)
             {
@@ -104,22 +129,35 @@ pub async fn handler(
     let fusionauth::oauth::OAuth2Grant {
         access_token,
         refresh_token,
+        id_token,
         ..
     } = match ctx
         .auth_client
-        .complete_authorization_code_grant(&code)
+        .complete_authorization_code_grant_with_pkce(&code, &transaction.verifier)
         .await
     {
         Ok(grant) => grant,
-        Err(e) => {
+        Err(error) => {
             tracing::error!(
                 auth_handoff_failure = "code_grant_failed",
-                error=?e,
                 "unable to complete authorization code grant"
             );
-            return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
+            return Err(error.upstream().map_or_else(
+                || StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+                IntoResponse::into_response,
+            ));
         }
     };
+
+    let id_token = id_token.ok_or_else(|| StatusCode::UNAUTHORIZED.into_response())?;
+    validate_fusionauth_sso_tokens(&id_token, &access_token, &transaction.nonce, &ctx.jwt_args)
+        .map_err(|_| {
+            tracing::warn!(
+                auth_handoff_failure = "sso_token_rejected",
+                "SSO token binding rejected"
+            );
+            StatusCode::UNAUTHORIZED.into_response()
+        })?;
 
     let write_db = async |code: &SessionCode| {
         ctx.macro_cache_client
@@ -133,23 +171,6 @@ pub async fn handler(
                 );
             })
             .map_err(InnerErr::MacroCacheErr)
-    };
-
-    let state: Option<SsoState> = if let Some(state) = params.state {
-        Some(
-            state
-                .decode()
-                .inspect_err(|e| {
-                    tracing::error!(
-                        auth_handoff_failure = "state_decode_failed",
-                        error=?e,
-                        "unable to decode oauth state"
-                    );
-                })
-                .map_err(|e| InnerErr::Serde(e).into_response())?,
-        )
-    } else {
-        None
     };
 
     let mut redirect_url = get_redirect_url(&ctx.original_url_policy, &state, write_db)
@@ -205,10 +226,12 @@ pub async fn handler(
     Ok(html_redirect(&redirect_url).into_response())
 }
 
+fn browser_transaction_key(state: Option<&str>, cookies: &Cookies) -> Option<String> {
+    cache_key(state?, cookies.get(SSO_COOKIE)?.value())
+}
+
 #[derive(Debug, Error)]
 enum InnerErr {
-    #[error("{0}")]
-    Serde(#[from] serde_json::Error),
     #[error("Macro Cache Err {0}")]
     MacroCacheErr(anyhow::Error),
     #[error("Failed to parse url {0}")]
@@ -220,13 +243,6 @@ enum InnerErr {
 impl IntoResponse for InnerErr {
     fn into_response(self) -> Response {
         match self {
-            InnerErr::Serde(_error) => (
-                StatusCode::BAD_REQUEST,
-                Json(ErrorResponse {
-                    message: "failed to deserialize input".into(),
-                }),
-            )
-                .into_response(),
             InnerErr::MacroCacheErr(_e) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 Json(ErrorResponse {
@@ -290,9 +306,7 @@ async fn get_redirect_url(
         return Ok(default_redirect_url());
     };
 
-    // The state round-trips through the identity provider as a client-visible
-    // query param, so re-validate original_url here — /login/sso checking it
-    // on the way in does not prevent a forged state on the way back.
+    // Apply the current redirect policy before issuing a session handoff.
     if let Some(url) = state
         .original_url
         .as_ref()
@@ -334,7 +348,7 @@ fn sign_in_failure_url(
     failure: ConsentFailure,
 ) -> Option<Url> {
     let mut url = state?.original_url.clone()?;
-    // Re-validate: the state is client-visible and may be forged.
+    // Apply the current redirect policy to the stored destination.
     if !policy.is_allowed(&url) {
         return None;
     }
@@ -398,9 +412,16 @@ fn html_redirect(url: &Url) -> Response {
     let s = html_redirect_inner(url).0;
 
     // we can't use the html into_response bc it needs axum 0.8
-    let headers = [(
-        CONTENT_TYPE,
-        HeaderValue::from_static("text/html; charset=utf-8"),
-    )];
+    let headers = [
+        (
+            CONTENT_TYPE,
+            HeaderValue::from_static("text/html; charset=utf-8"),
+        ),
+        (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
+        (
+            header::REFERRER_POLICY,
+            HeaderValue::from_static("no-referrer"),
+        ),
+    ];
     (headers, s).into_response()
 }

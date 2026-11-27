@@ -664,9 +664,8 @@ impl ServiceAuthEnv {
 struct FusionAuthEnv {
     oauth_redirect_uri: String,
     public_url: String,
-    /// The auth service's own public origin (`BASE_URL`): OAuth callbacks and
-    /// email verification links are built on it. Same host-port convention as
-    /// [`identity::oauth_redirect_uri`]. Doppler supplies it for dev; the
+    /// The auth service's public address (`BASE_URL`) for email verification
+    /// links and account-link callbacks. Doppler supplies it for dev; the
     /// code-owned env must too, or a `--no-doppler` stack's auth service dies
     /// at startup on the missing required value.
     base_url: String,
@@ -675,7 +674,7 @@ struct FusionAuthEnv {
 impl FusionAuthEnv {
     fn for_instance(instance: &Instance) -> Self {
         FusionAuthEnv {
-            oauth_redirect_uri: identity::oauth_redirect_uri(instance.port(Port::Auth)),
+            oauth_redirect_uri: format!("{}/auth/oauth/redirect", super::proxy::url(instance)),
             public_url: format!("http://localhost:{}", instance.port(Port::FusionAuth)),
             base_url: format!("http://localhost:{}", instance.port(Port::Auth)),
         }

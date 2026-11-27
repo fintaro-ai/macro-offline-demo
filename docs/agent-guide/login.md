@@ -46,6 +46,24 @@ change an already mapped account's roles. If the base role is not configured,
 first-login provisioning fails atomically instead of leaving a partial account.
 The existing app service continues to own the app/account APIs.
 
+## Browser SSO
+
+Open `/auth/login/sso` from the app or gateway. It redirects the browser to
+`/login/sso/start` on the registered callback origin (including its service
+path prefix). Only that start sets the Secure, HttpOnly, host-only SameSite=Lax
+cookie. The provider request carries opaque state, an OIDC nonce and a PKCE
+S256 challenge. Complete the return within ten minutes in the same browser.
+A new start replaces the cookie, so an earlier tab must restart.
+
+For a web login on the deployed app, check that the return establishes a
+session and preserves the destination. For native, local and hosted-dev
+proxy logins, check that the app redeems the one-time handoff code on its own
+origin. Verify session refresh, logout and reuse of the existing identity.
+A missing cookie, changed state, expired transaction or repeated callback
+must fail before the token exchange. Keep codes, token values and callback
+URLs out of logs and captures. Sign-ins already open when the change goes
+live must restart.
+
 ## Google sign-in on a local stack
 
 A local stack without real Google keys runs the Gmail emulator in Google's
