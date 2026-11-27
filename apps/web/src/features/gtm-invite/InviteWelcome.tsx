@@ -2,6 +2,7 @@ import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { NoiseBackground } from '@core/component/NoiseBackground';
 import { APP_NAME } from '@core/constant/appName';
+import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { useIsAuthenticated } from '@core/context/user';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import {
@@ -11,7 +12,15 @@ import {
 import type { GtmInviteLinkStatus } from '@service-auth/generated/schemas/gtmInviteLinkStatus';
 import { A, useNavigate, useSearchParams } from '@solidjs/router';
 import { Button } from '@ui';
-import { createEffect, createMemo, Match, on, onMount, Switch } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  Match,
+  on,
+  onMount,
+  Show,
+  Switch,
+} from 'solid-js';
 import { match } from 'ts-pattern';
 import LogoIcon from '../../../branding/macro-logo.svg';
 import {
@@ -156,11 +165,15 @@ export function InviteWelcome() {
                     </h1>
                     <p class="max-w-md text-sm leading-relaxed text-ink-muted">
                       Your {APP_NAME} workspace is ready to set up. Bring your
-                      email, docs, and team together in one place — and your{' '}
-                      {details().freeMonths === 1
-                        ? 'first month'
-                        : `first ${details().freeMonths} months`}{' '}
-                      of Pro {details().freeMonths === 1 ? 'is' : 'are'} on us.
+                      email, docs, and team together in one place
+                      <Show when={ENABLE_UPSTREAM_BILLING}>
+                        {' — and your '}
+                        {details().freeMonths === 1
+                          ? 'first month'
+                          : `first ${details().freeMonths} months`}{' '}
+                        of Pro {details().freeMonths === 1 ? 'is' : 'are'} on us
+                      </Show>
+                      .
                     </p>
                   </div>
                   <div class="flex flex-col gap-3">

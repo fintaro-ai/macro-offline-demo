@@ -89,28 +89,34 @@ async fn main() -> anyhow::Result<()> {
 
     tracing::trace!("initialized config");
 
-    let queue_aws_config = macro_aws_config::get_macro_aws_config().await;
-
     let s3_client = s3_client::S3::new(macro_aws_config::s3_client().await);
     tracing::trace!("initialized s3 client");
 
     let convert_queue = macro_queues::ConvertQueue::new();
-    let sqs_client = sqs_client::SQS::new(aws_sdk_sqs::Client::new(&queue_aws_config))
-        .convert_queue(&convert_queue);
+    let sqs_config = aws_sdk_sqs::config::Builder::from(&aws_config);
+    #[cfg(feature = "local_queue")]
+    let sqs_config = match config.aws_endpoint_url_sqs.value() {
+        Some(endpoint) => sqs_config.endpoint_url(endpoint),
+        None => sqs_config,
+    };
+    let sqs = aws_sdk_sqs::Client::from_conf(sqs_config.build());
+    let sqs_client = sqs_client::SQS::new(sqs.clone()).convert_queue(&convert_queue);
     tracing::trace!("initialized sqs client");
 
     if !cfg!(feature = "disable_worker") {
-        let sqs_client = aws_sdk_sqs::Client::new(&queue_aws_config);
         let sqs_worker = sqs_worker::SQSWorker::new(
-            sqs_client,
+            sqs,
             convert_queue.to_string(),
             config.queue_max_messages,
             config.queue_wait_time_seconds,
         );
         let s3_client = s3_client.clone();
-        let lambda_client = lambda_client::Lambda::new(aws_sdk_lambda::Client::new(&aws_config));
+        let job_notifier = config.job_update_lambda().cloned().map(|function_name| {
+            let client = lambda_client::Lambda::new(aws_sdk_lambda::Client::new(&aws_config));
+            (client, function_name)
+        });
 
-        tokio::spawn(async move { run_worker(sqs_worker, s3_client, lambda_client).await });
+        tokio::spawn(async move { run_worker(sqs_worker, s3_client, job_notifier).await });
     }
 
     api::setup_and_serve(ApiContext {

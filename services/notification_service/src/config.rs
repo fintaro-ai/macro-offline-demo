@@ -33,6 +33,10 @@ maybe_env_vars! {
     /// SES configuration set that publishes email delivery events. Unset sends without one.
     #[derive(Debug, Clone)]
     pub(crate) struct SesConfigurationSet;
+    /// VAPID signing key, 32 bytes, base64url. Read only when web push is enabled.
+    /// Do not log the value.
+    #[derive(Clone)]
+    pub(crate) struct VapidPrivateKey;
 }
 
 env_var!(
@@ -100,6 +104,13 @@ pub struct Config {
     /// events are published per notification type. Optional: the set must exist in SES
     /// before this is configured, or sends fail.
     pub(crate) ses_configuration_set: SesConfigurationSet,
+
+    /// Browser push. Off until this is true and `VAPID_PRIVATE_KEY` parses.
+    #[macro_config_default(false)]
+    pub(crate) web_push_enabled: bool,
+
+    /// VAPID signing key. Required only when `web_push_enabled` is true.
+    pub(crate) vapid_private_key: VapidPrivateKey,
 }
 
 impl Config {
@@ -113,7 +124,20 @@ impl Config {
             anyhow::bail!("SNS_APNS_VOIP_PLATFORM_ARN must be provided");
         }
 
+        // A disabled channel starts without a key. An enabled channel refuses a
+        // missing or unparseable key here, before the process serves traffic.
+        config.web_push_public_key()?;
+
         Ok(config)
+    }
+
+    /// Uncompressed VAPID public key, or `None` when browser push is off.
+    pub(crate) fn web_push_public_key(&self) -> anyhow::Result<Option<String>> {
+        notification::outbound::web_push::vapid_public_key_when_enabled(
+            self.web_push_enabled,
+            self.vapid_private_key.value(),
+        )
+        .map_err(|error| anyhow::anyhow!("web push configuration: {error}"))
     }
 
     pub fn sns_apns_voip_platform_arn(&self) -> &str {

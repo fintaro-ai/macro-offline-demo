@@ -298,6 +298,7 @@ pub async fn test_api_context(pool: sqlx::Pool<sqlx::Postgres>) -> std::sync::Ar
             apns_voip_platform_arn: String::new(),
         },
         realtime: notification::domain::ports::NoopNotificationRealtimePublisher,
+        vapid_public_key: None,
     };
     let notification_tool_context =
         notification::inbound::ai_tool::NotificationToolContext::new(notification_reader_service);
@@ -564,6 +565,7 @@ pub async fn test_api_context(pool: sqlx::Pool<sqlx::Postgres>) -> std::sync::Ar
             entity_access_service.clone(),
             "http://localhost:8086".to_string(),
             None,
+            Arc::new(channels::domain::participant_policy::AllowAllParticipantPolicy),
         ),
         read_agent_session_context: ai_tools::build_read_agent_session_context(
             pool.clone(),

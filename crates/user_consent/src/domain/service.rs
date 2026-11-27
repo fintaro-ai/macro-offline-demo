@@ -15,7 +15,7 @@ pub const RETENTION_DAYS_AFTER_END: i32 = 3 * 365;
 /// Concrete consent service backed by a [UserConsentRepo].
 #[derive(Debug, Clone)]
 pub struct UserConsentServiceImpl<R> {
-    repo: R,
+    pub(super) repo: R,
     key: AnalyticsIdKey,
 }
 

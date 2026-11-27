@@ -34,6 +34,7 @@ bunx vite --config src/features/onboarding/browser-test/vite.config.ts
 - `/?view=signup` shows the signed-out slides; Google or Microsoft sign-up continues into the flow.
 - `/?view=flow&next=/channel/x` shows the signed-in flow with a deep link.
 - `/?view=flow&step=plan` opens that step. `step` must be a current step name.
+  Add `&billing=off` to exercise a saved or linked plan step in a self-hosted build.
   Progress is stored in localStorage, so a later load without the query stays
   on the saved step. Saved progress wins over `step`.
 

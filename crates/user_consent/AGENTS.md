@@ -2,10 +2,10 @@
 
 ## What it is
 
-Consent to usage analytics. Keeps the append-only proof of each decision
-(`user_consent_event`), serves `GET`/`POST /user/consent` from
-`services/authentication_service`, derives the pseudonymous analytics id, and
-answers whether a person objected to their user id on server events.
+Usage analytics consent and workspace terms acceptance share the append-only
+`user_consent_event` store. The authentication service serves `/user/consent`
+for analytics and `/user/terms` for the workspace terms. This crate also
+derives the pseudonymous analytics id and checks objections on server events.
 
 ## Start here
 
@@ -14,7 +14,9 @@ answers whether a person objected to their user id on server events.
 - `src/domain/analytics_id.rs`: `AnalyticsIdKey::analytics_id`, HMAC-SHA256 of
   the user id with `ANALYTICS_ID_SECRET`, cut to 32 hex characters. The one
   function for the browser's id and for server events.
-- `src/inbound/axum_router.rs`: the two routes, mounted under `/user`.
+- `src/domain/terms.rs`: current workspace terms version, acceptance, and
+  internal evidence lookup by user and version.
+- `src/inbound/axum_router.rs`: the consent and terms routes under `/user`.
 - `apps/web/src/features/analytics-consent/`: the bottom bar (one answer
   covers `statistik` and `heatmaps`), the two consent switches and the
   objection switch in Settings; `apps/web/src/lib/analytics/consent/` holds
@@ -26,14 +28,23 @@ answers whether a person objected to their user id on server events.
 - Owns: `user_consent_event`. Purposes are `statistik`, `heatmaps` and
   `widerspruch` (`granted = true` means the person objects to the id on server
   counts); sources `leiste`, `einstellungen`, `email` (an objection received by
-  email, entered by an operator as a `widerspruch` row). Older rows may carry
-  `registrierung` or `dialog`. Rows are never updated
+  email, entered by an operator as a `widerspruch` row). Rows are never updated
   (a trigger refuses it); each grant, refusal and revocation is a new row.
 - Rules enforced here: `heatmaps` can be granted only while `statistik` is
   granted; refusing or revoking `statistik` also ends `heatmaps`.
 - The analytics id is returned only while `statistik` is granted.
 - Not here: the text shown to people (web `analytics-consent` locale), the
   final wording (privacy task), the server events themselves.
+
+## Workspace terms
+
+- `nutzungsbedingungen` events record explicit acceptance through `dialog`
+  or `registrierung`. The partial unique index keeps the first acceptance
+  per user and version, including its timestamp and client.
+- Update `WORKSPACE_TERMS_VERSION` when a new version is published. The app
+  sends the version it offered, and the service rejects stale submissions.
+- Use `WorkspaceTermsService::terms_acceptance` for internal evidence. The
+  HTTP route requires a personal session and exposes its current status.
 
 ## Server events (other services)
 

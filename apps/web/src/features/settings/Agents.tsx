@@ -15,7 +15,10 @@ import {
 } from '@core/component/AI/constant/model-label';
 import { toast } from '@core/component/Toast/Toast';
 import { APP_NAME } from '@core/constant/appName';
-import { ENABLE_AGENT_DMS } from '@core/constant/featureFlags';
+import {
+  ENABLE_AGENT_DMS,
+  ENABLE_UPSTREAM_BILLING,
+} from '@core/constant/featureFlags';
 import {
   MACRO_AGENT_BOT_ID,
   MACRO_HARNESS_NAME,
@@ -1045,6 +1048,8 @@ function AgentEditorPage(props: {
   const apiKeyLocked = () => apiKeyData()?.planAllows === false;
   const apiKeyHelp = (provider: ApiKeyProvider) => {
     const saved = savedApiKey();
+    if (apiKeyLocked() && !ENABLE_UPSTREAM_BILLING)
+      return 'Agent API keys are unavailable for this account.';
     if (apiKeyLocked())
       return saved
         ? `Agent API keys are part of the Premium and Max plans. This agent runs on ${APP_NAME} usage until you upgrade.`

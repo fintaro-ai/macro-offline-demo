@@ -268,3 +268,41 @@ async fn records_provider_duration_only_for_successful_transcriptions() {
         }
     );
 }
+
+struct StoredLanguage(Option<&'static str>);
+
+impl LanguagePreferences for StoredLanguage {
+    async fn language(&self, _user: &MacroUserIdStr<'static>) -> Option<LanguageHint> {
+        self.0.and_then(LanguageHint::from_bcp47)
+    }
+}
+
+#[tokio::test]
+async fn recognizes_the_profile_language_before_the_client_hint() {
+    for (stored, client, expected) in [
+        (Some("de"), language(), Some("de")),
+        (Some("pt-PT"), None, Some("pt")),
+        (None, language(), Some("en")),
+        (None, None, None),
+    ] {
+        let (service, provider) = service();
+        let service = service.with_language_preferences(StoredLanguage(stored));
+        service
+            .transcribe(user(), Bytes::from_static(OGG_HEADER), client)
+            .await
+            .unwrap();
+        let seen = provider.seen.lock().unwrap();
+        assert_eq!(seen[0].1.as_deref(), expected, "stored {stored:?}");
+    }
+}
+
+#[test]
+fn reads_the_primary_subtag_of_interface_languages() {
+    let hint = |tag| LanguageHint::from_bcp47(tag).map(|hint| hint.to_string());
+    assert_eq!(hint("de").as_deref(), Some("de"));
+    assert_eq!(hint("pt-PT").as_deref(), Some("pt"));
+    assert_eq!(hint("zh_Hans").as_deref(), Some("zh"));
+    assert_eq!(hint("EN"), Some("en".into()));
+    assert_eq!(hint(""), None);
+    assert_eq!(hint("deu"), None);
+}

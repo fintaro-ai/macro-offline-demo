@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE comms_channel_participants\n           SET left_at = NULL\n           WHERE user_id = $1 AND channel_id = ANY($2) AND left_at = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "20246a665cda2a29e7deaca123043b764f7cd2cd8f976df06648e0a61c6dd382"
+}

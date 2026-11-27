@@ -739,29 +739,25 @@ async fn run_server() -> anyhow::Result<()> {
     .with_crm_access_rollout(crm_access_rollout)
     .with_invite_rewarder(Arc::new(invite_rewards));
     // Each new team gets a private channel with the configured operator
-    // contacts; without contacts the service keeps its no-op hook.
-    let teams_service_impl = match config.team_feedback_channel() {
-        Some(feedback_channel) => {
-            tracing::info!(
-                contacts = feedback_channel.contacts().len(),
-                "team feedback channel enabled"
-            );
-            teams_service_impl.with_feedback_channel(Arc::new(
-                teams::domain::feedback_channel::FeedbackChannelProvisioner::new(
-                    feedback_channel,
-                    channel_service.clone(),
-                    teams::outbound::feedback_channel_repo::FeedbackChannelRepositoryImpl::new(
-                        db.clone(),
-                    ),
-                    crate::outbound::team_feedback_welcome::MessageCommandsWelcomePoster::new(
-                        channel_messages.clone(),
-                        entity_access_service_impl.clone(),
-                    ),
-                ),
-            ))
-        }
-        None => teams_service_impl,
-    };
+    // contacts; existing feedback channels still need membership cleanup.
+    let feedback_channel = config.team_feedback_channel();
+    if let Some(config) = &feedback_channel {
+        tracing::info!(
+            contacts = config.contacts().len(),
+            "team feedback channel creation enabled"
+        );
+    }
+    let teams_service_impl = teams_service_impl.with_feedback_channel(Arc::new(
+        teams::domain::feedback_channel::FeedbackChannelProvisioner::new(
+            feedback_channel,
+            channel_service.clone(),
+            teams::outbound::feedback_channel_repo::FeedbackChannelRepositoryImpl::new(db.clone()),
+            crate::outbound::team_feedback_welcome::MessageCommandsWelcomePoster::new(
+                channel_messages.clone(),
+                entity_access_service_impl.clone(),
+            ),
+        ),
+    ));
     let computer_rollout = feature_flags
         .clone()
         .map(hosted_runtimes::domain::rollout::ComputerRollout::new)

@@ -29,7 +29,46 @@ vi.mock('../util/platform', async (importOriginal) => ({
 }));
 
 let dispose: () => void;
-afterEach(() => dispose?.());
+afterEach(() => {
+  dispose?.();
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
+
+describe('upstream Billing settings', () => {
+  it.each([
+    { host: 'web', override: undefined, expected: false },
+    { host: 'ios', override: undefined, expected: false },
+    { host: 'web', override: 'true', expected: true },
+    { host: 'ios', override: 'true', expected: true },
+  ])(
+    'gates navigation, search and direct links on $host with $override',
+    async ({ host, override, expected }) => {
+      platform.current = host;
+      vi.stubEnv('VITE_ENABLE_UPSTREAM_BILLING', override);
+      vi.resetModules();
+      const settings = await import('./settingsTabsConfig');
+      const tabs = createRoot((cleanup) => {
+        dispose = cleanup;
+        flagEnabled = () => false;
+        return settings.useSettingsTabs();
+      });
+
+      expect(tabs.isAvailable('Billing')).toBe(expected);
+      expect(tabs.flatTabs().some((item) => item.tab === 'Billing')).toBe(
+        expected
+      );
+      expect(
+        tabs
+          .searchGroups()
+          .some((group) => group.items.some((item) => item.tab === 'Billing'))
+      ).toBe(expected);
+      expect(settings.settingsSlugToTab('billing')).toBe(
+        expected ? 'Billing' : 'Account'
+      );
+    }
+  );
+});
 
 describe('Desktop App settings rollout', () => {
   it.each(['web', 'desktop', 'ios', 'android'])(

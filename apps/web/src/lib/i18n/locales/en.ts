@@ -18,6 +18,7 @@ import computers from './en/computers';
 import create from './en/create';
 import crm from './en/crm';
 import databaseAnswers from './en/database-answers';
+import emailEmpty from './en/email-empty';
 import emailThread from './en/email-thread';
 import emailViews from './en/email-views';
 import entityActions from './en/entity-actions';
@@ -45,6 +46,7 @@ import tabs from './en/tabs';
 import teamAgents from './en/team-agents';
 import tutorials from './en/tutorials';
 import viewMenus from './en/view-menus';
+import workspaceTerms from './en/workspace-terms';
 
 /**
  * English, the source catalog. Each namespace lives in its own file under
@@ -70,6 +72,7 @@ export default {
   create,
   crm,
   databaseAnswers,
+  emailEmpty,
   emailThread,
   emailViews,
   entityActions,
@@ -98,4 +101,5 @@ export default {
   teamAgents,
   tutorials,
   viewMenus,
+  workspaceTerms,
 };

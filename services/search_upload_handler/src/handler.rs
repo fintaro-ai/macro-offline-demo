@@ -1,14 +1,11 @@
 use anyhow::Context;
 use aws_lambda_events::event::eventbridge::EventBridgeEvent;
 use document_storage_service_client::DocumentStorageServiceClient;
-use lambda_runtime::{
-    Error, LambdaEvent,
-    tracing::{self},
-};
+use lambda_runtime::{Error, LambdaEvent};
 use s3_key::DocumentKey;
 
-/// Handles the Eventbridge event
-#[tracing::instrument(skip(dss_client), err)]
+/// Handles the EventBridge event.
+#[tracing::instrument(skip(dss_client, event), err)]
 pub async fn handler(
     dss_client: &DocumentStorageServiceClient,
     event: LambdaEvent<EventBridgeEvent>,
@@ -21,13 +18,23 @@ pub async fn handler(
         .get("object")
         .and_then(|object| object.get("key"))
         .and_then(|key| key.as_str())
-        .unwrap_or("")
-        .to_string();
+        .unwrap_or("");
 
-    let document_key = match DocumentKey::from_s3_key(&key) {
+    relay_content_upload(dss_client, key).await?;
+
+    Ok(())
+}
+
+#[tracing::instrument(name = "search_upload.relay", skip_all, fields(document_id = tracing::field::Empty), err)]
+pub(crate) async fn relay_content_upload(
+    dss_client: &DocumentStorageServiceClient,
+    key: &str,
+) -> anyhow::Result<()> {
+    let document_key = match DocumentKey::from_s3_key(key) {
         Ok(key) => key,
-        Err(e) => {
-            tracing::warn!(error=?e, key=%key, "unable to parse key");
+        Err(_) => {
+            // Parse errors can contain the owner segment of the object key.
+            tracing::warn!("unable to parse document key");
             return Ok(());
         }
     };
@@ -43,9 +50,10 @@ pub async fn handler(
         return Ok(());
     }
 
-    let document_id = document_key.document_id().expect("document key has id");
-
-    tracing::trace!(?document_key, "processing document key");
+    let document_id = document_key
+        .document_id()
+        .context("document key has no id")?;
+    tracing::Span::current().record("document_id", document_id);
 
     let document_basic = dss_client
         .get_document_basic(document_id)

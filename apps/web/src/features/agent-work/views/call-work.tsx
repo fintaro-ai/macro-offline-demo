@@ -23,7 +23,7 @@ import { useOpenWorkItem } from './open-work-item';
 /** How long the active work prompt stays over the call. */
 const WORK_PROMPT_DURATION_MS = 8_000;
 
-type CallPanelTab = 'chat' | 'participants' | 'work';
+type CallPanelTab = 'chat' | 'participants' | 'work' | 'transcript';
 
 /** The Work state of a call: who has work, and what its panel should show. */
 export function createCallWork(options: {
@@ -31,6 +31,8 @@ export function createCallWork(options: {
   selectedTab: Accessor<CallPanelTab>;
   panelOpen: Accessor<boolean>;
   canChat: Accessor<boolean>;
+  /** Whether the call has a transcript to show in its own tab. */
+  hasTranscript?: Accessor<boolean>;
 }) {
   const flag = useFeatureFlag(enableAgentWork);
   const work = createRegisteredWork({
@@ -43,8 +45,9 @@ export function createCallWork(options: {
   const activeTab = (): CallPanelTab => {
     const tab = options.selectedTab();
     if (tab === 'work' && hasWork()) return 'work';
+    if (tab === 'transcript' && options.hasTranscript?.()) return 'transcript';
     if (!options.canChat()) return 'participants';
-    return tab === 'work' ? 'chat' : tab;
+    return tab === 'work' || tab === 'transcript' ? 'chat' : tab;
   };
 
   const viewingWork = () => options.panelOpen() && activeTab() === 'work';

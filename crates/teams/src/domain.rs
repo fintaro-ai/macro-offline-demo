@@ -5,6 +5,8 @@ pub mod customer_repo;
 pub mod domain_notice;
 pub mod events;
 pub mod feedback_channel;
+/// Membership and lifecycle rules for marked feedback channels.
+pub mod feedback_participant_policy;
 pub mod invite_rewards;
 #[cfg(feature = "ports")]
 pub mod join_announcement;

@@ -457,14 +457,6 @@ mod process_message_span {
         s3_client::S3::new(aws_sdk_s3::Client::from_conf(config))
     }
 
-    fn lambda() -> lambda_client::Lambda {
-        let config = aws_sdk_lambda::Config::builder()
-            .behavior_version(aws_sdk_lambda::config::BehaviorVersion::latest())
-            .region(aws_sdk_lambda::config::Region::new("us-east-1"))
-            .build();
-        lambda_client::Lambda::new(aws_sdk_lambda::Client::from_conf(config))
-    }
-
     fn worker() -> sqs_worker::SQSWorker {
         let config = aws_sdk_sqs::Config::builder()
             .behavior_version(aws_sdk_sqs::config::BehaviorVersion::latest())
@@ -514,7 +506,7 @@ mod process_message_span {
             let _guard =
                 tracing::subscriber::set_default(tracing_subscriber::registry().with(layer));
             tracing::callsite::rebuild_interest_cache();
-            process_message(&worker(), &s3(), &lambda(), message).await
+            process_message(&worker(), &s3(), None, message).await
         };
 
         let span = exporter

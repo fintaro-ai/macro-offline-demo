@@ -13,8 +13,7 @@
 //!   (e.g. `agent_loop`) hold one type and never fan out.
 //!
 //! Ids are addressed as `provider/model` (e.g. `anthropic/claude-opus-4-8`,
-//! `fireworks/kimi-k3`); routing picks the provider from the segment, never by
-//! sniffing the id. Unknown ids fall back to the default model; ids of a
+//! `openai/gpt-5.5`); routing picks the provider from the segment. Unknown ids fall back to the default model; ids of a
 //! provider whose key is missing fail instead.
 
 use std::collections::HashMap;
@@ -62,9 +61,6 @@ env_var! {
 maybe_env_vars! {
     /// Optional: without it `cerebras/*` ids do not route.
     struct CerebrasApiKey;
-    /// Optional: without it `fireworks/*` ids do not route. Doppler name is
-    /// `FIREWORK_API_KEY` (singular), from `shared_ai`.
-    struct FireworkApiKey;
     /// Optional: without it `google/*` ids do not route to Gemini (see
     /// `GOOGLE_MODEL_FALLBACK`).
     struct GoogleGenerativeAiApiKey;
@@ -105,16 +101,13 @@ fn openai_builder<H>(api_key: &str, http: H) -> openai::ClientBuilder<H> {
 const ANTHROPIC_PROVIDER: &str = "anthropic";
 /// Provider segment the built-in OpenAI client is registered under.
 const OPENAI_PROVIDER: &str = "openai";
+/// Approved destination for background OpenAI inference.
+const OPENAI_GATEWAY_HOST: &str = "newapi.servas.ai";
 /// Provider segment Cerebras is registered under (OpenAI-compatible Chat
 /// Completions).
 const CEREBRAS_PROVIDER: &str = "cerebras";
 /// Cerebras inference endpoint (OpenAI-compatible Chat Completions API).
 const CEREBRAS_BASE_URL: &str = "https://api.cerebras.ai/v1";
-/// Provider segment Fireworks is registered under (OpenAI-compatible Chat
-/// Completions). Open-weight models on the in-memory Macro agent route here.
-const FIREWORKS_PROVIDER: &str = "fireworks";
-/// Fireworks inference endpoint (OpenAI-compatible Chat Completions API).
-const FIREWORKS_BASE_URL: &str = "https://api.fireworks.ai/inference/v1";
 /// Provider segment Google Gemini is registered under (native GenerateContent).
 const GOOGLE_PROVIDER: &str = "google";
 /// Output cap for OpenAI-compatible Chat Completions hosts, whose limits
@@ -466,7 +459,6 @@ pub(crate) struct ProviderKeys<'a> {
     pub(crate) anthropic: &'a str,
     pub(crate) openai: &'a str,
     pub(crate) cerebras: Option<&'a str>,
-    pub(crate) fireworks: Option<&'a str>,
     pub(crate) google: Option<&'a str>,
     /// `anthropic/<model>` id that serves `google/*` ids instead of Gemini.
     pub(crate) google_fallback: Option<&'static str>,
@@ -480,8 +472,8 @@ fn present(key: Option<&str>) -> Option<&str> {
 impl ModelRouter {
     /// Build a router with the built-in providers from the environment.
     ///
-    /// Requires `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`. `CEREBRAS_API_KEY`,
-    /// `FIREWORK_API_KEY` and `GOOGLE_GENERATIVE_AI_API_KEY` are optional: a
+    /// Requires `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`. `CEREBRAS_API_KEY`
+    /// and `GOOGLE_GENERATIVE_AI_API_KEY` are optional: a
     /// missing or empty key leaves that provider unregistered, and its ids
     /// then fail to route ([`AgentError::ProviderNotConfigured`]) rather than
     /// run on another provider. Chain `with_openai_provider` on the returned
@@ -489,7 +481,6 @@ impl ModelRouter {
     pub fn try_from_env() -> Result<ModelRouter<MeteredHttpClient>, AgentError> {
         let env = ApiKeys::new()?;
         let cerebras = CerebrasApiKey::new();
-        let fireworks = FireworkApiKey::new();
         let google = GoogleGenerativeAiApiKey::new();
         // Read once at startup for the process-wide router; leaking the id
         // lets routed models borrow it for `'static`.
@@ -500,7 +491,6 @@ impl ModelRouter {
             anthropic: &env.anthropic_api_key,
             openai: &env.openai_api_key,
             cerebras: cerebras.as_deref(),
-            fireworks: fireworks.as_deref(),
             google: google.as_deref(),
             google_fallback,
         })
@@ -542,18 +532,12 @@ impl ModelRouter {
         .build()?;
         let mut router = ModelRouter::new(anthropic, openai);
 
-        // Cerebras and Fireworks speak the OpenAI Chat Completions API, so they
-        // ride the compatible-provider registry: a `<provider>/` segment routes
+        // Cerebras speaks the OpenAI Chat Completions API. A `<provider>/` segment routes
         // to the client registered under that name.
         if let Some(key) = present(keys.cerebras) {
             router = router.with_openai_provider(CEREBRAS_PROVIDER, CEREBRAS_BASE_URL, key)?;
         } else {
             tracing::warn!("CEREBRAS_API_KEY is not set; cerebras/* models are unavailable");
-        }
-        if let Some(key) = present(keys.fireworks) {
-            router = router.with_openai_provider(FIREWORKS_PROVIDER, FIREWORKS_BASE_URL, key)?;
-        } else {
-            tracing::warn!("FIREWORK_API_KEY is not set; fireworks/* models are unavailable");
         }
 
         // Gemini uses GenerateContent so tool-call thought signatures survive
@@ -712,9 +696,29 @@ impl ModelRouter<MeteredHttpClient> {
 }
 
 impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter<H> {
+    /// Resolve a one-shot OpenAI request only through the approved gateway.
+    pub(crate) fn route_openai_gateway<'a>(
+        &self,
+        model: &'a str,
+    ) -> anyhow::Result<RoutedModel<'a, H>> {
+        let parsed = Model::try_from(model)?;
+        anyhow::ensure!(
+            parsed.provider() == OPENAI_PROVIDER,
+            "expected an OpenAI model"
+        );
+        let endpoint = reqwest::Url::parse(self.openai.base_url())?;
+        anyhow::ensure!(
+            endpoint.scheme() == "https"
+                && endpoint.host_str() == Some(OPENAI_GATEWAY_HOST)
+                && endpoint.port_or_known_default() == Some(443),
+            "OPENAI_BASE_URL must point to the approved HTTPS OpenAI gateway"
+        );
+        Ok(self.route(model)?)
+    }
+
     /// Route a `provider/model` id to the provider that serves it.
     ///
-    /// Returns [`AgentError::ProviderNotConfigured`] if the id names Cerebras, Fireworks or
+    /// Returns [`AgentError::ProviderNotConfigured`] if the id names Cerebras or
     /// Google and the deployment has no key for it, [`AgentError::UnknownModel`] if no provider
     /// claims it (and
     /// [`AgentError::MalformedModel`] if the id has no `provider/` segment).
@@ -756,7 +760,7 @@ impl<H: HttpClientExt + Clone + Default + std::fmt::Debug + 'static> ModelRouter
         }
         // Providers the router registers only when their key is set: a
         // missing key is a deployment gap, not an unknown id.
-        if [CEREBRAS_PROVIDER, FIREWORKS_PROVIDER].contains(&parsed.provider()) {
+        if parsed.provider() == CEREBRAS_PROVIDER {
             return Err(AgentError::ProviderNotConfigured(model.to_string()));
         }
         Err(AgentError::UnknownModel(model.to_string()))

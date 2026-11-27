@@ -868,6 +868,28 @@ pub struct RemovedTeamMember<'a> {
     pub member: TeamMember<'a>,
     /// Stored preference, including a denial masked by an administrative role.
     pub crm_access: bool,
+    /// Feedback memberships suspended in the same transaction as the team removal.
+    pub feedback_memberships: Option<RevokedFeedbackMemberships>,
+}
+
+/// Feedback state returned by the committed team deletion.
+#[derive(Debug, Default)]
+pub struct DeletedTeamFeedback {
+    /// Feedback channel recorded on the locked team when it was deleted.
+    pub channel_id: Option<uuid::Uuid>,
+    /// Participants of the deleted channel who need the deletion event.
+    pub participant_ids: Vec<MacroUserIdStr<'static>>,
+    /// Memberships revoked in other teams' feedback channels.
+    pub revoked: Vec<(MacroUserIdStr<'static>, uuid::Uuid)>,
+}
+
+/// Feedback membership changes retained for notifications and compensation.
+#[derive(Debug, Clone)]
+pub struct RevokedFeedbackMemberships {
+    /// Channels whose membership changed.
+    pub channel_ids: Vec<uuid::Uuid>,
+    /// Distinguishes this removal from a later change to the same membership.
+    pub revoked_at: DateTime<Utc>,
 }
 
 /// Result of accepting a team invite, including the data needed to roll it back.

@@ -169,6 +169,7 @@ async fn delivers_android_even_when_the_same_users_ios_endpoint_fails() {
         rate_limiter: allowing_rate_limiter(),
         state_machine: CaptureFallback::default(),
         digest_batcher: MockDigestBatcher,
+        web_push: None,
     };
     let mut queued = queue.get_published().remove(0);
     queued["content"]["Ios"]["ios_device_endpoints"][user.as_ref()]["digest_state"] = json!({
@@ -206,6 +207,7 @@ async fn seen_and_done_deliver_silent_clear_to_android_only_users() {
             sns_endpoint: MockSnsEndpoint,
             platform_config: test_platform_config(),
             realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
+            vapid_public_key: None,
         };
         reader
             .update_notifications(UpdateNotificationsRequest {
@@ -231,6 +233,7 @@ async fn seen_and_done_deliver_silent_clear_to_android_only_users() {
             rate_limiter: allowing_rate_limiter(),
             state_machine: MockEgressStateMachine,
             digest_batcher: MockDigestBatcher,
+            web_push: None,
         };
         let results = egress
             .deliver_notification(serde_json::from_value(messages.remove(0)).unwrap())

@@ -123,8 +123,9 @@ export function createFileDownload(
         } else if (action === 'share' || isPlatform('ios')) {
           await navigator.share({ files: [ready] });
         } else {
-          const { saved } = await downloadFile(ready, ready.name);
-          if (!saved) {
+          const result = await downloadFile(ready, ready.name);
+          canceled = result.canceled === true;
+          if (!result.saved && !canceled) {
             span.error('Unable to save file');
             if (controller === request) {
               setPhase('ready');

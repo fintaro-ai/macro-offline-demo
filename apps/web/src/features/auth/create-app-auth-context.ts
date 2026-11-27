@@ -1,5 +1,4 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
-import { MOBILE_WEB_SIGNUP_LEAD_VALUE } from '@app/lib/analytics/leadValues';
 import { adAttributionForCapture } from '@app/lib/analytics/signupAttribution';
 import { GOOGLE_GMAIL_IDP, MICROSOFT_IDP } from '@core/auth/email';
 import { LOGIN_IDP } from '@core/auth/login-idp';
@@ -24,7 +23,7 @@ import {
 import { useSsoLogin } from './useSsoLogin';
 
 /** Real auth service, analytics, and session refresh behind the auth contract. */
-export function createAppAuthContext(): AuthContext {
+export function createAppAuthContext(registration = false): AuthContext {
   const analytics = useAnalytics();
   const userInfo = useUserInfoQuery();
   const { initEmailLink } = useEmailLinks();
@@ -59,7 +58,7 @@ export function createAppAuthContext(): AuthContext {
     // Reset token state only after the session cookies have changed; resetting
     // earlier lets a visibility-triggered refresh re-latch the old generation.
     unsetTokenPromise();
-    await invalidateAllAfterLogin();
+    await invalidateAllAfterLogin({ workspaceRegistration: registration });
     await initEmailLink().match(
       () => {},
       (error) => {
@@ -116,22 +115,6 @@ export function createAppAuthContext(): AuthContext {
         os: detect(navigator.userAgent)?.os?.replaceAll(' ', ''),
         setOnce: user.setOnce,
       }),
-    trackMobileSignupLead: (email) => {
-      // Lead feeds an existing custom conversion; Meta's Maximize Value
-      // campaigns need CompleteRegistration, so both fire.
-      const lead = {
-        content_name: 'mobile_web_signup',
-        value: MOBILE_WEB_SIGNUP_LEAD_VALUE,
-        currency: 'USD',
-      };
-      analytics.trackMeta('Lead', lead);
-      analytics.trackMeta('CompleteRegistration', lead);
-      analytics.trackGoogleConversion('mobile_web_lead', {
-        value: MOBILE_WEB_SIGNUP_LEAD_VALUE,
-        currency: 'USD',
-        transaction_id: email,
-      });
-    },
     pageView: (name) => analytics.pageView(name),
     track: (event, data) => analytics.track(event, data),
     notifyFailure: (message) => toast.failure(message),

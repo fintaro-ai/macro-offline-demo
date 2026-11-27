@@ -113,6 +113,9 @@ pub struct ConsentState {
 /// Errors returned by the consent service.
 #[derive(Debug, thiserror::Error)]
 pub enum UserConsentError {
+    /// Workspace terms require a personal sign-in session.
+    #[error("a personal sign-in session is required")]
+    PersonalSessionRequired,
     /// The user does not exist.
     #[error("user not found")]
     UserNotFound,

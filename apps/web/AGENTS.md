@@ -27,12 +27,23 @@
   and the ast-grep rules `ts-browser-floor-apis` and `tsx-browser-floor-apis`
   ban APIs that turned out to be newer; add one there when it bites, or raise
   the floor.
-- The app does not register a service worker. Keep `public/sw.js` as a retirement
-  endpoint for existing installations; see the [startup bundle rule](../../.agents/rules/web/startup-bundle.md).
+- A push worker at `public/web-push-sw.js` may be registered after the desktop
+  notification opt-in. It has no fetch handler and no cache. Keep `public/sw.js`
+  as the retirement endpoint for existing installations; see the
+  [startup bundle rule](../../.agents/rules/web/startup-bundle.md).
+  Only events eligible for browser push suppress the existing hidden-tab popup.
   Loro uses async WASM loading and HTML preloads independently of service workers.
 - Web asset publication and cache headers are covered by
   [web-app delivery](../../infra/stacks/web-app/README.md); its publisher tests
   are backend-free, and its Pulumi tests must not run real staging/cloud commands.
+
+## Optional services in self-hosted builds
+
+Set `VITE_ENABLE_SCHEDULED_ACTIONS=false` at build time to hide For you and the
+routine surfaces, and skip requests to the scheduling service. Set
+`VITE_ENABLE_GITHUB_LINK_STATUS=false` to skip GitHub account status checks.
+Each switch defaults to true. Deployments that run the scheduler still use
+the existing PostHog flags for individual features.
 
 ## Product identity
 
@@ -46,6 +57,17 @@ logo, including the badge, loader and raster variants. Keep old public asset
 URLs as symlink aliases into `branding/` for other runtimes and cached clients.
 Preserve internal asset
 filenames, stored theme IDs, native identifiers/deep links and agent IDs.
+
+## Workspace terms
+
+`WorkspaceTermsGate` sits above signed-in routes. It reads `/user/terms` for
+the confirmed account session and holds workspace content until the current
+version is accepted. Keep logout available while loading or after a failure.
+Only completed Macro registration uses `registrierung`. Direct identity
+provider sign-in uses `dialog`. The auth browser fixture exercises both.
+The native offline fixture supplies an accepted status for its test account.
+`just local-e2e` creates a local passwordless session, records the current
+version for its seeded account, and loads that session into each browser context.
 
 ## Account-scoped source queries
 
@@ -1619,6 +1641,11 @@ shared window. Verify with the [Finder-drop walkthrough](../../docs/agent-guide/
 
 ## Subscription offers
 
+The self-host defaults to hidden upstream subscription UI in web and iOS.
+`VITE_ENABLE_UPSTREAM_BILLING=true` restores Billing, plan selection, and paid
+offers. The disabled query uses `skipToken` to prevent trial eligibility
+requests even on manual refetch.
+
 Use `useTrialEligibilityQuery` for trial copy and checkout terms in Billing,
 paywall, and onboarding. Never infer first-subscription eligibility from Free
 access or legacy `hasTrialed`; show trial copy only for confirmed eligibility,
@@ -1834,8 +1861,13 @@ always on touch, without a footer. Keep system Share inside the touch Download
 menu; desktop Share belongs to Macro permissions. Do not add a custom
 confirmation sheet. Snapshot file/version before loading, cancel on disposal or
 selection change, and preserve original filenames from static-file metadata.
-Native Android and iOS use bounded byte exports. Older iOS binaries use Web
-Share until the optional file-export bridge ships. If browser activation expires
+Native Android and iOS use bounded byte exports.
+Linux desktop saves the original bytes through `save_linux_download` and its
+GTK save picker. Publish the chosen file only after the bytes are written.
+Treat dismissal as cancellation and show write errors in the existing toast.
+An older Linux binary shows an update message.
+Older iOS binaries use Web Share until the optional file-export bridge ships.
+If browser activation expires
 while preparing a share, retain the bytes and let the same action's next tap
 open the system sheet synchronously. Browser success means handoff, not confirmed
 disk completion. See the native bridge's `tauri/file_export_plugin/AGENTS.md`.

@@ -1,3 +1,4 @@
+import { ENABLE_GITHUB_LINK_STATUS } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ThrownResultError, throwOnErr } from '@core/util/result';
 import { queryClient } from '@queries/client';
@@ -20,6 +21,8 @@ export type GithubLink = {
   userId?: string;
 };
 
+const UNLINKED_GITHUB_ACCOUNT: GithubLink = { status: 'unlinked' };
+
 type UseGithubLinkStatusQueryOptions = {
   enabled?: boolean | (() => boolean);
   refetchInterval?: number;
@@ -34,6 +37,8 @@ function hasReauthenticationError(
 }
 
 export async function fetchGithubLinkStatus(): Promise<GithubLink> {
+  if (!ENABLE_GITHUB_LINK_STATUS) return UNLINKED_GITHUB_ACCOUNT;
+
   const response = await authServiceClient.checkGithubLinkStatus();
 
   if (response.isOk()) {
@@ -79,7 +84,10 @@ export function useGithubLinkStatusQuery(
 
     return {
       ...githubLinkStatusQueryOptions(),
-      enabled,
+      enabled: ENABLE_GITHUB_LINK_STATUS && enabled,
+      placeholderData: ENABLE_GITHUB_LINK_STATUS
+        ? undefined
+        : UNLINKED_GITHUB_ACCOUNT,
       refetchInterval: options?.refetchInterval,
       refetchOnMount: options?.refetchOnMount,
       retryOnMount: options?.retryOnMount,
@@ -88,6 +96,8 @@ export function useGithubLinkStatusQuery(
 }
 
 export async function invalidateGithubLinkStatus() {
+  if (!ENABLE_GITHUB_LINK_STATUS) return;
+
   const options = githubLinkStatusQueryOptions();
   // A pre-OAuth request must not overwrite the newly verified connection.
   await queryClient.cancelQueries({ queryKey: options.queryKey });

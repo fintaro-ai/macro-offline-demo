@@ -1,4 +1,5 @@
 import { InviteOfferPanel } from '@app/features/gtm-invite/InviteOfferPanel';
+import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { useUserInfoQuery } from '@queries/auth/user-info';
 import { useNavigate, useSearchParams } from '@solidjs/router';
 import type { JSX } from 'solid-js';
@@ -38,6 +39,7 @@ export function Onboarding(props: { next?: string }) {
           props.next ??
           (typeof params.next === 'string' ? params.next : undefined)
         }
+        billingEnabled={ENABLE_UPSTREAM_BILLING}
         step={requestedStep}
         checkoutReturn={parseCheckoutReturn(params)}
         onNavigate={(target) => navigate(target, { replace: true })}

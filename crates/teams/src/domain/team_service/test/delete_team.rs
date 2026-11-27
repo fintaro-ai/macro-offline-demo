@@ -674,6 +674,7 @@ fn deleting_service_with_feedback(
 ) -> impl TeamService {
     let (mut repo, customer_repo, broker) = team_ports(journal);
     repo.fail_delete_team = fail_delete_team;
+    repo.deleted_feedback_channel_id = hook.channel;
     TeamServiceImpl::new(
         repo,
         customer_repo,
@@ -701,7 +702,7 @@ async fn delete_team_hands_the_feedback_channel_to_the_hook_after_the_team_is_go
         .await
         .unwrap();
 
-    assert_eq!(*hook.log.lock().unwrap(), vec!["deleting", "deleted"]);
+    assert_eq!(*hook.log.lock().unwrap(), vec!["deleted"]);
     assert_eq!(
         *hook.deleted.lock().unwrap(),
         vec![(TEAM_ID, channel, OWNER.to_string())]
@@ -717,7 +718,7 @@ async fn delete_team_without_a_feedback_channel_deletes_nothing() {
         .await
         .unwrap();
 
-    assert_eq!(*hook.log.lock().unwrap(), vec!["deleting"]);
+    assert!(hook.log.lock().unwrap().is_empty());
     assert!(hook.deleted.lock().unwrap().is_empty());
 }
 

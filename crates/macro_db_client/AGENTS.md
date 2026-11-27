@@ -48,6 +48,13 @@ initial flag and clear soft-deleted items; never reseed on metadata updates.
 The legacy JSON favorite bit stays for rollback but is no longer a read source;
 remove it in a later migration after rollback compatibility is retired.
 
+Workspace terms use the append-only `user_consent_event` store. The partial
+unique index on `(user_id, text_version)` applies to `nutzungsbedingungen`
+and preserves one proof for each accepted version.
+
+Browser push subscriptions follow the owning user profile. The foreign key
+uses the subscription table's user index to remove rows on profile deletion.
+
 ## Boundaries
 
 - Depends on: `entity_access_db_utils`, `entity_registry_db_utils`,

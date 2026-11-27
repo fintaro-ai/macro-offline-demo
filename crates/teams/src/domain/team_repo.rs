@@ -153,12 +153,11 @@ pub trait TeamRepository: Clone + Send + Sync + 'static {
         paying: bool,
     ) -> impl Future<Output = Result<(), TeamError>> + Send;
 
-    /// Deletes a team that owns nothing, with the access grants it and its
-    /// bots were given.
+    /// Delete a cleared team and its grants, returning its committed feedback changes.
     fn delete_team(
         &self,
         cleared: &ClearedTeam,
-    ) -> impl Future<Output = Result<(), TeamError>> + Send;
+    ) -> impl Future<Output = Result<super::model::DeletedTeamFeedback, TeamError>> + Send;
 
     /// Gets all members of a team including the owner
     fn get_all_team_members(

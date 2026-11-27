@@ -9,6 +9,7 @@ import {
   Switch,
 } from 'solid-js';
 import { BypassButton } from '../components/bypass-button';
+import { ContinueButton } from '../components/controls';
 import {
   animateStepChange,
   focusStepHeading,
@@ -41,6 +42,7 @@ export function OnboardingFlowView(props: {
   next: string | undefined;
   /** Raw `?step` from the entry link. Unknown values are ignored. */
   step?: string;
+  billingEnabled: boolean;
   checkoutReturn: CheckoutReturn | undefined;
   onNavigate: (target: string) => void;
   /** Leaves the app for hosted checkout. */
@@ -140,35 +142,46 @@ export function OnboardingFlowView(props: {
   // after it; a reload there falls back to what the license says.
   const [finishPlan, setFinishPlan] = createSignal<() => Promise<void>>();
   // With suggestions off there is no routines step: the plan finishes.
-  const choosePlan = (finishWith: () => Promise<void>) => {
+  const continueAfterPlan = (
+    finishWith: () => Promise<void>,
+    recordStep = true
+  ) => {
     if (finish.finishing()) return;
     if (!context.routineSuggestionsEnabled()) {
       fireAndForget(finishWith(), 'onboarding');
       return;
     }
     setFinishPlan(() => finishWith);
-    flow.leave('completed');
+    if (recordStep) flow.leave('completed');
     goTo('routines');
   };
   const finishOnboarding = () => {
     const finishWith =
       finishPlan() ??
-      (licensed() ? () => finish.finishPremium() : () => finish.finishFree());
+      (licensed()
+        ? () => finish.finishPremium()
+        : () => finish.finishFree(!props.billingEnabled));
     return finishWith();
   };
+  const finishWithoutPlan = () =>
+    licensed() ? finish.finishPremium() : finish.finishFree(true);
   const advance = (outcome: StepOutcome = 'completed') => {
     if (finish.finishing()) return;
     const next = flow.leave(outcome);
     const skipsTeam = passesTeam(next);
     if (skipsTeam)
       context.track('onboarding_v4_team', { action: 'already_on_team' });
+    if (!props.billingEnabled && (next === 'plan' || skipsTeam)) {
+      continueAfterPlan(finishWithoutPlan, false);
+      return;
+    }
     const viewer = context.viewer();
     if (
       (step() === 'team' || skipsTeam) &&
       viewer.t === 'signed-in' &&
       viewer.viewer.licensed
     ) {
-      choosePlan(() => finish.finishPremium());
+      continueAfterPlan(() => finish.finishPremium());
       return;
     }
     goTo(skipsTeam ? 'plan' : next);
@@ -180,6 +193,7 @@ export function OnboardingFlowView(props: {
   const showPlanOffer = () => {
     const viewer = context.viewer();
     return (
+      props.billingEnabled &&
       step() === 'plan' &&
       props.checkoutReturn?.t !== 'success' &&
       viewer.t === 'signed-in' &&
@@ -218,7 +232,7 @@ export function OnboardingFlowView(props: {
         showPlanOffer() ? (
           <PlanComparisonView
             disabled={finish.finishing()}
-            onContinueFree={() => choosePlan(() => finish.finishFree())}
+            onContinueFree={() => continueAfterPlan(() => finish.finishFree())}
             onBackToPro={() => focusStepHeading(content, true)}
             onStartMax={() =>
               fireAndForget(
@@ -267,12 +281,29 @@ export function OnboardingFlowView(props: {
           </Match>
           <Match when={step() === 'team'}>
             <TeamStep
+              billingEnabled={props.billingEnabled}
               finishing={finish.finishing()}
               onContinue={() => advance()}
               onSkip={() => advance('skipped')}
             />
           </Match>
-          <Match when={step() === 'plan'}>
+          <Match when={step() === 'plan' && !props.billingEnabled}>
+            <section class="text-center">
+              <h1 tabindex="-1" class="text-3xl font-semibold text-ink">
+                Finish setup
+              </h1>
+              <ContinueButton
+                label={
+                  context.routineSuggestionsEnabled()
+                    ? 'Continue'
+                    : 'Continue to workspace'
+                }
+                disabled={finish.finishing()}
+                onClick={() => continueAfterPlan(finishWithoutPlan)}
+              />
+            </section>
+          </Match>
+          <Match when={step() === 'plan' && props.billingEnabled}>
             <PlanStep
               checkoutReturn={props.checkoutReturn}
               finishing={finish.finishing()}
@@ -282,10 +313,12 @@ export function OnboardingFlowView(props: {
                   'onboarding'
                 )
               }
-              onContinueFree={() => choosePlan(() => finish.finishFree())}
+              onContinueFree={() =>
+                continueAfterPlan(() => finish.finishFree())
+              }
               renderInviteOffer={props.renderInviteOffer}
               onPremiumPaid={async (tier) =>
-                choosePlan(() => finish.finishPremium(tier))
+                continueAfterPlan(() => finish.finishPremium(tier))
               }
             />
           </Match>

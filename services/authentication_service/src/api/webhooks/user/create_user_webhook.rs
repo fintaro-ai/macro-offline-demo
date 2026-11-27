@@ -338,8 +338,8 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
         "created user; dispatching signup follow-ups"
     );
 
-    // Mark the account as freshly created so the auth callback completing this
-    // flow can attribute the login as a signup (analytics). Best-effort.
+    // Mark the account as freshly created for the auth callback's new-account
+    // follow-ups. Best-effort.
     let _ = ctx
         .macro_cache_client
         .mark_user_just_signed_up(&email)
@@ -348,13 +348,8 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
 
     // Authoritative signup analytics: fired here so every creation path
     // (SSO, passwordless, iOS) counts exactly once, even if the user never
-    // returns to the app. Meta's CompleteRegistration fires here too
-    // (Conversions API) — only a minority of new accounts ever load the web
-    // app with the `signed_up=true` marker, so the browser pixel alone
-    // misses most signups. The browser still fires the same event with the
-    // shared `signup:{user_id}` event id purely to contribute click-id
-    // cookies for attribution; Meta dedupes the pair on that id (see the
-    // web app's signupCompletion.ts). Uses the same distinct id
+    // returns to the app. Meta's CompleteRegistration also fires here via
+    // the server-side Conversions API. Uses the same distinct id
     // ("macro|{email}") the app identifies with. Fire-and-forget.
     tokio::spawn({
         let analytics_client = ctx.analytics_client.clone();
@@ -419,13 +414,8 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
                     MetaActionSource::Website,
                     Some(&format!("signup:{user_id}")),
                     serde_json::json!({
-                        // Must mirror the browser payload in the web app's
-                        // signupCompletion.ts: Meta keeps whichever of the
-                        // deduped pair lands first, so diverging payloads
-                        // would report a value that depends on race timing.
-                        // Accounts are always free at creation (value =
-                        // SIGNUP_LEAD_VALUE_DEFAULT in leadValues.ts); paid
-                        // value is tracked separately via the Stripe events.
+                        // Accounts are free at creation. Stripe events
+                        // report paid value separately.
                         "content_name": "account_created",
                         "content_category": "free",
                         "value": 20,

@@ -26,4 +26,4 @@ ignores:
   - '**/browser-test/**'
 rule:
   kind: string_fragment
-  regex: ^(anthropic|openai|google|cerebras|fireworks)/[A-Za-z0-9][\w.:-]*$
+  regex: ^(anthropic|openai|google|cerebras)/[A-Za-z0-9][\w.:-]*$

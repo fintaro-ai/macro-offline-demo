@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
 import { getDisplayNameParts, tryMacroId } from '@core/user';
@@ -119,7 +120,9 @@ export function ComputerBuyFlow(props: {
   const afterPurchase = () => props.afterPurchase ?? 'ready';
   const guided = () => afterPurchase() === 'guided';
   const firstName = useViewerFirstName();
-  const offers = useComputerOffersQuery(() => props.open && !props.computerId);
+  const offers = useComputerOffersQuery(
+    () => ENABLE_UPSTREAM_BILLING && props.open && !props.computerId
+  );
   const { computers } = useTeamComputers();
   const harnesses = useHarnessesQuery();
   const settings = useSettingsState();
@@ -172,7 +175,9 @@ export function ComputerBuyFlow(props: {
         )
       : false;
   };
-  const visible = () => props.open || reopened();
+  const visible = () =>
+    (props.open || reopened()) &&
+    (ENABLE_UPSTREAM_BILLING || props.computerId !== undefined);
   const setupStep = (): Exclude<SetupStepId, 'computer'> => {
     const current = step();
     return current === 'computer' ? 'agent' : current;

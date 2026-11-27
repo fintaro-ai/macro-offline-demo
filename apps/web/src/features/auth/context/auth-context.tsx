@@ -71,8 +71,6 @@ export type AuthContext = {
     /** Person properties set once. Mobile capture uses this for attribution. */
     setOnce?: Record<string, string>;
   }): void;
-  /** Ad conversions for a mobile-web lead, deduplicated by email. */
-  trackMobileSignupLead(email: string): void;
   pageView(name: AuthIntent): void;
   track: TrackAuth;
   notifyFailure(message: string): void;

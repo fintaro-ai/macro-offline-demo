@@ -44,6 +44,7 @@ import {
  * name and same-domain teammates pre-added to the invite list), and a
  * personal address → refer friends instead of creating a team. */
 export function TeamStep(props: {
+  billingEnabled?: boolean;
   finishing: boolean;
   onContinue: () => void;
   onSkip: () => void;
@@ -91,9 +92,13 @@ export function TeamStep(props: {
     <TeamSetup
       title={referring() ? 'Invite friends.' : undefined}
       subtitle={
-        referring()
-          ? 'Get $10 of AI credit for each person who signs up.'
-          : undefined
+        props.billingEnabled === false
+          ? referring()
+            ? 'Invite friends to try the app.'
+            : 'Bring your team into one workspace.'
+          : referring()
+            ? 'Get $10 of AI credit for each person who signs up.'
+            : undefined
       }
     >
       <Switch>
@@ -143,6 +148,7 @@ export function TeamStep(props: {
                 }
               >
                 <TeamForm
+                  billingEnabled={props.billingEnabled}
                   finishing={props.finishing}
                   seed={ready()}
                   ownEmail={ownEmail()}
@@ -259,6 +265,7 @@ function InfoHint(props: { label: string; children: string }) {
 /** Creating the team switches the step to the on-team confirmation, where
  * the creator can copy the team's invite link before continuing. */
 function TeamForm(props: {
+  billingEnabled?: boolean;
   finishing: boolean;
   seed: TeamFormSeed;
   ownEmail: string | undefined;
@@ -276,7 +283,11 @@ function TeamForm(props: {
         name={form.name()}
         emails={form.slots()}
         disabled={form.pending() || props.finishing}
-        hint="Invite teammates now for $10 AI credit each"
+        hint={
+          props.billingEnabled === false
+            ? undefined
+            : 'Invite teammates now for $10 AI credit each'
+        }
         onNameChange={form.setName}
         onEmailChange={form.setSlot}
         onRemoveEmail={form.removeSlot}

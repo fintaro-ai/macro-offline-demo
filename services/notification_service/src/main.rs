@@ -204,6 +204,7 @@ pub async fn main() -> anyhow::Result<()> {
         sns_endpoint: sns_endpoint_manager,
         platform_config,
         realtime: reader_realtime_adapter,
+        vapid_public_key: config.web_push_public_key().context("web push")?,
     };
     let ingress_state = ::notification::inbound::http::NotificationRouterState::new(
         reader_service,
@@ -274,6 +275,23 @@ pub async fn main() -> anyhow::Result<()> {
     let egress_digest_batcher =
         ::notification::outbound::digest_batcher::RedisDigestBatcher::new(redis_multiplexed_conn);
 
+    let web_push: Option<Arc<dyn ::notification::domain::ports::WebPushSender>> =
+        if config.web_push_enabled {
+            let key = config
+                .vapid_private_key
+                .value()
+                .context("missing VAPID key")?;
+            Some(Arc::new(
+                ::notification::outbound::web_push::HttpWebPushSender::new(
+                    key,
+                    macro_service_urls::AppServiceUrl::new()?.to_string(),
+                )
+                .map_err(|error| anyhow::anyhow!("web push sender: {error}"))?,
+            ))
+        } else {
+            None
+        };
+
     let egress_service = NotificationEgressService {
         digest_email_enabled: config.digest_email_enabled,
         queue: notification_queue,
@@ -284,6 +302,7 @@ pub async fn main() -> anyhow::Result<()> {
         rate_limiter: rate_limit_adapter,
         state_machine: egress_state_machine,
         digest_batcher: egress_digest_batcher,
+        web_push,
     };
 
     let worker = Arc::new(NotificationWorker::new(egress_service));
@@ -356,7 +375,8 @@ pub async fn main() -> anyhow::Result<()> {
     )
     .with_channel_sections(
         channel_labels::outbound::section_membership::PgChannelSectionMembership(db.clone()),
-    );
+    )
+    .with_web_push(config.web_push_enabled);
 
     let ingress_queue = ::notification::outbound::queue::SqsQueue::new(
         aws_sdk_sqs::Client::new(&aws_config),

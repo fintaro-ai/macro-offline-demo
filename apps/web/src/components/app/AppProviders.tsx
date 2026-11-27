@@ -9,6 +9,12 @@ import {
   useNotificationSounds,
 } from '@app/features/notification-sounds/use-notification-sounds';
 import { usePendingNotificationNavigationEffect } from '@app/features/notifications/PendingNotificationNavigationEffect';
+import {
+  disableBrowserWebPush,
+  reconcileBrowserWebPush,
+  setWebPushUserId,
+} from '@app/features/notifications/web-push-browser';
+import { consumeWebPushQuery } from '@app/features/notifications/web-push-open';
 import { RoutineDraftsHost } from '@app/features/routines/routine-drafts-host';
 import { SearchProvider } from '@app/features/soup/search/context';
 import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
@@ -21,6 +27,7 @@ import { MacOSNotificationUpdateRequiredError } from '@app/lib/tauri/notificatio
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { GlobalAppStateProvider } from '@components/app/GlobalAppState';
 import { useReactiveFavicon } from '@components/app/useReactiveFavicon';
+import { registerPushRegistrationLifecycle } from '@core/auth/push-registration-lifecycle';
 import { toast } from '@core/component/Toast/Toast';
 import { TeamContextProvider } from '@core/context/team';
 import { useIsAuthenticated, useUserId, useUserInfo } from '@core/context/user';
@@ -35,6 +42,7 @@ import {
 } from '@notifications';
 import { maybeHandlePlatformNotification } from '@notifications/notification-platform';
 import { maybeShowNotificationToast } from '@notifications/notification-toast';
+import { queryAccountSessionPending } from '@queries/auth/account-scope';
 import { useChatRenameWebsocketSync } from '@queries/chat';
 import { useWarmPromptDismissals } from '@queries/prompt-dismissals';
 import { useQuerySync } from '@queries/sync/use-query-sync';
@@ -45,7 +53,7 @@ import {
 } from '@service-connection/client';
 import { useResumeFolderUploads } from '@service-storage/util/pendingFolderUploads';
 import { ImperativeDialogHost } from '@ui';
-import { type ParentProps, Show } from 'solid-js';
+import { createEffect, onCleanup, type ParentProps, Show } from 'solid-js';
 
 function ConfiguredGlobalAppStateProvider(props: ParentProps) {
   const authenticated = useIsAuthenticated();
@@ -60,6 +68,25 @@ function ConfiguredGlobalAppStateProvider(props: ParentProps) {
   }
 
   const userId = useUserId();
+  onCleanup(
+    registerPushRegistrationLifecycle({
+      syncRegistration: reconcileBrowserWebPush,
+      unregisterForLogout: disableBrowserWebPush,
+    })
+  );
+  onCleanup(() => setWebPushUserId(() => undefined));
+  const browserPushViewer = () =>
+    !queryAccountSessionPending() && authenticated() === true
+      ? userId()
+      : undefined;
+  createEffect(() => {
+    const viewer = browserPushViewer();
+    setWebPushUserId(browserPushViewer);
+    if (viewer) {
+      consumeWebPushQuery();
+      fireAndForget(reconcileBrowserWebPush(), 'web-push-registration');
+    }
+  });
   let notificationUpdatePrompted = false;
   async function deliverNotification(notification: UnifiedNotification) {
     const id = userId();

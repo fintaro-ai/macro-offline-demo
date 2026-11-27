@@ -1,3 +1,4 @@
+import { isFastModel } from '../../constant/model';
 import { modelProvider } from '../ProviderIcon';
 
 export type CatalogModelOption = {
@@ -88,6 +89,7 @@ const PROVIDER_PATTERNS: [RegExp, string][] = [
 
 /** Model authors, independent of the gateway serving a routed model. */
 export function modelProviderLabel(option: CatalogModelOption): string {
+  if (isFastModel(option.id)) return 'Other models';
   const id = option.id.toLowerCase().replace(/^[\w.-]+\//, '');
   const name = option.label.toLowerCase();
   const group = option.group?.toLowerCase() ?? '';
@@ -115,7 +117,7 @@ export function modelProviderLabel(option: CatalogModelOption): string {
 }
 
 /**
- * Auto, then flagship choices, followed by Gemini. Prefer the base model over effort/speed
+ * Auto, then flagship choices, followed by the fast choice. Prefer the base model over effort/speed
  * variants; every other variant remains in its provider's section. Include
  * suggested choices in provider groups when building the complete catalog.
  */
@@ -129,13 +131,21 @@ export function buildModelCatalog(
     /^(?:claude[ -])?sonnet[ -]5[.-]5(?:$|[ -])/i,
     /^(?:gpt[ -]\d+(?:\.\d+)?[ -])?sol(?:$|[ -])|^gpt[ -]5\.6(?:[ -]sol)?(?:$|[ -](?:high|medium|low|fast)\b)/i,
     /^(?:gpt[ -]\d+(?:\.\d+)?[ -])?astra(?:$|[ -])/i,
-    /^gemini\b/i,
+  ];
+  const frontierMatches = [
+    ...frontierPatterns.map(
+      (pattern) => (option: CatalogModelOption) => pattern.test(option.label)
+    ),
+    (option: CatalogModelOption) =>
+      isFastModel(option.id) || /^gemini\b/i.test(option.label),
   ];
   const frontier: CatalogModelOption[] = [];
-  for (const pattern of frontierPatterns) {
-    const candidates = options.filter((option) => pattern.test(option.label));
+  for (const matches of frontierMatches) {
+    const candidates = options.filter(matches);
     const base = candidates.find(
-      (option) => !/\b(high|medium|low|fast|thinking|max)\b/i.test(option.label)
+      (option) =>
+        isFastModel(option.id) ||
+        !/\b(high|medium|low|fast|thinking|max)\b/i.test(option.label)
     );
     const choice = base ?? candidates[0];
     if (choice && !frontier.some((option) => option.id === choice.id))

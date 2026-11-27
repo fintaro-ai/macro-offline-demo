@@ -50,6 +50,9 @@ for bot mutations that channel bots, agent triggers, and memory build on.
 
 ## Gotchas
 
+- Existing-bot attachment, scoped webhook creation and agent channel selection consult
+  the same `ParticipantPolicy` as the channel service. Marked feedback channels return
+  403 on those paths before creating membership or credentials.
 - Agent create/update/patch must persist `has_agent = true` atomically with
   configuration writes; mention dispatch gates on this flag for every harness.
 - Soft-deleting a harness unbinds its agents (a trigger nulls

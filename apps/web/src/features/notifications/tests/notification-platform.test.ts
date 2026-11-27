@@ -27,10 +27,15 @@ vi.mock('../notification-resolvers', () => ({
   DefaultUserAvatarResolver: vi.fn(async () => undefined),
 }));
 
+vi.mock('../web-push-registration', () => ({
+  browserPushWorkerIsActive: vi.fn(async () => false),
+}));
+
 import {
   maybeHandlePlatformNotification,
   toPlatformNotificationData,
 } from '../notification-platform';
+import { browserPushWorkerIsActive } from '../web-push-registration';
 
 function baseNotification(
   overrides: Partial<UnifiedNotification>
@@ -222,6 +227,68 @@ describe('maybeHandlePlatformNotification', () => {
     );
 
     expect(showNotification).not.toHaveBeenCalled();
+  });
+
+  it('skips the rich notification when a hidden tab has an active push worker', async () => {
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('hidden');
+    vi.mocked(browserPushWorkerIsActive).mockResolvedValueOnce(true);
+    const showNotification = vi.fn<
+      PlatformNotificationState['showNotification']
+    >(async () => createNotificationHandle());
+    try {
+      await maybeHandlePlatformNotification(
+        createChannelInviteNotification(),
+        createNotificationInterface(showNotification),
+        {} as SplitManager
+      );
+      expect(showNotification).not.toHaveBeenCalled();
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
+  it('still renders from a hidden tab when no push worker is active', async () => {
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('hidden');
+    vi.mocked(browserPushWorkerIsActive).mockResolvedValueOnce(false);
+    const showNotification = vi.fn<
+      PlatformNotificationState['showNotification']
+    >(async () => createNotificationHandle());
+    try {
+      await maybeHandlePlatformNotification(
+        createChannelInviteNotification(),
+        createNotificationInterface(showNotification),
+        {} as SplitManager
+      );
+      expect(showNotification).toHaveBeenCalledOnce();
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
+  it('keeps the rich popup for a reminder handled by a hidden tab with an active worker', async () => {
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('hidden');
+    const worker = vi.mocked(browserPushWorkerIsActive);
+    worker.mockResolvedValue(true);
+    const showNotification = vi.fn<
+      PlatformNotificationState['showNotification']
+    >(async () => createNotificationHandle());
+    try {
+      await maybeHandlePlatformNotification(
+        createReminderNotification(),
+        createNotificationInterface(showNotification),
+        {} as SplitManager
+      );
+      expect(showNotification).toHaveBeenCalledOnce();
+    } finally {
+      worker.mockResolvedValue(false);
+      visibility.mockRestore();
+    }
   });
 
   it('still renders non-GitHub browser notifications', async () => {

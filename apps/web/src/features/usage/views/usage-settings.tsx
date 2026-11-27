@@ -15,7 +15,11 @@ import { formatCreditBalance } from '../core/usage';
 import { AutoReloadView } from './auto-reload';
 import { CreditPurchaseView } from './credit-purchase';
 
-export function UsageSettingsView(props: { context: UsageContext }) {
+export function UsageSettingsView(props: {
+  context: UsageContext;
+  billingEnabled?: boolean;
+}) {
+  const billingEnabled = () => props.billingEnabled !== false;
   const [infoOpen, setInfoOpen] = createSignal(false);
   const [purchaseOpen, setPurchaseOpen] = createSignal(false);
   const [autoReloadOpen, setAutoReloadOpen] = createSignal(false);
@@ -127,6 +131,7 @@ export function UsageSettingsView(props: { context: UsageContext }) {
               </SettingsCard>
               <Show
                 when={
+                  billingEnabled() &&
                   summary().billingAccess === 'free' &&
                   !props.context.autoReload.preview()
                 }
@@ -148,9 +153,10 @@ export function UsageSettingsView(props: { context: UsageContext }) {
               </Show>
               <Show
                 when={
-                  (!summary().unlimited &&
+                  billingEnabled() &&
+                  ((!summary().unlimited &&
                     summary().billingAccess !== 'free') ||
-                  props.context.autoReload.preview()
+                    props.context.autoReload.preview())
                 }
               >
                 <SettingsSection
@@ -394,6 +400,7 @@ export function UsageSettingsView(props: { context: UsageContext }) {
       <Show when={props.context.available() && infoOpen()}>
         <UsageInfoDialog
           open={infoOpen()}
+          billingEnabled={billingEnabled()}
           onClose={() => setInfoOpen(false)}
           onRestoreFocus={() => infoTrigger?.focus()}
         />

@@ -1,5 +1,5 @@
-//! Consent to usage analytics: the append-only proof of each decision, the
-//! pseudonymous analytics id, and the objection check for server events.
+//! Append-only proof of usage analytics consent and workspace terms acceptance,
+//! the pseudonymous analytics id, and the objection check for server events.
 //!
 //! # Architecture
 //!

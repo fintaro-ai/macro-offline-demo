@@ -42,6 +42,11 @@ Joining an existing team or accepting an invitation keeps its existing behavior.
 
 ## Setup plan step — `/app/onboarding`
 
+The self-host skips plan selection. After the team step, viewers continue to
+routines (if enabled) or enter the workspace. An old plan link lets them
+continue setup without loading a trial offer. With
+`VITE_ENABLE_UPSTREAM_BILLING=true`, the plan selection described below returns.
+
 The plan step offers Pro with a 30-day trial only after the server confirms
 first-subscription eligibility. Returning customers see `Get more with Pro.`
 and `Get Pro` at the paid monthly price, without trial copy. A loading or failed
@@ -58,7 +63,8 @@ ends the trial and charges Max immediately.
 
 The last step, after the plan is chosen (Continue with Free, a paid checkout
 return, or a licensed team member), is **Put your busywork on autopilot.**
-It shows with `enable-routine-suggestions` on.
+It shows when the build includes scheduled actions and
+`enable-routine-suggestions` is on.
 As soon as an inbox is connected during onboarding, AI starts suggesting
 routines (`POST /scheduled-action/suggestions/generate?timezone=<zone>`,
 once per person; the same run writes the person's suggestions when `enable-suggestions`
