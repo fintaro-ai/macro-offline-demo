@@ -1,6 +1,7 @@
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import settingsNavMessages from '@app/lib/i18n/locales/en/settings-nav';
+import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import BellIcon from '@icon/system/regular/bell-simple.svg';
 import BugIcon from '@icon/system/regular/bug.svg';
 import BuildingsIcon from '@icon/system/regular/buildings.svg';
@@ -412,7 +413,7 @@ export const useSettingsTabAvailable = () => {
       // Touch hides the Agents sidebar that lists Routines on desktop, so
       // phones and tablets reach the list here, beside Agents.
       case 'Routines':
-        return isTouchDevice();
+        return ENABLE_SCHEDULED_ACTIONS && isTouchDevice();
       case 'Bots':
         return true;
       case 'Admin':

@@ -1,5 +1,8 @@
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
-import { enableRoutineSuggestions } from '@core/constant/featureFlags';
+import {
+  ENABLE_SCHEDULED_ACTIONS,
+  enableRoutineSuggestions,
+} from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { throwOnErr } from '@core/util/result';
 import { queryClient } from '@queries/client';
@@ -41,7 +44,8 @@ function routineSuggestionsQueryOptions(enabled: boolean) {
 export function useRoutineSuggestionsEnabled(): () => boolean {
   const userId = useUserId();
   const suggestions = useFeatureFlag(enableRoutineSuggestions);
-  return () => userId() !== undefined && suggestions().enabled;
+  return () =>
+    ENABLE_SCHEDULED_ACTIONS && userId() !== undefined && suggestions().enabled;
 }
 
 export type RoutineSuggestionsSource = {

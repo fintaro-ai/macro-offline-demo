@@ -39,6 +39,10 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_REMINDERS?: string;
   readonly VITE_ENABLE_UPSTREAM_BILLING?: string;
   readonly VITE_ENABLE_ENTITY_APPEARANCE?: string;
+  /** Defaults to true. False omits scheduling, routines, and For you. */
+  readonly VITE_ENABLE_SCHEDULED_ACTIONS?: string;
+  /** Defaults to true. False skips GitHub account status checks. */
+  readonly VITE_ENABLE_GITHUB_LINK_STATUS?: string;
   readonly VITE_ENABLE_ROUTINE_SHARING?: string;
   readonly VITE_ENABLE_EVENT_ROUTINES?: string;
   readonly VITE_ENABLE_ROUTINE_STARTER_TEMPLATES?: string;

@@ -4,7 +4,7 @@
 
 The Suggestions screens: the For you page (`/app/for-you`) and Home's Today strip
 and top priorities, over the person's feed of suggestions (`crates/suggestions`). Desktop
-only, behind `enable-suggestions`.
+only, behind `enable-suggestions` in builds with scheduled actions enabled.
 
 ## How it works
 
@@ -145,4 +145,5 @@ only, behind `enable-suggestions`.
   regenerate compare the signed-in account before acting on an answer.
 - Every change to the feed also invalidates Home's rows
   (`suggestionsKeys.top`), which are a separate read.
-- Gate every entry point with `useSuggestionsFlag`, which is also false on touch.
+- Gate visible entry points with `useSuggestionsFlag`. It is false on touch and
+  in builds with `VITE_ENABLE_SCHEDULED_ACTIONS=false`.

@@ -1,4 +1,5 @@
-import { Match, Switch } from 'solid-js';
+import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
+import { Match, Show, Switch } from 'solid-js';
 import type { CardItem } from '../core/types';
 import { EventCard } from './event-card';
 import { ReferenceCard } from './reference-card';
@@ -19,7 +20,9 @@ export function ItemCard(props: { item: CardItem }) {
         />
       </Match>
       <Match when={props.item.type === 'routine'}>
-        <RoutineCard id={props.item.id} />
+        <Show when={ENABLE_SCHEDULED_ACTIONS}>
+          <RoutineCard id={props.item.id} />
+        </Show>
       </Match>
       <Match
         when={
