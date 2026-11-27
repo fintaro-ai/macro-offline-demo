@@ -32,6 +32,9 @@ LLM.
 
 ## Recipes
 
+- Local backfill config: set `DATABASE_URL`, `INTERNAL_API_SECRET_KEY`, and
+  `OPENAI_API_KEY`; `OPENAI_BASE_URL` is optional. The backfill reads these
+  through `macro_env_var`, including values from `APP_SECRETS_JSON`.
 - Add a judge or embedding provider: implement the matching port in
   `src/domain/ports.rs` → new `src/outbound/<provider>.rs` → wire into the
   `TaskDedup` alias in `src/lib.rs`.
