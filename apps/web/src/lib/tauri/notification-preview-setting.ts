@@ -15,8 +15,9 @@ export const HIDDEN_PREVIEW_TITLE = 'New notification';
  * showing message text by mistake is worse than hiding it.
  */
 export function readHidePreviews(): boolean {
-  if (typeof localStorage === 'undefined') return true;
   try {
+    // Even reading the `localStorage` global can throw (SecurityError).
+    if (typeof localStorage === 'undefined') return true;
     return localStorage.getItem(STORAGE_KEY) === 'true';
   } catch {
     return true;
@@ -25,10 +26,10 @@ export function readHidePreviews(): boolean {
 
 /** Throws when the value cannot be saved; nothing changes in that case. */
 export function writeHidePreviews(hide: boolean): void {
-  if (typeof localStorage === 'undefined') {
-    throw new Error('Local storage is not available');
-  }
   try {
+    if (typeof localStorage === 'undefined') {
+      throw new Error('Local storage is not available');
+    }
     localStorage.setItem(STORAGE_KEY, String(hide));
   } catch (error) {
     console.error('Failed to save the hide previews setting', error);
