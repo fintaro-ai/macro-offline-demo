@@ -1,5 +1,16 @@
 {
   "english": {
+    "about.attribution": "fd24ceb08c",
+    "about.close": "7d9eb7acb1",
+    "about.commit": "82a9c46ffa",
+    "about.license": "ab8e12de2d",
+    "about.loadError": "1142731adb",
+    "about.operator": "291101a07f",
+    "about.source": "e7568f63ed",
+    "about.thirdParty": "0c4ee87a5d",
+    "about.title": "a4e3053f92",
+    "about.version": "dd167905de",
+    "about.warranty": "16df3f0dd2",
     "accountManager.actionFailed": "4def98c892",
     "accountManager.approve": "6007acbe30",
     "accountManager.askToBeManaged": "db97ea29f5",

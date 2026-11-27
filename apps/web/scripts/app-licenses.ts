@@ -35,12 +35,11 @@ export function appLicenses(): Plugin {
   };
   return {
     name: 'app-licenses',
-    config(config) {
-      const workerPlugins = config.worker?.plugins;
+    config() {
       return {
         build: { license: { fileName: 'THIRD-PARTY-LICENSES.md' } },
         worker: {
-          plugins: () => [...(workerPlugins?.() ?? []), workerLicenses],
+          plugins: () => [workerLicenses],
         },
       };
     },

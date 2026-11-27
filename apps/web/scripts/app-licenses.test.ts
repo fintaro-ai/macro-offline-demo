@@ -20,7 +20,26 @@ it('ships license texts for bundled dependencies, including workers, beside the 
     writeFileSync(join(root, 'index.html'), '<script type="module" src="/main.js"></script>');
     writeFileSync(join(root, 'main.js'), 'import { value } from "main-dependency"; console.log(value, new Worker(new URL("./worker.js", import.meta.url), { type: "module" }));');
     writeFileSync(join(root, 'worker.js'), 'import { value } from "worker-dependency"; postMessage(value);');
-    await build({ configFile: false, root, base: '/app/', publicDir: false, logLevel: 'silent', plugins: [appLicenses()] });
+    let workerBuilds = 0;
+    await build({
+      configFile: false,
+      root,
+      base: '/app/',
+      publicDir: false,
+      logLevel: 'silent',
+      plugins: [appLicenses()],
+      worker: {
+        plugins: () => [
+          {
+            name: 'count-worker-builds',
+            generateBundle() {
+              workerBuilds += 1;
+            },
+          },
+        ],
+      },
+    });
+    expect(workerBuilds).toBe(1);
     expect(existsSync(join(root, 'dist/THIRD-PARTY-LICENSES.md'))).toBe(true);
     const notices = readFileSync(join(root, 'dist/THIRD-PARTY-LICENSES.md'), 'utf8');
     expect(notices).toContain('License text for main-dependency');
