@@ -6,6 +6,7 @@ use bytes::Bytes;
 use opus_pure::{OggOpusWriter, OpusHead};
 use std::{
     io::{Cursor, ErrorKind},
+    ops::Range,
     time::Duration,
 };
 use symphonia::core::{
@@ -194,6 +195,77 @@ pub fn webm_opus_to_ogg(bytes: Bytes) -> Result<Bytes, DictationError> {
     }
     let ogg = writer.finish().map_err(|_| DictationError::InvalidAudio)?;
     Ok(Bytes::from(ogg))
+}
+
+/// Fragmented MP4, as WebKit's MediaRecorder writes it, declares a zero
+/// `mvhd` duration because the length is unknown when `moov` is written.
+/// Billing proxies that meter `/audio/transcriptions` by that field then book
+/// nothing, so write the inspected duration into it. The edit is in place and
+/// the same width, so no box size or `trun` data offset changes.
+///
+/// Returns `None` when the file already declares a duration.
+pub fn mp4_with_duration(bytes: Bytes) -> Result<Option<Bytes>, DictationError> {
+    let moov = find_box(&bytes, 0..bytes.len(), b"moov").ok_or(DictationError::InvalidAudio)?;
+    let mvhd = find_box(&bytes, moov, b"mvhd").ok_or(DictationError::InvalidAudio)?;
+    let body = &bytes[mvhd.clone()];
+    // version(1) flags(3), then v0: created u32, modified u32, timescale u32,
+    // duration u32; v1: created u64, modified u64, timescale u32, duration u64.
+    let (timescale_at, width) = match body.first() {
+        Some(0) => (12, 4),
+        Some(1) => (20, 8),
+        _ => return Err(DictationError::InvalidAudio),
+    };
+    let duration_at = timescale_at + 4;
+    let field = body
+        .get(duration_at..duration_at + width)
+        .ok_or(DictationError::InvalidAudio)?;
+    if field.iter().any(|byte| *byte != 0) {
+        return Ok(None);
+    }
+    let timescale = u32::from_be_bytes(
+        body[timescale_at..duration_at]
+            .try_into()
+            .map_err(|_| DictationError::InvalidAudio)?,
+    );
+    if timescale == 0 {
+        return Err(DictationError::InvalidAudio);
+    }
+    let seconds = inspect(Recording::new(bytes.clone(), None)?)?.as_secs_f64();
+    let ticks = (seconds * f64::from(timescale)).round() as u64;
+    let mut patched = bytes.to_vec();
+    let start = mvhd.start + duration_at;
+    if width == 4 {
+        let ticks = u32::try_from(ticks).map_err(|_| DictationError::InvalidAudio)?;
+        patched[start..start + 4].copy_from_slice(&ticks.to_be_bytes());
+    } else {
+        patched[start..start + 8].copy_from_slice(&ticks.to_be_bytes());
+    }
+    Ok(Some(Bytes::from(patched)))
+}
+
+/// The body range of the first `kind` box among the boxes spanning `within`.
+fn find_box(data: &[u8], within: Range<usize>, kind: &[u8; 4]) -> Option<Range<usize>> {
+    let mut offset = within.start;
+    while offset.checked_add(8)? <= within.end {
+        let size = u32::from_be_bytes(data[offset..offset + 4].try_into().ok()?);
+        let (end, header) = match size {
+            0 => (within.end, 8),
+            1 => {
+                let large = data.get(offset + 8..offset + 16)?;
+                let size = usize::try_from(u64::from_be_bytes(large.try_into().ok()?)).ok()?;
+                (offset.checked_add(size)?, 16)
+            }
+            size => (offset.checked_add(usize::try_from(size).ok()?)?, 8),
+        };
+        if end > within.end || end < offset + header {
+            return None;
+        }
+        if &data[offset + 4..offset + 8] == kind {
+            return Some(offset + header..end);
+        }
+        offset = end;
+    }
+    None
 }
 
 /// The `OpusHead` from Matroska `CodecPrivate` (RFC 7845 §5.1), or a default

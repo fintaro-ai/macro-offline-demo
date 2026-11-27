@@ -8,5 +8,5 @@
 pub mod domain;
 #[cfg(feature = "inbound")]
 pub mod inbound;
-#[cfg(feature = "outbound")]
+#[cfg(any(feature = "outbound", feature = "postgres"))]
 pub mod outbound;

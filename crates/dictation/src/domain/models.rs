@@ -66,6 +66,13 @@ impl LanguageHint {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// The primary subtag of a BCP 47 tag such as Macro's interface languages
+    /// (`de`, `pt-PT`), or `None` when it is not a two-letter code.
+    pub fn from_bcp47(tag: &str) -> Option<Self> {
+        let primary = tag.split(['-', '_']).next()?.to_ascii_lowercase();
+        primary.parse().ok()
+    }
 }
 
 impl FromStr for LanguageHint {
