@@ -3,6 +3,7 @@ use crate::domain::models::CHAT_MODELS;
 
 const SONNET_5_5: &str = "anthropic/claude-sonnet-5-5";
 const OPUS_5_5: &str = "anthropic/claude-opus-5-5";
+const HAIKU_5_5: &str = "anthropic/claude-haiku-5-5";
 const GEMINI_FLASH: &str = "google/gemini-3.8-flash";
 const HAIKU_4_5: &str = "anthropic/claude-haiku-4-5";
 const SONNET_5: &str = "anthropic/claude-sonnet-5";
@@ -44,8 +45,8 @@ fn only_the_current_anthropic_generation_is_offered() {
         .copied()
         .filter(|model| model.starts_with("anthropic/"))
         .collect();
-    assert_eq!(anthropic, [SONNET_5_5, OPUS_5_5, HAIKU_4_5]);
-    for retired in [SONNET_5, OPUS_5, FABLE_5_1] {
+    assert_eq!(anthropic, [SONNET_5_5, OPUS_5_5, HAIKU_5_5]);
+    for retired in [SONNET_5, OPUS_5, FABLE_5_1, HAIKU_4_5] {
         assert!(!CHAT_MODELS.contains(&retired), "{retired} is retired");
     }
     assert!(CHAT_MODELS.contains(&PAID_DEFAULT_MODEL));

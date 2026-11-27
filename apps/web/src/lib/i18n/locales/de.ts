@@ -2,6 +2,9 @@ import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
+  agentControls: {
+    fastModel: 'Schnell',
+  },
   workspaceTerms: {
     title: 'Nutzungsbedingungen',
     description: `Um ${APP_NAME} zu nutzen, nehmen Sie bitte die aktuellen Nutzungsbedingungen an.`,

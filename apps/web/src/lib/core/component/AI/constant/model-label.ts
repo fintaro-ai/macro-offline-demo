@@ -11,7 +11,7 @@
  * those through {@link modelLabel} instead.
  */
 
-import { MODEL_PRETTYNAME, type Model } from './model';
+import { isFastModel, MODEL_PRETTYNAME, Model } from './model';
 
 /**
  * House names for current and historical runtime models outside the closed
@@ -29,7 +29,6 @@ const HARNESS_PRETTYNAME: Record<string, string> = {
   'minimax-m3': 'MiniMax M3',
   'gpt-oss-120b': 'GPT OSS 120B',
   'nemotron-lightning-3p5-30b-a3b': 'Nemotron Lightning 3.5 30B A3B',
-  'gemini-3.8-flash': 'Gemini 3.8 Flash',
 };
 
 /** Vendor acronyms that read as shouting only when they are not shouted. */
@@ -114,6 +113,7 @@ export function modelLabel(
   description?: string | null
 ): string {
   if (!id) return 'Model';
+  if (isFastModel(id)) return MODEL_PRETTYNAME[Model.gemini38Flash];
   const resolvedDefault = defaultModelName(id, name, description);
   if (resolvedDefault)
     return `${modelLabel(resolvedDefault, resolvedDefault)} (default)`;

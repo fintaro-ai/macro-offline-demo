@@ -3,6 +3,7 @@ export default {
   modelSelector: 'Choose an agent or model',
   createAgent: 'Create agent',
   model: 'Model',
+  fastModel: 'Fast',
   speed: 'Speed',
   tierstandard: 'Standard',
   tierfast: 'Fast',
