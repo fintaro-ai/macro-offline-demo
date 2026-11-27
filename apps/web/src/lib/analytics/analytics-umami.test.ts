@@ -80,6 +80,89 @@ afterEach(() => {
 });
 
 describe('Umami', () => {
+  it('sends a page view after consent when identify arrived first', async () => {
+    const analytics = await load({ DEV: 'true' });
+    const id = 'ab'.repeat(16);
+
+    analytics.setConsent({ statistik: false, heatmaps: false });
+    analytics.identify(id, {});
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+
+    expect(sent().filter(({ type }) => type === 'event')).toEqual([
+      {
+        url: `${HOST}/api/send`,
+        type: 'event',
+        payload: expect.objectContaining({ id, url: '/(other)' }),
+      },
+    ]);
+  });
+
+  it('drops an early identity when statistics are refused', async () => {
+    const analytics = await load();
+
+    analytics.identify(ANALYTICS_ID, {});
+    analytics.setConsent({ statistik: false, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('requires a new identity after consent is withdrawn and granted again', async () => {
+    const analytics = await load();
+
+    analytics.identify(ANALYTICS_ID, {});
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(sent().filter(({ type }) => type === 'event')).toHaveLength(1);
+    mocks.fetch.mockClear();
+
+    analytics.setConsent({ statistik: false, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('ignores an early account id even after consent', async () => {
+    const analytics = await load();
+
+    analytics.identify('macro|test-account', {});
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    expect(analytics.posthog.identify).not.toHaveBeenCalled();
+  });
+
+  it('forgets an early identity when analytics is reset before consent', async () => {
+    const analytics = await load();
+
+    analytics.identify(ANALYTICS_ID, {});
+    analytics.reset();
+    analytics.setConsent({ statistik: true, heatmaps: false });
+    analytics.pageView('Home');
+    await flush();
+
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
   it('sends a page view from a self-hosted DEV build after consent and identification', async () => {
     const analytics = await load({ DEV: 'true' });
     const id = 'ab'.repeat(32);
