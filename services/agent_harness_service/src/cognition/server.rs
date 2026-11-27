@@ -104,6 +104,7 @@ pub async fn build(
     event_broker_tracker: TaskTracker,
     import_jobs: ai_tools::ImportJobs,
     mcp_http: mcp_client::outbound::guarded_http::McpHttp,
+    participant_policy: Arc<dyn channels::domain::participant_policy::ParticipantPolicy>,
 ) -> anyhow::Result<CognitionRuntime> {
     let public_url = macro_service_urls::CognitionPublicUrl::new()?;
     let aws_config = macro_aws_config::get_macro_aws_config().await;
@@ -520,6 +521,7 @@ pub async fn build(
         db.clone(),
         lexical_client.clone(),
         &side_effect_clients,
+        participant_policy.clone(),
     );
     let user_permissions_service = Arc::new(
         roles_and_permissions::domain::service::UserRolesAndPermissionsServiceImpl::new(
@@ -933,6 +935,7 @@ pub async fn build(
             entity_access_service.clone(),
             DocumentStorageServiceUrl::new()?.to_string(),
             pipedream_client.clone(),
+            participant_policy,
         ),
         read_agent_session_context: ai_tools::build_read_agent_session_context(
             db.clone(),

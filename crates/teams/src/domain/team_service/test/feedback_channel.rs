@@ -9,7 +9,7 @@ pub(super) struct RecordingFeedbackChannel {
     pub(super) created: Arc<Mutex<Vec<(uuid::Uuid, String, String)>>>,
     pub(super) joined: Arc<Mutex<Vec<(uuid::Uuid, String)>>>,
     pub(super) removed: Arc<Mutex<Vec<(uuid::Uuid, String)>>>,
-    /// The channel `team_deleting` finds, if the team has one.
+    /// Marker returned by a successful fake team deletion.
     pub(super) channel: Option<uuid::Uuid>,
     /// Everything the hook was told, in order.
     pub(super) log: Arc<Mutex<Vec<&'static str>>>,
@@ -46,6 +46,7 @@ impl TeamFeedbackChannel for RecordingFeedbackChannel {
         &self,
         team_id: uuid::Uuid,
         member: MacroUserIdStr<'static>,
+        _revoked_channels: Vec<uuid::Uuid>,
     ) -> FeedbackChannelFuture<'_> {
         self.removed
             .lock()
@@ -54,17 +55,12 @@ impl TeamFeedbackChannel for RecordingFeedbackChannel {
         Box::pin(async {})
     }
 
-    fn team_deleting(&self, _: uuid::Uuid) -> FeedbackChannelFuture<'_, Option<uuid::Uuid>> {
-        self.log.lock().unwrap().push("deleting");
-        let channel = self.channel;
-        Box::pin(async move { channel })
-    }
-
     fn team_deleted(
         &self,
         team_id: uuid::Uuid,
         channel_id: uuid::Uuid,
         owner: MacroUserIdStr<'static>,
+        _participant_ids: Vec<MacroUserIdStr<'static>>,
     ) -> FeedbackChannelFuture<'_> {
         self.log.lock().unwrap().push("deleted");
         self.deleted

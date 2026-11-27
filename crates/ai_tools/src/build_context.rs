@@ -188,7 +188,8 @@ pub fn build_cognition_tool_context() -> anyhow::Result<crate::ToolCognitionTool
         import_jobs,
         recorder,
         linked_github,
-        sender_provider
+        sender_provider,
+        participant_policy
     ),
     err
 )]
@@ -205,6 +206,7 @@ pub async fn build_tool_service_context_from_env(
     recorder: Arc<dyn ai_usage::UsageRecorder>,
     linked_github: Option<Arc<dyn mcp_client::domain::ports::LinkedGithubTokens>>,
     sender_provider: impl email::domain::senders::EmailSenderProvider,
+    participant_policy: Arc<dyn channels::domain::participant_policy::ParticipantPolicy>,
 ) -> anyhow::Result<ToolServiceContext> {
     let env = ToolContextEnvVars::new()?;
     let maybe_env = ToolContextMaybeEnvVars::new();
@@ -395,6 +397,7 @@ pub async fn build_tool_service_context_from_env(
         pool.clone(),
         Arc::new(lexical_client.clone()),
         &side_effect_clients,
+        participant_policy.clone(),
     );
     let document_service = documents::domain::service::DocumentServiceImpl {
         repo: document_repo,
@@ -763,6 +766,7 @@ pub async fn build_tool_service_context_from_env(
             pipedream_client
                 .as_ref()
                 .map(|backends| backends.pipedream().clone()),
+            participant_policy,
         ),
         read_agent_session_context: crate::build_read_agent_session_context(
             pool.clone(),

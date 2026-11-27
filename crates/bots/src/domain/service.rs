@@ -16,6 +16,9 @@ use super::{
     tokens,
 };
 use bot_token::HashedBotToken;
+use channels::domain::participant_policy::{
+    AllowAllParticipantPolicy, ParticipantChange, ParticipantPolicy, ParticipantPolicyError,
+};
 use chrono::{DateTime, Utc};
 use entity_access::domain::models::{
     BotReceiptScope, Entity, EntityAccessReceipt, EntityPermission, EntityType,
@@ -24,6 +27,7 @@ use entity_access::domain::models::{
 use harnesses::domain::ports::HarnessTeamAgents;
 use macro_event_broker::MacroEventBroker;
 use macro_user_id::user_id::MacroUserIdStr;
+use std::sync::Arc;
 use uuid::Uuid;
 
 /// Bot service implementation.
@@ -38,6 +42,7 @@ pub struct BotServiceImpl<R, B, T, C = UncheckedMcpApps> {
     event_broker: B,
     team_agents: T,
     mcp_apps: C,
+    participant_policy: Arc<dyn ParticipantPolicy>,
 }
 
 /// Accepts every MCP app slug without asking Pipedream.
@@ -55,6 +60,23 @@ impl McpAppCatalog for UncheckedMcpApps {
 }
 
 impl<R, B, T, C> BotServiceImpl<R, B, T, C> {
+    /// Apply the same channel admission rules as the channel service.
+    pub fn with_participant_policy(mut self, policy: Arc<dyn ParticipantPolicy>) -> Self {
+        self.participant_policy = policy;
+        self
+    }
+
+    async fn check_channel_admission(&self, channels: &[Uuid]) -> Result<(), BotError> {
+        self.participant_policy
+            .check(channels, ParticipantChange::AddBot)
+            .await
+            .map(|_| ())
+            .map_err(|error| match error {
+                ParticipantPolicyError::Forbidden(message) => BotError::Forbidden(message),
+                ParticipantPolicyError::Lookup(error) => BotError::Repo(error),
+            })
+    }
+
     /// Swap the MCP app directory this service consults.
     pub fn with_mcp_apps<D>(self, mcp_apps: D) -> BotServiceImpl<R, B, T, D> {
         BotServiceImpl {
@@ -62,6 +84,7 @@ impl<R, B, T, C> BotServiceImpl<R, B, T, C> {
             event_broker: self.event_broker,
             team_agents: self.team_agents,
             mcp_apps,
+            participant_policy: self.participant_policy,
         }
     }
 }
@@ -75,6 +98,7 @@ impl<R, B, T> BotServiceImpl<R, B, T, UncheckedMcpApps> {
             event_broker,
             team_agents,
             mcp_apps: UncheckedMcpApps,
+            participant_policy: Arc::new(AllowAllParticipantPolicy),
         }
     }
 }
@@ -448,6 +472,9 @@ where
         {
             return Err(BotError::Unauthorized);
         }
+        if req.channel_scope == AgentChannelScope::Selected {
+            self.check_channel_admission(&req.channel_ids).await?;
+        }
 
         let owner = self
             .owner_for_agent_update(caller.clone(), current, req.team_id)
@@ -530,6 +557,9 @@ where
                 .map_err(|err| BotError::Repo(err.into()))?
         {
             return Err(BotError::Unauthorized);
+        }
+        if req.channel_scope == AgentChannelScope::Selected {
+            self.check_channel_admission(&req.channel_ids).await?;
         }
 
         let owner = self
@@ -673,6 +703,7 @@ where
     ) -> Result<CreateChannelScopedBotResponse, BotError> {
         validate_handle(&req.handle)?;
         let owner = self.owner_for_request(caller.clone(), req.team_id).await?;
+        self.check_channel_admission(&[channel_id]).await?;
         let created_by_user_id = caller.clone();
         let generated_token = tokens::generate_token();
         let (bot, token) = self
@@ -846,6 +877,7 @@ where
             .cloned()
             .map_err(|_| BotError::Unauthorized)?;
         self.ensure_manageable(caller, bot_id).await?;
+        self.check_channel_admission(&[channel_id]).await?;
         self.repo
             .add_bot_to_channel(channel_id, bot_id)
             .await

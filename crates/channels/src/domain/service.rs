@@ -9,6 +9,9 @@ use crate::domain::{
         GetOrCreatePrivateRequest, ParticipantRole, PatchChannelRequest, ReferenceShareResult,
         ReferencedShareItem, RemoveParticipantsRequest, Sender, WithChannelId,
     },
+    participant_policy::{
+        AllowAllParticipantPolicy, ParticipantChange, ParticipantPolicy, ParticipantPolicyError,
+    },
     ports::{
         ChannelAttachmentsPage, ChannelEventDispatcher, ChannelMessagesErr, ChannelMutationErr,
         ChannelPictureAccess, ChannelPictureFile, ChannelPictureFiles,
@@ -40,13 +43,14 @@ pub struct ChannelServiceImpl<
     P = NoopChannelReferenceSharePermissions,
     F = UnavailableChannelPictureFiles,
 > {
-    repo: R,
+    repo: Arc<R>,
     events: E,
     reference_share_permissions: P,
     picture_files: F,
     agent_direct_messages: Option<Arc<dyn super::agent_dm::AgentDirectMessages>>,
     /// Fail-closed when unset: comment references are withheld.
     comment_parent_access: Option<Arc<dyn CommentParentAccess>>,
+    participant_policy: Arc<dyn ParticipantPolicy>,
 }
 
 /// Fail-closed picture metadata source for contexts that do not wire uploads.
@@ -98,12 +102,13 @@ where
     /// Create a new read-only service with no-op side-effect dependencies.
     pub fn new(repo: R) -> Self {
         Self {
-            repo,
+            repo: Arc::new(repo),
             events: NoopChannelEventDispatcher,
             reference_share_permissions: NoopChannelReferenceSharePermissions,
             picture_files: UnavailableChannelPictureFiles,
             agent_direct_messages: None,
             comment_parent_access: None,
+            participant_policy: Arc::new(AllowAllParticipantPolicy),
         }
     }
 }
@@ -112,17 +117,24 @@ impl<R, E, P> ChannelServiceImpl<R, E, P> {
     /// Create a new service with outbound dependencies wired.
     pub fn with_dependencies(repo: R, events: E, reference_share_permissions: P) -> Self {
         Self {
-            repo,
+            repo: Arc::new(repo),
             events,
             reference_share_permissions,
             picture_files: UnavailableChannelPictureFiles,
             agent_direct_messages: None,
             comment_parent_access: None,
+            participant_policy: Arc::new(AllowAllParticipantPolicy),
         }
     }
 }
 
 impl<R, E, P, F> ChannelServiceImpl<R, E, P, F> {
+    /// Apply additional deployment-specific channel rules.
+    pub fn with_participant_policy(mut self, policy: Arc<dyn ParticipantPolicy>) -> Self {
+        self.participant_policy = policy;
+        self
+    }
+
     /// Enable private conversations with authorized agent personas.
     pub fn with_agent_direct_messages(
         mut self,
@@ -150,6 +162,7 @@ impl<R, E, P, F> ChannelServiceImpl<R, E, P, F> {
             picture_files,
             agent_direct_messages: self.agent_direct_messages,
             comment_parent_access: self.comment_parent_access,
+            participant_policy: self.participant_policy,
         }
     }
 }
@@ -159,6 +172,15 @@ fn require_user_actor(actor: &Sender) -> Result<MacroUserIdStr<'static>, Channel
         .as_user()
         .cloned()
         .ok_or_else(|| ChannelMutationErr::BadRequest("authenticated user required".to_string()))
+}
+
+impl From<ParticipantPolicyError> for ChannelMutationErr {
+    fn from(error: ParticipantPolicyError) -> Self {
+        match error {
+            ParticipantPolicyError::Forbidden(message) => Self::Forbidden(message.into()),
+            ParticipantPolicyError::Lookup(error) => Self::Repo(error),
+        }
+    }
 }
 
 fn participant_ids(participants: &[ChannelParticipant]) -> Vec<MacroUserIdStr<'static>> {
@@ -394,6 +416,9 @@ where
             .map_err(|_| ChannelMutationErr::Unauthorized("authenticated user required".into()))?;
         let channel_id = Uuid::parse_str(&access.entity().entity_id)
             .map_err(|error| ChannelMutationErr::BadRequest(error.to_string()))?;
+        self.participant_policy
+            .check(&[channel_id], ParticipantChange::ModifyChannel)
+            .await?;
         let info = self
             .repo
             .get_channel_info(channel_id)
@@ -493,6 +518,9 @@ where
         channel_id: Uuid,
     ) -> Result<(), ChannelMutationErr> {
         let actor = require_user_actor(&actor)?;
+        self.participant_policy
+            .check(&[channel_id], ParticipantChange::ModifyChannel)
+            .await?;
         let participants = self
             .repo
             .get_participants(channel_id)
@@ -523,7 +551,7 @@ where
                 ));
             }
         }
-        // Read before the delete: the memberships go with the channel.
+        // The memberships go with the channel.
         let participant_user_ids = participant_ids(&participants);
         self.repo
             .delete_channel(channel_id)
@@ -556,15 +584,35 @@ where
             ));
         }
 
-        let mut membership_changed = false;
-        for participant in &req.participants {
-            let participant_changed = self
-                .repo
-                .add_participant(channel_id, participant.copied(), ParticipantRole::Member)
-                .await
-                .map_err(|e| ChannelMutationErr::Repo(e.into()))?;
-            membership_changed |= participant_changed;
-        }
+        let permit = self
+            .participant_policy
+            .check(
+                &[channel_id],
+                ParticipantChange::AddUsers(&req.participants),
+            )
+            .await?;
+
+        let repo = self.repo.clone();
+        let (membership_changed, participants) = permit
+            .persist(
+                async move {
+                    let mut membership_changed = false;
+                    for participant in &req.participants {
+                        let participant_changed = repo
+                            .add_participant(
+                                channel_id,
+                                participant.copied(),
+                                ParticipantRole::Member,
+                            )
+                            .await
+                            .map_err(|error| ChannelMutationErr::Repo(error.into()))?;
+                        membership_changed |= participant_changed;
+                    }
+                    Ok((membership_changed, req.participants))
+                },
+                |error| ChannelMutationErr::Repo(error.into()),
+            )
+            .await?;
         if membership_changed {
             self.repo
                 .touch_channel_updated_at(channel_id)
@@ -577,7 +625,6 @@ where
             .get_participants(channel_id)
             .await
             .map_err(|e| ChannelMutationErr::Repo(e.into()))?;
-
         let channel_metadata = self
             .repo
             .get_channel_metadata(channel_id, actor_user.clone())
@@ -589,7 +636,7 @@ where
             channel_type: info.channel_type,
             active_participant_user_ids,
             invited_by: Sender::new_from_user(actor_user),
-            recipient_user_ids: req.participants.into_iter().collect(),
+            recipient_user_ids: participants.into_iter().collect(),
             metadata: channel_metadata,
             message_content: None,
         });
@@ -615,6 +662,16 @@ where
                 "cannot add or remove participants from direct message channel".to_string(),
             ));
         }
+        let permit = self
+            .participant_policy
+            .check(
+                &[channel_id],
+                ParticipantChange::Remove {
+                    actor: &actor_user,
+                    targets: &req.participants,
+                },
+            )
+            .await?;
         let active_participants = self
             .repo
             .get_participants(channel_id)
@@ -623,23 +680,36 @@ where
         let targets_owner = active_participants
             .iter()
             .any(|p| p.role == ParticipantRole::Owner && req.participants.contains(&p.user_id));
-        if targets_owner {
+        if targets_owner
+            && !self
+                .participant_policy
+                .manages_membership(channel_id)
+                .await
+                .map_err(ChannelMutationErr::Repo)?
+        {
             return Err(ChannelMutationErr::Unauthorized(
                 "cannot remove the channel owner".to_string(),
             ));
         }
-        for participant in &req.participants {
-            self.repo
-                .remove_participant(channel_id, participant.clone())
-                .await
-                .map_err(|e| ChannelMutationErr::Repo(e.into()))?;
-        }
+        let repo = self.repo.clone();
+        let participants = permit
+            .persist(
+                async move {
+                    for participant in &req.participants {
+                        repo.remove_participant(channel_id, participant.clone())
+                            .await
+                            .map_err(|error| ChannelMutationErr::Repo(error.into()))?;
+                    }
+                    Ok(req.participants)
+                },
+                |error| ChannelMutationErr::Repo(error.into()),
+            )
+            .await?;
         self.events.dispatch(ChannelEvent::ParticipantsRemoved {
             channel_id,
             channel_type: info.channel_type,
             actor: actor_user,
-            removed_user_ids: req
-                .participants
+            removed_user_ids: participants
                 .into_iter()
                 .filter_map(|id| MacroUserIdStr::try_from(id).ok())
                 .collect(),
@@ -718,17 +788,28 @@ where
         info: crate::domain::models::ChannelInfo,
     ) -> Result<(), ChannelMutationErr> {
         let actor_user = require_user_actor(&actor)?;
+        let permit = self
+            .participant_policy
+            .check(&[info.id], ParticipantChange::JoinUser(&actor_user))
+            .await?;
         let before = self
             .repo
             .get_participants(info.id)
             .await
             .map_err(|e| ChannelMutationErr::Repo(e.into()))?;
         let mut active_participant_user_ids = participant_ids(&before);
-        let changed = self
-            .repo
-            .add_participant(info.id, actor_user.copied(), ParticipantRole::Member)
-            .await
-            .map_err(|e| ChannelMutationErr::Repo(e.into()))?;
+        let repo = self.repo.clone();
+        let member = actor_user.clone();
+        let changed = permit
+            .persist(
+                async move {
+                    repo.add_participant(info.id, member.copied(), ParticipantRole::Member)
+                        .await
+                        .map_err(|error| ChannelMutationErr::Repo(error.into()))
+                },
+                |error| ChannelMutationErr::Repo(error.into()),
+            )
+            .await?;
         if !changed {
             return Ok(());
         }
@@ -772,6 +853,12 @@ where
             .filter(|participant| MacroUserIdStr::try_from(participant.user_id.as_str()).is_ok())
             .count();
         match (info.channel_type, user_participant_count) {
+            (ChannelType::Private, 2)
+                if self
+                    .participant_policy
+                    .manages_membership(channel_id)
+                    .await
+                    .map_err(ChannelMutationErr::Repo)? => {}
             (ChannelType::Private, 2) | (ChannelType::DirectMessage, _) => {
                 return Err(ChannelMutationErr::BadRequest(
                     "cannot leave channel with only 2 participants".to_string(),
@@ -779,13 +866,23 @@ where
             }
             _ => {}
         }
+        self.remove_channel_member(actor_user, channel_id, info.channel_type)
+            .await
+    }
+
+    async fn remove_channel_member(
+        &self,
+        actor_user: MacroUserIdStr<'static>,
+        channel_id: Uuid,
+        channel_type: ChannelType,
+    ) -> Result<(), ChannelMutationErr> {
         self.repo
             .remove_participant(channel_id, actor_user.as_ref().to_string())
             .await
             .map_err(|e| ChannelMutationErr::Repo(e.into()))?;
         self.events.dispatch(ChannelEvent::ParticipantsRemoved {
             channel_id,
-            channel_type: info.channel_type,
+            channel_type,
             actor: actor_user.clone(),
             removed_user_ids: vec![actor_user],
         });
@@ -1196,6 +1293,39 @@ where
         ChannelServiceImpl::create_system_channel(self, owner, req).await
     }
 
+    async fn create_marked_feedback_channel(
+        &self,
+        owner: MacroUserIdStr<'static>,
+        team_id: Uuid,
+        req: crate::domain::models::CreateChannelRequest,
+    ) -> Result<Option<crate::domain::models::CreateChannelResponse>, ChannelMutationErr> {
+        if req.channel_type != ChannelType::Private || req.team_id.is_some() || req.auto_join_team {
+            return Err(ChannelMutationErr::BadRequest(
+                "feedback channels must be private".into(),
+            ));
+        }
+        let channel_name = req.name.clone();
+        let Some(created) = self
+            .repo
+            .create_marked_feedback_channel(owner.copied(), team_id, req)
+            .await
+            .map_err(|error| ChannelMutationErr::Repo(error.into()))?
+        else {
+            return Ok(None);
+        };
+        self.events.dispatch(ChannelEvent::ChannelCreated {
+            channel_id: created.id,
+            actor: Sender::new_from_bot(bot_id::MACRO_SYSTEM_BOT_ID),
+            on_behalf_of: Some(owner),
+            channel_type: ChannelType::Private,
+            channel_name,
+            participant_user_ids: created.participant_user_ids,
+        });
+        Ok(Some(crate::domain::models::CreateChannelResponse {
+            id: created.id.to_string(),
+        }))
+    }
+
     async fn create_channel_on_behalf(
         &self,
         owner: MacroUserIdStr<'static>,
@@ -1296,6 +1426,38 @@ where
         req: AddParticipantsRequest,
     ) -> Result<(), ChannelMutationErr> {
         ChannelServiceImpl::add_participants(self, actor, channel_id, req).await
+    }
+
+    async fn notify_feedback_channel_deleted(
+        &self,
+        owner: MacroUserIdStr<'static>,
+        channel_id: Uuid,
+        participant_user_ids: Vec<MacroUserIdStr<'static>>,
+    ) {
+        self.events.dispatch(ChannelEvent::ChannelDeleted {
+            channel_id,
+            actor: Sender::new_from_user(owner),
+            participant_user_ids,
+        });
+    }
+
+    async fn notify_feedback_membership_revoked(
+        &self,
+        user: MacroUserIdStr<'static>,
+        channel_id: Uuid,
+    ) -> Result<(), ChannelMutationErr> {
+        let info = self
+            .repo
+            .get_channel_info(channel_id)
+            .await
+            .map_err(|error| ChannelMutationErr::Repo(error.into()))?;
+        self.events.dispatch(ChannelEvent::ParticipantsRemoved {
+            channel_id,
+            channel_type: info.channel_type,
+            actor: user.clone(),
+            removed_user_ids: vec![user],
+        });
+        Ok(())
     }
 
     async fn remove_participants(

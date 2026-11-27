@@ -288,6 +288,17 @@ pub trait ChannelRepo: Send + Sync + 'static {
         req: CreateChannelRequest,
     ) -> impl Future<Output = Result<CreatedChannel, Self::Err>> + Send;
 
+    /// Create a private channel and claim its team's feedback marker atomically.
+    /// Return no channel if the team already has a feedback channel.
+    fn create_marked_feedback_channel<'a>(
+        &self,
+        _owner: MacroUserIdStr<'a>,
+        _team_id: Uuid,
+        _req: CreateChannelRequest,
+    ) -> impl Future<Output = Result<Option<CreatedChannel>, Self::Err>> + Send {
+        async { Ok(None) }
+    }
+
     /// Add or reactivate a user in every auto-join channel for a team.
     fn auto_join_by_team_id<'a>(
         &self,
@@ -527,6 +538,21 @@ pub trait ChannelService: Send + Sync + 'static {
         self.create_channel_on_behalf(owner, bot_id::MACRO_SYSTEM_BOT_ID, req)
     }
 
+    /// Create a private feedback channel before exposing it to participants.
+    fn create_marked_feedback_channel(
+        &self,
+        _owner: MacroUserIdStr<'static>,
+        _team_id: Uuid,
+        _req: CreateChannelRequest,
+    ) -> impl Future<Output = Result<Option<CreateChannelResponse>, ChannelMutationErr>> + Send
+    {
+        async {
+            Err(ChannelMutationErr::NotFound(
+                "feedback channel creation is not configured".into(),
+            ))
+        }
+    }
+
     /// Create a channel owned by `owner` with Created attributed to `actor`
     /// acting for that owner. Ownership and permissions stay with `owner`.
     fn create_channel_on_behalf(
@@ -667,6 +693,25 @@ pub trait ChannelService: Send + Sync + 'static {
                 "channel mutations are not configured".to_string(),
             ))
         }
+    }
+
+    /// Announce a feedback channel deleted by the team lifecycle.
+    fn notify_feedback_channel_deleted(
+        &self,
+        _owner: MacroUserIdStr<'static>,
+        _channel_id: Uuid,
+        _participant_user_ids: Vec<MacroUserIdStr<'static>>,
+    ) -> impl Future<Output = ()> + Send {
+        async {}
+    }
+
+    /// Announce a feedback membership revocation committed by the team lifecycle.
+    fn notify_feedback_membership_revoked(
+        &self,
+        _user: MacroUserIdStr<'static>,
+        _channel_id: Uuid,
+    ) -> impl Future<Output = Result<(), ChannelMutationErr>> + Send {
+        async { Ok(()) }
     }
 
     /// Add participants to a channel.

@@ -564,6 +564,7 @@ pub async fn test_api_context(pool: sqlx::Pool<sqlx::Postgres>) -> std::sync::Ar
             entity_access_service.clone(),
             "http://localhost:8086".to_string(),
             None,
+            Arc::new(channels::domain::participant_policy::AllowAllParticipantPolicy),
         ),
         read_agent_session_context: ai_tools::build_read_agent_session_context(
             pool.clone(),

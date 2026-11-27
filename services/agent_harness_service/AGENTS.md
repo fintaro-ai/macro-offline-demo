@@ -390,6 +390,10 @@ access. Lifecycle, runtime provider connections, billing, and memory stay owner-
 
 ## Configuration and lifecycle
 
+Use the same `TEAM_FEEDBACK_CHANNEL_CONTACTS` as authentication. Session,
+cognition, and public MCP tools use the shared feedback policy for channel and
+bot mutations.
+
 Computer fleets require `COMPUTERS_CONTROL_PLANE_ID` whenever `COMPUTERS_FLEET`
 is `firecracker` or `docker`. Omit the selector and fleet settings when no fleet is attached;
 `disabled`, blank and unknown selections are invalid. PostHog

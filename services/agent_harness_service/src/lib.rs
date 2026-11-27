@@ -679,6 +679,10 @@ pub async fn run() -> anyhow::Result<()> {
     // Notion imports started from sessions, public MCP, and the cognition
     // routes share these jobs and hand their runs over on shutdown.
     let import_jobs = ai_tools::ImportJobs::new();
+    let participant_policy = teams::outbound::feedback_channel_repo::participant_policy(
+        pool.clone(),
+        config.team_feedback_channel_contacts.value(),
+    );
     let tool_context = ai_tools::build_tool_service_context_from_env(
         pool.clone(),
         event_broker_tracker.clone(),
@@ -695,6 +699,7 @@ pub async fn run() -> anyhow::Result<()> {
                 Arc::new(config.auth_service_client()?),
             ),
         ),
+        participant_policy.clone(),
     )
     .await
     .context("failed to build the in-memory agent tool context")?;
@@ -704,6 +709,7 @@ pub async fn run() -> anyhow::Result<()> {
         event_broker_tracker.clone(),
         import_jobs.clone(),
         mcp_http,
+        participant_policy,
     )
     .await
     .context("failed to compose cognition APIs")?;

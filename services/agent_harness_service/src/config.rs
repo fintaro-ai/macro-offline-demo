@@ -59,6 +59,8 @@ macro_env_var::env_vars!(
 );
 
 macro_env_var::maybe_env_vars!(
+    /// Operator contacts whose team has access to feedback channels.
+    pub struct TeamFeedbackChannelContacts;
     /// PostHog project token for feature flags and public MCP analytics. When
     /// unset, both are off.
     pub struct PosthogApiKey;
@@ -104,6 +106,8 @@ fn default_pipedream_environment() -> String {
 #[derive(macro_config::MacroConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
+    /// Contacts used to resolve the operator team for feedback channels.
+    pub team_feedback_channel_contacts: TeamFeedbackChannelContacts,
     /// Exact MCP transport authorities and resource aliases; the canonical OAuth broker stays unchanged.
     pub mcp_extra_allowed_hosts: McpExtraAllowedHosts,
     /// Optional TypeSafe key for Command K classification and for routing

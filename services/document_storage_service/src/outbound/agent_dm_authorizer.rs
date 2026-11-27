@@ -82,6 +82,7 @@ impl<B: AgentDmEligibility> AgentDmAuthorizer for BotServiceDmAuthorizer<B> {
                     ChannelMutationErr::Forbidden("This agent is unavailable to you".to_owned())
                 }
                 BotError::BadRequest(message) => ChannelMutationErr::BadRequest(message),
+                BotError::Forbidden(message) => ChannelMutationErr::Forbidden(message.into()),
                 error @ BotError::AgentTeammateComputer => {
                     ChannelMutationErr::BadRequest(error.to_string())
                 }
