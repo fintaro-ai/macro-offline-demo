@@ -101,22 +101,22 @@ export function MobileSettingsSheet(props: MobileSettingsSheetProps) {
           class="mobile-settings-sheet overflow-hidden [--mobile-content-inset-top:0px] [--mobile-content-inset-bottom:0px]"
         >
           <MobileDrawer.Handle class="pb-1" />
-          <header class="grid shrink-0 grid-cols-[44px_1fr_44px] items-center gap-2 px-5 pb-3 pt-1">
+          <header class="grid shrink-0 grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-[8px] px-[20px] pb-[12px] pt-[4px]">
             <Show when={props.page} fallback={<span />}>
               <Button
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t('settingsNav.backToSettings')}
-                class="size-11 bg-ink/6"
+                class="size-[44px] bg-ink/6 touch:min-h-[44px] touch:min-w-[44px]"
                 onClick={() => navigate()}
               >
-                <CaretLeftIcon class="size-5" />
+                <CaretLeftIcon class="size-[20px]" />
               </Button>
             </Show>
             <h1
               ref={headingRef}
               tabIndex={-1}
-              class="text-center text-lg font-semibold text-ink outline-none"
+              class="wrap-anywhere text-center text-lg font-semibold text-ink outline-none"
             >
               {pageLabel()}
             </h1>
@@ -125,9 +125,9 @@ export function MobileSettingsSheet(props: MobileSettingsSheetProps) {
               variant="ghost"
               size="icon-sm"
               aria-label={t('settingsNav.closeSettings')}
-              class="size-11 rounded-full bg-ink/6"
+              class="size-[44px] rounded-full bg-ink/6 touch:min-h-[44px] touch:min-w-[44px]"
             >
-              <XIcon class="size-5" />
+              <XIcon class="size-[20px]" />
             </MobileDrawer.Close>
           </header>
           <Show
