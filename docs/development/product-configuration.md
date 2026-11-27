@@ -60,3 +60,27 @@ is present, `HOW_WE_USE_TASKS_ID` for seeded task references. Use the correspond
 templates under `services/document_storage_service/src/api/documents/template/`
 for examples of task and tag mentions. Display names can change while document
 IDs stay stable across retries and deployments.
+
+## Native iOS
+
+The iOS target reads its display name and primary icon from Xcode build
+settings. With no override, it uses the upstream name `macro` and icon set
+`AppIcon`.
+
+| Xcode build setting | Upstream default | Fintaro value |
+| --- | --- | --- |
+| `IOS_APP_DISPLAY_NAME` | `macro` | `Fintaro Workspace` |
+| `ASSETCATALOG_COMPILER_APPICON_NAME` | `AppIcon` | `WorkspaceAppIcon` |
+
+To override either value, add the desired settings to
+`apps/web/tauri/src-tauri/gen/apple/branding.local.xcconfig` in your build
+checkout. The iOS app target loads this ignored file in Debug and Release.
+
+```xcconfig
+IOS_APP_DISPLAY_NAME = Fintaro Workspace
+ASSETCATALOG_COMPILER_APPICON_NAME = WorkspaceAppIcon
+```
+
+The icon setting names an `.appiconset` in
+`apps/web/tauri/src-tauri/gen/apple/Assets.xcassets`. The display name is
+expanded into `CFBundleDisplayName` when Xcode processes the app's plist.

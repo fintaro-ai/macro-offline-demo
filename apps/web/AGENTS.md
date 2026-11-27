@@ -63,6 +63,10 @@ aliases intact. See the [deployment settings](../../docs/development/product-con
 Preserve internal asset
 filenames, stored theme IDs, native identifiers/deep links and agent IDs.
 
+Configure the [iOS display name and icon](../../docs/development/product-configuration.md#native-ios)
+through Xcode build settings. Keep `gen/apple/project.yml` and the checked-in
+Xcode project and plists in sync.
+
 ## Workspace terms
 
 `WorkspaceTermsGate` sits above signed-in routes. It reads `/user/terms` for

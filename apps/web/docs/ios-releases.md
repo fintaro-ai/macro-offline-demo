@@ -32,11 +32,10 @@ bundle releases it on the App Store.
 Generated workflows (plus a gate job in the web app PR checks) and a
 checked-in `min-native-build.json` enforce this end to end.
 
-Set the iOS display name to `Fintaro Workspace` with `CFBundleDisplayName`.
-Keep the Xcode product name `macro` for the binary and build scripts. Generate
-the unbadged iOS icon sizes in
-`tauri/src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset` from
-`branding/logo512.png`. Android has its own Alpha branding.
+The iOS display name and primary icon are Xcode build settings. See
+[product configuration](../../../docs/development/product-configuration.md#native-ios)
+for the defaults and build overrides. Keep the Xcode product name `macro` for
+the binary and build scripts. Android has its own Alpha branding.
 
 ## The flow for a PR with breaking native changes
 
