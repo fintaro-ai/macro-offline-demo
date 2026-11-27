@@ -606,6 +606,43 @@ or enqueueing mutations. An older binary uses the existing uncached fallback and
 shows an update-required notice; its existing mutation queue stays intact until
 the user installs the native update.
 
+## Desktop background mode and notifications (macOS, Linux)
+
+Desktop system banners exist only while the process runs and its socket is
+connected. Background mode keeps it running:
+
+- **Tray.** Closing the window hides Macro in the tray (tray menu: Open, Quit).
+  On by default; the switch is in Settings > Notifications. Quit calls
+  `AppHandle::exit`, so `desktop_update::on_exit_requested` still runs. If the
+  tray icon cannot be created (no status notifier host), closing still quits.
+- **Open at login.** Opt-in, off by default (`tauri-plugin-autostart`, pinned to
+  `=2.5.1`: 2.6 needs tauri 2.12 and pulls the registry tauri instead of the
+  fork). The login item starts Macro with `--background`, hidden in the tray.
+  `--background` is declared in `diagnostics/launch.rs`; without it clap aborts
+  the start. A second launch with `--background` does not reveal the window.
+- **Focused window.** No banner while the window is visible and focused; the
+  in-app toast with "Open" covers it (`lib/tauri/notification.ts`).
+- **Hide message previews.** Off by default, per device
+  (`lib/tauri/notification-preview-setting.ts`). Banners show only the sender.
+- **Linux.** `suppress-sound` is set when the app plays its own sound; the
+  `desktop-entry` hint uses `mainBinaryName`, then the product name; a click
+  goes through `deliver_deep_link` (the macOS path), so it survives a reload.
+  Frontends that do not pass `notificationId` keep the old channel click.
+- **Quit.** After Quit, or when the process is not running, no banner arrives.
+  Only browser web push covers that case. The settings text says so.
+
+Fork files: `src/desktop/background.rs` (and `background_test.rs`),
+`DesktopNotificationSettings.tsx`, `desktop-background.ts`,
+`notification-preview-setting.ts`. Small edits elsewhere: `lib.rs` (plugin
+registration, three commands, single-instance guard), `main_window.rs` (hidden
+start), `launch.rs`, `linux_notification*.rs`, `notification.ts`,
+`linux-notification.ts`, `Cargo.toml` and both lockfiles.
+
+On the next upstream merge: re-check both lockfiles (`cargo metadata` here and
+in `../desktop-cef`), keep the autostart pin, and confirm the tray and
+`CloseRequested` hook still work in `../desktop-cef` (Chromium builds the macOS
+app from there; `tauri-runtime-cef` tray support is untested on a device).
+
 ## Desktop window state
 
 The desktop window reopens at its last size, position, maximized, and

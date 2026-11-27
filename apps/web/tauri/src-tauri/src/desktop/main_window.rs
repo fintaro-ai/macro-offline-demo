@@ -18,6 +18,9 @@ pub(crate) struct StartupWindows {
     configs: Vec<WindowConfig>,
     navigation: MacroNavigationPlugin,
     configure: ConfigureWindow,
+    /// Started by the login item (`--background`): windows are built hidden.
+    /// Windows recreated later by [`reveal`] are shown.
+    hidden_at_launch: bool,
 }
 
 impl StartupWindows {
@@ -30,6 +33,7 @@ impl StartupWindows {
             configs,
             navigation,
             configure,
+            hidden_at_launch: super::background::is_background_launch(std::env::args()),
         }
     }
 }
@@ -55,8 +59,13 @@ fn build(
 ) -> tauri::Result<tauri::WebviewWindow<AppRuntime>> {
     let navigation = windows.navigation.clone();
     let handle = app.clone();
-    let window = tauri::WebviewWindowBuilder::from_config(app, config)?
+    let mut window = tauri::WebviewWindowBuilder::from_config(app, config)?
         .on_new_window(move |url, _features| navigation.on_new_window(&handle, &url));
+    // The login item starts Macro in the tray; "Open" or a notification click
+    // reveals the window later.
+    if windows.hidden_at_launch {
+        window = window.visible(false);
+    }
     (windows.configure)(window).build()
 }
 

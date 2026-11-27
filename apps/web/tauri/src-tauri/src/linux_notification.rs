@@ -30,6 +30,9 @@ struct Pending {
 #[serde(rename_all = "snake_case")]
 pub enum NotificationEvent {
     Click,
+    /// The click was delivered natively through the deep-link buffer, so the
+    /// webview must not navigate a second time.
+    ClickHandled,
     Dismissed,
 }
 
@@ -43,13 +46,45 @@ impl LinuxNotifications {
     }
 }
 
+/// The desktop entry name notification daemons use to group and style our
+/// alerts: the bundled binary name (what the `.desktop` file is named after),
+/// falling back to the product name and then the bundle identifier.
+pub(crate) fn desktop_entry<'a>(
+    main_binary_name: Option<&'a str>,
+    product_name: Option<&'a str>,
+    identifier: &'a str,
+) -> &'a str {
+    [main_binary_name, product_name]
+        .into_iter()
+        .flatten()
+        .find(|name| !name.is_empty())
+        .unwrap_or(identifier)
+}
+
+/// The same destination macOS encodes in its notification identifier, so the
+/// click goes through the deep-link buffer and survives a window reload.
+pub(crate) fn activation_url(notification_id: &str, delivery_id: &Uuid) -> url::Url {
+    let mut url = url::Url::parse("macro:///notification").expect("static notification URL");
+    url.query_pairs_mut()
+        .append_pair("notificationId", notification_id)
+        .append_pair("deliveryId", &delivery_id.to_string());
+    url
+}
+
 #[tauri::command]
-pub async fn send_linux_notification<R: Runtime>(
-    window: WebviewWindow<R>,
+#[expect(clippy::too_many_arguments, reason = "Tauri command arguments")]
+pub async fn send_linux_notification(
+    // The deep-link buffer is typed to the default runtime, which is the only
+    // one Linux builds use.
+    window: WebviewWindow,
     state: State<'_, LinuxNotifications>,
     title: String,
     body: Option<String>,
     icon: Option<String>,
+    // Optional so frontends and native builds of different versions keep
+    // working together.
+    notification_id: Option<String>,
+    silent: Option<bool>,
     on_event: Channel<NotificationEvent>,
 ) -> Result<String, String> {
     // Share one bus connection across sends, including concurrent first sends.
@@ -60,12 +95,19 @@ pub async fn send_linux_notification<R: Runtime>(
         .await
         .map_err(|e| e.to_string())?
         .clone();
+    let config = window.app_handle().config();
     let notification = Notification::show(
         connection,
-        &window.app_handle().config().identifier,
+        desktop_entry(
+            config.main_binary_name.as_deref(),
+            config.product_name.as_deref(),
+            &config.identifier,
+        ),
         &title,
         body.as_deref(),
         icon.as_deref(),
+        // The app plays its own sound for this alert; the daemon's would double it.
+        silent.unwrap_or(false),
     )
     .await
     .map_err(|e| e.to_string())?;
@@ -102,7 +144,16 @@ pub async fn send_linux_notification<R: Runtime>(
                             tracing::warn!(?error, "Unable to activate notification window")
                         }
                     }
-                    let _ = on_event.send(NotificationEvent::Click);
+                    match notification_id {
+                        Some(id) => {
+                            let url = activation_url(&id, &Uuid::new_v4());
+                            crate::deliver_deep_link(url, target.app_handle());
+                            let _ = on_event.send(NotificationEvent::ClickHandled);
+                        }
+                        None => {
+                            let _ = on_event.send(NotificationEvent::Click);
+                        }
+                    }
                 }) {
                     tracing::warn!(?error, "Unable to dispatch notification click");
                 }
@@ -136,3 +187,7 @@ pub fn close_linux_notification<R: Runtime>(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "linux_notification/test.rs"]
+mod test;

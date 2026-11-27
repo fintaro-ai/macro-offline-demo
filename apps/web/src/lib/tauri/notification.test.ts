@@ -288,6 +288,7 @@ describe('desktop notification delivery', () => {
         {
           ...notification.options,
           title: notification.title,
+          notificationId: notification.notificationId,
           onEvent: mocks.channels[0],
         }
       );

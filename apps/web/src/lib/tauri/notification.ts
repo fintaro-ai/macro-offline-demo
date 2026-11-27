@@ -11,8 +11,20 @@ import {
 import { type as osType } from '@tauri-apps/plugin-os';
 import { showLinuxNotification } from './linux-notification';
 import { MacOSNotificationUpdateRequiredError } from './notification-errors';
+import {
+  readHidePreviews,
+  withHiddenPreview,
+} from './notification-preview-setting';
 
 export { MacOSNotificationUpdateRequiredError } from './notification-errors';
+
+/**
+ * The person is looking at Macro. The in-app toast covers this case; a system
+ * banner on top of the window they are reading would only be noise.
+ */
+function windowIsFocused(): boolean {
+  return document.visibilityState === 'visible' && document.hasFocus();
+}
 
 export function createTauriNotificationInterface(
   setDisabled: () => Promise<void>,
@@ -66,12 +78,20 @@ export function createTauriNotificationInterface(
       return await requestPermission();
     },
     getCurrentPermission: getCur,
-    showNotification: async (data) => {
+    showNotification: async (notification) => {
       const granted = await getCur();
+      const isDesktop = isMacOS || platform === 'linux';
+      // The preference is read at send time so a change applies immediately.
+      const data = readHidePreviews()
+        ? withHiddenPreview(notification)
+        : notification;
 
       // A user can disable notifications while the native permission check
       // is in flight. Check the current preference just before dispatching.
       if (granted !== 'granted' || !shouldSend()) {
+        return 'not-granted';
+      }
+      if (isDesktop && windowIsFocused()) {
         return 'not-granted';
       }
 
@@ -88,7 +108,7 @@ export function createTauriNotificationInterface(
             threadId: conversation?.id,
             sender,
             // Older native builds ignore this and keep the system sound.
-            silent: data.options?.silent,
+            silent: data.options?.silent ?? undefined,
           });
         } catch (error) {
           // OTA frontend updates can reach an older native app. Its legacy
@@ -108,7 +128,10 @@ export function createTauriNotificationInterface(
       }
 
       if (platform === 'linux') {
-        return await showLinuxNotification(data.title, data.options);
+        return await showLinuxNotification(data.title, data.options, {
+          notificationId: data.notificationId,
+          silent: data.options?.silent ?? undefined,
+        });
       }
 
       if (!data.options) {
