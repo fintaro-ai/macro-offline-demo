@@ -18,7 +18,7 @@ use tower::ServiceExt;
 async fn alias_discovery_uses_fixed_resources_and_a_stable_authorization_server() {
     let harness = Harness::new();
     let service = McpAuthProxyServiceImpl::new(McpAuthProxyServiceDeps {
-        public_url: "https://macro.servas.ai/mcp".to_owned(),
+        public_url: "https://workspace.example.org/mcp".to_owned(),
         redirect_uri_policy: RedirectUriPolicy::new(["claude.ai"]),
         inflight_auth: harness.inflight.clone(),
         client_registrations: harness.registry.clone(),
@@ -26,12 +26,12 @@ async fn alias_discovery_uses_fixed_resources_and_a_stable_authorization_server(
         oauth_provider: harness.provider.clone(),
         email_codes: harness.email_codes.clone(),
         resources: McpResources::new(
-            "https://macro.servas.ai/mcp".to_owned(),
+            "https://workspace.example.org/mcp".to_owned(),
             CHATGPT_RESOURCE.to_owned(),
         )
         .with_harness_aliases([
-            "https://macro.servas.ai/mcp".to_owned(),
-            "https://macro.fintaro.ai/mcp".to_owned(),
+            "https://workspace.example.org/mcp".to_owned(),
+            "https://workspace.example.com/mcp".to_owned(),
         ]),
         macro_api_tokens: Arc::new(FakeMacroApiTokens),
     });
@@ -46,9 +46,9 @@ async fn alias_discovery_uses_fixed_resources_and_a_stable_authorization_server(
         )
         .with_state(service);
     for (host, resource) in [
-        ("macro.fintaro.ai", "https://macro.fintaro.ai/mcp"),
-        ("macro.servas.ai", "https://macro.servas.ai/mcp"),
-        ("untrusted.example", "https://macro.servas.ai/mcp"),
+        ("workspace.example.com", "https://workspace.example.com/mcp"),
+        ("workspace.example.org", "https://workspace.example.org/mcp"),
+        ("untrusted.example", "https://workspace.example.org/mcp"),
     ] {
         let response = router
             .clone()
@@ -67,7 +67,7 @@ async fn alias_discovery_uses_fixed_resources_and_a_stable_authorization_server(
         assert_eq!(metadata["resource"], resource);
         assert_eq!(
             metadata["authorization_servers"],
-            serde_json::json!(["https://macro.servas.ai/mcp"])
+            serde_json::json!(["https://workspace.example.org/mcp"])
         );
         let response = router
             .clone()
@@ -82,17 +82,17 @@ async fn alias_discovery_uses_fixed_resources_and_a_stable_authorization_server(
             .unwrap();
         let metadata: serde_json::Value =
             serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap()).unwrap();
-        assert_eq!(metadata["issuer"], "https://macro.servas.ai/mcp");
+        assert_eq!(metadata["issuer"], "https://workspace.example.org/mcp");
         assert_eq!(
             metadata["token_endpoint"],
-            "https://macro.servas.ai/mcp/token"
+            "https://workspace.example.org/mcp/token"
         );
     }
     let response = router
         .oneshot(
             Request::builder()
                 .version(axum::http::Version::HTTP_2)
-                .uri("https://macro.fintaro.ai/.well-known/oauth-protected-resource/mcp")
+                .uri("https://workspace.example.com/.well-known/oauth-protected-resource/mcp")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -100,5 +100,5 @@ async fn alias_discovery_uses_fixed_resources_and_a_stable_authorization_server(
         .unwrap();
     let metadata: serde_json::Value =
         serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap()).unwrap();
-    assert_eq!(metadata["resource"], "https://macro.fintaro.ai/mcp");
+    assert_eq!(metadata["resource"], "https://workspace.example.com/mcp");
 }

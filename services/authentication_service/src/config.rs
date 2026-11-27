@@ -124,6 +124,10 @@ maybe_env_vars! {
     /// private feedback channel with the owner of every new team. Absent or
     /// empty switches the feature off. See `teams::domain::feedback_channel`.
     pub struct TeamFeedbackChannelContacts;
+    /// Comma-separated operator emails for private signup support.
+    pub struct SignupSupportChannelContacts;
+    /// First message of the private signup support channel.
+    pub struct SignupSupportChannelWelcome;
     /// Name of that channel, `{team}` standing for the team's name. Defaults
     /// to `{team} · Feedback`.
     pub struct TeamFeedbackChannelName;
@@ -288,6 +292,13 @@ pub struct Config {
     pub team_feedback_channel_name: TeamFeedbackChannelName,
     /// First message of the per-team feedback channel (optional).
     pub team_feedback_channel_welcome: TeamFeedbackChannelWelcome,
+    /// Enables signup support whenever operator contacts are configured.
+    #[macro_config_default(true)]
+    pub signup_support_channel_enabled: bool,
+    /// Operator contacts for the per-account signup channel.
+    pub signup_support_channel_contacts: SignupSupportChannelContacts,
+    /// Welcome Markdown for the per-account signup channel.
+    pub signup_support_channel_welcome: SignupSupportChannelWelcome,
     /// Days a Macro computer whose billing ended keeps its disk, restorable,
     /// before it is destroyed.
     #[macro_config_default(14)]

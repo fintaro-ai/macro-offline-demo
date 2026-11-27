@@ -15,7 +15,8 @@ behind its own Cargo feature.
 - `src/passwordless_rate_limit.rs`, `src/create_user_rate_limit.rs`: the
   `auth_rate_limit` feature's two limiters.
 - `src/auth.rs`: shared auth-cache helpers (feature `auth`), including the
-  single-use mobile login sessions behind sign-in session codes.
+  single-use mobile login sessions and the separate single-use signup support
+  marker shared by verified sign-in callbacks.
 
 ## Scope
 

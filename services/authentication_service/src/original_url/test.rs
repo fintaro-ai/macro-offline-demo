@@ -44,11 +44,11 @@ fn local_frontend_origin_requires_exact_https_origin_without_credentials() {
 
 #[test]
 fn configured_origins_allow_both_domains_and_exact_ports() {
-    let policy = OriginalUrlPolicy::new(None, Some(r#"["https://macro.fintaro.ai","https://macro.servas.ai","https://proxy.example:8443"]"#)).unwrap();
+    let policy = OriginalUrlPolicy::new(None, Some(r#"["https://workspace.example.com","https://workspace.example.org","https://proxy.example:8443"]"#)).unwrap();
     for value in [
-        "https://macro.fintaro.ai/app/login?existing=1#return",
-        "https://macro.servas.ai/app/inbox-link-callback",
-        "https://macro.fintaro.ai:443/app/login",
+        "https://workspace.example.com/app/login?existing=1#return",
+        "https://workspace.example.org/app/inbox-link-callback",
+        "https://workspace.example.com:443/app/login",
         "https://proxy.example:8443/app/login",
     ] {
         let url = Url::parse(value).unwrap();
@@ -56,13 +56,13 @@ fn configured_origins_allow_both_domains_and_exact_ports() {
         assert!(!OriginalUrlPolicy::default().is_allowed(&url), "{url}");
     }
     for value in [
-        "http://macro.fintaro.ai/app/login",
-        "https://macro.fintaro.ai:8443/app/login",
-        "https://macro.servas.ai:8443/app/login",
-        "https://macro.fintaro.ai.evil.example/app/login",
-        "https://sub.macro.fintaro.ai/app/login",
-        "https://macro-fintaro.ai/app/login",
-        "https://macro.servas.ai.evil.example/app/login",
+        "http://workspace.example.com/app/login",
+        "https://workspace.example.com:8443/app/login",
+        "https://workspace.example.org:8443/app/login",
+        "https://workspace.example.com.evil.example/app/login",
+        "https://sub.workspace.example.com/app/login",
+        "https://macro-example.com/app/login",
+        "https://workspace.example.org.evil.example/app/login",
         "https://user@proxy.example:8443/app/login",
         "https://user:password@proxy.example:8443/app/login",
         "https://proxy.example/app/login",
@@ -76,21 +76,21 @@ fn configured_origins_allow_both_domains_and_exact_ports() {
 #[test]
 fn invalid_origin_configuration_fails_closed() {
     for value in [
-        r#"["http://macro.fintaro.ai"]"#,
+        r#"["http://workspace.example.com"]"#,
         r#"["https://user@proxy.example:8443"]"#,
-        r#"["https://@macro.fintaro.ai"]"#,
-        r#"["https://macro.fintaro.ai\\"]"#,
-        r#"["https://macro.fintaro.ai\t"]"#,
+        r#"["https://@workspace.example.com"]"#,
+        r#"["https://workspace.example.com\\"]"#,
+        r#"["https://workspace.example.com\t"]"#,
         r#"["https://user:password@proxy.example:8443"]"#,
-        r#"["https://macro.fintaro.ai/app"]"#,
-        r#"["https://macro.fintaro.ai/.."]"#,
-        r#"["https://macro.fintaro.ai//"]"#,
-        r#"["https://macro.fintaro.ai?query=1"]"#,
-        r#"["https://macro.fintaro.ai#fragment"]"#,
-        r#"["https://*.fintaro.ai"]"#,
+        r#"["https://workspace.example.com/app"]"#,
+        r#"["https://workspace.example.com/.."]"#,
+        r#"["https://workspace.example.com//"]"#,
+        r#"["https://workspace.example.com?query=1"]"#,
+        r#"["https://workspace.example.com#fragment"]"#,
+        r#"["https://*.example.com"]"#,
         r#"["not a URL"]"#,
         r#"[1]"#,
-        r#""https://macro.fintaro.ai""#,
+        r#""https://workspace.example.com""#,
         "",
     ] {
         assert!(

@@ -410,3 +410,5 @@ subscription reconciliation still use them. Prices have no fallback. See [requir
   flag, or evaluation failure answers 503 before updates. Keep it off until all
   membership-removal writers preserve CRM preferences and all access consumers
   are upgraded. No environment bypass applies.
+
+The first verified FusionAuth sign-in provisions a private support channel only when its switch is on and operator contacts are configured. See the [environment variables](../../docs/development/product-configuration.md).

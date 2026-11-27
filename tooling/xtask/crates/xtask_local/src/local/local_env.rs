@@ -737,6 +737,11 @@ impl BootStubEnv {
         env.insert("POSTHOG_API_KEY".into(), "local-posthog-project-key".into());
         // No operator contacts are provisioned in a stack without Doppler.
         env.insert("TEAM_FEEDBACK_CHANNEL_CONTACTS".into(), String::new());
+        // Keep the upstream starter set and disable optional support provisioning.
+        env.insert("STARTER_DOCUMENTS_JSON".into(), String::new());
+        env.insert("SIGNUP_SUPPORT_CHANNEL_ENABLED".into(), "true".into());
+        env.insert("SIGNUP_SUPPORT_CHANNEL_CONTACTS".into(), String::new());
+        env.insert("SIGNUP_SUPPORT_CHANNEL_WELCOME".into(), String::new());
         // Blank optional values keep Umami inactive in a stack without Doppler.
         for key in [
             "UMAMI_HOST",

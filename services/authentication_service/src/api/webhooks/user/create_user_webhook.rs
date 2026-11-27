@@ -338,6 +338,14 @@ async fn create_user_webhook(ctx: &ApiContext, req: FusionAuthUserWebhook) -> an
         "created user; dispatching signup follow-ups"
     );
 
+    if ctx.signup_support_channel.is_some() {
+        let _ = ctx
+            .macro_cache_client
+            .mark_signup_support_pending(&user_id)
+            .await
+            .inspect_err(|error| tracing::warn!(?error, "failed to mark signup support pending"));
+    }
+
     // Mark the account as freshly created for the auth callback's new-account
     // follow-ups. Best-effort.
     let _ = ctx
@@ -539,8 +547,8 @@ fn spawn_human_signup_content(ctx: &ApiContext, user_id: &str, email: &str) {
     // Seed the starter documents (the "Macro how to guide" and the starter
     // tasks it links to, with the guide pinned to the new user's sidebar
     // favorites). Fire-and-forget: a failed seeding (retried, then skipped)
-    // may not block user creation. Self-hosted: no support channel with the
-    // Macro team, whose accounts do not exist here.
+    // may not block user creation. Private support is provisioned separately
+    // after the first verified sign-in.
     tokio::spawn({
         let document_storage_service_client = ctx.document_storage_service_client.clone();
         async move {

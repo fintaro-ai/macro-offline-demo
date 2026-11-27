@@ -20,10 +20,12 @@
    guide's `#` example is an inline mention of that same tag. A tag attachment
    failure does not block the remaining content; signup retries repair tags
    without resetting task priorities. The guide waits until its tag IDs resolve.
-   Signup no longer creates a support channel. A deployment that configures
-   `TEAM_FEEDBACK_CHANNEL_CONTACTS` gives each new *team* a private feedback channel
-   instead (see "Team feedback channel" in the channels guide), so a person who only
-   signed up, without creating or joining a team, has no such channel.
+   Deployments can supply different titles and Markdown, and omit the third task.
+   Where private signup support is enabled and operator contacts are configured,
+   the first verified FusionAuth sign-in also creates and favorites an
+   individual support channel.
+   A deployment that configures `TEAM_FEEDBACK_CHANNEL_CONTACTS` gives each new
+   *team* its own private feedback channel (see the channels guide).
 
 If the code was accepted but local cleanup reports a failure, **Verify** retries
 completion without submitting that consumed code again. Queued edits stay preserved

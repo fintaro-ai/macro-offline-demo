@@ -2,15 +2,17 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, createServer } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME } from '../src/lib/core/constant/appName';
 import { appBranding } from './app-branding';
+import { brandingAssets } from './branding-assets';
 
 const CACHE = fileURLToPath(new URL('../node_modules/.cache/', import.meta.url));
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
@@ -21,9 +23,12 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe.each(['/', '/app/'])('build metadata at %s', (base) => {
   it.each([undefined, 'Upstream label'])(
-    'uses the code identity with VITE_APP_NAME=%s',
+    'uses the configured identity with VITE_APP_NAME=%s',
     async (name) => {
       vi.stubEnv('VITE_APP_NAME', name);
+      const expected = name ?? 'Macro';
+      const color = name ? '#123456' : undefined;
+      vi.stubEnv('VITE_APP_THEME_COLOR', color);
       mkdirSync(CACHE, { recursive: true });
       const root = mkdtempSync(join(CACHE, 'branding-'));
       try {
@@ -38,9 +43,12 @@ describe.each(['/', '/app/'])('build metadata at %s', (base) => {
         });
         const html = readFileSync(join(root, 'dist/index.html'), 'utf8');
         expect(html).toContain(`href="${base}manifest.json"`);
-        expect(html).toContain(`<title>${APP_NAME}</title>`);
+        expect(html).toContain(`<title>${expected}</title>`);
+        expect(html).toContain(
+          `name="theme-color" content="${color ?? '#FFFFFF'}"`
+        );
         expect(html).toContain(`href="${base}branding/macro-favicon.svg"`);
-        expect(html).toContain(`src="${base}branding/fintaro-icon.svg"`);
+        expect(html).toContain(`src="${base}branding/macro-favicon.svg"`);
         for (const asset of [
           'macro-favicon.svg',
           'macro-email-logo.png',
@@ -53,8 +61,9 @@ describe.each(['/', '/app/'])('build metadata at %s', (base) => {
         const manifest = JSON.parse(
           readFileSync(join(root, 'dist/manifest.json'), 'utf8')
         );
-        expect(manifest.name).toBe(APP_NAME);
-        expect(manifest.short_name).toBe(APP_NAME);
+        expect(manifest.name).toBe(expected);
+        expect(manifest.short_name).toBe(expected);
+        expect(manifest.theme_color).toBe(color ?? '#000000');
         expect(
           new URL(manifest.start_url, `https://example.test${base}manifest.json`)
             .pathname
@@ -113,4 +122,35 @@ describe.each(['/', '/app/'])('development metadata at %s', (base) => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+});
+
+it('overrides the public favicon and the imported SVG with the same file', async () => {
+  mkdirSync(CACHE, { recursive: true });
+  const root = mkdtempSync(join(CACHE, 'branding-override-'));
+  try {
+    const assets = join(root, 'assets');
+    mkdirSync(assets);
+    vi.stubEnv('BRANDING_ASSET_DIR', assets);
+    const override = '<svg xmlns="http://www.w3.org/2000/svg" id="operator-mark"/>';
+    writeFileSync(join(assets, 'macro-favicon.svg'), override);
+    writeFileSync(join(root, 'index.html'), '<script type="module" src="/main.ts"></script>');
+    const icon = relative(root, join(PUBLIC, '../branding/macro-favicon.svg'));
+    writeFileSync(join(root, 'main.ts'), `import svg from '${icon}?raw'; document.body.textContent = svg;`);
+    await build({
+      configFile: false,
+      root,
+      publicDir: PUBLIC,
+      plugins: [brandingAssets()],
+      logLevel: 'silent',
+    });
+
+    for (const file of ['branding/macro-favicon.svg', 'macro-favicon.svg', 'dev/macro-favicon.svg', 'local/macro-favicon.svg']) {
+      expect(readFileSync(join(root, 'dist', file), 'utf8')).toBe(override);
+    }
+    const chunks = readdirSync(join(root, 'dist/assets'));
+    expect(chunks).toHaveLength(1);
+    expect(readFileSync(join(root, 'dist/assets', chunks[0]), 'utf8')).toContain('operator-mark');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -67,6 +67,8 @@ env_vars! {
 maybe_env_vars! {
     /// Operator contacts whose team has access to feedback channels.
     pub struct TeamFeedbackChannelContacts;
+    /// Operator-supplied starter document titles and Markdown.
+    pub struct StarterDocumentsJson;
     /// Passwords vault endpoint; provision together with issuer and signing key.
     pub struct OpenbaoAddress;
     /// Issuer accepted by the namespace-scoped OpenBao JWT role.
@@ -141,6 +143,8 @@ maybe_env_vars! {
 pub struct Config {
     /// Contacts used to resolve the operator team for feedback channels.
     pub team_feedback_channel_contacts: TeamFeedbackChannelContacts,
+    /// Optional starter document overrides.
+    pub starter_documents_json: StarterDocumentsJson,
     pub openbao_address: OpenbaoAddress,
     pub passwords_jwt_issuer: PasswordsJwtIssuer,
     pub passwords_jwt_signing_key: PasswordsJwtSigningKey,

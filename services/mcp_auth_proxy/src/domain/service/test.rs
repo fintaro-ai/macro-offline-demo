@@ -1533,42 +1533,48 @@ async fn a_refresh_with_an_unrecognized_resource_gets_the_upstream_access_token(
 #[test]
 fn transport_alias_metadata_keeps_the_registered_oauth_broker() {
     let mut service = Harness::new().service;
-    service.public_url = "https://macro.servas.ai/mcp".to_owned();
+    service.public_url = "https://workspace.example.org/mcp".to_owned();
     service.resources = McpResources::new(service.public_url.clone(), CHATGPT_RESOURCE.to_owned())
         .with_harness_aliases([
-            "https://macro.fintaro.ai/mcp".to_owned(),
-            "https://macro.servas.ai/mcp".to_owned(),
+            "https://workspace.example.com/mcp".to_owned(),
+            "https://workspace.example.org/mcp".to_owned(),
         ]);
     for (authority, resource) in [
-        ("macro.fintaro.ai", "https://macro.fintaro.ai/mcp"),
-        ("MACRO.FINTARO.AI:443", "https://macro.fintaro.ai/mcp"),
-        ("macro.servas.ai", "https://macro.servas.ai/mcp"),
+        ("workspace.example.com", "https://workspace.example.com/mcp"),
+        (
+            "WORKSPACE.EXAMPLE.COM:443",
+            "https://workspace.example.com/mcp",
+        ),
+        ("workspace.example.org", "https://workspace.example.org/mcp"),
     ] {
         let metadata = service.protected_resource_metadata_for_authority(Some(authority));
         assert_eq!(metadata["resource"], resource);
         assert_eq!(
             metadata["authorization_servers"],
-            serde_json::json!(["https://macro.servas.ai/mcp"])
+            serde_json::json!(["https://workspace.example.org/mcp"])
         );
     }
     for authority in [
         "untrusted.example",
-        "macro.fintaro.ai.evil.example",
-        "macro.fintaro.ai:8443",
+        "workspace.example.com.evil.example",
+        "workspace.example.com:8443",
         "user@proxy.example",
     ] {
         let metadata = service.protected_resource_metadata_for_authority(Some(authority));
-        assert_eq!(metadata["resource"], "https://macro.servas.ai/mcp");
+        assert_eq!(metadata["resource"], "https://workspace.example.org/mcp");
     }
     let metadata = service.authorization_server_metadata();
-    assert_eq!(metadata["issuer"], "https://macro.servas.ai/mcp");
+    assert_eq!(metadata["issuer"], "https://workspace.example.org/mcp");
     for (key, path) in [
         ("authorization_endpoint", "authorize"),
         ("token_endpoint", "token"),
         ("registration_endpoint", "register"),
         ("revocation_endpoint", "revoke"),
     ] {
-        assert_eq!(metadata[key], format!("https://macro.servas.ai/mcp/{path}"));
+        assert_eq!(
+            metadata[key],
+            format!("https://workspace.example.org/mcp/{path}")
+        );
     }
 }
 
@@ -1579,14 +1585,14 @@ async fn configured_resources_accept_existing_refresh_grants_without_changing_to
     let refresh = obtain_refresh_token(&harness, &client_id).await;
     // The registration and token predate the alias configuration.
     harness.service.resources = harness.service.resources.clone().with_harness_aliases([
-        "https://macro.fintaro.ai/mcp".to_owned(),
-        "https://macro.servas.ai/mcp".to_owned(),
+        "https://workspace.example.com/mcp".to_owned(),
+        "https://workspace.example.org/mcp".to_owned(),
     ]);
     for resource in [
         None,
         Some(HARNESS_RESOURCE),
-        Some("https://macro.servas.ai/mcp"),
-        Some("https://macro.fintaro.ai/mcp"),
+        Some("https://workspace.example.org/mcp"),
+        Some("https://workspace.example.com/mcp"),
         Some(CHATGPT_RESOURCE),
     ] {
         let mut authorization = harness.authorize_request(
@@ -1635,15 +1641,15 @@ async fn configured_resources_accept_existing_refresh_grants_without_changing_to
 async fn unknown_alias_mode_resources_are_rejected_before_consuming_grants() {
     let mut harness = Harness::new();
     harness.service.resources = harness.service.resources.clone().with_harness_aliases([
-        "https://macro.fintaro.ai/mcp".to_owned(),
-        "https://macro.servas.ai/mcp".to_owned(),
+        "https://workspace.example.com/mcp".to_owned(),
+        "https://workspace.example.org/mcp".to_owned(),
     ]);
     let client_id = harness.register(&[TRUSTED_REDIRECT_URI]).await;
     for resource in [
         "https://untrusted.example/mcp",
-        "https://macro.fintaro.ai",
-        "https://macro.fintaro.ai:8443/mcp",
-        "https://macro.fintaro.ai.evil.example/mcp",
+        "https://workspace.example.com",
+        "https://workspace.example.com:8443/mcp",
+        "https://workspace.example.com.evil.example/mcp",
     ] {
         let mut request = harness.authorize_request(
             &client_id,
@@ -1670,7 +1676,7 @@ async fn unknown_alias_mode_resources_are_rejected_before_consuming_grants() {
         Err(TokenExchangeError::UnknownResource)
     ));
     let mut request = authorization_code_request(&code, &client_id);
-    request.resource = Some("https://macro.fintaro.ai/mcp".to_owned());
+    request.resource = Some("https://workspace.example.com/mcp".to_owned());
     let grant = harness.service.exchange_token(request).await.unwrap();
     assert_eq!(grant.access_token.as_str(), UPSTREAM_ACCESS_TOKEN);
     let mut request = refresh_request(grant.refresh_token.clone(), &client_id);
@@ -1680,7 +1686,7 @@ async fn unknown_alias_mode_resources_are_rejected_before_consuming_grants() {
         Err(TokenExchangeError::UnknownResource)
     ));
     let mut request = refresh_request(grant.refresh_token, &client_id);
-    request.resource = Some("https://macro.servas.ai/mcp".to_owned());
+    request.resource = Some("https://workspace.example.org/mcp".to_owned());
     assert_eq!(
         harness
             .service
@@ -1697,8 +1703,8 @@ async fn unknown_alias_mode_resources_are_rejected_before_consuming_grants() {
 async fn alias_resource_still_requires_the_registered_client_redirect_and_pkce() {
     let mut harness = Harness::new();
     harness.service.resources = harness.service.resources.clone().with_harness_aliases([
-        "https://macro.fintaro.ai/mcp".to_owned(),
-        "https://macro.servas.ai/mcp".to_owned(),
+        "https://workspace.example.com/mcp".to_owned(),
+        "https://workspace.example.org/mcp".to_owned(),
     ]);
     let client_id = harness.register(&[TRUSTED_REDIRECT_URI]).await;
     let other_client = harness.register(&[TRUSTED_REDIRECT_URI]).await;
@@ -1707,7 +1713,7 @@ async fn alias_resource_still_requires_the_registered_client_redirect_and_pkce()
             .complete_flow_to_code(&client_id, TRUSTED_REDIRECT_URI, VICTIM_CODE_VERIFIER)
             .await;
         let mut request = authorization_code_request(&code, &client_id);
-        request.resource = Some("https://macro.fintaro.ai/mcp".to_owned());
+        request.resource = Some("https://workspace.example.com/mcp".to_owned());
         match failure {
             "client" => request.client_id = Some(other_client.clone()),
             "redirect" => request.redirect_uri = Some(ATTACKER_REDIRECT_URI.to_owned()),

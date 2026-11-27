@@ -229,3 +229,5 @@ RPC only on authoritative empty metadata rechecked under the existing team lease
 the returned guard stays in the deletion proof through team-row deletion. Retained
 state requires acknowledged purge before ordinary cleanup; release the guard before RPC.
 - The Soup GraphQL request context supplies session activity subscriptions with the realtime activity consumer and a primary-backed correlation repository; GraphQL checks session visibility before streaming.
+
+Configure starter titles and Markdown at startup with `STARTER_DOCUMENTS_JSON`. Keep the deterministic document keys stable. See the [JSON contract](../../docs/development/product-configuration.md#starter-documents).

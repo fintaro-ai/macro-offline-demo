@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#192a6e"/><g transform="translate(144 109) scale(2.5)" style="color:#fff" fill="none"><path d="M44.8364 79.9185C64.1823 79.9185 79.8653 64.2355 79.8653 44.8896C79.8653 25.5438 64.1823 9.86081 44.8364 9.86081C25.4906 9.86081 9.80762 25.5438 9.80762 44.8896C9.80762 64.2355 25.4906 79.9185 44.8364 79.9185Z" stroke="currentColor" stroke-width="14.0115"/><path d="M86.8719 98.1335H2.80273V112.145H86.8719V98.1335Z" fill="url(#fintaro-logo-grad)"/><defs><linearGradient id="fintaro-logo-grad"><stop stop-color="#99ceeb" stop-opacity="0"/><stop offset="1" stop-color="#99ceeb"/></linearGradient></defs></g></svg>
+<svg width="100%" height="100%" viewBox="-0.5 -3 37.5 37.5" fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  <!-- Resting block geometry from macro-brand-loader-2.svg. -->
+  <g>
+    <path d="m3.7971 11.0984-3.3805 1.3255v10.673l4.6538 4.4021 3.3834-1.33v-10.673z"/>
+    <path d="m0.4166 12.4239 4.6538 4.4021 3.3834-1.33m-3.3834 1.33v10.673"/>
+  </g>
+  <g>
+    <path d="m9.8207 3.50169-3.3805 1.3255v10.674l12.696 11.999 3.378-1.3278-0.000058-10.674z"/>
+    <path d="m6.4402 4.82719 12.696 11.999 3.3779-1.3279m-3.3779 1.3279v10.673"/>
+  </g>
+  <g>
+    <path d="m23.89 3.5019-3.3805 1.3255v10.674l12.696 11.999 3.378-1.3278-0.0001-10.674z"/>
+    <path d="m20.5095 4.8274 12.696 11.999 3.3779-1.3278m-3.3779 1.3278v10.673"/>
+  </g>
+</svg>

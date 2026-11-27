@@ -33,7 +33,7 @@ before touching the edit flow.
   have applied.
 - `src/ai-editing/`: the agent loop, prompts, tools, and op queue.
 - `src/endpoints/`: one file per surface — `edit.ts`, `docx.ts`, `forms.ts`,
-  `spreadsheet.ts`, `comment-mark.ts`, `markdown.ts`, `document-ops.ts` (Fintaro fork: model-free
+  `spreadsheet.ts`, `comment-mark.ts`, `markdown.ts`, `document-ops.ts` (self-hosted builds: model-free
   structured ops behind `ApplyDocumentEdits`). `spreadsheet.ts` also serves
   `/spreadsheet/instructions`, the SDK's spreadsheet writer model
   (`src/spreadsheet/writer.ts`).

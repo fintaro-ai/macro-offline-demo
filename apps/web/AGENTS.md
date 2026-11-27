@@ -47,14 +47,14 @@ the existing PostHog flags for individual features.
 
 ## Product identity
 
-Keep the visible product name in `src/lib/core/constant/appName.ts` (`APP_NAME`).
-The Vite `appBranding` plugin imports it for HTML titles and the generated web
-manifest; `VITE_APP_NAME` does not override this product identity.
-Keep every web logo, favicon and app icon in `branding/`. `public/branding` is a
-symlink to that source directory, so static HTML and imported SVG components use
-the same files in development and production. Replace files there to change the
-logo, including the badge, loader and raster variants. Keep old public asset
-URLs as symlink aliases into `branding/` for other runtimes and cached clients.
+Set `VITE_APP_NAME` at build time to override the default name, Macro.
+The Vite `appBranding` plugin and runtime use this same value for HTML,
+manifest, and app labels. Set `BRANDING_ASSET_DIR` to a build-host directory
+of replacement files with the same basenames as `branding/`. The default
+files come from upstream. The build applies replacements to imported SVGs,
+static HTML, the manifest, and the older public asset aliases. Keep those
+aliases intact. See the [deployment settings](../../docs/development/product-configuration.md).
+
 Preserve internal asset
 filenames, stored theme IDs, native identifiers/deep links and agent IDs.
 
