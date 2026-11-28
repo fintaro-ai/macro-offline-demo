@@ -1,9 +1,11 @@
 //! Public workspace MCP and OAuth, hosted on the harness's public listener.
 mod agent_keys;
 mod analytics;
+mod host_validation;
 mod macro_api_tokens;
 mod markdown_images;
 mod own_agents;
+mod resources;
 #[cfg(test)]
 mod test;
 mod tool_response;
@@ -18,7 +20,6 @@ use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use mcp_auth_proxy::{
     domain::{
         redirect_uri::RedirectUriPolicy,
-        resource::McpResources,
         service::{McpAuthProxyService, McpAuthProxyServiceDeps, McpAuthProxyServiceImpl},
     },
     outbound::{
@@ -29,6 +30,7 @@ use mcp_auth_proxy::{
         redis_cutover::{RedisCutoverAuthStore, backfill_from_redis},
     },
 };
+use resources::build_mcp_resources;
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
 };
@@ -69,10 +71,12 @@ pub async fn router(
     rollout: crate::anthropic_gateway::brain::BrainRollout,
 ) -> anyhow::Result<axum::Router> {
     let public_url = macro_service_urls::McpPublicUrl::new()?;
+    let extra_hosts = config.mcp_extra_allowed_hosts()?;
     let (auth_proxy, backfill) = build_auth_proxy(
         config,
         secrets,
         &public_url,
+        &extra_hosts,
         db.clone(),
         kms,
         jwt_args.clone(),
@@ -128,7 +132,7 @@ pub async fn router(
             })
         },
         Arc::new(LocalSessionManager::default()),
-        server_config(mcp_public_host, service_host),
+        server_config(mcp_public_host, service_host, &extra_hosts),
     );
 
     background_tasks.spawn(backfill);
@@ -151,7 +155,7 @@ pub async fn router(
     // Serves the ChatGPT Apps Directory domain verification token.
     let openai_domain_verification_token =
         config.openai_domain_verification_token.as_ref().to_string();
-    Ok(mcp_auth_proxy::inbound::axum_router::mounted_mcp_router(
+    let router = mcp_auth_proxy::inbound::axum_router::mounted_mcp_router(
         Some(user_api_keys),
         auth_proxy,
         jwt_args,
@@ -161,8 +165,8 @@ pub async fn router(
     .route(
         "/.well-known/openai-apps-challenge",
         axum::routing::get(move || async move { openai_domain_verification_token }),
-    )
-    .layer(
+    );
+    Ok(host_validation::layer(router, extra_hosts).layer(
         macro_tower_layers::MacroRequestIdAndTracingLayer::new(std::time::Duration::from_millis(
             200,
         ))
@@ -176,6 +180,7 @@ async fn build_auth_proxy(
     config: &Config,
     secretsmanager_client: &secretsmanager_client::SecretsManager,
     public_url: &macro_service_urls::McpPublicUrl,
+    extra_hosts: &[String],
     db: sqlx::PgPool,
     kms: aws_sdk_kms::Client,
     jwt_args: JwtValidationArgs,
@@ -272,7 +277,8 @@ async fn build_auth_proxy(
     let resources = build_mcp_resources(
         &mcp_public_url,
         &macro_service_urls::McpChatgptServiceUrl::new()?.to_string(),
-    );
+        extra_hosts,
+    )?;
     let auth_proxy = McpAuthProxyServiceImpl::new(McpAuthProxyServiceDeps {
         public_url: mcp_public_url,
         redirect_uri_policy,
@@ -285,11 +291,6 @@ async fn build_auth_proxy(
         macro_api_tokens: Arc::new(macro_api_tokens),
     });
     Ok((auth_proxy, backfill))
-}
-
-/// Resolve public bases at the same boundary used to wire the OAuth broker.
-fn build_mcp_resources(harness_public_url: &str, chatgpt_public_url: &str) -> McpResources {
-    McpResources::new(harness_public_url.to_owned(), chatgpt_public_url.to_owned())
 }
 
 /// PostHog MCP analytics when `POSTHOG_API_KEY` is set; otherwise disabled.
@@ -332,15 +333,21 @@ fn build_redirect_uri_policy(config: &Config) -> RedirectUriPolicy {
 }
 
 /// Public and typed service origins share this authenticated MCP transport.
-fn server_config(public_host: String, service_host: String) -> StreamableHttpServerConfig {
-    let mut config = StreamableHttpServerConfig::default().with_allowed_hosts([
+fn server_config(
+    public_host: String,
+    service_host: String,
+    extra_hosts: &[String],
+) -> StreamableHttpServerConfig {
+    let mut hosts = vec![
         public_host,
         service_host,
         "localhost".into(),
         "127.0.0.1".into(),
         "gateway.macro.com".into(),
         "dev-gateway.macro.com".into(),
-    ]);
+    ];
+    hosts.extend_from_slice(extra_hosts);
+    let mut config = StreamableHttpServerConfig::default().with_allowed_hosts(hosts);
     config.legacy_session_mode = false;
     config.json_response = true;
     config

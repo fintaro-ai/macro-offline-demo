@@ -2,6 +2,10 @@
 
 ## What it is
 
+`src/config.ts` keeps `WEB_APP_URLS` separate from API transport `HOSTS`.
+Production web links default to the workspace origin; deployments may supply
+their existing client web URL override.
+
 The public TypeScript SDK wraps generated service clients in entity handles.
 Authentication and service hosts come from `MacroClient`; permissions remain
 enforced by the ordinary backend APIs.

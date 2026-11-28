@@ -20,7 +20,7 @@ export type ServiceName =
 
 export const WEB_APP_URLS: Record<Env, string> = {
   dev: 'https://dev.macro.com',
-  prod: 'https://macro.com',
+  prod: 'https://workspace.fintaro.ai',
   local: 'http://localhost:3000',
 };
 

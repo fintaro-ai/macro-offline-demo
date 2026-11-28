@@ -30,6 +30,7 @@ async fn alias_discovery_uses_fixed_resources_and_a_stable_authorization_server(
             CHATGPT_RESOURCE.to_owned(),
         )
         .with_harness_aliases([
+            "https://workspace.fintaro.ai/mcp".to_owned(),
             "https://workspace.example.org/mcp".to_owned(),
             "https://workspace.example.com/mcp".to_owned(),
         ]),
@@ -46,6 +47,7 @@ async fn alias_discovery_uses_fixed_resources_and_a_stable_authorization_server(
         )
         .with_state(service);
     for (host, resource) in [
+        ("workspace.fintaro.ai", "https://workspace.fintaro.ai/mcp"),
         ("workspace.example.com", "https://workspace.example.com/mcp"),
         ("workspace.example.org", "https://workspace.example.org/mcp"),
         ("untrusted.example", "https://workspace.example.org/mcp"),

@@ -839,6 +839,12 @@ dot sits beside the name.
 - The catalog: every Pipedream app not yet connected, tagged with its directory
   categories. Apps Macro can import from show **Import** beside **Connect**.
 
+The app's MCP setup URL follows the hosted app origin at `/mcp`; native builds
+use their configured web origin. Local development retains its selected backend
+or proxy endpoint. Previously published app links remain recognized after a
+domain migration. See the [operator checklist](../guides/app-domain-migration.md)
+for discovery, callback and ingress configuration.
+
 The search filters every row by name, description and category and also searches
 the catalog. **Add custom** sits beside it. Gmail, Google Calendar and Google
 Sheets are hidden from the catalog because Macro syncs email and calendars

@@ -1,5 +1,9 @@
 import { APP_NAME } from '@core/constant/appName';
 import { getWebOrigin } from '@core/util/webOrigin';
+import {
+  DEFAULT_APP_ORIGIN,
+  LEGACY_APP_ORIGINS,
+} from '@macro-inc/lexical-core/utils/appOrigin';
 
 interface CalendarCallContent {
   conferenceUrl?: string | null;
@@ -20,6 +24,7 @@ export function macroCallUrl(value: string): string | undefined {
       (!local &&
         url.hostname !== 'macro.com' &&
         url.hostname !== 'dev.macro.com' &&
+        ![DEFAULT_APP_ORIGIN, ...LEGACY_APP_ORIGINS].includes(url.origin) &&
         url.origin !== getWebOrigin()) ||
       url.username ||
       url.password ||
