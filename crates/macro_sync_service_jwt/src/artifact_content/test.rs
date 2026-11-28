@@ -91,3 +91,146 @@ fn a_document_grant_is_not_an_artifact_content_token() {
 
     assert!(decode_artifact_content(grant.as_str(), SECRET).is_err());
 }
+
+/// Sign arbitrary claims the way DSS does, for tokens that differ from a
+/// genuine artifact content token in one claim.
+fn sign(claims: serde_json::Value, algorithm: jsonwebtoken::Algorithm) -> String {
+    jsonwebtoken::encode(
+        &jsonwebtoken::Header::new(algorithm),
+        &claims,
+        &jsonwebtoken::EncodingKey::from_secret(SECRET.as_bytes()),
+    )
+    .unwrap()
+}
+
+fn claims_with(overrides: serde_json::Value) -> serde_json::Value {
+    let mut claims = serde_json::json!({
+        "document_id": DOCUMENT_ID,
+        "exp": now_secs() + 3600,
+        "iss": ARTIFACT_CONTENT_ISSUER,
+        "aud": ARTIFACT_CONTENT_AUDIENCE,
+    });
+    for (key, value) in overrides.as_object().unwrap() {
+        if value.is_null() {
+            claims.as_object_mut().unwrap().remove(key);
+        } else {
+            claims[key] = value.clone();
+        }
+    }
+    claims
+}
+
+#[test]
+fn a_hand_signed_genuine_token_verifies() {
+    // Guards the helpers below: each rejection differs by one claim only.
+    let token = sign(
+        claims_with(serde_json::json!({})),
+        jsonwebtoken::Algorithm::HS256,
+    );
+    assert!(decode_artifact_content(&token, SECRET).is_ok());
+}
+
+#[test]
+fn an_expired_artifact_content_token_is_rejected() {
+    let token = sign(
+        claims_with(serde_json::json!({ "exp": now_secs() - 3600 })),
+        jsonwebtoken::Algorithm::HS256,
+    );
+    assert!(decode_artifact_content(&token, SECRET).is_err());
+
+    let claims = ArtifactContentClaims::new(DOCUMENT_ID.to_string(), now_secs() - 2 * 3600);
+    let token = encode_artifact_content(&claims, SECRET).unwrap();
+    assert!(decode_artifact_content(&token, SECRET).is_err());
+}
+
+#[test]
+fn a_token_with_the_wrong_issuer_is_rejected() {
+    for issuer in [
+        serde_json::json!(ISSUER),
+        serde_json::json!("document_storage_service/artifact_content/evil"),
+        serde_json::json!(""),
+        serde_json::Value::Null,
+    ] {
+        let token = sign(
+            claims_with(serde_json::json!({ "iss": issuer })),
+            jsonwebtoken::Algorithm::HS256,
+        );
+        assert!(decode_artifact_content(&token, SECRET).is_err(), "{issuer}");
+    }
+}
+
+#[test]
+fn a_token_with_the_wrong_audience_is_rejected() {
+    for audience in [
+        serde_json::json!("document"),
+        serde_json::json!("Artifact-Content"),
+        serde_json::json!(["document", "other"]),
+        serde_json::json!(""),
+        serde_json::Value::Null,
+    ] {
+        let token = sign(
+            claims_with(serde_json::json!({ "aud": audience })),
+            jsonwebtoken::Algorithm::HS256,
+        );
+        assert!(
+            decode_artifact_content(&token, SECRET).is_err(),
+            "{audience}"
+        );
+    }
+}
+
+#[test]
+fn a_token_without_a_document_or_expiry_is_rejected() {
+    for missing in ["document_id", "exp"] {
+        let token = sign(
+            claims_with(serde_json::json!({ missing: null })),
+            jsonwebtoken::Algorithm::HS256,
+        );
+        assert!(
+            decode_artifact_content(&token, SECRET).is_err(),
+            "{missing}"
+        );
+    }
+}
+
+/// The token format has one version: HS256 with a matching signature.
+#[test]
+fn a_token_of_another_format_is_rejected() {
+    let genuine = artifact_token();
+
+    // Another algorithm, however well signed.
+    for algorithm in [
+        jsonwebtoken::Algorithm::HS384,
+        jsonwebtoken::Algorithm::HS512,
+    ] {
+        let token = sign(claims_with(serde_json::json!({})), algorithm);
+        assert!(
+            decode_artifact_content(&token, SECRET).is_err(),
+            "{algorithm:?}"
+        );
+    }
+
+    // `alg: none` with no signature.
+    use base64::Engine as _;
+    let encode = |bytes: &[u8]| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes);
+    let payload = encode(claims_with(serde_json::json!({})).to_string().as_bytes());
+    let unsigned = format!("{}.{payload}.", encode(br#"{"alg":"none","typ":"JWT"}"#));
+    assert!(decode_artifact_content(&unsigned, SECRET).is_err());
+
+    // A tampered payload or signature, and garbage.
+    let mut parts: Vec<&str> = genuine.split('.').collect();
+    let other_payload = encode(
+        claims_with(serde_json::json!({ "document_id": "0193f3a4-7d1e-7c2a-9f00-000000000002" }))
+            .to_string()
+            .as_bytes(),
+    );
+    parts[1] = &other_payload;
+    assert!(decode_artifact_content(&parts.join("."), SECRET).is_err());
+    assert!(decode_artifact_content(&format!("{genuine}x"), SECRET).is_err());
+    for garbage in ["", "forged", "a.b.c", "..", "Bearer token"] {
+        assert!(
+            decode_artifact_content(garbage, SECRET).is_err(),
+            "{garbage:?}"
+        );
+    }
+}
