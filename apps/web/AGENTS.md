@@ -45,6 +45,11 @@ routine surfaces, and skip requests to the scheduling service. Set
 Each switch defaults to true. Deployments that run the scheduler still use
 the existing PostHog flags for individual features.
 
+Set `VITE_ENABLE_STORAGE_WEBSOCKET=false` at build time when the host has no
+storage job socket backend. It defaults to true and only controls the storage
+job socket. PDF export draws markup in the browser. PDF preprocessing can use
+stored results and otherwise opens the PDF without optional overlays.
+
 ## Product identity
 
 Set `VITE_APP_NAME` at build time to override the default name, Macro.

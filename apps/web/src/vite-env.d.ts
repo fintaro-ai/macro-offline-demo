@@ -43,6 +43,8 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_SCHEDULED_ACTIONS?: string;
   /** Defaults to true. False skips GitHub account status checks. */
   readonly VITE_ENABLE_GITHUB_LINK_STATUS?: string;
+  /** Defaults to true. False disables the storage job socket. */
+  readonly VITE_ENABLE_STORAGE_WEBSOCKET?: string;
   readonly VITE_ENABLE_ROUTINE_SHARING?: string;
   readonly VITE_ENABLE_EVENT_ROUTINES?: string;
   readonly VITE_ENABLE_ROUTINE_STARTER_TEMPLATES?: string;

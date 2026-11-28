@@ -8,6 +8,7 @@
  */
 
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import { groupPickedFolderFiles } from '@core/client/folderUploadPaths';
 import {
   DirectoryFileCountExceededError,
@@ -36,6 +37,7 @@ import {
 } from '@service-storage/util/filename';
 import {
   DocumentNameTooLongError,
+  DocxUploadUnavailableError,
   type UploadFileOptions as DssUploadFileOptions,
   type UploadSuccess as DssUploadSuccessResult,
   upload as dssUpload,
@@ -401,28 +403,21 @@ export async function uploadFiles(
   return uploadResults;
 }
 
-function asNameTooLongError(error: Error): DocumentNameTooLongError | null {
-  if (error instanceof DocumentNameTooLongError) return error;
-  // The typed error can be wrapped by UploadError, which preserves the original.
-  if (
-    error instanceof UploadError &&
-    error.originalError instanceof DocumentNameTooLongError
-  ) {
-    return error.originalError;
-  }
-  return null;
-}
-
 function handleUploadError(error: Error): void {
   console.error('Upload error:', error);
-  const nameTooLong = asNameTooLongError(error);
-  if (nameTooLong != null) {
-    const { maxLength } = nameTooLong;
+  const cause = error instanceof UploadError ? error.originalError : error;
+
+  if (cause instanceof DocumentNameTooLongError) {
+    const { maxLength } = cause;
     toast.failure(
       maxLength != null
         ? `Name too long (max ${maxLength} characters)`
         : 'Name too long'
     );
+    return;
+  }
+  if (cause instanceof DocxUploadUnavailableError) {
+    toast.failure(t('entityActions.toastDocxUploadUnavailable'));
     return;
   }
   if (

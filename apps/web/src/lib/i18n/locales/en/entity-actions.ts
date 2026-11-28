@@ -124,6 +124,8 @@ export default {
   toastOpenSplit: 'Open split',
   toastFolderCreated: '{{name}} created',
   toastFolderUploaded: '{{name}} uploaded',
+  toastDocxUploadUnavailable:
+    'Word (.docx) uploads are not available on this server',
   toastFolderCreateFailed: 'Folder creation failed',
   toastFolderCreateError: 'Could not create the folder. Please try again.',
   toastFolderItemsSaveFailed:

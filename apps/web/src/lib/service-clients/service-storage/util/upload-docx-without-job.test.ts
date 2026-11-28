@@ -52,10 +52,17 @@ vi.mock('@core/constant/allBlocks', () => ({
       'docx',
   },
 }));
-const flags = vi.hoisted(() => ({ editor: true, withoutJob: true }));
+const flags = vi.hoisted(() => ({
+  editor: true,
+  withoutJob: true,
+  storageSocket: true,
+}));
 vi.mock('@core/constant/featureFlags', () => ({
   get ENABLE_DOCX_UPLOAD_WITHOUT_JOB() {
     return flags.withoutJob;
+  },
+  get ENABLE_STORAGE_WEBSOCKET() {
+    return flags.storageSocket;
   },
   enableDocxEditor: {},
   isFeatureEnabled: () => flags.editor,
@@ -89,12 +96,13 @@ vi.mock('@service-storage/util/uploadToPresignedUrl', () => ({
 vi.mock('@service-storage/websocket', () => ({ storageWS: {} }));
 vi.mock('./uploadDocx', () => ({ uploadDocx: mocks.uploadDocx }));
 
-import { upload } from './upload';
+import { DocxUploadUnavailableError, upload } from './upload';
 
 beforeEach(() => {
   vi.resetAllMocks();
   flags.editor = true;
   flags.withoutJob = true;
+  flags.storageSocket = true;
   // No storage socket answers: asking for a job never yields one.
   mocks.uploadDocx.mockReturnValue([Promise.resolve(undefined), undefined]);
   mocks.userInfo.mockReturnValue({ id: 'macro|user@example.com' });
@@ -107,6 +115,7 @@ const DOCX_MIME =
 const docx = () => new File(['PK'], 'brief.docx', { type: DOCX_MIME });
 
 it('stores the Word file without asking for a job', async () => {
+  flags.storageSocket = false;
   mocks.createDocument.mockResolvedValue({
     isErr: () => false,
     value: {
@@ -139,5 +148,16 @@ it.each([
     'Failed to upload docx file'
   );
   expect(mocks.uploadDocx).toHaveBeenCalledOnce();
+  expect(mocks.createDocument).not.toHaveBeenCalled();
+});
+
+it('rejects a job-dependent Word upload before creating a document when the socket is disabled', async () => {
+  flags.storageSocket = false;
+  flags.withoutJob = false;
+
+  const result = upload(docx(), { hideProgressIndicator: true });
+
+  await expect(result).rejects.toThrow(DocxUploadUnavailableError);
+  expect(mocks.uploadDocx).not.toHaveBeenCalled();
   expect(mocks.createDocument).not.toHaveBeenCalled();
 });

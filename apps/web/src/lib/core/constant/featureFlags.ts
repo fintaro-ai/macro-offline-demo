@@ -291,6 +291,12 @@ export const ENABLE_VIDEO_BLOCK = defineFlag({
   default: true,
 }).enabled;
 
+/** Keep the legacy storage job socket off on hosts without its backend. */
+export const ENABLE_STORAGE_WEBSOCKET = defineFlag({
+  env: 'ENABLE_STORAGE_WEBSOCKET',
+  default: true,
+}).enabled;
+
 /**
  * Word uploads without a storage job. Only for a self-host that runs the docx
  * unzip worker: the editor waits for the extracted parts itself, and without
