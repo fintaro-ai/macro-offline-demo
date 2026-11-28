@@ -1,12 +1,69 @@
+use model::document::FileType;
 use model::document::response::{CreateDocumentRequest, EMAIL_ATTACHMENT_NOT_FOUND_CODE};
+use model::document_storage_service_internal::ContentUploadedRequest;
 use serde_json::json;
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
-    matchers::{method, path},
+    matchers::{body_json, method, path, query_param},
 };
 
 use super::CreateDocumentInternalError;
 use crate::DocumentStorageServiceClient;
+
+#[tokio::test]
+async fn content_upload_notifies_with_the_original_file_metadata() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/internal/documents/doc-1/content-uploaded"))
+        .and(body_json(json!({
+            "file_type": "docx",
+            "document_version_id": "converted",
+            "original_mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        })))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    DocumentStorageServiceClient::new("internal-key".into(), server.uri())
+        .publish_document_content_uploaded(
+            "doc-1",
+            &ContentUploadedRequest {
+                file_type: FileType::Docx,
+                document_version_id: Some("converted".into()),
+                original_mime_type: Some(FileType::Docx.mime_type().into()),
+                original_size_bytes: None,
+            },
+        )
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn basic_document_read_accepts_a_response_from_an_old_service() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/internal/documents/doc-1/basic"))
+        .and(query_param("include_initial_version", "true"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "documentId": "doc-1",
+            "documentName": "test",
+            "owner": "00000000-0000-0000-0000-000000000001",
+            "fileType": "pdf",
+            "deletedAt": null,
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let response = DocumentStorageServiceClient::new("internal-key".into(), server.uri())
+        .get_document_basic_with_version("doc-1", true)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(response.document.try_file_type(), Some(FileType::Pdf));
+    assert_eq!(response.initial_version_id, None);
+}
 
 async fn create_answered_by(response: ResponseTemplate) -> Result<(), CreateDocumentInternalError> {
     let server = MockServer::start().await;

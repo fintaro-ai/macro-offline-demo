@@ -8,6 +8,11 @@ threads, pins, recents, notifications, folders, activity.
 
 ## Start here
 
+- The internal `content-uploaded` route relays search events. It also queues
+  anonymous `file_uploaded` analytics when the sender includes the original
+  MIME type. DSS uses a seven-day Redis claim per document for best-effort
+  duplicate suppression.
+
 - `src/call_media.rs`: bootstrap capture opt-in, retaining playback storage while
   disabling both Egress configuration and legacy transcription dispatch.
 

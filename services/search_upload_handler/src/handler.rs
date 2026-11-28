@@ -2,7 +2,13 @@ use anyhow::Context;
 use aws_lambda_events::event::eventbridge::EventBridgeEvent;
 use document_storage_service_client::DocumentStorageServiceClient;
 use lambda_runtime::{Error, LambdaEvent};
+use model::{document::FileType, document_storage_service_internal::ContentUploadedRequest};
 use s3_key::DocumentKey;
+
+#[cfg(test)]
+mod test;
+
+const COPY_OBJECT: &str = "CopyObject";
 
 /// Handles the EventBridge event.
 #[tracing::instrument(skip(dss_client, event), err)]
@@ -19,8 +25,16 @@ pub async fn handler(
         .and_then(|object| object.get("key"))
         .and_then(|key| key.as_str())
         .unwrap_or("");
+    let is_copy = event_detail
+        .get("reason")
+        .and_then(|reason| reason.as_str())
+        == Some(COPY_OBJECT);
+    let object_size = event_detail
+        .get("object")
+        .and_then(|object| object.get("size"))
+        .and_then(|size| size.as_u64());
 
-    relay_content_upload(dss_client, key).await?;
+    relay_content_upload(dss_client, key, is_copy, object_size).await?;
 
     Ok(())
 }
@@ -29,6 +43,8 @@ pub async fn handler(
 pub(crate) async fn relay_content_upload(
     dss_client: &DocumentStorageServiceClient,
     key: &str,
+    is_copy: bool,
+    object_size: Option<u64>,
 ) -> anyhow::Result<()> {
     let document_key = match DocumentKey::from_s3_key(key) {
         Ok(key) => key,
@@ -55,13 +71,13 @@ pub(crate) async fn relay_content_upload(
         .context("document key has no id")?;
     tracing::Span::current().record("document_id", document_id);
 
-    let document_basic = dss_client
-        .get_document_basic(document_id)
+    let response = dss_client
+        .get_document_basic_with_version(document_id, document_key.is_versioned() && !is_copy)
         .await
         .context("Failed to fetch document basic info")?
         .ok_or_else(|| anyhow::anyhow!("document not found"))?;
 
-    let file_type = match document_basic.try_file_type() {
+    let file_type = match response.document.try_file_type() {
         Some(file_type) => file_type,
         None => {
             tracing::trace!(document_id=?document_id, "no file type found");
@@ -69,12 +85,48 @@ pub(crate) async fn relay_content_upload(
         }
     };
 
-    let document_version_id = document_key.version_id_string();
+    let request = content_uploaded_request(
+        &document_key,
+        file_type,
+        response.initial_version_id,
+        is_copy,
+        object_size,
+    );
     dss_client
-        .publish_document_content_uploaded(document_id, file_type, document_version_id)
+        .publish_document_content_uploaded(document_id, &request)
         .await?;
 
     tracing::info!(document_id, "relayed document content upload");
 
     Ok(())
+}
+
+fn content_uploaded_request(
+    key: &DocumentKey,
+    file_type: FileType,
+    initial_version_id: Option<i64>,
+    is_copy: bool,
+    object_size: Option<u64>,
+) -> ContentUploadedRequest {
+    // Copies include document duplication and legacy Office promotions. For
+    // ordinary uploads, only the first DB version represents the original.
+    let (original_mime_type, original_size_bytes) = match key {
+        DocumentKey::Versioned { version_id, .. }
+            if !is_copy
+                && initial_version_id == Some(*version_id)
+                && file_type != FileType::Docx =>
+        {
+            (Some(file_type.mime_type().to_owned()), object_size)
+        }
+        DocumentKey::ConvertedPdf { .. } if !is_copy && file_type == FileType::Docx => {
+            (Some(file_type.mime_type().to_owned()), None)
+        }
+        _ => (None, None),
+    };
+    ContentUploadedRequest {
+        file_type,
+        document_version_id: key.version_id_string(),
+        original_mime_type,
+        original_size_bytes,
+    }
 }

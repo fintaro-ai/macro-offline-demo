@@ -120,6 +120,7 @@ struct ContentUploadedCall {
     document_id: String,
     file_type: FileType,
     document_version_id: Option<String>,
+    original_upload: Option<(String, Option<u64>)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -604,6 +605,7 @@ impl DocumentContentEventService for FakeDocumentService {
         document_id: &str,
         file_type: FileType,
         document_version_id: Option<String>,
+        original_upload: Option<crate::domain::ports::OriginalUpload<'_>>,
     ) -> Result<(), DocumentError> {
         self.content_uploaded_calls
             .lock()
@@ -612,6 +614,8 @@ impl DocumentContentEventService for FakeDocumentService {
                 document_id: document_id.to_string(),
                 file_type,
                 document_version_id,
+                original_upload: original_upload
+                    .map(|upload| (upload.mime_type.to_owned(), upload.size_bytes)),
             });
         Ok(())
     }
@@ -1537,6 +1541,7 @@ async fn content_uploaded_requires_internal_authentication_and_forwards_request(
             document_id: "content-document".to_string(),
             file_type: FileType::Pdf,
             document_version_id: Some("convert".to_string()),
+            original_upload: None,
         }]
     );
     assert_eq!(
@@ -1548,6 +1553,31 @@ async fn content_uploaded_requires_internal_authentication_and_forwards_request(
                 claims: InternalIdentityClaims::default(),
             },
         ]
+    );
+}
+
+#[tokio::test]
+async fn content_uploaded_accepts_an_original_mime_without_a_size() {
+    let (router, document_service, _, _) = test_router();
+    let request = Request::post("/content-document/content-uploaded")
+        .header(INTERNAL_API_KEY_HEADER, STANDARD_INTERNAL_KEY)
+        .header("content-type", "application/json")
+        .body(Body::from(json!({
+            "file_type": "docx",
+            "document_version_id": "converted",
+            "original_mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        }).to_string()))
+        .expect("request should build");
+
+    assert_eq!(send_status(&router, request).await, StatusCode::OK);
+    assert_eq!(
+        document_service.content_uploaded_calls(),
+        [ContentUploadedCall {
+            document_id: "content-document".to_string(),
+            file_type: FileType::Docx,
+            document_version_id: Some("converted".to_string()),
+            original_upload: Some((FileType::Docx.mime_type().into(), None)),
+        }]
     );
 }
 
