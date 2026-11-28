@@ -996,9 +996,6 @@ impl BootStubEnv {
         // Voice worker/provider credentials are deliberately absent. Local
         // synthetic transport tests supply their own isolated mock credentials.
         env.insert("OPENAI_API_KEY".into(), "local-openai-key".into());
-        // Required by the agent router. Present so it builds on a stack with no
-        // Doppler; real provider calls still fail on the dummy keys.
-        env.insert("CEREBRAS_API_KEY".into(), "local-cerebras-key".into());
         env.insert(
             super::model_emulator::API_KEY_VAR.into(),
             super::model_emulator::PLACEHOLDER_API_KEY.into(),

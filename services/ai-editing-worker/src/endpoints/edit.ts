@@ -158,7 +158,8 @@ const EditBody = z
 /** Resolve the mode's model lists into live models (single) or fallback
  *  chains (multiple, advancing on provider errors/rate limits). Roles the mode
  *  does not run are left unresolved, so their providers' keys are never
- *  required. The schema refinements guarantee the mode's roles are present. */
+ *  required. Skip unconfigured Cerebras entries when a role has alternatives.
+ *  The schema refinements guarantee the mode's roles are present. */
 export function buildModels(
   env: ReturnType<typeof getEnv>,
   models: EditModels,
@@ -180,7 +181,12 @@ export function buildModels(
     return reportingAccountFailures(provider, resolved);
   };
   const resolveModel = (specs: Model[]): LanguageModel => {
-    const resolved = specs.map(resolveOne);
+    const available = env.CEREBRAS_API_KEY
+      ? specs
+      : specs.filter(({ provider }) => provider !== 'cerebras');
+    if (available.length === 0) return resolveOne(specs[0]);
+
+    const resolved = available.map(resolveOne);
     if (resolved.length === 1) return resolved[0];
     return createFallback({
       models: resolved,
