@@ -742,6 +742,8 @@ impl BootStubEnv {
         env.insert("SIGNUP_SUPPORT_CHANNEL_ENABLED".into(), "true".into());
         env.insert("SIGNUP_SUPPORT_CHANNEL_CONTACTS".into(), String::new());
         env.insert("SIGNUP_SUPPORT_CHANNEL_WELCOME".into(), String::new());
+        env.insert("SIGNUP_SUPPORT_CHANNEL_NAME".into(), String::new());
+        env.insert("WORKSPACE_TERMS_VERSION".into(), String::new());
         // Blank optional values keep Umami inactive in a stack without Doppler.
         for key in [
             "UMAMI_HOST",

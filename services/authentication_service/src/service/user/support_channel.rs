@@ -10,10 +10,14 @@ use macro_user_id::{email::ReadEmailParts, user_id::MacroUserIdStr};
 use teams::domain::feedback_channel::FeedbackWelcomePoster;
 use uuid::Uuid;
 
+#[cfg(test)]
+mod test;
+
 /// Members and first message for the private channel created on signup.
 pub(crate) struct SignupSupportChannel {
     contacts: Vec<MacroUserIdStr<'static>>,
     welcome: String,
+    name: String,
 }
 
 impl SignupSupportChannel {
@@ -21,6 +25,7 @@ impl SignupSupportChannel {
         enabled: bool,
         contacts: Option<&str>,
         welcome: Option<&str>,
+        name: Option<&str>,
     ) -> anyhow::Result<Option<Self>> {
         if !enabled {
             return Ok(None);
@@ -42,12 +47,49 @@ impl SignupSupportChannel {
 
         Ok(Some(Self {
             contacts,
+            name: name
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .unwrap_or("Macro Support x {user}")
+                .to_owned(),
             welcome: welcome
                 .map(str::trim)
                 .filter(|text| !text.is_empty())
                 .unwrap_or("Welcome! If you have a question or feedback, please share it here.")
                 .replace("\\n", "\n"),
         }))
+    }
+
+    fn channel_request(
+        &self,
+        owner: &MacroUserIdStr<'_>,
+        is_agent: bool,
+    ) -> Option<(CreateChannelRequest, &MacroUserIdStr<'static>)> {
+        if is_agent {
+            return None;
+        }
+
+        let participants: HashSet<_> = self
+            .contacts
+            .iter()
+            .filter(|contact| *contact != owner)
+            .cloned()
+            .collect();
+        let sender = self
+            .contacts
+            .iter()
+            .find(|contact| participants.contains(*contact))?;
+
+        Some((
+            CreateChannelRequest {
+                name: Some(self.name.replace("{user}", owner.email_part().local_part())),
+                channel_type: ChannelType::Private,
+                team_id: None,
+                auto_join_team: false,
+                participants,
+            },
+            sender,
+        ))
     }
 
     #[tracing::instrument(skip_all)]
@@ -57,35 +99,14 @@ impl SignupSupportChannel {
         favorites: &impl FavoritesService,
         welcome: &impl FeedbackWelcomePoster,
         owner: MacroUserIdStr<'static>,
+        is_agent: bool,
     ) -> anyhow::Result<()> {
-        let participants: HashSet<_> = self
-            .contacts
-            .iter()
-            .filter(|contact| **contact != owner)
-            .cloned()
-            .collect();
-        let Some(sender) = self
-            .contacts
-            .iter()
-            .find(|contact| participants.contains(*contact))
-        else {
+        let Some((request, sender)) = self.channel_request(&owner, is_agent) else {
             return Ok(());
         };
 
         let channel = channels
-            .create_system_channel(
-                owner.clone(),
-                CreateChannelRequest {
-                    name: Some(format!(
-                        "Macro Support x {}",
-                        owner.email_part().local_part()
-                    )),
-                    channel_type: ChannelType::Private,
-                    team_id: None,
-                    auto_join_team: false,
-                    participants,
-                },
-            )
+            .create_system_channel(owner.clone(), request)
             .await
             .map_err(|error| {
                 anyhow::anyhow!("failed to create signup support channel: {error:?}")

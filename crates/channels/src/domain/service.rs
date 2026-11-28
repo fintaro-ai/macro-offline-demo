@@ -209,7 +209,7 @@ where
             .await
     }
 
-    #[tracing::instrument(err, skip(self, req))]
+    #[tracing::instrument(err, skip(self, owner, req))]
     async fn create_system_channel(
         &self,
         owner: MacroUserIdStr<'static>,
@@ -219,7 +219,7 @@ where
             .await
     }
 
-    #[tracing::instrument(err, skip(self, req))]
+    #[tracing::instrument(err, skip(self, owner, req))]
     async fn create_channel_on_behalf(
         &self,
         owner: MacroUserIdStr<'static>,

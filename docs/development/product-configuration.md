@@ -10,6 +10,7 @@ assets and starter templates belong in the deployment configuration.
 | `VITE_APP_THEME_COLOR` | Upstream HTML, manifest and light accent colors | Optional six-digit hex color |
 | `BRANDING_ASSET_DIR` | Bundled upstream assets | Build-host directory with replacement files named as in `apps/web/branding/` |
 | `VITE_TERMS_URL` | Upstream terms page | Operator's published workspace terms |
+| `WORKSPACE_TERMS_VERSION` | Unset (acceptance off, as upstream) | Published terms date in `YYYY-MM-DD`, configured on the authentication service |
 | `VITE_PRIVACY_URL` | Upstream privacy page | Operator's published privacy notice |
 | `VITE_PRIVACY_CONTACT_EMAIL` | Empty | Optional contact for objections to usage statistics |
 | `VITE_LOGIN_IDP_ID` | Unset | Optional sign-in provider ID |
@@ -21,17 +22,20 @@ assets and starter templates belong in the deployment configuration.
 | `STARTER_DOCUMENTS_JSON` | Upstream guide and three tasks | Runtime JSON for document storage |
 | `SIGNUP_SUPPORT_CHANNEL_ENABLED` | `true` | Set `false` to disable per-account signup support |
 | `SIGNUP_SUPPORT_CHANNEL_CONTACTS` | Empty | Comma-separated operator account emails, required to create a channel |
+| `SIGNUP_SUPPORT_CHANNEL_NAME` | `Macro Support x {user}` | Optional title template. `{user}` is the new account’s email local part. |
 | `SIGNUP_SUPPORT_CHANNEL_WELCOME` | Generic welcome message | Optional Markdown from the first configured channel contact |
 | `TEAM_FEEDBACK_CHANNEL_CONTACTS` | Empty (off) | Operator account emails for team feedback |
 | `TEAM_FEEDBACK_CHANNEL_NAME` | `{team} · Feedback` | Optional team name template |
 | `TEAM_FEEDBACK_CHANNEL_WELCOME` | Empty (no message) | Optional Markdown for the team welcome |
 
-The legal links are independent of the acceptance record. Coordinate a new
-terms version with publication of the updated text.
+Set `WORKSPACE_TERMS_VERSION` together with the matching published text at
+`VITE_TERMS_URL` and the privacy link at `VITE_PRIVACY_URL`. When upgrading a
+deployment that already requires acceptance, set its current published date
+before starting the authentication service. The same date reuses prior
+acceptances, and a new date requires a new acceptance.
 
 The asset names `dev-icon.png` and `local-icon.png` target the icons at
 `public/dev/icon.png` and `public/local/icon.png` respectively.
-
 
 The individual support channel is provisioned during the 30-minute signup
 window after the first successful email-code or provider sign-in. Both callbacks

@@ -31,10 +31,9 @@ pub(super) fn spawn(ctx: &ApiContext, user_id: MacroUserIdStr<'static>) {
                 }
             }
             match macro_db_client::user::get::get_legacy_user_info(&pool, &user_id).await {
-                Ok(account) if account.is_agent => {}
-                Ok(_) => {
+                Ok(account) => {
                     let _ = settings
-                        .provision(&*channels, &*favorites, &welcome, user_id)
+                        .provision(&*channels, &*favorites, &welcome, user_id, account.is_agent)
                         .await
                         .inspect_err(|error| {
                             tracing::warn!(?error, "signup support provisioning failed")

@@ -1,6 +1,6 @@
 # Welcome to Macro!
 
-Macro is an extremely fast, unified interface for all your work—email, messages, tasks, docs, and AI agents, all linked together in one database.
+Macro is an extremely fast, unified interface for all your work—email, messages, tasks, docs, and AI agents, all linked together in one database. 
 
 We've prepared some starter docs to help you get a sense of the power of **Macro**. Press `cmd + k` to take a peek!
 
@@ -18,7 +18,7 @@ For example, you can always type @ to open the **mentions** menu. Go ahead, try 
 
 **Type @ here:**
 
-Mentions allow you to create **bidirectional links** to any document, contact, channel, etc. Anything inside of Macro can be mentioned.
+Mentions allow you to create **bidirectional links** to any document, contact, channel, etc. Anything inside of Macro can be mentioned. 
 
 For example here is **task** mention: <m-document-mention>{"documentId":"LEARN_ABOUT_TASKS_ID","blockName":"task","documentName":"LEARN_ABOUT_TASKS_NAME","blockParams":{},"collapsed":false}</m-document-mention>. And here is the same mention, rendered as a card:
 
@@ -28,7 +28,7 @@ Sometimes mentioning has special powers. For example, if you mention a user in a
 
 > **Tip:** You can see every place that a document has been mentioned in the References sections of the document's info panel.
 
-Other tools available wherever you are typing:
+Other tools available wherever you are typing: 
 
 1. `#` to add **tags,** e.g. <m-tag>{"optionId":"DOCS_TAG_OPTION_ID","propertyDefinitionId":"DOCS_TAG_DEFINITION_ID","scope":"user","name":"DOCS_TAG_LABEL","color":"DOCS_TAG_COLOR"}</m-tag>
 2. `/` for text formatting and other tools (try typing `/task`)

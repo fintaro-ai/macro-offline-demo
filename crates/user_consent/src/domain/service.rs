@@ -17,12 +17,24 @@ pub const RETENTION_DAYS_AFTER_END: i32 = 3 * 365;
 pub struct UserConsentServiceImpl<R> {
     pub(super) repo: R,
     key: AnalyticsIdKey,
+    pub(super) workspace_terms_version: Option<String>,
 }
 
 impl<R: UserConsentRepo> UserConsentServiceImpl<R> {
     /// Create a consent service from a repository and the analytics id key.
     pub fn new(repo: R, key: AnalyticsIdKey) -> Self {
-        Self { repo, key }
+        Self {
+            repo,
+            key,
+            workspace_terms_version: None,
+        }
+    }
+
+    /// Offer this published version for acceptance. With no version, terms
+    /// acceptance is disabled and evidence remains available for lookup.
+    pub fn with_workspace_terms_version(mut self, version: Option<String>) -> Self {
+        self.workspace_terms_version = version;
+        self
     }
 
     async fn read_state(&self, user_id: &str) -> Result<ConsentState, UserConsentError> {

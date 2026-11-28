@@ -23,10 +23,13 @@ async function acceptTestWorkspaceTerms(
   const status = await api.get('/auth/user/terms');
   requireStatus(status, 200, 'terms status');
   const terms = (await status.json()) as WorkspaceTermsStatus;
-  if (terms.userId !== expectedUserId || !terms.textVersion) {
+  if (terms.userId !== expectedUserId) {
     throw new Error('Local E2E terms status does not match the test account');
   }
   if (terms.accepted) return;
+  if (!terms.textVersion) {
+    throw new Error('Local E2E did not receive a version for required terms');
+  }
 
   const data: AcceptWorkspaceTerms = {
     expectedUserId,

@@ -16,7 +16,9 @@
    then try again." and keeps the code. Requesting a new code does not lift that wait.
 5. First login auto-creates the user, seeds onboarding content (a "Macro how to guide"
    doc favorite, three sample tasks), and lands on
-   `/app/home`. The starter documents share a personal `docs` tag; the
+   `/app/home`. When the deployment requires workspace terms, the app opens
+   the terms dialog first. Accept the displayed version to continue or use
+   the dialog to sign out. The starter documents share a personal `docs` tag; the
    guide's `#` example is an inline mention of that same tag. A tag attachment
    failure does not block the remaining content; signup retries repair tags
    without resetting task priorities. The guide waits until its tag IDs resolve.

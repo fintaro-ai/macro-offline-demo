@@ -41,8 +41,12 @@ derives the pseudonymous analytics id and checks objections on server events.
 - `nutzungsbedingungen` events record explicit acceptance through `dialog`
   or `registrierung`. The partial unique index keeps the first acceptance
   per user and version, including its timestamp and client.
-- Update `WORKSPACE_TERMS_VERSION` when a new version is published. The app
-  sends the version it offered, and the service rejects stale submissions.
+- The authentication service supplies `WORKSPACE_TERMS_VERSION`. Set the
+  published date in `YYYY-MM-DD` to require acceptance. When unset, the HTTP
+  status has an empty `textVersion` and `accepted: true` so clients open the
+  workspace. The service refuses acceptance writes in that mode and keeps
+  historical evidence queryable.
+- The app sends the version it offered. The service rejects stale submissions.
 - Use `WorkspaceTermsService::terms_acceptance` for internal evidence. The
   HTTP route requires a personal session and exposes its current status.
 

@@ -62,12 +62,14 @@ filenames, stored theme IDs, native identifiers/deep links and agent IDs.
 
 `WorkspaceTermsGate` sits above signed-in routes. It reads `/user/terms` for
 the confirmed account session and holds workspace content until the current
-version is accepted. Keep logout available while loading or after a failure.
+version is accepted. With `WORKSPACE_TERMS_VERSION` unset, the service
+returns a satisfied gate with an empty version. Keep logout available while
+loading or after a failure.
 Only completed Macro registration uses `registrierung`. Direct identity
 provider sign-in uses `dialog`. The auth browser fixture exercises both.
 The native offline fixture supplies an accepted status for its test account.
-`just local-e2e` creates a local passwordless session, records the current
-version for its seeded account, and loads that session into each browser context.
+`just local-e2e` creates a local passwordless session, records acceptance for
+its seeded account when required, and loads that session into each browser context.
 
 ## Account-scoped source queries
 

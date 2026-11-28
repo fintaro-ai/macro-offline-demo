@@ -272,3 +272,51 @@ async fn unknown_user_and_blank_versions_are_refused() {
         .unwrap_err();
     assert!(matches!(err, UserConsentError::Invalid(_)));
 }
+
+impl crate::domain::terms::WorkspaceTermsRepo for FakeRepo {
+    async fn terms_acceptance(
+        &self,
+        _user_id: &MacroUserIdStr<'_>,
+        _text_version: &str,
+    ) -> Result<Option<crate::domain::terms::TermsAcceptance>, Self::Err> {
+        panic!("disabled terms must not query the repository");
+    }
+
+    async fn append_terms_acceptance(
+        &self,
+        _user_id: &MacroUserIdStr<'_>,
+        _acceptance: &crate::domain::terms::AcceptWorkspaceTerms,
+    ) -> Result<(), Self::Err> {
+        panic!("disabled terms must not write acceptance");
+    }
+}
+
+#[tokio::test]
+async fn disabled_terms_allow_access_without_recording_acceptance() {
+    use crate::domain::terms::{
+        AcceptWorkspaceTerms, TermsClient, TermsSource, WorkspaceTermsService,
+    };
+
+    let service =
+        UserConsentServiceImpl::new(FakeRepo::default(), AnalyticsIdKey::new("secret").unwrap());
+    let user = MacroUserIdStr::try_from_email("user@example.com").unwrap();
+
+    let status = service.workspace_terms_status(&user).await.unwrap();
+    assert_eq!(status.user_id, user.as_ref());
+    assert!(status.text_version.is_empty());
+    assert!(status.accepted);
+
+    let result = service
+        .accept_workspace_terms(
+            &user,
+            AcceptWorkspaceTerms {
+                expected_user_id: user.as_ref().into(),
+                text_version: String::new(),
+                app_version: "1.0".into(),
+                client: TermsClient::Web,
+                source: TermsSource::Dialog,
+            },
+        )
+        .await;
+    assert!(matches!(result, Err(UserConsentError::Invalid(_))));
+}
