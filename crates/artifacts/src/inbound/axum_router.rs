@@ -5,6 +5,9 @@
 //! [`DocumentAccessExtractor`] mints the receipt the service takes. Reads,
 //! including `view_url`, admit anonymous public-link viewers.
 
+#[cfg(test)]
+mod test;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -20,7 +23,7 @@ use chrono::{DateTime, Utc};
 use entity_access::domain::models::{EditAccessLevel, ViewAccessLevel};
 use entity_access::domain::ports::EntityAccessService;
 use entity_access::inbound::axum_extractors::{
-    DocumentAccessExtractor, ExtractorError, ProjectBodyAccessLevelExtractorV2,
+    DocumentAccessExtractor, ProjectBodyAccessLevelExtractorV2,
 };
 use entity_registry::{CreationPrincipalExtractor, NonUserOwners};
 use macro_authorization::{
@@ -298,6 +301,20 @@ pub struct CreateArtifactRequest {
     pub message: Option<String>,
 }
 
+/// Serializes only the folder, as `projectId`: the shared project body
+/// extractor reads the folder to authorize from the serialized body, and the
+/// file contents have no place there.
+impl Serialize for CreateArtifactRequest {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let mut map = serializer.serialize_map(None)?;
+        if let Some(project_id) = self.project_id {
+            map.serialize_entry("projectId", &project_id.to_string())?;
+        }
+        map.end()
+    }
+}
+
 /// Publish a version.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PublishVersionRequest {
@@ -544,8 +561,9 @@ impl From<ViewUrl> for ArtifactViewUrlResponse {
 }
 
 /// The create body with its folder access checked. The shared project body
-/// extractor reads the folder from `projectId`; this API spells it
-/// `project_id`, so the extractor is handed that spelling.
+/// extractor authorizes the folder the typed body serializes as `projectId`;
+/// this API spells it `project_id`, so [`CreateArtifactRequest`] serializes
+/// the folder under that name.
 pub struct CreateArtifactBody<EntityAccess, Authorization>(
     pub CreateArtifactRequest,
     std::marker::PhantomData<(EntityAccess, Authorization)>,
@@ -563,30 +581,12 @@ where
     type Rejection = Response;
 
     async fn from_request(request: Request, state: &RouterState) -> Result<Self, Self::Rejection> {
-        let (parts, body) = request.into_parts();
-        let Json(mut json) = Json::<serde_json::Value>::from_request(
-            Request::from_parts(parts.clone(), body),
-            state,
-        )
-        .await
-        .map_err(IntoResponse::into_response)?;
-
-        if let Some(object) = json.as_object_mut() {
-            object.remove("projectId");
-            object.remove("projectParentId");
-            if let Some(project_id) = object.get("project_id").cloned() {
-                object.insert("projectId".to_string(), project_id);
-            }
-        }
-
-        let body = serde_json::to_vec(&json)
-            .map_err(|_| ExtractorError::BadRequest("Invalid JSON body").into_response())?;
         let checked = ProjectBodyAccessLevelExtractorV2::<
             EditAccessLevel,
             CreateArtifactRequest,
             EntityAccess,
             Authorization,
-        >::from_request(Request::from_parts(parts, Body::from(body)), state)
+        >::from_request(request, state)
         .await
         .map_err(IntoResponse::into_response)?;
 
