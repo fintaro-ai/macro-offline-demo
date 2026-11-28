@@ -5,19 +5,12 @@ use super::*;
 
 #[tokio::test]
 async fn it_should_deserialize_query_params() {
-    let sso_state = SsoState {
-        original_url: Some("https://example.com".parse().unwrap()),
-        referral_code: Some("test".to_string()),
-        is_mobile: true,
-        is_agent: true,
-    };
-
-    let json = serde_json::to_string(&sso_state).unwrap();
+    let opaque_state = crate::api::login::sso::transaction::random_token();
 
     let mut url: Url = "https://test.com".parse().unwrap();
     url.query_pairs_mut()
         .append_pair("code", "test123")
-        .append_pair("state", &json);
+        .append_pair("state", &opaque_state);
 
     let (mut parts, ()) = Request::builder()
         .uri(url.as_str())
@@ -29,13 +22,8 @@ async fn it_should_deserialize_query_params() {
         .await
         .unwrap();
 
-    assert_matches!(data, OAuthCbParams { code: Some(code), state: Some(container), .. } => {
-        assert_eq!(code, "test123");
-        assert_matches!(container.decode().unwrap(), SsoState { original_url: Some(url), is_mobile: true, referral_code: Some(code), is_agent: true } => {
-            assert_eq!(url.as_str(), "https://example.com/");
-            assert_eq!(code.as_str(), "test");
-        })
-    });
+    assert_eq!(data.code.as_deref(), Some("test123"));
+    assert_eq!(data.state.as_deref(), Some(opaque_state.as_str()));
 }
 
 #[tokio::test]
@@ -59,19 +47,36 @@ async fn it_should_deserialize_error_redirect_without_code() {
         .await
         .unwrap();
 
-    assert_matches!(
-        data,
-        OAuthCbParams {
-            code: None,
-            state: None,
-            error: Some(err),
-            error_reason: Some(reason),
-            error_description: Some(desc),
-        } => {
-            assert_eq!(err, "invalid_request");
-            assert_eq!(reason, "invalid_origin");
-            assert_eq!(desc, "Invalid origin uri https://accounts.google.com");
-        }
+    assert!(data.code.is_none());
+    assert!(data.state.is_none());
+    assert_eq!(data.error.as_deref(), Some("invalid_request"));
+    assert_eq!(
+        data.error_description.as_deref(),
+        Some("Invalid origin uri https://accounts.google.com")
+    );
+}
+
+#[test]
+fn callback_requires_both_state_and_browser_cookie() {
+    use crate::api::login::sso::transaction::{random_token, sso_cookie};
+
+    let state = random_token();
+    let browser = random_token();
+    let cookies = Cookies::default();
+    assert!(browser_transaction_key(Some(&state), &cookies).is_none());
+
+    cookies.add(sso_cookie(browser.clone()));
+    assert!(browser_transaction_key(None, &cookies).is_none());
+    assert!(browser_transaction_key(Some("obsolete state"), &cookies).is_none());
+    assert_eq!(
+        browser_transaction_key(Some(&state), &cookies),
+        cache_key(&state, &browser)
+    );
+
+    cookies.add(sso_cookie(random_token()));
+    assert_ne!(
+        browser_transaction_key(Some(&state), &cookies),
+        cache_key(&state, &browser)
     );
 }
 
@@ -165,6 +170,48 @@ async fn it_allows_macro_scheme_original_url() {
     .unwrap();
     assert_eq!(dummy.called, 0);
     assert_eq!(res.as_str(), "macro://login");
+}
+
+#[tokio::test]
+async fn web_sso_preserves_destination_without_minting_a_session_code() {
+    let mut dummy = DummyCb::default();
+    let state = sso_state(Some("https://macro.com/app/login?redirect=%2Fapp%2Fhome"));
+    let destination = get_redirect_url(&OriginalUrlPolicy::default(), &Some(state), async |x| {
+        dummy.cb(x).await
+    })
+    .await
+    .unwrap();
+
+    assert_eq!(dummy.called, 0);
+    assert_eq!(
+        destination.as_str(),
+        "https://macro.com/app/login?redirect=%2Fapp%2Fhome"
+    );
+}
+
+#[tokio::test]
+async fn native_sso_returns_a_session_code_to_the_app() {
+    let mut dummy = DummyCb::default();
+    let state = SsoState {
+        is_mobile: true,
+        ..sso_state(Some("macro://login?redirect=%2Fapp%2Fhome"))
+    };
+    let destination = get_redirect_url(&OriginalUrlPolicy::default(), &Some(state), async |x| {
+        dummy.cb(x).await
+    })
+    .await
+    .unwrap();
+
+    assert_eq!(dummy.called, 1);
+    assert_eq!(destination.scheme(), "macro");
+    assert_eq!(destination.host_str(), Some("login"));
+    let mut query = destination.query_pairs();
+    assert!(query.any(|(name, value)| name == "token" && !value.is_empty()));
+    assert!(
+        destination
+            .query_pairs()
+            .any(|(name, value)| name == "redirect" && value == "/app/home")
+    );
 }
 
 #[tokio::test]

@@ -40,4 +40,8 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
             post(apple::handler).layer(ServiceBuilder::new().layer(CookieManagerLayer::new())),
         )
         .route("/sso", get(sso::handler))
+        .route(
+            "/sso/start",
+            get(sso::start).layer(CookieManagerLayer::new()),
+        )
 }

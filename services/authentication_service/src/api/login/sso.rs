@@ -1,14 +1,21 @@
+use self::transaction::{
+    SSO_TTL_SECONDS, SsoTransaction, cache_key, random_token, rate_limit_key, sso_cookie,
+};
 use crate::api::context::ApiContext;
 use axum::{
     Json,
-    extract::{Query, State},
-    http::StatusCode,
+    extract::{OriginalUri, Query, State},
+    http::{StatusCode, header},
     response::{IntoResponse, Redirect, Response},
 };
+use macro_middleware::tracking::ClientIp;
 use model::response::ErrorResponse;
 use serde_utils::urlencode::UrlEncoded;
+use tower_cookies::Cookies;
 use url::Url;
 use utoipa::ToSchema;
+
+pub(in crate::api) mod transaction;
 
 #[cfg(test)]
 mod tests;
@@ -87,12 +94,40 @@ fn sign_in_prompt(idp_name: &str) -> Option<&'static str> {
             (status = 500, body=ErrorResponse),
         )
     )]
-// `query` is skipped: original_url is client-controlled (query/fragment may
-// carry tokens) and login_hint is a user email — neither belongs in span fields.
-#[tracing::instrument(skip(ctx, query), fields(idp_name = ?query.idp_name, idp_id = ?query.idp_id, is_mobile = query.is_mobile, is_agent = query.is_agent))]
+#[tracing::instrument(skip_all)]
 pub async fn handler(
     State(ctx): State<ApiContext>,
+    OriginalUri(uri): OriginalUri,
+) -> Result<Response, StatusCode> {
+    redirect_to_callback_origin(ctx.auth_client.oauth_redirect_uri(), uri.query())
+}
+
+fn redirect_to_callback_origin(
+    callback: &str,
+    query: Option<&str>,
+) -> Result<Response, StatusCode> {
+    let mut start = Url::parse(callback).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let prefix = start
+        .path()
+        .strip_suffix("/oauth/redirect")
+        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+    let path = format!("{prefix}/login/sso/start");
+    start.set_path(&path);
+    start.set_query(query);
+    start.set_fragment(None);
+    Ok((
+        [(header::CACHE_CONTROL, "no-store")],
+        Redirect::temporary(start.as_str()),
+    )
+        .into_response())
+}
+
+#[tracing::instrument(skip_all, fields(is_mobile = query.is_mobile, is_agent = query.is_agent))]
+pub async fn start(
+    State(ctx): State<ApiContext>,
     query: Query<LoginQueryParams>,
+    cookies: Cookies,
+    client_ip: ClientIp,
 ) -> Result<Response, Response> {
     let Query(LoginQueryParams {
         idp_name,
@@ -189,39 +224,64 @@ pub async fn handler(
         is_agent,
     };
 
-    // Only include state if it has a value
-    let sso_state = (state.is_mobile
-        || state.is_agent
-        || state.original_url.is_some()
-        || state.referral_code.is_some())
-    .then_some(state);
+    let state_token = random_token();
+    let browser_token = random_token();
+    let transaction = SsoTransaction::new(state);
+    let key = cache_key(&state_token, &browser_token)
+        .ok_or_else(|| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let payload = serde_json::to_string(&transaction)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let stored = ctx
+        .macro_cache_client
+        .store_sso_transaction(
+            &key,
+            &payload,
+            SSO_TTL_SECONDS,
+            &rate_limit_key(&client_ip.origin_ip().to_string()),
+        )
+        .await
+        .map_err(|_| {
+            tracing::error!(
+                auth_handoff_failure = "transaction_store_unavailable",
+                "unable to store SSO transaction"
+            );
+            StatusCode::SERVICE_UNAVAILABLE.into_response()
+        })?;
+    if !stored {
+        return Err(StatusCode::TOO_MANY_REQUESTS.into_response());
+    }
 
-    // Generate code
     let sso_url = match prompt {
         Some(prompt) => ctx.auth_client.construct_oauth2_authorize_url_with_prompt(
             &idp_id,
             login_hint.as_deref(),
             prompt,
-            sso_state,
+            None::<SsoState>,
         ),
         None => ctx.auth_client.construct_oauth2_authorize_url(
             &idp_id,
             login_hint.as_deref(),
-            sso_state,
+            None::<SsoState>,
         ),
     }
-    .map_err(|e| {
-        tracing::error!(error=?e, "unable to construct oauth2 authorize url");
-        (
-            StatusCode::BAD_REQUEST,
-            Json(ErrorResponse {
-                message: "unable to serialize state into string".into(),
-            }),
-        )
-            .into_response()
-    })?;
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    let mut sso_url =
+        Url::parse(&sso_url).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())?;
+    sso_url
+        .query_pairs_mut()
+        .append_pair("state", &state_token)
+        .append_pair("nonce", &transaction.nonce)
+        .append_pair("code_challenge", &transaction.challenge())
+        .append_pair("code_challenge_method", "S256");
+    cookies.add(sso_cookie(browser_token));
+    tracing::info!(
+        auth_handoff_outcome = "started",
+        "browser-bound SSO started"
+    );
 
-    tracing::info!(sso_url=%sso_url, "SSO URL");
-
-    Ok(Redirect::temporary(&sso_url).into_response())
+    Ok((
+        [(header::CACHE_CONTROL, "no-store")],
+        Redirect::temporary(sso_url.as_str()),
+    )
+        .into_response())
 }

@@ -446,6 +446,21 @@ fn fusionauth_public_url_uses_the_instance_host_port() {
     );
 }
 
+#[test]
+fn fusionauth_sso_callback_uses_the_instance_https_proxy() {
+    for name in [None, Some("2508")] {
+        let instance = Instance::derive(name, None).unwrap();
+        let env = LocalEnv::for_instance(Mode::Local, &instance, true, Tunnels::default())
+            .unwrap()
+            .to_env();
+        let callback = format!(
+            "https://localhost:{}/auth/oauth/redirect",
+            instance.port(Port::Proxy)
+        );
+        assert_eq!(env.get("FUSIONAUTH_OAUTH_REDIRECT_URI"), Some(&callback));
+    }
+}
+
 /// A local stack runs sandboxes on the developer's own daemon, so it needs no
 /// Daytona account to exercise the sandbox path.
 #[test]

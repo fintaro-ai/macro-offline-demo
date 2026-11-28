@@ -44,6 +44,11 @@ behind its own Cargo feature.
 - `cargo test -p macro_cache_client` (`SQLX_OFFLINE` unset). The `auth` tests
   need Redis: CI's on `127.0.0.1:6379`, or set `REDIS_URL`.
 
+- The auth feature admits SSO starts at most thirty times per minute per
+  rate key and stores the short-lived browser transaction in the same Redis
+  operation. It consumes the transaction atomically with GETDEL. Keep the
+  transaction keys and values out of logs.
+
 ## Related
 
 - Rules: `.agents/rules/rust/security.md`

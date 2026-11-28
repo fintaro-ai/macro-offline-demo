@@ -7,6 +7,35 @@ use cool_asserts::assert_matches;
 use super::*;
 
 #[test]
+fn sso_starts_on_the_configured_callback_origin() {
+    const QUERY: &str = "idp_name=google&is_mobile=true&original_url=macro%3A%2F%2Flogin%3Fredirect%3D%252Fapp&is_agent=true&referral_code=example";
+
+    for (callback, start) in [
+        (
+            "https://auth.example.test/oauth/redirect",
+            "https://auth.example.test/login/sso/start",
+        ),
+        (
+            "https://gateway.example.test/auth/oauth/redirect",
+            "https://gateway.example.test/auth/login/sso/start",
+        ),
+        (
+            "https://localhost:8090/auth/oauth/redirect",
+            "https://localhost:8090/auth/login/sso/start",
+        ),
+    ] {
+        let response = redirect_to_callback_origin(callback, Some(QUERY)).unwrap();
+        assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
+        assert_eq!(
+            response.headers()[header::LOCATION],
+            format!("{start}?{QUERY}")
+        );
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        assert!(!response.headers().contains_key(header::SET_COOKIE));
+    }
+}
+
+#[test]
 fn microsoft_sign_in_asks_for_the_account_picker() {
     assert_eq!(sign_in_prompt("microsoft"), Some("select_account"));
     assert_eq!(sign_in_prompt("google"), None);

@@ -53,6 +53,23 @@ async fn refresh_grant_returns_the_tokens() {
 }
 
 #[tokio::test]
+async fn token_grant_debug_redacts_credentials() {
+    let grant = refresh_answering(ResponseTemplate::new(200).set_body_json(json!({
+        "access_token": "fixture-access-credential",
+        "refresh_token": "fixture-refresh-credential",
+        "id_token": "fixture-id-credential",
+        "expires_in": 3600,
+    })))
+    .await
+    .expect("a 200 is a grant");
+
+    let debug = format!("{grant:?}");
+    assert!(!debug.contains("fixture-access-credential"));
+    assert!(!debug.contains("fixture-refresh-credential"));
+    assert!(!debug.contains("fixture-id-credential"));
+}
+
+#[tokio::test]
 async fn refresh_grant_reports_a_refresh_token_fusionauth_no_longer_holds() {
     let error = refresh_answering(ResponseTemplate::new(400).set_body_json(json!({
         "error": "invalid_grant",
@@ -166,9 +183,12 @@ async fn refresh_grant_never_records_the_refresh_token_in_logs() {
     let refusal = || {
         ResponseTemplate::new(400).set_body_json(json!({
             "error": "invalid_grant",
-            "error_reason": "refresh_token_not_found",
+            "error_reason": "credential-reflection-marker",
+            "error_description": "credential-reflection-marker",
         }))
     };
+    let unexpected =
+        || ResponseTemplate::new(503).set_body_string("unexpected-credential-reflection-marker");
     let logs = CapturedLogs::default();
     let writer = logs.clone();
     let subscriber = tracing_subscriber::fmt()
@@ -184,19 +204,44 @@ async fn refresh_grant_never_records_the_refresh_token_in_logs() {
     refresh_answering(refusal())
         .await
         .expect_err("a 400 is a refusal");
+    refresh_answering(unexpected())
+        .await
+        .expect_err("a 503 is an outage");
     tracing::callsite::rebuild_interest_cache();
 
     refresh_answering(refusal())
         .await
         .expect_err("a 400 is a refusal");
+    refresh_answering(unexpected())
+        .await
+        .expect_err("a 503 is an outage");
 
     let logs = String::from_utf8(logs.0.lock().expect("log buffer").clone()).expect("utf-8 logs");
     assert!(
-        logs.contains("refresh_token_not_found"),
+        logs.contains("fusionauth refused the oauth2 token request"),
         "the refusal is logged: {logs}"
     );
     assert!(
         !logs.contains(REFRESH_TOKEN),
         "the refresh token leaked into logs: {logs}"
     );
+    assert!(!logs.contains("credential-reflection-marker"));
+    assert!(logs.contains("invalid_grant=true"));
+    assert!(logs.contains("unexpected oauth2 token response from fusionauth"));
+}
+
+#[tokio::test]
+async fn code_grant_sends_pkce_verifier_and_returns_id_token() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST")).and(path("/oauth2/token"))
+        .and(body_string_contains("code_verifier=browser-verifier"))
+        .and(body_string_contains("code=browser-code"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "access_token":"access", "refresh_token":"refresh", "expires_in":3600, "id_token":"id-token"
+        }))).expect(1).mount(&server).await;
+    let grant = client(server.uri())
+        .complete_authorization_code_grant_with_pkce("browser-code", "browser-verifier")
+        .await
+        .unwrap();
+    assert_eq!(grant.id_token.as_deref(), Some("id-token"));
 }

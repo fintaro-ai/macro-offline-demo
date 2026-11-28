@@ -39,7 +39,8 @@ vi.mock('@core/auth/native-auth', () => ({
   openDesktopAuthSession: mocks.openDesktopAuthSession,
   DESKTOP_AUTH_CALLBACK_URL: 'macro:///login',
 }));
-vi.mock('@core/util/platform', () => ({
+vi.mock('@core/util/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/util/platform')>()),
   isPlatform: (target: string) => mocks.platform === target,
 }));
 vi.mock('@core/util/postLoginRedirect', () => ({
@@ -116,8 +117,8 @@ describe('useSsoLogin', () => {
     expect(redirect.searchParams.get('idp_name')).toBeNull();
   });
 
-  // A local stack's callback runs on the auth service's own port, whose
-  // cookies its proxy ignores, so it redeems a session code instead.
+  // A local frontend may use a different hostname from the callback, so it
+  // redeems a session code on its own origin.
   it.each([
     { host: proxyAuthHost, localStack: false, mobile: 'true' },
     { host: 'https://localhost:28009/auth', localStack: true, mobile: 'true' },
