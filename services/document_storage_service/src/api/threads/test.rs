@@ -4,10 +4,15 @@ use std::{
 };
 
 use axum::{
-    Extension, Router,
-    body::Body,
+    Router,
+    body::{Body, to_bytes},
     extract::FromRef,
-    http::{Method, Request, StatusCode, header::AUTHORIZATION, request::Builder},
+    http::{
+        Method, Request, StatusCode,
+        header::{AUTHORIZATION, CONTENT_TYPE},
+        request::Builder,
+    },
+    response::Response,
     routing::{get, patch},
 };
 use channels::{
@@ -28,13 +33,19 @@ use macro_authorization::{
     MacroAuthJwtValidator, MacroAuthorizationServiceImpl, MacroAuthorizationState, NoBotAuthorizer,
     NoUserApiKeyAuthorizer,
 };
-use macro_middleware::cloud_storage::thread::ensure_thread_exists::ThreadSharePermissionId;
-use models_permissions::share_permission::access_level::{OwnerAccessLevel, ViewAccessLevel};
+use macro_db_client::share_permission::channel_permission::get::get_channel_share_permissions_by_channel_id;
+use model::thread::response::GetThreadUserAccessLevelResponse;
+use models_permissions::share_permission::access_level::{
+    AccessLevel, OwnerAccessLevel, ViewAccessLevel,
+};
 use sqlx::PgPool;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use super::{edit_thread::PatchThreadRequestV2, get_thread_access_level, with_ensured_thread};
+use super::{
+    edit_thread::{PatchThreadRequestV2, edit_thread_handler},
+    get_thread_access_level, with_ensured_thread,
+};
 use crate::api::{
     MACRO_INTERNAL_USER_ID,
     context::{AuthorizationService, EntityAccessService},
@@ -43,6 +54,11 @@ use crate::api::{
 const INTERNAL_KEY: &str = "test-internal-key";
 const USER: &str = "macro|viewer@batch.test";
 const THREAD: &str = "e2000000-0000-0000-0000-000000000011";
+const LEGACY_THREAD: &str = "E2000000000000000000000000000011";
+const LEGACY_PERMISSION: &str = "legacy-thread-permission";
+const CHANNEL: &str = "c0000000-0000-0000-0000-000000000001";
+const CHANNEL_MEMBER: &str = "macro|stranger@batch.test";
+const OUTSIDE_CHANNEL: &str = "macro|outsider@batch.test";
 /// Another person's thread, in an inbox delegated to `USER`.
 const DELEGATED_THREAD: &str = "e2000000-0000-0000-0000-000000000012";
 /// Another person's thread, shared at edit with a channel `USER` is in.
@@ -53,6 +69,7 @@ const MISSING_THREAD: &str = "e2000000-0000-0000-0000-000000000099";
 
 #[derive(Clone, FromRef)]
 struct TestState {
+    db: PgPool,
     access: Arc<EntityAccessService>,
     authorization: MacroAuthorizationState<AuthorizationService>,
 }
@@ -64,14 +81,11 @@ type EditThread =
 type ReadThread =
     ThreadAccessLevelExtractor<ViewAccessLevel, EntityAccessService, AuthorizationService>;
 
-async fn edit_handler(
-    _access: Extension<Arc<EditThread>>,
-    Extension(_permission): Extension<ThreadSharePermissionId>,
-) -> StatusCode {
-    StatusCode::OK
+async fn send(pool: &PgPool, request: Request<Body>) -> StatusCode {
+    send_response(pool, request).await.status()
 }
 
-async fn send(pool: &PgPool, request: Request<Body>) -> StatusCode {
+async fn send_response(pool: &PgPool, request: Request<Body>) -> Response {
     let authorization: MacroAuthorizationState<AuthorizationService> =
         MacroAuthorizationState::new(Arc::new(MacroAuthorizationServiceImpl::new(
             MacroAuthJwtValidator::new(JwtValidationArgs::new_testing()),
@@ -83,6 +97,7 @@ async fn send(pool: &PgPool, request: Request<Body>) -> StatusCode {
             NoUserApiKeyAuthorizer,
         )));
     let state = TestState {
+        db: pool.clone(),
         access: Arc::new(EntityAccessServiceImpl::new(PgAccessRepository::new(
             pool.clone(),
         ))),
@@ -92,7 +107,7 @@ async fn send(pool: &PgPool, request: Request<Body>) -> StatusCode {
         .route(
             "/threads/{thread_id}",
             with_ensured_thread::<EditThread, _, _>(
-                patch(edit_handler),
+                patch(edit_thread_handler),
                 state.clone(),
                 pool.clone(),
                 authorization.clone(),
@@ -111,13 +126,13 @@ async fn send(pool: &PgPool, request: Request<Body>) -> StatusCode {
         .oneshot(request)
         .await
         .unwrap()
-        .status()
 }
 
 fn request(method: Method, thread: &str) -> Builder {
     Request::builder()
         .method(method)
         .uri(format!("/threads/{thread}"))
+        .header(CONTENT_TYPE, "application/json")
 }
 
 fn signed_in(builder: Builder) -> Request<Body> {
@@ -140,9 +155,14 @@ fn signed_in(builder: Builder) -> Request<Body> {
     let mut header = Header::new(Algorithm::HS256);
     header.kid = Some("test-access-token".into());
     let token = jsonwebtoken::encode(&header, &claims, &EncodingKey::from_secret(b"")).unwrap();
+    let body = if builder.method_ref() == Some(&Method::PATCH) {
+        Body::from("{}")
+    } else {
+        Body::empty()
+    };
     builder
         .header(AUTHORIZATION, format!("Bearer {token}"))
-        .body(Body::empty())
+        .body(body)
         .unwrap()
 }
 
@@ -150,6 +170,30 @@ fn access_level_request(thread: &str) -> Builder {
     Request::builder()
         .method(Method::GET)
         .uri(format!("/internal/threads/{thread}/access_level"))
+}
+
+fn access_level_for_user(thread: &str, user: &str) -> Request<Body> {
+    access_level_request(thread)
+        .header(INTERNAL_API_KEY_HEADER, INTERNAL_KEY)
+        .header(INTERNAL_MACRO_USER_ID_HEADER, user)
+        .body(Body::empty())
+        .unwrap()
+}
+
+async fn effective_access_level(pool: &PgPool, request: Request<Body>) -> AccessLevel {
+    let response = send_response(pool, request).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = to_bytes(response.into_body(), 1024).await.unwrap();
+    serde_json::from_slice::<GetThreadUserAccessLevelResponse>(&body)
+        .unwrap()
+        .user_access_level
+}
+
+async fn stored_permission_keys(pool: &PgPool) -> Vec<String> {
+    sqlx::query_scalar(r#"SELECT "threadId" FROM "EmailThreadPermission""#)
+        .fetch_all(pool)
+        .await
+        .unwrap()
 }
 
 /// The permission rows and user grants stored for any thread.
@@ -258,7 +302,7 @@ async fn an_internal_request_for_a_user_creates_the_thread(pool: PgPool) {
     let for_user = request(Method::PATCH, THREAD)
         .header(INTERNAL_API_KEY_HEADER, INTERNAL_KEY)
         .header(INTERNAL_MACRO_USER_ID_HEADER, USER)
-        .body(Body::empty())
+        .body(Body::from("{}"))
         .unwrap();
 
     assert_eq!(send(&pool, for_user).await, StatusCode::OK);
@@ -379,11 +423,7 @@ async fn a_delegate_of_the_inbox_creates_the_thread(pool: PgPool) {
     )
 )]
 async fn whoever_may_read_a_thread_creates_it_by_reading_its_level(pool: PgPool) {
-    let for_user = access_level_request(SHARED_THREAD)
-        .header(INTERNAL_API_KEY_HEADER, INTERNAL_KEY)
-        .header(INTERNAL_MACRO_USER_ID_HEADER, USER)
-        .body(Body::empty())
-        .unwrap();
+    let for_user = access_level_for_user(SHARED_THREAD, USER);
 
     assert_eq!(send(&pool, for_user).await, StatusCode::OK);
     assert_eq!(stored_for_any_thread(&pool).await, (1, 1));
@@ -457,11 +497,91 @@ async fn a_thread_shared_under_another_spelling_keeps_one_row(pool: PgPool) {
             assert_eq!(send(&pool, user).await, StatusCode::OK, "{thread}");
         }
     }
-    let keys: Vec<String> = sqlx::query_scalar(r#"SELECT "threadId" FROM "EmailThreadPermission""#)
-        .fetch_all(&pool)
+    assert_eq!(stored_permission_keys(&pool).await, [THREAD]);
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        "../../../../../crates/entity_access/fixtures/documents_access.sql",
+        "fixtures/legacy_thread_permission.sql"
+    )
+)]
+async fn a_new_channel_share_reuses_the_only_legacy_thread_permission(pool: PgPool) {
+    assert_eq!(stored_permission_keys(&pool).await, [LEGACY_THREAD]);
+    assert_eq!(
+        send(&pool, access_level_for_user(THREAD, CHANNEL_MEMBER)).await,
+        StatusCode::UNAUTHORIZED
+    );
+
+    let sharing = PgChannelReferenceSharePermissions::new(
+        pool.clone(),
+        Arc::new(EntityAccessServiceImpl::new(PgAccessRepository::new(
+            pool.clone(),
+        ))),
+    );
+    let actor = macro_user_id::user_id::MacroUserIdStr::try_from(USER.to_owned()).unwrap();
+    let channel = Uuid::parse_str(CHANNEL).unwrap();
+    let item = ReferencedShareItem::from_raw(THREAD.to_owned(), "thread").unwrap();
+    let shared = sharing
+        .update_channel_share_permissions_for_referenced_items(actor, channel, vec![item])
         .await
         .unwrap();
-    assert_eq!(keys, [THREAD]);
+    assert_eq!(shared[0].outcome, ReferenceShareOutcome::Shared);
+    let grants = get_channel_share_permissions_by_channel_id(&pool, CHANNEL)
+        .await
+        .unwrap();
+    assert_eq!(grants.len(), 1);
+    assert_eq!(grants[0].share_permission_id, LEGACY_PERMISSION);
+    assert_eq!(stored_permission_keys(&pool).await, [LEGACY_THREAD]);
+    assert_eq!(
+        send(&pool, access_level_for_user(THREAD, CHANNEL_MEMBER)).await,
+        StatusCode::OK
+    );
+}
+
+#[sqlx::test(
+    migrations = "../../crates/macro_db_client/migrations",
+    fixtures(
+        "../../../../../crates/entity_access/fixtures/documents_access.sql",
+        "fixtures/legacy_thread_permission.sql",
+        "fixtures/thread_sharing_across_aliases.sql"
+    )
+)]
+async fn patch_revokes_effective_link_and_channel_access_across_aliases(pool: PgPool) {
+    assert_eq!(
+        effective_access_level(&pool, access_level_for_user(THREAD, OUTSIDE_CHANNEL)).await,
+        AccessLevel::View
+    );
+    assert_eq!(
+        effective_access_level(&pool, access_level_for_user(THREAD, CHANNEL_MEMBER)).await,
+        AccessLevel::Edit
+    );
+
+    let payload = serde_json::json!({
+        "sharePermission": {
+            "linkShare": null,
+            "channelSharePermissions": [{ "channelId": CHANNEL, "operation": "remove" }],
+        }
+    });
+    let revoke = signed_in(request(Method::PATCH, THREAD)).map(|_| Body::from(payload.to_string()));
+    assert_eq!(send(&pool, revoke).await, StatusCode::OK);
+
+    for user in [OUTSIDE_CHANNEL, CHANNEL_MEMBER] {
+        for id in [THREAD, LEGACY_THREAD] {
+            assert_eq!(
+                send(&pool, access_level_for_user(id, user)).await,
+                StatusCode::UNAUTHORIZED,
+                "{user} through {id}"
+            );
+        }
+    }
+    assert!(
+        get_channel_share_permissions_by_channel_id(&pool, CHANNEL)
+            .await
+            .unwrap()
+            .is_empty()
+    );
 }
 
 /// The project extractor finds a body's project by this key in its serialized form.

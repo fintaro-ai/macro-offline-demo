@@ -1,4 +1,3 @@
-use crate::api::context::ApiContext;
 use crate::api::context::{AuthorizationService, EntityAccessService};
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -11,6 +10,7 @@ use model::response::{
     ErrorResponse, GenericErrorResponse, GenericSuccessResponse, SuccessResponse,
 };
 use models_permissions::share_permission::access_level::EditAccessLevel;
+use sqlx::PgPool;
 use std::sync::Arc;
 
 use super::EditThreadAccess;
@@ -49,7 +49,7 @@ pub struct PatchThreadRequestV2 {
 #[tracing::instrument(skip_all, fields(thread_id = %thread.thread_id))]
 pub async fn edit_thread_handler(
     _thread_access: Extension<Arc<EditThreadAccess>>,
-    State(ctx): State<ApiContext>,
+    State(db): State<PgPool>,
     Extension(ThreadSharePermissionId(share_permission_id)): Extension<ThreadSharePermissionId>,
     thread: extract::Path<ThreadParams>,
     project: ProjectBodyAccessLevelExtractorV2<
@@ -75,7 +75,7 @@ pub async fn edit_thread_handler(
     }
 
     if let Some(share_permission) = req.share_permission {
-        let mut tx = ctx.db.begin().await.map_err(|e| {
+        let mut tx = db.begin().await.map_err(|e| {
             tracing::error!(error=?e, "unable to edit thread");
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
