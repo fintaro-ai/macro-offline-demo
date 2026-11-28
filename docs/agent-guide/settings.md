@@ -1272,9 +1272,12 @@ person says yes. After sign-in, the consent bar offers one choice for usage
 statistics and, when `VITE_ANALYTICS_HEATMAPS=true`, heatmaps. Decline and
 Accept are the same size. The **Privacy** section in account settings has
 separate switches. Heatmaps need statistics. Turning statistics off stops
-collection, resets analytics and also objects to the pseudonymous id on
-server-side events. The sign-in card has its own unchecked "Allow usage
-statistics" box, recorded after the first sign-in as source `registrierung`.
+collection and resets analytics. The objection to the pseudonymous id on
+server-side events has its own switch. Turning statistics back on records a
+heatmaps decision in the same action. After withdrawal or expiry, heatmaps
+stay off until enabled again. The bar closes once both decisions are saved.
+The sign-in card has its own unchecked "Allow usage statistics" box, recorded
+after the first sign-in as source `registrierung`.
 A refusal is asked again after 6 months, a yes is confirmed after 13 months,
 and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
 decision is one row in `user_consent_event` (`crates/user_consent`). In this

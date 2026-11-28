@@ -17,7 +17,7 @@ function decision(
 ): StoredDecision {
   const decidedAt = new Date(NOW);
   decidedAt.setMonth(decidedAt.getMonth() - monthsAgo);
-  return { granted, textVersion, decidedAt };
+  return { granted, textVersion, decidedAt: decidedAt.toISOString() };
 }
 
 describe('parseConsentMode', () => {
@@ -104,6 +104,31 @@ describe('consentPrompt', () => {
       )
     ).toBe('none');
   });
+
+  it.each([
+    ['.123100Z', '.123200Z', 'all'],
+    ['.123Z', '.123000Z', 'none'],
+    ['.123300Z', '.123200Z', 'none'],
+  ])(
+    'compares heatmaps %s to statistics %s and prompts %s',
+    (heatmapsTime, statistikTime, prompt) => {
+      const stored = {
+        statistik: {
+          ...decision(true, 0),
+          decidedAt: `2026-11-25T19:00:00${statistikTime}`,
+        },
+        heatmaps: {
+          ...decision(false, 0),
+          decidedAt: `2026-11-25T19:00:00${heatmapsTime}`,
+        },
+      };
+      expect(consentPrompt(stored, NOW)).toBe(prompt);
+      expect(effectiveConsent(stored, NOW, true)).toEqual({
+        statistik: true,
+        heatmaps: false,
+      });
+    }
+  );
 });
 
 describe('effectiveConsent', () => {

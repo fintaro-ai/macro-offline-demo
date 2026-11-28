@@ -22,7 +22,7 @@ function storedDecision(state: PurposeState | null | undefined) {
   const decision: StoredDecision = {
     granted: state.granted,
     textVersion: state.textVersion,
-    decidedAt: new Date(state.decidedAt),
+    decidedAt: state.decidedAt,
   };
   return decision;
 }
