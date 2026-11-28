@@ -776,6 +776,8 @@
         $CC -shared -fPIC -O2 -Wall -Werror -Wl,-soname,libmacro-glibc-compat.so \
           ${./appimage/glibc_compat.c} -o "$out/lib/libmacro-glibc-compat.so"
       '';
+      # Symbol redirection needs --rename-dynamic-symbols (PatchELF 0.18+).
+      appimagePatchelf = pkgs.patchelfUnstable;
       tauriLinuxdeployAppimagePlugin = pkgs.stdenvNoCC.mkDerivation {
         pname = "linuxdeploy-plugin-appimage-patched";
         version = "1-alpha-20250213-1";
@@ -809,7 +811,7 @@
             install -m0755 ${tauriGlibcCompat}/lib/libmacro-glibc-compat.so "$appdir/usr/lib/libmacro-glibc-compat.so"
             install -m0755 ${lib.getLib pkgs.fontconfig}/lib/libfontconfig.so.1 "$appdir/usr/lib/libfontconfig.so.1"
             install -m0755 ${lib.getLib pkgs.libgpg-error}/lib/libgpg-error.so.0 "$appdir/usr/lib/libgpg-error.so.0"
-            export PATH="${lib.makeBinPath [ pkgs.patchelf ]}:$PATH"
+            export PATH="${lib.makeBinPath [ appimagePatchelf ]}:$PATH"
             ${pkgs.python3}/bin/python3 ${./appimage/relocate.py} "$appdir"
             # Nixpkgs links against a newer glibc than the oldest host we
             # support. Lower the few too-new requirements, then fail the build
@@ -1427,7 +1429,7 @@
           {
             nativeBuildInputs = [
               pkgs.python3
-              pkgs.patchelf
+              appimagePatchelf
               pkgs.stdenv.cc
               pkgs.pkg-config
             ];
