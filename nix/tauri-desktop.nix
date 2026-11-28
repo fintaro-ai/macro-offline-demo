@@ -38,8 +38,8 @@
       # bundle only reaches PostHog — and therefore only resolves feature
       # flags — when this key is present while the frontend derivation builds.
       # Evaluation is pure by default and `builtins.getEnv` then returns "", so
-      # the release workflows export the key and build with `--impure` (see
-      # `xtask_workflows/.../scripts/build_appimage.sh` and `build_dmg.sh`).
+      # the DMG release workflow exports the key and builds with `--impure`
+      # (see `xtask_workflows/.../scripts/build_dmg.sh`).
       # An empty value stays a warning-free flag-less build: that is what ad-hoc
       # local `nix build .#tauri-desktop-*` runs get. The value is a PostHog
       # *project* key, public by design — it ships inside every web and mobile
