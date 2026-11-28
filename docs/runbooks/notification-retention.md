@@ -11,6 +11,14 @@ the rollout prerequisites before merging or releasing this activation. Missing
 stack settings still default to disabled/dry-run, and manual invocations with
 `{}` remain read-only.
 
+Self-hosted installations can run `notification_retention_local_worker` using
+the standard Rust service Dockerfile with
+`SERVICE_NAME=notification_retention_local_worker`. Give the worker the MacroDB
+`DATABASE_URL`. Starting it runs a deletion sweep immediately and then hourly.
+Configure `GET /health` on port 8080 as a readiness probe. It returns 503 until
+a sweep succeeds, after a failed sweep, or when the last successful sweep
+started more than one hour and 110 seconds ago. It serves health status only.
+
 ## Semantics
 
 - The cutoff is the database clock at invocation start minus 30 days, converted
@@ -38,8 +46,8 @@ The notification domain owns policy and batching in
 `crates/notification/src/domain/retention.rs`. Its outbound adapter owns checked
 SQL and transactions in `crates/notification/src/outbound/retention.rs`. The
 Lambda only parses an internal event, computes remaining invocation time, and
-calls the domain service. There is no HTTP route or user-callable cleanup API.
-IAM controls invocation; do not grant end users permission to invoke this Lambda.
+calls the domain service. Neither entry point exposes a cleanup API. IAM
+controls Lambda invocation; do not grant end users permission to invoke it.
 
 Each invocation:
 
