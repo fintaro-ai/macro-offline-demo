@@ -124,6 +124,14 @@ maybe_env_vars! {
     /// private feedback channel with the owner of every new team. Absent or
     /// empty switches the feature off. See `teams::domain::feedback_channel`.
     pub struct TeamFeedbackChannelContacts;
+    /// Comma-separated operator emails for private signup support.
+    pub struct SignupSupportChannelContacts;
+    /// First message of the private signup support channel.
+    pub struct SignupSupportChannelWelcome;
+    /// Optional private support channel title template.
+    pub struct SignupSupportChannelName;
+    /// Published workspace terms date, or unset to skip acceptance.
+    pub struct WorkspaceTermsVersion;
     /// Name of that channel, `{team}` standing for the team's name. Defaults
     /// to `{team} · Feedback`.
     pub struct TeamFeedbackChannelName;
@@ -288,6 +296,17 @@ pub struct Config {
     pub team_feedback_channel_name: TeamFeedbackChannelName,
     /// First message of the per-team feedback channel (optional).
     pub team_feedback_channel_welcome: TeamFeedbackChannelWelcome,
+    /// Enables signup support whenever operator contacts are configured.
+    #[macro_config_default(true)]
+    pub signup_support_channel_enabled: bool,
+    /// Operator contacts for the per-account signup channel.
+    pub signup_support_channel_contacts: SignupSupportChannelContacts,
+    /// Welcome Markdown for the per-account signup channel.
+    pub signup_support_channel_welcome: SignupSupportChannelWelcome,
+    /// Title of the private signup support channel, with an optional {user} placeholder.
+    pub signup_support_channel_name: SignupSupportChannelName,
+    /// Current workspace terms date (optional, YYYY-MM-DD).
+    pub workspace_terms_version: WorkspaceTermsVersion,
     /// Days a Macro computer whose billing ended keeps its disk, restorable,
     /// before it is destroyed.
     #[macro_config_default(14)]
@@ -334,6 +353,27 @@ pub fn configured_price_id(value: &str) -> anyhow::Result<stripe::PriceId> {
 }
 
 impl Config {
+    /// Read the configured workspace terms version in the form the app displays.
+    pub fn configured_workspace_terms_version(&self) -> anyhow::Result<Option<String>> {
+        let Some(version) = self
+            .workspace_terms_version
+            .value()
+            .map(str::trim)
+            .filter(|version| !version.is_empty())
+        else {
+            return Ok(None);
+        };
+
+        let error = "WORKSPACE_TERMS_VERSION must be a date in YYYY-MM-DD format";
+        let date = chrono::NaiveDate::parse_from_str(version, "%Y-%m-%d")
+            .map_err(|_| anyhow::anyhow!(error))?;
+        anyhow::ensure!(
+            version.len() == 10 && date.to_string() == version,
+            "{error}"
+        );
+        Ok(Some(version.to_owned()))
+    }
+
     pub(crate) fn original_url_policy(
         &self,
     ) -> anyhow::Result<crate::original_url::OriginalUrlPolicy> {

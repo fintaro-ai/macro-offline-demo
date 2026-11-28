@@ -1,11 +1,13 @@
-Aufgaben sind Dokumente mit ein paar Extras:
+Tasks are, essentially, *fancy* documents. They carry everything a regular document does, plus:
 
-- **Sie können Aufgaben *zuweisen*.** Die zugewiesene Person sieht die Aufgabe in ihrer Inbox.
-- **Aufgaben haben einen *Status* und eine *Priorität*.** Sie stehen unter dem Titel der Aufgabe und überall, wo die Aufgabe erwähnt wird.
-- **Alle Aufgaben stehen in der Aufgabenansicht.** Sie öffnen sie mit `g` und dann `t`.
+- **You can *assign* tasks.** If you assign someone a task, a notification appears in their inbox.
+- __Tasks have a *status* and a *priority.*__ You'll see these in the pills beneath the task title, as well as anywhere a task is mentioned.
+- **Tasks live in the *Tasks View*.** Navigate to Tasks View with `g -> t` to see all your tasks.
 
-Eine Aufgabe legen Sie mit `c` und dann `t` an oder indem Sie `/task` tippen.
+Create a task with `c -> t` or by typing `/task`.
 
-Sie brauchen weitere Felder, etwa eine Projektnummer? Legen Sie im Infobereich eine eigene Eigenschaft an.
+Find yourself craving additional properties, like *story points?* You can add them as a custom property, in the info panel.
 
-Mehr dazu: <m-document-mention>{"documentId":"ADVANCED_TASK_FEATURES_ID","blockName":"task","documentName":"ADVANCED_TASK_FEATURES_NAME","blockParams":{},"collapsed":false}</m-document-mention>
+Learn more: <m-document-mention>{"documentId":"ADVANCED_TASK_FEATURES_ID","blockName":"task","documentName":"ADVANCED_TASK_FEATURES_NAME","blockParams":{},"collapsed":false}</m-document-mention>
+
+Or see: <m-document-mention>{"documentId":"HOW_WE_USE_TASKS_ID","blockName":"task","documentName":"HOW_WE_USE_TASKS_NAME","blockParams":{},"collapsed":false}</m-document-mention>

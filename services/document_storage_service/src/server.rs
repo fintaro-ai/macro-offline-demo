@@ -236,6 +236,9 @@ async fn run_server() -> anyhow::Result<()> {
         .await
         .context("expected to be able to resolve config secrets")?;
     let non_user_owners = config.non_user_owners()?;
+    let starter_content = Arc::new(crate::starter_content::StarterContent::parse(
+        config.starter_documents_json.value(),
+    )?);
 
     tracing::trace!("initialized config");
 
@@ -2725,6 +2728,7 @@ async fn run_server() -> anyhow::Result<()> {
         ),
     ));
     let api_context = ApiContext {
+        starter_content,
         search_term_matching,
         search_observer: usage_analytics
             .map(|analytics| analytics as Arc<dyn search_service::SearchObserver>),

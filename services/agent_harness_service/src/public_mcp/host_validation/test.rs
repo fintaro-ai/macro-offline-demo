@@ -11,7 +11,10 @@ impl rmcp::ServerHandler for Server {}
 
 #[tokio::test]
 async fn both_aliases_work_and_untrusted_hosts_or_ports_are_forbidden() {
-    let hosts = vec!["macro.fintaro.ai".to_owned(), "macro.servas.ai".to_owned()];
+    let hosts = vec![
+        "workspace.example.com".to_owned(),
+        "workspace.example.org".to_owned(),
+    ];
     let mcp = StreamableHttpService::new(
         || Ok(Server),
         Arc::new(LocalSessionManager::default()),
@@ -19,14 +22,14 @@ async fn both_aliases_work_and_untrusted_hosts_or_ports_are_forbidden() {
     );
     let router = layer(axum::Router::new().nest_service("/mcp", mcp), hosts);
     for (host, forbidden) in [
-        ("macro.fintaro.ai", false),
-        ("macro.servas.ai", false),
-        ("macro.servas.ai:443", false),
-        ("macro.fintaro.ai:8443", true),
-        ("macro.servas.ai:80", true),
-        ("macro.fintaro.ai.evil.example", true),
-        ("sub.macro.fintaro.ai", true),
-        ("macro-fintaro.ai", true),
+        ("workspace.example.com", false),
+        ("workspace.example.org", false),
+        ("workspace.example.org:443", false),
+        ("workspace.example.com:8443", true),
+        ("workspace.example.org:80", true),
+        ("workspace.example.com.evil.example", true),
+        ("sub.workspace.example.com", true),
+        ("macro-example.com", true),
         ("untrusted.example", true),
         ("user@proxy.example:8443", true),
     ] {
@@ -53,7 +56,7 @@ async fn both_aliases_work_and_untrusted_hosts_or_ports_are_forbidden() {
     let response = router
         .oneshot(
             Request::builder()
-                .uri("https://macro.fintaro.ai:8443/mcp")
+                .uri("https://workspace.example.com:8443/mcp")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -65,9 +68,9 @@ async fn both_aliases_work_and_untrusted_hosts_or_ports_are_forbidden() {
 #[tokio::test]
 async fn host_and_uri_authorities_must_agree_in_http1_and_http2() {
     let hosts = vec![
-        "macro.fintaro.ai".to_owned(),
-        "macro.servas.ai".to_owned(),
-        "macro.servas.ai:8443".to_owned(),
+        "workspace.example.com".to_owned(),
+        "workspace.example.org".to_owned(),
+        "workspace.example.org:8443".to_owned(),
     ];
     let mcp = StreamableHttpService::new(
         || Ok(Server),
@@ -77,47 +80,47 @@ async fn host_and_uri_authorities_must_agree_in_http1_and_http2() {
     let router = layer(axum::Router::new().nest_service("/mcp", mcp), hosts);
     for version in [axum::http::Version::HTTP_11, axum::http::Version::HTTP_2] {
         for (uri, host, forbidden) in [
-            ("https://macro.fintaro.ai/mcp", None, false),
-            ("https://macro.servas.ai/mcp", None, false),
-            ("https://macro.servas.ai:8443/mcp", None, false),
+            ("https://workspace.example.com/mcp", None, false),
+            ("https://workspace.example.org/mcp", None, false),
+            ("https://workspace.example.org:8443/mcp", None, false),
             (
-                "https://macro.fintaro.ai:443/mcp",
-                Some("MACRO.FINTARO.AI"),
+                "https://workspace.example.com:443/mcp",
+                Some("WORKSPACE.EXAMPLE.COM"),
                 false,
             ),
             (
-                "https://macro.servas.ai/mcp",
-                Some("macro.servas.ai:443"),
+                "https://workspace.example.org/mcp",
+                Some("workspace.example.org:443"),
                 false,
             ),
             (
-                "https://macro.servas.ai:8443/mcp",
-                Some("macro.servas.ai:8443"),
+                "https://workspace.example.org:8443/mcp",
+                Some("workspace.example.org:8443"),
                 false,
             ),
             (
                 "https://untrusted.example/mcp",
-                Some("macro.fintaro.ai"),
+                Some("workspace.example.com"),
                 true,
             ),
             (
-                "https://macro.fintaro.ai/mcp",
+                "https://workspace.example.com/mcp",
                 Some("untrusted.example"),
                 true,
             ),
             (
-                "https://macro.servas.ai/mcp",
-                Some("macro.fintaro.ai"),
+                "https://workspace.example.org/mcp",
+                Some("workspace.example.com"),
                 true,
             ),
             (
-                "https://macro.servas.ai:8443/mcp",
-                Some("macro.servas.ai"),
+                "https://workspace.example.org:8443/mcp",
+                Some("workspace.example.org"),
                 true,
             ),
             (
-                "https://macro.servas.ai/mcp",
-                Some("macro.servas.ai:8443"),
+                "https://workspace.example.org/mcp",
+                Some("workspace.example.org:8443"),
                 true,
             ),
             ("https://untrusted.example/mcp", None, true),
@@ -146,7 +149,10 @@ async fn host_and_uri_authorities_must_agree_in_http1_and_http2() {
 
 #[tokio::test]
 async fn duplicate_host_headers_are_forbidden_even_when_identical() {
-    let hosts = vec!["macro.fintaro.ai".to_owned(), "macro.servas.ai".to_owned()];
+    let hosts = vec![
+        "workspace.example.com".to_owned(),
+        "workspace.example.org".to_owned(),
+    ];
     let mcp = StreamableHttpService::new(
         || Ok(Server),
         Arc::new(LocalSessionManager::default()),
@@ -154,14 +160,18 @@ async fn duplicate_host_headers_are_forbidden_even_when_identical() {
     );
     let router = layer(axum::Router::new().nest_service("/mcp", mcp), hosts);
     for version in [axum::http::Version::HTTP_11, axum::http::Version::HTTP_2] {
-        for second in ["macro.fintaro.ai", "macro.servas.ai", "untrusted.example"] {
+        for second in [
+            "workspace.example.com",
+            "workspace.example.org",
+            "untrusted.example",
+        ] {
             let response = router
                 .clone()
                 .oneshot(
                     Request::builder()
                         .version(version)
-                        .uri("https://macro.fintaro.ai/mcp")
-                        .header(HOST, "macro.fintaro.ai")
+                        .uri("https://workspace.example.com/mcp")
+                        .header(HOST, "workspace.example.com")
                         .header(HOST, second)
                         .body(Body::empty())
                         .unwrap(),
@@ -179,7 +189,10 @@ async fn duplicate_host_headers_are_forbidden_even_when_identical() {
 
 #[tokio::test]
 async fn initialize_accepts_aliases_and_rejects_a_hidden_untrusted_authority() {
-    let hosts = vec!["macro.fintaro.ai".to_owned(), "macro.servas.ai".to_owned()];
+    let hosts = vec![
+        "workspace.example.com".to_owned(),
+        "workspace.example.org".to_owned(),
+    ];
     let mut config = StreamableHttpServerConfig::default().with_allowed_hosts(hosts.clone());
     config.legacy_session_mode = false;
     config.json_response = true;
@@ -191,29 +204,29 @@ async fn initialize_accepts_aliases_and_rejects_a_hidden_untrusted_authority() {
     let router = layer(axum::Router::new().nest_service("/mcp", mcp), hosts);
     for version in [axum::http::Version::HTTP_11, axum::http::Version::HTTP_2] {
         for (uri, host, expected) in [
-            ("/mcp", "macro.fintaro.ai", StatusCode::OK),
+            ("/mcp", "workspace.example.com", StatusCode::OK),
             (
-                "https://macro.fintaro.ai/mcp",
-                "macro.fintaro.ai",
+                "https://workspace.example.com/mcp",
+                "workspace.example.com",
                 StatusCode::OK,
             ),
             (
-                "https://macro.servas.ai/mcp",
-                "macro.servas.ai:443",
+                "https://workspace.example.org/mcp",
+                "workspace.example.org:443",
                 StatusCode::OK,
             ),
             (
                 "https://untrusted.example/mcp",
-                "macro.fintaro.ai",
+                "workspace.example.com",
                 StatusCode::FORBIDDEN,
             ),
             (
                 "https://untrusted.example/mcp",
-                "macro.servas.ai",
+                "workspace.example.org",
                 StatusCode::FORBIDDEN,
             ),
             (
-                "https://macro.fintaro.ai/mcp",
+                "https://workspace.example.com/mcp",
                 "untrusted.example",
                 StatusCode::FORBIDDEN,
             ),

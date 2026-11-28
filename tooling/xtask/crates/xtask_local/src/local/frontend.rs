@@ -220,7 +220,13 @@ fn static_build_command(mode: Mode) -> Command {
         .env("NODE_ENV", "production")
         .env("VITE_LOCAL_SERVERS", "ALL")
         .env("VITE_LOCAL_BACKEND_ORIGIN", "same-origin")
-        .env("VITE_LOCAL_ONLY", "true");
+        .env("VITE_LOCAL_ONLY", "true")
+        // Bun loads dotenv files. Pin this build input so the cache can hash
+        // exactly the external assets that Vite will read.
+        .env(
+            "BRANDING_ASSET_DIR",
+            macro_env_var::maybe_read_env("BRANDING_ASSET_DIR").unwrap_or_default(),
+        );
     if mode.spec().runs_local_infra {
         cmd.env("VITE_AI_EDITING_WORKER_URL", "/ai-editing");
     }

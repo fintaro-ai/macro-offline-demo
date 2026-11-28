@@ -4,8 +4,10 @@ import { invoke } from '@tauri-apps/api/core';
 /** Store listing for the app; HTTPS works even when the Play Store app is absent. */
 export function storeListingUrl(platform: 'ios' | 'android'): string {
   return platform === 'android'
-    ? 'https://play.google.com/store/apps/details?id=com.macro.workspace.mobile'
-    : 'https://apps.apple.com/us/app/macro-app/id6743133649';
+    ? import.meta.env.VITE_ANDROID_PLAY_STORE_URL?.trim() ||
+        'https://play.google.com/store/apps/details?id=com.macro.workspace.mobile'
+    : import.meta.env.VITE_IOS_APP_STORE_URL?.trim() ||
+        'https://apps.apple.com/us/app/macro-app/id6743133649';
 }
 
 /**

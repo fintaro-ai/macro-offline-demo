@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-visual"
     />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#192a6e" />
+    <meta name="theme-color" content="__APP_THEME_COLOR__" />
     <title>__APP_NAME__</title>
     <meta name="description" content="__APP_NAME__: tasks, docs, channels and AI for your team" />
     <meta name="macro-bundle-build" content="__MACRO_BUNDLE_BUILD__" />
@@ -122,7 +122,7 @@
         }
         if (localStorage.getItem("macro:login") !== "true") {
           shell.style.background = "var(--bs-page)";
-          shell.innerHTML = `<img class="bs-mark" src="%BASE_URL%branding/fintaro-icon.svg" alt="" />`;
+          shell.innerHTML = `<img class="bs-mark" src="%BASE_URL%branding/macro-favicon.svg" alt="" />`;
         } else {
           shell.innerHTML = `<div class="bs-rail"></div><div class="bs-content"></div>`;
         }

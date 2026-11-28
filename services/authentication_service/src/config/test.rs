@@ -671,3 +671,27 @@ fn the_analytics_id_secret_is_mandatory_and_not_blank() {
     let config: Config = serde_json::from_value(config_values()).unwrap();
     config.validate_analytics_id_secret().unwrap();
 }
+
+#[test]
+fn workspace_terms_require_a_canonical_published_date_when_enabled() {
+    let config: Config = serde_json::from_value(config_values()).unwrap();
+    assert_eq!(config.configured_workspace_terms_version().unwrap(), None);
+
+    let mut values = config_values();
+    for (value, expected) in [(" ", None), (" 2025-02-28 ", Some("2025-02-28"))] {
+        values["WORKSPACE_TERMS_VERSION"] = serde_json::json!(value);
+        let config: Config = serde_json::from_value(values.clone()).unwrap();
+        assert_eq!(
+            config
+                .configured_workspace_terms_version()
+                .unwrap()
+                .as_deref(),
+            expected
+        );
+    }
+    for value in ["2025-02-29", "2025-2-01", "current"] {
+        values["WORKSPACE_TERMS_VERSION"] = serde_json::json!(value);
+        let config: Config = serde_json::from_value(values.clone()).unwrap();
+        assert!(config.configured_workspace_terms_version().is_err());
+    }
+}

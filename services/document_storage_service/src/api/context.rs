@@ -976,6 +976,7 @@ pub(crate) type DssDictationState = dictation::inbound::axum_router::DictationRo
 
 #[derive(Clone, FromRef)]
 pub(crate) struct ApiContext {
+    pub starter_content: Arc<crate::starter_content::StarterContent>,
     pub search_term_matching: Arc<dyn search_service::TermMatchingRollout>,
     pub search_observer: Option<Arc<dyn search_service::SearchObserver>>,
     pub passwords_state: passwords::inbound::router::PasswordRouterState<AuthorizationService>,

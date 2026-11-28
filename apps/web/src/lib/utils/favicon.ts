@@ -1,5 +1,5 @@
-import FaviconSvg from '../../../branding/fintaro-icon.svg?raw';
-import FaviconBadgeSvg from '../../../branding/fintaro-icon-badge.svg?raw';
+import FaviconSvg from '../../../branding/macro-logo.svg?raw';
+import FaviconBadgeSvg from '../../../branding/macro-logo-badge.svg?raw';
 
 const FAVICON_SIZE = 48;
 

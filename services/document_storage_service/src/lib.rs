@@ -17,3 +17,5 @@ mod service;
 /// The service's OpenAPI document, rendered by the `*_openapi` binary.
 pub use api::swagger::ApiDoc;
 pub use server::run;
+
+mod starter_content;

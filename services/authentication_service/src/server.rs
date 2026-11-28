@@ -126,6 +126,15 @@ async fn run_server() -> anyhow::Result<()> {
     // Parse our configuration from the environment.
     let config = Config::from_env().context("expected to be able to generate config")?;
     let original_url_policy = config.original_url_policy()?;
+    let workspace_terms_version = config.configured_workspace_terms_version()?;
+    let signup_support_channel =
+        crate::service::user::support_channel::SignupSupportChannel::parse(
+            config.signup_support_channel_enabled,
+            config.signup_support_channel_contacts.value(),
+            config.signup_support_channel_welcome.value(),
+            config.signup_support_channel_name.value(),
+        )?
+        .map(Arc::new);
     let account_link_state_key = config.account_link_state_key()?;
     let signup_policy = Arc::new(
         config
@@ -553,11 +562,13 @@ async fn run_server() -> anyhow::Result<()> {
         db.clone(),
     )));
 
-    let user_consent_service =
-        Arc::new(user_consent::domain::service::UserConsentServiceImpl::new(
+    let user_consent_service = Arc::new(
+        user_consent::domain::service::UserConsentServiceImpl::new(
             user_consent::outbound::pg_user_consent_repo::PgUserConsentRepo::new(db.clone()),
             config.analytics_id_key()?,
-        ));
+        )
+        .with_workspace_terms_version(workspace_terms_version),
+    );
 
     // Invites that turn into teammates and referrals that sign up earn the
     // inviter AI credit (or more free allowance).
@@ -998,6 +1009,7 @@ async fn run_server() -> anyhow::Result<()> {
 
     let server_result = api::setup_and_serve(
         ApiContext {
+            signup_support_channel,
             original_url_policy,
             inbox_connections: Arc::new(email::domain::inbox_entitlement::InboxConnectionService(
                 email::outbound::EmailPgRepo::new(db.clone()),

@@ -6,12 +6,12 @@
  */
 
 /**
- * Whether the caller has accepted the current terms.
+ * Whether the caller must still accept the current terms.
  */
 export interface WorkspaceTermsStatus {
-  /** Whether the caller accepted that exact version. */
+  /** Whether the caller accepted that version or no acceptance is required. */
   accepted: boolean;
-  /** Current version of the terms. */
+  /** Current version of the terms, or empty when acceptance is disabled. */
   textVersion: string;
   /** Signed-in account for which this status was read. */
   userId: string;
