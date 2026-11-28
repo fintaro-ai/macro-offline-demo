@@ -31,6 +31,7 @@ use cache_turso::{TursoStorage, TursoStorageCloseOutcome};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 mod access;
 use access::EngineAccess;
 
@@ -397,6 +398,8 @@ struct EngineState {
     selections: RecordSelectionCache,
 }
 
+const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(10);
+
 /// Cheaply-clonable handle to the shared engine. Foreground methods serialize
 /// through the async mutex. Hydration yields and refetches when superseded.
 /// Errors are stringified for the IPC boundary
@@ -472,8 +475,26 @@ impl EngineHandle {
 
     /// Consumes the sole handle and explicitly closes native Turso storage.
     pub fn shutdown(self) -> Result<(), String> {
-        let mutex = Arc::try_unwrap(self.inner)
-            .map_err(|_| "graphql cache still has active command handles".to_string())?;
+        self.shutdown_within(Duration::ZERO)
+    }
+
+    /// Waits up to `timeout` for other handles before explicitly closing Turso storage.
+    pub(crate) fn shutdown_within(self, timeout: Duration) -> Result<(), String> {
+        let started = Instant::now();
+        let mut inner = self.inner;
+        let mutex = loop {
+            match Arc::try_unwrap(inner) {
+                Ok(mutex) => break mutex,
+                Err(shared) => inner = shared,
+            }
+
+            let remaining = timeout.saturating_sub(started.elapsed());
+            if remaining.is_zero() {
+                return Err("graphql cache still has active command handles".to_string());
+            }
+            std::thread::sleep(SHUTDOWN_POLL_INTERVAL.min(remaining));
+        };
+
         let state = mutex.into_inner();
         let outcome = state
             .engine

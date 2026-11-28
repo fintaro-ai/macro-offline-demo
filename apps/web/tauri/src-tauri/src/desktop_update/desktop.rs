@@ -13,6 +13,7 @@ const RETRY_INTERVAL: Duration = Duration::from_secs(60);
 const MAX_RETRY_INTERVAL: Duration = Duration::from_secs(60 * 60);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+const CACHE_SHUTDOWN_WAIT: Duration = Duration::from_secs(10);
 
 #[cfg(test)]
 mod test;
@@ -270,9 +271,10 @@ pub fn on_exit_requested<R: Runtime>(app: &AppHandle<R>, api: &ExitRequestApi) {
             .lock()
             .expect("native update restart state poisoned");
         let result = tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
-            // Close the native database before handing control to an installer.
+            // Give active cache commands time to finish before closing the
+            // native database and handing control to the installer.
             if let Some(cache) = install_app.try_state::<graphql_cache_plugin::CacheState>() {
-                cache.shutdown()?;
+                cache.shutdown_within(CACHE_SHUTDOWN_WAIT)?;
             }
             download
                 .update
