@@ -14,6 +14,9 @@ team-level link-share defaults and team sharing.
   `update_link_share` refuses any link-share change under an agent session
   scope that may not share (`entity_access_db_utils::scoped_grants`).
 - `src/team_share.rs`: team share-permission helpers.
+- `src/thread.rs`: email-thread permission lookup and creation. It prefers the
+  canonical key, then the oldest stored permission. Call `thread::ensure` and
+  write new channel grants in the same transaction.
 
 ## Scope
 

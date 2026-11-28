@@ -191,6 +191,8 @@ threads, pins, recents, notifications, folders, activity.
   (`agent_correlation::context::refuse_sharing`, 403); a new sharing field
   joins that check. Every agent session scope is refused `/soup/graphql` and
   its WebSocket (`agent_correlation::scope`).
+- The thread edit and access-level routes verify access before initializing
+  sharing state and carry that same access receipt into the handler.
 
 ## Related
 

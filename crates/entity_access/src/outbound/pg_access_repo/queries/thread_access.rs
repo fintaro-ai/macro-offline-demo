@@ -100,19 +100,27 @@ pub async fn get_thread_access(
 
     // Check share permission access only
     if source_ids.0.is_empty() {
+        // Fence the permission lookup so generic plans start with the thread
+        // UUID index even when public shares are rare.
         let access_level = sqlx::query_scalar!(
             r#"
             SELECT
-                "linkShareAccessLevel" as "access_level!: AccessLevel"
-            FROM "SharePermission"
-            WHERE "linkShare" = 'PUBLIC'
-            AND "linkShareAccessLevel" IS NOT NULL
-            AND id IN (
-                SELECT "sharePermissionId" FROM "EmailThreadPermission" WHERE "threadId" = $1
-            )
-
+                sp."linkShareAccessLevel" as "access_level!: AccessLevel"
+            FROM "EmailThreadPermission" tp
+            JOIN LATERAL (
+                SELECT s."linkShareAccessLevel"
+                FROM "SharePermission" s
+                WHERE s.id = tp."sharePermissionId"
+                  AND s."linkShare" = 'PUBLIC'
+                  AND s."linkShareAccessLevel" IS NOT NULL
+                OFFSET 0
+            ) sp ON true
+            WHERE macro_try_parse_thread_uuid(tp."threadId") = $1
+              AND macro_try_parse_thread_uuid(tp."threadId") IS NOT NULL
+            ORDER BY sp."linkShareAccessLevel" DESC
+            LIMIT 1
             "#,
-            &thread_id.to_string()
+            thread_id
         )
         .fetch_optional(pool)
         .await?;
@@ -124,7 +132,6 @@ pub async fn get_thread_access(
     // share-permission/entity_access (including View via the thread's
     // containing project) and team-CRM — can only grant access, so run them
     // concurrently and take the highest level across both.
-    let thread_id_str = thread_id.to_string();
 
     let share_fut = sqlx::query_scalar!(
         r#"
@@ -140,7 +147,13 @@ pub async fn get_thread_access(
             -- Source 2: item share permission
             SELECT
                 sp."linkShareAccessLevel"::text AS access_level
-            FROM "SharePermission" sp
+            FROM "EmailThreadPermission" tp
+            JOIN LATERAL (
+                SELECT s."linkShare", s."linkShareAccessLevel"
+                FROM "SharePermission" s
+                WHERE s.id = tp."sharePermissionId"
+                OFFSET 0
+            ) sp ON true
             WHERE sp."linkShareAccessLevel" IS NOT NULL
             AND (
                 sp."linkShare" = 'PUBLIC'
@@ -156,9 +169,8 @@ pub async fn get_thread_access(
                     )
                 )
             )
-            AND sp.id IN (
-                SELECT "sharePermissionId" FROM "EmailThreadPermission" WHERE "threadId" = $3
-            )
+            AND macro_try_parse_thread_uuid(tp."threadId") = $1
+            AND macro_try_parse_thread_uuid(tp."threadId") IS NOT NULL
 
             UNION ALL
             -- Source 3: access to the thread's containing project grants View
@@ -172,7 +184,6 @@ pub async fn get_thread_access(
         "#,
         thread_id,
         &source_ids.0,
-        &thread_id_str
     )
     .fetch_all(pool);
 
@@ -365,21 +376,25 @@ async fn explain_thread_link_shares(
     thread_id: &Uuid,
     source_ids: &SourceIds,
 ) -> Result<Vec<AccessGrant>, sqlx::Error> {
-    let thread_id_str = thread_id.to_string();
     let mut grants = Vec::new();
 
     let public_levels = sqlx::query_scalar!(
         r#"
         SELECT
-            "linkShareAccessLevel" AS "access_level!: AccessLevel"
-        FROM "SharePermission"
-        WHERE "linkShare" = 'PUBLIC'
-          AND "linkShareAccessLevel" IS NOT NULL
-          AND id IN (
-              SELECT "sharePermissionId" FROM "EmailThreadPermission" WHERE "threadId" = $1
-          )
+            sp."linkShareAccessLevel" AS "access_level!: AccessLevel"
+        FROM "EmailThreadPermission" tp
+        JOIN LATERAL (
+            SELECT s."linkShareAccessLevel"
+            FROM "SharePermission" s
+            WHERE s.id = tp."sharePermissionId"
+              AND s."linkShare" = 'PUBLIC'
+              AND s."linkShareAccessLevel" IS NOT NULL
+            OFFSET 0
+        ) sp ON true
+        WHERE macro_try_parse_thread_uuid(tp."threadId") = $1
+          AND macro_try_parse_thread_uuid(tp."threadId") IS NOT NULL
         "#,
-        &thread_id_str
+        thread_id
     )
     .fetch_all(pool)
     .await?;
@@ -398,25 +413,24 @@ async fn explain_thread_link_shares(
         SELECT
             sp."linkShareAccessLevel" AS "access_level!: AccessLevel",
             owner_tu.team_id AS "owner_team_id!"
-        FROM "SharePermission" sp
-        JOIN team_user owner_tu
-          ON owner_tu.team_id::text = ANY($2)
-        WHERE sp."linkShareAccessLevel" IS NOT NULL
-          AND sp."linkShare" = 'TEAM'
-          AND sp.id IN (
-              SELECT "sharePermissionId" FROM "EmailThreadPermission" WHERE "threadId" = $1
-          )
-          AND EXISTS (
-              SELECT 1
-              FROM email_threads t
-              JOIN email_links l ON l.id = t.link_id
-              WHERE t.id = $3::uuid
-                AND owner_tu.user_id = l.macro_id
-          )
+        FROM "EmailThreadPermission" tp
+        JOIN LATERAL (
+            SELECT s."linkShareAccessLevel"
+            FROM "SharePermission" s
+            WHERE s.id = tp."sharePermissionId"
+              AND s."linkShare" = 'TEAM'
+              AND s."linkShareAccessLevel" IS NOT NULL
+            OFFSET 0
+        ) sp ON true
+        JOIN email_threads t ON t.id = $1
+        JOIN email_links l ON l.id = t.link_id
+        JOIN team_user owner_tu ON owner_tu.user_id = l.macro_id
+        WHERE macro_try_parse_thread_uuid(tp."threadId") = $1
+          AND macro_try_parse_thread_uuid(tp."threadId") IS NOT NULL
+          AND owner_tu.team_id::text = ANY($2)
         "#,
-        &thread_id_str,
-        &source_ids.0,
         thread_id,
+        &source_ids.0,
     )
     .fetch_all(pool)
     .await?;

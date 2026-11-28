@@ -143,7 +143,21 @@ async fn load_state(connection: &mut PgConnection, entity: &Entity<'_>) -> TeamS
             UNION ALL
             SELECT l.macro_id, tp."sharePermissionId"
             FROM email_threads t JOIN email_links l ON l.id = t.link_id
-            LEFT JOIN "EmailThreadPermission" tp ON tp."threadId" = t.id::text
+            LEFT JOIN LATERAL (
+                SELECT tp."sharePermissionId"
+                FROM "EmailThreadPermission" tp
+                JOIN LATERAL (
+                    SELECT s."createdAt"
+                    FROM "SharePermission" s
+                    WHERE s.id = tp."sharePermissionId"
+                    OFFSET 0
+                ) sp ON true
+                WHERE macro_try_parse_thread_uuid(tp."threadId") = t.id
+                  AND macro_try_parse_thread_uuid(tp."threadId") IS NOT NULL
+                ORDER BY (tp."threadId" = t.id::text) DESC,
+                         sp."createdAt", tp."threadId" COLLATE "C"
+                LIMIT 1
+            ) tp ON true
             WHERE $2 = 'email_thread' AND t.id = $3
             UNION ALL
             SELECT c.user_id, c.share_permission_id FROM call_entities c
