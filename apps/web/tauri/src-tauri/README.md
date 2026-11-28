@@ -639,18 +639,22 @@ branch, and `--no-default-features` builds do not auto-install native updates.
 `../desktop-release.json` is the public release configuration; its checked-in
 defaults disable updates for local builds. `bun apps/web/scripts/desktop-release.mjs prepare <ref>`
 (run from the repository root) updates this tracked file in CI
-before Nix evaluates either package. Both packages receive the same native version,
+before the Ubuntu AppImage build and the macOS Nix build. Both packages receive the same native version,
 OTA compatibility build number, and source commit timestamp for the embedded
 frontend. That timestamp is earlier than the OTA bundle the web deploy builds from
 the same commit (numbered by build time), so the embedded bundle manifest also
-records the commit (`prepare` writes `gitSha` into `desktop-release.json`, since
-the file it rewrites leaves the Nix flake without a rev; Nix passes it as
-`GIT_SHA`), and desktop update checks send it as
+records the commit (`prepare` writes `gitSha` into `desktop-release.json` and
+both builds pass it as `GIT_SHA`), and desktop update checks send it as
 `current_git_sha` while the embedded bundle is active: the server offers no
 update when the deployed bundle comes from that commit. Existing `vYEAR.MONTH.DAY.REVISION` tags map to
 `YEAR.MMDD.REVISION` SemVer, e.g. `v2026.10.6.1` → `2026.1006.1`. Three-part stable
 SemVer tags also work. Each component must be at most 9999. Do not reuse a version
 or rebuild an already published tag; publish a higher version for fixes/reverts.
+
+The Linux release workflow builds the AppImage with Tauri on a digest-pinned
+Ubuntu 24.04 image and records the installed packages in the build log. It checks
+the outer runtime and bundled ELF files against the image's glibc 2.39, including
+its ABI tags. The same file must start on Ubuntu 24.04, Debian 13 and Ubuntu 26.04.
 
 The combined desktop workflow is the only publisher. It exports the final
 relocated/signed macOS app, notarizes and staples it, and archives it as

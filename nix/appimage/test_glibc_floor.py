@@ -1,12 +1,13 @@
 """Real-ELF fixtures for the glibc floor check; uses a fake version prefix."""
 
+import struct
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 import glibc_floor
-from glibc_floor import check, fix, parse_version
+from glibc_floor import Elf, check, parse_version
 
 PREFIX = "FAKE_"
 FLOOR = (1, 0)
@@ -55,42 +56,33 @@ class GlibcFloorTest(unittest.TestCase):
         self.assertIn("FAKE_2.0", failures[0])
         self.assertIn("new_fn", failures[0])
 
-    def test_fix_rejects_unknown_symbols(self):
-        self.user("libnew", ["new_fn"])
-        with self.assertRaisesRegex(RuntimeError, "new_fn"):
-            fix(self.appdir, FLOOR, PREFIX, known={"sqrtf"})
-
-    def test_fix_makes_check_pass_and_keeps_old_symbols_versioned(self):
-        lib = self.user("libnew", ["sqrtf", "old_fn"])
-        patched = fix(self.appdir, FLOOR, PREFIX, known={"sqrtf"})
-        self.assertEqual(patched, [lib])
-        self.assertEqual(check(self.appdir, FLOOR, PREFIX)[1], [])
-        symbols = subprocess.check_output(["objdump", "-T", str(lib)], text=True)
-        self.assertRegex(symbols, r"\*UND\*\s+0+\s+Base\s+sqrtf")
-        self.assertRegex(symbols, r"\(FAKE_1\.0\)\s+old_fn")
-        # Idempotent: a second run has nothing left to do.
-        self.assertEqual(fix(self.appdir, FLOOR, PREFIX, known={"sqrtf"}), [])
-
-    def test_patched_library_still_loads(self):
-        lib = self.user("libnew", ["sqrtf", "old_fn"])
-        fix(self.appdir, FLOOR, PREFIX, known={"sqrtf"})
-        harness = self.root / "load.c"
-        harness.write_text(
-            '#include <dlfcn.h>\n#include <stdio.h>\n'
-            'int main(int c, char **v){ void *h = dlopen(v[1], RTLD_NOW);'
-            ' if(!h){puts(dlerror());return 1;}'
-            ' int (*u)(void)=dlsym(h,"use"); return u()==4?0:2; }\n'
+    def test_check_rejects_unknown_glibc_abi_tag(self):
+        (self.root / "fake.map").write_text(
+            "GLIBC_ABI_GNU2_TLS { global: old_fn; };\n"
         )
-        program = self.root / "load"
-        self.cc([str(harness), "-ldl", "-o", str(program)])
-        subprocess.check_call(
-            [str(program), str(lib)], env={"LD_LIBRARY_PATH": str(self.root)}
-        )
+        self.cc(["-shared", "-fPIC", f"-Wl,--version-script={self.root}/fake.map",
+                 "-Wl,-soname,libfake.so.1", "-o", str(self.root / "libfake.so.1"),
+                 str(self.root / "fake.c")])
+        self.user("libtagged", ["old_fn"])
+        _, failures = check(self.appdir)
+        self.assertEqual(len(failures), 1)
+        self.assertIn("GLIBC_ABI_GNU2_TLS", failures[0])
+
+        available = frozenset(Elf(self.root / "libfake.so.1").definitions())
+        self.assertEqual(check(self.appdir, abi_versions=available)[1], [])
 
     def test_shipped_defaults(self):
         self.assertEqual(glibc_floor.FLOOR, (2, 39))
         self.assertEqual(parse_version("2.2.5"), (2, 2, 5))
-        self.assertFalse(glibc_floor.OLD_VERSION_EXISTS & glibc_floor.SHIMMED)
+
+    def test_check_rejects_hidden_version_requirements(self):
+        lib = self.user("libstripped", ["new_fn"])
+        data = bytearray(lib.read_bytes())
+        struct.pack_into("<Q", data, 0x28, 0)
+        struct.pack_into("<HH", data, 0x3C, 0, 0)
+        lib.write_bytes(data)
+        with self.assertRaisesRegex(ValueError, "version requirements"):
+            check(self.appdir, FLOOR, PREFIX)
 
 
 if __name__ == "__main__":

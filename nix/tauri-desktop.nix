@@ -38,8 +38,8 @@
       # bundle only reaches PostHog — and therefore only resolves feature
       # flags — when this key is present while the frontend derivation builds.
       # Evaluation is pure by default and `builtins.getEnv` then returns "", so
-      # the release workflows export the key and build with `--impure` (see
-      # `xtask_workflows/.../scripts/build_appimage.sh` and `build_dmg.sh`).
+      # the DMG release workflow exports the key and builds with `--impure`
+      # (see `xtask_workflows/.../scripts/build_dmg.sh`).
       # An empty value stays a warning-free flag-less build: that is what ad-hoc
       # local `nix build .#tauri-desktop-*` runs get. The value is a PostHog
       # *project* key, public by design — it ships inside every web and mobile
@@ -767,17 +767,6 @@
         libproxy = tauriPortableLibproxy;
       };
       appimageGioModulePath = "${tauriPortableGlibNetworking}/lib/gio/modules";
-      # Fallbacks for glibc >= 2.42 functions (see appimage/glibc_floor.py).
-      # No fortify or stack protector: the shim must not need new glibc itself.
-      tauriGlibcCompat = pkgs.runCommandCC "macro-glibc-compat" {
-        hardeningDisable = [ "fortify" "stackprotector" ];
-      } ''
-        mkdir -p "$out/lib"
-        $CC -shared -fPIC -O2 -Wall -Werror -Wl,-soname,libmacro-glibc-compat.so \
-          ${./appimage/glibc_compat.c} -o "$out/lib/libmacro-glibc-compat.so"
-      '';
-      # Symbol redirection needs --rename-dynamic-symbols (PatchELF 0.18+).
-      appimagePatchelf = pkgs.patchelfUnstable;
       tauriLinuxdeployAppimagePlugin = pkgs.stdenvNoCC.mkDerivation {
         pname = "linuxdeploy-plugin-appimage-patched";
         version = "1-alpha-20250213-1";
@@ -803,21 +792,8 @@
             # Same libproxy version/ABI and dependencies, but without nixpkgs'
             # hardcoded schema lookup. Replace the backend before ELF relocation.
             install -m0755 ${tauriPortableLibproxy}/lib/libproxy/libpxbackend-1.0.so "$appdir/usr/lib/libpxbackend-1.0.so"
-            # linuxdeploy never bundles libc, so the host's libc must satisfy
-            # every symbol version. Ship the small fallback for functions that
-            # only new glibc has, and the two libraries linuxdeploy excludes
-            # although Pango and libgcrypt need newer ones than Ubuntu 24.04 and
-            # Debian 13 ship. All three are relocated like the other libraries.
-            install -m0755 ${tauriGlibcCompat}/lib/libmacro-glibc-compat.so "$appdir/usr/lib/libmacro-glibc-compat.so"
-            install -m0755 ${lib.getLib pkgs.fontconfig}/lib/libfontconfig.so.1 "$appdir/usr/lib/libfontconfig.so.1"
-            install -m0755 ${lib.getLib pkgs.libgpg-error}/lib/libgpg-error.so.0 "$appdir/usr/lib/libgpg-error.so.0"
-            export PATH="${lib.makeBinPath [ appimagePatchelf ]}:$PATH"
+            export PATH="${lib.makeBinPath [ pkgs.patchelf ]}:$PATH"
             ${pkgs.python3}/bin/python3 ${./appimage/relocate.py} "$appdir"
-            # Nixpkgs links against a newer glibc than the oldest host we
-            # support. Lower the few too-new requirements, then fail the build
-            # if any ELF file still needs a glibc above the floor (2.39).
-            ${pkgs.python3}/bin/python3 ${./appimage/glibc_floor.py} fix "$appdir"
-            ${pkgs.python3}/bin/python3 ${./appimage/glibc_floor.py} check "$appdir"
           fi
           exec @plugin@ "''${args[@]}"
           EOF
@@ -1429,7 +1405,7 @@
           {
             nativeBuildInputs = [
               pkgs.python3
-              appimagePatchelf
+              pkgs.patchelf
               pkgs.stdenv.cc
               pkgs.pkg-config
             ];
