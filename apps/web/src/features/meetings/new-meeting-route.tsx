@@ -79,7 +79,9 @@ function NewMeetingSetup(props: {
     scheduledStart: null,
     scheduledEnd: null,
     channelId: null,
-    recordingEnabled: meeting.isSuccess && meeting.data.recordingEnabled,
+    recordingEnabled: meeting.isSuccess
+      ? meeting.data.recordingEnabled
+      : undefined,
   });
 
   async function rename(title: string) {

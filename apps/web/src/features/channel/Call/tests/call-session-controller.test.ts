@@ -35,6 +35,7 @@ function setup() {
       snapshot: () => null,
       bootstrapChannelId: () => null,
     } as unknown as NativeCallState,
+    setRecordingEnabled: vi.fn(),
     jsConnect,
     jsDisconnect,
     clearOptimisticJoin: vi.fn(),

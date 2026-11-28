@@ -9,7 +9,9 @@ import { MeetingSessionProvider } from '../meeting-session-provider';
 import { createMeetingSessionLifecycle } from '../primitives/meeting-session-lifecycle';
 import { MeetingPage } from './meeting-page';
 
-const callContext = vi.hoisted(() => ({ recordingEnabled: false }));
+const callContext = vi.hoisted(() => ({
+  recordingEnabled: false as boolean | undefined,
+}));
 vi.mock('../../channel/Call/CallContext', () => ({
   useCallContext: () => ({
     recordingEnabled: () => callContext.recordingEnabled,
@@ -79,13 +81,20 @@ it.each([{ authenticated: true }, { authenticated: false }])(
 it.each([
   { authenticated: true, recordingEnabled: false },
   { authenticated: false, recordingEnabled: false },
-  { authenticated: true, recordingEnabled: undefined },
 ])(
-  'pre-join hides the recording notice unless the service says true ($recordingEnabled)',
+  'pre-join hides the recording notice only for an explicit false ($authenticated)',
   (options) => {
     renderPreJoin(options);
     expect(screen.queryByRole('note')).toBeNull();
     expect(screen.queryByText(NOTICE, { exact: false })).toBeNull();
+  }
+);
+
+it.each([{ authenticated: true }, { authenticated: false }])(
+  'pre-join keeps the recording notice when the flag is missing (member=$authenticated)',
+  ({ authenticated }) => {
+    renderPreJoin({ recordingEnabled: undefined, authenticated });
+    expect(screen.getByRole('note').textContent).toContain(NOTICE);
   }
 );
 
@@ -105,10 +114,19 @@ it('the in-call notice follows the active call', async () => {
   callContext.recordingEnabled = false;
   render(() => <CallInCallRecordingNotice />);
   expect(screen.queryByRole('note')).toBeNull();
+  cleanup();
+  callContext.recordingEnabled = undefined;
+  render(() => <CallInCallRecordingNotice />);
+  expect(screen.getByRole('note')).toBeTruthy();
 });
 
-it('RecordingNotice renders nothing for false and undefined', () => {
+it('RecordingNotice hides for false and shows for true and undefined', () => {
   render(() => <RecordingNotice recordingEnabled={false} />);
-  render(() => <RecordingNotice recordingEnabled={undefined} />);
   expect(screen.queryByRole('note')).toBeNull();
+  cleanup();
+  render(() => <RecordingNotice recordingEnabled={undefined} />);
+  expect(screen.getByRole('note')).toBeTruthy();
+  cleanup();
+  render(() => <RecordingNotice recordingEnabled={true} />);
+  expect(screen.getByRole('note')).toBeTruthy();
 });
