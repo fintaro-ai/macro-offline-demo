@@ -26,6 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 RUN curl --fail --silent --show-error --location --retry 3 -o /tmp/lok.tar.gz \
     https://github.com/CollaboraOnline/online/releases/download/for-code-assets/core-co-25.04-assets.tar.gz \
+    && echo "c292e9bcba963900965ba5dd7d730ddea270a94f161a61c35edefc5d27298fc8  /tmp/lok.tar.gz" | sha256sum -c - \
     && tar -xzf /tmp/lok.tar.gz \
     && rm /tmp/lok.tar.gz
 

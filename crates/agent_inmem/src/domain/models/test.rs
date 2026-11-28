@@ -3,7 +3,7 @@ use chat::domain::models::CHAT_MODELS;
 
 #[test]
 fn advertised_models_lead_with_auto_then_chat_then_routed() {
-    let models = advertised_models();
+    let models = advertised_models(true);
     assert_eq!(
         models
             .iter()
@@ -25,9 +25,16 @@ fn advertised_models_lead_with_auto_then_chat_then_routed() {
 }
 
 #[test]
+fn advertises_cerebras_only_when_configured() {
+    let model = "cerebras/gpt-oss-120b";
+    assert!(advertised_models(true).contains(&model));
+    assert!(!advertised_models(false).contains(&model));
+}
+
+#[test]
 fn removed_provider_is_not_advertised() {
     assert!(
-        advertised_models()
+        advertised_models(true)
             .iter()
             .all(|model| !model.starts_with("fireworks/"))
     );
@@ -68,7 +75,7 @@ fn routed_models_use_known_providers() {
 
 #[test]
 fn every_advertised_model_has_an_explicit_image_capability() {
-    for model in advertised_models() {
+    for model in advertised_models(true) {
         assert!(
             super::supports_images(model).is_some(),
             "missing capability: {model}"
@@ -80,7 +87,7 @@ fn every_advertised_model_has_an_explicit_image_capability() {
 /// would be summarized against a guess.
 #[test]
 fn every_advertised_model_has_a_context_window() {
-    for model in advertised_models() {
+    for model in advertised_models(true) {
         assert!(
             super::context_window(model).is_some(),
             "missing context window: {model}"

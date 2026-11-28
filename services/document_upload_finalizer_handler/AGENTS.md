@@ -45,6 +45,10 @@ initializes markdown content.
 
 - `cargo test -p document_upload_finalizer_handler` (`SQLX_OFFLINE` unset).
 
+## Gotchas
+
+- The local worker readiness probe reads `/tmp/document-upload-finalizer-ready`.
+
 ## Related
 
 - Skill: `new-service`

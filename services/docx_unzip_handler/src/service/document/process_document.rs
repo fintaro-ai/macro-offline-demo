@@ -9,21 +9,40 @@ use crate::{
     service,
 };
 
-#[tracing::instrument(skip(ctx), fields(key=%key, bucket=%bucket))]
-/// Create a list of document bom parts from a document key parts and a bucket.
-pub async fn process(
-    ctx: context::Context,
-    bucket: &String,
-    key: &String,
-) -> Result<(), anyhow::Error> {
-    let document_key_parts = match DocumentKeyParts::from_s3_key(key) {
-        Ok(parts) => parts,
-        Err(e) => {
-            tracing::error!(error=?e, "invalid key format");
-            return Err(e);
-        }
-    };
+const MAX_DOCX_UPLOAD_BYTES: usize = 64 * 1024 * 1024;
 
+/// Processes an event from the Lambda's configured S3 trigger.
+pub async fn process(ctx: context::Context, bucket: &str, key: &str) -> anyhow::Result<()> {
+    let parts = DocumentKeyParts::from_s3_key(key)?;
+    process_document(ctx, bucket, parts, None).await
+}
+
+/// Processes a queue event only for the configured upload bucket and within the size limit.
+pub(crate) async fn process_local_upload(
+    ctx: context::Context,
+    upload_bucket: &str,
+    bucket: &str,
+    key: &str,
+) -> anyhow::Result<()> {
+    anyhow::ensure!(bucket == upload_bucket, "unexpected DOCX upload bucket");
+    let parts = DocumentKeyParts::from_s3_key(key)?;
+
+    // Reject oversized queue uploads before enqueuing work for the converter.
+    let data = ctx
+        .s3_client
+        .get_limited(bucket, &parts.to_key(), MAX_DOCX_UPLOAD_BYTES)
+        .await
+        .context("could not download DOCX upload")?;
+
+    process_document(ctx, bucket, parts, Some(data)).await
+}
+
+async fn process_document(
+    ctx: context::Context,
+    bucket: &str,
+    document_key_parts: DocumentKeyParts,
+    local_document_data: Option<Vec<u8>>,
+) -> anyhow::Result<()> {
     let span = tracing::span!(Level::TRACE, "process", document_id=%document_key_parts.document_id, document_bom_id=%document_key_parts.document_bom_id);
     let _guard = span.enter();
 
@@ -57,15 +76,12 @@ pub async fn process(
         return Err(e);
     }
 
-    let document_data = match ctx
-        .s3_client
-        .get(bucket, &document_key_parts.to_key())
-        .await
-    {
-        Ok(d) => d,
-        Err(e) => {
-            tracing::error!(error=?e, "unable to retrieve document");
-            return Err(e);
+    let document_data = match local_document_data {
+        Some(data) => data,
+        None => {
+            ctx.s3_client
+                .get(bucket, &document_key_parts.to_key())
+                .await?
         }
     };
 

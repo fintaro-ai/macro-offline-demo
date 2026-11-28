@@ -674,7 +674,8 @@ the shimmer.
   agent icons. The in-memory catalog leads with **Auto**, where Jev sorts each
   turn's prompt: hard prompts run on **Opus 5.5**, simple ones on **Fast**, and
   the rest on **GPT-6.1 Sol**. It then offers the closed Anthropic and OpenAI chat
-  models; the open-weight **GPT OSS 120B**; and **Fast**. The Anthropic models
+  models and **Fast**. It also offers the open-weight **GPT OSS 120B** when
+  Cerebras is configured. The Anthropic models
   are **Sonnet 5.5**, **Opus 5.5**, and **Haiku 5.5**; older Claude versions
   (Sonnet 5, Opus 5, Haiku 4.5, Fable 5.1) are not offered.
   Selecting a model here selects
@@ -2635,7 +2636,8 @@ Free users see only Fast in model discovery and the live session
 picker. New and resumed sessions replace an inaccessible saved model with Fast.
 A direct request to select a paid model is rejected, and each prompt rechecks
 permissions before inference, including after a plan downgrade. Permission
-lookup failures prevent inference. Paid users retain the full supported catalog.
+lookup failures prevent inference. Paid users see the supported catalog.
+Cerebras appears only when the deployment has configured the provider.
 Cursor and paired external runtimes keep their own model rules.
 
 To verify, start a Macro conversation as a free user with a previously saved

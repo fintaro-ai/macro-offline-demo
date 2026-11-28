@@ -1,6 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use macro_entrypoint::{SQS_POLL_TIMEOUT, WorkerReadiness};
+
 use anyhow::Context as _;
 use aws_sdk_sqs::types::Message;
 use lambda_runtime::tracing;
@@ -18,13 +20,20 @@ maybe_env_vars! {
 }
 
 /// Run the LocalStack SQS polling adapter.
-pub async fn run_local_sqs_worker(context: Arc<AppContext>) -> Result<(), anyhow::Error> {
+pub fn run_local_sqs_worker(
+    context: Arc<AppContext>,
+    readiness: WorkerReadiness,
+) -> impl Future<Output = anyhow::Result<()>> {
+    run(context, readiness)
+}
+
+async fn run(context: Arc<AppContext>, readiness: WorkerReadiness) -> anyhow::Result<()> {
     let queue_url = DocumentUploadFinalizerQueueUrl::new()
         .map(|queue_url| queue_url.to_string())
         .unwrap_or_else(default_queue_url);
     let sqs_client = aws_sdk_sqs::Client::new(&macro_aws_config::get_macro_aws_config().await);
 
-    poll_forever(context, sqs_client, queue_url).await
+    poll_forever(context, sqs_client, queue_url, readiness).await
 }
 
 fn default_queue_url() -> String {
@@ -41,19 +50,21 @@ async fn poll_forever(
     context: Arc<AppContext>,
     sqs_client: aws_sdk_sqs::Client,
     queue_url: String,
+    mut readiness: WorkerReadiness,
 ) -> Result<(), anyhow::Error> {
     loop {
-        let response = match sqs_client
+        let poll = sqs_client
             .receive_message()
             .queue_url(&queue_url)
             .wait_time_seconds(20)
             .max_number_of_messages(10)
-            .send()
-            .await
-        {
-            Ok(response) => response,
-            Err(error) => {
-                tracing::warn!(error=?error, %queue_url, "failed to poll document upload finalizer queue");
+            .send();
+        let poll = tokio::time::timeout(SQS_POLL_TIMEOUT, poll).await;
+        readiness.record(matches!(&poll, Ok(Ok(_))))?;
+        let response = match poll {
+            Ok(Ok(response)) => response,
+            failure => {
+                tracing::warn!(error=?failure, "failed to poll document upload finalizer queue");
                 tokio::time::sleep(Duration::from_secs(5)).await;
                 continue;
             }

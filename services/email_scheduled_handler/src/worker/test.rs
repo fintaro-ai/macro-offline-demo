@@ -16,7 +16,9 @@ impl Scan for Counting {
 }
 
 async fn run_for(scanner: &Counting, interval: Duration, run: Duration) {
-    run_loop(scanner, interval, tokio::time::sleep(run)).await;
+    run_loop(scanner, interval, |_| Ok(()), tokio::time::sleep(run))
+        .await
+        .unwrap();
 }
 
 #[tokio::test(start_paused = true)]
@@ -41,9 +43,20 @@ async fn failed_scan_does_not_stop_the_loop() {
         fail_first: 2,
     };
 
-    run_for(&scanner, Duration::from_secs(60), Duration::from_secs(270)).await;
+    let mut rounds_ready = Vec::new();
+    run_loop(
+        &scanner,
+        Duration::from_secs(60),
+        |ready| {
+            rounds_ready.push(ready);
+            Ok(())
+        },
+        tokio::time::sleep(Duration::from_secs(270)),
+    )
+    .await
+    .unwrap();
 
-    // The first two rounds fail, later rounds still run.
+    assert_eq!(rounds_ready, [false, false, true, true, true]);
     assert_eq!(calls.load(Ordering::SeqCst), 5);
 }
 
@@ -55,7 +68,14 @@ async fn shutdown_before_first_tick_runs_no_scan() {
         fail_first: 0,
     };
 
-    run_loop(&scanner, Duration::from_secs(60), std::future::ready(())).await;
+    run_loop(
+        &scanner,
+        Duration::from_secs(60),
+        |_| Ok(()),
+        std::future::ready(()),
+    )
+    .await
+    .unwrap();
 
     assert_eq!(calls.load(Ordering::SeqCst), 0);
 }

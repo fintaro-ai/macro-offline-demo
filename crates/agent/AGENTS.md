@@ -20,7 +20,8 @@ and usage metering.
   `anthropic/<model>` id) makes the router serve every `google/*` id with that
   model, for deployments without a Gemini key. Only `ANTHROPIC_API_KEY` and
   `OPENAI_API_KEY` are required; `CEREBRAS_API_KEY` and
-  `GOOGLE_GENERATIVE_AI_API_KEY` are optional (empty counts as unset). Ids of a
+  `GOOGLE_GENERATIVE_AI_API_KEY` are optional (empty counts as unset). The
+  legacy self-hosted Cerebras placeholders also count as unset. Ids of a
   provider without its key fail with `AgentError::ProviderNotConfigured`;
   `route_or_default` never reroutes them to Anthropic, only unknown ids.
 - `AgentLoop::with_streamed_tool_calls` opts hosts into early tool-call

@@ -14,6 +14,7 @@ export type Bindings = CanvasBrowserConfig & {
   /** Self-host: Anthropic-compatible gateway origin (no `/v1`), replacing
    * api.anthropic.com. Same meaning as the agent harness's variable. */
   ANTHROPIC_BASE_URL: string | undefined;
+  /** Optional: only needed when a request names the `cerebras` provider. */
   CEREBRAS_API_KEY: string | undefined;
   OPENAI_API_KEY: string | undefined;
   /** Self-host: OpenAI-compatible gateway base URL including `/v1`. */
@@ -48,12 +49,13 @@ function validateEnv(rawEnv: Bindings) {
     INTERNAL_API_KEY,
     EDIT_MODELS_OVERRIDE,
   } = rawEnv;
+  const cerebrasKey = CEREBRAS_API_KEY?.trim();
   return envsafe(
     {
       ANTHROPIC_API_KEY: str({ allowEmpty: false }),
       // Empty when unset: the providers keep their default endpoints.
       ANTHROPIC_BASE_URL: str({ default: '', allowEmpty: true }),
-      CEREBRAS_API_KEY: str({ allowEmpty: false }),
+      CEREBRAS_API_KEY: str({ default: '', allowEmpty: true }),
       OPENAI_API_KEY: str({ allowEmpty: false }),
       OPENAI_BASE_URL: str({ default: '', allowEmpty: true }),
       // Empty when unset; resolving a `google` model then fails loudly at
@@ -70,7 +72,12 @@ function validateEnv(rawEnv: Bindings) {
       env: {
         ANTHROPIC_API_KEY,
         ANTHROPIC_BASE_URL,
-        CEREBRAS_API_KEY,
+        // Older self-hosted workloads supply dummy credentials.
+        CEREBRAS_API_KEY:
+          cerebrasKey === 'local-cerebras-key' ||
+          cerebrasKey === 'unused-cerebras-key'
+            ? undefined
+            : cerebrasKey,
         OPENAI_API_KEY,
         OPENAI_BASE_URL,
         GOOGLE_GENERATIVE_AI_API_KEY,

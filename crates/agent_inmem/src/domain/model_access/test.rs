@@ -17,15 +17,15 @@ fn free_access_is_exact_and_paid_access_preserves_routed_models() {
 
 #[test]
 fn retired_paid_model_uses_the_supported_chat_default() {
-    let models = super::super::models::advertised_models();
+    let models = super::super::models::advertised_models(false);
     let access = SessionModels::new(ModelAccess::Paid, None);
 
     assert_eq!(
-        access.default_model("fireworks/kimi-k3", models),
+        access.default_model("fireworks/kimi-k3", &models),
         PAID_DEFAULT_MODEL
     );
     assert_eq!(
-        access.default_model("openai/gpt-6-astra", models),
+        access.default_model("openai/gpt-6-astra", &models),
         "openai/gpt-6-astra"
     );
 }
