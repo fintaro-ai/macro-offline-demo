@@ -96,3 +96,4 @@ bunfig.toml
 
 # Android benchmark output (scripts/android-benchmark)
 android-benchmark-results/
+feature-videos/

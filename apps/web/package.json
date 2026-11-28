@@ -31,6 +31,7 @@
     "native:e2e:check": "tsc -p tests/native/tsconfig.json && tsc -p tests/native/tsconfig.browser.json",
     "native:e2e:matrix": "bash tests/native/run.sh --matrix",
     "native:e2e:generate-fixtures": "bun tests/native/generate-fixtures.ts",
+    "feature-video": "bun scripts/feature-video.ts",
     "local:e2e": "LOCAL_E2E=true bunx playwright test",
     "local:e2e:ui": "LOCAL_E2E=true bunx playwright test --ui",
     "gen-api": "bun scripts/generate-api-schema.ts",
