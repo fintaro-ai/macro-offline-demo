@@ -95,6 +95,9 @@ targets:
       properties:
         aps-environment: production
         com.apple.developer.associated-domains:
+          - applinks:workspace.fintaro.ai
+          - applinks:macro.fintaro.ai
+          - applinks:macro.servas.ai
           - applinks:macro.com
           - applinks:dev.macro.com
           - applinks:staging.macro.com

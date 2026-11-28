@@ -52,6 +52,10 @@ stored results and otherwise opens the PDF without optional overlays.
 
 ## Product identity
 
+Build app links with `getWebOrigin()` and MCP setup URLs with `SERVER_HOSTS`.
+Keep published origins in the shared editor's `LEGACY_APP_ORIGINS` and native
+app-link lists; see [app domain migration](../../docs/guides/app-domain-migration.md).
+
 Set `VITE_APP_NAME` at build time to override the default name, Macro.
 The Vite `appBranding` plugin and runtime use this same value for HTML,
 manifest, and app labels. Set `BRANDING_ASSET_DIR` to a build-host directory

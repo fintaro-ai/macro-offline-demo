@@ -498,7 +498,7 @@ service_url! {
         pub AppServiceUrl {
             local: "http://localhost:3000",
             dev: "https://dev.macro.com",
-            prod: "https://macro.com",
+            prod: "https://workspace.fintaro.ai",
         },
         /// Authentication service API URL.
         pub AuthServiceUrl {

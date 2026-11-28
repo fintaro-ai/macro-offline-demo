@@ -79,7 +79,7 @@ const DEV_SERVICE_URLS: ServiceUrlMap = {
  * Prod Service URLs
  */
 const PROD_SERVICE_URLS: ServiceUrlMap = {
-  [ServiceUrl.APP_SERVICE_URL]: 'https://macro.com',
+  [ServiceUrl.APP_SERVICE_URL]: 'https://workspace.fintaro.ai',
   [ServiceUrl.PREVIEW_GATEWAY_URL]: 'https://gateway.macro.com/preview',
   [ServiceUrl.ARTIFACT_CONTENT_URL]:
     'https://artifacts.macro-agent-gateway.com',
