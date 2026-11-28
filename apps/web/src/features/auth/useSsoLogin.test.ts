@@ -39,7 +39,8 @@ vi.mock('@core/auth/native-auth', () => ({
   openDesktopAuthSession: mocks.openDesktopAuthSession,
   DESKTOP_AUTH_CALLBACK_URL: 'macro:///login',
 }));
-vi.mock('@core/util/platform', () => ({
+vi.mock('@core/util/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@core/util/platform')>()),
   isPlatform: (target: string) => mocks.platform === target,
 }));
 vi.mock('@core/util/postLoginRedirect', () => ({
