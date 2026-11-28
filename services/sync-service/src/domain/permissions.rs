@@ -31,6 +31,8 @@ pub struct AuthToken {
     pub(crate) document_id: String,
     pub access_level: AccessLevel,
     pub actor: Option<String>,
+    /// The scope the actor's access was granted in, for a document token.
+    pub bot_scope: Option<String>,
     pub session_kind: SessionKind,
     pub expires_at: Option<usize>,
 }

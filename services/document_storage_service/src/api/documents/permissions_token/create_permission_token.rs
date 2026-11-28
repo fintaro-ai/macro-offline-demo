@@ -8,10 +8,16 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use documents_hex::domain::permission_token::encode_permission_token;
+use documents_hex::domain::{
+    models::DocumentError,
+    permission_token::{BotTokenScope, encode_scoped_permission_token},
+};
 use entity_access::domain::models::EntityPermission;
 use entity_access::inbound::axum_extractors::DocumentAccessExtractor;
-use macro_authorization::{AnyPrincipal, MacroAuthorization, OptionalMacroAuthorizationExtractor};
+use macro_authorization::{
+    AnyPrincipal, BotScope, MacroAuthorization, OptionalMacroAuthorizationExtractor,
+};
+use macro_sync_service_jwt::DocumentPermissionToken;
 use model::response::ErrorResponse;
 use models_permissions::share_permission::access_level::{AccessLevel, ViewAccessLevel};
 use serde::Deserialize;
@@ -50,6 +56,31 @@ fn token_identity(
     }
 }
 
+#[derive(Debug)]
+enum TokenError {
+    Forbidden,
+    Encode(DocumentError),
+}
+
+fn document_token(
+    authorization: Option<&MacroAuthorization>,
+    document_id: String,
+    access_level: AccessLevel,
+    secret: &str,
+) -> Result<DocumentPermissionToken, TokenError> {
+    let (user_id, actor) = token_identity(authorization).map_err(|()| TokenError::Forbidden)?;
+    // The scope the caller's access was resolved in.
+    let bot_scope = match authorization {
+        Some(MacroAuthorization::Bot(bot)) => Some(match bot.bot_scope {
+            BotScope::Team => BotTokenScope::Team,
+            BotScope::User => BotTokenScope::User,
+        }),
+        _ => None,
+    };
+    encode_scoped_permission_token(user_id, document_id, access_level, secret, actor, bot_scope)
+        .map_err(TokenError::Encode)
+}
+
 /// Generates a document permissions token for a provided document id
 #[utoipa::path(
         tag = "document",
@@ -83,35 +114,29 @@ pub async fn handler(
     if let Some(actor) = user.acting_entity() {
         tracing::Span::current().record("actor", tracing::field::display(actor));
     }
-    let (user_id, actor) = token_identity(user.authorization.as_ref()).map_err(|()| {
-        (
-            StatusCode::FORBIDDEN,
-            Json(ErrorResponse {
-                message: "forbidden".into(),
-            }),
-        )
-            .into_response()
-    })?;
-
     let access_level = match users_access_level.entity_access_receipt.entity_permission() {
         EntityPermission::AccessLevel { access_level } => *access_level,
         _ => AccessLevel::View,
     };
 
-    let token = encode_permission_token(
-        user_id,
+    let token = document_token(
+        user.authorization.as_ref(),
         document_id,
         access_level,
         state.config.document_permission_jwt.as_ref(),
-        actor,
     )
-    .map_err(|e| {
-        tracing::error!(error=?e, "unable to encode jwt");
-
+    .map_err(|error| {
+        let (status, message) = match error {
+            TokenError::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
+            TokenError::Encode(error) => {
+                tracing::error!(?error, "unable to encode jwt");
+                (StatusCode::INTERNAL_SERVER_ERROR, "unable to encode jwt")
+            }
+        };
         (
-            StatusCode::INTERNAL_SERVER_ERROR,
+            status,
             Json(ErrorResponse {
-                message: "unable to encode jwt".into(),
+                message: message.into(),
             }),
         )
             .into_response()

@@ -15,6 +15,7 @@ impl SyncSession {
             pending_editors: Arc::new(Mutex::new(Default::default())),
             mapped_writing_peers: Mutex::new(Default::default()),
             surface_lifecycle: Mutex::new(None),
+            access_checks: Mutex::new(Default::default()),
             source_migration: Mutex::new(None),
             mutation_barrier: futures::lock::Mutex::new(()),
         }
@@ -23,7 +24,6 @@ impl SyncSession {
     /// Fetch the durable object
     /// Upgrades the request to a websocket request connected to the document session
     pub(super) async fn fetch(self: &Rc<Self>, req: Request) -> Result<Response> {
-        let _barrier = self.mutation_barrier.lock().await;
         let set_allow_origin = if let Some(origin) = req
             .headers()
             .get("Origin")
@@ -63,7 +63,9 @@ impl SyncSession {
             &self.env,
             &self.state,
             async {
-                self.inner_fetch(req)
+                let access = self.current_access(&req).await;
+                let _barrier = self.mutation_barrier.lock().await;
+                self.inner_fetch(req, access)
                     .await
                     .context("DurableObject::fetch error")
             }
@@ -83,7 +85,7 @@ impl SyncSession {
             ws.close(Some(1008), Some("session frozen or retired"))?;
             return Ok(());
         }
-        if !self.validate_surface_sockets(Some(&ws)).await? {
+        if !self.validate_sockets(Some(&ws)).await? {
             return Ok(());
         }
         const PONG: &str = "pong";
@@ -166,13 +168,27 @@ impl SyncSession {
 
     /// Save document if needed
     pub(super) async fn alarm(&self) -> Result<Response> {
-        let _barrier = self.mutation_barrier.lock().await;
-        if self.source_blocked().await? {
-            return Response::empty();
-        }
-        self.validate_surface_sockets(None).await?;
         let span = tracing::info_span!("do.alarm");
         worker_rs_otel::scope(&self.env, &self.state, async {
+            let due = {
+                let _barrier = self.mutation_barrier.lock().await;
+                if self.source_blocked().await? {
+                    return Response::empty();
+                }
+                // Re-arm first: expiry and checks must survive a failed save.
+                if !self.state.get_websockets().is_empty() {
+                    bump_alarm(&self.state).await?;
+                }
+                self.validate_sockets(None).await?;
+                self.due_check().await?
+            };
+            if let Some(due) = due {
+                self.refresh_sessions(due).await;
+            }
+            let _barrier = self.mutation_barrier.lock().await;
+            if self.source_blocked().await? {
+                return Response::empty();
+            }
             let state = match self
             .document_state()
             .await
@@ -263,7 +279,7 @@ impl SyncSession {
                 self.forget_websocket_metadata(&ws).await;
                 return Ok(());
             }
-            self.validate_surface_sockets(None).await?;
+            self.validate_sockets(None).await?;
             let peer_ids = Wsm::new(self, &ws).get_peer_ids(true).await?;
             for peer_id in peer_ids {
                 self.awareness.delete(&peer_id.to_string());

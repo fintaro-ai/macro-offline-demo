@@ -264,10 +264,11 @@ where
         provided_key: &str,
         claims: InternalIdentityClaims,
     ) -> Result<Option<UserContext>, Report<MacroAuthorizationError>> {
-        if !constant_time_eq(
-            provided_key.as_bytes(),
-            self.internal_auth.api_key.as_bytes(),
-        ) {
+        let configured_key = &self.internal_auth.api_key;
+        if provided_key.is_empty()
+            || configured_key.is_empty()
+            || !constant_time_eq(provided_key.as_bytes(), configured_key.as_bytes())
+        {
             return Err(Report::new(MacroAuthorizationError::InvalidCredentials));
         }
 

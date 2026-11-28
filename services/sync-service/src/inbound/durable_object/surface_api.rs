@@ -7,7 +7,7 @@ use worker::{Date, Method, Request, Response, Result, WebSocket};
 
 use super::{SyncSession, WebSocketMetadata, Wsm, response, status_codes};
 use crate::{
-    auth::WriteAccess,
+    auth::{AccessLevel, WriteAccess},
     error::ResultExt,
     generated::schema::InitializeFromSnapshotRequest,
     state::DocumentState,
@@ -46,11 +46,8 @@ pub(super) enum SurfaceLifecycle {
 
 impl WebSocketMetadata {
     pub(super) fn grant_active(&self, kind: SessionKind, now: usize) -> bool {
-        self.session_kind == kind
-            && match kind {
-                SessionKind::Document => true,
-                SessionKind::Surface => self.expires_at.is_some_and(|expiry| expiry > now),
-            }
+        let admin = kind == SessionKind::Document && self.access_level == AccessLevel::Admin;
+        self.session_kind == kind && (admin || self.expires_at.is_some_and(|expiry| expiry > now))
     }
 
     pub(super) fn write_access(&self) -> WriteAccess {
@@ -76,7 +73,7 @@ async fn prepare_surface_snapshot(storage: &impl SnapshotStorage, snapshot: &[u8
     Ok(true)
 }
 
-fn now_seconds() -> usize {
+pub(super) fn now_seconds() -> usize {
     (Date::now().as_millis() / 1000) as usize
 }
 
@@ -158,7 +155,7 @@ impl SyncSession {
         // Missing/corrupt snapshots must not trigger create-default-state, even
         // when that development feature is enabled for documents.
         self.document_state().await?;
-        if !self.validate_surface_sockets(None).await? {
+        if !self.validate_sockets(None).await? {
             return Ok(response(status_codes::FORBIDDEN));
         }
         match *operation {
@@ -248,34 +245,39 @@ impl SyncSession {
 
     /// Reload socket grants after hibernation before accepting messages or
     /// selecting broadcast recipients. Cached grants avoid per-message IO.
-    pub(crate) async fn validate_surface_sockets(
-        &self,
-        sender: Option<&WebSocket>,
-    ) -> Result<bool> {
-        let key = self.document_id().await?;
-        if session_kind_from_storage_key(&key) == SessionKind::Document {
-            return Ok(true);
-        }
-        let ready = self.surface_lifecycle().await? == SurfaceLifecycle::Ready;
+    pub(crate) async fn validate_sockets(&self, sender: Option<&WebSocket>) -> Result<bool> {
+        let kind = session_kind_from_storage_key(&self.document_id().await?);
+        let ready = self.session_ready(kind).await?;
         let now = now_seconds();
         for socket in self.state.get_websockets() {
             let mut wsm = Wsm::new(self, &socket);
-            wsm.maybe_update_ws_meta_map().await?;
+            let loaded = wsm.load_meta().await?;
             let ws_id = wsm.get_ws_id()?;
             let active = ready
+                && loaded
                 && self
                     .ws_meta_map
-                    .lock("validate surface grant")
+                    .lock("validate session grant")
                     .get(ws_id)
-                    .is_some_and(|meta| meta.grant_active(SessionKind::Surface, now));
-            if !active {
-                socket.close(Some(1008), Some("surface grant expired or revoked"))?;
+                    .is_some_and(|meta| meta.grant_active(kind, now));
+            // An inactive socket is already excluded from reads and writes, so a
+            // failed close must not stop the remaining sessions.
+            if !active
+                && let Err(error) =
+                    socket.close(Some(1008), Some("session grant expired or revoked"))
+            {
+                tracing::debug!(error = ?error, "failed to close inactive session");
             }
         }
         // Metadata restoration can yield. Use current lifecycle and time, not
         // the values observed before those reads, when authorizing the sender.
-        Ok(self.surface_lifecycle().await? == SurfaceLifecycle::Ready
+        Ok(self.session_ready(kind).await?
             && sender.is_none_or(|sender| self.active_websockets().contains(sender)))
+    }
+
+    async fn session_ready(&self, kind: SessionKind) -> Result<bool> {
+        Ok(kind == SessionKind::Document
+            || self.surface_lifecycle().await? == SurfaceLifecycle::Ready)
     }
 
     pub(super) fn active_websockets(&self) -> Vec<WebSocket> {
@@ -283,15 +285,14 @@ impl SyncSession {
         let Some(key) = key.as_ref() else {
             return Vec::new();
         };
-        if session_kind_from_storage_key(key) == SessionKind::Document {
-            return self.state.get_websockets();
-        }
-        if *self.surface_lifecycle.lock("broadcast surface lifecycle")
-            != Some(SurfaceLifecycle::Ready)
+        let kind = session_kind_from_storage_key(key);
+        if kind == SessionKind::Surface
+            && *self.surface_lifecycle.lock("broadcast surface lifecycle")
+                != Some(SurfaceLifecycle::Ready)
         {
             return Vec::new();
         }
-        let metas = self.ws_meta_map.lock("broadcast surface grants");
+        let metas = self.ws_meta_map.lock("broadcast session grants");
         let now = now_seconds();
         self.state
             .get_websockets()
@@ -300,7 +301,7 @@ impl SyncSession {
                 super::get_ws_id(&self.state, socket)
                     .ok()
                     .and_then(|id| metas.get(&id))
-                    .is_some_and(|meta| meta.grant_active(SessionKind::Surface, now))
+                    .is_some_and(|meta| meta.grant_active(kind, now))
             })
             .collect()
     }

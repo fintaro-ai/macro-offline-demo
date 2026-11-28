@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { InMemoryWALStore, WALSyncer } from '../collab/wal';
-import { WebsocketEvent } from '../websocket';
+import { UrlRefusedError, WebsocketEvent } from '../websocket';
 import { intoFrames, Reassembler } from '../websocket/platform/framing';
 import { FromPeer, FromRemote, FromRouter, ToRouter } from './generated/schema';
 import { SyncRouterTransport } from './router';
@@ -227,5 +227,43 @@ describe('router document transport', () => {
     await grant.promise;
     await new Promise<void>((resolve) => setImmediate(resolve));
     expect(received).toEqual([]);
+  });
+});
+
+describe('router retries', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('the shared socket retries a long outage', async () => {
+    const resolve = vi.fn(async (): Promise<string> => {
+      throw new Error('Offline');
+    });
+    const transport = new SyncRouterTransport(resolve);
+    transport.socket();
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(resolve.mock.calls.length).toBeGreaterThan(200);
+    transport.socket().close();
+  });
+
+  test('a refused document is not requested again until asked', async () => {
+    const transport = new SyncRouterTransport(async () => {
+      throw new Error('Offline');
+    });
+    const refresh = vi.fn(async (): Promise<string> => {
+      throw new UrlRefusedError();
+    });
+    const socket = transport.attach('refused', undefined, refresh);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(refresh).toHaveBeenCalledOnce();
+
+    socket.reconnectIfDisconnected();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    socket.close();
+    transport.socket().close();
   });
 });

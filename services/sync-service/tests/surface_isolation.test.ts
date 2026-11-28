@@ -27,6 +27,12 @@ type TestClient = {
 const effects: string[] = [];
 const fetchMock = createFetchMock();
 fetchMock.disableNetConnect();
+fetchMock
+	.get("https://dss.test")
+	.intercept({ path: /\/session_access$/, method: "POST" })
+	// The body is a stream here. Each check in this suite names one principal.
+	.reply(200, { access_levels: ["owner"] })
+	.persist();
 for (const method of ["POST", "PUT"]) {
 	fetchMock
 		.get("https://dss.test")

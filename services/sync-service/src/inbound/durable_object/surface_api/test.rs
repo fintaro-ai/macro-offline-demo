@@ -82,6 +82,7 @@ fn hibernated_surface_metadata_retains_kind_and_strict_expiry() {
         user_id: Some("user".into()),
         access_level: AccessLevel::Edit,
         actor: Some("actor".into()),
+        bot_scope: None,
         peer_ids: [u64::MAX].into(),
         session_kind: SessionKind::Surface,
         expires_at: Some(100),
@@ -97,13 +98,27 @@ fn hibernated_surface_metadata_retains_kind_and_strict_expiry() {
 }
 
 #[test]
-fn legacy_metadata_is_only_valid_for_documents() {
+fn metadata_without_expiry_is_inactive() {
     let legacy: WebSocketMetadata = serde_json::from_value(serde_json::json!({
         "user_id": "user", "access_level": "comment", "peer_ids": []
     }))
     .unwrap();
-    assert!(legacy.grant_active(SessionKind::Document, usize::MAX));
+    assert!(!legacy.grant_active(SessionKind::Document, 0));
     assert!(!legacy.grant_active(SessionKind::Surface, 0));
+    let document = WebSocketMetadata {
+        expires_at: Some(100),
+        ..legacy.clone()
+    };
+    let restored: WebSocketMetadata =
+        serde_json::from_slice(&serde_json::to_vec(&document).unwrap()).unwrap();
+    assert!(restored.grant_active(SessionKind::Document, 99));
+    assert!(!restored.grant_active(SessionKind::Document, 100));
+    let admin = WebSocketMetadata {
+        access_level: AccessLevel::Admin,
+        ..legacy.clone()
+    };
+    assert!(admin.grant_active(SessionKind::Document, usize::MAX));
+    assert!(!admin.grant_active(SessionKind::Surface, 0));
     let missing_expiry = WebSocketMetadata {
         agent_correlation_id: None,
         session_kind: SessionKind::Surface,

@@ -70,6 +70,9 @@ a failed background refresh must not restore the revoked document. The denied
 view shows **Loading access requests…** until its own request-state read lands,
 never a request row or **Could not load access requests** left over from before
 the change, and a document deleted while it is open shows the not-found view.
+Verify access removal in two browser sessions. Keep an editor open as the
+recipient, remove its last grant as the owner, and check that the recipient is
+returned to Request access and that subsequent edits do not reach the owner.
 
 In **People with access**, a non-owner can use **Request access** beneath the
 owner to request a supported upgrade (**Comment** or **Edit**). PDFs offer

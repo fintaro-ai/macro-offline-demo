@@ -1005,6 +1005,8 @@ pub(crate) struct ApiContext {
         passwords::inbound::agent_router::AgentRouterState<AuthorizationService>,
     pub dictation_state: DssDictationState,
     pub db: PgPool,
+    #[from_ref(skip)]
+    pub session_access_db: PgPool,
     pub readonly_db: ReadOnlyPool,
     pub redis_client: Arc<Redis>,
     pub s3_client: Arc<S3>,
@@ -1060,6 +1062,8 @@ pub(crate) struct ApiContext {
     pub forms_state: DssFormsState,
     pub database_starter_state: DssDatabaseStarterState,
     pub collab_surface_state: DssCollabSurfaceState,
+    #[from_ref(skip)]
+    pub session_access_surfaces: Arc<CollabSurfaceServiceType>,
     pub foreign_entity_state: DssForeignEntityState,
     pub macro_event_broker: DssEventBroker,
     pub sqs_client: Arc<sqs_client::SQS>,
