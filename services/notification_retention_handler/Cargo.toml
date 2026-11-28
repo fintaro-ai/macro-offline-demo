@@ -1,19 +1,27 @@
 [package]
+default-run = "notification_retention_handler"
 edition = "2024"
 name = "notification_retention_handler"
 publish = false
 version = "0.1.0"
 
 [dependencies]
+axum = { workspace = true }
 lambda_runtime = { workspace = true }
 macro_entrypoint = { path = "../../crates/macro_entrypoint" }
 macro_env_var = { path = "../../crates/macro_env_var" }
 notification = { path = "../../crates/notification" }
+rootcause = { workspace = true }
 serde = { workspace = true }
 sqlx = { workspace = true }
-tokio = { workspace = true }
+tokio = { workspace = true, features = ["net", "time"] }
 tracing = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
+
+[[bin]]
+name = "notification_retention_local_worker"
+path = "src/bin/local_worker.rs"
