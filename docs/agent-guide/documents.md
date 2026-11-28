@@ -989,6 +989,13 @@ or the Linux re-dispatch.
 The setting and native rebuild requirement are documented in the
 [web agent guide](../../apps/web/AGENTS.md#desktop-file-drops).
 
+## Uploaded file names
+
+Files shows the extensions of uploaded PDFs, CSVs, Word files, presentations
+and videos in the list and desktop breadcrumb. Search results show them too.
+Opening a CSV from Files on mobile also shows the extension in the file header.
+A matching suffix already present in the name is shown once.
+
 ## Folder uploads
 
 Dropping a folder (or choosing one with the folder picker) zips it in the browser
