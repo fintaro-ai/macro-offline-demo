@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -104,6 +104,14 @@ beforeAll(async () => {
         // All telemetry/indexing outbound calls remain inside this fixture.
         outboundService: async (request) => {
           const path = new URL(request.url).pathname;
+          if (path.endsWith('/session_access')) {
+            const { principals } = (await request.json()) as {
+              principals: unknown[];
+            };
+            return Response.json({
+              access_levels: principals.map(() => 'owner'),
+            });
+          }
           if (path.endsWith('/sync-content-updated'))
             notifications.push({
               path,
@@ -117,11 +125,10 @@ beforeAll(async () => {
   });
   sync = (await mf.getWorker('spreadsheet-sync')) as unknown as typeof sync;
   const db = await mf.getD1Database('USER_PEER_MAPPING', 'spreadsheet-sync');
-  for (const name of ['0001_add_users.sql', '0002_add_blame.sql']) {
-    const sql = readFileSync(
-      join(syncPath, 'database/user-peer-mapping/migrations', name),
-      'utf8'
-    );
+  const migrationsDir = join(syncPath, 'database/user-peer-mapping/migrations');
+  for (const name of readdirSync(migrationsDir).sort()) {
+    if (!name.endsWith('.sql')) continue;
+    const sql = readFileSync(join(migrationsDir, name), 'utf8');
     for (const statement of sql
       .split(';')
       .map((value) => value.trim())

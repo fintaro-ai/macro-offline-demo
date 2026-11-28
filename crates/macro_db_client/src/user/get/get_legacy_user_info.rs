@@ -21,7 +21,7 @@ pub struct LegacyUserInfo {
 }
 
 /// Gets the legacy user info
-#[tracing::instrument(skip(db), err)]
+#[tracing::instrument(skip(db, user_id), err)]
 pub async fn get_legacy_user_info(
     db: &sqlx::Pool<sqlx::Postgres>,
     user_id: &MacroUserId<Lowercase<'_>>,

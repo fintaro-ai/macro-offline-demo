@@ -1,14 +1,18 @@
+import { ThrownResultError } from '@core/util/result';
 import {
+  UrlRefusedError,
   type UrlResolver,
   WebsocketBuilder,
   WebsocketConnectionState,
 } from '@macro-inc/collaboration/websocket';
 import { createWebsocketStateSignal } from '@macro-inc/collaboration/websocket/solid/state-signal';
 import { NOOP_SPAN } from '@macro-inc/observability';
+import { err } from 'neverthrow';
 import { createRoot } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  createPermissionToken: vi.fn(),
   socket: vi.fn<(resolver: UrlResolver) => object>(() => ({})),
 }));
 vi.mock('@macro-inc/collaboration/sync-service/socket', () => ({
@@ -25,7 +29,11 @@ vi.mock('@core/constant/featureFlags', () => ({
 vi.mock('../websocket-url', () => ({
   resolveSyncRouterWsUrl: () => 'ws://dss.test/sync/ws',
 }));
-vi.mock('@service-storage/client', () => ({ storageServiceClient: {} }));
+vi.mock('@service-storage/client', () => ({
+  storageServiceClient: {
+    permissionsTokens: { createPermissionToken: mocks.createPermissionToken },
+  },
+}));
 
 import {
   createSyncServiceSocket,
@@ -127,4 +135,56 @@ it('uses the supplied load context for initial and renewed document sockets', as
   expect(await resolveUrl()).toContain(
     '&traceparent=00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-01'
   );
+});
+
+describe('refused document authorization', () => {
+  const refusals = ['UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'GONE'] as const;
+  const failures = [
+    'NETWORK_ERROR',
+    'SERVER_ERROR',
+    'HTTP_ERROR',
+    'CONFLICT',
+  ] as const;
+
+  it.each(refusals)(
+    'stops on %s without reusing the initial token',
+    async (code) => {
+      mocks.createPermissionToken.mockResolvedValue(
+        err([{ code, message: code }])
+      );
+      createSyncServiceSocket('doc', 'initial-token');
+      await resolveUrl();
+      await expect(resolveUrl()).rejects.toBeInstanceOf(UrlRefusedError);
+    }
+  );
+
+  it.each(failures)('keeps the initial token through %s', async (code) => {
+    mocks.createPermissionToken.mockResolvedValue(
+      err([{ code, message: code }])
+    );
+    createSyncServiceSocket('doc', 'initial-token');
+    await resolveUrl();
+    expect(new URL(await resolveUrl()).searchParams.get('token')).toBe(
+      'initial-token'
+    );
+  });
+
+  const authorization = (code: string) => ({
+    isCurrent: () => true,
+    canWrite: () => true,
+    onInvalidated: () => () => {},
+    getToken: async (): Promise<string> => {
+      throw new ThrownResultError([{ code, message: code }]);
+    },
+  });
+
+  it.each(refusals)('stops a session-bound source on %s', async (code) => {
+    createSyncServiceSocket('doc', undefined, authorization(code));
+    await expect(resolveUrl()).rejects.toBeInstanceOf(UrlRefusedError);
+  });
+
+  it.each(failures)('retries a session-bound source after %s', async (code) => {
+    createSyncServiceSocket('doc', undefined, authorization(code));
+    await expect(resolveUrl()).rejects.toBeInstanceOf(ThrownResultError);
+  });
 });

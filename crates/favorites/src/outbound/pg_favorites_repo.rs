@@ -70,7 +70,7 @@ impl FavoriteRow {
 impl FavoritesRepo for PgFavoritesRepo {
     type Err = FavoritesRepoErr;
 
-    #[tracing::instrument(err, skip(self))]
+    #[tracing::instrument(err, skip(self, user_id))]
     async fn add_favorite(
         &self,
         user_id: &MacroUserIdStr<'_>,
@@ -106,7 +106,7 @@ impl FavoritesRepo for PgFavoritesRepo {
         row.into_favorite()
     }
 
-    #[tracing::instrument(err, skip(self))]
+    #[tracing::instrument(err, skip(self, user_id))]
     async fn count_favorites(&self, user_id: &MacroUserIdStr<'_>) -> Result<i64, Self::Err> {
         let count = sqlx::query_scalar!(
             r#"SELECT COUNT(*) as "count!" FROM favorite WHERE user_id = $1"#,

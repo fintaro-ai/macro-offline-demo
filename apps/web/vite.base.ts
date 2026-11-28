@@ -11,6 +11,7 @@ import tsconfigpaths from 'vite-tsconfig-paths';
 // @ts-ignore
 import { browserslist, version } from './package.json';
 import { appBranding } from './scripts/app-branding';
+import { brandingAssets } from './scripts/branding-assets';
 import { devCompression } from './scripts/dev-compression';
 import { devHttps } from './scripts/dev-https';
 import { devExternalSourcemaps } from './scripts/dev-sourcemaps';
@@ -654,6 +655,7 @@ export const createAppViteConfig = (): UserConfigFn => {
         loroAsyncWasm(),
         htmlPreloads(),
         appBranding(),
+        brandingAssets(),
         tailwind(),
         solidSvg({ defaultAsComponent: true }),
         tsconfigpaths({

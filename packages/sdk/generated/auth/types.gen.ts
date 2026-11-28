@@ -3090,15 +3090,15 @@ export type UserTokensResponse = {
 };
 
 /**
- * Whether the caller has accepted the current terms.
+ * Whether the caller must still accept the current terms.
  */
 export type WorkspaceTermsStatus = {
     /**
-     * Whether the caller accepted that exact version.
+     * Whether the caller accepted that version or no acceptance is required.
      */
     accepted: boolean;
     /**
-     * Current version of the terms.
+     * Current version of the terms, or empty when acceptance is disabled.
      */
     textVersion: string;
     /**

@@ -17,8 +17,8 @@ describe('selfHostedSsoLabel', () => {
     expect(
       selfHostedSsoLabel({
         VITE_SSO_IDP_NAME: 'Zitadel',
-        VITE_SSO_LOGIN_LABEL: 'Mit servas anmelden',
+        VITE_SSO_LOGIN_LABEL: 'Mit Firmenkonto anmelden',
       })
-    ).toBe('Mit servas anmelden');
+    ).toBe('Mit Firmenkonto anmelden');
   });
 });

@@ -78,6 +78,18 @@ pub async fn get_user_source_ids(
     Ok(Arc::unwrap_or_clone(source_ids))
 }
 
+/// Reads a user's source ids past the cache and past lookups already running.
+pub(super) async fn read_user_source_ids(
+    pool: &Pool<Postgres>,
+    user_id: Option<&MacroUserId<Lowercase<'_>>>,
+) -> anyhow::Result<SourceIds> {
+    match user_id {
+        // Boxed like the shared lookup, for the callers' layout depth.
+        Some(user_id) => Ok(Box::pin(query_user_source_ids(pool, user_id.as_ref())).await?),
+        None => Ok(SourceIds(vec![])),
+    }
+}
+
 /// The source ids every caller of one lookup shares. The cache keeps them
 /// behind a pointer because it has one lock for all users, and a hit or a
 /// store that copied the list would hold that lock for the length of the list.
@@ -166,6 +178,15 @@ async fn query_user_source_ids(pool: &Pool<Postgres>, user_id: &str) -> sqlx::Re
     )
 )]
 pub async fn get_team_scope_source_ids(
+    pool: &Pool<Postgres>,
+    bot_id: &BotIdStr<'_>,
+    team_id: &uuid::Uuid,
+) -> anyhow::Result<SourceIds> {
+    read_team_scope_source_ids(pool, bot_id, team_id).await
+}
+
+/// [`get_team_scope_source_ids`] past the cache.
+pub(super) async fn read_team_scope_source_ids(
     pool: &Pool<Postgres>,
     bot_id: &BotIdStr<'_>,
     team_id: &uuid::Uuid,

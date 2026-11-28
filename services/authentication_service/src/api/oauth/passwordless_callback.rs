@@ -16,7 +16,9 @@ use crate::{
         },
     },
     outbound::email_code_signup::EmailCodeSignupEffects,
-    service::user::email_code_signup::{EmailCodeLogin, finish_email_code_signup},
+    service::user::email_code_signup::{
+        EmailCodeLogin, EmailCodeSignupOutcome, finish_email_code_signup,
+    },
 };
 use fusionauth::error::FusionAuthClientError;
 
@@ -118,7 +120,7 @@ pub async fn handler(
     // The code proves the address. An account an email-code request created
     // joins its domain team and is referred now, before the session that
     // would show them starts.
-    finish_email_code_signup(
+    let signup = finish_email_code_signup(
         &EmailCodeSignupEffects {
             pool: &ctx.db,
             teams: &*ctx.teams_service,
@@ -132,6 +134,13 @@ pub async fn handler(
         },
     )
     .await;
+    if signup == EmailCodeSignupOutcome::FirstProof
+        && let Ok(user_id) = macro_user_id::user_id::MacroUserIdStr::try_from_email(
+            &passwordless_response.user.email.to_lowercase(),
+        )
+    {
+        super::signup_support::spawn(&ctx, user_id);
+    }
 
     cookies.add(create_access_token_cookie(&passwordless_response.token));
     cookies.add(create_refresh_token_cookie(

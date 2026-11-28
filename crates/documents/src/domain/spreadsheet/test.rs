@@ -63,6 +63,7 @@ async fn reads_mint_only_view_access_and_preserve_delegated_actor() {
             assert_eq!(claims["access_level"], "view");
             assert_eq!(claims["user_id"], "macro|sheets@macro.com");
             assert_eq!(claims["actor"], "macro|ai@macro.com");
+            assert_eq!(claims["bot_scope"], "agent");
             Box::pin(async { Ok(response()) })
         });
     let service = SpreadsheetService::new(
@@ -474,6 +475,7 @@ async fn sdk_edits_name_the_receipts_user_and_bot() {
             assert_eq!(claims["access_level"], "edit");
             assert_eq!(claims["user_id"], "macro|sheets@macro.com");
             assert_eq!(claims["actor"], "bot|00000000-0000-0000-0000-00000000a1a1");
+            assert_eq!(claims["bot_scope"], "user");
             Box::pin(async { Ok(response()) })
         });
     let service = SpreadsheetService::new(

@@ -4,7 +4,7 @@ import { t } from '@app/lib/i18n';
 import { APP_NAME } from '@core/constant/appName';
 import { PRIVACY_URL, TERMS_URL } from '@core/constant/legalLinks';
 import { type JSX, Show } from 'solid-js';
-import FintaroIcon from '../../../../branding/fintaro-icon.svg';
+import LogoIcon from '../../../../branding/macro-logo.svg';
 
 /** The centered sign-in card, framed and styled like onboarding's slides. */
 export function LoginCard(props: {
@@ -18,7 +18,7 @@ export function LoginCard(props: {
     <OnboardingShell>
       <div class="mx-auto flex w-full max-w-sm flex-col items-center text-center">
         <Show when={!props.compact}>
-          <FintaroIcon aria-hidden="true" class="size-16 shrink-0" />
+          <LogoIcon aria-hidden="true" class="size-16 shrink-0" />
           <h1
             tabindex="-1"
             class="mt-8 font-[Roboto_Slab_Variable] text-[30px] font-[315] leading-[1.2] tracking-[-.025em] outline-none [text-wrap:balance] sm:text-[36px]"

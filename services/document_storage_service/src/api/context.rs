@@ -976,6 +976,7 @@ pub(crate) type DssDictationState = dictation::inbound::axum_router::DictationRo
 
 #[derive(Clone, FromRef)]
 pub(crate) struct ApiContext {
+    pub starter_content: Arc<crate::starter_content::StarterContent>,
     pub search_term_matching: Arc<dyn search_service::TermMatchingRollout>,
     pub search_observer: Option<Arc<dyn search_service::SearchObserver>>,
     pub passwords_state: passwords::inbound::router::PasswordRouterState<AuthorizationService>,
@@ -983,6 +984,8 @@ pub(crate) struct ApiContext {
         passwords::inbound::agent_router::AgentRouterState<AuthorizationService>,
     pub dictation_state: DssDictationState,
     pub db: PgPool,
+    #[from_ref(skip)]
+    pub session_access_db: PgPool,
     pub readonly_db: ReadOnlyPool,
     pub redis_client: Arc<Redis>,
     pub s3_client: Arc<S3>,
@@ -1038,6 +1041,8 @@ pub(crate) struct ApiContext {
     pub forms_state: DssFormsState,
     pub database_starter_state: DssDatabaseStarterState,
     pub collab_surface_state: DssCollabSurfaceState,
+    #[from_ref(skip)]
+    pub session_access_surfaces: Arc<CollabSurfaceServiceType>,
     pub foreign_entity_state: DssForeignEntityState,
     pub macro_event_broker: DssEventBroker,
     pub sqs_client: Arc<sqs_client::SQS>,

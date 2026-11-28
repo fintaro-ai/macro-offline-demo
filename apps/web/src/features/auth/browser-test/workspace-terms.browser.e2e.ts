@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { AcceptWorkspaceTerms } from '@service-auth/generated/schemas/acceptWorkspaceTerms';
 
-async function mockTerms(page: Page) {
-  let version = '2026-11-26';
+async function mockTerms(page: Page, initialVersion = '2026-11-26') {
+  let version = initialVersion;
   const accepted = new Set<string>();
   const writes: AcceptWorkspaceTerms[] = [];
   await page.route('**/user/terms', async (route) => {
@@ -19,7 +19,7 @@ async function mockTerms(page: Page) {
     await route.fulfill({
       json: {
         textVersion: version,
-        accepted: accepted.has(version),
+        accepted: version === '' || accepted.has(version),
         userId: 'macro|fixture@example.com',
       },
     });
@@ -31,6 +31,17 @@ async function mockTerms(page: Page) {
     },
   };
 }
+
+test('opens the workspace without recording acceptance when terms are disabled', async ({
+  page,
+}) => {
+  const server = await mockTerms(page, '');
+  await page.goto('/workspace-terms.html');
+
+  await expect(page.getByRole('heading', { name: 'Übersicht' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(server.writes).toEqual([]);
+});
 
 test('blocks a direct sign-in until explicit acceptance and requests each new version', async ({
   page,

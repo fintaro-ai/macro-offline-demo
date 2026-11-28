@@ -60,6 +60,12 @@ interface ImportMetaEnv {
   readonly VITE_APP_ORIGIN?: string;
   /** Product label in browser titles and sign-in screens; defaults to Macro. */
   readonly VITE_APP_NAME?: string;
+  readonly VITE_APP_THEME_COLOR?: string;
+  readonly VITE_IOS_APP_STORE_URL?: string;
+  readonly VITE_ANDROID_PLAY_STORE_URL?: string;
+  readonly VITE_TERMS_URL?: string;
+  readonly VITE_PRIVACY_URL?: string;
+  readonly VITE_PRIVACY_CONTACT_EMAIL?: string;
   /** Self-hosted builds: the identity-provider name every SSO login uses. */
   readonly VITE_SSO_IDP_NAME?: string;
   /** Label of the single sign-in button; defaults to the provider name. */

@@ -1,4 +1,5 @@
 import { APP_NAME } from '@core/constant/appName';
+import { PRIVACY_CONTACT_EMAIL } from '@core/constant/legalLinks';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -41,7 +42,7 @@ export default {
     settingsObjectionDescription:
       'Ist der Schalter an, zählen wir Ihre Schritte auf unseren Servern nur noch ohne Kennung.',
     signupObjectionLead: 'Widerspruchsrecht:',
-    signupObjectionNotice: `${APP_NAME} zählt pseudonym auf seinen Servern, welche Funktionen genutzt werden (Art. 6 Abs. 1 lit. f DSGVO). Sie können jederzeit widersprechen, in den Einstellungen unter „Datenschutz“ oder per E-Mail an office@fintaro.ai.`,
+    signupObjectionNotice: `${APP_NAME} zählt pseudonym auf seinen Servern, welche Funktionen genutzt werden (Art. 6 Abs. 1 lit. f DSGVO). Sie können jederzeit widersprechen, in den Einstellungen unter „Datenschutz“${PRIVACY_CONTACT_EMAIL ? ` oder per E-Mail an ${PRIVACY_CONTACT_EMAIL}` : ''}.`,
   },
   channelLabels: {
     newChannel: 'Neuer Kanal',

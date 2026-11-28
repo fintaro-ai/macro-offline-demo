@@ -387,6 +387,10 @@ async fn bot_instructions_carry_the_user_and_bot_in_the_token_and_the_bot_name_o
                 claims.actor,
                 Some("bot|00000000-0000-0000-0000-00000000a1a1".to_string())
             );
+            assert_eq!(
+                serde_json::to_value(claims.bot_scope).unwrap(),
+                serde_json::json!("user")
+            );
             assert_eq!(mode, EditMode::Supervised);
             assert_eq!(editor, EditorName::new("Macro"));
             Box::pin(async {

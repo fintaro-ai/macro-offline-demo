@@ -94,7 +94,11 @@ export function createSyncDocumentContextLoader(options: {
       },
       async getToken() {
         assertSession(cache, session);
-        if (revoked) throw new Error('Document access was revoked');
+        if (revoked) {
+          throw new ThrownResultError([
+            { code: 'FORBIDDEN', message: 'Document access was revoked' },
+          ]);
+        }
         freshAccess = undefined;
         try {
           const initial = first;

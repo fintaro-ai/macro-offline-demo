@@ -236,6 +236,9 @@ async fn run_server() -> anyhow::Result<()> {
         .await
         .context("expected to be able to resolve config secrets")?;
     let non_user_owners = config.non_user_owners()?;
+    let starter_content = Arc::new(crate::starter_content::StarterContent::parse(
+        config.starter_documents_json.value(),
+    )?);
 
     tracing::trace!("initialized config");
 
@@ -250,6 +253,7 @@ async fn run_server() -> anyhow::Result<()> {
         )
         .await
         .context("could not connect to db")?;
+    let session_access_db = db_pools::session_access_pool(&db);
 
     tracing::trace!(
         min_connections = primary_limits.min_connections,
@@ -366,6 +370,11 @@ async fn run_server() -> anyhow::Result<()> {
     consumer_tracker.spawn(db_pools::report_usage(
         "primary",
         db.clone(),
+        consumer_cancellation_token.clone(),
+    ));
+    consumer_tracker.spawn(db_pools::report_usage(
+        "session_access",
+        session_access_db.clone(),
         consumer_cancellation_token.clone(),
     ));
     if readonly_is_replica {
@@ -2016,19 +2025,23 @@ async fn run_server() -> anyhow::Result<()> {
 
     // Forms' ids are their surfaces' ids, so the public surface API asks the
     // forms domain which ids are taken.
-    let collab_surface_service = Arc::new(
-        collab_surface::outbound::pg_collab_surface_service(
-            db.clone(),
-            lexical_client.as_ref().clone(),
-            sync_service_client.as_ref().clone(),
-            config.document_permission_jwt.as_ref().to_string(),
-        )
-        .with_form_ids(Arc::new(
-            forms::outbound::collaborative_layout::RepositoryFormIds::new(Arc::new(
-                forms::outbound::pg_forms_repo::PgFormsRepo::new(db.clone()),
+    let build_collab_surface_service = |db: &sqlx::PgPool| {
+        Arc::new(
+            collab_surface::outbound::pg_collab_surface_service(
+                db.clone(),
+                lexical_client.as_ref().clone(),
+                sync_service_client.as_ref().clone(),
+                config.document_permission_jwt.as_ref().to_string(),
+            )
+            .with_form_ids(Arc::new(
+                forms::outbound::collaborative_layout::RepositoryFormIds::new(Arc::new(
+                    forms::outbound::pg_forms_repo::PgFormsRepo::new(db.clone()),
+                )),
             )),
-        )),
-    );
+        )
+    };
+    let collab_surface_service = build_collab_surface_service(&db);
+    let session_access_surfaces = build_collab_surface_service(&session_access_db);
 
     let initiative_service = Arc::new(
         InitiativeServiceImpl::new(
@@ -2725,6 +2738,7 @@ async fn run_server() -> anyhow::Result<()> {
         ),
     ));
     let api_context = ApiContext {
+        starter_content,
         search_term_matching,
         search_observer: usage_analytics
             .map(|analytics| analytics as Arc<dyn search_service::SearchObserver>),
@@ -2925,6 +2939,8 @@ async fn run_server() -> anyhow::Result<()> {
         github_pull_request_changes_state,
         foreign_entity_state,
         db: db.clone(),
+        session_access_db,
+        session_access_surfaces,
         readonly_db: readonly_pool::ReadOnlyPool(readonly_db.clone()),
         redis_client: redis_sha_client,
         s3_client: s3,

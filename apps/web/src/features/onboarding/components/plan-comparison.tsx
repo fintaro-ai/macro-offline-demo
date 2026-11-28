@@ -1,8 +1,11 @@
 import { formatPlanPrice, PLANS } from '@app/features/paywall/plans';
+import { APP_NAME } from '@core/constant/appName';
 import type { AiPlanCatalog } from '@service-auth/ai-billing-types';
 import { For, Show } from 'solid-js';
 import type { Loadable } from '../context/onboarding-context';
-import { PLAN_COMPARISON } from '../core/plan-comparison';
+import { planComparison } from '../core/plan-comparison';
+
+const PLAN_COMPARISON = planComparison(APP_NAME);
 
 export function PlanComparison(props: {
   catalog: Loadable<AiPlanCatalog>;

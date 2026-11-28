@@ -10,6 +10,7 @@ fn signed_actor_filters_random_agent_ids_and_preserves_legacy_ai_filter() {
         user_id: Some("user".into()),
         access_level: AccessLevel::Edit,
         actor: Some("bot|agent".into()),
+        bot_scope: None,
         peer_ids: BTreeSet::from([42, crate::ai_peer::AI_PEER_BASE]),
         session_kind: SessionKind::Document,
         expires_at: None,

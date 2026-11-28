@@ -32,6 +32,7 @@ pub(in crate::api) mod permissions_token;
 pub(in crate::api) mod pre_save;
 pub(in crate::api) mod revert_delete_document;
 pub(in crate::api) mod save_document;
+pub(in crate::api) mod session_access;
 pub(in crate::api) mod simple_save;
 
 mod utils;

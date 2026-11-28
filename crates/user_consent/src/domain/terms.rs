@@ -7,9 +7,6 @@ use serde::{Deserialize, Serialize};
 #[cfg(feature = "ports")]
 use super::{models::UserConsentError, ports::UserConsentRepo, service::UserConsentServiceImpl};
 
-/// Published workspace terms version.
-pub const WORKSPACE_TERMS_VERSION: &str = "2026-11-26";
-
 /// Where the user explicitly accepted the terms.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "inbound", derive(utoipa::ToSchema))]
@@ -75,16 +72,16 @@ pub struct AcceptWorkspaceTerms {
     pub source: TermsSource,
 }
 
-/// Whether the caller has accepted the current terms.
+/// Whether the caller must still accept the current terms.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "inbound", derive(utoipa::ToSchema))]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceTermsStatus {
     /// Signed-in account for which this status was read.
     pub user_id: String,
-    /// Current version of the terms.
+    /// Current version of the terms, or empty when acceptance is disabled.
     pub text_version: String,
-    /// Whether the caller accepted that exact version.
+    /// Whether the caller accepted that version or no acceptance is required.
     pub accepted: bool,
 }
 
@@ -158,13 +155,19 @@ impl<R: WorkspaceTermsRepo> WorkspaceTermsService for UserConsentServiceImpl<R> 
         &self,
         user_id: &MacroUserIdStr<'_>,
     ) -> Result<WorkspaceTermsStatus, UserConsentError> {
-        let accepted = self
-            .terms_acceptance(user_id, WORKSPACE_TERMS_VERSION)
-            .await?
-            .is_some();
+        let Some(version) = self.workspace_terms_version.as_deref() else {
+            // Existing clients release the gate when accepted is true.
+            return Ok(WorkspaceTermsStatus {
+                user_id: user_id.as_ref().into(),
+                text_version: String::new(),
+                accepted: true,
+            });
+        };
+
+        let accepted = self.terms_acceptance(user_id, version).await?.is_some();
         Ok(WorkspaceTermsStatus {
             user_id: user_id.as_ref().into(),
-            text_version: WORKSPACE_TERMS_VERSION.into(),
+            text_version: version.into(),
             accepted,
         })
     }
@@ -180,7 +183,10 @@ impl<R: WorkspaceTermsRepo> WorkspaceTermsService for UserConsentServiceImpl<R> 
                 "terms acceptance account changed",
             ));
         }
-        if acceptance.text_version != WORKSPACE_TERMS_VERSION {
+        let Some(version) = self.workspace_terms_version.as_deref() else {
+            return Err(UserConsentError::Invalid("workspace terms are disabled"));
+        };
+        if acceptance.text_version != version {
             return Err(UserConsentError::Invalid(
                 "terms version is no longer current",
             ));
@@ -203,7 +209,7 @@ impl<R: WorkspaceTermsRepo> WorkspaceTermsService for UserConsentServiceImpl<R> 
             .map_err(|e| rootcause::Report::new(e).into_dynamic())?;
         Ok(WorkspaceTermsStatus {
             user_id: user_id.as_ref().into(),
-            text_version: WORKSPACE_TERMS_VERSION.into(),
+            text_version: version.into(),
             accepted: true,
         })
     }

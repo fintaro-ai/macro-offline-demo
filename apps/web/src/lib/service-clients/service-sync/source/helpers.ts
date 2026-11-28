@@ -24,10 +24,14 @@ import type { ResultAsync } from 'neverthrow';
 import { resolveSyncRouterWsUrl } from '../websocket-url';
 import type { DocumentSyncAuthorization } from './authorization';
 import { guardDocumentSyncSource } from './guarded-source';
+import { stopWhenRefused, throwIfRefused } from './refusal';
 
 const SYNC_SERVICE_WS_URL = `${SYNC_SERVICE_HOSTS['ws']}/document`;
 
-/** Fetches a fresh sync-service connection token, or undefined on failure. */
+/**
+ * Fetches a fresh sync-service connection token, or undefined on a failure
+ * worth retrying. Throws `UrlRefusedError` when refused.
+ */
 type GetToken = () => Promise<string | undefined>;
 
 /**
@@ -92,18 +96,20 @@ export function createSyncServiceSocket(
   return createTokenRefreshingSocket(
     documentId,
     authorization ? undefined : initialToken,
-    authorization?.getToken ??
-      (async () => {
-        const response =
-          await storageServiceClient.permissionsTokens.createPermissionToken({
-            document_id: documentId,
-          });
-        if (response.isErr()) {
-          console.error('failed to fetch permission token', response);
-          return undefined;
-        }
-        return response.value.token;
-      }),
+    authorization
+      ? stopWhenRefused(authorization.getToken)
+      : async () => {
+          const response =
+            await storageServiceClient.permissionsTokens.createPermissionToken({
+              document_id: documentId,
+            });
+          if (response.isErr()) {
+            console.error('failed to fetch permission token', response);
+            throwIfRefused(response.error);
+            return undefined;
+          }
+          return response.value.token;
+        },
     () => parentSpan?.traceparent()
   );
 }
@@ -119,7 +125,10 @@ async function refreshPermissionToken(documentId: string): Promise<string> {
     await storageServiceClient.permissionsTokens.createPermissionToken({
       document_id: documentId,
     });
-  if (response.isErr()) throw new Error('Unable to authorize sync connection');
+  if (response.isErr()) {
+    throwIfRefused(response.error);
+    throw new Error('Unable to authorize sync connection');
+  }
   return response.value.token;
 }
 
@@ -138,7 +147,9 @@ export const createSyncServiceSource = (
     ? syncRouterTransport().attach(
         documentId,
         authorization ? undefined : token,
-        authorization?.getToken ?? (() => refreshPermissionToken(documentId))
+        authorization
+          ? stopWhenRefused(authorization.getToken)
+          : () => refreshPermissionToken(documentId)
       )
     : createSyncServiceSocket(documentId, token, authorization, parentSpan);
   const state = createWebsocketStateSignal(ws);

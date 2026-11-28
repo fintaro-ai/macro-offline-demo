@@ -246,7 +246,7 @@ pair to the services and token generator, or use local FusionAuth login. Never u
 hosted credentials. Warm the browser WASM builds before Playwright's 60-second
 server-start deadline, and do not run Docker teardown tests concurrently with
 Chromium (network-interface changes can abort module requests). When using a
-custom local account, sign in and accept the current workspace terms first.
+custom local account, sign in and accept the current workspace terms if prompted.
 Export that browser context's Playwright storage state and point
 `LOCAL_E2E_STORAGE_STATE` at the file. Use the same local account for
 `LOCAL_JWT` and keep both credentials in ignored files or environment variables.

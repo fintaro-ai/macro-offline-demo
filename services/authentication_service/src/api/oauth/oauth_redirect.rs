@@ -172,8 +172,15 @@ pub async fn handler(
 
     let agent_signup = state.as_ref().is_some_and(|state| state.is_agent);
     if let Ok(user_id) = decoded_user_id.as_ref() {
-        if just_signed_up && agent_signup {
-            mark_sso_signup_as_agent(&ctx, user_id.as_ref(), user_id.email_str()).await;
+        if just_signed_up {
+            if agent_signup {
+                mark_sso_signup_as_agent(&ctx, user_id.as_ref(), user_id.email_str()).await;
+            } else {
+                super::signup_support::spawn(
+                    &ctx,
+                    macro_user_id::user_id::MacroUserIdStr(user_id.clone()),
+                );
+            }
         }
         // A provider just verified this address, so a person is signing in,
         // unless they came through the agent signup page.

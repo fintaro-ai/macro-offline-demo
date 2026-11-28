@@ -45,7 +45,7 @@ AI system prompts: one module per prompt section, each exporting a
 - Direct session-aware search/listing stays available in code mode; do not route conversation work to legacy chat tools or SDK namespaces.
 
 - Exact markdown edits use the direct `ApplyDocumentEdits` tool (model-free, node ids from
-  `ReadContent`, revision-checked) in code mode too (Fintaro fork).
+  `ReadContent`, revision-checked) in code mode too.
 - Code mode reads and edits canvases through the SDK's `document.canvas()` handle, never
   `content()`, which does not represent the shared scene, and sees one by returning
   `images: [await canvas.render()]`, which reach the model as image blocks.

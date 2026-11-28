@@ -3,14 +3,14 @@ use super::*;
 #[test]
 fn accepts_exact_hosts_and_explicit_ports() {
     let hosts = parse(Some(
-        r#"["macro.fintaro.ai","macro.servas.ai","proxy.example:8443","proxy.example:80","proxy.example:443"]"#,
+        r#"["workspace.example.com","workspace.example.org","proxy.example:8443","proxy.example:80","proxy.example:443"]"#,
     ))
     .unwrap();
     assert_eq!(
         hosts,
         [
-            "macro.fintaro.ai",
-            "macro.servas.ai",
+            "workspace.example.com",
+            "workspace.example.org",
             "proxy.example:8443",
             "proxy.example:80",
             "proxy.example:443"
@@ -23,44 +23,44 @@ fn accepts_exact_hosts_and_explicit_ports() {
 #[test]
 fn rejects_invalid_or_broad_authorities() {
     for value in [
-        "https://macro.fintaro.ai",
-        "macro.fintaro.ai/",
-        "macro.fintaro.ai/app",
-        "macro.fintaro.ai?query=1",
-        "macro.fintaro.ai#fragment",
+        "https://workspace.example.com",
+        "workspace.example.com/",
+        "workspace.example.com/app",
+        "workspace.example.com?query=1",
+        "workspace.example.com#fragment",
         "user@proxy.example:8443",
         "user:password@proxy.example:8443",
-        "*.fintaro.ai",
-        "macro.fintaro.ai:*",
-        "macro.fintaro.ai:99999",
-        " macro.fintaro.ai",
+        "*.example.com",
+        "workspace.example.com:*",
+        "workspace.example.com:99999",
+        " workspace.example.com",
         "",
     ] {
         let json = serde_json::to_string(&[value]).unwrap();
         assert!(parse(Some(&json)).is_err(), "{value}");
     }
-    assert!(parse(Some(r#""macro.fintaro.ai""#)).is_err());
+    assert!(parse(Some(r#""workspace.example.com""#)).is_err());
 }
 
 #[test]
 fn alias_ports_are_exact_without_changing_legacy_hosts() {
     let hosts = vec![
-        "macro.fintaro.ai".into(),
-        "macro.servas.ai".into(),
+        "workspace.example.com".into(),
+        "workspace.example.org".into(),
         "proxy.example:8443".into(),
     ];
     for value in [
-        "macro.fintaro.ai",
-        "macro.servas.ai:443",
-        "MACRO.FINTARO.AI:443",
+        "workspace.example.com",
+        "workspace.example.org:443",
+        "WORKSPACE.EXAMPLE.COM:443",
         "proxy.example:8443",
         "localhost:8100",
     ] {
         assert!(has_allowed_port(value, &hosts), "{value}");
     }
     for value in [
-        "macro.fintaro.ai:8443",
-        "macro.servas.ai:80",
+        "workspace.example.com:8443",
+        "workspace.example.org:80",
         "proxy.example",
         "proxy.example:443",
         "user@proxy.example:8443",

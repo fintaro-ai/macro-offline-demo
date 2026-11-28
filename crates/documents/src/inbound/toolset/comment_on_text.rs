@@ -97,6 +97,7 @@ where
                 mentions: vec![],
                 quote: &self.quote,
                 occurrence: self.occurrence,
+                bot_scope: Some(crate::domain::permission_token::BotTokenScope::Agent),
             },
         )
         .await

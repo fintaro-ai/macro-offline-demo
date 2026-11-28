@@ -168,16 +168,22 @@ threads, pins, recents, notifications, folders, activity.
   tasks allow 60 replica sessions, or 120 while a rolling deployment overlaps
   all three. Production's keeps 10–50, so 7 tasks allow 350 and a deployment
   700. Both pools wait 30 s for a connection.
+- Sync session permission checks use a dedicated pool to the primary database.
+  Each DSS task opens connections on demand, permits up to eight, and waits
+  up to one second for a connection.
+- The internal session-access endpoint returns HTTP 503 when it times out
+  finding the session. A timeout checking one principal returns `unavailable`
+  for that principal in the response.
 - A read is never retried on the primary. The only fallback is at startup: a
   task that cannot reach the replica reads the primary for its lifetime and
   reports no `readonly` pool metrics.
-- Sessions carry the application name `document_storage_service`, so
-  `pg_stat_activity` and database monitoring can attribute them.
+- Sessions carry the application name `document_storage_service`.
+  The dedicated session access pool uses `document_storage_service_session_access`.
 - Each pool reports `db.client.connection.count` (state `idle`/`used`),
   `db.client.connection.max`, `db.client.connection.used` (a histogram of the
   in-use count sampled every second, for peaks the once-a-minute gauges miss)
   and `db.client.connection.wait_time`, tagged
-  `db.client.connection.pool.name` (`primary`/`readonly`). The wait is a
+  `db.client.connection.pool.name` (`primary`, `readonly`, or `session_access`). The wait is a
   once-a-second probe, not a per-query timing: sqlx acquires inside each query.
   It reports zero while a connection is idle. When none is, it waits like a
   query: in the queue at the limit, or for a new connection below it. It does
@@ -229,3 +235,5 @@ RPC only on authoritative empty metadata rechecked under the existing team lease
 the returned guard stays in the deletion proof through team-row deletion. Retained
 state requires acknowledged purge before ordinary cleanup; release the guard before RPC.
 - The Soup GraphQL request context supplies session activity subscriptions with the realtime activity consumer and a primary-backed correlation repository; GraphQL checks session visibility before streaming.
+
+Configure starter titles and Markdown at startup with `STARTER_DOCUMENTS_JSON`. Keep the deterministic document keys stable. See the [JSON contract](../../docs/development/product-configuration.md#starter-documents).

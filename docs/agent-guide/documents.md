@@ -70,6 +70,9 @@ a failed background refresh must not restore the revoked document. The denied
 view shows **Loading access requests…** until its own request-state read lands,
 never a request row or **Could not load access requests** left over from before
 the change, and a document deleted while it is open shows the not-found view.
+Verify access removal in two browser sessions. Keep an editor open as the
+recipient, remove its last grant as the owner, and check that the recipient is
+returned to Request access and that subsequent edits do not reach the owner.
 
 In **People with access**, a non-owner can use **Request access** beneath the
 owner to request a supported upgrade (**Comment** or **Edit**). PDFs offer
@@ -988,6 +991,13 @@ Tauri's native interception and cannot verify the desktop window configuration
 or the Linux re-dispatch.
 The setting and native rebuild requirement are documented in the
 [web agent guide](../../apps/web/AGENTS.md#desktop-file-drops).
+
+## Uploaded file names
+
+Files shows the extensions of uploaded PDFs, CSVs, Word files, presentations
+and videos in the list and desktop breadcrumb. Search results show them too.
+Opening a CSV from Files on mobile also shows the extension in the file header.
+A matching suffix already present in the name is shown once.
 
 ## Folder uploads
 

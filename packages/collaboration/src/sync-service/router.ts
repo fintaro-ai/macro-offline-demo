@@ -3,6 +3,7 @@ import {
   ArrayQueue,
   BebopSerializer,
   ExponentialBackoff,
+  UrlRefusedError,
   type UrlResolver,
   type Websocket,
   WebsocketBuilder,
@@ -78,7 +79,6 @@ export class SyncRouterTransport {
     const ws = new WebsocketBuilder<IToRouter, FromRouter>(this.getUrl)
       .withSerializer(new BebopSerializer(ToRouter, FromRouter))
       .withBackoff(new ExponentialBackoff(250, 5))
-      .withMaxRetries(20)
       // Document frames are held by each virtual socket until the router
       // acknowledges its fresh subscription.
       .withBuffer(new ArrayQueue())
@@ -290,11 +290,11 @@ class VirtualSyncSocket {
       this.transport
         .socket()
         .send(ToRouter.fromRouterSubscribe({ docId: this.documentId, token }));
-    } catch {
+    } catch (error) {
       if (this.state === 'closed' || attempt !== this.subscriptionAttempt)
         return;
       this.state = 'dropped';
-      this.scheduleResubscribe();
+      if (!(error instanceof UrlRefusedError)) this.scheduleResubscribe();
     }
   }
 
