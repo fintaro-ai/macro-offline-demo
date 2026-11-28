@@ -441,7 +441,7 @@ fn uploaded_file_sends_only_closed_mime_and_size_buckets() {
         (Some("confidential.pdf"), 0, "other", "<100kb"),
         (None, 0, "other", "<100kb"),
     ] {
-        let event = UsageEvent::file_uploaded(Some("macro|person@example.test"), mime, bytes);
+        let event = UsageEvent::file_uploaded(Some("macro|person@example.test"), mime, Some(bytes));
         assert_eq!(event.name, "file_uploaded");
         assert!(is_allowed_event(event.name));
         let ids = pseudonyms(&event, &keys(), false, false);
@@ -453,4 +453,21 @@ fn uploaded_file_sends_only_closed_mime_and_size_buckets() {
             }),
         );
     }
+}
+
+#[test]
+fn converted_docx_uses_the_original_group_and_unknown_size() {
+    let event = UsageEvent::file_uploaded(
+        None,
+        Some("application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        None,
+    );
+    let ids = pseudonyms(&event, &keys(), true, false);
+    assert_eq!(
+        Value::Object(data(&event, Environment::Develop, &ids, false)),
+        serde_json::json!({
+            "env": "dev", "client": "api", "intern": false,
+            "dateityp_gruppe": "document", "groesse": "unbekannt",
+        }),
+    );
 }

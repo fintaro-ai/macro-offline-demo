@@ -60,6 +60,19 @@ open through websocket disconnect/reconnect to verify polling remains usable.
 The [runbook](../runbooks/slack-archive-import.md) distinguishes fixture tests from
 live-backend release gates and documents staging retention and recovery.
 
+### About the workspace
+
+Open **Settings → Account → About**, or **Help → About** in the desktop rail.
+The same dialog shows the product name, operator, embedded build version and
+full commit, attribution, warranty notice, and links to this version's public
+source, AGPL text, and generated third-party licenses. License links display the
+complete bundled text inside the dialog without navigating the app; Back returns
+to the overview. Failed loads leave Back and Close available for retry. Source
+code opens externally. On phones the dialog opens as a
+scrollable drawer from Account settings. Escape, backdrop or Close dismiss it
+and restore focus. Release source tags use `v<build version>` including the
+commit suffix; source exports are published separately.
+
 ### Email signatures
 
 Open **Settings → Email → Signatures**. Each inbox you can send from, shared
@@ -826,6 +839,12 @@ dot sits beside the name.
 - The catalog: every Pipedream app not yet connected, tagged with its directory
   categories. Apps Macro can import from show **Import** beside **Connect**.
 
+The app's MCP setup URL follows the hosted app origin at `/mcp`; native builds
+use their configured web origin. Local development retains its selected backend
+or proxy endpoint. Previously published app links remain recognized after a
+domain migration. See the [operator checklist](../guides/app-domain-migration.md)
+for discovery, callback and ingress configuration.
+
 The search filters every row by name, description and category and also searches
 the catalog. **Add custom** sits beside it. Gmail, Google Calendar and Google
 Sheets are hidden from the catalog because Macro syncs email and calendars
@@ -1272,9 +1291,12 @@ person says yes. After sign-in, the consent bar offers one choice for usage
 statistics and, when `VITE_ANALYTICS_HEATMAPS=true`, heatmaps. Decline and
 Accept are the same size. The **Privacy** section in account settings has
 separate switches. Heatmaps need statistics. Turning statistics off stops
-collection, resets analytics and also objects to the pseudonymous id on
-server-side events. The sign-in card has its own unchecked "Allow usage
-statistics" box, recorded after the first sign-in as source `registrierung`.
+collection and resets analytics. The objection to the pseudonymous id on
+server-side events has its own switch. Turning statistics back on records a
+heatmaps decision in the same action. After withdrawal or expiry, heatmaps
+stay off until enabled again. The bar closes once both decisions are saved.
+The sign-in card has its own unchecked "Allow usage statistics" box, recorded
+after the first sign-in as source `registrierung`.
 A refusal is asked again after 6 months, a yes is confirmed after 13 months,
 and a new text version (`CONSENT_TEXT_VERSION`) asks everyone again. Each
 decision is one row in `user_consent_event` (`crates/user_consent`). In this

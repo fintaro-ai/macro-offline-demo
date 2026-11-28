@@ -1,3 +1,4 @@
+import { useIsAuthenticated } from '@core/context/user';
 import { throwOnErr } from '@core/util/result';
 import { getWebOrigin } from '@core/util/webOrigin';
 import { authServiceClient } from '@service-auth/client';
@@ -50,9 +51,10 @@ export function fetchEmailConnectionProviders() {
 export function useOutlookAvailable(
   enabled: Accessor<boolean> = () => true
 ): Accessor<boolean> {
+  const authenticated = useIsAuthenticated();
   const query = useQuery(() => ({
     ...emailConnectionProvidersQuery(),
-    enabled: enabled(),
+    enabled: authenticated() === true && enabled(),
   }));
   // Gate the read: a pending query's data suspends the caller's boundary.
   return () => queryReadyGate(query) && query.data.outlook;
@@ -71,10 +73,11 @@ const PROVIDER_AVAILABILITY_STALE_TIME = 5 * 60 * 1000;
 export function useEmailProviderAvailability(
   enabled: Accessor<boolean> = () => true
 ) {
+  const authenticated = useIsAuthenticated();
   const query = useQuery(() => ({
     ...emailConnectionProvidersQuery(),
     staleTime: PROVIDER_AVAILABILITY_STALE_TIME,
-    enabled: enabled(),
+    enabled: authenticated() === true && enabled(),
   }));
   const read = (pick: (data: EmailConnectionProviders) => boolean) =>
     queryReadyGate(query) && pick(query.data);

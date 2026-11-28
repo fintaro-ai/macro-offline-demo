@@ -8,6 +8,11 @@ threads, pins, recents, notifications, folders, activity.
 
 ## Start here
 
+- The internal `content-uploaded` route relays search events. It also queues
+  anonymous `file_uploaded` analytics when the sender includes the original
+  MIME type. DSS uses a seven-day Redis claim per document for best-effort
+  duplicate suppression.
+
 - `src/call_media.rs`: bootstrap capture opt-in, retaining playback storage while
   disabling both Egress configuration and legacy transcription dispatch.
 
@@ -19,6 +24,11 @@ threads, pins, recents, notifications, folders, activity.
 - `src/api.rs`: route module list — `documents`, `items`, `entity`,
   `folders_query`, `graphql_soup`, `threads`, `annotations`, `history`,
   `pins`, `recents`, `notification`, `instructions`, `internal`.
+- `/artifacts` mounts `crates/artifacts`' API; `src/outbound/artifacts.rs`
+  adapts the documents creator and artifact content tokens to its ports.
+  `api.rs` dispatches by `Host` first: `<document_id>.<ArtifactContentUrl host>`
+  goes only to the artifact content router, every other host to the API.
+  See [artifacts](../../docs/architecture/artifacts.md).
 - `/databases/query` mounts the `databases_sql` HTTP adapter, sharing the database/access services and the primary Soup reader; SQL authorization stays in its domain service. Browser people SQL executes separately in local Turso; there is no dedicated `/databases/read` endpoint or deployment prerequisite for browser execution.
 - `/channel-labels` retains legacy participant-only label semantics; additive `/channel-sections` mounts `channel_labels` with `for_sections` services for exclusive manual or name-rule membership and visible unjoined team channels.
 - `src/service/saved_views.rs`: composes saved-view storage with the primary-backed Teams repository, reusing `get_user_teams` and `get_all_team_members`. REST and GraphQL share its owner-only domain policy. `PUT /saved_views/definitions/{id}/appearance` changes shared icon/color metadata without advancing the filter revision or timestamp, and creation accepts optional initial appearance. `src/api/saved_views/definitions.rs` is the SDK's REST adapter over the same `SavedViewApi` as GraphQL (kinds, revisions, sharing, order); the legacy `/saved_views` routes beside it share the CRM configuration-kind permission gate. All three use the one `ApiContext::saved_views` service built in `server.rs`, whose `outbound/saved_view_changes.rs` notifier pushes `saved_views_changed` through the gateway on `event_broker_tracker`, resolving team members off the request path.
@@ -168,16 +178,22 @@ threads, pins, recents, notifications, folders, activity.
   tasks allow 60 replica sessions, or 120 while a rolling deployment overlaps
   all three. Production's keeps 10–50, so 7 tasks allow 350 and a deployment
   700. Both pools wait 30 s for a connection.
+- Sync session permission checks use a dedicated pool to the primary database.
+  Each DSS task opens connections on demand, permits up to eight, and waits
+  up to one second for a connection.
+- The internal session-access endpoint returns HTTP 503 when it times out
+  finding the session. A timeout checking one principal returns `unavailable`
+  for that principal in the response.
 - A read is never retried on the primary. The only fallback is at startup: a
   task that cannot reach the replica reads the primary for its lifetime and
   reports no `readonly` pool metrics.
-- Sessions carry the application name `document_storage_service`, so
-  `pg_stat_activity` and database monitoring can attribute them.
+- Sessions carry the application name `document_storage_service`.
+  The dedicated session access pool uses `document_storage_service_session_access`.
 - Each pool reports `db.client.connection.count` (state `idle`/`used`),
   `db.client.connection.max`, `db.client.connection.used` (a histogram of the
   in-use count sampled every second, for peaks the once-a-minute gauges miss)
   and `db.client.connection.wait_time`, tagged
-  `db.client.connection.pool.name` (`primary`/`readonly`). The wait is a
+  `db.client.connection.pool.name` (`primary`, `readonly`, or `session_access`). The wait is a
   once-a-second probe, not a per-query timing: sqlx acquires inside each query.
   It reports zero while a connection is idle. When none is, it waits like a
   query: in the queue at the limit, or for a new connection below it. It does
@@ -191,6 +207,8 @@ threads, pins, recents, notifications, folders, activity.
   (`agent_correlation::context::refuse_sharing`, 403); a new sharing field
   joins that check. Every agent session scope is refused `/soup/graphql` and
   its WebSocket (`agent_correlation::scope`).
+- The thread edit and access-level routes verify access before initializing
+  sharing state and carry that same access receipt into the handler.
 
 ## Related
 
@@ -229,3 +247,5 @@ RPC only on authoritative empty metadata rechecked under the existing team lease
 the returned guard stays in the deletion proof through team-row deletion. Retained
 state requires acknowledged purge before ordinary cleanup; release the guard before RPC.
 - The Soup GraphQL request context supplies session activity subscriptions with the realtime activity consumer and a primary-backed correlation repository; GraphQL checks session visibility before streaming.
+
+Configure starter titles and Markdown at startup with `STARTER_DOCUMENTS_JSON`. Keep the deterministic document keys stable. See the [JSON contract](../../docs/development/product-configuration.md#starter-documents).

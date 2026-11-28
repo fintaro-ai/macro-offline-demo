@@ -400,6 +400,7 @@ const call = {
     setBackgroundEffect(effect);
   },
   isSharedWithTeam: () => false,
+  recordingEnabled: () => false,
 };
 export const CallProvider = (props: ParentProps) => {
   fixtureVoice = useVoiceParticipant(call.activeCallId, call.isInCall);

@@ -13,7 +13,12 @@ import {
 } from 'lexical';
 import { type DecoratorComponent, getDecorator } from '../decoratorRegistry';
 import { $applyIdFromSerialized } from '../plugins/nodeIdPlugin';
-import { appOrigin, browserAppOrigin } from '../utils/appOrigin';
+import {
+  appOrigin,
+  browserAppOrigin,
+  DEFAULT_APP_ORIGIN,
+  LEGACY_APP_ORIGINS,
+} from '../utils/appOrigin';
 import { isAllowedLinkUrl } from '../utils/link-url';
 
 const VERSION = 1;
@@ -46,6 +51,13 @@ export function isMacroBookingUrl(url: string): boolean {
 function matchBookingUrl(url: string): RegExpMatchArray | null {
   const hosted = url.match(MACRO_BOOKING_URL_PATTERN);
   if (hosted) return hosted;
+  if (
+    [DEFAULT_APP_ORIGIN, ...LEGACY_APP_ORIGINS].some((origin) =>
+      url.startsWith(`${origin}/`)
+    )
+  ) {
+    return url.match(BOOKING_PATH_PATTERN);
+  }
   const origin = browserAppOrigin();
   if (!origin || !url.startsWith(`${origin}/`)) return null;
   return url.match(BOOKING_PATH_PATTERN);

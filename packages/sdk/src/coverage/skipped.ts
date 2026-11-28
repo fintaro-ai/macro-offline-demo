@@ -291,6 +291,7 @@ export const notificationExcluded = [
   'getUnsubscribes',
   'getWebPushVapidPublicKey',
   'healthHandler',
+  'listRecentNotifications', // Web socket reconnect snapshot.
   // Chat sidebar sections remain app-only navigation, like their storage
   // endpoints; so do their notification settings.
   'listSectionNotificationSettings',
@@ -524,8 +525,17 @@ export const storageExcluded = [
   'whatsappStartLookup',
 ] as const satisfies readonly (keyof StorageSdk)[];
 
-export const storageBacklog =
-  [] as const satisfies readonly (keyof StorageSdk)[];
+export const storageBacklog = [
+  // Artifacts: the `macro.artifacts` namespace wraps these next.
+  'createArtifact',
+  'createArtifactUploads',
+  'getArtifact',
+  'getArtifactVersion',
+  'getArtifactViewUrl',
+  'listArtifactVersions',
+  'publishArtifactVersion',
+  'restoreArtifactVersion',
+] as const satisfies readonly (keyof StorageSdk)[];
 
 export const unfurlExcluded = [
   'proxyRequestHandler',

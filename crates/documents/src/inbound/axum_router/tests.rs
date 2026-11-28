@@ -58,6 +58,7 @@ mod design_files;
 #[cfg(feature = "ai_tools")]
 mod presentation;
 mod sync_content;
+mod token_scope;
 mod upload_file;
 #[cfg(feature = "ai_tools")]
 mod word_document;
@@ -84,6 +85,7 @@ use crate::{
 };
 
 const JWT_TOKEN: &str = "valid-jwt";
+const AGENT_JWT_TOKEN: &str = "valid-agent-jwt";
 const JWT_USER_ID: &str = "macro|jwt-user@example.com";
 const STANDARD_INTERNAL_KEY: &str = "standard-internal-key";
 const STANDARD_INTERNAL_USER_ID: &str = "macro|standard-internal@example.com";
@@ -118,6 +120,7 @@ struct ContentUploadedCall {
     document_id: String,
     file_type: FileType,
     document_version_id: Option<String>,
+    original_upload: Option<(String, Option<u64>)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -602,6 +605,7 @@ impl DocumentContentEventService for FakeDocumentService {
         document_id: &str,
         file_type: FileType,
         document_version_id: Option<String>,
+        original_upload: Option<crate::domain::ports::OriginalUpload<'_>>,
     ) -> Result<(), DocumentError> {
         self.content_uploaded_calls
             .lock()
@@ -610,6 +614,8 @@ impl DocumentContentEventService for FakeDocumentService {
                 document_id: document_id.to_string(),
                 file_type,
                 document_version_id,
+                original_upload: original_upload
+                    .map(|upload| (upload.mime_type.to_owned(), upload.size_bytes)),
             });
         Ok(())
     }
@@ -626,7 +632,7 @@ impl DocumentCreationService for FakeDocumentService {
     }
 
     async fn initialize_canvas(&self, _document_id: &str) -> Result<(), DocumentError> {
-        panic!("unexpected Canvas initialization")
+        Ok(())
     }
 
     async fn handle_task_properties(
@@ -635,7 +641,7 @@ impl DocumentCreationService for FakeDocumentService {
         _document_id: &str,
         _request: &CreateTaskRequest,
     ) -> Result<(), DocumentError> {
-        panic!("unexpected creation handle_task_properties call")
+        Ok(())
     }
 
     async fn mark_document_uploaded(&self, _document_id: &str) -> Result<(), DocumentError> {
@@ -963,9 +969,12 @@ impl MacroAuthorizationService for FakeAuthorizationService {
         &self,
         jwt: &str,
     ) -> Result<macro_authorization::ValidatedCredential, Report<MacroAuthorizationError>> {
-        self.authorize(jwt)
-            .await
-            .map(macro_authorization::ValidatedCredential::session)
+        let agent = (jwt == AGENT_JWT_TOKEN).then_some(BotId::TEST_A);
+        let jwt = if agent.is_some() { JWT_TOKEN } else { jwt };
+        let context = self.authorize(jwt).await?;
+        let mut credential = macro_authorization::ValidatedCredential::session(context);
+        credential.identity.agent_id = agent;
+        Ok(credential)
     }
 
     async fn authorize_internal(
@@ -1532,6 +1541,7 @@ async fn content_uploaded_requires_internal_authentication_and_forwards_request(
             document_id: "content-document".to_string(),
             file_type: FileType::Pdf,
             document_version_id: Some("convert".to_string()),
+            original_upload: None,
         }]
     );
     assert_eq!(
@@ -1543,6 +1553,31 @@ async fn content_uploaded_requires_internal_authentication_and_forwards_request(
                 claims: InternalIdentityClaims::default(),
             },
         ]
+    );
+}
+
+#[tokio::test]
+async fn content_uploaded_accepts_an_original_mime_without_a_size() {
+    let (router, document_service, _, _) = test_router();
+    let request = Request::post("/content-document/content-uploaded")
+        .header(INTERNAL_API_KEY_HEADER, STANDARD_INTERNAL_KEY)
+        .header("content-type", "application/json")
+        .body(Body::from(json!({
+            "file_type": "docx",
+            "document_version_id": "converted",
+            "original_mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        }).to_string()))
+        .expect("request should build");
+
+    assert_eq!(send_status(&router, request).await, StatusCode::OK);
+    assert_eq!(
+        document_service.content_uploaded_calls(),
+        [ContentUploadedCall {
+            document_id: "content-document".to_string(),
+            file_type: FileType::Docx,
+            document_version_id: Some("converted".to_string()),
+            original_upload: Some((FileType::Docx.mime_type().into(), None)),
+        }]
     );
 }
 

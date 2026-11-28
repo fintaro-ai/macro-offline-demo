@@ -7,7 +7,9 @@ pub use models::*;
 
 use super::{
     models::DocumentError,
-    permission_token::{encode_permission_token, encode_receipt_permission_token},
+    permission_token::{
+        BotTokenScope, encode_receipt_permission_token, encode_scoped_permission_token,
+    },
     ports::{DocumentService, editing::EditingWorkerService},
 };
 use entity_access::domain::models::{
@@ -160,12 +162,13 @@ impl<D: SpreadsheetDocumentLookup, W: EditingWorkerService> SpreadsheetService<D
         }
 
         let token = match caller {
-            SpreadsheetCaller::Agent { user, actor } => encode_permission_token(
+            SpreadsheetCaller::Agent { user, actor } => encode_scoped_permission_token(
                 Some(user.to_string()),
                 document_id.clone(),
                 access,
                 &self.token_secret,
                 Some(actor.to_owned()),
+                Some(BotTokenScope::Agent),
             )?,
             SpreadsheetCaller::Receipt => {
                 encode_receipt_permission_token(receipt, access, &self.token_secret)?

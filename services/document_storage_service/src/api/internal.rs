@@ -13,7 +13,7 @@ use super::{
     documents::{
         get_document, get_document_key, get_document_permissions, get_document_text,
         get_full_pdf_modification_data, initialize_starter_docs, list_documents_with_access,
-        location,
+        location, session_access,
     },
     user::populate_items,
 };
@@ -22,7 +22,7 @@ use crate::api::context::{
     EntityAccessService, ProjectService,
 };
 use crate::api::items::get_item_ids;
-use crate::api::threads::{get_thread_access_level, with_ensured_thread};
+use crate::api::threads::{ViewThreadAccess, get_thread_access_level, with_ensured_thread};
 use crate::api::{documents::get_documents_metadata, items::validate_item_ids};
 use axum::{
     Router,
@@ -108,6 +108,10 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
             get(get_document_access_level::handler),
         )
         .route(
+            "/documents/{document_id}/session_access",
+            post(session_access::handler),
+        )
+        .route(
             "/documents",
             post(
                 documents_hex::inbound::axum_router::create_document::create_document_internal_handler::<
@@ -186,8 +190,9 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
         )
         .route(
             "/threads/{thread_id}/access_level",
-            with_ensured_thread(
+            with_ensured_thread::<ViewThreadAccess, _, _>(
                 get(get_thread_access_level::handler),
+                state.clone(),
                 state.db.clone(),
                 state.authorization_state.clone(),
             ),

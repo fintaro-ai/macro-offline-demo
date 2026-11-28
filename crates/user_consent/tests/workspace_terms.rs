@@ -10,11 +10,12 @@ use user_consent::domain::{
     models::UserConsentError,
     service::UserConsentServiceImpl,
     terms::{
-        AcceptWorkspaceTerms, TermsClient, TermsSource, WORKSPACE_TERMS_VERSION,
-        WorkspaceTermsRepo, WorkspaceTermsService,
+        AcceptWorkspaceTerms, TermsClient, TermsSource, WorkspaceTermsRepo, WorkspaceTermsService,
     },
 };
 use user_consent::outbound::pg_user_consent_repo::PgUserConsentRepo;
+
+const TERMS_VERSION: &str = "2026-11-26";
 
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
@@ -22,7 +23,8 @@ use user_consent::outbound::pg_user_consent_repo::PgUserConsentRepo;
 )]
 async fn terms_acceptance_is_versioned_account_scoped_and_idempotent(pool: PgPool) {
     let repo = PgUserConsentRepo::new(pool);
-    let service = UserConsentServiceImpl::new(repo.clone(), AnalyticsIdKey::new("test").unwrap());
+    let service = UserConsentServiceImpl::new(repo.clone(), AnalyticsIdKey::new("test").unwrap())
+        .with_workspace_terms_version(Some(TERMS_VERSION.into()));
     let new_user = MacroUserIdStr::parse_from_str("macro|new@example.com").unwrap();
     let existing_user = MacroUserIdStr::parse_from_str("macro|existing@example.com").unwrap();
 
@@ -77,7 +79,7 @@ async fn terms_acceptance_is_versioned_account_scoped_and_idempotent(pool: PgPoo
 
     let acceptance = |user: &MacroUserIdStr<'_>| AcceptWorkspaceTerms {
         expected_user_id: user.as_ref().into(),
-        text_version: WORKSPACE_TERMS_VERSION.into(),
+        text_version: TERMS_VERSION.into(),
         app_version: "1.0".into(),
         client: TermsClient::Web,
         source: TermsSource::Dialog,
@@ -89,7 +91,7 @@ async fn terms_acceptance_is_versioned_account_scoped_and_idempotent(pool: PgPoo
     assert!(first.unwrap().accepted);
     assert!(retried.unwrap().accepted);
     let proof = service
-        .terms_acceptance(&new_user, WORKSPACE_TERMS_VERSION)
+        .terms_acceptance(&new_user, TERMS_VERSION)
         .await
         .unwrap()
         .unwrap();
@@ -103,7 +105,7 @@ async fn terms_acceptance_is_versioned_account_scoped_and_idempotent(pool: PgPoo
         .unwrap();
     assert_eq!(
         service
-            .terms_acceptance(&new_user, WORKSPACE_TERMS_VERSION)
+            .terms_acceptance(&new_user, TERMS_VERSION)
             .await
             .unwrap(),
         Some(proof)

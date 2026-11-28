@@ -665,7 +665,10 @@ fn exported_service_urls_match_dev_values() {
 fn exported_service_urls_match_prod_values() {
     let service_urls = ServiceUrls::default_for_environment(macro_env::Environment::Production);
 
-    assert_eq!(service_urls.app_service_url.as_ref(), "https://macro.com");
+    assert_eq!(
+        service_urls.app_service_url.as_ref(),
+        "https://workspace.fintaro.ai"
+    );
     assert_eq!(
         service_urls.auth_service_url.as_ref(),
         "https://gateway.macro.com/auth",
@@ -839,6 +842,11 @@ fn service_url_converts_to_string() {
 #[test]
 fn connect_api_url_parses() {
     assert_parses_for_all_environments(ConnectApiUrl::default_for_environment);
+}
+
+#[test]
+fn artifact_content_url_parses() {
+    assert_parses_for_all_environments(ArtifactContentUrl::default_for_environment);
 }
 
 #[test]

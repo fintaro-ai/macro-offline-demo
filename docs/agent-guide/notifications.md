@@ -487,6 +487,9 @@ replies, Email, Meetings & reminders, Tasks, AI & agents, Everything else), each
 with its own on/off switch, sound picker, and play button. Picking a sound
 previews it. Email, AI & agents, and Everything else start off.
 Channel join requests use Everything else, alongside sharing and invitations.
+When Macro reconnects, newly found unseen notifications can play one sound
+using the same settings and tab selection. Catch-up skips toasts and system
+popups. It works even if no view has opened the global notification feed.
 
 **Call sounds** is a separate, default-on toggle with Join and Leave preview
 buttons. Browser calls use fixed ascending/descending cues for deliberate

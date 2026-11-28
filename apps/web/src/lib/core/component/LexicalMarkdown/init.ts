@@ -1,4 +1,5 @@
 import { lazyNamed } from '@core/util/lazyNamed';
+import { getWebOrigin } from '@core/util/webOrigin';
 import {
   AccountManagerRequestNode,
   AgentActivityNode,
@@ -36,6 +37,7 @@ import {
   setDecorator,
 } from '@macro-inc/lexical-core/decoratorRegistry';
 import type { HtmlRenderDecoratorProps } from '@macro-inc/lexical-core/nodes/HtmlRenderNode';
+import { setAppOrigin } from '@macro-inc/lexical-core/utils/appOrigin';
 import { createComponent, Suspense } from 'solid-js';
 import { AccountManagerRequest } from './component/decorator/AccountManagerRequest';
 import { AgentActivity } from './component/decorator/AgentActivity';
@@ -85,6 +87,7 @@ const HtmlRender = (props: HtmlRenderDecoratorProps) =>
  * This has to run once before any Lexicals mount. Currently imported in index.tsx.
  */
 export function initializeLexical() {
+  setAppOrigin(getWebOrigin());
   clearDecorators();
   setDecorator(AgentContextNode, AgentContext);
   setDecorator(AgentActivityNode, AgentActivity);

@@ -1,5 +1,7 @@
 import { APP_NAME } from '@core/constant/appName';
 export default {
+  recordingNotice: 'Recording and transcription are running.',
+  recordingPrivacyLink: 'Privacy information',
   voiceBadge: 'KI',
   voiceDisclosureShort:
     'AI participant: microphone audio is processed externally while listening.',

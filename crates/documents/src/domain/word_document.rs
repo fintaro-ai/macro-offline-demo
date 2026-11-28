@@ -12,11 +12,13 @@ pub use seed::seed_snapshot;
 
 use super::{
     markdown_backfill::SyncServiceProbe,
-    permission_token::encode_permission_token,
+    permission_token::{BotTokenScope, encode_scoped_permission_token},
     ports::{DocumentService, editing::EditingWorkerService, markdown::SyncInitializeSnapshotPort},
 };
 use anyhow::Context;
-use entity_access::domain::models::{EditAccessLevel, EntityAccessReceipt, ViewAccessLevel};
+use entity_access::domain::models::{
+    EditAccessLevel, EntityAccessAuth, EntityAccessReceipt, ViewAccessLevel,
+};
 use macro_user_id::user_id::MacroUserIdStr;
 use models_permissions::share_permission::access_level::AccessLevel;
 use std::sync::Arc;
@@ -128,6 +130,7 @@ where
             &receipt.entity().entity_id,
             user,
             actor,
+            receipt.auth(),
             AccessLevel::View,
             WordDocumentRequest::Read { start, count },
         )
@@ -167,6 +170,7 @@ where
             &receipt.entity().entity_id,
             user,
             actor,
+            receipt.auth(),
             AccessLevel::Edit,
             WordDocumentRequest::Edit {
                 operations,
@@ -195,6 +199,7 @@ where
         document_id: &str,
         user: &MacroUserIdStr<'_>,
         actor: Option<&str>,
+        auth: &EntityAccessAuth,
         access: AccessLevel,
         request: WordDocumentRequest,
     ) -> anyhow::Result<WordDocumentResponse> {
@@ -205,12 +210,13 @@ where
             )
             .into());
         }
-        let token = encode_permission_token(
+        let token = encode_scoped_permission_token(
             Some(user.to_string()),
             document_id.to_owned(),
             access,
             &self.token_secret,
             actor.map(str::to_owned),
+            actor.and_then(|_| BotTokenScope::of_actor(auth)),
         )?;
         self.ensure_live_copy(document_id).await?;
         self.worker

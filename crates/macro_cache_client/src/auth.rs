@@ -220,6 +220,38 @@ impl MacroCache {
         let value = macro_redis::get::get_del_optional::<u8>(&self.inner, &key).await?;
         Ok(value.is_some())
     }
+
+    /// Records a signup awaiting verified support provisioning, independently
+    /// of the marker used to attribute the first browser redirect.
+    pub async fn mark_signup_support_pending(&self, user_id: &str) -> anyhow::Result<()> {
+        let mut connection = self
+            .inner
+            .get_multiplexed_async_connection()
+            .await
+            .context("unable to connect to redis")?;
+        connection
+            .set_ex::<_, _, ()>(
+                format!("signup_support_pending:{user_id}"),
+                1,
+                MACRO_JUST_SIGNED_UP_EXPIRY_SECONDS,
+            )
+            .await
+            .context("unable to mark signup support pending")
+    }
+
+    /// Claims support provisioning across email-code and provider callbacks.
+    pub async fn take_signup_support_pending(&self, user_id: &str) -> anyhow::Result<bool> {
+        let mut connection = self
+            .inner
+            .get_multiplexed_async_connection()
+            .await
+            .context("unable to connect to redis")?;
+        let value: Option<String> = connection
+            .get_del(format!("signup_support_pending:{user_id}"))
+            .await
+            .context("unable to consume pending signup support")?;
+        Ok(value.is_some())
+    }
 }
 
 #[cfg(test)]

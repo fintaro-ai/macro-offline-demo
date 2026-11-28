@@ -1,6 +1,25 @@
 use super::*;
 
 #[test]
+fn migration_origins_allow_new_and_historical_clients_only() {
+    for origin in [
+        "https://workspace.fintaro.ai",
+        "https://macro.fintaro.ai",
+        "https://macro.servas.ai",
+    ] {
+        assert!(is_allowed_origin(origin), "{origin}");
+    }
+    for origin in [
+        "http://macro.fintaro.ai",
+        "https://macro.servas.ai:8443",
+        "https://workspace.fintaro.ai.evil.example",
+        concat!("https://user@", "workspace.fintaro.ai"),
+    ] {
+        assert!(!is_allowed_origin(origin), "{origin}");
+    }
+}
+
+#[test]
 fn allows_localhost_and_subdomain_localhost_dev_ports() {
     for origin in [
         "http://localhost:3000",

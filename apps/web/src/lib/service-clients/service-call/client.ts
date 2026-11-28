@@ -17,6 +17,7 @@ import type { InviteMeetingUsersRequest } from '@service-storage/generated/schem
 import type { JoinCallRequest } from '@service-storage/generated/schemas/joinCallRequest';
 import type { LeaveCallResponse } from '@service-storage/generated/schemas/leaveCallResponse';
 import type { Meeting as ApiMeeting } from '@service-storage/generated/schemas/meeting';
+import type { MeetingLookup as ApiMeetingLookup } from '@service-storage/generated/schemas/meetingLookup';
 import type { MeetingPreparation } from '@service-storage/generated/schemas/meetingPreparation';
 import type { ReactionInput } from '@service-storage/generated/schemas/reactionInput';
 import type { UpdateMeetingRequest } from '@service-storage/generated/schemas/updateMeetingRequest';
@@ -41,6 +42,8 @@ export type GuestChatThread = Required<ApiGuestChatThread>;
 // Rust serializes these nullable fields explicitly; Orval marks Option<T> optional.
 export type CallTokenResponse = Required<ApiCallTokenResponse>;
 export type Meeting = Required<ApiMeeting>;
+/** The pre-join lookup: the meeting plus whether the call is recorded. */
+export type MeetingLookup = Required<ApiMeetingLookup>;
 export type ActiveMeeting = Required<ApiActiveMeeting>;
 
 /** Display-only waiting-room data; no account identities or call contents. */
@@ -265,7 +268,7 @@ export const callServiceClient = {
   },
 
   getMeeting(shareToken: string) {
-    return safeFetch<Meeting>(
+    return safeFetch<MeetingLookup>(
       `${host}/call/join/${encodeURIComponent(shareToken)}`,
       { credentials: 'omit' }
     );

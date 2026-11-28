@@ -34,6 +34,7 @@ mod meeting_participants;
 mod meeting_startup;
 mod orphan_rooms;
 mod recording;
+mod recording_notice;
 mod voice_participant;
 
 use crate::domain::meetings::GuestId;

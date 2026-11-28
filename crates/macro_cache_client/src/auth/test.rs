@@ -208,6 +208,23 @@ async fn a_session_past_its_original_deadline_is_not_restored() {
 }
 
 #[tokio::test]
+async fn support_callbacks_share_one_claim_independent_of_signup_attribution() {
+    let cache = cache();
+    let key = fresh_code("signup-support");
+    cache.mark_user_just_signed_up(&key).await.unwrap();
+    cache.mark_signup_support_pending(&key).await.unwrap();
+
+    let (email_code, provider) = tokio::join!(
+        cache.take_signup_support_pending(&key),
+        cache.take_signup_support_pending(&key),
+    );
+
+    assert_ne!(email_code.unwrap(), provider.unwrap());
+    assert!(cache.take_user_just_signed_up(&key).await.unwrap());
+    assert!(!cache.take_signup_support_pending(&key).await.unwrap());
+}
+
+#[tokio::test]
 async fn sso_transaction_redeems_once_under_concurrency() {
     let cache = cache();
     let key = fresh_code("sso-race");

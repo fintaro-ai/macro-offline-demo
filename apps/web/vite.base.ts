@@ -11,6 +11,8 @@ import tsconfigpaths from 'vite-tsconfig-paths';
 // @ts-ignore
 import { browserslist, version } from './package.json';
 import { appBranding } from './scripts/app-branding';
+import { appLicenses } from './scripts/app-licenses';
+import { brandingAssets } from './scripts/branding-assets';
 import { devCompression } from './scripts/dev-compression';
 import { devHttps } from './scripts/dev-https';
 import { devExternalSourcemaps } from './scripts/dev-sourcemaps';
@@ -18,15 +20,19 @@ import { hostedDevProxy } from './scripts/hosted-dev-proxy';
 import { keepImportMetaDev } from './scripts/keep-import-meta-dev';
 import { localDevServer } from './scripts/local-dev-server';
 
-function readShortSha(): string {
+function readCommit(): string {
+  // Archive builds pass the commit through the existing bundle convention.
+  const fromEnv = process.env.GIT_SHA?.trim();
+  if (fromEnv) return fromEnv;
   try {
-    return execSync('git rev-parse --short HEAD').toString().trim();
+    return execSync('git rev-parse HEAD').toString().trim();
   } catch {
     return 'unknown';
   }
 }
 
-const shortSha = readShortSha();
+const appCommit = readCommit();
+const shortSha = appCommit.slice(0, 12);
 const appVersion = `${version}+${shortSha}`;
 /** Orders builds: a newer build takes the local cache over from older tabs. */
 const appBuildTime = Date.now();
@@ -654,6 +660,8 @@ export const createAppViteConfig = (): UserConfigFn => {
         loroAsyncWasm(),
         htmlPreloads(),
         appBranding(),
+        brandingAssets(),
+        appLicenses(),
         tailwind(),
         solidSvg({ defaultAsComponent: true }),
         tsconfigpaths({
@@ -822,6 +830,7 @@ function defineEnv(mode: string, command: string) {
   });
   return {
     'import.meta.env.__APP_VERSION__': JSON.stringify(appVersion),
+    'import.meta.env.__APP_COMMIT__': JSON.stringify(appCommit),
     'import.meta.env.__APP_BUILD_TIME__': JSON.stringify(appBuildTime),
     'import.meta.env.__VITE_COMMAND__': JSON.stringify(command),
     'import.meta.env.ASSETS_PATH': JSON.stringify(getAssetsPath(mode, command)),

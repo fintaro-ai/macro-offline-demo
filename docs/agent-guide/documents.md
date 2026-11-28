@@ -4,9 +4,11 @@ For DSS sync rollout checks, use PostHog flag `sync-via-gateway` (dev and
 production) and recreate document sessions after the client receives the updated
 flag. A reload can initially read PostHog's cached value; open sessions do not
 change transport when the remote value changes. Off or unknown flag values use a
-direct sync-service WebSocket per document; on multiplexes document frames over
-a dedicated DSS `/sync/ws` socket. Confirm all DSS replicas have the sync
-endpoint before enabling; notification traffic still uses connection gateway.
+direct sync-service WebSocket per document. With the flag on, signed-in sessions
+multiplex document frames over a dedicated DSS `/sync/ws` socket. Signed-out
+readers use the direct document socket with a document-scoped token. Confirm
+all DSS replicas have the sync endpoint before enabling. Notification traffic
+still uses connection gateway.
 Verify two clients converge after concurrent edits, a large update, and a forced
 sync disconnect with pending edits. The historical flag name is unchanged. Local stacks can override with `VITE_SYNC_VIA_GATEWAY=true` or `false`.
 
@@ -40,7 +42,10 @@ not hold yet is loaded by id (one `HistoryViewItem` request) after the history
 POST succeeds. To check that case, open a document that empty Cmd+K does not
 list.
 
-Verify **Public → View** links in a fresh signed-out browser context. The
+Verify **Public → View** links in a fresh signed-out browser context. For
+Markdown, **Copy Link** returns `/app/drive/md/<id>` on the current web origin.
+Self-hosted deployments must serve the app shell on that path and its legacy
+alias without automatically redirecting to SSO. The
 `/app/drive/md/<id>` route (including folder/tab document links and legacy
 `/app/md/<id>` redirects) must show the document without private Drive lists or
 folder navigation, on desktop and touch devices. The login banner may remain;
@@ -48,12 +53,16 @@ it must not replace the public document. Signed-out readers see **Sign in to vie
 comments**, not a comment-fetch error or composer. While identity is unresolved,
 the discussion shows neither comments nor a sign-in prompt; throttle the preview
 auth response to check this on desktop and touch devices. Account-only lists, contacts,
-notifications, activity, and gateway/storage WebSockets must stay idle until
-sign-in; public document metadata, properties, and sync still load normally.
+notification preferences and read markers, interface-language and email-provider reads, activity,
+and account WebSockets must stay idle until sign-in. Public document metadata,
+properties, and sync still load normally.
 Check that signing in restores account services and signing out stops them.
 Private files still prompt for sign-in. Signed-out Drive list URLs (My Files,
 Recent, Shared with me, or folders without a document target) show **Sign in to
 view your files** with Login and Sign Up actions, never an indefinite loader.
+After revoking a link, close and reopen it in the same signed-out tab as well
+as in a fresh browser context. Reopening and reconnecting each require a fresh
+document token.
 
 Opening a private file link while signed in shows **You don't have access to
 this file**, the signed-in email, and **Request access**. View is selected by
@@ -70,6 +79,9 @@ a failed background refresh must not restore the revoked document. The denied
 view shows **Loading access requests…** until its own request-state read lands,
 never a request row or **Could not load access requests** left over from before
 the change, and a document deleted while it is open shows the not-found view.
+Verify access removal in two browser sessions. Keep an editor open as the
+recipient, remove its last grant as the owner, and check that the recipient is
+returned to Request access and that subsequent edits do not reach the owner.
 
 In **People with access**, a non-owner can use **Request access** beneath the
 owner to request a supported upgrade (**Comment** or **Edit**). PDFs offer
@@ -988,6 +1000,13 @@ Tauri's native interception and cannot verify the desktop window configuration
 or the Linux re-dispatch.
 The setting and native rebuild requirement are documented in the
 [web agent guide](../../apps/web/AGENTS.md#desktop-file-drops).
+
+## Uploaded file names
+
+Files shows the extensions of uploaded PDFs, CSVs, Word files, presentations
+and videos in the list and desktop breadcrumb. Search results show them too.
+Opening a CSV from Files on mobile also shows the extension in the file header.
+A matching suffix already present in the name is shown once.
 
 ## Folder uploads
 
@@ -3052,8 +3071,9 @@ updates live and shows each collaborator's caret with their name
 - A self-host without the storage job socket builds with
   `VITE_ENABLE_DOCX_UPLOAD_WITHOUT_JOB=true`: with the editor on, the upload
   then creates the document without a job id, and the local
-  `docx-unzip-worker` extracts the parts. Without it the upload waits for a
-  job id that never arrives and fails.
+  `docx-unzip-worker` extracts the parts. When the storage socket is disabled
+  with `VITE_ENABLE_STORAGE_WEBSOCKET=false`, an upload that still requires a
+  job fails before creating a document.
 - Open a newly uploaded DOCX while it is still processing. The view stays
   loading and retries the original export once per second for up to 30 seconds,
   then renders as soon as extraction finishes without needing a reopen. If

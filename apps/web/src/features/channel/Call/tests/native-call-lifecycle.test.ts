@@ -56,6 +56,7 @@ function setup(initial: NativeCallSnapshot | null = first) {
         serverUrl: 'ws://localhost',
         participantId: 'macro|test@example.com',
         started: false,
+        recordingEnabled: false,
         shareToken: null,
       })),
       startCall: vi.fn(async () => ({
@@ -65,6 +66,7 @@ function setup(initial: NativeCallSnapshot | null = first) {
         serverUrl: 'ws://localhost',
         participantId: 'macro|test@example.com',
         started: true,
+        recordingEnabled: false,
         shareToken: null,
       })),
       connect: vi.fn(async () => {}),
@@ -534,6 +536,7 @@ describe('native snapshot events and call ownership', () => {
           serverUrl: 'ws://localhost',
           participantId: 'macro|test@example.com',
           started: false,
+          recordingEnabled: false,
           shareToken: null,
         };
       });
@@ -592,6 +595,7 @@ describe('native snapshot events and call ownership', () => {
       serverUrl: 'ws://localhost',
       participantId: 'macro|test@example.com',
       started: false,
+      recordingEnabled: false,
       shareToken: null,
     });
     native.setSnapshot(first);
@@ -668,6 +672,7 @@ describe('native snapshot events and call ownership', () => {
         serverUrl: 'ws://localhost',
         participantId: 'macro|test@example.com',
         started: false,
+        recordingEnabled: false,
         shareToken: null,
       };
     });

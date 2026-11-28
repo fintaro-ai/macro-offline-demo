@@ -1,3 +1,4 @@
+import about from './en/about';
 import accountManager from './en/account-manager';
 import agentAutoArchive from './en/agent-auto-archive';
 import agentControls from './en/agent-controls';
@@ -6,6 +7,7 @@ import agentSetup from './en/agent-setup';
 import agentWork from './en/agent-work';
 import analyticsConsent from './en/analytics-consent';
 import appearance from './en/appearance';
+import artifacts from './en/artifacts';
 import calendarPrompt from './en/calendar-prompt';
 import calls from './en/calls';
 import channelComposer from './en/channel-composer';
@@ -53,6 +55,7 @@ import workspaceTerms from './en/workspace-terms';
  * `./en`; translations in `./<language>.ts` mirror these keys.
  */
 export default {
+  about,
   agentAutoArchive,
   appearance,
   agentControls,
@@ -60,6 +63,7 @@ export default {
   accountManager,
   agentSetup,
   agentWork,
+  artifacts,
   calendarPrompt,
   calls,
   channelComposer,

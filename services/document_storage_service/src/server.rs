@@ -236,6 +236,9 @@ async fn run_server() -> anyhow::Result<()> {
         .await
         .context("expected to be able to resolve config secrets")?;
     let non_user_owners = config.non_user_owners()?;
+    let starter_content = Arc::new(crate::starter_content::StarterContent::parse(
+        config.starter_documents_json.value(),
+    )?);
 
     tracing::trace!("initialized config");
 
@@ -250,6 +253,7 @@ async fn run_server() -> anyhow::Result<()> {
         )
         .await
         .context("could not connect to db")?;
+    let session_access_db = db_pools::session_access_pool(&db);
 
     tracing::trace!(
         min_connections = primary_limits.min_connections,
@@ -366,6 +370,11 @@ async fn run_server() -> anyhow::Result<()> {
     consumer_tracker.spawn(db_pools::report_usage(
         "primary",
         db.clone(),
+        consumer_cancellation_token.clone(),
+    ));
+    consumer_tracker.spawn(db_pools::report_usage(
+        "session_access",
+        session_access_db.clone(),
         consumer_cancellation_token.clone(),
     ));
     if readonly_is_replica {
@@ -688,6 +697,7 @@ async fn run_server() -> anyhow::Result<()> {
     let usage_analytics = umami_enabled.then(|| {
         Arc::new(crate::outbound::usage_analytics::UsageAnalytics::new(
             analytics_client.as_ref().clone(),
+            redis_client.clone(),
         ))
     });
 
@@ -717,21 +727,26 @@ async fn run_server() -> anyhow::Result<()> {
         })),
     );
 
-    let document_service = Arc::new(DocumentServiceImpl::new(
-        document_repo,
-        cloudfront_config,
-        sync_service_client.as_ref().clone(),
-        s3_upload_adapter,
-        TaskPropertiesAdapter {
-            system_properties: system_properties_service.clone(),
-            properties: properties_service.clone(),
-            entity_access_service: entity_access_service.clone(),
-        },
-        connection_service,
-        entity_access_management_service.clone(),
-        ForeignEntityServiceImpl::new(PgForeignEntityRepo::new(db.clone())),
-        macro_event_broker.clone(),
-    ));
+    let document_service = Arc::new(
+        DocumentServiceImpl::new(
+            document_repo,
+            cloudfront_config,
+            sync_service_client.as_ref().clone(),
+            s3_upload_adapter,
+            TaskPropertiesAdapter {
+                system_properties: system_properties_service.clone(),
+                properties: properties_service.clone(),
+                entity_access_service: entity_access_service.clone(),
+            },
+            connection_service,
+            entity_access_management_service.clone(),
+            ForeignEntityServiceImpl::new(PgForeignEntityRepo::new(db.clone())),
+            macro_event_broker.clone(),
+        )
+        .with_upload_observer(usage_analytics.clone().map(|analytics| {
+            analytics as Arc<dyn documents_hex::domain::ports::DocumentUploadObserver>
+        })),
+    );
 
     let foreign_entity_service = Arc::new(ForeignEntityServiceImpl::new(PgForeignEntityRepo::new(
         db.clone(),
@@ -2016,19 +2031,23 @@ async fn run_server() -> anyhow::Result<()> {
 
     // Forms' ids are their surfaces' ids, so the public surface API asks the
     // forms domain which ids are taken.
-    let collab_surface_service = Arc::new(
-        collab_surface::outbound::pg_collab_surface_service(
-            db.clone(),
-            lexical_client.as_ref().clone(),
-            sync_service_client.as_ref().clone(),
-            config.document_permission_jwt.as_ref().to_string(),
-        )
-        .with_form_ids(Arc::new(
-            forms::outbound::collaborative_layout::RepositoryFormIds::new(Arc::new(
-                forms::outbound::pg_forms_repo::PgFormsRepo::new(db.clone()),
+    let build_collab_surface_service = |db: &sqlx::PgPool| {
+        Arc::new(
+            collab_surface::outbound::pg_collab_surface_service(
+                db.clone(),
+                lexical_client.as_ref().clone(),
+                sync_service_client.as_ref().clone(),
+                config.document_permission_jwt.as_ref().to_string(),
+            )
+            .with_form_ids(Arc::new(
+                forms::outbound::collaborative_layout::RepositoryFormIds::new(Arc::new(
+                    forms::outbound::pg_forms_repo::PgFormsRepo::new(db.clone()),
+                )),
             )),
-        )),
-    );
+        )
+    };
+    let collab_surface_service = build_collab_surface_service(&db);
+    let session_access_surfaces = build_collab_surface_service(&session_access_db);
 
     let initiative_service = Arc::new(
         InitiativeServiceImpl::new(
@@ -2712,6 +2731,44 @@ async fn run_server() -> anyhow::Result<()> {
     // Resumes clears a crashed or redeployed instance left partway.
     consumer_tracker.spawn(graphql_notification_inbox_context.clone().recover_clears());
 
+    let artifact_origin =
+        artifacts::wiring::content_origin(&macro_service_urls::ArtifactContentUrl::new()?)?;
+    let artifact_service = Arc::new(artifacts::wiring::build_service(
+        db.clone(),
+        macro_aws_config::s3_client().await,
+        config.document_storage_bucket.as_ref(),
+        crate::outbound::artifacts::DocumentsForArtifacts::new(
+            document_creator.clone(),
+            document_service.clone(),
+        ),
+        crate::outbound::artifacts::ArtifactContentViewTokens::new(
+            config.document_permission_jwt.as_ref(),
+        ),
+        crate::outbound::artifacts::ConnectionGatewayArtifactNotifier::new(
+            conn_gateway_client.clone(),
+        ),
+        artifact_origin.clone(),
+    ));
+    let artifact_content = crate::api::context::DssArtifactContent {
+        state: artifacts::inbound::content_router::ContentRouterState::new(
+            artifact_service.clone(),
+            artifact_origin.clone(),
+            artifacts::inbound::content_router::ContentHeaders::new(
+                &artifacts::wiring::frame_ancestors(
+                    &macro_service_urls::AppServiceUrl::new()?,
+                    config.environment,
+                )?,
+            )?,
+        ),
+        origin: artifact_origin,
+    };
+    let artifacts_state = artifacts::inbound::axum_router::ArtifactsRouterState::new(
+        artifact_service,
+        entity_access_service.clone(),
+        authorization_state.clone(),
+        non_user_owners,
+    );
+
     let sync_sessions =
         sync_router::session::SyncSessionFactory::new(SyncServiceUrl::new()?.as_ref().parse()?)?;
     // GraphQL and REST share one saved-view service; each committed write
@@ -2725,6 +2782,9 @@ async fn run_server() -> anyhow::Result<()> {
         ),
     ));
     let api_context = ApiContext {
+        starter_content,
+        artifacts_state,
+        artifact_content,
         search_term_matching,
         search_observer: usage_analytics
             .map(|analytics| analytics as Arc<dyn search_service::SearchObserver>),
@@ -2925,6 +2985,8 @@ async fn run_server() -> anyhow::Result<()> {
         github_pull_request_changes_state,
         foreign_entity_state,
         db: db.clone(),
+        session_access_db,
+        session_access_surfaces,
         readonly_db: readonly_pool::ReadOnlyPool(readonly_db.clone()),
         redis_client: redis_sha_client,
         s3_client: s3,

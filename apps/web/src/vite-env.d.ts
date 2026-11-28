@@ -1,6 +1,7 @@
 interface ImportMetaEnv {
   readonly VITE_ENABLE_CRM_SELECTIVE_EMAIL_CONTRIBUTION?: string;
   readonly __APP_VERSION__: string;
+  readonly __APP_COMMIT__: string;
   /** When this build was made, in ms since the epoch. Unset outside app builds. */
   readonly __APP_BUILD_TIME__?: number;
   readonly __LOCAL_JWT__: string;
@@ -43,6 +44,8 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_SCHEDULED_ACTIONS?: string;
   /** Defaults to true. False skips GitHub account status checks. */
   readonly VITE_ENABLE_GITHUB_LINK_STATUS?: string;
+  /** Defaults to true. False disables the storage job socket. */
+  readonly VITE_ENABLE_STORAGE_WEBSOCKET?: string;
   readonly VITE_ENABLE_ROUTINE_SHARING?: string;
   readonly VITE_ENABLE_EVENT_ROUTINES?: string;
   readonly VITE_ENABLE_ROUTINE_STARTER_TEMPLATES?: string;
@@ -60,6 +63,12 @@ interface ImportMetaEnv {
   readonly VITE_APP_ORIGIN?: string;
   /** Product label in browser titles and sign-in screens; defaults to Macro. */
   readonly VITE_APP_NAME?: string;
+  readonly VITE_APP_THEME_COLOR?: string;
+  readonly VITE_IOS_APP_STORE_URL?: string;
+  readonly VITE_ANDROID_PLAY_STORE_URL?: string;
+  readonly VITE_TERMS_URL?: string;
+  readonly VITE_PRIVACY_URL?: string;
+  readonly VITE_PRIVACY_CONTACT_EMAIL?: string;
   /** Self-hosted builds: the identity-provider name every SSO login uses. */
   readonly VITE_SSO_IDP_NAME?: string;
   /** Label of the single sign-in button; defaults to the provider name. */

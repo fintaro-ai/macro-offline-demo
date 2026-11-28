@@ -10,6 +10,7 @@ import {
 import { blockAcceptedMimetypeToFileExtension } from '@core/constant/allBlocks';
 import {
   ENABLE_DOCX_UPLOAD_WITHOUT_JOB,
+  ENABLE_STORAGE_WEBSOCKET,
   enableDocxEditor,
   isFeatureEnabled,
 } from '@core/constant/featureFlags';
@@ -45,6 +46,13 @@ import {
   rememberPendingFolderUpload,
 } from './pendingFolderUploads';
 import { uploadDocx } from './uploadDocx';
+
+export class DocxUploadUnavailableError extends Error {
+  constructor() {
+    super('Word (.docx) uploads are not available on this server');
+    this.name = 'DocxUploadUnavailableError';
+  }
+}
 
 /**
  * Thrown when the backend rejects a document name as too long. Carries the
@@ -237,6 +245,10 @@ async function uploadWithProgress(
     fileTypeOrExtension === 'docx' &&
     !(ENABLE_DOCX_UPLOAD_WITHOUT_JOB && isFeatureEnabled(enableDocxEditor));
   if (needsDocxJob) {
+    if (!ENABLE_STORAGE_WEBSOCKET) {
+      throw new DocxUploadUnavailableError();
+    }
+
     const [uploadJobPromise, processingPromise] = uploadDocx(
       storageWS.underlyingWebsocket
     );

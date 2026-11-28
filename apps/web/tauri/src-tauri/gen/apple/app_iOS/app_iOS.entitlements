@@ -6,6 +6,9 @@
 	<string>production</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:workspace.fintaro.ai</string>
+		<string>applinks:macro.fintaro.ai</string>
+		<string>applinks:macro.servas.ai</string>
 		<string>applinks:macro.com</string>
 		<string>applinks:dev.macro.com</string>
 		<string>applinks:staging.macro.com</string>

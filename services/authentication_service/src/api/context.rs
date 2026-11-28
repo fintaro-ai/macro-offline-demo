@@ -262,6 +262,8 @@ pub(crate) type BotsServiceType = bots::domain::service::BotServiceImpl<
 
 #[derive(Clone, FromRef)]
 pub(crate) struct ApiContext {
+    pub signup_support_channel:
+        Option<Arc<crate::service::user::support_channel::SignupSupportChannel>>,
     pub original_url_policy: crate::original_url::OriginalUrlPolicy,
     pub db: PgPool,
     pub inbox_connections:

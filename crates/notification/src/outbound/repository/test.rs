@@ -1591,3 +1591,33 @@ async fn android_native_call_capability_round_trips_and_can_be_cleared(pool: Poo
         }));
     }
 }
+
+#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+async fn recent_notifications_limit_owner_and_keep_ungrouped_rows(pool: Pool<Postgres>) {
+    let owner = test_user("viewer@example.com");
+    let other = test_user("other@example.com");
+    for number in 1..=52 {
+        create_message_notification(&pool, &owner, Uuid::from_u128(number), "same-entity", None)
+            .await;
+    }
+    pool.delete_user_notification(owner.clone(), Uuid::from_u128(52))
+        .await
+        .unwrap();
+    create_message_notification(&pool, &other, Uuid::from_u128(53), "same-entity", None).await;
+
+    let rows = PgRecentNotificationRepository(pool)
+        .recent_notifications(owner.clone())
+        .await
+        .unwrap();
+
+    assert!(
+        rows.iter().all(|row| row.owner_id == owner),
+        "another user's row was included"
+    );
+    assert_eq!(
+        rows.iter()
+            .map(|row| row.notification_id)
+            .collect::<Vec<_>>(),
+        (2..=51).rev().map(Uuid::from_u128).collect::<Vec<_>>()
+    );
+}

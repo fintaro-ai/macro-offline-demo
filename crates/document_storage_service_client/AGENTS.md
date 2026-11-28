@@ -14,6 +14,8 @@ documents, projects, threads, notifications, and uploads.
 - `src/document.rs`, `src/project.rs`, `src/thread.rs`, `src/notification.rs`,
   `src/upload.rs`, `src/delete.rs`: one module per DSS resource, each adding
   methods via `impl DocumentStorageServiceClient`.
+- Search upload relays can opt into the initial version on the internal basic
+  document read and attach optional original-file metadata to `content-uploaded`.
 
 ## Scope
 

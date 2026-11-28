@@ -9,6 +9,7 @@ import {
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import { useItemIdentity } from '@queries/preview';
 import type { ItemEntity } from '@queries/preview/types';
+import { formatDocumentTitle } from '@service-storage/util/filename';
 import { Show } from 'solid-js';
 import { DocumentTitleHoverCard } from './DocumentTitleHoverCard';
 import type {
@@ -115,10 +116,14 @@ function LiveBreadcrumbItem(props: {
 }) {
   const accessible = useItemIdentity(() => props.previewItem);
   const name = () => {
-    const current = accessible()?.rawName;
-    if (current?.trim()) return current;
+    const target = props.entry.data;
+    const identity = accessible();
+    const current = identity?.rawName;
+    const title = current?.trim() ? current : fallbackBreadcrumbName(target);
 
-    return fallbackBreadcrumbName(props.entry.data);
+    return target.type === 'document'
+      ? formatDocumentTitle(title, identity?.fileType ?? target.fileType)
+      : title;
   };
 
   return (

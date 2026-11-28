@@ -1,4 +1,4 @@
-import { useUserId } from '@core/context/user';
+import { useIsAuthenticated, useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { catchToResult, throwOnErr } from '@core/util/result';
 import { notificationServiceClient } from '@service-notification/client';
@@ -35,13 +35,14 @@ export function useMutedEntitiesQuery(
   args?: { limit?: number },
   enabled: Accessor<boolean> = () => true
 ) {
+  const authenticated = useIsAuthenticated();
   const limit =
     args?.limit && args.limit > 0 && args.limit <= 500 ? args.limit : 20;
 
   return useQuery(() => ({
     queryKey: notificationKeys.unsubscribes.queryKey,
     queryFn: fetchUnsubscribes,
-    enabled: enabled(),
+    enabled: authenticated() === true && enabled(),
     initialPageParam: { limit },
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,

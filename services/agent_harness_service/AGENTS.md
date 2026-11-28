@@ -466,7 +466,9 @@ listener failure shuts down the process so ECS can replace the task.
 
 Optional `MCP_EXTRA_ALLOWED_HOSTS` is a JSON array of exact additional public
 MCP ingress authorities (hostnames, optionally with ports), loaded through
-`Config` and validated at startup and by the Doppler validator. It accepts no
+`Config` and validated at startup and by the Doppler validator. `public_mcp.rs`
+wires the resource-alias builder and exact-authority guard into the mounted
+router, inside the shared tracing layer. It accepts no
 URL schemes, credentials, paths, queries, fragments, or wildcards. Portless
 aliases allow the HTTPS default 443 only; explicitly configured ports stay
 exact. A guard checks both Host and HTTP/2 authority before rmcp's otherwise

@@ -14,6 +14,9 @@ word docs, Illustrator/Photoshop files).
   adapters implement.
 - The optional `DocumentCreationObserver` receives successful document and
   task creations through `DocumentCreator`, after setup has succeeded.
+- The optional `DocumentUploadObserver` receives original file metadata only
+  after a successful internal content-uploaded publish. Search event consumers
+  receive the same metadata whether the upload observer is configured or absent.
 - `src/domain/service/lifecycle.rs`: `DocumentLifecycleReads` supplies physical
   existence/trash facts to trusted imports through the owning repository port.
   Missing rows are false; read failures propagate. No viewer or content access.

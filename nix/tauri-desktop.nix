@@ -38,8 +38,8 @@
       # bundle only reaches PostHog — and therefore only resolves feature
       # flags — when this key is present while the frontend derivation builds.
       # Evaluation is pure by default and `builtins.getEnv` then returns "", so
-      # the release workflows export the key and build with `--impure` (see
-      # `xtask_workflows/.../scripts/build_appimage.sh` and `build_dmg.sh`).
+      # the DMG release workflow exports the key and builds with `--impure`
+      # (see `xtask_workflows/.../scripts/build_dmg.sh`).
       # An empty value stays a warning-free flag-less build: that is what ad-hoc
       # local `nix build .#tauri-desktop-*` runs get. The value is a PostHog
       # *project* key, public by design — it ships inside every web and mobile
@@ -372,7 +372,7 @@
           '') coreWasmPackages}
           (
             cd apps/web
-            MODE=production NODE_ENV=production bun ../../node_modules/vite/bin/vite.js build -c vite.config.ts
+            GIT_SHA='${bundleGitSha}' MODE=production NODE_ENV=production bun ../../node_modules/vite/bin/vite.js build -c vite.config.ts
             printf '${appVersion}+${gitRev}\n' > dist/semver.txt
             GIT_SHA='${bundleGitSha}' BUNDLE_BUILD_NUMBER=${toString desktopRelease.bundleBuild} MIN_NATIVE_BUILD=0 bun scripts/write-bundle-manifest.mjs
           )

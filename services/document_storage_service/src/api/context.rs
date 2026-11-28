@@ -496,6 +496,27 @@ pub(crate) type AccessRequestsState =
 pub(crate) type DocumentsState =
     DocumentRouterState<DocumentService, EntityAccessService, AuthorizationService>;
 
+/// Artifacts over the documents domain and the document permission token.
+pub(crate) type DssArtifactService = artifacts::wiring::ArtifactServiceFor<
+    crate::outbound::artifacts::DocumentsForArtifacts,
+    crate::outbound::artifacts::ArtifactContentViewTokens,
+    crate::outbound::artifacts::ConnectionGatewayArtifactNotifier,
+>;
+
+/// The artifacts API router state.
+pub(crate) type DssArtifactsState = artifacts::inbound::axum_router::ArtifactsRouterState<
+    DssArtifactService,
+    EntityAccessService,
+    AuthorizationService,
+>;
+
+/// The artifact content origin, which requests reach by their `Host`.
+#[derive(Clone)]
+pub(crate) struct DssArtifactContent {
+    pub(crate) state: artifacts::inbound::content_router::ContentRouterState<DssArtifactService>,
+    pub(crate) origin: artifacts::domain::models::ContentOrigin,
+}
+
 /// Concrete project service wired into DSS.
 pub(crate) type ProjectService = ProjectServiceImpl<
     PgProjectRepo<PgBotsRepo>,
@@ -976,6 +997,7 @@ pub(crate) type DssDictationState = dictation::inbound::axum_router::DictationRo
 
 #[derive(Clone, FromRef)]
 pub(crate) struct ApiContext {
+    pub starter_content: Arc<crate::starter_content::StarterContent>,
     pub search_term_matching: Arc<dyn search_service::TermMatchingRollout>,
     pub search_observer: Option<Arc<dyn search_service::SearchObserver>>,
     pub passwords_state: passwords::inbound::router::PasswordRouterState<AuthorizationService>,
@@ -983,6 +1005,8 @@ pub(crate) struct ApiContext {
         passwords::inbound::agent_router::AgentRouterState<AuthorizationService>,
     pub dictation_state: DssDictationState,
     pub db: PgPool,
+    #[from_ref(skip)]
+    pub session_access_db: PgPool,
     pub readonly_db: ReadOnlyPool,
     pub redis_client: Arc<Redis>,
     pub s3_client: Arc<S3>,
@@ -1038,6 +1062,8 @@ pub(crate) struct ApiContext {
     pub forms_state: DssFormsState,
     pub database_starter_state: DssDatabaseStarterState,
     pub collab_surface_state: DssCollabSurfaceState,
+    #[from_ref(skip)]
+    pub session_access_surfaces: Arc<CollabSurfaceServiceType>,
     pub foreign_entity_state: DssForeignEntityState,
     pub macro_event_broker: DssEventBroker,
     pub sqs_client: Arc<sqs_client::SQS>,
@@ -1067,6 +1093,8 @@ pub(crate) struct ApiContext {
     pub calendar_state: DssCalendarState,
     pub calendar_join_request_state: DssCalendarJoinRequestState,
     pub documents_state: DocumentsState,
+    pub artifacts_state: DssArtifactsState,
+    pub artifact_content: DssArtifactContent,
     pub projects_state: ProjectsState,
     pub channels_state: DssChannelsState,
     pub messages_state: DssMessagesState,

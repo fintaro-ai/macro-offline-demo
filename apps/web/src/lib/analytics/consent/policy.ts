@@ -36,7 +36,7 @@ export function parseConsentMode(value: unknown): AnalyticsConsentMode {
 export interface StoredDecision {
   granted: boolean;
   textVersion: string;
-  decidedAt: Date;
+  decidedAt: string;
 }
 
 export interface StoredConsent {
@@ -67,12 +67,17 @@ function statistikStands(stored: StoredConsent, now: Date): boolean {
   const { statistik } = stored;
   if (!statistik || !isCurrentDecision(statistik)) return false;
   return (
-    statistik.decidedAt >
+    Date.parse(statistik.decidedAt) >
     monthsBefore(
       now,
       statistik.granted ? CONFIRM_AFTER_MONTHS : REASK_AFTER_REFUSAL_MONTHS
-    )
+    ).getTime()
   );
+}
+
+function subMillisecondMicros(timestamp: string): number {
+  const fraction = timestamp.match(/\.\d{3}(\d{1,3})/)?.[1] ?? '';
+  return Number(fraction.padEnd(3, '0'));
 }
 
 /**
@@ -83,7 +88,17 @@ function statistikStands(stored: StoredConsent, now: Date): boolean {
 function heatmapsAnswered(stored: StoredConsent): boolean {
   const { statistik, heatmaps } = stored;
   if (!heatmaps || !isCurrentDecision(heatmaps)) return false;
-  return !statistik || heatmaps.decidedAt >= statistik.decidedAt;
+  if (!statistik) return true;
+
+  const heatmapsMs = Date.parse(heatmaps.decidedAt);
+  const statistikMs = Date.parse(statistik.decidedAt);
+  if (heatmapsMs !== statistikMs) return heatmapsMs > statistikMs;
+
+  // Date.parse keeps milliseconds, but the API orders proofs by microseconds.
+  return (
+    subMillisecondMicros(heatmaps.decidedAt) >=
+    subMillisecondMicros(statistik.decidedAt)
+  );
 }
 
 export function consentPrompt(stored: StoredConsent, now: Date): ConsentPrompt {
@@ -91,12 +106,12 @@ export function consentPrompt(stored: StoredConsent, now: Date): ConsentPrompt {
   if (!statistikStands(stored, now)) {
     return statistik?.granted &&
       isCurrentDecision(statistik) &&
-      statistik.decidedAt <= monthsBefore(now, CONFIRM_AFTER_MONTHS)
+      Date.parse(statistik.decidedAt) <=
+        monthsBefore(now, CONFIRM_AFTER_MONTHS).getTime()
       ? 'confirm'
       : 'all';
   }
-  // Statistics answered but heatmaps not for this text: the second write of
-  // the bar failed, so the bar stays for a retry.
+  // Statistics is answered, but its matching heatmaps proof is missing.
   if (!heatmapsAnswered(stored)) return 'all';
   return 'none';
 }
@@ -128,7 +143,8 @@ export function effectiveConsent(
   const statistik =
     stored.statistik?.granted === true &&
     stored.statistik.textVersion === CONSENT_TEXT_VERSION &&
-    stored.statistik.decidedAt > monthsBefore(now, CONFIRM_AFTER_MONTHS);
+    Date.parse(stored.statistik.decidedAt) >
+      monthsBefore(now, CONFIRM_AFTER_MONTHS).getTime();
   return {
     statistik,
     heatmaps:

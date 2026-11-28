@@ -415,6 +415,8 @@ closed_enum!(
     Large => "<50mb",
     /// 50 MB or more.
     Huge => ">=50mb",
+    /// The original size was unavailable.
+    Unknown => "unbekannt",
 });
 
 impl UsageSize {
@@ -868,10 +870,12 @@ impl<'a> UsageEvent<'a> {
     }
 
     /// Records a confirmed upload using only its MIME type and byte size.
-    pub fn file_uploaded(user_id: Option<&'a str>, mime: Option<&str>, bytes: u64) -> Self {
+    pub fn file_uploaded(user_id: Option<&'a str>, mime: Option<&str>, bytes: Option<u64>) -> Self {
         Self::new("file_uploaded", user_id)
             .detail(UsageDetail::FileGroup(UsageFileGroup::from_mime(mime)))
-            .detail(UsageDetail::Size(UsageSize::from_bytes(bytes)))
+            .detail(UsageDetail::Size(
+                bytes.map_or(UsageSize::Unknown, UsageSize::from_bytes),
+            ))
     }
 
     /// Attributes the event to a team.

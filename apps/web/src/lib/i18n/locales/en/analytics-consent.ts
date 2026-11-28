@@ -1,4 +1,5 @@
 import { APP_NAME } from '@core/constant/appName';
+import { PRIVACY_CONTACT_EMAIL } from '@core/constant/legalLinks';
 
 export default {
   barLabel: 'Usage statistics',
@@ -13,7 +14,7 @@ export default {
   settingsTitle: 'Privacy',
   statistikLabel: 'Usage statistics',
   settingsStatistikDescription:
-    'Clicks, pages, loading times, device and approximate location, pseudonymous, up to 14 months.',
+    'Clicks, pages, loading times, device and approximate location, pseudonymous, up to 14 months. This includes behaviour signals such as repeated clicks, clicks that do nothing and form errors, only with the name of the screen and control, never text or entries.',
   heatmapsLabel: 'Heatmaps',
   settingsHeatmapsDescription:
     'Click and scroll positions per page type, pseudonymous, up to 90 days. No screen recording.',
@@ -21,5 +22,5 @@ export default {
   settingsObjectionDescription:
     'If this is on, we count your steps on our servers without an ID.',
   signupObjectionLead: 'Right to object:',
-  signupObjectionNotice: `${APP_NAME} counts pseudonymously on its servers which features are used (Art. 6(1)(f) GDPR). You can object at any time in Settings under “Privacy” or by email to office@fintaro.ai.`,
+  signupObjectionNotice: `${APP_NAME} counts pseudonymously on its servers which features are used (Art. 6(1)(f) GDPR). You can object at any time in Settings under “Privacy”${PRIVACY_CONTACT_EMAIL ? ` or by email to ${PRIVACY_CONTACT_EMAIL}` : ''}.`,
 };

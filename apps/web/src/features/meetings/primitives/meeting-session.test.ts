@@ -18,6 +18,7 @@ const token: MeetingCredentials = {
   token: 'scoped-rtc-token',
   participantId: 'guest-1',
   started: false,
+  recordingEnabled: false,
   shareToken: 'meeting-secret',
 };
 const preferences = { microphoneEnabled: false, cameraEnabled: false };

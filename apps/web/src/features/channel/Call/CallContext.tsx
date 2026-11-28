@@ -84,6 +84,7 @@ import {
 } from './native-call-state';
 import { createCallMediaPermissions } from './primitives/call-media-permissions';
 import { createCallPin } from './primitives/create-call-pin';
+import { createRecordingNoticeState } from './recording-notice-state';
 import { ScreenShareError } from './screen-share-error';
 import {
   isNativeCallEnabled,
@@ -574,6 +575,8 @@ export type CallState = {
   setBackgroundEffect: (effect: BackgroundEffect) => Promise<void>;
   /** Whether the active call is currently shared with the creator's team */
   isSharedWithTeam: () => boolean;
+  /** The active call token's recording flag; undefined = unknown (the notice stays visible) */
+  recordingEnabled: () => boolean | undefined;
   /** Update the locally-cached team-sharing flag (after a record load, an edit, or a sync event) */
   setSharedWithTeam: (value: boolean) => void;
 };
@@ -605,6 +608,7 @@ function createCallState() {
     onGranted: (device) =>
       device === 'microphone' ? toggleAudio(true) : toggleVideo(true),
   });
+  const recordingNotice = createRecordingNoticeState();
   const [room, setRoom] = createSignal<Room | null>(null);
   const [store, setStore] = createStore<CallStoreState>({
     ...initialState,
@@ -964,6 +968,7 @@ function createCallState() {
   }
 
   function resetState() {
+    recordingNotice.reset();
     // Preserve joinError across room teardown — LiveKit can emit Disconnected
     // when the network drops or reconnects; wiping joinError would hide the
     // "Try again" UI while the user is still not in the call (empty ChannelCallTab).
@@ -1525,9 +1530,10 @@ function createCallState() {
     destroyProcessors: destroyRoomProcessors,
     resetState,
     setConnectionState: (state) => setStore('connectionState', state),
-    setActiveCall: (channelId, callId) => {
+    setActiveCall: (channelId, callId, recordingEnabled) => {
       setStore('activeChannelId', channelId);
       setStore('activeCallId', callId);
+      recordingNotice.set(recordingEnabled);
     },
     setDuplicateConnectCallId: (callId) => {
       setStore('activeCallId', callId);
@@ -1572,6 +1578,7 @@ function createCallState() {
 
   const callSession = createCallSessionController({
     nativeCall,
+    setRecordingEnabled: recordingNotice.set,
     jsConnect: async (tokenResponse, metadata) => {
       const generation = ++browserConnectGeneration;
       let handedOff = false;
@@ -2085,6 +2092,7 @@ function createCallState() {
     backgroundEffect: () => store.backgroundEffect,
     setBackgroundEffect,
     isSharedWithTeam: () => store.isSharedWithTeam,
+    recordingEnabled: recordingNotice.recordingEnabled,
     setSharedWithTeam,
   };
 

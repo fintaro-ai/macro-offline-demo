@@ -167,6 +167,10 @@ data checks and explicit vault purge. It does not depend on a successful item.
   build replacement indexes before dropping old constraints, and validate large
   table checks in a later transaction. See the Outlook rollout notes in
   `docs/design/outlook-email-support.md` for failure recovery and deployment order.
+- Apply `macro_try_parse_thread_uuid` and `idx_email_thread_permission_uuid`
+  before deploying thread sharing readers or writers. Use a short session
+  `lock_timeout` for the concurrent build. If it stops, check
+  `pg_index.indisvalid` and drop only an invalid build before retrying.
 - Quote and alias camelCase columns to Rust field names
   (`SELECT "userId" AS user_id`); don't guess spelling — check `migrations/`.
 - Saved-view sharing uses current team membership and chronological owner/team indexes.

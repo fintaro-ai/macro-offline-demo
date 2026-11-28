@@ -291,6 +291,12 @@ export const ENABLE_VIDEO_BLOCK = defineFlag({
   default: true,
 }).enabled;
 
+/** Keep the legacy storage job socket off on hosts without its backend. */
+export const ENABLE_STORAGE_WEBSOCKET = defineFlag({
+  env: 'ENABLE_STORAGE_WEBSOCKET',
+  default: true,
+}).enabled;
+
 /**
  * Word uploads without a storage job. Only for a self-host that runs the docx
  * unzip worker: the editor waits for the extracted parts itself, and without
@@ -938,6 +944,17 @@ export const enablePptxEditor = defineFlag({
 export const enablePsdEditor = defineFlag({
   key: 'enable-psd-editor',
   env: 'ENABLE_PSD_EDITOR',
+  default: onInDev,
+});
+
+/**
+ * Placing artifacts (agent-published HTML pages) on canvases. Opening an
+ * artifact link always works. On in dev; deployed environments follow
+ * PostHog.
+ */
+export const enableArtifacts = defineFlag({
+  key: 'enable-artifacts',
+  env: 'ENABLE_ARTIFACTS',
   default: onInDev,
 });
 

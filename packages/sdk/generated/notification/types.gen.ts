@@ -2506,6 +2506,27 @@ export type EnableNotificationTypeResponses = {
     200: unknown;
 };
 
+export type ListRecentNotificationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/user_notifications/recent';
+};
+
+export type ListRecentNotificationsErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ListRecentNotificationsError = ListRecentNotificationsErrors[keyof ListRecentNotificationsErrors];
+
+export type ListRecentNotificationsResponses = {
+    200: Array<ApiUserNotification>;
+};
+
+export type ListRecentNotificationsResponse = ListRecentNotificationsResponses[keyof ListRecentNotificationsResponses];
+
 export type DeleteUserNotificationV2Data = {
     body?: never;
     path: {

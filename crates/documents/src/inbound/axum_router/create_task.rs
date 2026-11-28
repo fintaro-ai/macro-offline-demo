@@ -42,7 +42,11 @@ pub async fn create_task_handler<
     Auth: MacroAuthorizationService,
 >(
     State(state): State<DocumentRouterState<T, Svc, Auth>>,
-    CreationPrincipalExtractor { principal, .. }: CreationPrincipalExtractor<Auth>,
+    CreationPrincipalExtractor {
+        principal,
+        authorization,
+        ..
+    }: CreationPrincipalExtractor<Auth>,
     optional_team: OptionalMacroUserTeamExtractorV2<MemberTeamRole, Svc, Auth>,
     project: ProjectBodyAccessLevelExtractorV2<EditAccessLevel, CreateTaskRequest, Svc, Auth>,
 ) -> Result<Json<CreateTaskResponse>, DocumentError> {
@@ -105,6 +109,7 @@ pub async fn create_task_handler<
 
     let token = encode_principal_permission_token(
         &principal,
+        super::caller_token_scope(&authorization),
         document_id.clone(),
         AccessLevel::Edit,
         &state.document_permission_jwt_secret,

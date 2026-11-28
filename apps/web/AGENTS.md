@@ -45,29 +45,57 @@ routine surfaces, and skip requests to the scheduling service. Set
 Each switch defaults to true. Deployments that run the scheduler still use
 the existing PostHog flags for individual features.
 
+Set `VITE_ENABLE_STORAGE_WEBSOCKET=false` at build time when the host has no
+storage job socket backend. It defaults to true and only controls the storage
+job socket. PDF export draws markup in the browser. PDF preprocessing can use
+stored results and otherwise opens the PDF without optional overlays.
+
 ## Product identity
 
-Keep the visible product name in `src/lib/core/constant/appName.ts` (`APP_NAME`).
-The Vite `appBranding` plugin imports it for HTML titles and the generated web
-manifest; `VITE_APP_NAME` does not override this product identity.
-Keep every web logo, favicon and app icon in `branding/`. `public/branding` is a
-symlink to that source directory, so static HTML and imported SVG components use
-the same files in development and production. Replace files there to change the
-logo, including the badge, loader and raster variants. Keep old public asset
-URLs as symlink aliases into `branding/` for other runtimes and cached clients.
+Build app links with `getWebOrigin()` and MCP setup URLs with `SERVER_HOSTS`.
+Keep published origins in the shared editor's `LEGACY_APP_ORIGINS` and native
+app-link lists; see [app domain migration](../../docs/guides/app-domain-migration.md).
+
+Set `VITE_APP_NAME` at build time to override the default name, Macro.
+The Vite `appBranding` plugin and runtime use this same value for HTML,
+manifest, and app labels. Set `BRANDING_ASSET_DIR` to a build-host directory
+of replacement files with the same basenames as `branding/`. The default
+files come from upstream. The build applies replacements to imported SVGs,
+static HTML, the manifest, and the older public asset aliases. Keep those
+aliases intact. See the [deployment settings](../../docs/development/product-configuration.md).
+
 Preserve internal asset
 filenames, stored theme IDs, native identifiers/deep links and agent IDs.
+
+Configure the [iOS display name and icon](../../docs/development/product-configuration.md#native-ios)
+through Xcode build settings. Keep `gen/apple/project.yml` and the checked-in
+Xcode project and plists in sync.
 
 ## Workspace terms
 
 `WorkspaceTermsGate` sits above signed-in routes. It reads `/user/terms` for
 the confirmed account session and holds workspace content until the current
-version is accepted. Keep logout available while loading or after a failure.
+version is accepted. With `WORKSPACE_TERMS_VERSION` unset, the service
+returns a satisfied gate with an empty version. Keep logout available while
+loading or after a failure.
 Only completed Macro registration uses `registrierung`. Direct identity
 provider sign-in uses `dialog`. The auth browser fixture exercises both.
 The native offline fixture supplies an accepted status for its test account.
-`just local-e2e` creates a local passwordless session, records the current
-version for its seeded account, and loads that session into each browser context.
+`just local-e2e` creates a local passwordless session, records acceptance for
+its seeded account when required, and loads that session into each browser context.
+
+## License notices
+
+Keep the public source repository in `src/lib/core/constant/workspaceSource.ts`.
+Release exports use `v<__APP_VERSION__>` tags, including the commit suffix;
+`__APP_COMMIT__` embeds the full Git commit at build time. Account settings and
+the rail help menu open the same About dialog (a drawer on phones).
+The `appLicenses` Vite plugin emits the unchanged root `LICENSE.txt` and
+`THIRD-PARTY-LICENSES.md`; it supplements Vite's main-bundle notices with worker
+licenses. Keep third-party license files intact.
+The About dialog reads license assets in place; never send bundled license URLs
+through native navigation, which can replace the app or route them as app links.
+Validate with `bunx vitest run scripts/app-licenses.test.ts src/features/settings/AboutWorkspace.test.tsx --maxWorkers=2`.
 
 ## Account-scoped source queries
 
@@ -1096,9 +1124,14 @@ resolved session ID; keep the existing `AgentSessionProvider` subscription to
   Review current toast specimens under **Current app toasts** at `/app/component/ui?ui=toast`; keep the gallery's actions inert, regions isolated, and account details synthetic.
 - Keep signed-out Drive document routes on the shared detail viewer without
   mounting private list/sidebar sources; let document access checks decide visibility.
+  Copy Markdown links as `/app/drive/md/<id>` and route legacy `/app/md/<id>`
+  links to that viewer on touch too. Serve those app URLs without automatic SSO
+  so the viewer can check document access.
 - Gate account-only queries, comment readers, and account WebSockets on confirmed
   authentication; keep public document loading independent of those services
   and distinguish unresolved identity from confirmed sign-out in UI prompts.
+  The multiplexed DSS sync socket also needs an account. Public readers use
+  the direct document socket with a scoped token even when its rollout flag is on.
 - Probe identity on deploy-preview origins even without a local login hint;
   shared HttpOnly dev cookies are not visible to JavaScript or localStorage.
 - Leave the login hint (`syncLoginStorage(true)`) before a full-page hosted
@@ -1945,6 +1978,7 @@ on mobile; retain power controls and polling while waiting.
 - Reuse `CreateMenuItem` for explanatory New menu entries (`CreateMenuRadioItem` when a create dialog picks a type in a `Dropdown.RadioGroup`): original icons, a title, and muted wrapping descriptions, preserving the existing `ViewCreateButton` trigger and each action's feature gates.
 - Keep transient toasts in their bounded stack and persistent prompts/reminders in separate regions; preserve keyboard dismissal, full mobile descriptions, and remaining-time pause on hover/focus. Mobile toasts dismiss by swiping left or right and have no corner close button. Phone prompts stay in their own stack under the modal layer, never on `z-toast-region`, and never hide with a document-wide `:has()` (#8840).
 - Notification sounds are off by default and saved per user per device; map each new notification event in `features/notification-sounds/core/categories.ts` and keep system alerts silent when Macro plays its own sound. Quiet hours on the same page silence those sounds and skip desktop alerts on a per-device weekly schedule; incoming calls still ring. See the [notification sounds walkthrough](../../docs/agent-guide/notifications.md#notification-sounds).
+- Reconnect catch-up uses the notification service’s bounded recent snapshot while no view has started the global Soup feed. Its first successful snapshot is silent, and replay only reaches in-app readers.
 - Keep browser-call join/leave cues on explicit visit announcements, never RTC roster diffs; recovery must stay silent. Their fixed two-note chimes use a default-on Call sounds toggle and share notification volume and quiet hours, not the default-off notification switch. See [call sounds](../../docs/agent-guide/calls.md#join-and-leave-sounds).
 
 ### Agent result task lists

@@ -1,7 +1,13 @@
-use crate::api::context::AuthorizationService;
-use axum::{Extension, Json, extract::Path, http::StatusCode, response::IntoResponse};
+use crate::api::context::{ApiContext, AuthorizationService};
+use axum::{
+    Extension, Json,
+    extract::{Path, Query, State},
+    http::StatusCode,
+    response::IntoResponse,
+};
 use macro_authorization::{InternalOnly, MacroAuthorizationExtractor};
 use model::document::DocumentBasic;
+use model::document_storage_service_internal::{DocumentBasicQuery, DocumentBasicResponse};
 use model::response::GenericErrorResponse;
 use serde::Deserialize;
 
@@ -26,11 +32,30 @@ pub struct Params {
             (status = 500, body=GenericErrorResponse),
         )
     )]
-#[tracing::instrument(skip(document_basic, _auth))]
-pub async fn get_document_basic_handler(
+#[tracing::instrument(skip(state, document_basic, _auth))]
+pub(crate) async fn get_document_basic_handler(
     _auth: MacroAuthorizationExtractor<AuthorizationService, InternalOnly>,
+    State(state): State<ApiContext>,
     Extension(document_basic): Extension<DocumentBasic>,
     Path(Params { document_id }): Path<Params>,
+    Query(query): Query<DocumentBasicQuery>,
 ) -> impl IntoResponse {
-    (StatusCode::OK, Json(document_basic)).into_response()
+    let initial_version_id = if query.include_initial_version == Some(true) {
+        state
+            .documents_state
+            .service
+            .initial_version_id(&document_id)
+            .await
+    } else {
+        None
+    };
+
+    (
+        StatusCode::OK,
+        Json(DocumentBasicResponse {
+            document: document_basic,
+            initial_version_id,
+        }),
+    )
+        .into_response()
 }

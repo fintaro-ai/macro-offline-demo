@@ -64,6 +64,7 @@ import {
 } from 'solid-js';
 import { Transition } from 'solid-transition-group';
 import { ConsentSettings } from '../analytics-consent/ConsentSettings';
+import { AboutWorkspaceButton } from './AboutWorkspace';
 import {
   ACCOUNT_DELETION_FEEDBACK_MAX_LENGTH,
   ACCOUNT_DELETION_REASON_OPTIONS,
@@ -533,6 +534,8 @@ export function Account() {
           </Button>
         </SettingsRow>
       </SettingsCard>
+
+      <AboutWorkspaceButton />
 
       {/* Deliberately quiet and outside a card, so it isn't mistaken for
           Log out. */}

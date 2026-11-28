@@ -1,15 +1,28 @@
+import { ThrownResultError } from '@core/util/result';
 import {
+  UrlRefusedError,
   type UrlResolver,
   WebsocketBuilder,
   WebsocketConnectionState,
 } from '@macro-inc/collaboration/websocket';
 import { createWebsocketStateSignal } from '@macro-inc/collaboration/websocket/solid/state-signal';
 import { NOOP_SPAN } from '@macro-inc/observability';
+import { err } from 'neverthrow';
 import { createRoot } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  socket: vi.fn<(resolver: UrlResolver) => object>(() => ({})),
+  createPermissionToken: vi.fn(),
+  socket: vi.fn<(resolver: UrlResolver) => object>(() => ({
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })),
+  isFeatureEnabled: vi.fn(() => false),
+  currentQueryAccount:
+    vi.fn<() => { userId: string; session: number } | undefined>(),
+}));
+vi.mock('@queries/auth/account-scope', () => ({
+  currentQueryAccount: mocks.currentQueryAccount,
 }));
 vi.mock('@macro-inc/collaboration/sync-service/socket', () => ({
   createSyncSocket: mocks.socket,
@@ -20,15 +33,20 @@ vi.mock('@core/constant/servers', async (importOriginal) => ({
 }));
 vi.mock('@core/constant/featureFlags', () => ({
   syncViaGateway: { key: 'sync-via-gateway', override: undefined },
-  isFeatureEnabled: () => false,
+  isFeatureEnabled: mocks.isFeatureEnabled,
 }));
 vi.mock('../websocket-url', () => ({
   resolveSyncRouterWsUrl: () => 'ws://dss.test/sync/ws',
 }));
-vi.mock('@service-storage/client', () => ({ storageServiceClient: {} }));
+vi.mock('@service-storage/client', () => ({
+  storageServiceClient: {
+    permissionsTokens: { createPermissionToken: mocks.createPermissionToken },
+  },
+}));
 
 import {
   createSyncServiceSocket,
+  createSyncServiceSource,
   createTokenRefreshingSocket,
 } from './helpers';
 
@@ -39,7 +57,26 @@ function resolveUrl() {
   return resolver();
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.currentQueryAccount.mockReset();
+  mocks.isFeatureEnabled.mockReturnValue(false);
+});
+
+it('uses the scoped document token without an account when DSS sync is enabled', async () => {
+  mocks.isFeatureEnabled.mockReturnValue(true);
+  const dispose = createRoot((dispose) => {
+    createSyncServiceSource('document', 'public-view-token');
+    return dispose;
+  });
+  try {
+    expect(await resolveUrl()).toBe(
+      'wss://sync.test/document/document/connect?token=public-view-token'
+    );
+  } finally {
+    dispose();
+  }
+});
 
 describe('deferred document authorization', () => {
   it('reports failed authorization as disconnected rather than waiting for a nonexistent close event', async () => {
@@ -127,4 +164,69 @@ it('uses the supplied load context for initial and renewed document sockets', as
   expect(await resolveUrl()).toContain(
     '&traceparent=00-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-01'
   );
+});
+
+describe('refused document authorization', () => {
+  const refusals = ['UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'GONE'] as const;
+  const failures = [
+    'NETWORK_ERROR',
+    'SERVER_ERROR',
+    'HTTP_ERROR',
+    'CONFLICT',
+  ] as const;
+
+  it.each(refusals)(
+    'stops on %s without reusing the initial token',
+    async (code) => {
+      mocks.createPermissionToken.mockResolvedValue(
+        err([{ code, message: code }])
+      );
+      createSyncServiceSocket('doc', 'initial-token');
+      await resolveUrl();
+      await expect(resolveUrl()).rejects.toBeInstanceOf(UrlRefusedError);
+    }
+  );
+
+  it.each(failures)(
+    'keeps the signed-in initial token through %s',
+    async (code) => {
+      mocks.currentQueryAccount.mockReturnValue({ userId: 'user', session: 1 });
+      mocks.createPermissionToken.mockResolvedValue(
+        err([{ code, message: code }])
+      );
+      createSyncServiceSocket('doc', 'initial-token');
+      await resolveUrl();
+      expect(new URL(await resolveUrl()).searchParams.get('token')).toBe(
+        'initial-token'
+      );
+    }
+  );
+
+  it.each(failures)('requires a fresh public token after %s', async (code) => {
+    mocks.createPermissionToken.mockResolvedValue(
+      err([{ code, message: code }])
+    );
+    createSyncServiceSocket('doc', 'public-view-token');
+    await resolveUrl();
+    await expect(resolveUrl()).rejects.toThrow('Unable to authorize');
+  });
+
+  const authorization = (code: string) => ({
+    isCurrent: () => true,
+    canWrite: () => true,
+    onInvalidated: () => () => {},
+    getToken: async (): Promise<string> => {
+      throw new ThrownResultError([{ code, message: code }]);
+    },
+  });
+
+  it.each(refusals)('stops a session-bound source on %s', async (code) => {
+    createSyncServiceSocket('doc', undefined, authorization(code));
+    await expect(resolveUrl()).rejects.toBeInstanceOf(UrlRefusedError);
+  });
+
+  it.each(failures)('retries a session-bound source after %s', async (code) => {
+    createSyncServiceSocket('doc', undefined, authorization(code));
+    await expect(resolveUrl()).rejects.toBeInstanceOf(ThrownResultError);
+  });
 });

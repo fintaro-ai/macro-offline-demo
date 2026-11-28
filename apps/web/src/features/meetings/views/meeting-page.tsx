@@ -20,6 +20,7 @@ import {
   Switch,
 } from 'solid-js';
 import { CallLiveChip } from '../../channel/Call/components/CallLiveChip';
+import { RecordingNotice } from '../../channel/Call/views/CallRecordingNotice';
 import { PhoneAudioOutput } from '../../channel/Call/views/PhoneAudioOutput';
 import { MeetingCallHeading } from '../components/meeting-call-heading';
 import { MeetingCopyButton } from '../components/meeting-copy-button';
@@ -419,10 +420,10 @@ export function MeetingPage(props: {
                         ? 'Start call'
                         : 'Join call'}
                 </Button>
-                <p class="text-xs text-ink-muted">
-                  Calls are recorded and transcribed for the organizer and{' '}
-                  {APP_NAME} participants.
-                </p>
+                <RecordingNotice
+                  recordingEnabled={ready()?.recordingEnabled}
+                  class="text-xs text-ink-muted"
+                />
               </form>
             </div>
           </div>

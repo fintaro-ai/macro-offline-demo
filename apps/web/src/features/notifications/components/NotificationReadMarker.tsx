@@ -1,4 +1,5 @@
 import { useReadsHeldByAgentArrival } from '@app/features/agent-navigation/context/agent-arrivals';
+import { useIsAuthenticated } from '@core/context/user';
 import type { Entity } from '@core/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useMarkThreadAsSeenMutation } from '@queries/email/thread';
@@ -86,15 +87,18 @@ export function DocumentNotificationReadMarker(props: {
   debounceTime?: number;
   documentId: string;
 }) {
+  const authenticated = useIsAuthenticated();
   return (
-    <NotificationReadMarker
-      notificationSource={props.notificationSource}
-      debounceTime={props.debounceTime ?? 0}
-      entity={{
-        type: 'document',
-        id: props.documentId,
-      }}
-    />
+    <Show when={authenticated() === true}>
+      <NotificationReadMarker
+        notificationSource={props.notificationSource}
+        debounceTime={props.debounceTime ?? 0}
+        entity={{
+          type: 'document',
+          id: props.documentId,
+        }}
+      />
+    </Show>
   );
 }
 

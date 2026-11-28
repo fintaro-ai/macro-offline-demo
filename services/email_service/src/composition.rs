@@ -47,16 +47,29 @@ pub type InboxHealth = InboxHealthService<
     >,
 >;
 
-pub fn inbox_health(
-    db: sqlx::PgPool,
-    gmail: GmailApi,
-    auth: authentication_service_client::AuthServiceClient,
-    redis: crate::util::redis::RedisClient,
-    queue: sqs_client::SQS,
-    broker: MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
-    contacts: std::sync::Arc<SqsContactsIngress<SqsContactsQueue>>,
-    gmail_mailbox_enabled: bool,
-) -> InboxHealth {
+pub(crate) struct InboxHealthDependencies {
+    pub db: sqlx::PgPool,
+    pub gmail: GmailApi,
+    pub auth: authentication_service_client::AuthServiceClient,
+    pub redis: crate::util::redis::RedisClient,
+    pub queue: sqs_client::SQS,
+    pub broker: MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
+    pub contacts: std::sync::Arc<SqsContactsIngress<SqsContactsQueue>>,
+    pub gmail_mailbox_enabled: bool,
+}
+
+pub(crate) fn inbox_health(dependencies: InboxHealthDependencies) -> InboxHealth {
+    let InboxHealthDependencies {
+        db,
+        gmail,
+        auth,
+        redis,
+        queue,
+        broker,
+        contacts,
+        gmail_mailbox_enabled,
+    } = dependencies;
+
     InboxHealthService::new(
         PgInboxHealth {
             db: db.clone(),

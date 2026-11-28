@@ -17,7 +17,7 @@ import { storageServiceClient } from '@service-storage/client';
 import type { CollabSurfaceResponse } from '@service-storage/service';
 import { createCollabSurfaceSource } from '@service-sync/source';
 import { type Accessor, createSignal } from 'solid-js';
-import { getCollabSurfaceToken } from './token';
+import { getCollabSurfaceToken, refreshCollabSurfaceToken } from './token';
 
 export type CollabSurfaceLoroManager = LoroManager<typeof MARKDOWN_LORO_SCHEMA>;
 
@@ -163,7 +163,7 @@ export function createCollabSurfaceSession(
     const { source, doInitialSync } = createCollabSurfaceSource(
       surfaceId,
       token,
-      () => getCollabSurfaceToken(surfaceId)
+      () => refreshCollabSurfaceToken(surfaceId)
     );
     if (disposed) {
       source.cleanup();

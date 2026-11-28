@@ -19,24 +19,30 @@ fn broker_wiring_preserves_canonical_mcp_resources() {
 #[test]
 fn aliases_preserve_the_registered_public_path() {
     for (base, expected) in [
-        ("https://macro.servas.ai", "https://macro.fintaro.ai/mcp"),
         (
-            "https://macro.servas.ai/mcp",
-            "https://macro.fintaro.ai/mcp",
+            "https://workspace.example.org",
+            "https://workspace.example.com/mcp",
         ),
         (
-            "https://macro.servas.ai/gateway/mcp",
-            "https://macro.fintaro.ai/gateway/mcp",
+            "https://workspace.example.org/mcp",
+            "https://workspace.example.com/mcp",
+        ),
+        (
+            "https://workspace.example.org/gateway/mcp",
+            "https://workspace.example.com/gateway/mcp",
         ),
     ] {
         let resources = build_mcp_resources(
             base,
             "https://chatgpt.example",
-            &["macro.fintaro.ai".to_owned(), "macro.servas.ai".to_owned()],
+            &[
+                "workspace.example.com".to_owned(),
+                "workspace.example.org".to_owned(),
+            ],
         )
         .unwrap();
         assert_eq!(
-            resources.harness_for_authority(Some("macro.fintaro.ai")),
+            resources.harness_for_authority(Some("workspace.example.com")),
             expected
         );
         assert!(resources.accepts(Some(expected)));

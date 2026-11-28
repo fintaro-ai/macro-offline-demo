@@ -1,4 +1,4 @@
-import { MACRO_EMAIL_SIGNATURE } from '@app/features/email-compose/core/constants';
+import { MACRO_EMAIL_SIGNATURE } from '@core/constant/appName';
 import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { Tooltip } from '@ui';
 import { Show } from 'solid-js';

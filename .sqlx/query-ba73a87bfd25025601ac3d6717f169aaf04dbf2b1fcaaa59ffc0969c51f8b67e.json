@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT l.macro_id AS \"macro_id!\"\n        FROM email_threads t\n        JOIN email_links l ON t.link_id = l.id\n        WHERE t.id = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "macro_id!",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ba73a87bfd25025601ac3d6717f169aaf04dbf2b1fcaaa59ffc0969c51f8b67e"
+}

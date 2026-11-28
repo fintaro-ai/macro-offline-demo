@@ -1,5 +1,6 @@
 use crate::api::context::AuthorizationService;
-use crate::api::documents::initialize_starter_docs::{HOW_TO_GUIDE_ID_KEY, starter_doc_id};
+use crate::api::documents::initialize_starter_docs::starter_doc_id;
+use crate::starter_content::HOW_TO_GUIDE_ID_KEY;
 use axum::Json;
 use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
 use model::response::GenericErrorResponse;

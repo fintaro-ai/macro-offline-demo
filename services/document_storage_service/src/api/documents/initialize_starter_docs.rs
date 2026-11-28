@@ -1,4 +1,5 @@
 use crate::api::context::{ApiContext, AuthorizationService};
+use crate::starter_content::{HOW_TO_GUIDE_ID_KEY, STARTER_TASKS};
 use axum::{
     extract::State,
     response::{IntoResponse, Json, Response},
@@ -26,53 +27,7 @@ use models_properties::api::{AddPropertyOptionRequest, AddStringOptionRequest, S
 use models_properties::service::property_option::PropertyOptionValue;
 use properties::{PropertiesService as _, domain::model::TagScope};
 use reqwest::StatusCode;
-use system_properties::{PriorityOption, StatusOption, SystemPropertyKey};
-
-/// Title of the guide as users see it.
-pub(in crate::api) const HOW_TO_GUIDE_NAME: &str = "Erste Schritte mit Fintaro Workspace";
-/// Key the guide's deterministic id is derived from (and the key
-/// `get_starter_docs` resolves it by). Kept at the original upstream name so
-/// users seeded before the Fintaro rename keep resolving to their guide.
-pub(in crate::api) const HOW_TO_GUIDE_ID_KEY: &str = "Macro how to guide";
-const HOW_TO_GUIDE_TEMPLATE: &str = include_str!("./template/how_to_guide.md");
-
-/// A starter task the templates can mention. Mention tags embed the target's
-/// document id and name, which don't exist at authoring time, so templates
-/// carry the placeholder strings instead: `id_placeholder` inside
-/// `documentId` fields and `name_placeholder` inside `documentName` fields
-/// of `<m-document-mention>`/`<m-document-card>` tags. Each user gets
-/// deterministic ids substituted at creation time.
-struct StarterTask {
-    name: &'static str,
-    /// Key the task's deterministic id is derived from. Kept at the original
-    /// upstream name so retries for users seeded before the rename dedupe.
-    id_key: &'static str,
-    template: &'static str,
-    id_placeholder: &'static str,
-    name_placeholder: &'static str,
-    /// Initial priority, so the reading order (High → Low) shows
-    /// in the default priority-sorted task list.
-    priority: PriorityOption,
-}
-
-const STARTER_TASKS: [StarterTask; 2] = [
-    StarterTask {
-        name: "Einführung in Aufgaben",
-        id_key: "Intro to tasks",
-        template: include_str!("./template/learn_about_tasks.md"),
-        id_placeholder: "LEARN_ABOUT_TASKS_ID",
-        name_placeholder: "LEARN_ABOUT_TASKS_NAME",
-        priority: PriorityOption::High,
-    },
-    StarterTask {
-        name: "Aufgaben für Fortgeschrittene",
-        id_key: "Advanced task features",
-        template: include_str!("./template/advanced_task_features.md"),
-        id_placeholder: "ADVANCED_TASK_FEATURES_ID",
-        name_placeholder: "ADVANCED_TASK_FEATURES_NAME",
-        priority: PriorityOption::Medium,
-    },
-];
+use system_properties::{StatusOption, SystemPropertyKey};
 
 /// Gateway push sent after each attempt publishes its available starter content,
 /// including the guide favorite when available. Signup seeding is fire-and-forget,
@@ -180,9 +135,15 @@ pub async fn handler(
 
     // Resolve every starter document's deterministic id up front so the
     // templates can cross-link before any document has been created.
-    let task_ids: Vec<String> = STARTER_TASKS
+    let content = &state.starter_content;
+    let tasks: Vec<_> = STARTER_TASKS
         .iter()
-        .map(|task| starter_doc_id(user_id, task.id_key).to_string())
+        .zip(content.tasks())
+        .filter_map(|(task, document)| {
+            let document = document?;
+            let id = starter_doc_id(user_id, task.id_key).to_string();
+            Some((task, document, id))
+        })
         .collect();
     let guide_id = starter_doc_id(user_id, HOW_TO_GUIDE_ID_KEY).to_string();
 
@@ -200,10 +161,14 @@ pub async fn handler(
                 .replace("DOCS_TAG_LABEL", DOCS_TAG_LABEL)
                 .replace("DOCS_TAG_COLOR", DOCS_TAG_COLOR);
         }
-        for (task, id) in STARTER_TASKS.iter().zip(&task_ids) {
+        for (task, document, id) in &tasks {
+            let encoded_name = serde_json::Value::String(document.name.clone())
+                .to_string()
+                .replace('<', "\\u003c")
+                .replace('>', "\\u003e");
             filled = filled
                 .replace(task.id_placeholder, id)
-                .replace(task.name_placeholder, task.name);
+                .replace(&format!(r#""{}""#, task.name_placeholder), &encoded_name);
         }
         filled
     };
@@ -251,15 +216,17 @@ pub async fn handler(
             })
     };
 
-    let mut documents: Vec<_> = STARTER_TASKS
+    let mut documents: Vec<_> = tasks
         .iter()
-        .map(|task| {
+        .map(|(task, document, _)| {
             let id = starter_doc_id(user_id, task.id_key);
             (
                 id,
                 NewMarkdownTextDocument {
-                    metadata: NewDocumentMetadata::builder(task.name).id(id).build(),
-                    markdown: fill(task.template),
+                    metadata: NewDocumentMetadata::builder(document.name.as_str())
+                        .id(id)
+                        .build(),
+                    markdown: fill(&document.markdown),
                     subtype: MarkdownSubtype::Task {
                         // Providing properties replaces the task defaults, so include
                         // the normal assignee and status alongside the initial priority.
@@ -299,10 +266,10 @@ pub async fn handler(
         documents.push((
             guide_uuid,
             NewMarkdownTextDocument {
-                metadata: NewDocumentMetadata::builder(HOW_TO_GUIDE_NAME)
+                metadata: NewDocumentMetadata::builder(content.guide.name.as_str())
                     .id(guide_uuid)
                     .build(),
-                markdown: fill(HOW_TO_GUIDE_TEMPLATE),
+                markdown: fill(&content.guide.markdown),
                 subtype: MarkdownSubtype::Note,
             },
         ));
@@ -337,14 +304,14 @@ pub async fn handler(
     // document text regardless; a failed row only means a missing
     // References entry.
     let mut mention_pairs: Vec<(String, String)> = Vec::new();
-    for (target, target_id) in STARTER_TASKS.iter().zip(&task_ids) {
-        if HOW_TO_GUIDE_TEMPLATE.contains(target.id_placeholder) && created_now.contains(&guide_id)
+    for (target, _, target_id) in &tasks {
+        if content.guide.markdown.contains(target.id_placeholder) && created_now.contains(&guide_id)
         {
             mention_pairs.push((guide_id.clone(), target_id.clone()));
         }
-        for (source, source_id) in STARTER_TASKS.iter().zip(&task_ids) {
+        for (_, source, source_id) in &tasks {
             if source_id != target_id
-                && source.template.contains(target.id_placeholder)
+                && source.markdown.contains(target.id_placeholder)
                 && created_now.contains(source_id)
             {
                 mention_pairs.push((source_id.clone(), target_id.clone()));
@@ -433,7 +400,7 @@ pub async fn handler(
         Json(InitializeStarterDocsResponse {
             how_to_guide: Some(StarterDocHowToGuide {
                 document_id: guide_id,
-                document_name: HOW_TO_GUIDE_NAME.to_string(),
+                document_name: content.guide.name.clone(),
             }),
         }),
     )
@@ -443,6 +410,7 @@ pub async fn handler(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::starter_content::StarterContent;
 
     /// Every placeholder a template may carry; anything else shaped like one
     /// would ship to users as literal text.
@@ -469,11 +437,21 @@ mod tests {
     }
 
     #[test]
-    fn starter_tasks_are_intro_and_advanced_only() {
-        let names: Vec<_> = STARTER_TASKS.iter().map(|task| task.name).collect();
+    fn default_starter_tasks_match_upstream() {
+        let content = StarterContent::default();
+        let names: Vec<_> = content
+            .tasks()
+            .into_iter()
+            .flatten()
+            .map(|task| task.name.as_str())
+            .collect();
         assert_eq!(
             names,
-            ["Einführung in Aufgaben", "Aufgaben für Fortgeschrittene"]
+            [
+                "Intro to tasks",
+                "Advanced task features",
+                "How we use tasks at Macro"
+            ]
         );
     }
 
@@ -483,35 +461,57 @@ mod tests {
     fn starter_doc_id_keys_keep_upstream_names() {
         assert_eq!(HOW_TO_GUIDE_ID_KEY, "Macro how to guide");
         let keys: Vec<_> = STARTER_TASKS.iter().map(|task| task.id_key).collect();
-        assert_eq!(keys, ["Intro to tasks", "Advanced task features"]);
+        assert_eq!(
+            keys,
+            [
+                "Intro to tasks",
+                "Advanced task features",
+                "How we use tasks at Macro"
+            ]
+        );
     }
 
     #[test]
-    fn templates_do_not_mention_macro() {
-        for (name, template) in STARTER_TASKS
-            .iter()
-            .map(|task| (task.name, task.template))
-            .chain([(HOW_TO_GUIDE_NAME, HOW_TO_GUIDE_TEMPLATE)])
-        {
-            assert!(!template.contains("Macro"), "{name:?} mentions Macro");
-            assert!(!template.contains("macro.com"), "{name:?} links macro.com");
-        }
+    fn configured_starter_set_uses_only_the_supplied_content() {
+        let content = StarterContent::parse(Some(
+            r##"{
+                "guide": {"name": "Getting started", "markdown": "# Welcome"},
+                "intro_task": {"name": "First task", "markdown": "Try this."},
+                "advanced_task": {"name": "Next task", "markdown": "Then this."}
+            }"##,
+        ))
+        .expect("valid starter configuration");
+
+        assert_eq!(content.guide.name, "Getting started");
+        assert_eq!(content.guide.markdown, "# Welcome");
+        let tasks: Vec<_> = content
+            .tasks()
+            .into_iter()
+            .flatten()
+            .map(|task| (task.name.as_str(), task.markdown.as_str()))
+            .collect();
+        assert_eq!(
+            tasks,
+            [("First task", "Try this."), ("Next task", "Then this.")]
+        );
     }
 
     #[test]
     fn templates_have_no_unresolved_placeholders() {
-        for task in &STARTER_TASKS {
+        let content = StarterContent::default();
+        for document in content
+            .tasks()
+            .into_iter()
+            .flatten()
+            .chain([&content.guide])
+        {
             assert_eq!(
-                unresolved_placeholders(task.template),
+                unresolved_placeholders(&document.markdown),
                 Vec::<String>::new(),
                 "template for {:?}",
-                task.name
+                document.name
             );
         }
-        assert_eq!(
-            unresolved_placeholders(HOW_TO_GUIDE_TEMPLATE),
-            Vec::<String>::new()
-        );
     }
 
     #[test]

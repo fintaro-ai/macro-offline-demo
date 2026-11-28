@@ -5,12 +5,15 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it.each([undefined, 'Upstream label'])(
-  'keeps the product identity with VITE_APP_NAME=%s',
-  async (name) => {
+it.each([
+  [undefined, 'Macro'],
+  ['  Example Workspace  ', 'Example Workspace'],
+])(
+  'resolves the product identity with VITE_APP_NAME=%s',
+  async (name, expected) => {
     vi.stubEnv('VITE_APP_NAME', name);
     vi.resetModules();
     const { APP_NAME } = await import('./appName');
-    expect(APP_NAME).toBe('Fintaro Workspace');
+    expect(APP_NAME).toBe(expected);
   }
 );

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM \"ChannelSharePermission\"\n            WHERE share_permission_id = ANY($1) AND channel_id = ANY($2)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f16936aceb47ecdd03a8a8e1940e9cef9f5fce1ee0680f5b1c6552ef876bd46a"
+}
