@@ -23,6 +23,22 @@ pub struct DocumentPermissionsTokenRequest {
     pub token: String,
 }
 
+/// Verifies and decodes a document permissions token. The handler and its
+/// tests share this, so a test exercises the rules production applies.
+pub(crate) fn decode_permissions_token(
+    token: &str,
+    secret: &[u8],
+) -> Result<DocumentPermissionsToken, jsonwebtoken::errors::Error> {
+    let mut validation = Validation::new(Algorithm::HS256);
+    validation.set_issuer(&[ISSUER]);
+    jsonwebtoken::decode::<DocumentPermissionsToken>(
+        token,
+        &DecodingKey::from_secret(secret),
+        &validation,
+    )
+    .map(|decoded| decoded.claims)
+}
+
 /// Validates the provided document permissions token
 #[utoipa::path(
         tag = "document",
@@ -47,11 +63,6 @@ pub async fn handler(
         DocumentPermissionsTokenRequest,
     >,
 ) -> Result<Response, Response> {
-    // Verify and decode the JWT
-    let mut validation = Validation::new(Algorithm::HS256);
-
-    validation.set_issuer(&[ISSUER]);
-
     if let Some(actor) = user.acting_entity() {
         tracing::Span::current().record("actor", tracing::field::display(actor));
     }
@@ -62,12 +73,11 @@ pub async fn handler(
         .map(|user| user.macro_user_id.to_string());
 
     // Attempt to decode the token.
-    let decoded_jwt: DocumentPermissionsToken = match jsonwebtoken::decode::<DocumentPermissionsToken>(
+    let decoded_jwt: DocumentPermissionsToken = match decode_permissions_token(
         &token,
-        &DecodingKey::from_secret(config_context.document_permission_jwt.as_ref().as_bytes()),
-        &validation,
+        config_context.document_permission_jwt.as_ref().as_bytes(),
     ) {
-        Ok(decoded) => decoded.claims,
+        Ok(claims) => claims,
         Err(e) => match e.kind() {
             jsonwebtoken::errors::ErrorKind::ExpiredSignature => {
                 return Err((
@@ -101,4 +111,21 @@ pub async fn handler(
     }
 
     Ok((StatusCode::OK, Json(decoded_jwt)).into_response())
+}
+
+#[cfg(test)]
+mod test {
+    use super::decode_permissions_token;
+    use crate::outbound::artifacts::ArtifactContentViewTokens;
+    use artifacts::domain::ports::ViewTokens as _;
+
+    /// The decoder `/documents/permissions_token/validate` applies must
+    /// reject an artifact view token, which a page can read from its URL.
+    #[test]
+    fn a_view_token_fails_the_permissions_token_validation() {
+        let tokens = ArtifactContentViewTokens::new("artifact-test-secret");
+        let minted = tokens.mint("0193f3a4-7d1e-7c2a-9f00-5a1b2c3d4e5f").unwrap();
+
+        assert!(decode_permissions_token(&minted.token, b"artifact-test-secret").is_err());
+    }
 }

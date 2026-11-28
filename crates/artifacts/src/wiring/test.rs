@@ -20,7 +20,7 @@ fn production_frames_only_the_app_and_the_native_shells() {
     assert_eq!(
         frame_ancestors(&AppServiceUrl::prod(), Environment::Production).unwrap(),
         vec![
-            "https://macro.com",
+            AppServiceUrl::prod().to_string().trim_end_matches('/'),
             "tauri://localhost",
             "http://tauri.localhost",
             "https://tauri.localhost",

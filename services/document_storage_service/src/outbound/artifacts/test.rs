@@ -31,23 +31,6 @@ fn a_view_token_is_not_a_document_grant() {
     assert!(as_grant.is_err());
 }
 
-/// DSS `/documents/permissions_token/validate` decodes with the document
-/// grant issuer into `DocumentPermissionsToken`; a view token must fail there.
-#[test]
-fn a_view_token_fails_the_permissions_token_validation() {
-    let tokens = ArtifactContentViewTokens::new("artifact-test-secret");
-    let minted = tokens.mint("0193f3a4-7d1e-7c2a-9f00-5a1b2c3d4e5f").unwrap();
-
-    let mut validation = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::HS256);
-    validation.set_issuer(&[macro_sync_service_jwt::ISSUER]);
-    let decoded = jsonwebtoken::decode::<model::document::DocumentPermissionsToken>(
-        &minted.token,
-        &jsonwebtoken::DecodingKey::from_secret(b"artifact-test-secret"),
-        &validation,
-    );
-    assert!(decoded.is_err());
-}
-
 /// Surface grants (sync-service sessions) share the secret too.
 #[test]
 fn a_view_token_is_not_a_surface_grant() {
