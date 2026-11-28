@@ -33,6 +33,9 @@ targets:
   app_iOS:
     type: application
     platform: iOS
+    configFiles:
+      debug: branding.xcconfig
+      release: branding.xcconfig
     sources:
       - path: Sources
       - path: Assets.xcassets
@@ -48,7 +51,7 @@ targets:
     info:
       path: app_iOS/Info.plist
       properties:
-        CFBundleDisplayName: Fintaro Workspace
+        CFBundleDisplayName: $(IOS_APP_DISPLAY_NAME)
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
         UIRequiredDeviceCapabilities: [arm64, metal]
