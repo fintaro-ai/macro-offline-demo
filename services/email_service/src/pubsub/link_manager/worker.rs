@@ -147,14 +147,16 @@ pub(crate) async fn context(
         connection_gateway_client.clone(),
     ));
     let inbox_health = Arc::new(crate::composition::inbox_health(
-        db.clone(),
-        email_api.clone(),
-        auth_service_client.clone(),
-        redis_client.clone(),
-        sqs_client.clone(),
-        macro_event_broker.clone(),
-        contacts_ingress,
-        gmail_mailbox_enabled,
+        crate::composition::InboxHealthDependencies {
+            db: db.clone(),
+            gmail: email_api.clone(),
+            auth: auth_service_client.clone(),
+            redis: redis_client.clone(),
+            queue: sqs_client.clone(),
+            broker: macro_event_broker.clone(),
+            contacts: contacts_ingress,
+            gmail_mailbox_enabled,
+        },
     ));
     let ctx = LinkManagerContext {
         sqs_worker: worker.clone(),
