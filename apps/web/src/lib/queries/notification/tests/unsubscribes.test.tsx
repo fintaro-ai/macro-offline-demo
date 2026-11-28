@@ -5,9 +5,14 @@ import {
   QueryClientProvider,
 } from '@tanstack/solid-query';
 import { err, ok } from 'neverthrow';
+import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '../../client';
 import { notificationKeys } from '../keys';
+import {
+  useChannelNotificationSettingsQuery,
+  useSectionNotificationSettingsQuery,
+} from '../notification-settings';
 import {
   useBulkNotificationPreferencesMutation,
   useMutedEntitiesQuery,
@@ -16,11 +21,17 @@ import {
 } from '../unsubscribes';
 
 const user = vi.hoisted(() => ({ id: 'viewer' }));
-vi.mock('@core/context/user', () => ({ useUserId: () => () => user.id }));
+const auth = vi.hoisted(() => ({ useIsAuthenticated: vi.fn() }));
+vi.mock('@core/context/user', () => ({
+  useUserId: () => () => user.id,
+  useIsAuthenticated: auth.useIsAuthenticated,
+}));
 const client = vi.hoisted(() => ({
   unsubscribeItem: vi.fn(),
   removeUnsubscribeItem: vi.fn(),
   getUnsubscribes: vi.fn(),
+  listChannelNotificationSettings: vi.fn(),
+  listSectionNotificationSettings: vi.fn(),
   unsubscribeItems: vi.fn(),
   removeUnsubscribeItems: vi.fn(),
 }));
@@ -61,6 +72,7 @@ function setup() {
 
 beforeEach(() => {
   user.id = 'viewer';
+  auth.useIsAuthenticated.mockReturnValue(() => true);
   client.unsubscribeItems.mockReset().mockResolvedValue(ok({}));
   client.removeUnsubscribeItems.mockReset().mockResolvedValue(ok({}));
 });
@@ -70,6 +82,51 @@ afterEach(() => {
   focusManager.setFocused(undefined);
   vi.clearAllMocks();
   vi.useRealTimers();
+});
+
+it('reads notification preferences only for a signed-in viewer', async () => {
+  const [authenticated, setAuthenticated] = createSignal<boolean>();
+  auth.useIsAuthenticated.mockReturnValue(authenticated);
+  client.getUnsubscribes.mockResolvedValue(ok({ data: [] }));
+  client.listChannelNotificationSettings.mockResolvedValue(
+    ok({ channels: [] })
+  );
+  client.listSectionNotificationSettings.mockResolvedValue(
+    ok({ sections: [] })
+  );
+  const reads = [
+    client.getUnsubscribes,
+    client.listChannelNotificationSettings,
+    client.listSectionNotificationSettings,
+  ];
+
+  function Test() {
+    useMutedEntitiesQuery();
+    useChannelNotificationSettingsQuery(() => true);
+    useSectionNotificationSettingsQuery(() => true);
+    return null;
+  }
+  render(() => (
+    <QueryClientProvider client={queryClient}>
+      <Test />
+    </QueryClientProvider>
+  ));
+
+  await Promise.resolve();
+  for (const read of reads) expect(read).not.toHaveBeenCalled();
+
+  setAuthenticated(false);
+  await Promise.resolve();
+  for (const read of reads) expect(read).not.toHaveBeenCalled();
+
+  setAuthenticated(true);
+  await waitFor(() => {
+    for (const read of reads) expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  setAuthenticated(false);
+  await queryClient.invalidateQueries({ queryKey: ['notification'] });
+  for (const read of reads) expect(read).toHaveBeenCalledTimes(1);
 });
 
 describe('snooze query refresh', () => {

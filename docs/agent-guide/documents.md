@@ -53,7 +53,7 @@ it must not replace the public document. Signed-out readers see **Sign in to vie
 comments**, not a comment-fetch error or composer. While identity is unresolved,
 the discussion shows neither comments nor a sign-in prompt; throttle the preview
 auth response to check this on desktop and touch devices. Account-only lists, contacts,
-notification read markers, interface-language and email-provider reads, activity,
+notification preferences and read markers, interface-language and email-provider reads, activity,
 and account WebSockets must stay idle until sign-in. Public document metadata,
 properties, and sync still load normally.
 Check that signing in restores account services and signing out stops them.
