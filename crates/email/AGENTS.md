@@ -19,7 +19,8 @@ tools — hexagonal, heavily feature-gated.
   `ScheduledDeliveryService` delegates each delivery to the fenced workflow.
   Its `state`, `identity` and `deletion` modules (feature `mailbox`) own claim,
   reconciliation and retained-deletion decisions; `outbound/scheduled_delivery_pg.rs`
-  implements the transaction capabilities.
+  implements the transaction capabilities. `scheduled_delivery/recovery.rs`
+  returns per-scan enqueue counts for standalone worker readiness.
 - `src/domain/mailbox/calendar_disconnect.rs`, `mailbox/contacts/list.rs`, and
   `scheduled/drafts.rs` (feature `mailbox`): separate use cases for calendar
   removal, contact listing, and scheduled-draft pages; ownership/delegation

@@ -12,6 +12,9 @@ URLs, all behind one `S3` struct.
   to its sibling module (`get.rs`, `put.rs`, `delete.rs`, `copy.rs`,
   `exists.rs`, `get_folder.rs`).
 
+- Use `S3::get_limited` to reject oversized response headers before buffering
+  and cap the downloaded bytes while streaming.
+
 ## Scope
 
 - Owns: a generic S3 operation surface, independent of bucket/key semantics.

@@ -37,6 +37,8 @@ synchronously via HTTP or asynchronously via SQS.
 
 ## Gotchas
 
+- The self-host image verifies the LibreOfficeKit archive with SHA-256 before
+  extracting it. Update the digest when switching the archive.
 - Startup fails fast if LibreOfficeKit can't load (`smoke_test_lok`); a
   conversion regression that looks like a code bug may actually be a missing
   LOK shared library in the environment.

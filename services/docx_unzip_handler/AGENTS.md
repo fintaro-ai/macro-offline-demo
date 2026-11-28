@@ -38,6 +38,9 @@ converts their XML parts into a Bill Of Materials (BOM) stored in MacroDB.
 
 ## Gotchas
 
+- Set `DOCX_UNZIP_QUEUE_URL` and `DOCX_DOCUMENT_UPLOAD_BUCKET` for the local
+  worker. It only accepts the configured bucket and downloads at most 64 MiB
+  per archive. The readiness probe reads `/tmp/docx-unzip-ready`.
 - Every step of the pipeline runs again on redelivery; keep each one safe to
   repeat.
 - `process` enqueues the PDF conversion first and fails when that fails, so the
