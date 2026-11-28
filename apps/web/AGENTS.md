@@ -310,6 +310,8 @@ ID-only user mention rendering, name lookup failure, and composer save/reopen
 are covered on desktop/tablet/phone by `user-mentions.browser.e2e.ts` in the
 LexicalMarkdown core browser suite (see its README).
 
+Feature demo videos (mp4 with subtitles, step screenshots, `steps.json`, trace) from a Playwright spec, with no backend or Nix: `bun run feature-video <spec>`; see `tests/e2e/feature/README.md`.
+
 During iterative visual tweaks, use focused browser verification; defer full typechecks and CI checks until the batch is ready or the user requests them.
 
 After a pre-commit hook restores unstaged frontend files, verify the dev server serves the final source; touch affected files if its transform cache still serves an older version.
