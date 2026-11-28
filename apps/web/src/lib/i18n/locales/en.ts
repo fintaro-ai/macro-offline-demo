@@ -6,6 +6,7 @@ import agentSetup from './en/agent-setup';
 import agentWork from './en/agent-work';
 import analyticsConsent from './en/analytics-consent';
 import appearance from './en/appearance';
+import artifacts from './en/artifacts';
 import calendarPrompt from './en/calendar-prompt';
 import calls from './en/calls';
 import channelComposer from './en/channel-composer';
@@ -60,6 +61,7 @@ export default {
   accountManager,
   agentSetup,
   agentWork,
+  artifacts,
   calendarPrompt,
   calls,
   channelComposer,

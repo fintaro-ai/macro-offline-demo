@@ -22,9 +22,10 @@ import {
   Show,
   useContext,
 } from 'solid-js';
+import { CanvasArtifactEmbed } from '../../block-embed-adapter';
 import { ArtifactPresentation } from '../artifact-presentation';
 import { CanvasArtifactView } from '../artifact-view';
-import { CanvasMediaView } from '../embedded-items';
+import { CanvasDocumentView, CanvasMediaView } from '../embedded-items';
 import { CanvasTextContent } from '../text-content';
 import { createCanvasFraming } from './canvas-framing';
 
@@ -43,6 +44,7 @@ function createCanvasReadOnlyView(props: CanvasReadOnlyViewProps) {
   const [tool, setTool] = createSignal<CanvasReadOnlyTool>('select');
   const [activeArtifact, setActiveArtifact] = createSignal<string>();
   const [presenting, setPresenting] = createSignal<string>();
+  const [activeEmbed, setActiveEmbed] = createSignal<string>();
   const [scale, setScale] = createSignal(editor.getCamera().scale);
   const [hasSelection, setHasSelection] = createSignal(
     editor.getSession().selectedIds.length > 0
@@ -87,6 +89,8 @@ function createCanvasReadOnlyView(props: CanvasReadOnlyViewProps) {
     setActiveArtifact,
     presenting,
     setPresenting,
+    activeEmbed,
+    setActiveEmbed,
   };
 }
 
@@ -207,14 +211,28 @@ function Surface(surfaceProps: {
             <CanvasMediaView {...p} playing={false} onStop={() => {}} />
           ),
           document: (p) => (
-            <DocumentPreviewContent
-              documentInfo={{
-                id: p.item.geometry.documentId,
-                type: fileTypeToBlockName(p.item.geometry.fileType),
-                params: {},
-                isOpenable: true,
-              }}
-            />
+            // Artifact pages are for viewing, so viewers get them live too.
+            <Show
+              when={p.item.geometry.fileType === 'artifact'}
+              fallback={
+                <DocumentPreviewContent
+                  documentInfo={{
+                    id: p.item.geometry.documentId,
+                    type: fileTypeToBlockName(p.item.geometry.fileType),
+                    params: {},
+                    isOpenable: true,
+                  }}
+                />
+              }
+            >
+              <CanvasDocumentView
+                {...p}
+                embedView={CanvasArtifactEmbed}
+                active={view.activeEmbed() === p.item.id}
+                onEnter={() => view.setActiveEmbed(p.item.id)}
+                onExit={() => view.setActiveEmbed(undefined)}
+              />
+            </Show>
           ),
         }}
       />
