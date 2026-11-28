@@ -75,6 +75,22 @@ export default {
     signupObjectionLead: 'Widerspruchsrecht:',
     signupObjectionNotice: `${APP_NAME} zählt pseudonym auf seinen Servern, welche Funktionen genutzt werden (Art. 6 Abs. 1 lit. f DSGVO). Sie können jederzeit widersprechen, in den Einstellungen unter „Datenschutz“${PRIVACY_CONTACT_EMAIL ? ` oder per E-Mail an ${PRIVACY_CONTACT_EMAIL}` : ''}.`,
   },
+  about: {
+    title: 'Über {{name}}',
+    version: 'Version',
+    commit: 'Commit',
+    operator: 'Betreiber',
+    attribution:
+      'Enthält Software von CoParse, Inc., lizenziert unter der GNU Affero General Public License v3 (AGPL-3.0).',
+    warranty:
+      'Keine Garantie, soweit gesetzlich zulässig. Sie dürfen die Software nach den Bedingungen der AGPL-3.0 weitergeben und verändern.',
+    source: 'Quellcode dieser Version',
+    license: 'Lizenztext (AGPL-3.0)',
+    thirdParty: 'Drittanbieter-Lizenzen',
+    close: 'Schließen',
+    loadError:
+      'Lizenz konnte nicht geladen werden. Gehen Sie zurück und versuchen Sie es erneut.',
+  },
   channelLabels: {
     newChannel: 'Neuer Kanal',
     newLabel: 'Neues Label',

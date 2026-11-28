@@ -1,3 +1,4 @@
+import about from './en/about';
 import accountManager from './en/account-manager';
 import agentAutoArchive from './en/agent-auto-archive';
 import agentControls from './en/agent-controls';
@@ -54,6 +55,7 @@ import workspaceTerms from './en/workspace-terms';
  * `./en`; translations in `./<language>.ts` mirror these keys.
  */
 export default {
+  about,
   agentAutoArchive,
   appearance,
   agentControls,

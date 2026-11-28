@@ -29,6 +29,8 @@ ignores:
   # Hosted-product legal/trust pages and billing contact, not deployment links.
   - apps/web/src/features/onboarding/components/trust-details.tsx
   - apps/web/src/lib/core/constant/legalLinks.ts
+  # Upstream vendor contacts, visible only with ENABLE_UPSTREAM_VENDOR_LINKS.
+  - apps/web/src/lib/constants/upstream-vendor-links.ts
   # Recognises pasted hosted-product links next to the current origin.
   - apps/web/src/features/calendar/utils/calendar-description.ts
   - apps/web/src/features/calendar/utils/macro-call-link.ts
