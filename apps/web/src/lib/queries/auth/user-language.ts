@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
+import { useIsAuthenticated } from '@core/context/user';
 import { throwOnErr } from '@core/util/result';
 import { queryClient } from '@queries/client';
 import { authServiceClient } from '@service-auth/client';
@@ -20,7 +21,11 @@ function userLanguageQueryOptions() {
  * else the browser's.
  */
 export function useUserLanguageQuery() {
-  return useQuery(userLanguageQueryOptions);
+  const authenticated = useIsAuthenticated();
+  return useQuery(() => ({
+    ...userLanguageQueryOptions(),
+    enabled: authenticated() === true,
+  }));
 }
 
 /**

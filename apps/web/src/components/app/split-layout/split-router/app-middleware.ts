@@ -148,6 +148,9 @@ function redirectLegacyRoutes(
     )
     // A pipeline opens in Customers, on touch too.
     .with({ type: 'pipeline' }, ({ id }) => crmPipelinePath(id))
+    .with({ type: 'md' }, ({ id }) =>
+      drivePath({ kind: 'tab', tab: 'owned' }, { type: 'md', id })
+    )
     .when(
       () => isTouch,
       () => undefined

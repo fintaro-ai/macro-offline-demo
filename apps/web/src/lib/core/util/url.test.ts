@@ -31,6 +31,12 @@ it('copies routine links using the canonical route', () => {
   ).toBe('/app/routines/routine-1');
 });
 
+it('copies Markdown links using the canonical Drive route', () => {
+  expect(
+    new URL(buildSimpleEntityUrl({ type: 'md', id: 'document-1' })).pathname
+  ).toBe('/app/drive/md/document-1');
+});
+
 describe('openExternalUrl', () => {
   let openSpy: MockInstance<typeof window.open>;
   const disposers: Array<() => void> = [];

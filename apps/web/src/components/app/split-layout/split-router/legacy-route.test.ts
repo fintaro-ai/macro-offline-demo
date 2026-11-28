@@ -188,6 +188,16 @@ describe('legacy link mentions', () => {
 });
 
 describe('opening an app URL', () => {
+  it('opens a legacy Markdown link in the document viewer on touch', async () => {
+    const { router } = openApp('/app/md/document', true);
+    await router.settled();
+    const pane = router.panes()[0]!;
+    expect(router.entry(pane)?.location.route.matches.at(-1)).toMatchObject({
+      id: 'drive-document',
+      params: { documentType: 'md', documentId: 'document' },
+    });
+  });
+
   it.each([
     '/drive/md/document',
     '/drive/recent/pdf/document',

@@ -7,9 +7,10 @@ import {
 import type { Entry, PaneId } from '@app/lib/split-router';
 import { PaneContext } from '@app/lib/split-router/solid/context';
 import { render } from '@solidjs/testing-library';
-import { createRoot, type JSX } from 'solid-js';
+import { createRoot, createSignal, type JSX } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DocumentNotificationReadMarker,
   EmailReadMarker,
   makeDebouncedChannelNotificationReadMarker,
   NotificationReadMarker,
@@ -17,8 +18,12 @@ import {
 import type { NotificationSource } from '../notification-source';
 
 const mocks = vi.hoisted(() => ({
+  authenticated: vi.fn<() => boolean | undefined>(),
   markInBackground: vi.fn(async () => {}),
   markThread: vi.fn(),
+}));
+vi.mock('@core/context/user', () => ({
+  useIsAuthenticated: () => mocks.authenticated,
 }));
 vi.mock('../notification-helpers', () => ({
   markNotificationsForEntityAsReadInBackground: mocks.markInBackground,
@@ -40,6 +45,29 @@ afterEach(() => {
 });
 
 describe('background notification read markers', () => {
+  it('marks the document read only after the viewer signs in', () => {
+    const [authenticated, setAuthenticated] = createSignal<
+      boolean | undefined
+    >();
+    mocks.authenticated.mockImplementation(authenticated);
+    const view = render(() => (
+      <DocumentNotificationReadMarker
+        notificationSource={source}
+        documentId="document"
+      />
+    ));
+    dispose = view.unmount;
+
+    setAuthenticated(false);
+    expect(mocks.markInBackground).not.toHaveBeenCalled();
+
+    setAuthenticated(true);
+    expect(mocks.markInBackground).toHaveBeenCalledExactlyOnceWith(source, {
+      type: 'document',
+      id: 'document',
+    });
+  });
+
   it('marks ready content immediately without scheduling a timer', () => {
     const view = render(() => (
       <NotificationReadMarker
