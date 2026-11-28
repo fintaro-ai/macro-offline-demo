@@ -66,6 +66,7 @@ import {
   ParticipantTile,
   ScreenShareTile,
 } from './views/CallParticipantTiles';
+import { CallInCallRecordingNotice } from './views/CallRecordingNotice';
 import { CallVoiceDisclosure } from './views/CallVoiceParticipant';
 import {
   CallFullscreenPortal,
@@ -870,6 +871,7 @@ export function CallOverlay(props: {
                       <PanelToggle />
                     </div>
                   </div>
+                  <CallInCallRecordingNotice />
                   <CallVoiceDisclosure />
                 </div>
               </div>

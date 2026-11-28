@@ -2113,6 +2113,8 @@ export * from './meeting';
 export * from './meetingCallId';
 export * from './meetingChannelId';
 export * from './meetingInvitePermissions';
+export * from './meetingLookup';
+export * from './meetingLookupAllOf';
 export * from './meetingParticipant';
 export * from './meetingParticipantAvatarUrl';
 export * from './meetingParticipants';

@@ -55,7 +55,11 @@ type LivekitJsCallControllerOptions = {
   destroyProcessors: () => void;
   resetState: () => void;
   setConnectionState: (state: ConnectionState) => void;
-  setActiveCall: (channelId: string | null, callId: string) => void;
+  setActiveCall: (
+    channelId: string | null,
+    callId: string,
+    recordingEnabled?: boolean
+  ) => void;
   setDuplicateConnectCallId: (callId: string) => void;
   setInitialMediaState: (preferences?: CallSessionConnectMetadata) => void;
   setRemoteParticipants: (participants: Map<string, RemoteParticipant>) => void;
@@ -104,7 +108,7 @@ export function createLivekitJsCallController(
 
   function attachRoomListeners(
     room: Room,
-    call: Pick<CallTokenResponse, 'channelId' | 'callId'>
+    call: Pick<CallTokenResponse, 'channelId' | 'callId' | 'recordingEnabled'>
   ) {
     const bumpTrackVersion = () => {
       if (isCurrentRoom(room)) options.bumpTrackVersion();
@@ -126,7 +130,11 @@ export function createLivekitJsCallController(
       // state so audio and channel UI agree about which call is connected.
       batch(() => {
         if (options.isActiveConnectionState(state)) {
-          options.setActiveCall(call.channelId, call.callId);
+          options.setActiveCall(
+            call.channelId,
+            call.callId,
+            call.recordingEnabled
+          );
         }
         options.setConnectionState(state);
       });
@@ -279,10 +287,15 @@ export function createLivekitJsCallController(
     attachRoomListeners(targetRoom, {
       channelId: tokenResponse.channelId,
       callId: tokenResponse.callId,
+      recordingEnabled: tokenResponse.recordingEnabled,
     });
     options.setRoom(targetRoom);
     sounds.attach(targetRoom, tokenResponse.callId);
-    options.setActiveCall(tokenResponse.channelId, tokenResponse.callId);
+    options.setActiveCall(
+      tokenResponse.channelId,
+      tokenResponse.callId,
+      tokenResponse.recordingEnabled
+    );
 
     try {
       await targetRoom.connect(tokenResponse.serverUrl, tokenResponse.token);

@@ -55,7 +55,8 @@ use crate::domain::notification_events::{
 
 use super::meetings::{
     ActiveMeeting, CreateMeetingRequest, GuestJoinRequest, InviteMeetingUsersRequest, Meeting,
-    MeetingInvitePermissions, MeetingPreparation, MeetingToken, UpdateMeetingRequest,
+    MeetingInvitePermissions, MeetingLookup, MeetingPreparation, MeetingToken,
+    UpdateMeetingRequest,
 };
 use super::models::{
     ActiveCallsResponse, AddParticipantError, ArchivedCall, Call, CallActiveResponse, CallError,
@@ -191,6 +192,12 @@ impl<
     pub fn with_programmatic_call_gate(mut self, gate: impl ProgrammaticCallGate) -> Self {
         self.programmatic_call_gate = Some(Arc::new(gate));
         self
+    }
+
+    /// Whether calls are recorded and transcribed: DSS configures egress only
+    /// when `CALL_RECORDING_ENABLED` is set and recording storage exists.
+    pub(super) fn recording_enabled(&self) -> bool {
+        self.egress_s3_config.is_some()
     }
 
     /// Enable auto-recording with the given S3 configuration.
@@ -911,8 +918,12 @@ impl<
     ) -> Result<Meeting, CallError> {
         self.share_invitation(receipt).await
     }
-    async fn get_meeting(&self, token: MeetingToken) -> Result<Meeting, CallError> {
-        self.resolve_invitation(&token).await
+    async fn get_meeting(&self, token: MeetingToken) -> Result<MeetingLookup, CallError> {
+        let meeting = self.resolve_invitation(&token).await?;
+        Ok(MeetingLookup {
+            meeting,
+            recording_enabled: self.recording_enabled(),
+        })
     }
     async fn get_meeting_participants(
         &self,
@@ -1106,7 +1117,7 @@ impl<
                                         channel_id: call.channel_id,
                                         created_by: created_by.into_owned(),
                                         created_at: call.created_at,
-                                        recording_enabled: self.egress_s3_config.is_some(),
+                                        recording_enabled: self.recording_enabled(),
                                     },
                                 ));
                                 let mut metadata =
@@ -1222,6 +1233,7 @@ impl<
             token,
             room_name: call.room_name,
             server_url: self.server_url.clone(),
+            recording_enabled: self.recording_enabled(),
         })
     }
 
@@ -1468,6 +1480,7 @@ impl<
             token,
             room_name: call.room_name,
             server_url: self.server_url.clone(),
+            recording_enabled: self.recording_enabled(),
         })
     }
 

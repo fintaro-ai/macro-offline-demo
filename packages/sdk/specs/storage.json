@@ -534,6 +534,16 @@
               }
             }
           },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "",
             "content": {
@@ -595,6 +605,16 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -673,6 +693,16 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -3132,7 +3162,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Meeting"
+                  "$ref": "#/components/schemas/MeetingLookup"
                 }
               }
             }
@@ -7818,6 +7848,16 @@
               }
             }
           },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "",
             "content": {
@@ -7890,6 +7930,16 @@
             }
           },
           "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "",
             "content": {
               "application/json": {
@@ -15554,6 +15604,7 @@
     "/documents/preview": {
       "post": {
         "tags": ["document"],
+        "summary": "Previews of the given documents, with details only for those the caller can\nview.",
         "operationId": "get_batch_preview_handler",
         "requestBody": {
           "content": {
@@ -28451,7 +28502,7 @@
     "/projects/preview": {
       "post": {
         "tags": ["project"],
-        "summary": "Get previews for a batch of project IDs.",
+        "summary": "Get previews for a batch of project IDs, with details only for those the\ncaller can view.",
         "operationId": "get_batch_project_preview",
         "requestBody": {
           "content": {
@@ -36394,7 +36445,8 @@
           "callId",
           "token",
           "roomName",
-          "serverUrl"
+          "serverUrl",
+          "recordingEnabled"
         ],
         "properties": {
           "callId": {
@@ -36410,6 +36462,10 @@
           "participantId": {
             "type": "string",
             "description": "RTC participant identity."
+          },
+          "recordingEnabled": {
+            "type": "boolean",
+            "description": "Whether this deployment records and transcribes calls."
           },
           "roomName": {
             "type": "string",
@@ -54761,6 +54817,25 @@
             "description": "True for the owner of an uncancelled standalone meeting."
           }
         }
+      },
+      "MeetingLookup": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Meeting",
+            "description": "The meeting metadata."
+          },
+          {
+            "type": "object",
+            "required": ["recordingEnabled"],
+            "properties": {
+              "recordingEnabled": {
+                "type": "boolean",
+                "description": "Whether this deployment records and transcribes calls."
+              }
+            }
+          }
+        ],
+        "description": "Public meeting metadata plus the capture notice shown before joining."
       },
       "MeetingParticipant": {
         "type": "object",

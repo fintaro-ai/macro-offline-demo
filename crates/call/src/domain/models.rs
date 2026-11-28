@@ -132,6 +132,8 @@ pub struct CallTokenResponse {
     pub room_name: String,
     /// The RTC server URL for the frontend SDK to connect to.
     pub server_url: String,
+    /// Whether this deployment records and transcribes calls.
+    pub recording_enabled: bool,
 }
 
 /// Options for an authenticated call join.

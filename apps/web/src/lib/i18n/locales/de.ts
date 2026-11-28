@@ -3363,6 +3363,8 @@ export default {
       'Benachrichtigungseinstellungen konnten nicht aktualisiert werden',
   },
   calls: {
+    recordingNotice: 'Aufnahme und Transkription laufen.',
+    recordingPrivacyLink: 'Datenschutzinformation',
     voiceBadge: 'KI',
     voiceDisclosureShort:
       'KI-Teilnehmer: Beim Zuhören wird Ihr Mikrofonsignal extern verarbeitet.',

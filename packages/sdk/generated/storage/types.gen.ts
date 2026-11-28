@@ -3160,6 +3160,10 @@ export type CallTokenResponse = {
      */
     participantId: string;
     /**
+     * Whether this deployment records and transcribes calls.
+     */
+    recordingEnabled: boolean;
+    /**
      * The RTC room name.
      */
     roomName: string;
@@ -14780,6 +14784,16 @@ export type MeetingInvitePermissions = {
 };
 
 /**
+ * Public meeting metadata plus the capture notice shown before joining.
+ */
+export type MeetingLookup = Meeting & {
+    /**
+     * Whether this deployment records and transcribes calls.
+     */
+    recordingEnabled: boolean;
+};
+
+/**
  * Minimal waiting-room display data, without account identities or call content.
  */
 export type MeetingParticipant = {
@@ -25541,6 +25555,7 @@ export type CreateAgentData = {
 export type CreateAgentErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
+    403: ErrorResponse;
     500: ErrorResponse;
 };
 
@@ -25567,6 +25582,7 @@ export type PatchAgentData = {
 export type PatchAgentErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
+    403: ErrorResponse;
     404: ErrorResponse;
     500: ErrorResponse;
 };
@@ -25594,6 +25610,7 @@ export type UpdateAgentData = {
 export type UpdateAgentErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
+    403: ErrorResponse;
     404: ErrorResponse;
     500: ErrorResponse;
 };
@@ -26726,7 +26743,7 @@ export type MeetingLookupErrors = {
 export type MeetingLookupError = MeetingLookupErrors[keyof MeetingLookupErrors];
 
 export type MeetingLookupResponses = {
-    200: Meeting;
+    200: MeetingLookup;
 };
 
 export type MeetingLookupResponse = MeetingLookupResponses[keyof MeetingLookupResponses];
@@ -28607,6 +28624,7 @@ export type AddChannelBotData = {
 export type AddChannelBotErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
+    403: ErrorResponse;
     404: ErrorResponse;
     500: ErrorResponse;
 };
@@ -28634,6 +28652,7 @@ export type CreateChannelScopedBotData = {
 export type CreateChannelScopedBotErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
+    403: ErrorResponse;
     404: ErrorResponse;
     500: ErrorResponse;
 };
