@@ -28,6 +28,7 @@ const credentials = {
   token: 'rtc-token',
   participantId: 'host',
   started: false,
+  recordingEnabled: false,
   shareToken: meeting.shareToken,
 };
 const preferences = { microphoneEnabled: false, cameraEnabled: false };

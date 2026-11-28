@@ -51,6 +51,7 @@ media connection also runs in that trace. No RTC tokens are recorded.
 The desktop Chat sidebar also lists active channel/DM and quick calls above
 its conversation sections; see [Chat's Live section](channels.md#live-calls-above-the-desktop-sections)
 for joining, dismissing rings, ordering, and touch behavior.
+Every join surface (pre-join page before microphone and camera setup, the call itself, members, guests, phone) shows "Recording and transcription are running" with a privacy link unless the service reports `recordingEnabled: false`; a missing value keeps it visible.
 Recordings, transcriptions
 and summaries appear here; empty state notes "Calls are available to agents."
 

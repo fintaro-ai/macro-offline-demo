@@ -4443,6 +4443,16 @@ export const meetingLookupResponse = zod
   })
   .describe(
     'Persistent meeting metadata. No channel contents or archived media are exposed.'
+  )
+  .and(
+    zod.object({
+      recordingEnabled: zod
+        .boolean()
+        .describe('Whether this deployment records and transcribes calls.'),
+    })
+  )
+  .describe(
+    'Public meeting metadata plus the capture notice shown before joining.'
   );
 
 /**
@@ -4470,6 +4480,9 @@ export const meetingGuestJoinResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
+    recordingEnabled: zod
+      .boolean()
+      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -4767,6 +4780,9 @@ export const meetingJoinResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
+    recordingEnabled: zod
+      .boolean()
+      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -5352,6 +5368,9 @@ export const joinCallResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
+    recordingEnabled: zod
+      .boolean()
+      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -5946,6 +5965,9 @@ export const getOrCreateCallResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
+    recordingEnabled: zod
+      .boolean()
+      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -5991,6 +6013,9 @@ export const startCallResponse = zod
       .nullish()
       .describe('The channel this call is associated with.'),
     participantId: zod.string().describe('RTC participant identity.'),
+    recordingEnabled: zod
+      .boolean()
+      .describe('Whether this deployment records and transcribes calls.'),
     roomName: zod.string().describe('The RTC room name.'),
     serverUrl: zod
       .string()
@@ -27142,6 +27167,10 @@ export const presaveDocumentHandlerResponse = zod.object({
   error: zod.boolean().describe('Indicates if an error occurred'),
 });
 
+/**
+ * @summary Previews of the given documents, with details only for those the caller can
+view.
+ */
 export const getBatchPreviewHandlerBody = zod.object({
   document_ids: zod.array(zod.string()),
 });
@@ -83152,7 +83181,8 @@ export const getPendingProjectsHandlerResponse = zod.object({
 });
 
 /**
- * @summary Get previews for a batch of project IDs.
+ * @summary Get previews for a batch of project IDs, with details only for those the
+caller can view.
  */
 export const getBatchProjectPreviewBody = zod.object({
   projectIds: zod.array(zod.string()),

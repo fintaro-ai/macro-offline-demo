@@ -26,7 +26,7 @@ use crate::domain::models::{
 
 use super::meetings::{
     ActiveMeeting, CreateMeetingRequest, GuestId, GuestJoinRequest, InviteMeetingUsersRequest,
-    Meeting, MeetingInvitePermissions, MeetingParticipants, MeetingPreparation,
+    Meeting, MeetingInvitePermissions, MeetingLookup, MeetingParticipants, MeetingPreparation,
     MeetingRtcParticipant, MeetingToken, UpdateMeetingRequest,
 };
 
@@ -1064,7 +1064,7 @@ pub trait CallService: Send + Sync + 'static {
     fn get_meeting(
         &self,
         token: MeetingToken,
-    ) -> impl Future<Output = Result<Meeting, CallError>> + Send;
+    ) -> impl Future<Output = Result<MeetingLookup, CallError>> + Send;
     /// Preview connected people using the invitation; channel links require sign-in.
     fn get_meeting_participants<'a>(
         &self,

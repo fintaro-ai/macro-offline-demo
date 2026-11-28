@@ -557,6 +557,7 @@ mod authenticated_join_routes {
                         token: "test-token".to_string(),
                         room_name: call_id.to_string(),
                         server_url: "wss://example.com".to_string(),
+                        recording_enabled: false,
                     })
                 })
             });
@@ -611,6 +612,7 @@ mod authenticated_join_routes {
                                     token: "test-token".to_string(),
                                     room_name: call_id.to_string(),
                                     server_url: "wss://example.com".to_string(),
+                                    recording_enabled: false,
                                 })
                             })
                         });

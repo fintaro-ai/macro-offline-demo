@@ -5,7 +5,8 @@ use std::time::Duration;
 use super::*;
 use crate::domain::meetings::{
     ActiveMeetingsResponse, CreateMeetingRequest, GuestJoinRequest, InviteMeetingUsersRequest,
-    Meeting, MeetingInvitePermissions, MeetingToken, MeetingsResponse, UpdateMeetingRequest,
+    Meeting, MeetingInvitePermissions, MeetingLookup, MeetingToken, MeetingsResponse,
+    UpdateMeetingRequest,
 };
 use axum::RequestPartsExt;
 use axum::body::{Body, Bytes};
@@ -339,12 +340,12 @@ impl<S: Send + Sync> FromRequest<S> for MeetingJoinBody {
 /// Handle `GET /call/join/{token}` through the call domain service.
 #[utoipa::path(get, operation_id = "meeting_lookup", path = "/call/join/{token}",
     params(("token" = String, Path)),
-    responses((status = 200, body = Meeting), (status = 400, body = ErrorResponse), (status = 401, body = ErrorResponse), (status = 403, body = ErrorResponse), (status = 404, body = ErrorResponse))) ]
+    responses((status = 200, body = MeetingLookup), (status = 400, body = ErrorResponse), (status = 401, body = ErrorResponse), (status = 403, body = ErrorResponse), (status = 404, body = ErrorResponse))) ]
 #[tracing::instrument(err, skip_all)]
 pub async fn lookup<S: CallService>(
     State(state): State<WebhookRouterState<S>>,
     Path(token): Path<String>,
-) -> Result<Json<Meeting>, CallError> {
+) -> Result<Json<MeetingLookup>, CallError> {
     Ok(Json(
         state
             .service

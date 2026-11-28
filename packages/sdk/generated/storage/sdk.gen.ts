@@ -2851,6 +2851,10 @@ export class Sdk extends HeyApiClient {
         });
     }
 
+    /**
+     * Previews of the given documents, with details only for those the caller can
+     * view.
+     */
     public getBatchPreviewHandler<ThrowOnError extends boolean = false>(options: Options<GetBatchPreviewHandlerData, ThrowOnError>): RequestResult<GetBatchPreviewHandlerResponses, GetBatchPreviewHandlerErrors, ThrowOnError> {
         return (options.client ?? this.client).post<GetBatchPreviewHandlerResponses, GetBatchPreviewHandlerErrors, ThrowOnError>({
             url: '/documents/preview',
@@ -4875,7 +4879,8 @@ export class Sdk extends HeyApiClient {
     }
 
     /**
-     * Get previews for a batch of project IDs.
+     * Get previews for a batch of project IDs, with details only for those the
+     * caller can view.
      */
     public getBatchProjectPreview<ThrowOnError extends boolean = false>(options: Options<GetBatchProjectPreviewData, ThrowOnError>): RequestResult<GetBatchProjectPreviewResponses, GetBatchProjectPreviewErrors, ThrowOnError> {
         return (options.client ?? this.client).post<GetBatchProjectPreviewResponses, GetBatchProjectPreviewErrors, ThrowOnError>({
