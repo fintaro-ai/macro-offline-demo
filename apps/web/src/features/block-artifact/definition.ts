@@ -1,6 +1,6 @@
 import { defineBlock, type ExtractLoadType, LoadErrors } from '@core/block';
+import { lazy } from '@core/util/lazy';
 import { err, ok } from 'neverthrow';
-import { lazy } from 'solid-js';
 import { loadArtifactDocument } from './queries/load-artifact';
 
 /** Agent-published HTML pages with versions and scenes. */

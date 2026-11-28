@@ -150,7 +150,9 @@ export default function ArtifactBlock() {
                 time: formatVersionTime(version.createdAt),
               }),
               icon: ClockCounterClockwise,
-              action: () => setViewedVersion(version.number),
+              action: () => {
+                setViewedVersion(version.number);
+              },
             })),
           },
         ]

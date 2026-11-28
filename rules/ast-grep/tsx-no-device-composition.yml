@@ -72,6 +72,10 @@ ignores:
   - apps/web/src/features/block-agent/component/EffortSelector.tsx
   - apps/web/src/features/block-agent/ui/AgentInput.tsx
   - apps/web/src/features/block-agent/ui/AgentModelSelector.tsx
+  # FIN-14456: the artifact view predates this rule (macro-inc/macro#9749); split it into desktop and mobile views.
+  - apps/web/src/features/block-artifact/artifact-block.tsx
+  - apps/web/src/features/block-artifact/components/publisher-notice.tsx
+  - apps/web/src/features/block-artifact/views/artifact-view.tsx
   - apps/web/src/features/block-call/component/CallRecording/CallRecordingBody.tsx
   - apps/web/src/features/block-call/component/CallRecording/CallRecordingControls.tsx
   - apps/web/src/features/block-call/component/CallRecording/CallRecordingTitle.tsx
