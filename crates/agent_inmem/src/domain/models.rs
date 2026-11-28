@@ -1,7 +1,5 @@
 //! Models the in-memory Macro agent advertises over ACP.
 
-use std::sync::OnceLock;
-
 use chat::domain::models::CHAT_MODELS;
 
 /// Picker entry that lets Macro choose the model. Turns run on
@@ -41,21 +39,16 @@ pub fn display_name(id: &str) -> &str {
 
 /// Auto, then the closed chat models, then the routed extras, in picker order.
 #[must_use]
-pub fn advertised_models() -> &'static [&'static str] {
-    static MODELS: OnceLock<Vec<&'static str>> = OnceLock::new();
-    MODELS
-        .get_or_init(|| {
-            let mut models = Vec::with_capacity(CHAT_MODELS.len() + ROUTED_MODELS.len());
-            models.push(AUTO_MODEL);
-            models.extend_from_slice(CHAT_MODELS);
-            for (model, _) in ROUTED_MODELS {
-                if !models.contains(model) {
-                    models.push(model);
-                }
-            }
-            models
-        })
-        .as_slice()
+pub fn advertised_models(cerebras_configured: bool) -> Vec<&'static str> {
+    let mut models = Vec::with_capacity(CHAT_MODELS.len() + ROUTED_MODELS.len());
+    models.push(AUTO_MODEL);
+    models.extend_from_slice(CHAT_MODELS);
+    for (model, _) in ROUTED_MODELS {
+        if (cerebras_configured || !model.starts_with("cerebras/")) && !models.contains(model) {
+            models.push(model);
+        }
+    }
+    models
 }
 
 /// Image input support for the models in Macro's catalog.

@@ -464,6 +464,12 @@ pub(crate) struct ProviderKeys<'a> {
     pub(crate) google_fallback: Option<&'static str>,
 }
 
+/// Whether the deployment router has registered Cerebras.
+pub fn cerebras_is_configured() -> bool {
+    ModelRouter::shared()
+        .is_ok_and(|router| router.openai_compatible.contains_key(CEREBRAS_PROVIDER))
+}
+
 /// `key` unless it is blank: an empty variable counts as not set.
 fn present(key: Option<&str>) -> Option<&str> {
     key.map(str::trim).filter(|key| !key.is_empty())
@@ -534,7 +540,9 @@ impl ModelRouter {
 
         // Cerebras speaks the OpenAI Chat Completions API. A `<provider>/` segment routes
         // to the client registered under that name.
-        if let Some(key) = present(keys.cerebras) {
+        if let Some(key) = present(keys.cerebras)
+            .filter(|key| !matches!(*key, "local-cerebras-key" | "unused-cerebras-key"))
+        {
             router = router.with_openai_provider(CEREBRAS_PROVIDER, CEREBRAS_BASE_URL, key)?;
         } else {
             tracing::warn!("CEREBRAS_API_KEY is not set; cerebras/* models are unavailable");

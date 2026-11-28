@@ -54,7 +54,8 @@ milliseconds instead of waiting on container provisioning.
   an agent with its own usable API key (`agent_api_keys`) runs every turn on
   it without admission, and its session offers only that provider's models.
   Paid sessions on deployment keys resume with the chat default when their
-  saved model leaves the supported catalog.
+  saved model leaves the supported catalog. The in-memory engine advertises
+  Cerebras only when the deployment router has registered that provider.
 
 ## Scope
 

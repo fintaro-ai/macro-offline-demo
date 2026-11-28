@@ -320,6 +320,21 @@ fn router_with_every_key_serves_every_provider() {
 }
 
 #[test]
+fn cerebras_placeholders_do_not_register_the_provider() {
+    for placeholder in ["local-cerebras-key", "unused-cerebras-key"] {
+        let router = ModelRouter::from_keys(ProviderKeys {
+            cerebras: Some(placeholder),
+            ..keys()
+        })
+        .unwrap();
+        assert!(matches!(
+            router.route("cerebras/gpt-oss-120b"),
+            Err(AgentError::ProviderNotConfigured(_))
+        ));
+    }
+}
+
+#[test]
 fn a_missing_or_blank_optional_key_leaves_only_its_provider_unrouted() {
     let cerebras_ids = ["cerebras/gpt-oss-120b"];
     let google_ids = ["google/gemini-3.8-flash"];

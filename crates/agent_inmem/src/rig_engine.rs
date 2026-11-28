@@ -86,6 +86,7 @@ pub struct RigTurnEngine {
     entity_routing: Arc<dyn EntityRoutingPolicy>,
     tool_context: ToolServiceContext,
     gate: Arc<dyn NativeToolGate>,
+    supported_models: Vec<&'static str>,
 }
 
 impl RigTurnEngine {
@@ -110,6 +111,9 @@ impl RigTurnEngine {
             entity_routing: Arc::new(NoEntityRouting),
             tool_context,
             gate: Arc::new(UngatedNativeTools),
+            supported_models: crate::domain::models::advertised_models(
+                agent::cerebras_is_configured(),
+            ),
         }
     }
 
@@ -413,7 +417,7 @@ impl NativeTools {
 
 impl TurnEngine for RigTurnEngine {
     fn supported_models(&self) -> &[&str] {
-        crate::domain::models::advertised_models()
+        &self.supported_models
     }
 
     fn run_turn(&self, request: TurnRequest) -> mpsc::Receiver<Result<StreamPart, AgentError>> {

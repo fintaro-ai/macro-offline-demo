@@ -90,6 +90,10 @@ before touching the edit flow.
 
 ## Gotchas
 
+- Cerebras is optional. The worker accepts an unset or empty key and treats
+  legacy self-hosted placeholders as unset. Model chains skip unconfigured
+  Cerebras entries when another model is available. A Cerebras-only chain
+  still returns a configuration error.
 - This worker never deploys without explicit approval — `just deploy-dev` /
   `deploy-prod` run `generate-sandbox` first; don't run them unprompted.
 
