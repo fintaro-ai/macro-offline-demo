@@ -142,12 +142,6 @@ async fn ensure_referenced_item_visible_to_channel(
 ) -> anyhow::Result<()> {
     let entity_id = macro_uuid::string_to_uuid(item.entity_id())?;
 
-    if item.entity_type() == ReferencedShareItemType::EmailThread {
-        share_permission_db_utils::ensure_thread_share_permission(db, item.entity_id())
-            .await
-            .context("failed to insert thread share permissions")?;
-    }
-
     // Session, calendar event, database, form and external chat channel
     // grants are canonical entity-access rows, and a reference keeps any grant
     // the owner already chose.
@@ -172,19 +166,36 @@ async fn ensure_referenced_item_visible_to_channel(
         return Ok(());
     }
 
-    let share_permission_id = share_permission_db_utils::get_share_permission_id(
-        db,
-        item.entity_id(),
-        item.entity_type().as_str(),
-    )
-    .await
-    .context("failed to get share permission id")?;
-
     let mut transaction = db.begin().await?;
+    let channel_id = channel_id.to_string();
+    let share_permission_id = if item.entity_type() == ReferencedShareItemType::EmailThread {
+        let permission_id = share_permission_db_utils::thread::ensure(&mut transaction, entity_id)
+            .await
+            .context("failed to ensure thread share permission")?;
+        if share_permission_db_utils::thread::has_channel_grant(
+            transaction.as_mut(),
+            entity_id,
+            &channel_id,
+        )
+        .await?
+        {
+            return Ok(());
+        }
+        permission_id
+    } else {
+        share_permission_db_utils::get_share_permission_id(
+            transaction.as_mut(),
+            item.entity_id(),
+            item.entity_type().as_str(),
+        )
+        .await
+        .context("failed to get share permission id")?
+    };
+
     let insert_result = share_permission_db_utils::insert_channel_share_permission(
         &mut *transaction,
         &share_permission_id,
-        &channel_id.to_string(),
+        &channel_id,
         level,
     )
     .await
@@ -199,7 +210,7 @@ async fn ensure_referenced_item_visible_to_channel(
         &entity_id,
         entity_access_db_type_for(item.entity_type()),
         &[UpdateChannelSharePermission {
-            channel_id: channel_id.to_string(),
+            channel_id,
             operation: UpdateOperation::Add,
             access_level: Some(level),
         }],

@@ -22,7 +22,7 @@ use crate::api::context::{
     EntityAccessService, ProjectService,
 };
 use crate::api::items::get_item_ids;
-use crate::api::threads::{get_thread_access_level, with_ensured_thread};
+use crate::api::threads::{ViewThreadAccess, get_thread_access_level, with_ensured_thread};
 use crate::api::{documents::get_documents_metadata, items::validate_item_ids};
 use axum::{
     Router,
@@ -190,8 +190,9 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
         )
         .route(
             "/threads/{thread_id}/access_level",
-            with_ensured_thread(
+            with_ensured_thread::<ViewThreadAccess, _, _>(
                 get(get_thread_access_level::handler),
+                state.clone(),
                 state.db.clone(),
                 state.authorization_state.clone(),
             ),

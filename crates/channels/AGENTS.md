@@ -110,6 +110,9 @@ DMs, and the shared message store other domains discuss things on.
   re-checked after 5 s and 30 s in a spawned task. Creations recorded under
   another bot (`MACRO_AI_BOT_ID` for Claude/Codex/Cursor MCP tools) or the
   user (projects, chats, calls) never match, and fail safe as unshared.
+- The thread reference adapter uses the shared transaction in
+  `share_permission_db_utils::thread` to preserve existing grants across
+  UUID spellings and write any new channel grant to one permission row.
 - DM invitation emails must stay distinguishable from channel invites (#7964) —
   don't collapse the two email templates.
 - Legacy document/CRM/channel message paths were removed (#6732); don't

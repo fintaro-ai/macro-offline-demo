@@ -645,6 +645,44 @@ async fn public_link_grants_anonymous_access(pool: PgPool) -> anyhow::Result<()>
 }
 
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
+async fn thread_link_access_uses_the_strongest_stored_alias(pool: PgPool) -> anyhow::Result<()> {
+    insert_user(&pool, OWNER, "owner@corp.test").await;
+    insert_user(&pool, REQUESTER, "requester@corp.test").await;
+    let (_, thread_id) = create_link_and_thread(&pool, OWNER).await;
+    insert_thread_share_permission(
+        &pool,
+        thread_id,
+        OWNER,
+        Some("PUBLIC"),
+        Some(AccessLevel::Edit),
+    )
+    .await;
+    sqlx::query!(
+        r#"UPDATE "EmailThreadPermission" SET "threadId" = $2 WHERE "threadId" = $1"#,
+        thread_id.to_string(),
+        format!("{{{thread_id}}}"),
+    )
+    .execute(&pool)
+    .await?;
+    insert_thread_share_permission(
+        &pool,
+        thread_id,
+        OWNER,
+        Some("PUBLIC"),
+        Some(AccessLevel::View),
+    )
+    .await;
+
+    let anonymous = get_thread_access(&pool, &thread_id, &SourceIds(vec![]), None).await?;
+    assert_eq!(anonymous, Some(AccessLevel::Edit));
+    assert_eq!(
+        access_as_requester(&pool, &thread_id).await,
+        Some(AccessLevel::Edit)
+    );
+    Ok(())
+}
+
+#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
 async fn null_link_share_denies_access(pool: PgPool) -> anyhow::Result<()> {
     insert_user(&pool, OWNER, "owner@corp.test").await;
     insert_user(&pool, REQUESTER, "requester@corp.test").await;
