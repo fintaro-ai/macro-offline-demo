@@ -15,9 +15,12 @@ brand-new glibc, which makes the loader refuse to start on older hosts
 """
 
 import argparse
+import stat
 import struct
 import subprocess
 import sys
+import tempfile
+from collections import Counter
 from pathlib import Path
 
 FLOOR = (2, 39)
@@ -36,7 +39,13 @@ SHIMMED = {
     "free_sized", "free_aligned_sized", "__memset_explicit_chk",
     "__inet_pton_chk",
 }
-KNOWN_SYMBOLS = OLD_VERSION_EXISTS | SHIMMED
+# These have older versions with different return values. Rename the imports
+# so the loader cannot bind them to the legacy libc functions.
+TERMIOS_REDIRECTS = {
+    "cfgetispeed": "macro_cfgetispeed",
+    "cfgetospeed": "macro_cfgetospeed",
+}
+KNOWN_SYMBOLS = OLD_VERSION_EXISTS | SHIMMED | TERMIOS_REDIRECTS.keys()
 
 SHT_DYNSYM = 11
 SHT_GNU_VERNEED = 0x6FFFFFFE
@@ -119,7 +128,7 @@ class Elf:
                     found.append((cursor, name, other))
         return found
 
-    def symbols_with_version(self, other):
+    def symbols_with_version(self, other=None):
         dynsym = self.section(SHT_DYNSYM)
         versym = self.section(SHT_GNU_VERSYM)
         strtab = self.sections[dynsym[3]]
@@ -127,7 +136,7 @@ class Elf:
         for index in range(versym[2] // 2):
             at = versym[1] + index * 2
             value, = struct.unpack_from("<H", self.data, at)
-            if value & 0x7FFF == other:
+            if other is None or value & 0x7FFF == other:
                 name_offset, = struct.unpack_from(
                     "<I", self.data, dynsym[1] + index * dynsym[4]
                 )
@@ -178,16 +187,29 @@ def fix(root, floor=FLOOR, prefix=PREFIX, known=KNOWN_SYMBOLS):
         bad = elf.too_new(floor, prefix)
         if not bad:
             continue
+        redirects = Counter()
         # Every unknown symbol must be reviewed before it ships.
         for _, name, other in bad:
-            unknown = sorted(
-                s for _, s in elf.symbols_with_version(other) if s not in known
-            )
+            symbols = [symbol for _, symbol in elf.symbols_with_version(other)]
+            unknown = sorted(set(symbols) - known)
             if unknown:
                 raise RuntimeError(
                     f"{path}: {name} requires {', '.join(unknown)}; add them to "
                     "glibc_floor.py (and the shim if the old glibc lacks them)"
                 )
+            for symbol in symbols:
+                if symbol not in TERMIOS_REDIRECTS:
+                    continue
+                if name != "GLIBC_2.42":
+                    raise RuntimeError(f"{path}: unsupported termios ABI {symbol}@{name}")
+                redirects[symbol] += 1
+        if redirects:
+            counts = Counter(name for _, name in elf.symbols_with_version())
+            for symbol, count in redirects.items():
+                if counts[symbol] != count:
+                    raise RuntimeError(
+                        f"{path}: {symbol} also has imports outside the new glibc ABI"
+                    )
         for cursor, name, other in bad:
             for at, _ in elf.symbols_with_version(other):
                 struct.pack_into("<H", elf.data, at, VER_NDX_GLOBAL)
@@ -205,7 +227,24 @@ def fix(root, floor=FLOOR, prefix=PREFIX, known=KNOWN_SYMBOLS):
                 raise RuntimeError(f"{path}: {replacement} not in the string table")
             struct.pack_into("<I", elf.data, cursor, elf_hash(replacement))
             struct.pack_into("<I", elf.data, cursor + 8, offset + 1 - strtab[1])
-        path.write_bytes(elf.data)
+        if redirects:
+            # Keep the ELF valid for a retry if either patchelf operation fails.
+            with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+                staged = Path(directory) / "patched.elf"
+                staged.write_bytes(elf.data)
+                staged.chmod(stat.S_IMODE(path.stat().st_mode))
+                names = staged.with_name("symbol-map")
+                names.write_text("".join(
+                    f"{symbol} {TERMIOS_REDIRECTS[symbol]}\n"
+                    for symbol in sorted(redirects)
+                ))
+                subprocess.check_call(
+                    ["patchelf", "--rename-dynamic-symbols", str(names), str(staged)]
+                )
+                add_shim_dependency(staged)
+                staged.replace(path)
+        else:
+            path.write_bytes(elf.data)
         patched.append(path)
     return patched
 
