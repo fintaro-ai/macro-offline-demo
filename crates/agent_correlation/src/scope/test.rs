@@ -178,6 +178,8 @@ fn a_run_that_sends_nothing_reaches_nobody() {
         ("POST", "/email/drafts"),
         ("POST", "/dss/search"),
         ("PATCH", "/email/threads/01a1/archived"),
+        ("GET", "/dss/v1/call/record/01a1/voice"),
+        ("GET", "/auth/user/consent"),
         // Presenting a review asks the person; removing a queued prompt
         // starts nothing.
         ("POST", "/agent-harness/agent-sessions/01a1/reviews"),
@@ -188,6 +190,12 @@ fn a_run_that_sends_nothing_reaches_nobody() {
     for (method, path) in [
         ("POST", "/email/messages"),
         ("POST", "/cognition/email/send-confirmed"),
+        // Voice writes affect the shared call and its channel.
+        ("PUT", "/dss/v1/call/record/01a1/voice"),
+        ("PATCH", "/dss/v1/call/record/01a1/voice"),
+        ("DELETE", "/dss/v1/call/record/01a1/voice"),
+        // Changing consent can enable analytics data export.
+        ("POST", "/auth/user/consent"),
         // Booking changes the guest or host hears of.
         ("POST", "/calendar/scheduling/bookings/01a1/approve"),
         ("POST", "/calendar/scheduling/bookings/01a1/attendance"),
