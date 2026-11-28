@@ -23,6 +23,7 @@ const token: CallTokenResponse = {
   token: 'scoped-token',
   participantId: 'guest-1',
   started: false,
+  recordingEnabled: false,
   shareToken: 'meeting-secret',
 };
 

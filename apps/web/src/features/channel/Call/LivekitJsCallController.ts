@@ -55,7 +55,11 @@ type LivekitJsCallControllerOptions = {
   destroyProcessors: () => void;
   resetState: () => void;
   setConnectionState: (state: ConnectionState) => void;
-  setActiveCall: (channelId: string | null, callId: string) => void;
+  setActiveCall: (
+    channelId: string | null,
+    callId: string,
+    recordingEnabled?: boolean
+  ) => void;
   setDuplicateConnectCallId: (callId: string) => void;
   setInitialMediaState: (preferences?: CallSessionConnectMetadata) => void;
   setRemoteParticipants: (participants: Map<string, RemoteParticipant>) => void;
@@ -282,7 +286,11 @@ export function createLivekitJsCallController(
     });
     options.setRoom(targetRoom);
     sounds.attach(targetRoom, tokenResponse.callId);
-    options.setActiveCall(tokenResponse.channelId, tokenResponse.callId);
+    options.setActiveCall(
+      tokenResponse.channelId,
+      tokenResponse.callId,
+      tokenResponse.recordingEnabled
+    );
 
     try {
       await targetRoom.connect(tokenResponse.serverUrl, tokenResponse.token);

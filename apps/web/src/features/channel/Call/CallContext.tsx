@@ -346,6 +346,8 @@ type CallStoreState = {
   // record once it loads and kept in sync by the
   // `call_share_with_team_toggled` event and local toggles.
   isSharedWithTeam: boolean;
+  /** From the active call's token: this deployment records and transcribes it. */
+  recordingEnabled: boolean;
 };
 
 const initialState: CallStoreState = {
@@ -370,6 +372,7 @@ const initialState: CallStoreState = {
   callPageChannelId: null,
   backgroundEffect: { type: 'none' },
   isSharedWithTeam: false,
+  recordingEnabled: false,
 };
 
 // Persisted across reloads — background effect is a privacy preference users
@@ -574,6 +577,8 @@ export type CallState = {
   setBackgroundEffect: (effect: BackgroundEffect) => Promise<void>;
   /** Whether the active call is currently shared with the creator's team */
   isSharedWithTeam: () => boolean;
+  /** Whether the active call is recorded and transcribed (the single source for the in-call notice) */
+  recordingEnabled: () => boolean;
   /** Update the locally-cached team-sharing flag (after a record load, an edit, or a sync event) */
   setSharedWithTeam: (value: boolean) => void;
 };
@@ -1525,9 +1530,11 @@ function createCallState() {
     destroyProcessors: destroyRoomProcessors,
     resetState,
     setConnectionState: (state) => setStore('connectionState', state),
-    setActiveCall: (channelId, callId) => {
+    setActiveCall: (channelId, callId, recordingEnabled) => {
       setStore('activeChannelId', channelId);
       setStore('activeCallId', callId);
+      if (recordingEnabled !== undefined)
+        setStore('recordingEnabled', recordingEnabled);
     },
     setDuplicateConnectCallId: (callId) => {
       setStore('activeCallId', callId);
@@ -2085,6 +2092,7 @@ function createCallState() {
     backgroundEffect: () => store.backgroundEffect,
     setBackgroundEffect,
     isSharedWithTeam: () => store.isSharedWithTeam,
+    recordingEnabled: () => store.recordingEnabled,
     setSharedWithTeam,
   };
 

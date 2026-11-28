@@ -119,6 +119,7 @@ in-call chat.
   forces path-style) that LiveKit Egress uploads to; `extract_recording_key` must keep
   working for path-style locations (`https://host/<bucket>/calls/...`, always `https`).
   Self-hosted playback needs `LOCAL_AWS_URL` with host `localhost` or `localstack`.
+- `recordingEnabled` on `CallTokenResponse` and on the meeting lookup (`MeetingLookup`, `GET /call/join/{token}`) is `egress_s3_config.is_some()`: DSS calls `with_egress` only when `CALL_RECORDING_ENABLED` is set and recording storage exists. The web pre-join and in-call notice read it; it only reports, it never starts or stops capture.
 - `tests/live_stack.rs` is `#[ignore]`d; it needs `services/transcription/e2e/run.sh`.
 
 ## Related
