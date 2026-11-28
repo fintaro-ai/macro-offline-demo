@@ -13,7 +13,8 @@ pub enum SessionScope {
     /// else.
     Generation,
     /// A background run whose suggestion sends and posts nothing: it may change
-    /// the person's own items, but nothing that reaches anyone else.
+    /// the person's own items, but nothing that reaches anyone else or
+    /// enables the export of their usage data.
     NoSend,
     /// A routine step's dry run (a rewrite's check before it is saved): it
     /// reads and changes nothing, so code written to get past the dry run
@@ -134,6 +135,9 @@ const SENDS: &[(&str, &str)] = &[
     ("POST", "/call/meetings/invite/{id}/users"),
     ("POST", "/call/record/{id}/link"),
     ("POST", "/call/record/{id}/share-with-team/toggle"),
+    ("PUT", "/call/record/{id}/voice"),
+    ("PATCH", "/call/record/{id}/voice"),
+    ("DELETE", "/call/record/{id}/voice"),
     ("POST", "/call/guest-chat/{id}"),
     ("POST", "/call/guest-chat/{id}/messages"),
     ("PATCH", "/call/guest-chat/{id}/messages/{id}"),
@@ -165,6 +169,8 @@ const SENDS: &[(&str, &str)] = &[
     ("POST", "/team/domain-notice"),
     ("POST", "/referral/send"),
     ("POST", "/mobile-welcome-email"),
+    // A consent change can enable the export of the person's usage data.
+    ("POST", "/user/consent"),
     ("POST", "/gtm-invite/links"),
     ("POST", "/scheduled-actions"),
     ("PUT", "/scheduled-actions/{id}"),
@@ -279,8 +285,7 @@ impl SessionScope {
         }
     }
 
-    /// The requests that reach someone else, which a run that sends
-    /// nothing never makes.
+    /// The requests a run that sends nothing may not make.
     pub fn sends() -> &'static [(&'static str, &'static str)] {
         SENDS
     }
