@@ -29,6 +29,8 @@ binary (`src/bin/local_worker.rs`) runs the same scan in a loop.
 
 ## Gotchas
 
+- The local worker checks the SQS destination even with no due mail and writes
+  `/tmp/email-scheduled-ready` after a successful scan.
 - #6617 reverted a "replay historical sends" change and #6580 fixed a send
   stranded by a failed enqueue — read those commits before changing the
   fetch/publish ordering (`git log -- services/email_scheduled_handler`).

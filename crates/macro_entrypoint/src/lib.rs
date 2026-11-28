@@ -5,6 +5,9 @@
 mod datadog_fmt;
 mod grafana;
 mod shutdown;
+mod worker_readiness;
+
+pub use worker_readiness::{SQS_POLL_TIMEOUT, WorkerReadiness};
 
 #[cfg(test)]
 mod test;

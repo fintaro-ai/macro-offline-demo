@@ -27,6 +27,15 @@ pub trait ScheduledRecoveryQueue: Sync {
     -> impl Future<Output = anyhow::Result<()>> + Send;
 }
 
+/// The queue write results from a completed recovery scan.
+#[derive(Debug)]
+pub struct ScanOutcome {
+    /// Number of notifications the queue accepted.
+    pub enqueued: u64,
+    /// Number of notifications that remain due after a failed enqueue.
+    pub failed: u64,
+}
+
 /// Scans independently recoverable work so one queue failure cannot starve the rest.
 #[derive(Clone)]
 pub struct ScheduledRecovery<R, Q> {
@@ -42,7 +51,7 @@ impl<R: ScheduledRecoveryRepo, Q: ScheduledRecoveryQueue> ScheduledRecovery<R, Q
 
     /// Republish due work. Failed queue writes stay due for the next scan.
     #[tracing::instrument(skip(self), err)]
-    pub async fn scan(&self) -> anyhow::Result<()> {
+    pub async fn scan(&self) -> anyhow::Result<ScanOutcome> {
         let started = Instant::now();
         let mut found = 0_u64;
         let mut enqueued = 0_u64;
@@ -77,7 +86,7 @@ impl<R: ScheduledRecoveryRepo, Q: ScheduledRecoveryQueue> ScheduledRecovery<R, Q
             duration_ms = started.elapsed().as_millis() as u64,
             "scheduled email recovery scan finished"
         );
-        result
+        result.map(|()| ScanOutcome { enqueued, failed })
     }
 }
 

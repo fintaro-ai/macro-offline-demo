@@ -2,26 +2,25 @@
 
 use std::time::Duration;
 
+use macro_entrypoint::{SQS_POLL_TIMEOUT, WorkerReadiness};
+
 use anyhow::Context as _;
 use aws_lambda_events::event::s3::S3Event;
 use aws_sdk_sqs::types::Message;
 use lambda_runtime::tracing;
-use macro_env_var::maybe_env_vars;
+use macro_env_var::env_vars;
 
 use crate::{context::Context, service};
 
-const LOCALSTACK_ACCOUNT_ID: &str = "000000000000";
-const QUEUE_NAME: &str = "docx-unzip-queue";
-const DEFAULT_LOCAL_AWS_URL: &str = "http://localstack:4566";
 const POLL_WAIT_SECONDS: i32 = 20;
 const POLL_RETRY_DELAY: Duration = Duration::from_secs(5);
 /// Less than the queue's 120 second visibility timeout, so a message is never
 /// processed again while its first attempt still runs.
 const MESSAGE_DEADLINE: Duration = Duration::from_secs(100);
 
-maybe_env_vars! {
-    struct DocxUnzipQueueUrl;
-    struct LocalAwsUrl;
+env_vars! {
+    pub struct DocxUnzipQueueUrl;
+    pub struct DocxDocumentUploadBucket;
 }
 
 /// What to do with a queue message after handling it.
@@ -32,41 +31,38 @@ enum Settlement {
 }
 
 /// Run the SQS polling adapter.
-pub fn run_local_sqs_worker(context: Context) -> impl Future<Output = anyhow::Result<()>> {
-    poll_forever(context)
+pub fn run_local_sqs_worker(
+    context: Context,
+    queue_url: DocxUnzipQueueUrl,
+    upload_bucket: DocxDocumentUploadBucket,
+    readiness: WorkerReadiness,
+) -> impl Future<Output = anyhow::Result<()>> {
+    poll_forever(context, queue_url, upload_bucket, readiness)
 }
 
-fn default_queue_url() -> String {
-    let local_aws_url = LocalAwsUrl::new()
-        .map(|local_aws_url| local_aws_url.to_string())
-        .unwrap_or_else(|| DEFAULT_LOCAL_AWS_URL.to_string());
-
-    format!(
-        "{}/{LOCALSTACK_ACCOUNT_ID}/{QUEUE_NAME}",
-        local_aws_url.trim_end_matches('/')
-    )
-}
-
-async fn poll_forever(context: Context) -> anyhow::Result<()> {
-    let queue_url = DocxUnzipQueueUrl::new()
-        .map(|queue_url| queue_url.to_string())
-        .unwrap_or_else(default_queue_url);
+async fn poll_forever(
+    context: Context,
+    queue_url: DocxUnzipQueueUrl,
+    upload_bucket: DocxDocumentUploadBucket,
+    mut readiness: WorkerReadiness,
+) -> anyhow::Result<()> {
     let sqs_client = aws_sdk_sqs::Client::new(&macro_aws_config::get_macro_aws_config().await);
 
     loop {
         // One message at a time, so none waits out its visibility timeout
         // behind a large document.
-        let response = match sqs_client
+        let poll = sqs_client
             .receive_message()
-            .queue_url(&queue_url)
+            .queue_url(queue_url.as_ref())
             .wait_time_seconds(POLL_WAIT_SECONDS)
             .max_number_of_messages(1)
-            .send()
-            .await
-        {
-            Ok(response) => response,
-            Err(error) => {
-                tracing::warn!(error=?error, %queue_url, "failed to poll docx unzip queue");
+            .send();
+        let poll = tokio::time::timeout(SQS_POLL_TIMEOUT, poll).await;
+        readiness.record(matches!(&poll, Ok(Ok(_))))?;
+        let response = match poll {
+            Ok(Ok(response)) => response,
+            failure => {
+                tracing::warn!(error=?failure, "failed to poll docx unzip queue");
                 tokio::time::sleep(POLL_RETRY_DELAY).await;
                 continue;
             }
@@ -76,13 +72,19 @@ async fn poll_forever(context: Context) -> anyhow::Result<()> {
             let settlement = handle_body(
                 message.body.as_deref().unwrap_or_default(),
                 async |bucket, key| {
-                    service::document::process(context.clone(), &bucket, &key).await
+                    service::document::process_local_upload(
+                        context.clone(),
+                        upload_bucket.as_ref(),
+                        &bucket,
+                        &key,
+                    )
+                    .await
                 },
             )
             .await;
 
             if settlement == Settlement::Delete {
-                delete_message(&sqs_client, &queue_url, &message)
+                delete_message(&sqs_client, queue_url.as_ref(), &message)
                     .await
                     .inspect_err(|error| {
                         tracing::error!(error=?error, "failed to delete docx unzip message");

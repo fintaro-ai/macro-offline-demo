@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use macro_entrypoint::{SQS_POLL_TIMEOUT, WorkerReadiness};
+
 use anyhow::Context;
 use aws_lambda_events::event::s3::S3Event;
 use aws_sdk_sqs::types::Message;
@@ -22,11 +24,15 @@ env_vars! {
 /// Consume S3 notifications from the configured local SQS endpoint.
 pub fn run_local_sqs_worker(
     client: DocumentStorageServiceClient,
+    readiness: WorkerReadiness,
 ) -> impl Future<Output = anyhow::Result<()>> {
-    poll_forever(client)
+    poll_forever(client, readiness)
 }
 
-async fn poll_forever(client: DocumentStorageServiceClient) -> anyhow::Result<()> {
+async fn poll_forever(
+    client: DocumentStorageServiceClient,
+    mut readiness: WorkerReadiness,
+) -> anyhow::Result<()> {
     let endpoint = LocalAwsUrl::new()?;
     let queue_url = SearchUploadQueueUrl::new()?.to_string();
     let sqs =
@@ -35,7 +41,12 @@ async fn poll_forever(client: DocumentStorageServiceClient) -> anyhow::Result<()
     let queue = SQSWorker::new(sqs, queue_url, 1, POLL_WAIT_SECONDS);
 
     loop {
-        let messages = match queue.receive_messages().await {
+        let poll = tokio::time::timeout(SQS_POLL_TIMEOUT, queue.receive_messages())
+            .await
+            .context("search upload queue poll timed out")
+            .flatten();
+        readiness.record(poll.is_ok())?;
+        let messages = match poll {
             Ok(messages) => messages,
             Err(error) => {
                 tracing::warn!(?error, "failed to poll search upload queue");

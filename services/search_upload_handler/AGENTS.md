@@ -15,6 +15,7 @@
 
 ## Gotchas
 
+- The readiness probe reads `/tmp/search-upload-ready`.
 - Set `LOCAL_AWS_URL` and `SEARCH_UPLOAD_QUEUE_URL` for the worker. Both
   binaries accept `DOCUMENT_STORAGE_SERVICE_AUTH_KEY` and resolve the service
   URL through `DocumentStorageServiceUrl`.

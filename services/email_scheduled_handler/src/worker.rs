@@ -1,8 +1,6 @@
 //! Fixed-interval loop that replaces the EventBridge minute trigger on self-hosted stacks.
 
-use email::domain::scheduled_delivery::recovery::{
-    ScheduledRecovery, ScheduledRecoveryQueue, ScheduledRecoveryRepo,
-};
+use crate::context::Context;
 use macro_env_var::maybe_env_var;
 use std::time::Duration;
 use tokio::time::{Instant, MissedTickBehavior};
@@ -37,9 +35,14 @@ pub trait Scan: Sync {
     fn scan(&self) -> impl Future<Output = anyhow::Result<()>> + Send;
 }
 
-impl<R: ScheduledRecoveryRepo, Q: ScheduledRecoveryQueue> Scan for ScheduledRecovery<R, Q> {
-    fn scan(&self) -> impl Future<Output = anyhow::Result<()>> + Send {
-        ScheduledRecovery::scan(self)
+impl Scan for Context {
+    async fn scan(&self) -> anyhow::Result<()> {
+        let outcome = self.recovery.scan().await?;
+        anyhow::ensure!(outcome.failed == 0, "scheduled email enqueues failed");
+        if outcome.enqueued == 0 {
+            self.check_queue().await?;
+        }
+        Ok(())
     }
 }
 
@@ -47,7 +50,12 @@ impl<R: ScheduledRecoveryRepo, Q: ScheduledRecoveryQueue> Scan for ScheduledReco
 ///
 /// A failed round is logged and the next tick tries again; failed queue writes
 /// stay due in the database. A round in progress finishes before the loop exits.
-pub async fn run_loop(scanner: &impl Scan, interval: Duration, shutdown: impl Future<Output = ()>) {
+pub async fn run_loop(
+    scanner: &impl Scan,
+    interval: Duration,
+    mut record_readiness: impl FnMut(bool) -> std::io::Result<()>,
+    shutdown: impl Future<Output = ()>,
+) -> anyhow::Result<()> {
     tokio::pin!(shutdown);
     let mut ticker = tokio::time::interval_at(Instant::now(), interval);
     // A slow scan must not trigger a burst of catch-up scans afterwards.
@@ -60,11 +68,14 @@ pub async fn run_loop(scanner: &impl Scan, interval: Duration, shutdown: impl Fu
             _ = ticker.tick() => {}
         }
         let span = tracing::info_span!("email_scheduled.scan_round");
-        if let Err(error) = scanner.scan().instrument(span).await {
+        let result = scanner.scan().instrument(span).await;
+        record_readiness(result.is_ok())?;
+        if let Err(error) = result {
             tracing::error!(error = ?error, "scheduled email scan round failed; retrying next tick");
         }
     }
     tracing::info!("scheduled email worker stopped");
+    Ok(())
 }
 
 /// Completes on SIGTERM or Ctrl-C.
