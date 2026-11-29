@@ -1,4 +1,3 @@
-import type { EventContentArg } from '@fullcalendar/core';
 import CheckSquareIcon from '@icon/system/regular/check-square.svg';
 import ExclamationIcon from '@icon/system/regular/exclamation-mark.svg';
 import SquareIcon from '@icon/system/regular/square.svg';
@@ -13,7 +12,11 @@ import {
 
 interface EventContentProps {
   event: CalendarEvent;
-  renderProps: EventContentArg;
+  renderProps: {
+    event: { allDay: boolean };
+    view: { type: string };
+    timeText: string;
+  };
   isSelected: boolean;
   timeFormat: CalendarTimeFormat;
   isNarrow?: boolean;
