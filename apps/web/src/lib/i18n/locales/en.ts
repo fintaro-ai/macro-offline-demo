@@ -6,6 +6,7 @@ import agentNavigation from './en/agent-navigation';
 import agentScreen from './en/agent-screen';
 import agentPermissions from './en/agent-permissions';
 import agentPermissionsChat from './en/agent-permissions-chat';
+import agentSend from './en/agent-send';
 import agentSetup from './en/agent-setup';
 import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
@@ -82,6 +83,7 @@ export default {
   agentScreen,
   agentPermissions,
   agentPermissionsChat,
+  agentSend,
   accountManager,
   agentSetup,
   githubConnect,
