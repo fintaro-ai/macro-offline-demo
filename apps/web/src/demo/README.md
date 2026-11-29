@@ -34,8 +34,18 @@ bun run demo:openapi
 
 The demo needs what `bun run dev` needs (dependencies, WASM packages).
 `smoke.ts` uses the first Playwright whose Chromium is installed
-(`PLAYWRIGHT_MODULE` picks one). The production demo build and its file://
-packaging are a separate step; this README covers the dev server.
+(`PLAYWRIGHT_MODULE` picks one). For the full offline file, build the production demo with a relative base
+after its WASM packages are present, then run the packager from the repository
+root. It uses the checkout's installed `esbuild`, `acorn` and `es-module-lexer`.
+
+```sh
+(cd apps/web && bunx vite build --mode demo --base ./)
+MACRO_DEPS="$PWD" node scripts/offline-html/pack.cjs apps/web/dist Macro-Offline.html
+```
+
+Double-click `Macro-Offline.html` to use the full client with the synthetic
+demo workspace. The adjacent `.report.json` records the bundled entry,
+module, worker and asset counts.
 
 ### OpenUI preview
 

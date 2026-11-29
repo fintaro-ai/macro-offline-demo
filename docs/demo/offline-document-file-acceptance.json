@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "6b93ca49a88e668dac7febbc952d4d0779ac029e",
+  "artifact": {
+    "bytes": 300033109,
+    "sha256": "407b357e783319b9a77f79b3787d47d3eb2cb2b0bc9ff037a7a530cee3ae0b85",
+    "browserFileHashMatched": true,
+    "modules": 3620,
+    "workerEntries": 28,
+    "styles": 29,
+    "resources": 3913,
+    "unresolvedAssets": []
+  },
+  "editor": {
+    "title": "Q1-2027-OKRs",
+    "route": "#/drive/md/44c6ad2b-19e5-5b0b-9d7b-17d956d86260",
+    "marker": "Offline-Prüfung 2026-11-29T23:29:32.533Z",
+    "originalLength": 3598,
+    "reopenedLength": 3639,
+    "matched": true,
+    "freshPage": true,
+    "online": true
+  },
+  "network": {
+    "protocol": "file:",
+    "guards": [
+      {
+        "reason": "net::ERR_INTERNET_DISCONNECTED",
+        "online": true,
+        "canary": true
+      },
+      {
+        "reason": "net::ERR_INTERNET_DISCONNECTED",
+        "online": true,
+        "canary": true
+      }
+    ],
+    "externalRequests": [],
+    "websockets": [],
+    "pageErrors": [],
+    "consoleErrors": []
+  }
+}
