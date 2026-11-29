@@ -540,6 +540,17 @@ export function graphqlSoupCacheUpdatesLiveSince(): number | undefined {
 }
 
 const reconnectListeners = new Set<() => void>();
+type SoupUpdateConnection = () => boolean;
+let captureCachedSoupConnection:
+  | (() => SoupUpdateConnection | undefined)
+  | undefined;
+
+/** Test whether the same cache-backed Soup subscription stayed connected through a write. */
+export function captureGraphqlSoupUpdateConnection():
+  | SoupUpdateConnection
+  | undefined {
+  return captureCachedSoupConnection?.();
+}
 
 /**
  * Hear every reconnect of the Soup GraphQL websocket after its first
@@ -1205,6 +1216,15 @@ export function getGraphqlSoupClient(): Client {
           websocketState = state;
         }
       );
+      // The same unbroken run of cache updates: the socket stayed open and
+      // the Soup subscriptions stayed attached since the capture.
+      captureCachedSoupConnection = () => {
+        const since = untrack(() => subscriptionsLifecycle.updatesLiveSince());
+        if (since === undefined || lifetime.signal.aborted) return undefined;
+        return () =>
+          !lifetime.signal.aborted &&
+          untrack(() => subscriptionsLifecycle.updatesLiveSince()) === since;
+      };
       websocketClient = graphqlWsClient;
       const mutationQueueTelemetry = createMutationQueueTelemetry({
         environment: () => ({
