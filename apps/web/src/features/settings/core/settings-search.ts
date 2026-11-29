@@ -341,6 +341,12 @@ const SETTINGS: Setting[] = [
   },
   {
     tab: 'Connected',
+    title: 'Dialpad',
+    target: 'Dialpad',
+    keywords: 'phone calls transcripts crm import',
+  },
+  {
+    tab: 'Connected',
     title: 'Claude Code, Codex, and ChatGPT',
     target: 'Claude Code, Codex, and ChatGPT',
     keywords: 'ai apps mcp ide setup',
@@ -459,6 +465,8 @@ export function searchSettings(
     desktopDownload?: boolean;
     /** Whether search lists the Agent pings notification setting. */
     agentNotifications?: boolean;
+    /** Whether search lists the Dialpad connection (feature-flagged). */
+    dialpad?: boolean;
   } = {}
 ): SettingsSearchResult[] {
   const tokens = words(query);
@@ -485,7 +493,8 @@ export function searchSettings(
         (options.desktopDownload !== false ||
           setting.title !== 'Download the desktop app') &&
         (options.agentNotifications !== false ||
-          setting.eventType !== AGENT_PINGS_EVENT_TYPE)
+          setting.eventType !== AGENT_PINGS_EVENT_TYPE) &&
+        (options.dialpad === true || setting.title !== 'Dialpad')
     ).map((setting) => ({
       ...setting,
       target: settingsTarget(setting.target),

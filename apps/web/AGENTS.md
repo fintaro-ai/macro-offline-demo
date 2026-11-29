@@ -492,6 +492,9 @@ regression over the production `ThreadList` is
 
 Discussion link scrolling has a backend-free browser regression:
 `bunx playwright test --config src/lib/core/messages/browser-test/playwright.config.ts`.
+The Dialpad row in Settings (connect with the backfill choice, and reconnect)
+has a backend-free browser regression:
+`bunx playwright test --config src/features/dialpad-connect/browser-test/playwright.config.ts`.
 
 Adding an agent teammate from Team → Members (its Invite Agent button,
 behind `enable-agent-teammates`; members see only Invite Human): the dialog waiting until the agent is

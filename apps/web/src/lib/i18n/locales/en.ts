@@ -28,6 +28,7 @@ import create from './en/create';
 import crm from './en/crm';
 import databaseAnswers from './en/database-answers';
 import databaseSyncs from './en/database-syncs';
+import dialpad from './en/dialpad';
 import dictation from './en/dictation';
 import drive from './en/drive';
 import emailThread from './en/email-thread';
@@ -109,6 +110,7 @@ export default {
   crm,
   databaseAnswers,
   databaseSyncs,
+  dialpad,
   dictation,
   drive,
   emailThread,
