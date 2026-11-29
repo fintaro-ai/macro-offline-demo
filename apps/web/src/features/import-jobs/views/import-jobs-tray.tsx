@@ -22,6 +22,7 @@ const SOURCE_NAMES: Record<WorkspaceSource, string> = {
   linear: 'Linear',
   jira: 'Jira',
   hubspot: 'HubSpot',
+  salesforce: 'Salesforce',
 };
 
 /** The jobs over the provided sources, and the actions both layouts share. */

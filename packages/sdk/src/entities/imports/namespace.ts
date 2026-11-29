@@ -157,9 +157,10 @@ export class ImportNamespace {
    * Record that `item` was created in Macro from the external item, so it is
    * not imported again. The ledger stores each source's kind of item: a task
    * for Linear and Jira, a document for Notion and a channel for Slack, and
-   * any other handle is refused. HubSpot records are written only by the
-   * reviewed HubSpot import, so they are refused here. An earlier mapping wins: the outcome is then
-   * `already_imported` and `entry.item()` is the item recorded first.
+   * any other handle is refused. HubSpot and Salesforce records are written
+   * only by their reviewed imports, so they are refused here. An earlier
+   * mapping wins: the outcome is then `already_imported` and `entry.item()` is
+   * the item recorded first.
    *
    * @write
    * @idempotent
@@ -184,6 +185,11 @@ export class ImportNamespace {
       .with('hubspot', () => {
         throw new MacroError(
           'A hubspot import is recorded only by the reviewed HubSpot import',
+        );
+      })
+      .with('salesforce', () => {
+        throw new MacroError(
+          'A salesforce import is recorded only by the reviewed Salesforce import',
         );
       })
       .exhaustive();
