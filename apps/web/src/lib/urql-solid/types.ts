@@ -68,6 +68,8 @@ export type UrqlInfiniteQueryRefetchOptions = UrqlQueryRefetchOptions & {
    * A read that must see a write committed after that refetch began sets it.
    */
   fresh?: boolean;
+  /** Full cursor-chain reload by default; head callers reconcile retained rows. */
+  pages?: 'head' | 'all';
 };
 
 /** TanStack-style high-level status for an urql query. */
