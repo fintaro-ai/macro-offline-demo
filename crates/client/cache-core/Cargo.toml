@@ -5,7 +5,7 @@ publish = false
 version = "0.1.0"
 
 [features]
-schema = ["dep:schemars", "database_sql/schema"]
+schema = ["dep:schemars", "database_sql_engine/schema"]
 
 [[example]]
 name = "people_schema"
@@ -17,29 +17,29 @@ required-features = ["schema"]
 
 [dependencies]
 apollo-parser = { workspace = true }
-cache-schema = { path = "../cache-schema" }
+cache-schema = { workspace = true }
 chrono = { workspace = true }
-database_sql = { path = "../../database_sql" }
-item-filter-index = { path = "../../item_filter_index" }
+database_sql_engine = { workspace = true }
+item-filter-index = { workspace = true }
 lru = { workspace = true }
 macro_user_id = { workspace = true }
-maybe_send = { path = "../../maybe_send" }
+maybe_send = { workspace = true }
 zlib-rs = { workspace = true }
 postcard = { workspace = true }
-predicate-index = { path = "../../predicate_index" }
+predicate-index = { workspace = true }
 schemars = { workspace = true, optional = true }
 serde = { workspace = true }
 # Opaque JSON scalars must preserve floating-point values when reparsed.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 sha2 = { workspace = true }
 strum = { workspace = true }
-subsequence_match = { path = "../../subsequence_match" }
+subsequence_match = { workspace = true }
 thiserror = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
 miniz_oxide = { workspace = true }
-database_sql = { path = "../../database_sql", features = ["schema"] }
+database_sql_engine = { workspace = true, features = ["schema"] }
 schemars = { workspace = true }
 pollster = { workspace = true }
 proptest = { workspace = true }

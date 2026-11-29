@@ -11,6 +11,7 @@ the gateway `/email` prefix.
 - `src/main.rs` / `src/lib.rs`: entrypoint and `run()`.
 - `src/api.rs` + `src/api/context.rs`: HTTP surface and `ApiContext`.
 - `src/composition/api.rs`: production API dependencies and service wiring.
+  Inject the entity-access source lookup into every `EmailPgRepo` in this root.
   It composes optional activity correlation and the saved-invitation service;
   `ApiContext` holds services, authentication/router states and configuration;
   raw database/provider clients belong to the composed adapters.
@@ -101,7 +102,7 @@ the gateway `/email` prefix.
 
 - Owns: Gmail/email API routes, email-side calendar invitation handling,
   contacts sync, and all `src/pubsub/` queue consumers listed above.
-- Not here: Google Calendar sync itself → `crates/calendar_events`,
+- Not here: Google Calendar sync itself → `crates/calendar/calendar_events`,
   `calendar_service`; scheduled-send and SFS-cleanup *triggering* (cron) →
   `email_scheduled_handler`, `email_sfs_delete_handler`, `email_refresh_handler`
   (this service consumes the queues they publish to).
@@ -141,11 +142,11 @@ the gateway `/email` prefix.
 
 ## Gotchas
 
-- A program (`macro_authorization::is_program_run`) reads Macro's own sign-in emails redacted: every API response passes `rewrite_program_json` with `models_email::sign_in_email::hide_sign_in_emails`, and `GET /email/messages/{id}/eml` refuses one with 403. A person reads them whole.
+- A program (`macro_authorization::is_program_run`) reads Macro's own sign-in emails redacted: every API response passes `rewrite_program_json` with `email_types::sign_in_email::hide_sign_in_emails`, and `GET /email/messages/{id}/eml` refuses one with 403. A person reads them whole.
 - The API's server spans come from `macro_tower_layers`
   (`api::traced`). tower-http's default `TraceLayer` span is DEBUG, below the
   exporter's INFO filter, so an API wrapped in it sends no server spans.
-- `models_email`'s `Link`, `BlockSenderPayload` and `UnblockSenderPayload`
+- `email_types`'s `Link`, `BlockSenderPayload` and `UnblockSenderPayload`
   `Debug` print only opaque fields. Keep addresses,
   `macro_id`, contact emails and whole messages out of span fields: skip them
   in `#[tracing::instrument]` and record `link_id` or provider ids instead.
@@ -401,7 +402,7 @@ the gateway `/email` prefix.
   clients offer to share the inbox only for `SHARED_INBOX_CONFLICT`, whose
   fields stay at the top level for those older clients. A new 409 outcome
   gets its own variant, never a plain-text body.
-- To run against `crates/gmail_emulator` instead of Google, set the
+- To run against `crates/testing/gmail_emulator` instead of Google, set the
   `OVERRIDE_*` variables its AGENTS.md lists; a local stack with no real
   Google client sets them itself. Without
   `OVERRIDE_GOOGLE_OAUTH_TOKEN_INFO_URL`, an `/email/init` with no OAuth

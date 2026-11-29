@@ -1,10 +1,10 @@
 use super::*;
 use crate::outbound::inbox_source::recording::{Recorded, RecordingContactLists};
 use contacts::domain::models::list::InboxProvider;
-use email_api_client::domain::models::{EmailApiError, RateLimitOrigin};
+use email_api_client_core::models::{EmailApiError, RateLimitOrigin};
 use email_db_client::attachments::provider::upload::new_email_media_atts;
+use email_types::service::link::UserProvider;
 use macro_db_migrator::MACRO_DB_MIGRATIONS;
-use models_email::service::link::UserProvider;
 use sqlx::PgPool;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -82,13 +82,10 @@ fn effects_with_contacts<
         invitations: email::outbound::invitation_pg::InvitationPgRepository(db.clone()),
         broker: macro_event_broker::MacroEventBrokerService::new(
             macro_event_broker::KafkaEventPublisher::new("127.0.0.1:9").unwrap(),
-            tokio_util::task::TaskTracker::new(),
+            macro_event_broker::TrackedSpawner::new(tokio_util::task::TaskTracker::new()),
         ),
         notification: Arc::new(notification::domain::service::SqsNotificationIngress {
-            queue: notification::outbound::queue::SqsQueue::new(
-                sqs.clone(),
-                UNUSED_URL.to_string(),
-            ),
+            queue: notification_outbound::queue::SqsQueue::new(sqs.clone(), UNUSED_URL.to_string()),
         }),
         contacts,
         queue: sqs_client::SQS::new(sqs),
@@ -135,7 +132,7 @@ fn context() -> ProjectionContext {
     }))
     .unwrap();
     ProjectionContext {
-        link: models_email::service::link::Link {
+        link: email_types::service::link::Link {
             id: LINK_ID,
             macro_id: MacroUserIdStr::try_from("macro|claim_test@example.com".to_owned()).unwrap(),
             fusionauth_user_id: LINK_ID.to_string(),
@@ -192,7 +189,7 @@ async fn upload_state(db: &PgPool) -> UploadState {
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(
-        path = "../../../../../crates/email_db_client/fixtures",
+        path = "../../../../../crates/email/email_db_client/fixtures",
         scripts("upload_claim_tests")
     )
 )]
@@ -244,7 +241,7 @@ async fn an_attachment_whose_download_keeps_being_interrupted_is_abandoned(db: P
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(
-        path = "../../../../../crates/email_db_client/fixtures",
+        path = "../../../../../crates/email/email_db_client/fixtures",
         scripts("upload_claim_tests")
     )
 )]
@@ -304,7 +301,7 @@ impl<E: MailboxProjectionEffects> MailboxAttachmentAccess for OvertakenDownload<
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(
-        path = "../../../../../crates/email_db_client/fixtures",
+        path = "../../../../../crates/email/email_db_client/fixtures",
         scripts("upload_claim_tests")
     )
 )]
@@ -356,7 +353,7 @@ async fn a_pass_that_lost_its_claim_leaves_the_next_pass_abandonment_alone(db: P
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(
-        path = "../../../../../crates/email_db_client/fixtures",
+        path = "../../../../../crates/email/email_db_client/fixtures",
         scripts("upload_claim_tests")
     )
 )]
@@ -455,7 +452,7 @@ impl Logs {
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(
-        path = "../../../../../crates/email_db_client/fixtures",
+        path = "../../../../../crates/email/email_db_client/fixtures",
         scripts("upload_claim_tests")
     )
 )]
@@ -517,7 +514,7 @@ async fn a_failed_upload_logs_no_part_of_its_presigned_url(db: PgPool) {
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(
-        path = "../../../../../crates/email_db_client/fixtures",
+        path = "../../../../../crates/email/email_db_client/fixtures",
         scripts("upload_claim_tests")
     )
 )]
@@ -575,7 +572,7 @@ impl MailboxAttachmentAccess for LockedRowDownload {
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(
-        path = "../../../../../crates/email_db_client/fixtures",
+        path = "../../../../../crates/email/email_db_client/fixtures",
         scripts("upload_claim_tests")
     )
 )]

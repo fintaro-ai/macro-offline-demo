@@ -1,7 +1,7 @@
 use macro_user_id::user_id::MacroUserIdStr;
-use model::thread::EmailThreadPermission;
-use models_permissions::share_permission::access_level::AccessLevel;
-use models_permissions::share_permission::{LinkShare, SharePermissionV2};
+use permissions_types::share_permission::access_level::AccessLevel;
+use permissions_types::share_permission::{LinkShare, SharePermissionV2};
+use shared_types::thread::EmailThreadPermission;
 
 use super::channel_permission::create::create_channel_share_permissions;
 
@@ -49,7 +49,7 @@ pub async fn create_share_permission(
             RETURNING id;
         "#,
         link_share_value,
-        link_share_access_level as _,
+        link_share_access_level.map(super::sql_types::AccessLevel::from) as _,
     )
     .fetch_one(transaction.as_mut())
     .await?;

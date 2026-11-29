@@ -15,21 +15,21 @@ path = "src/doppler_config.rs"
 
 [dependencies]
 axum = { workspace = true }
-channels = { path = "../../crates/channels", default-features = false }
+channels = { workspace = true, default-features = false }
 doppler-config = { workspace = true }
 futures = { workspace = true }
-item_filters = { path = "../../crates/item_filters" }
-macro_config = { path = "../../crates/macro_config" }
-macro_entrypoint = { path = "../../crates/macro_entrypoint" }
-macro_env = { path = "../../crates/macro_env" }
-macro_env_var = { path = "../../crates/macro_env_var" }
-macro_service_urls = { path = "../../crates/macro_service_urls" }
-macro_tower_layers = { path = "../../crates/macro_tower_layers" }
-messages = { path = "../../crates/messages", default-features = false, features = ["ports"] }
-model = { path = "../../crates/model" }
-models_permissions = { path = "../../crates/models_permissions" }
-models_properties = { path = "../../crates/models_properties" }
-models_search = { path = "../../crates/models_search" }
+item_filters = { workspace = true, default-features = true }
+macro_config = { workspace = true }
+macro_entrypoint = { workspace = true }
+macro_env = { workspace = true }
+macro_env_var = { workspace = true }
+api_gateway_url = { workspace = true }
+macro_tower_layers = { workspace = true }
+messages = { workspace = true, default-features = false, features = ["ports"] }
+shared_types = { workspace = true, default-features = true }
+permissions_types = { workspace = true }
+properties_types = { workspace = true }
+search_types = { workspace = true }
 opentelemetry = { workspace = true, features = ["metrics"] }
 rand = { workspace = true }
 reqwest = { workspace = true }

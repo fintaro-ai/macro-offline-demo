@@ -17,11 +17,11 @@ use axum::Router;
 use axum::response::IntoResponse;
 use email::domain::service::EmailServiceImpl;
 use email::outbound::EmailPgRepo;
+use email_types::email::service::cache::TokenCacheKey;
 use frecency::domain::services::FrecencyQueryServiceImpl;
 use frecency::outbound::postgres::FrecencyPgStorage;
 use macro_event_broker::{KafkaEventPublisher, MacroEventBrokerService};
 use macro_user_id::user_id::MacroUserIdStr;
-use models_email::email::service::cache::TokenCacheKey;
 use sqlx::PgPool;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -67,7 +67,7 @@ pub type EmailSvc = EmailServiceImpl<
     entity_access_management::domain::service::EntityAccessManagementServiceImpl<
         entity_access_management::outbound::PgRepository,
     >,
-    MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
+    MacroEventBrokerService<KafkaEventPublisher, macro_event_broker::TrackedSpawner>,
 >;
 
 pub struct Queues {
@@ -251,7 +251,7 @@ impl World {
         };
         let broker = MacroEventBrokerService::new(
             KafkaEventPublisher::new("127.0.0.1:9092").expect("kafka publisher"),
-            TaskTracker::new(),
+            macro_event_broker::TrackedSpawner::new(TaskTracker::new()),
         );
         let crm_service = crm::domain::service::CrmServiceImpl::new(
             crm::outbound::companies_repo::CompaniesRepositoryImpl::new(db.clone()),
@@ -274,7 +274,7 @@ impl World {
                 email_api.clone(),
                 wiring::redis_client(redis_client.clone()),
                 Arc::new(notification::domain::service::SqsNotificationIngress {
-                    queue: notification::outbound::queue::SqsQueue::new(
+                    queue: notification_outbound::queue::SqsQueue::new(
                         sqs_sdk.clone(),
                         format!("{services_url}/queue/notifications"),
                     ),
@@ -301,7 +301,10 @@ impl World {
             )
         };
         let email = EmailServiceImpl::new(
-            EmailPgRepo::new(db.clone()),
+            EmailPgRepo::new(
+                db.clone(),
+                std::sync::Arc::new(entity_access_outbound::PgAccessRepository::new(db.clone())),
+            ),
             FrecencyQueryServiceImpl::new(FrecencyPgStorage::new(db.clone())),
             sqs_client.clone(),
             crm::domain::service::CrmServiceImpl::new(
@@ -334,7 +337,7 @@ impl World {
                 email_api.clone(),
                 wiring::redis_client(redis_client.clone()),
                 Arc::new(notification::domain::service::SqsNotificationIngress {
-                    queue: notification::outbound::queue::SqsQueue::new(
+                    queue: notification_outbound::queue::SqsQueue::new(
                         sqs_sdk.clone(),
                         format!("{services_url}/queue/notifications"),
                     ),

@@ -18,18 +18,19 @@ gateway `/calendar` prefix.
 - Owns: the Google Calendar push webhook, calendar mutation routes, calendar
   sync scheduling/outbox, and the backfill queue worker.
 - Not here: calendar domain logic and the Postgres/Google adapters →
-  `crates/calendar_events`, `crates/calendar_scheduling`.
+  `crates/calendar/calendar_events`, `crates/calendar/calendar_scheduling`.
 
 ## Boundaries
 
 - Depends on: `calendar_events`, `calendar_scheduling` (domain crates owning
   the Postgres/Google adapters), `connection_gateway_client`,
-  `authentication_service_client`, `macro_authorization`, `macro_service_urls`.
+  `authentication_service_client`, `macro_authorization`, the service URL
+  crates.
 - Used by: the web app and SDK calendar clients, through the gateway.
 
 ## Recipes
 
-- Add a mutation route: `crates/calendar_events` (domain + Postgres adapter) →
+- Add a mutation route: `crates/calendar/calendar_events` (domain + Postgres adapter) →
   `src/api/context.rs` → `src/api.rs` (router) → `src/openapi.rs`.
 - Add a backfill step: `src/calendar_backfill.rs` → `src/calendar_backfill_adapters.rs`
   → `src/backfill_queue.rs`.
@@ -41,7 +42,7 @@ gateway `/calendar` prefix.
 - `cargo test -p calendar_service` (`SQLX_OFFLINE` unset).
 - `curl http://localhost:8088/health` after `just run_local`.
 
-- Run it without a Google account: `crates/gmail_emulator` serves the
+- Run it without a Google account: `crates/testing/gmail_emulator` serves the
   Calendar API and pushes to `/notifications`; its `AGENTS.md` lists the
   overrides. A local stack with no Google client sets them by itself.
 
@@ -59,7 +60,7 @@ gateway `/calendar` prefix.
   mutations) is not a calendar failure: the gate answers `Deferred` naming
   its window, the account round stops there, and the backfill consumer hides
   the delivery for that long (`Disposition::Defer`) so the next one resumes
-  the round. `crates/calendar_events`' `AGENTS.md` has the round's rules.
+  the round. `crates/calendar/calendar_events`' `AGENTS.md` has the round's rules.
 - The router is mounted at both `/` and `/calendar` (`GATEWAY_PATH_PREFIX` in
   `src/api.rs`) because the gateway forwards the path unchanged.
 - The HTTP API and every background worker share one tokio runtime, on a

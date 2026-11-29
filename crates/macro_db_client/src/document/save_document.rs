@@ -1,9 +1,9 @@
 use document_sub_type::DocumentSubType;
-use model::document::{
+use model_owner::Owner;
+use shared_types::document::{
     BomPart, DocumentBasic, DocumentMetadata, FileType, SaveBomPart, VersionIDWithTimeStamps,
     VersionIDWithTimeStampsNoSha, VersionIDWithTimeStampsOptionalSha,
 };
-use model_owner::Owner;
 use sqlx::{PgPool, Postgres, Transaction};
 
 /// Inserts the bom parts into the database for a docx document
@@ -63,7 +63,7 @@ pub async fn save_document(
         "documentFamilyId" as document_family_id,
         "projectId" as project_id,
         "deletedAt"::timestamptz as "deleted_at",
-        appearance as "appearance: sqlx::types::Json<model_entity::EntityAppearance>"
+        appearance as "appearance: sqlx::types::Json<entity_kind::EntityAppearance>"
         "#,
         document_id
     )

@@ -1,9 +1,9 @@
+use ai_editing_worker_url::AiEditingWorkerUrl;
 use anyhow::Context;
 use entity_registry::NonUserOwners;
 use macro_auth::InternalApiKey;
 pub use macro_env::Environment;
 use macro_env_var::{env_vars, maybe_env_vars};
-use macro_service_urls::AiEditingWorkerUrl;
 use secretsmanager_client::LocalOrRemoteSecret;
 
 use crate::cognition::core::constants::DEFAULT_DOCUMENT_BATCH_LIMIT;
@@ -87,7 +87,7 @@ pub struct Config {
     pub enable_ai_usage_billing: ai_billing::AiUsageBilling,
     /// Optional TypeSafe credential for named decisions.
     /// Without it, these endpoints respond with 503.
-    pub typesafe_api_key: jev::outbound::TypesafeApiKey,
+    pub typesafe_api_key: jev_classifier::outbound::TypesafeApiKey,
     /// The free plan's hard monthly AI cap, in cents at provider cost.
     /// Mandatory; set in Doppler.
     pub ai_usage_free_included_allowance_cents: ai_billing::IncludedAllowanceCents,
@@ -214,9 +214,9 @@ impl Config {
                 .filter(|value| !value.trim().is_empty())
                 .map(str::to_owned)
         };
-        let pipedream = ai_tools::connectors_config::pipedream_settings(
+        let pipedream = agent_tools::connectors_config::pipedream_settings(
             self.environment,
-            ai_tools::connectors_config::PipedreamEnvValues {
+            agent_tools::connectors_config::PipedreamEnvValues {
                 client_id: value(self.pipedream_client_id.value()),
                 client_secret: value(self.pipedream_client_secret.value()),
                 project_id: value(self.pipedream_project_id.value()),
@@ -230,15 +230,15 @@ impl Config {
 
         Ok(connectors::composition::ConnectorsConfig {
             environment: self.environment,
-            app_origin: ai_tools::connectors_config::app_origin()?,
+            app_origin: agent_tools::connectors_config::app_origin()?,
             mcp_credentials_key,
-            mcp_oauth_client: ai_tools::connectors_config::mcp_oauth_client()?,
+            mcp_oauth_client: agent_tools::connectors_config::mcp_oauth_client()?,
             mcp_pre_registered: connectors::composition::PreRegisteredProviders::from_env()?,
             pipedream,
-            connect: ai_tools::connectors_config::connect_config(
+            connect: agent_tools::connectors_config::connect_config(
                 self.connect_customer_key.value(),
             )?,
-            feature_flags: ai_tools::connectors_config::feature_flags_config(
+            feature_flags: agent_tools::connectors_config::feature_flags_config(
                 self.posthog_api_key.value(),
                 self.posthog_host.value(),
             ),
@@ -294,7 +294,7 @@ impl Config {
         Config {
             enable_ai_usage_enforcement: ai_usage::AiUsageEnforcement::Disabled,
             enable_ai_usage_billing: ai_billing::AiUsageBilling::Disabled,
-            typesafe_api_key: jev::outbound::TypesafeApiKey::Unset,
+            typesafe_api_key: jev_classifier::outbound::TypesafeApiKey::Unset,
             ai_usage_free_included_allowance_cents: ai_billing::IncludedAllowanceCents::new(500)
                 .unwrap(),
             ai_usage_included_allowance_cents: ai_billing::IncludedAllowanceCents::new(2_000)

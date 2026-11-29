@@ -11,8 +11,8 @@ use axum::{
     routing::get,
 };
 use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
-use model::response::ErrorResponse;
 use serde::Deserialize;
+use shared_types::response::ErrorResponse;
 use task_templates::domain::{
     CreateTaskTemplateRequest, Error, TaskTemplate, UpdateTaskTemplateRequest,
 };

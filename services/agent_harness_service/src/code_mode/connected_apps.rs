@@ -26,7 +26,7 @@ use async_trait::async_trait;
 use connectors::McpConnectionsService;
 use connectors::inbound::toolset::{
     ConnectMcpServer, ConnectMcpServerResponse, ConnectorToolError, DiscoverConnectors,
-    DiscoverConnectorsResponse, DiscoveryRequest,
+    DiscoverConnectorsResponse, DiscoveryRequest, connect_mcp_server,
 };
 use macro_user_id::user_id::MacroUserIdStr;
 use serde_json::{Value, json};
@@ -46,7 +46,7 @@ pub struct SessionConnectedApps<Egress, S, Sessions> {
     pub gate: Arc<dyn NativeToolGate>,
     /// The `DiscoverConnectors` and `ConnectMcpServer` tools a program's
     /// `discover` and `addServer` run.
-    pub connector_tools: ai_tools::ToolConnectorToolContext,
+    pub connector_tools: agent_tools::ToolConnectorToolContext,
 }
 
 /// A use settled against the session: its grant, the account it spends and
@@ -255,8 +255,7 @@ where
     ) -> Result<ConnectMcpServerResponse, CodeModeError> {
         let arguments = json!({ "url": &server.url, "serverName": &server.server_name });
         self.gate(usage, "ConnectMcpServer", arguments).await?;
-        server
-            .run(&self.connector_tools, &usage.user)
+        connect_mcp_server(&server, &self.connector_tools, &usage.user)
             .await
             .map_err(connector_tool_error)
     }

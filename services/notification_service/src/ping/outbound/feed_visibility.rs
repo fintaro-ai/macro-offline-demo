@@ -4,11 +4,11 @@
 
 use attention_feed::domain::ports::CandidateSource;
 use attention_feed::inbound::viewers::{FeedViewerResolver, resolve_viewer};
+use entity_kind::Entity;
 use macro_user_id::user_id::MacroUserIdStr;
-use model_entity::Entity;
-use models_soup::comms::ChannelType;
-use models_soup::item::SoupItem;
 use soup::domain::models::SoupProjectionHydration;
+use soup_types::comms::ChannelType;
+use soup_types::item::SoupItem;
 
 use crate::ping::{FeedVisibility, Listing};
 

@@ -57,7 +57,7 @@ GraphQL response shape for callers. A concrete `Storage` impl (e.g.
 
 - Depends on: `cache-schema` (schema metadata, as `meta`), `apollo-parser`
   (GraphQL parsing), `predicate-index`,
-  `maybe_send`, and the WASM-safe `database_sql` compiler.
+  `maybe_send`, and the WASM-safe `database_sql_engine` compiler.
 - Used by: `cache-turso`, `cache-wasm`.
 
 ## Recipes

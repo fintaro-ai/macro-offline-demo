@@ -1,0 +1,20 @@
+[package]
+edition = "2024"
+name = "search_service"
+publish = false
+version = "0.1.0"
+
+[lib]
+name = "search_service"
+path = "src/lib.rs"
+
+[[bin]]
+name = "search_service_openapi"
+path = "src/openapi.rs"
+
+[dependencies]
+workspace-hack = { version = "0.1", path = "../../workspace-hack" }
+search_service_core = { workspace = true, default-features = false }
+search_service_inbound = { workspace = true, default-features = false }
+search_service_outbound = { workspace = true, default-features = false }
+utoipa = { workspace = true }

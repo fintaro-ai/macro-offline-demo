@@ -23,73 +23,77 @@ local_queue = []
 push_notification_event_handler = []
 
 [dependencies]
-attention_feed = { path = "../../crates/attention_feed", features = ["inbound", "outbound"] }
-agent_correlation = { path = "../../crates/agent_correlation", features = ["http", "postgres"] }
+channels_outbound = { workspace = true, default-features = true }
+attention_feed = { workspace = true, features = ["inbound", "outbound"] }
+agent_correlation = { workspace = true, features = ["http", "postgres"] }
 anyhow = { workspace = true }
 aws-sdk-secretsmanager = { workspace = true }
 aws-sdk-sesv2 = { workspace = true }
 aws-sdk-sns = { workspace = true }
 aws-sdk-sqs = { workspace = true }
 axum = { workspace = true }
-bot_id = { path = "../../crates/bot_id" }
-bots = { path = "../../crates/bots", default-features = false, features = ["outbound"] }
-channel_labels = { path = "../../crates/channel_labels", features = ["notification_sections"] }
+bot_id = { workspace = true }
+bots = { workspace = true, default-features = false, features = ["outbound"] }
+channel_labels = { workspace = true, features = ["notification_sections"] }
 chrono = { workspace = true }
-database_env_vars = { path = "../../crates/database_env_vars" }
-email_formatting = { path = "../../crates/email_formatting" }
-entity_access = { path = "../../crates/entity_access", default-features = false, features = ["outbound"] }
+datastore_env_vars = { workspace = true }
+email_formatting = { workspace = true }
+entity_access = { workspace = true, default-features = false }
+entity_access_outbound = { workspace = true, default-features = true }
 hmac = { workspace = true }
 http-body-util = { workspace = true }
 itertools = { workspace = true }
-last_online_tracker = { path = "../../crates/last_online_tracker" }
-macro_auth = { path = "../../crates/macro_auth" }
-macro_authorization = { path = "../../crates/macro_authorization", features = [
+last_online_tracker = { workspace = true }
+macro_auth = { workspace = true }
+macro_authorization = { workspace = true, default-features = true, features = [
   "postgres",
 ] }
-macro_aws_config = { path = "../../crates/macro_aws_config" }
-macro_config = { path = "../../crates/macro_config" }
+macro_aws_config = { workspace = true }
+macro_config = { workspace = true }
 doppler-config = { workspace = true }
-feature_flags = { path = "../../crates/feature_flags" }
+feature_flags = { workspace = true }
 futures = { workspace = true }
-macro_cors = { path = "../../crates/macro_cors" }
-macro_entrypoint = { path = "../../crates/macro_entrypoint" }
-macro_env = { path = "../../crates/macro_env" }
-macro_env_var = { path = "../../crates/macro_env_var" }
-macro_event_broker = { path = "../../crates/macro_event_broker" }
-macro_middleware = { path = "../../crates/macro_middleware", default-features = false }
-macro_queues = { path = "../../crates/macro_queues" }
-macro_tower_layers = { path = "../../crates/macro_tower_layers" }
-macro_user_id = { path = "../../crates/macro_user_id" }
-messages = { path = "../../crates/messages", features = ["outbound"] }
-model = { path = "../../crates/model" }
-model-entity = { path = "../../crates/model-entity" }
-model-error-response = { path = "../../crates/model-error-response" }
-model_notifications = { path = "../../crates/model_notifications" }
-models_pagination = { path = "../../crates/models_pagination", features = [
+macro_cors = { workspace = true }
+macro_entrypoint = { workspace = true }
+macro_env = { workspace = true }
+macro_env_var = { workspace = true }
+macro_event_broker = { workspace = true, default-features = true }
+macro_middleware = { workspace = true, default-features = false }
+macro_queues = { workspace = true }
+macro_tower_layers = { workspace = true }
+macro_user_id = { workspace = true }
+messages = { workspace = true, default-features = true, features = ["outbound"] }
+shared_types = { workspace = true, default-features = true, features = ["axum"] }
+entity_kind = { workspace = true }
+model_error_response = { workspace = true }
+model_notifications = { workspace = true }
+pagination_types = { workspace = true, features = [
   "axum",
 ] }
-models_soup = { path = "../../crates/models_soup" }
-notification = { path = "../../crates/notification", features = ["axum"] }
-notification_db_client = { path = "../../crates/notification_db_client" }
-notification_inbox = { path = "../../crates/notification_inbox" }
-call = { path = "../../crates/call", default-features = false, features = ["outbound", "ports"] }
-channels = { path = "../../crates/channels", features = ["outbound"] }
-crm = { path = "../../crates/crm" }
-email = { path = "../../crates/email", features = ["outbound"] }
-entity_access_management = { path = "../../crates/entity_access_management" }
-foreign_entity = { path = "../../crates/foreign_entity" }
-frecency = { path = "../../crates/frecency", features = ["outbound", "postgres"] }
-github_pull_requests = { path = "../../crates/github_pull_requests" }
-readonly_pool = { path = "../../crates/readonly_pool" }
-soup = { path = "../../crates/soup", features = ["outbound"] }
-rate_limit = { path = "../../crates/rate_limit" }
+soup_types = { workspace = true }
+notification = { workspace = true }
+notification_db_client = { workspace = true }
+notification_inbox = { workspace = true }
+call = { workspace = true, default-features = false, features = ["outbound", "ports"] }
+channels = { workspace = true, default-features = true }
+crm = { workspace = true, default-features = true }
+email = { workspace = true, features = ["outbound"] }
+entity_access_management = { workspace = true, default-features = true }
+foreign_entity = { workspace = true, default-features = true }
+frecency = { workspace = true, features = ["outbound", "postgres"] }
+github_pull_requests = { workspace = true, default-features = true }
+readonly_pool = { workspace = true }
+soup = { workspace = true, features = ["outbound"] }
+rate_limit = { workspace = true }
 redis = { workspace = true }
 rootcause = { workspace = true }
-secretsmanager_client = { path = "../../crates/secretsmanager_client" }
+secretsmanager_client = { workspace = true }
+notification_inbound = { workspace = true, features = ["axum"] }
+notification_outbound = { workspace = true, default-features = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
-sns_client = { path = "../../crates/sns_client" }
+sns_client = { workspace = true }
 sqlx = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
@@ -99,13 +103,14 @@ tracing = { workspace = true }
 utoipa = { workspace = true, features = ["chrono"] }
 utoipa-swagger-ui = { workspace = true }
 uuid = { workspace = true }
-
-macro_service_urls = { path = "../../crates/macro_service_urls" }
 workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
 
+connection_gateway_url = { workspace = true }
+notification_service_url = { workspace = true }
+
 [dev-dependencies]
-attention_feed = { path = "../../crates/attention_feed", features = ["outbound", "test-utils"] }
-macro_auth = { path = "../../crates/macro_auth", features = ["testing"] }
-macro_db_migrator = { path = "../../crates/macro_db_migrator" }
-rate_limit = { path = "../../crates/rate_limit", features = ["testing"] }
-work_feed = { path = "../../crates/work_feed" }
+attention_feed = { workspace = true, features = ["outbound", "test-utils"] }
+macro_auth = { workspace = true, features = ["testing"] }
+macro_db_migrator = { workspace = true }
+rate_limit = { workspace = true, features = ["testing"] }
+work_feed = { workspace = true }

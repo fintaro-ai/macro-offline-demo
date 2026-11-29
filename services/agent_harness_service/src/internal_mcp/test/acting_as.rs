@@ -5,7 +5,7 @@ use agent_code_mode::domain::{
 use agent_session::domain::model::AgentSession;
 use ai_toolset::actor::ToolActor;
 use async_trait::async_trait;
-use code_execution::domain::ExecuteRequest;
+use code_execution_core::ExecuteRequest;
 use entity_access::domain::models::{EntityAccessReceipt, ViewAccessLevel};
 use serde_json::json;
 

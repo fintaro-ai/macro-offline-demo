@@ -62,12 +62,13 @@ use std::{
 };
 
 use ::agent_session::domain::events::AgentSessionLifecycleMacroEvent;
+use ::ai_chat::domain::events::ChatMacroEvent;
 use ::call::domain::events::CallMacroEvent;
-use ::chat::domain::events::ChatMacroEvent;
 use ::email::domain::events::EmailMacroEvent;
 use calendar_events::domain::events::CalendarMacroEvent;
 use channels::domain::broker_events::ChannelMacroEvent;
 use documents::domain::events::DocumentMacroEvent;
+use folder::domain::events::ProjectMacroEvent;
 use kafka_util::{
     GroupName, InitialOffset, KafkaEventConsumer, Prefetch, consumer_span, record_span_error,
 };
@@ -75,7 +76,6 @@ use macro_event_broker::{
     KafkaConsumerAdapter, MacroEvent as _, MacroEventCollection, MacroEventConsumerService,
 };
 use messages::outbound::broker::MessageMacroEvent;
-use projects::domain::events::ProjectMacroEvent;
 use properties::domain::events::PropertyMacroEvent;
 use rdkafka::{
     Offset, TopicPartitionList,
@@ -1079,7 +1079,7 @@ async fn poll_events<L: Lane>(
                         }
                     }
                 };
-                let kafka_message = message.inner();
+                let kafka_message = &**message.inner();
                 let (span, decoded) =
                     receive_record(kafka_message, || message.decode_payload().map(Into::into));
                 let position = subscribed_topic(rdkafka::Message::topic(kafka_message)).map(|topic| {

@@ -1,6 +1,6 @@
 use super::*;
 use crm::outbound::companies_repo::CompaniesRepositoryImpl;
-use entity_access::outbound::PgAccessRepository;
+use entity_access_outbound::PgAccessRepository;
 use macro_db_migrator::MACRO_DB_MIGRATIONS;
 use sqlx::{PgPool, types::Uuid};
 

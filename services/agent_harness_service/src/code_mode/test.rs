@@ -218,7 +218,7 @@ fn concrete(path: &str) -> String {
 #[test]
 fn the_dry_run_scope_is_every_sdk_read_and_no_write() {
     let scope = SessionScope::DryRun;
-    for (key, operation) in code_execution::domain::operations() {
+    for (key, operation) in code_execution_core::operations() {
         assert_eq!(
             scope.allows(&operation.method, &concrete(&operation.path)),
             !operation.write,
@@ -246,7 +246,7 @@ fn the_generation_scope_matches_the_sdk_catalog() {
         "cognition.structuredCompletion",
     ];
     let scope = SessionScope::Generation;
-    for (key, operation) in code_execution::domain::operations() {
+    for (key, operation) in code_execution_core::operations() {
         let allowed = scope.allows(&operation.method, &concrete(&operation.path));
         if !operation.write {
             assert!(
@@ -467,7 +467,7 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         .any(|word| text.contains(word))
     };
     let scope = SessionScope::NoSend;
-    let operations = code_execution::domain::operations();
+    let operations = code_execution_core::operations();
     // A reviewed entry names an operation the scope still allows, so a
     // renamed or newly refused one doesn't linger.
     let stale: Vec<&str> = reviewed
@@ -499,7 +499,7 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
 /// bot, which acts later.
 #[test]
 fn a_run_that_sends_nothing_starts_no_work_with_the_persons_access() {
-    let operations = code_execution::domain::operations();
+    let operations = code_execution_core::operations();
     for key in [
         "agent-harness.createAgentSession",
         "agent-harness.controlAgentSession",
@@ -613,7 +613,7 @@ fn every_sdk_host_holds_a_scoped_credential_to_its_scope() {
             }
         }
     }
-    for (key, operation) in code_execution::domain::operations() {
+    for (key, operation) in code_execution_core::operations() {
         let (service, _) = key.split_once('.').unwrap();
         if let ScopeEnforcement::NoMacroCredential = enforcement(host(service)) {
             for scope in [
@@ -656,7 +656,7 @@ async fn a_run_signs_its_sessions_scope_into_its_credential(pool: sqlx::PgPool) 
     .await
     .unwrap();
     sqlx::raw_sql(include_str!(
-        "../../../../crates/agent_code_mode/src/outbound/postgres/test/sessions.sql"
+        "../../../../crates/agents/agent_code_mode/src/outbound/postgres/test/sessions.sql"
     ))
     .execute(&pool)
     .await
@@ -734,7 +734,7 @@ async fn a_run_signs_its_sessions_scope_into_its_credential(pool: sqlx::PgPool) 
 /// unreadable, they go directly.
 #[tokio::test]
 async fn the_egress_flag_fails_closed_to_direct() {
-    use code_execution::domain::Egress;
+    use code_execution_core::Egress;
     use feature_flags::{FlagSnapshot, FlagValue, outbound::fake::FakeFeatureFlags};
     let user = MacroUserIdStr::parse_from_str("macro|owner@example.com").unwrap();
     let flags = |result: Result<FlagSnapshot, String>| {
@@ -814,7 +814,7 @@ async fn a_scoped_session_calls_no_connected_apps_tool_directly() {
 /// shorter while before asking again.
 #[tokio::test(start_paused = true)]
 async fn the_egress_flag_is_read_once_per_user_for_a_while() {
-    use code_execution::domain::Egress;
+    use code_execution_core::Egress;
     use feature_flags::{FlagSnapshot, FlagValue};
     use std::sync::atomic::{AtomicUsize, Ordering};
 

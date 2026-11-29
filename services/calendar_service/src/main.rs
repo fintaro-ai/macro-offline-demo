@@ -3,6 +3,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context;
+use app_service_url::AppServiceUrl;
+use auth_service_url::AuthServiceUrl;
 use calendar_events::outbound::gateway_refresh::GatewayCalendarRefresh;
 use calendar_events::{
     domain::{mutations::CalendarMutationServiceImpl, service::CalendarService},
@@ -16,6 +18,8 @@ use calendar_service::calendar_ratelimit::CalendarRateLimiter;
 use calendar_service::calendar_reauth::LinkManagerReauthNotifier;
 use calendar_service::calendar_tokens::CalendarTokenProviderAdapter;
 use calendar_service::config::{Config, calendar_watch_config};
+use connection_gateway_url::ConnectionGatewayUrl;
+use document_storage_service_url::DocumentStorageServiceUrl;
 use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use macro_authorization::{
     InternalAuthConfig, MacroAuthJwtValidator, MacroAuthorizationState,
@@ -24,9 +28,6 @@ use macro_authorization::{
 use macro_entrypoint::MacroEntrypoint;
 use macro_env::Environment;
 use macro_event_broker::{KafkaEventPublisher, MacroEventBrokerService};
-use macro_service_urls::{
-    AppServiceUrl, AuthServiceUrl, ConnectionGatewayUrl, DocumentStorageServiceUrl,
-};
 use sqlx::postgres::PgPoolOptions;
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
@@ -106,7 +107,7 @@ async fn main() -> anyhow::Result<()> {
     let macro_event_broker = MacroEventBrokerService::new(
         KafkaEventPublisher::new(config.kafka_brokers.as_ref())
             .context("failed to create kafka event publisher")?,
-        event_broker_tracker.clone(),
+        macro_event_broker::TrackedSpawner::new(event_broker_tracker.clone()),
     );
 
     // Refreshes follow a committed write, so they share the broker's
@@ -207,16 +208,17 @@ async fn main() -> anyhow::Result<()> {
             config.calendar_team_sharing_enabled,
         ),
     );
-    let outlook_provider = email_api_client::OutlookApiClientRepository::with_gate(Arc::new(
-        email_api_client::outbound::microsoft_gate::RedisMicrosoftRequestGate::new(
+    let outlook_provider =
+        email_api_client_outbound::OutlookApiClientRepository::with_gate(Arc::new(
+            email_api_client_outbound::microsoft_gate::RedisMicrosoftRequestGate::new(
+                redis_conn.clone(),
+                email_api_client_outbound::microsoft_gate::RequestBudget::Live,
+            ),
+        ))?
+        .with_rejected_token_refresh(Arc::new(CalendarTokenProviderAdapter::new(
             redis_conn.clone(),
-            email_api_client::outbound::microsoft_gate::RequestBudget::Live,
-        ),
-    ))?
-    .with_rejected_token_refresh(Arc::new(CalendarTokenProviderAdapter::new(
-        redis_conn.clone(),
-        Arc::new(auth_service_client.clone()),
-    )));
+            Arc::new(auth_service_client.clone()),
+        )));
     let outlook_loops = config.outlook_loops();
     tracing::info!(
         outlook_sync = outlook_loops.sync,

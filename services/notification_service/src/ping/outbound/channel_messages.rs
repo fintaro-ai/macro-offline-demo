@@ -5,12 +5,12 @@ mod test;
 
 use entity_access::domain::models::AccessError;
 use entity_access::domain::ports::EntityAccessService;
+use entity_kind::EntityType;
 use macro_user_id::user_id::MacroUserIdStr;
 use messages::domain::api::MessageReader;
 use messages::domain::models::{Message, MessageParent};
 use messages::domain::ports::MessageError;
 use messages::domain::service::MessageView;
-use model_entity::EntityType;
 use uuid::Uuid;
 
 use crate::ping::{ChannelMessages, LocatedMessage};

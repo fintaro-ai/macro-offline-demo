@@ -2,13 +2,13 @@ use attention_feed::domain::models::CandidateRequest;
 use attention_feed::inbound::viewers::FeedViewerResolver;
 use attention_feed::test_support::{FakeSource, candidate, entity};
 use entity_access::domain::models::{EntityAccessReceipt, MemberTeamRole};
+use entity_kind::EntityType;
 use futures::future::BoxFuture;
 use macro_user_id::user_id::MacroUserIdStr;
-use model_entity::EntityType;
 
 use super::{FeedCandidateVisibility, SharedName, channel_name, shared};
 use crate::ping::FeedVisibility;
-use models_soup::comms::ChannelType;
+use soup_types::comms::ChannelType;
 
 /// Test sources carry no names.
 impl SharedName for () {

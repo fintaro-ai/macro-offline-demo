@@ -16,11 +16,7 @@ use email::domain::{
     models::calendar_invitation::CalendarInvitation,
 };
 use email_db_client::attachments::provider::upload::ClaimedAttachment;
-use macro_event_broker::MacroEventBroker;
-use macro_user_id::user_id::MacroUserIdStr;
-use model_entity::EntityType;
-use model_notifications::NewEmailMetadata;
-use models_email::{
+use email_types::{
     api::refresh::RefreshEmailEvent,
     service::{
         attachment::{AttachmentUploadArgs, AttachmentUploadDestination},
@@ -29,6 +25,10 @@ use models_email::{
         },
     },
 };
+use entity_kind::EntityType;
+use macro_event_broker::MacroEventBroker;
+use macro_user_id::user_id::MacroUserIdStr;
+use model_notifications::NewEmailMetadata;
 use notification::domain::{models::SendNotificationRequestBuilder, service::NotificationIngress};
 use std::{collections::HashSet, sync::Arc};
 use system_properties::{PgSystemPropertiesRepository, SystemPropertiesServiceImpl};

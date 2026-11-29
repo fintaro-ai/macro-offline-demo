@@ -4,10 +4,10 @@ use std::time::Duration;
 
 use bot_id::BotId;
 use chrono::{DateTime, TimeDelta, Utc};
+use entity_kind::{Entity, EntityType};
 use feature_flags::{FeatureFlags, FlagSnapshot, FlagValue};
 use macro_user_id::cowlike::CowLike;
 use macro_user_id::user_id::MacroUserIdStr;
-use model_entity::{Entity, EntityType};
 use model_notifications::PingAgent;
 use notification::domain::models::{Notification, NotificationResult, SendNotificationRequest};
 use notification::domain::service::{NotificationIngress, SendNotificationError};

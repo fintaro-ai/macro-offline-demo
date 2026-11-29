@@ -10,12 +10,12 @@ use axum::{
     routing::{get, patch},
 };
 use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
-use model::response::{EmptyResponse, ErrorResponse};
 use notification::domain::channel_settings::{
     ChannelKindsChange, ChannelNotificationKind, ChannelNotificationSettings,
     ChannelNotificationSettingsChange, ChannelNotificationSettingsError, ChannelSettingsWriteError,
 };
 use serde::{Deserialize, Serialize};
+use shared_types::response::{EmptyResponse, ErrorResponse};
 use std::collections::BTreeSet;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;

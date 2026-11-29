@@ -81,7 +81,7 @@ enforced by the ordinary backend APIs.
   `RoutineExecution.created` holds the routines a run created. The rules an
   agent needs are in the `@agent` block on `RoutineNamespace`, which the
   routine drafter also reads; code mode follows it with the Compose Routines
-  skill (`crates/system_skills`), how a session writes one from a chat.
+  skill (`crates/agents/system_skills`), how a session writes one from a chat.
   `routines.check` sends the same body to
   `POST /scheduled-actions/check` (as `{routine, created, missingApps}`),
   which runs saving's checks and saves nothing; code mode's catalog lists
@@ -183,7 +183,7 @@ enforced by the ordinary backend APIs.
   `CommentOnText` tool's domain function); a 422 becomes
   `CommentQuoteNotPlacedError` carrying the reason.
 - `src/entities/web/`: `macro.web.search()` / `macro.web.fetch()` (cognition
-  `POST /web/search`, `/web/fetch`, Tavily via `crates/web_search`), admitted and
+  `POST /web/search`, `/web/fetch`, Tavily via `crates/ai/web_search`), admitted and
   metered against the user's AI allowance; code mode hides the `WebSearch` /
   `WebFetch` tools in their favour.
 - `src/entities/artifacts/`: `macro.artifacts` publishes agent-written web
@@ -292,7 +292,7 @@ the existing gateway prefixes.
   templates and time tracking share that sentence. An `@agent` block
   describes the area for agents only. Both tags are stripped from the public reference, and code-mode
   generation fails without the routing sentence. Put area rules there, never
-  in `crates/prompt`; cross-namespace search guidance lives on
+  in `crates/agents/agent_prompts`; cross-namespace search guidance lives on
   `SearchNamespace` in `search/namespace.ts`.
 - Code mode puts each relevant entity's index in the agent turn, at most 48
   KiB: a method's signature and the first sentence of its doc, cut at 160
@@ -322,7 +322,7 @@ the existing gateway prefixes.
 - Run `bun run generate` to regenerate SDK clients and normalize whitespace-only
   lines; do not hand-edit generated output to satisfy whitespace checks.
 - The SDK reference (`../sdk-docs`) and the code-mode bundle and documentation
-  (`crates/code_mode_assets`) are generated from this source at build time and
+  (`crates/agents/code_mode_assets`) are generated from this source at build time and
   never committed; run `bun run test` in `../sdk-docs` and `../code-mode-sdk`
   after changing public API or comments.
 - `generated/agent-fold/` is not from OpenAPI: `cargo run -p agent_fold --bin

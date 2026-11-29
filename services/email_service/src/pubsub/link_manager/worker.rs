@@ -6,8 +6,8 @@ use crate::pubsub::worker_lifecycle::run_until_cancelled;
 use crate::util::redis::RedisClient;
 use authentication_service_client::AuthServiceClient;
 use connection_gateway_client::client::ConnectionGatewayClient;
+use email_types::email::service::pubsub::{LinkManagerLane, LinkManagerMessage};
 use futures::StreamExt;
-use models_email::email::service::pubsub::{LinkManagerLane, LinkManagerMessage};
 use sqlx::PgPool;
 use sqs_client::SQS;
 use std::convert::Infallible;
@@ -72,12 +72,14 @@ pub(crate) async fn context(
                 .inner
                 .get_multiplexed_async_connection()
                 .await?;
-            Ok::<_, anyhow::Error>(email_api_client::OutlookApiClientRepository::with_gate(
-                Arc::new(crate::outbound::email_api::RedisMicrosoftRequestGate::new(
-                    connection,
-                    email_api_client::outbound::microsoft_gate::RequestBudget::Live,
-                )),
-            )?)
+            Ok::<_, anyhow::Error>(
+                email_api_client_outbound::OutlookApiClientRepository::with_gate(Arc::new(
+                    crate::outbound::email_api::RedisMicrosoftRequestGate::new(
+                        connection,
+                        email_api_client_outbound::microsoft_gate::RequestBudget::Live,
+                    ),
+                ))?,
+            )
         }
         .await;
         match result {
