@@ -51,10 +51,20 @@ type Route = {
   /** Static segments count most, then parameters; a `*rest` counts least. */
   rank: number;
   handler: DemoHandler;
-  /** A placeholder answer a domain may replace with its own route. */
-  placeholder: boolean;
+  /** Placeholder (0) < shared (1) < domain (2): a higher level replaces a lower one. */
+  level: RouteLevel;
   owner: string;
 };
+
+/**
+ * A placeholder answers until anything else defines the route; a shared
+ * route (`defineSharedRoutes`) replaces a placeholder and yields to a
+ * domain's own route; two domain routes for one template are an error.
+ */
+type RouteLevel = 0 | 1 | 2;
+const PLACEHOLDER: RouteLevel = 0;
+const SHARED: RouteLevel = 1;
+const DOMAIN: RouteLevel = 2;
 
 const ROUTES = new Map<string, Route[]>();
 
@@ -96,7 +106,7 @@ function compileTemplate(template: string) {
 function register(
   service: string,
   owner: string,
-  placeholder: boolean,
+  level: RouteLevel,
   method: string,
   template: string,
   handler: DemoHandler
@@ -109,19 +119,19 @@ function register(
     method,
     template,
     handler,
-    placeholder,
+    level,
     owner,
     ...compileTemplate(template),
   };
 
   if (existing !== -1) {
     const previous = routes[existing]!;
-    if (placeholder) return;
-    if (!previous.placeholder) {
+    if (level === DOMAIN && previous.level === DOMAIN) {
       throw new Error(
         `[demo] ${method} /${service}${template} is defined by ${previous.owner} and ${owner}`
       );
     }
+    if (level <= previous.level) return;
     routes[existing] = route;
   } else {
     routes.push(route);
@@ -134,10 +144,10 @@ function register(
 function builder(
   service: string,
   owner: string,
-  placeholder: boolean
+  level: RouteLevel
 ): RouteBuilder {
   const add = (method: string) => (template: string, handler: DemoHandler) =>
-    register(service, owner, placeholder, method, template, handler);
+    register(service, owner, level, method, template, handler);
   return {
     get: add('GET'),
     post: add('POST'),
@@ -157,7 +167,20 @@ export function defineRoutes(
   registerRoutes: (r: RouteBuilder) => void,
   owner = service
 ): void {
-  registerRoutes(builder(service, owner, false));
+  registerRoutes(builder(service, owner, DOMAIN));
+}
+
+/**
+ * Registers routes two domains may both serve (a settings surface of one,
+ * the screens of another): they replace placeholders, yield silently to a
+ * domain's own `defineRoutes` for the same route, and never throw.
+ */
+export function defineSharedRoutes(
+  service: string,
+  registerRoutes: (r: RouteBuilder) => void,
+  owner = service
+): void {
+  registerRoutes(builder(service, owner, SHARED));
 }
 
 /**
@@ -169,7 +192,7 @@ export function definePlaceholderRoutes(
   service: string,
   registerRoutes: (r: RouteBuilder) => void
 ): void {
-  registerRoutes(builder(service, 'placeholder', true));
+  registerRoutes(builder(service, 'placeholder', PLACEHOLDER));
 }
 
 /**
@@ -180,7 +203,7 @@ export function defineExternalRoutes(
   host: string,
   registerRoutes: (r: RouteBuilder) => void
 ): void {
-  registerRoutes(builder(`external:${host}`, `external:${host}`, false));
+  registerRoutes(builder(`external:${host}`, `external:${host}`, DOMAIN));
 }
 
 function findRoute(service: string, method: string, path: string) {
