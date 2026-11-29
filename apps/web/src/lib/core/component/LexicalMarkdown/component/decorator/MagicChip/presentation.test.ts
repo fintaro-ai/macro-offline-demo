@@ -564,14 +564,6 @@ describe('presentationStatus', () => {
 });
 
 describe('flattenToLine', () => {
-  it('adds no label for a reference without a name, as a reply quotes the line', () => {
-    expect(
-      flattenToLine(
-        'Opened <m-document-mention>{"documentId":"doc-1","documentName":"","blockName":"md"}</m-document-mention>'
-      )
-    ).toBe('Opened');
-  });
-
   it('collapses block structure onto one line', () => {
     expect(
       flattenToLine('## Fixed\n\n- The **batch** fold now\n  buffers it.')

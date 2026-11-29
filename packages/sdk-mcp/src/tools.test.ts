@@ -53,7 +53,10 @@ describe('buildTools', () => {
     const tools = buildTools(catalog, 'entity');
     const read = tools.find((tool) => tool.name === 'documents_read');
     const write = tools.find((tool) => tool.name === 'documents_write');
-    const create = tools.find((tool) => tool.name === 'tasks_write');
+    const taskWrite = tools.find((tool) => tool.name === 'tasks_write');
+    const create = buildTools(catalog, 'method').find(
+      (tool) => tool.name === 'tasks-create'
+    );
     const remove = tools.find((tool) => tool.name === 'documents_delete');
 
     expect(read?.annotations).toMatchObject({
@@ -67,15 +70,27 @@ describe('buildTools', () => {
       destructiveHint: true,
       openWorldHint: true,
     });
-    // Creating a task alone isn't destructive; Task.update overwrites its
-    // properties, so the tool holding both is.
-    expect([...(create?.operations.keys() ?? [])]).toEqual([
-      'Task.update',
+    // A grouped task tool also edits templates and time entries, so the
+    // whole tool is destructive.
+    expect([...(taskWrite?.operations.keys() ?? [])]).toEqual([
+      'Task.logTime',
+      'Task.startTimer',
       'tasks.create',
+      'TaskTemplate.update',
+      'taskTemplates.create',
+      'TimeEntry.edit',
+      'Timer.stop',
     ]);
-    expect(create?.annotations).toMatchObject({
+    expect(taskWrite?.annotations).toMatchObject({
       readOnlyHint: false,
       destructiveHint: true,
+      openWorldHint: true,
+    });
+    // Only creating something new isn't destructive.
+    expect([...(create?.operations.keys() ?? [])]).toEqual(['tasks.create']);
+    expect(create?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: false,
       openWorldHint: true,
     });
     expect(remove?.annotations).toMatchObject({

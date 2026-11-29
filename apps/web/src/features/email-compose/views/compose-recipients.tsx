@@ -1,6 +1,5 @@
 import { EMAIL_COMPOSE_TO_INPUT_ID } from '@app/features/email-compose/core/constants';
 import type { EmailRecipient } from '@app/features/email-compose/core/email-recipient';
-import { APP_NAME } from '@core/constant/appName';
 import { triggerFocusInput } from '@core/directive/focusInput';
 import { cn } from '@ui';
 import { createSignal, type JSX, onCleanup, Show } from 'solid-js';
@@ -219,7 +218,7 @@ export function ComposeRecipients(props: {
           activate(field);
         }
       }}
-      placeholder={ctx.isMobile() ? '' : `${APP_NAME} users or email addresses`}
+      placeholder={ctx.isMobile() ? '' : 'Macro users or email addresses'}
       focusOnMount={opts?.focusOnMount}
       openOnFocus={false}
       hideBorder

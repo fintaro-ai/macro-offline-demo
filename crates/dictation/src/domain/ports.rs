@@ -26,26 +26,6 @@ pub trait TranscriptionProvider: Send + Sync + 'static {
     ) -> impl Future<Output = Result<Transcript, DictationError>> + Send;
 }
 
-/// The language a user picked for Macro, which dictation recognizes.
-pub trait LanguagePreferences: Send + Sync + 'static {
-    /// The user's own interface language, else their team's, as a recognition
-    /// hint. `None` when neither is set or the lookup fails: the client's hint
-    /// applies then.
-    fn language(
-        &self,
-        user: &MacroUserIdStr<'static>,
-    ) -> impl Future<Output = Option<LanguageHint>> + Send;
-}
-
-/// No stored preferences: the client's hint decides.
-pub struct ClientLanguageOnly;
-
-impl LanguagePreferences for ClientLanguageOnly {
-    async fn language(&self, _user: &MacroUserIdStr<'static>) -> Option<LanguageHint> {
-        None
-    }
-}
-
 /// The dictation use case, called by inbound adapters on behalf of an
 /// authenticated user.
 pub trait DictationService: Send + Sync + 'static {

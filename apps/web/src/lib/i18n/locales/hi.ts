@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,7 @@ export default {
     agentDescription: 'एजेंट सेशन बनाएं',
     agentHint: 'अलग एजेंट सेशन',
     routineLabel: 'रूटीन',
-    routineDescription: `शेड्यूल या ${APP_NAME} गतिविधि पर मॉडल या एजेंट चलाएं`,
+    routineDescription: 'शेड्यूल या Macro गतिविधि पर मॉडल या एजेंट चलाएं',
     routineHint: 'शेड्यूल और गतिविधि ट्रिगर',
     databaseLabel: 'डेटाबेस',
     databaseDescription: 'डेटाबेस बनाएं',
@@ -321,7 +320,8 @@ export default {
     projectExample3: 'माइग्रेशन',
     projectShortTagline: 'जुड़े हुए टास्क व्यवस्थित करें',
     reminderTagline: 'अपने चुने हुए समय पर रिमाइंडर पाएं',
-    reminderDetails: `जिस चीज़ पर बाद में लौटना हो, उसके लिए रिमाइंडर सेट करें।\nसमय चुनें, ${APP_NAME} आपको फिर से याद दिलाएगा।`,
+    reminderDetails:
+      'जिस चीज़ पर बाद में लौटना हो, उसके लिए रिमाइंडर सेट करें।\nसमय चुनें, Macro आपको फिर से याद दिलाएगा।',
     reminderExample1: 'वापस कॉल करें',
     reminderExample2: 'शुक्रवार को फ़ॉलो-अप करें',
     reminderExample3: 'लाइसेंस रिन्यू करें',
@@ -398,7 +398,7 @@ export default {
     guideProject: 'एक साझा लक्ष्य के लिए जुड़े हुए टास्क को ग्रुप करें।',
     guideTag: 'काम पर लेबल लगाएं ताकि आप उसे सभी प्रोजेक्ट में व्यवस्थित और फ़िल्टर कर सकें।',
     guideConversation: 'किसी मौजूदा एजेंट के साथ बातचीत शुरू करें।',
-    guideWorkAgent: `निर्देशों और आपके ${APP_NAME} वर्कस्पेस के एक्सेस वाला असिस्टेंट बनाएं।`,
+    guideWorkAgent: 'निर्देशों और आपके Macro वर्कस्पेस के एक्सेस वाला असिस्टेंट बनाएं।',
     guideCodingAgent: 'ऐसा एजेंट बनाएं जो कनेक्ट किए गए कोडिंग हार्नेस में काम करे।',
     guideRoutine: 'किसी एजेंट को बार-बार चलने वाले शेड्यूल पर सेट करें।',
     guideCompany: 'किसी संगठन, उसके लोगों और उससे अपने संबंध को ट्रैक करें।',
@@ -508,6 +508,10 @@ export default {
       other: '{{count}} आइटम मिटाए गए',
     },
     toastDeleteFailed: 'मिटाया नहीं जा सका',
+    toastPropertySet: {
+      one: '{{property}} सेट किया गया',
+      other: '{{count}} आइटम के लिए {{property}} सेट किया गया',
+    },
     toastAddedToFavorites: 'पसंदीदा में जोड़ा गया',
     toastAddedCountToFavorites: {
       one: '{{count}} आइटम पसंदीदा में जोड़ा गया',
@@ -676,7 +680,7 @@ export default {
     more: 'और',
     moreOptions: 'ज़्यादा विकल्प',
     create: 'बनाएं',
-    getMobileApp: 'मोबाइल ऐप पाएं',
+    downloads: 'डाउनलोड',
     signedInAs: '{{name}} के रूप में साइन इन किया है',
     customizeSidebar: 'साइडबार को पसंद के मुताबिक बनाएं',
     customizeSidebarDescription:
@@ -687,16 +691,21 @@ export default {
     reorderItem: '{{label}} का क्रम बदलें',
     updateAvailable: 'अपडेट उपलब्ध है',
     updateNewVersionTitle: 'नया वर्शन उपलब्ध है',
-    updateWebDescription: `${APP_NAME} का नया वर्शन तैयार है। इसका इस्तेमाल करने के लिए पेज रीलोड करें।`,
-    updateWebFailedLoadDescription: `नया वर्शन आने की वजह से ${APP_NAME} का कुछ हिस्सा लोड नहीं हो सका। इसका इस्तेमाल करने के लिए पेज रीलोड करें।`,
+    updateWebDescription:
+      'Macro का नया वर्शन तैयार है। इसका इस्तेमाल करने के लिए पेज रीलोड करें।',
+    updateWebFailedLoadDescription:
+      'नया वर्शन आने की वजह से Macro का कुछ हिस्सा लोड नहीं हो सका। इसका इस्तेमाल करने के लिए पेज रीलोड करें।',
     updateReload: 'रीलोड करें',
     updateReadyTitle: 'अपडेट तैयार है',
-    updateBundleDescription: `${APP_NAME} डेस्कटॉप ऐप का नया वर्शन डाउनलोड हो गया है। इसका इस्तेमाल शुरू करने के लिए अपडेट करें।`,
+    updateBundleDescription:
+      'Macro डेस्कटॉप ऐप का नया वर्शन डाउनलोड हो गया है। इसका इस्तेमाल शुरू करने के लिए अपडेट करें।',
     updateAction: 'अपडेट करें',
     updateDesktopReadyTitle: 'डेस्कटॉप ऐप का अपडेट तैयार है',
-    updateNativeDescription: `इसे इंस्टॉल करने के लिए ${APP_NAME} रीस्टार्ट करें या काम जारी रखें, ऐप बंद करने पर यह इंस्टॉल हो जाएगा।`,
+    updateNativeDescription:
+      'इसे इंस्टॉल करने के लिए Macro रीस्टार्ट करें या काम जारी रखें, ऐप बंद करने पर यह इंस्टॉल हो जाएगा।',
     updateRestartAndUpdate: 'रीस्टार्ट और अपडेट करें',
-    updateNativePreparingDescription: `अपडेट इंस्टॉल करने के लिए ${APP_NAME} के रीस्टार्ट होने से पहले आपका काम सेव किया जा रहा है।`,
+    updateNativePreparingDescription:
+      'अपडेट इंस्टॉल करने के लिए Macro के रीस्टार्ट होने से पहले आपका काम सेव किया जा रहा है।',
     updatePreparingRestart: 'रीस्टार्ट की तैयारी हो रही है…',
   },
   settingsLanguage: {
@@ -707,7 +716,8 @@ export default {
     teamLanguageAdminOnly: 'सिर्फ़ टीम एडमिन ही टीम की भाषा बदल सकते हैं।',
     yourLanguage: 'आपकी भाषा',
     yourLanguageDescription: 'सिर्फ़ आपके लिए टीम की भाषा की जगह लेती है।',
-    yourLanguageNoTeamDescription: `वह भाषा जिसमें आपको ${APP_NAME} दिखता है। ऑटोमैटिक आपके ब्राउज़र की भाषा अपनाता है।`,
+    yourLanguageNoTeamDescription:
+      'वह भाषा जिसमें आपको Macro दिखता है। ऑटोमैटिक आपके ब्राउज़र की भाषा अपनाता है।',
     useTeamLanguage: 'टीम की भाषा इस्तेमाल करें ({{language}})',
     automatic: 'ऑटोमैटिक ({{language}})',
     teamAutomatic: 'ऑटोमैटिक (हर व्यक्ति के ब्राउज़र की भाषा)',
@@ -734,8 +744,10 @@ export default {
     tabShortcuts: 'कीबोर्ड शॉर्टकट',
     tabUsage: 'इस्तेमाल',
     tabBilling: 'बिलिंग',
+    tabDownloads: 'डाउनलोड',
+    tabIosApp: 'iOS ऐप',
+    tabAndroidApp: 'Android ऐप',
     tabDesktopApp: 'डेस्कटॉप ऐप',
-    tabMobileApp: 'मोबाइल ऐप',
     tabTags: 'टैग',
     tabIntegrations: 'इंटीग्रेशन',
     tabRuntimes: 'मशीनें',
@@ -755,7 +767,6 @@ export default {
     searchNoResults: 'कोई सेटिंग नहीं मिली। “हस्ताक्षर”, “थीम” या “कैलेंडर” खोजकर देखें।',
     backToSettings: 'सेटिंग पर वापस जाएं',
     closeSettings: 'सेटिंग बंद करें',
-    goToTab: 'सेटिंग टैब {{number}} पर जाएं',
     editProfile: 'प्रोफ़ाइल में बदलाव करें',
     logOut: 'लॉग आउट करें',
     yourAccount: 'आपका खाता',

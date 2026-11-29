@@ -12,7 +12,6 @@ import {
   fillTemplateTrigger,
   mapStepTexts,
   needsDecision,
-  type ReferenceAccess,
   type ReferenceChoice,
   type ReferenceState,
   referenceState,
@@ -65,7 +64,7 @@ export function createTemplateActivation(args: {
   template: Accessor<RoutineTemplate>;
   activator: Accessor<Activator | undefined>;
   /** Whether the activator can open each mentioned item, by item ID. */
-  access: Accessor<ReadonlyMap<string, ReferenceAccess>>;
+  access: Accessor<ReadonlyMap<string, boolean>>;
 }) {
   const [choices, setChoices] = createSignal<
     ReadonlyMap<string, ReferenceChoice>

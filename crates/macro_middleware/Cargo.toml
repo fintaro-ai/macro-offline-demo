@@ -5,33 +5,30 @@ publish = false
 version = "0.1.0"
 
 [features]
-all = ["cloud_storage", "tracking", "usage"]
+all = ["cloud_storage", "tracking"]
 cloud_storage = [
-  "dep:share_permission_db_utils",
+  "dep:entity_access_db_utils",
+  "dep:macro_user_id",
   "macro_db_client",
 ]
 default = ["all"]
 macro_db_client = ["dep:macro_db_client", "dep:sqlx"]
 tracking = ["dep:ip_extractor"]
-usage = ["dep:analytics_client", "dep:macro_auth"]
 
 [dependencies]
 agent_correlation = { path = "../agent_correlation" }
-analytics_client = { path = "../analytics_client", optional = true }
 anyhow = { workspace = true }
 axum = { workspace = true, features = ["macros"] }
+entity_access_db_utils = { path = "../entity_access_db_utils", optional = true }
 ip_extractor = { path = "../ip_extractor", optional = true }
-macro_auth = { path = "../macro_auth", optional = true }
 macro_db_client = { path = "../macro_db_client", optional = true }
+macro_user_id = { path = "../macro_user_id", optional = true }
 macro_uuid = { path = "../macro_uuid" }
 model = { path = "../model" }
+model-entity = { path = "../model-entity" }
+models_permissions = { path = "../models_permissions" }
 serde = { workspace = true }
-share_permission_db_utils = { path = "../share_permission_db_utils", optional = true }
 sqlx = { workspace = true, optional = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
-
-[dev-dependencies]
-macro_auth = { path = "../macro_auth", features = ["testing"] }
-tower = { workspace = true, features = ["util"] }

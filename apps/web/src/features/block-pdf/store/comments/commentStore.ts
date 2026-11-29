@@ -20,3 +20,8 @@ export function usePdfCommentProjection() {
   const freeComments = useFreeComments();
   return createMemo(() => [...highlightComments(), ...freeComments()]);
 }
+
+export const useHasComments = () => {
+  const comments = usePdfComments().all;
+  return () => comments().length > 0;
+};

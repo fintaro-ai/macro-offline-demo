@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 export default {
   // Creatable entries: label, command description, launcher hint
   emailLabel: 'Email',
@@ -9,7 +8,7 @@ export default {
   agentDescription: 'Create agent session',
   agentHint: 'Dedicated Agent Session',
   routineLabel: 'Routine',
-  routineDescription: `Run a model or agent on a schedule or ${APP_NAME} activity`,
+  routineDescription: 'Run a model or agent on a schedule or Macro activity',
   routineHint: 'Schedules and activity triggers',
   databaseLabel: 'Database',
   databaseDescription: 'Create database',
@@ -224,7 +223,8 @@ export default {
   projectExample3: 'Migration',
   projectShortTagline: 'Organize related tasks',
   reminderTagline: 'Nudge yourself at a time you pick',
-  reminderDetails: `Set a reminder for something you want to revisit.\nChoose a time and let ${APP_NAME} bring it back.`,
+  reminderDetails:
+    'Set a reminder for something you want to revisit.\nChoose a time and let Macro bring it back.',
   reminderExample1: 'Call back',
   reminderExample2: 'Check in Friday',
   reminderExample3: 'Renew license',
@@ -314,7 +314,8 @@ export default {
   guideProject: 'Group related tasks around a shared goal.',
   guideTag: 'Label work so you can organize and filter it across projects.',
   guideConversation: 'Start a conversation with an existing agent.',
-  guideWorkAgent: `Create an assistant with instructions and access to your ${APP_NAME} workspace.`,
+  guideWorkAgent:
+    'Create an assistant with instructions and access to your Macro workspace.',
   guideCodingAgent: 'Create an agent that works in a connected coding harness.',
   guideRoutine: 'Set up an agent to run on a recurring schedule.',
   guideCompany:
@@ -334,4 +335,55 @@ export default {
   guideDatabase: 'Organize records with custom fields and views.',
   guideForm: 'Collect structured responses through a shareable form.',
   guideInThisFolder: 'Create one in this folder.',
+  taskTemplates: 'Templates',
+  taskTemplateReset: 'Reset',
+  taskTemplateUpdate: 'Update template',
+  taskTemplateNone: 'No template',
+  taskTemplateNew: 'New template',
+  taskTemplateEdit: 'Edit template',
+  taskTemplateShareVisibility: 'Share with team',
+  taskTemplateSelected: 'Template: {{name}}',
+  taskTemplateSwitchTitle: 'Switch template?',
+  taskTemplateSwitchBody:
+    'Replace the current fields, task title, and description? Your launch context will stay.',
+  taskTemplateSwitch: 'Switch template',
+  taskCreate: 'Create task',
+  taskCreateMore: 'Create another',
+  taskTemplatePickerTitle: 'Task templates',
+  taskTemplateSearch: 'Search templates',
+  taskTemplatePersonal: 'Personal',
+  taskTemplateTeam: 'Team',
+  taskTemplateEmpty: 'No templates yet',
+  taskTemplateNoMatches: 'No templates found',
+  taskTemplateLoadError: 'Could not load task templates.',
+  taskTemplateRetry: 'Try again',
+  taskTemplateCreate: 'Create template',
+  taskTemplateSaveTitle: 'Save task template',
+  taskTemplateEditTitle: 'Edit task template',
+  taskTemplateName: 'Template name',
+  taskTemplateProperties: 'Properties',
+  taskTemplateRemoveProperty: 'Remove property {{name}}',
+  taskTemplateDescription: 'Description template',
+  taskTemplateMarkdownHint:
+    'Supports Markdown, including headings and checklists.',
+  taskTemplateShareWithTeam: 'Share with {{name}}',
+  taskTemplateNamePlaceholder: 'Template name',
+  taskTemplateSave: 'Save template',
+  taskTemplateSaving: 'Saving…',
+  taskTemplateCancel: 'Cancel',
+  taskTemplateEditNamed: 'Edit template {{name}}',
+  taskTemplateDeleteNamed: 'Delete template {{name}}',
+  taskTemplateDeleteTitle: 'Delete “{{name}}”?',
+  taskTemplateDeleteBody:
+    'This removes the template for everyone who can use it. Existing tasks are unchanged.',
+  taskTemplateDelete: 'Delete template',
+  taskTemplateCreationConflict:
+    'Template creation input changed. Restore the original draft or start a new template after checking whether the first save succeeded.',
+  taskTemplateSaveError: 'Could not save the template. Try again.',
+  taskTemplateDeleteError: 'Could not delete the template. Try again.',
+  taskTemplateConflict:
+    'This template changed. Reopen it to load the latest version before saving.',
+  taskTemplateSaved: 'Task template saved',
+  taskTemplateUnavailableProperties:
+    'Some template properties are no longer available and were not applied.',
 };

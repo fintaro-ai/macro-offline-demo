@@ -27,7 +27,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 2ba9234115e13a1e05d8adee5092600ab7d345a4d28a1a55d515e39b6828d7ca
+        checksum/config: 1f3a085dfbb8481f31e12fa48952fa15b1a0ea35478ee38557d31829493b0282
       labels:
         app.kubernetes.io/component: distributor
         app.kubernetes.io/instance: tempo

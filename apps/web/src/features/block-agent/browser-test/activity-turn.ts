@@ -239,17 +239,6 @@ const BEATS: Beat[] = [
   },
 ];
 
-const TASK_CREATE_BEATS: Beat[] = [
-  {
-    kind: 'program',
-    operations: [
-      op('Create Task'),
-      op('Present Session View', 450, { fails: true }),
-    ],
-  },
-  { kind: 'text', text: 'I created the task.' },
-];
-
 /** What the harness has saved for each program, by execution ID. */
 const records = new Map<string, ExecutionRecord>();
 
@@ -329,11 +318,7 @@ const executionId = (n: number) =>
  * Replays the turn. `speed` divides every delay; `summarize` publishes the
  * session summarizer's line for each stretch, as the server would.
  */
-export async function playTurn(options: {
-  speed: number;
-  summarize: boolean;
-  taskCreate?: boolean;
-}) {
+export async function playTurn(options: { speed: number; summarize: boolean }) {
   const model: Model = { parts: [], rows: new Map() };
   const commit = () =>
     setState('message', reconcile(structuredClone(reply(model, null))));
@@ -347,7 +332,7 @@ export async function playTurn(options: {
   setState({ inFlight: true, done: false });
   commit();
   await sleep(900);
-  for (const beat of options.taskCreate ? TASK_CREATE_BEATS : BEATS) {
+  for (const beat of BEATS) {
     await match(beat)
       .with({ kind: 'text' }, ({ text }) => {
         const index = model.parts.push({ kind: 'text', text: '' }) - 1;

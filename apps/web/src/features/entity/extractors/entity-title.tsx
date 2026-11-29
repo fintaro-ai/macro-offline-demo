@@ -3,8 +3,7 @@ import { channelListName } from '@channel/group-chat-name';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { unifiedListMarkdownTheme } from '@core/component/LexicalMarkdown/theme';
 import { blockNameToDefaultFile } from '@core/constant/allBlocks';
-import { parseSearchHighlightSegments } from '@core/util/searchHighlight';
-import { formatDocumentTitle } from '@service-storage/util/filename';
+import { formatDocumentName } from '@service-storage/util/filename';
 import { type JSX, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import { type EntityData, isGithubPrEntity } from '../types/entity';
@@ -12,7 +11,11 @@ import { isSearchEntity } from '../types/search';
 
 function extractRawTitle(entity: EntityData): JSX.Element {
   return match<EntityData, JSX.Element>(entity)
-    .with({ type: 'document' }, (e) => formatDocumentTitle(e.name, e.fileType))
+    .with({ type: 'document' }, (e) =>
+      formatDocumentName(e.name, e.fileType, {
+        fullyQualifiedBlockName: true,
+      })
+    )
     .with({ type: 'initiative' }, (e) => e.name || 'Untitled project')
     .with({ type: 'project' }, (e) => e.name)
     .with({ type: 'channel' }, (e) => channelListName(e))
@@ -58,17 +61,12 @@ function extractRawTitle(entity: EntityData): JSX.Element {
 
 function extractSearchHighlight(entity: EntityData): string | undefined {
   if (!isSearchEntity(entity)) return undefined;
-
-  const highlight = entity.search.nameHighlight ?? undefined;
-  if (!highlight || entity.type !== 'document') return highlight;
-
-  const name = parseSearchHighlightSegments(highlight)
-    .map((segment) => segment.text)
-    .join('');
-  const title = formatDocumentTitle(name, entity.fileType);
-  return highlight + title.slice(name.length);
+  return entity.search.nameHighlight ?? undefined;
 }
 
+/** A search result's highlighted name is inert like its snippet: a highlight
+ * splits a URL in the name, so a live link there would open only its first
+ * part. */
 export function EntityTitle(props: { entity: EntityData }) {
   const titleData = () => {
     const searchHighlight = extractSearchHighlight(props.entity);
@@ -91,6 +89,7 @@ export function EntityTitle(props: { entity: EntityData }) {
       fallback={<span class="truncate">{titleData().text}</span>}
     >
       <StaticMarkdown
+        inert
         markdown={titleData().text as string}
         theme={unifiedListMarkdownTheme}
         singleLine={true}

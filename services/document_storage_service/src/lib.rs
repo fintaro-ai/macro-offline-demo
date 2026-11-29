@@ -3,7 +3,6 @@
 //! link this library, so the service compiles once and caches as one rlib.
 
 mod api;
-mod call_media;
 mod config;
 mod db_pools;
 mod external_chat;
@@ -17,5 +16,3 @@ mod service;
 /// The service's OpenAPI document, rendered by the `*_openapi` binary.
 pub use api::swagger::ApiDoc;
 pub use server::run;
-
-mod starter_content;

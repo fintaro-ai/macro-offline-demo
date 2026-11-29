@@ -86,7 +86,6 @@ pub struct RigTurnEngine {
     entity_routing: Arc<dyn EntityRoutingPolicy>,
     tool_context: ToolServiceContext,
     gate: Arc<dyn NativeToolGate>,
-    supported_models: Vec<&'static str>,
 }
 
 impl RigTurnEngine {
@@ -111,9 +110,6 @@ impl RigTurnEngine {
             entity_routing: Arc::new(NoEntityRouting),
             tool_context,
             gate: Arc::new(UngatedNativeTools),
-            supported_models: crate::domain::models::advertised_models(
-                agent::cerebras_is_configured(),
-            ),
         }
     }
 
@@ -164,7 +160,7 @@ impl<Context> GatedToolSet<Context> {
     /// server the tool was registered under, never by its name's server
     /// segment, which another server's name can mangle to.
     fn reaches_remote_server(&self, tool_name: &str) -> bool {
-        tool_name.starts_with(mcp_select::MANGLED_PREFIX)
+        tool_name.starts_with(mcp_toolset::MANGLED_PREFIX)
             && self
                 .remote
                 .as_ref()
@@ -195,7 +191,7 @@ where
                 }));
             }
             let native = !UNGATED_NATIVE_TOOLS.contains(&tool_name)
-                && !tool_name.starts_with(mcp_select::MANGLED_PREFIX);
+                && !tool_name.starts_with(mcp_toolset::MANGLED_PREFIX);
             let arguments = if native {
                 // A tool that uses nobody's access (the web, Macro's help)
                 // takes no account and waits for nobody, but still asks the
@@ -310,7 +306,7 @@ async fn check_unless_cancelled(
 
 fn add_native_actor_schema(name: &str, schema: &mut schemars::Schema) {
     if !UNGATED_NATIVE_TOOLS.contains(&name)
-        && !name.starts_with(mcp_select::MANGLED_PREFIX)
+        && !name.starts_with(mcp_toolset::MANGLED_PREFIX)
         && agent_egress::domain::approval::spends_owner_access("macro", name)
         && let Some(schema) = schema.as_object_mut()
     {
@@ -417,7 +413,7 @@ impl NativeTools {
 
 impl TurnEngine for RigTurnEngine {
     fn supported_models(&self) -> &[&str] {
-        &self.supported_models
+        crate::domain::models::advertised_models()
     }
 
     fn run_turn(&self, request: TurnRequest) -> mpsc::Receiver<Result<StreamPart, AgentError>> {
@@ -432,7 +428,10 @@ impl TurnEngine for RigTurnEngine {
         let tool_context = self.tool_context.clone();
         let gate = Arc::clone(&self.gate);
         let metering = agent::MeteringContext::current();
-        tokio::spawn(
+        // A turn whose content is withheld keeps it withheld in its task.
+        let withheld = genai_telemetry::content_withheld();
+        tokio::spawn(genai_telemetry::withhold_content_if(
+            withheld,
             agent::MeteringContext::carry(metering, async move {
                 let mut request = request;
                 let Some(model) = select_auto_model(auto_model.as_ref(), &request).await else {
@@ -468,7 +467,7 @@ impl TurnEngine for RigTurnEngine {
                 forward_turn_result(turn, &parts).await;
             })
             .in_current_span(),
-        );
+        ));
         receiver
     }
 }
@@ -693,14 +692,13 @@ async fn drive_turn(
     // Chat's tools with the session's prompt: the user tools (`SendEmail`,
     // `CreateCalendarEvent`) defer to the user, and this runtime finishes
     // them in the turn through `reviewer`.
-    let (system_prompt, toolset, deferred, new_docs, loaded_skills, standard) = if summarizing {
+    let (system_prompt, toolset, deferred, received_docs, loaded_skills) = if summarizing {
         (
             SystemPrompt::from(instructions.unwrap_or_default()),
             Arc::new(AsyncToolCollection::<InMemToolContext>::new()),
             Arc::from(Vec::new()),
             Vec::new(),
             Vec::new(),
-            None,
         )
     } else {
         let user_messages: Vec<String> = messages
@@ -756,12 +754,8 @@ async fn drive_turn(
                 selection.loaded,
             )
         };
-        let (user_memory, sdk_docs, loaded_skills, task_standard) = tokio::join!(
-            fetch_user_memory(memory, &owner),
-            docs,
-            loaded_skills,
-            base_context.task_standard(&owner)
-        );
+        let (user_memory, sdk_docs, loaded_skills) =
+            tokio::join!(fetch_user_memory(memory, &owner), docs, loaded_skills);
         let mut prompt = system_prompt(
             if routed {
                 &native_tools.routed_prompt
@@ -775,28 +769,22 @@ async fn drive_turn(
             user_memory.as_deref(),
         );
         prompt.record(PromptSection::SdkDocs, &sdk_docs);
-        let new_docs = routing.docs.add(session_id, &user_messages, sdk_docs);
-        let standard = task_standard.map(|skill| prompt::task_standard::TaskStandardSkill {
-            document_id: skill.document_id.to_string(),
-            name: skill.name,
-        });
+        let received_docs = routing.docs.add(session_id, &user_messages, sdk_docs);
         if unseen {
             (
                 prompt,
                 Arc::clone(&native_tools.unseen),
                 Arc::from(Vec::new()),
-                new_docs,
+                received_docs,
                 loaded_skills,
-                standard,
             )
         } else {
             (
                 prompt,
                 native_tools.for_turn(user_input.is_some()),
                 Arc::clone(&native_tools.deferred),
-                new_docs,
+                received_docs,
                 loaded_skills,
-                standard,
             )
         }
     };
@@ -837,8 +825,7 @@ async fn drive_turn(
         .with_speed(speed)?
         .with_genai_telemetry(false)
         .with_streamed_tool_calls()
-        .with_tool_result_limit(tool_results.clone())
-        .with_task_standard(standard);
+        .with_tool_result_limit(tool_results.clone());
     // Only the loop's own model calls run on the agent's key, so only they are
     // recorded against it; tools keep `usage_ctx`, since they call models on
     // Macro's keys.
@@ -919,11 +906,11 @@ async fn drive_turn(
     let remote = mcp_tools.clone();
     let toolset: Arc<dyn AiToolSet<_> + Send + Sync> = match mcp_tools {
         Some(mcp) if unseen => Arc::new(
-            mcp_select::CombinedToolSet::new(toolset, unseen::CodeModeOnly::new(mcp))
+            mcp_toolset::CombinedToolSet::new(toolset, unseen::CodeModeOnly::new(mcp))
                 .with_eager_mcp_tools(crate::domain::mcp::CODE_MODE_MCP_TOOLS),
         ),
         Some(mcp) => Arc::new(
-            mcp_select::CombinedToolSet::new(toolset, mcp)
+            mcp_toolset::CombinedToolSet::new(toolset, mcp)
                 .with_eager_mcp_tools(EAGER_INTERNAL_MCP_TOOLS),
         ),
         None => toolset,
@@ -958,7 +945,7 @@ async fn drive_turn(
     // Documentation and loaded skills ride with the request that received
     // them, in the model's copy of the conversation only.
     let mut messages = messages;
-    crate::domain::turn_docs::inject(&mut messages, &new_docs);
+    crate::domain::turn_docs::inject(&mut messages, &received_docs);
     crate::domain::skill_routing::inject(&mut messages, &loaded_skills);
     let rig_messages = agent::to_rig_messages_limited(&messages, &tool_results);
     let result = async {

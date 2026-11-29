@@ -12,8 +12,6 @@ pub enum ChatPreview {
 
 pub enum ChatPreviewV2 {
     Found(ChatPreviewData),
-    /// In the trash of someone other than the viewer.
-    InOthersTrash(WithChatId),
     DoesNotExist(WithChatId),
 }
 

@@ -1,11 +1,7 @@
-#[cfg(test)]
-mod test;
-
-/// Gets a documents shas using it's document version id, none for another document's version
+/// Gets a documents shas using it's document version id
 #[tracing::instrument(skip(db))]
 pub async fn get_document_shas(
     db: &sqlx::Pool<sqlx::Postgres>,
-    document_id: &str,
     document_version_id: i64,
 ) -> anyhow::Result<Vec<String>> {
     let result = sqlx::query!(
@@ -13,12 +9,9 @@ pub async fn get_document_shas(
     SELECT 
         bp.sha
     FROM "BomPart" bp
-    JOIN "DocumentBom" db ON bp."documentBomId" = db.id
-    WHERE db.id = $1
-    AND db."documentId" = $2
+    WHERE bp."documentBomId" = $1
     "#,
-        document_version_id,
-        document_id
+        document_version_id
     )
     .map(|r| r.sha)
     .fetch_all(db)

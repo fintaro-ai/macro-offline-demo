@@ -1,13 +1,11 @@
-import { ENABLE_SCHEDULED_ACTIONS } from '@core/constant/featureFlags';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import {
   type FetchWithTokenErrorCode,
-  type FetchWithTokenInit,
   fetchWithToken,
 } from '@core/util/fetchWithToken';
 import type { ObjectLike, ResultError } from '@core/util/result';
 import { type SafeFetchInit, statusError } from '@core/util/safeFetch';
-import { err, ok, type Result } from 'neverthrow';
+import { ok, type Result } from 'neverthrow';
 import {
   type AI_USAGE_LIMIT_ERROR,
   aiUsageErrorResponseHandler,
@@ -51,6 +49,7 @@ import {
   getRecordSuggestionsViewedUrl,
   getRegenerateSuggestionsUrl,
   getRestoreSuggestionUrl,
+  getStopSuggestionRunUrl,
 } from './generated/client';
 import type {
   AcceptSuggestionRequest,
@@ -78,6 +77,11 @@ import type {
   UnusableKnob,
 } from './generated/schemas';
 
+import {
+  type ROUTINE_LIMIT_ERROR,
+  routineLimitErrorResponseHandler,
+} from './routine-limit';
+
 /** How `POST /suggestions/regenerate` answered. */
 export type RegenerateAnswer =
   | { kind: 'started' }
@@ -85,22 +89,6 @@ export type RegenerateAnswer =
   | { kind: 'cooldown'; availableAt: string };
 
 const scheduledActionHost: string = SERVER_HOSTS['scheduled-action'];
-
-export async function fetchScheduledAction<
-  T extends ObjectLike,
-  ErrorCode extends string = never,
->(
-  path: string,
-  init?: FetchWithTokenInit<ErrorCode>
-): Promise<Result<T, ResultError<FetchWithTokenErrorCode | ErrorCode>[]>> {
-  if (!ENABLE_SCHEDULED_ACTIONS) {
-    return err([
-      { code: 'HTTP_ERROR', message: 'Scheduled actions are disabled' },
-    ]);
-  }
-
-  return fetchWithToken<T, ErrorCode>(`${scheduledActionHost}${path}`, init);
-}
 
 function scheduledActionFetch(
   url: string,
@@ -116,7 +104,7 @@ function scheduledActionFetch<T extends ObjectLike = never>(
 ):
   | Promise<Result<T, ResultError<FetchWithTokenErrorCode>[]>>
   | Promise<Result<void, ResultError<FetchWithTokenErrorCode>[]>> {
-  return fetchScheduledAction<T>(url, init);
+  return fetchWithToken<T>(`${scheduledActionHost}${url}`, init);
 }
 
 export const scheduledActionClient = {
@@ -173,33 +161,39 @@ export const scheduledActionClient = {
     body: ActionConfiguration,
     options: { suggestionId?: string } = {}
   ) =>
-    scheduledActionFetch<ScheduledAction>(
+    fetchWithToken<ScheduledAction, typeof ROUTINE_LIMIT_ERROR>(
       options.suggestionId
-        ? `/scheduled-actions?${new URLSearchParams({ suggestion_id: options.suggestionId })}`
-        : '/scheduled-actions',
-      { method: 'POST', body: JSON.stringify(body) }
+        ? `${scheduledActionHost}/scheduled-actions?${new URLSearchParams({ suggestion_id: options.suggestionId })}`
+        : `${scheduledActionHost}/scheduled-actions`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+        errorResponseHandler: routineLimitErrorResponseHandler,
+      }
     ),
 
   updateSchedule: async (args: {
     scheduleId: string;
     body: ActionConfigurationUpdate;
   }) =>
-    scheduledActionFetch<ScheduledAction>(
-      `/scheduled-actions/${args.scheduleId}`,
+    fetchWithToken<ScheduledAction, typeof ROUTINE_LIMIT_ERROR>(
+      `${scheduledActionHost}/scheduled-actions/${args.scheduleId}`,
       {
         method: 'PUT',
         body: JSON.stringify(args.body),
+        errorResponseHandler: routineLimitErrorResponseHandler,
       }
     ),
 
   setEnabled: async (args: { scheduleId: string; enabled: boolean }) =>
-    scheduledActionFetch<ScheduledAction>(
-      `/scheduled-actions/${args.scheduleId}/enabled`,
+    fetchWithToken<ScheduledAction, typeof ROUTINE_LIMIT_ERROR>(
+      `${scheduledActionHost}/scheduled-actions/${args.scheduleId}/enabled`,
       {
         method: 'PUT',
         body: JSON.stringify({
           enabled: args.enabled,
         } satisfies SetScheduledActionEnabled),
+        errorResponseHandler: routineLimitErrorResponseHandler,
       }
     ),
 
@@ -212,10 +206,16 @@ export const scheduledActionClient = {
   },
 
   runNow: async (args: { scheduleId: string }) =>
-    fetchScheduledAction<InProgressExecution, typeof AI_USAGE_LIMIT_ERROR>(
-      `/scheduled-actions/${args.scheduleId}/execute`,
+    fetchWithToken<InProgressExecution, typeof AI_USAGE_LIMIT_ERROR>(
+      `${scheduledActionHost}/scheduled-actions/${args.scheduleId}/execute`,
       { method: 'POST', errorResponseHandler: aiUsageErrorResponseHandler }
     ),
+
+  /** Stop the run in progress; with none running, nothing changes. */
+  stopRun: async (args: { scheduleId: string }) =>
+    scheduledActionFetch(`/scheduled-actions/${args.scheduleId}/stop`, {
+      method: 'POST',
+    }),
 
   listHistory: async (args: { scheduleId: string }) =>
     scheduledActionFetch<ExecutionRecordResponse[]>(
@@ -251,11 +251,14 @@ export const scheduledActionClient = {
 
   /** Have AI draft a routine or one of its steps, its code checked as saving would. */
   draftRoutine: async (body: DraftRoutineRequest) =>
-    fetchScheduledAction<Draft, DraftErrorCode>(`/scheduled-actions/drafts`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-      errorResponseHandler: draftErrorResponseHandler,
-    }),
+    fetchWithToken<Draft, DraftErrorCode>(
+      `${scheduledActionHost}/scheduled-actions/drafts`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+        errorResponseHandler: draftErrorResponseHandler,
+      }
+    ),
 
   /**
    * Start drafting in the background; the answer comes once drafting is
@@ -263,8 +266,8 @@ export const scheduledActionClient = {
    * that start began.
    */
   startRoutineDraftJob: async (body: StartDraftJobRequest) =>
-    fetchScheduledAction<DraftJob, DraftJobErrorCode>(
-      `/scheduled-actions/draft-jobs`,
+    fetchWithToken<DraftJob, DraftJobErrorCode>(
+      `${scheduledActionHost}/scheduled-actions/draft-jobs`,
       {
         method: 'POST',
         body: JSON.stringify(body),
@@ -315,9 +318,13 @@ export const scheduledActionClient = {
     }),
 
   activateTemplate: (args: { templateId: string; body: ActionConfiguration }) =>
-    scheduledActionFetch<ScheduledAction>(
-      `/scheduled-actions/${args.templateId}/template/activate`,
-      { method: 'POST', body: JSON.stringify(args.body) }
+    fetchWithToken<ScheduledAction, typeof ROUTINE_LIMIT_ERROR>(
+      `${scheduledActionHost}/scheduled-actions/${args.templateId}/template/activate`,
+      {
+        method: 'POST',
+        body: JSON.stringify(args.body),
+        errorResponseHandler: routineLimitErrorResponseHandler,
+      }
     ),
 
   /**
@@ -341,8 +348,8 @@ export const scheduledActionClient = {
     Result<{ changed?: Suggestion }, ResultError<FetchWithTokenErrorCode>[]>
   > => {
     let changed: SuggestionChanged | undefined;
-    const result = await fetchScheduledAction<{}>(
-      getAcceptSuggestionUrl(args.suggestionId),
+    const result = await fetchWithToken<{}>(
+      `${scheduledActionHost}${getAcceptSuggestionUrl(args.suggestionId)}`,
       {
         method: 'POST',
         body: JSON.stringify(args.body),
@@ -376,8 +383,8 @@ export const scheduledActionClient = {
     Result<RegenerateAnswer, ResultError<FetchWithTokenErrorCode>[]>
   > => {
     let refusal: RegenerateAnswer | undefined;
-    const result = await fetchScheduledAction<{}>(
-      getRegenerateSuggestionsUrl(args),
+    const result = await fetchWithToken<{}>(
+      `${scheduledActionHost}${getRegenerateSuggestionsUrl(args)}`,
       {
         method: 'POST',
         errorResponseHandler: async (response) => {
@@ -405,6 +412,12 @@ export const scheduledActionClient = {
   /** Take back the caller's own dismissal, within a few minutes of it. */
   restoreSuggestion: (args: { suggestionId: string }) =>
     scheduledActionFetch(getRestoreSuggestionUrl(args.suggestionId), {
+      method: 'POST',
+    }),
+
+  /** Stop a suggestion's run and keep the suggestion: it is open again once the run stops. */
+  stopSuggestionRun: (args: { suggestionId: string }) =>
+    scheduledActionFetch(getStopSuggestionRunUrl(args.suggestionId), {
       method: 'POST',
     }),
 

@@ -4,11 +4,9 @@ For DSS sync rollout checks, use PostHog flag `sync-via-gateway` (dev and
 production) and recreate document sessions after the client receives the updated
 flag. A reload can initially read PostHog's cached value; open sessions do not
 change transport when the remote value changes. Off or unknown flag values use a
-direct sync-service WebSocket per document. With the flag on, signed-in sessions
-multiplex document frames over a dedicated DSS `/sync/ws` socket. Signed-out
-readers use the direct document socket with a document-scoped token. Confirm
-all DSS replicas have the sync endpoint before enabling. Notification traffic
-still uses connection gateway.
+direct sync-service WebSocket per document; on multiplexes document frames over
+a dedicated DSS `/sync/ws` socket. Confirm all DSS replicas have the sync
+endpoint before enabling; notification traffic still uses connection gateway.
 Verify two clients converge after concurrent edits, a large update, and a forced
 sync disconnect with pending edits. The historical flag name is unchanged. Local stacks can override with `VITE_SYNC_VIA_GATEWAY=true` or `false`.
 
@@ -28,6 +26,14 @@ horizontally and removal remains available without hover. Composer fixture
 screenshots: [desktop](media/share-images/desktop.png) and
 [phone](media/share-images/mobile.png).
 
+If account or CRM access changes while a document or file is still loading,
+its load retries once with fresh permissions and content in both Drive and
+standalone file views. Check a cold file open
+with local storage delayed: the file should finish opening after recovery. A
+revoked file stays unavailable, and a second interruption leaves the existing
+retry control. An already-open editor does not reload merely because the cache
+finishes starting.
+
 Opening a document or file in a Drive, Home, CRM or Tasks detail view (tasks,
 snippets and skills included) records the open once in the user's history,
 which orders Recents and Cmd+K. On dev, expect one `POST /history/document/<id>`
@@ -42,10 +48,7 @@ not hold yet is loaded by id (one `HistoryViewItem` request) after the history
 POST succeeds. To check that case, open a document that empty Cmd+K does not
 list.
 
-Verify **Public → View** links in a fresh signed-out browser context. For
-Markdown, **Copy Link** returns `/app/drive/md/<id>` on the current web origin.
-Self-hosted deployments must serve the app shell on that path and its legacy
-alias without automatically redirecting to SSO. The
+Verify **Public → View** links in a fresh signed-out browser context. The
 `/app/drive/md/<id>` route (including folder/tab document links and legacy
 `/app/md/<id>` redirects) must show the document without private Drive lists or
 folder navigation, on desktop and touch devices. The login banner may remain;
@@ -53,16 +56,12 @@ it must not replace the public document. Signed-out readers see **Sign in to vie
 comments**, not a comment-fetch error or composer. While identity is unresolved,
 the discussion shows neither comments nor a sign-in prompt; throttle the preview
 auth response to check this on desktop and touch devices. Account-only lists, contacts,
-notification preferences and read markers, interface-language and email-provider reads, activity,
-and account WebSockets must stay idle until sign-in. Public document metadata,
-properties, and sync still load normally.
+notifications, activity, and gateway/storage WebSockets must stay idle until
+sign-in; public document metadata, properties, and sync still load normally.
 Check that signing in restores account services and signing out stops them.
 Private files still prompt for sign-in. Signed-out Drive list URLs (My Files,
 Recent, Shared with me, or folders without a document target) show **Sign in to
 view your files** with Login and Sign Up actions, never an indefinite loader.
-After revoking a link, close and reopen it in the same signed-out tab as well
-as in a fresh browser context. Reopening and reconnecting each require a fresh
-document token.
 
 Opening a private file link while signed in shows **You don't have access to
 this file**, the signed-in email, and **Request access**. View is selected by
@@ -79,9 +78,6 @@ a failed background refresh must not restore the revoked document. The denied
 view shows **Loading access requests…** until its own request-state read lands,
 never a request row or **Could not load access requests** left over from before
 the change, and a document deleted while it is open shows the not-found view.
-Verify access removal in two browser sessions. Keep an editor open as the
-recipient, remove its last grant as the owner, and check that the recipient is
-returned to Request access and that subsequent edits do not reach the owner.
 
 In **People with access**, a non-owner can use **Request access** beneath the
 owner to request a supported upgrade (**Comment** or **Edit**). PDFs offer
@@ -92,9 +88,11 @@ to request again.
 This workflow also applies to the existing chat, folder, project, database, call,
 and agent-session Share menus, using the access levels that each supports.
 
-Reviewers see a pending count on **Share**. Entering an item with pending requests
+Reviewers see a pending count on **Share**, after its label (after the icon
+where the header hides the label), and its tooltip and accessible name read
+"N pending permission requests". Entering an item with pending requests
 opens Share once for that visit; requests arriving during the visit update the
-badge. On mobile, review requests in the **People** tab. **Permission requests**
+count. On mobile, review requests in the **People** tab. **Permission requests**
 lets a reviewer choose an access level and **Grant access**, or **Deny**. Team
 owners/admins and the human responsible for a bot-owned item review on its behalf.
 Only the first review of a request succeeds. Grants notify the requester; denials
@@ -123,6 +121,15 @@ by documents, tasks, snippets, canvas, and file blocks; unavailable metadata is
 labeled rather than inferred. Canvas and file breadcrumb names follow live
 renames, including the tab title and title menu. Rename an open canvas and confirm
 its header updates immediately without reloading or remounting the editor.
+
+A document title saves 400ms after the last keystroke, and at once when the
+document closes. Create a document, type part of its title, pause, type the
+rest quickly, press Enter and type into the body: the whole title stays and
+survives a reload. The saved name never replaces a title with a save waiting
+or in flight, so delay GraphQL responses by about 1.5s to check it. After the
+title's save succeeds, a rename made elsewhere during it can show once the
+title has no newer edits; if the save reports a failure, the typed title stays
+on screen.
 
 Editable documents show matching **Add tags** and **Add property** pills below
 the title. Once tags are applied, **Add tags** becomes the existing tag name or
@@ -987,26 +994,17 @@ service; the frontend alone cannot test their hosted path.
 
 ## Desktop file drops
 
-In a rebuilt desktop app (macOS from Finder, Linux from the file manager), drag
-a PNG and a PDF into a
+In a rebuilt macOS desktop app, drag a PNG and a PDF from Finder into a
 disposable Markdown document, then into channel and AI chat attachment inputs.
 Check that each drop shows the upload feedback and adds each file once, with
 images rendered inline in Markdown and attachments visible in the composers.
 Try multiple files and a second drop after the first completes. Discard unsent
 drafts after checking. Also check that the file picker still attaches files.
 
-Use an actual file-manager drag for this check: synthetic browser events bypass
-Tauri's native interception and cannot verify the desktop window configuration
-or the Linux re-dispatch.
+Use an actual Finder drag for this check: synthetic browser events bypass
+Tauri's native interception and cannot verify the desktop window configuration.
 The setting and native rebuild requirement are documented in the
 [web agent guide](../../apps/web/AGENTS.md#desktop-file-drops).
-
-## Uploaded file names
-
-Files shows the extensions of uploaded PDFs, CSVs, Word files, presentations
-and videos in the list and desktop breadcrumb. Search results show them too.
-Opening a CSV from Files on mobile also shows the extension in the file header.
-A matching suffix already present in the name is shown once.
 
 ## Folder uploads
 
@@ -2494,10 +2492,9 @@ stay text instead of becoming mentions, long pastes do not collapse into a
    focused**.
 2. `type_text` the title, then `submitKey: "Enter"` to drop into the body. Tab
    from the title also moves to the start of the body, without inserting a
-   paragraph. While a document is open, Tab and Shift+Tab never switch the
-   hosting view's tabs (e.g. Drive's My Files / Recent): opened from Drive,
-   focus a non-editable control in the document, press Tab, and the
-   document must stay open.
+   paragraph. While a document is open, Tab, Shift+Tab and the number keys
+   never leave it: opened from Drive, focus a non-editable control in the
+   document, press Tab and `2`, and the document must stay open.
 3. Type paragraphs with plain `type_text`; use Enter between paragraphs. Do NOT use `fill` —
    the editor is contenteditable and `fill` does not work on it.
 4. The document auto-saves continuously (collaborative CRDT; no save button). The tab title
@@ -2585,10 +2582,11 @@ Macro people and groups are pinned. The PostHog `disable-crm-contact-search`
 kill switch removes contact results and disables their search while leaving
 companies and Macro users available; existing contact mentions still work.
 Override locally with `VITE_DISABLE_CRM_CONTACT_SEARCH=true`. Results include cached companies even if they are
-absent from the first 500 companies in the REST Quick Access feed; the REST feed
-remains a fallback. Cache search covers synchronized companies, not the entire CRM.
+absent from the first 500 companies of the company suggestion feed, a GraphQL
+Soup page (`QUICK_ACCESS_CRM_COMPANIES_ARGS`); that page remains a fallback. Cache
+search covers synchronized companies, not the entire CRM.
 
-To verify, search for a cached company absent from that REST page, select it, and
+To verify, search for a cached company absent from that GraphQL page, select it, and
 check that the inserted company mention points to the correct company. Also check
 searching by domain and that an open picker updates when companies finish hydrating.
 Discard unsent test drafts rather than sending them.
@@ -2662,8 +2660,14 @@ list and no Sales view reads a custom property.
 the name that the built-in property exists and what it links, with **Use
 Contacts** (or **Use Companies**), which leaves creation and opens that
 property's value instead. For every type but **Any Entity** the note adds that
-the type can't link to CRM records. **Create** still creates the property,
-except under a system property's exact name, which the server refuses.
+the type can't link to CRM records. **Create** still creates the property.
+A name that is exactly a built-in property's (`Contacts`, `Status`, `Owner`, in
+any case) cannot be used: the note says the name belongs to a built-in
+property, **Create** is disabled, and **Use <name>** appears when that property
+applies to the item being edited. A name already used by another of your (or
+your team's) properties is refused on **Create** with "A property with that
+name already exists", and repeated option values with "Duplicate values not
+allowed".
 Calls are linked automatically
 when they end, from their participants and the invitees of the calendar event
 carrying the meeting link; verify on a finished call's `Properties`.
@@ -2789,7 +2793,9 @@ Title navigation preserves the reference's block parameters, including message,
 thread, annotation, and document locations.
 Click the card frame to select its editor node; controls and embedded content
 handle their own clicks. Full embeds remain vertically resizable and scroll
-inside the inset preview. When verifying, check a canvas embed, a metadata-only
+inside the inset preview. Panning and zooming a canvas embed are local to the
+open preview. A previously saved canvas view supplies the initial position.
+When verifying, check a canvas embed, a metadata-only
 reference, and an editable task, including resize, menu actions, and keyboard
 access to the title and property controls.
 
@@ -2948,9 +2954,8 @@ preview replies per thread. Expand a thread to load its replies;
 `Load earlier messages` pages backward. Live updates preserve unsent replies
 and edits while updating the surrounding thread.
 
-Discussion and comment headers include the date for older messages (for example,
-`Yesterday at 4:37 PM` or `09/24/26 at 4:37 PM`). Regular channel timelines retain
-their date dividers and time-only message headers.
+Discussion and comment headers show when a message was sent
+[as channels do](channels.md#message-times).
 
 When verifying `@` mentions, compare the same person query in the document body
 and the Discussion composer: shared contacts use the same recent-interaction
@@ -3032,30 +3037,6 @@ stay under the pointer, survive resizing, and appear on the PDF after confirming
 Reopen the dialog and verify it stays centered during its opening animation and
 starts with an empty canvas. Cancelling must leave no empty signature box.
 
-## PDF download and print
-
-**Download** and **Print** in a PDF's file menu draw the markup into the pages
-in the browser (pdf-lib, loaded only then): highlights, underlines,
-strikeouts, text boxes, signatures, images and shapes, unsaved edits included.
-Comment threads become PDF notes holding their loaded comments. Annotations
-the PDF already held stay as they are; one the user moved, changed or deleted
-is removed and, unless deleted, drawn as the viewer shows it. An unmarked PDF
-downloads and prints unchanged. Text uses the standard PDF fonts, so
-characters outside Western European scripts print as `?`, and rewriting the
-file invalidates a digital signature it carried. An item that cannot be drawn
-(an image in another format) is left out with a toast saying some markup is
-missing. When drawing fails as a whole, for example on an encrypted PDF, both
-use the stored file; the download is named `<name> (original).pdf` and a toast
-says the markup is missing. A text box wraps at its saved width, which is
-narrower than the viewer shows it at most zoom levels, and keeps every line
-even past its saved height. Verify with a text box longer than its box, a
-highlight and a signature, open the download in another PDF reader, and check a page rotated
-by 90 degrees.
-
-Without the storage job socket, a PDF opens without its preprocess data (term
-definitions, cross references) instead of waiting for a job that never
-answers.
-
 ## Word (DOCX) editor
 
 When `enable-docx-editor` is on, uploaded `.docx` files open at
@@ -3068,12 +3049,6 @@ in the DOM. Edits sync through the sync service as you type: every open copy
 updates live and shows each collaborator's caret with their name
 (`[data-docx-peer]`).
 
-- A self-host without the storage job socket builds with
-  `VITE_ENABLE_DOCX_UPLOAD_WITHOUT_JOB=true`: with the editor on, the upload
-  then creates the document without a job id, and the local
-  `docx-unzip-worker` extracts the parts. When the storage socket is disabled
-  with `VITE_ENABLE_STORAGE_WEBSOCKET=false`, an upload that still requires a
-  job fails before creating a document.
 - Open a newly uploaded DOCX while it is still processing. The view stays
   loading and retries the original export once per second for up to 30 seconds,
   then renders as soon as extraction finishes without needing a reopen. If
@@ -3102,9 +3077,7 @@ updates live and shows each collaborator's caret with their name
   changes` / `Show tracked changes`, `Comment on selection`, `Find and
   replace` (viewers get `Find and replace`). The header's three-dot file menu
   has **Download** on desktop and mobile, which saves the live `.docx`, or the
-  server's export before the editor has loaded, and **Download original**,
-  which saves the file as uploaded as `<name> (original).docx`: the export
-  rebuilt from the stored parts, which edits never change.
+  server's export before the editor has loaded.
   While tracking is on (or the caret is on a tracked change) it also shows
   `Accept change`, `Reject change`, `Accept all changes` and `Reject all
   changes`.

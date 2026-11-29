@@ -132,8 +132,6 @@ pub struct CallTokenResponse {
     pub room_name: String,
     /// The RTC server URL for the frontend SDK to connect to.
     pub server_url: String,
-    /// Whether this deployment records and transcribes calls.
-    pub recording_enabled: bool,
 }
 
 /// Options for an authenticated call join.
@@ -416,43 +414,6 @@ pub struct EgressS3Config {
     pub access_key: String,
     /// AWS secret access key.
     pub secret: String,
-    /// Custom S3-compatible endpoint (for example a self-hosted gateway).
-    /// `None` uploads to AWS S3.
-    pub endpoint: Option<String>,
-    /// Address buckets as `endpoint/bucket/key` instead of `bucket.endpoint/key`.
-    /// Self-hosted S3-compatible stores usually have no wildcard DNS and need this.
-    pub force_path_style: bool,
-}
-
-/// Reason a configured recording endpoint was rejected.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum InvalidEgressEndpoint {
-    /// The endpoint is not an `http://` or `https://` URL with a host.
-    #[error("recording S3 endpoint must be an http(s) URL with a host")]
-    NotHttpUrl,
-    /// The endpoint carries a path, query, fragment or credentials; the
-    /// bucket is addressed path-style from the bare origin.
-    #[error("recording S3 endpoint must be a bare origin without credentials, query or fragment")]
-    NotBareOrigin,
-}
-
-impl EgressS3Config {
-    /// Validate a custom S3-compatible endpoint and return it without a trailing slash.
-    ///
-    /// Credentials belong in the access key and secret fields, never in the URL, so
-    /// userinfo is rejected rather than risk logging it.
-    pub fn validate_endpoint(raw: &str) -> Result<String, InvalidEgressEndpoint> {
-        let endpoint = raw.trim().trim_end_matches('/');
-        let rest = endpoint
-            .strip_prefix("https://")
-            .or_else(|| endpoint.strip_prefix("http://"))
-            .filter(|rest| !rest.is_empty())
-            .ok_or(InvalidEgressEndpoint::NotHttpUrl)?;
-        if rest.contains(['@', '?', '#', '/']) {
-            return Err(InvalidEgressEndpoint::NotBareOrigin);
-        }
-        Ok(endpoint.to_owned())
-    }
 }
 
 impl fmt::Debug for EgressS3Config {
@@ -460,8 +421,6 @@ impl fmt::Debug for EgressS3Config {
         f.debug_struct("EgressS3Config")
             .field("bucket", &self.bucket)
             .field("region", &self.region)
-            .field("endpoint", &self.endpoint)
-            .field("force_path_style", &self.force_path_style)
             .field("access_key", &"<redacted>")
             .field("secret", &"<redacted>")
             .finish()
@@ -993,6 +952,3 @@ impl From<TeamSharePolicyError> for CallError {
 pub(crate) fn permitted_team_memory_intent(channel_id: Option<Uuid>, enabled: bool) -> bool {
     channel_id.is_some() && enabled
 }
-
-#[cfg(test)]
-mod test;

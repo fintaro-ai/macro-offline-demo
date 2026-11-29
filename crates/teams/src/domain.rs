@@ -4,9 +4,6 @@ pub mod crm_member_access;
 pub mod customer_repo;
 pub mod domain_notice;
 pub mod events;
-pub mod feedback_channel;
-/// Membership and lifecycle rules for marked feedback channels.
-pub mod feedback_participant_policy;
 pub mod invite_rewards;
 #[cfg(feature = "ports")]
 pub mod join_announcement;
@@ -14,7 +11,6 @@ pub mod model;
 pub mod open_seat_release;
 pub mod owned_entity_cleanup;
 pub mod subscription_items;
-pub mod task_standard;
 pub mod team_analytics;
 pub mod team_crm_settings_repo;
 pub mod team_repo;

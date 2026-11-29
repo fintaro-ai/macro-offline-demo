@@ -16,7 +16,7 @@ use macro_authorization::{
     OptionalMacroAuthorizationExtractor,
 };
 use macro_user_id::user_id::MacroUserIdStr;
-use serde::{Serialize, de::DeserializeOwned};
+use serde::de::DeserializeOwned;
 use tracing::Level;
 
 use super::{ExtractorError, RequiredPermission, bot::generate_bot_entity_access_receipt};
@@ -270,7 +270,7 @@ where
     MacroAuthorizationState<Auth>: FromRef<S>,
     Auth: MacroAuthorizationService,
     S: Send + Sync + 'static,
-    V: DeserializeOwned + Serialize + Send,
+    V: DeserializeOwned,
 {
     type Rejection = ExtractorError;
 
@@ -305,29 +305,26 @@ async fn extract_project_body_access<T, V, Svc>(
 ) -> Result<ProjectBodyAccessOutcome<T, V>, ExtractorError>
 where
     T: RequiredPermission,
-    V: DeserializeOwned + Serialize + Send,
+    V: DeserializeOwned,
     Svc: EntityAccessService,
 {
     let Json(json) = req
         .extract::<Json<serde_json::Value>, _>()
         .await
         .map_err(|_| ExtractorError::BadRequest("Invalid JSON body"))?;
-    let body: V = deserialize_body(json)?;
-    // Authorize the project the typed body carries: the raw JSON can spell it differently
-    // or hold keys that `V` ignores.
-    let typed = serde_json::to_value(&body).map_err(|error| {
-        tracing::error!(?error, "failed to serialize request body");
-        ExtractorError::Internal
-    })?;
-    let project = serde_json::from_value::<Option<ProjectOrParentId>>(typed);
+    let project = serde_json::from_value::<Option<ProjectOrParentId>>(json.clone());
 
     let Ok(Some(project)) = project else {
-        return Ok(ProjectBodyAccessOutcome::ProjectNotInBody { body });
+        return Ok(ProjectBodyAccessOutcome::ProjectNotInBody {
+            body: deserialize_body(json)?,
+        });
     };
 
     // An empty id clears the entity's project: no target project to authorize.
     if project.id().is_empty() {
-        return Ok(ProjectBodyAccessOutcome::ProjectNotInBody { body });
+        return Ok(ProjectBodyAccessOutcome::ProjectNotInBody {
+            body: deserialize_body(json)?,
+        });
     }
 
     let entity_access_receipt = match authorization {
@@ -358,7 +355,7 @@ where
     Ok(ProjectBodyAccessOutcome::FoundProject {
         project,
         entity_access_receipt,
-        body,
+        body: deserialize_body(json)?,
     })
 }
 

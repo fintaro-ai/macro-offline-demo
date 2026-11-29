@@ -11,7 +11,6 @@ import type { NamedSubType } from '@entity';
 import EyeSlash from '@icon/system/regular/eye-slash.svg';
 import LoadingSpinner from '@icon/system/regular/spinner.svg';
 import TrashSimple from '@icon/system/regular/trash-simple.svg';
-import WarningIcon from '@icon/system/regular/warning.svg';
 import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';
 import {
   enqueuePreviewWakeup,
@@ -231,34 +230,6 @@ function InlineDeleted() {
   );
 }
 
-function ButtonFailed(props: StatusDisplayProps) {
-  return (
-    <div
-      class={cn(
-        DEFAULT_BUTTON_CLASS,
-        'opacity-50 cursor-not-allowed',
-        props.class
-      )}
-    >
-      <div class={cn(DEFAULT_ICON_CLASS, props.iconClass)}>
-        <WarningIcon class="text-ink-muted size-3.5" />
-      </div>
-      <div class={cn(DEFAULT_TEXT_CLASS, props.textClass)}>Couldn't load</div>
-    </div>
-  );
-}
-
-function InlineFailed() {
-  return (
-    <span class="inline-flex items-baseline gap-1 align-baseline">
-      <span class="relative top-[0.125em] inline-flex size-[1em] shrink-0">
-        <WarningIcon class="size-[1em] text-ink-muted" />
-      </span>
-      <span class="text-ink-muted">Couldn't load</span>
-    </span>
-  );
-}
-
 function ButtonLoading(props: StatusDisplayProps) {
   return (
     <div
@@ -403,13 +374,6 @@ function ItemPreviewInner(props: ItemPreviewProps) {
                 textClass={props.textClass}
               />
             </Match>
-            <Match when={loadedItem().access === 'failed'}>
-              <ButtonFailed
-                class={props.class}
-                iconClass={props.iconClass}
-                textClass={props.textClass}
-              />
-            </Match>
           </Switch>
         )}
       </Match>
@@ -443,9 +407,6 @@ export function InlineItemPreview(props: ItemEntity) {
             </Match>
             <Match when={loadedItem().access === 'does_not_exist'}>
               <InlineDeleted />
-            </Match>
-            <Match when={loadedItem().access === 'failed'}>
-              <InlineFailed />
             </Match>
           </Switch>
         )}

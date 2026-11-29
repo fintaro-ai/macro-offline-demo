@@ -5,7 +5,6 @@ import { MediaDeviceRadioItems } from '@core/component/media/media-device-picker
 import { RecentBackgroundImages } from '@core/component/media/recent-background-images';
 import type { BackgroundEffect } from '@core/media/background-effect';
 import { fireAndForget } from '@core/util/fireAndForget';
-import CheckIcon from '@icon/system/regular/check.svg';
 import SpeakerIcon from '@icon/system/regular/speaker-high.svg';
 import { Dropdown, SingleSelectCheck, ToggleSwitch, Tooltip } from '@ui';
 import {
@@ -18,16 +17,6 @@ import {
   Show,
   useContext,
 } from 'solid-js';
-import { match } from 'ts-pattern';
-import {
-  isShareMode,
-  isShareQuality,
-  isViewQuality,
-  SHARE_MODES,
-  type ShareMode,
-  type ShareQuality,
-  type ViewQuality,
-} from '../call-video-quality';
 import { createCallMediaPermissionHelp } from '../primitives/create-call-media-permission-help';
 import {
   type CallMediaControlsState,
@@ -39,73 +28,6 @@ import { CallControlBar } from './CallControlBar';
 export type { CallMediaControlsState } from '../primitives/create-call-media-settings';
 
 type BackgroundChoice = 'none' | 'light' | 'heavy' | 'image';
-
-const SHARE_QUALITY_OPTIONS: ShareQuality[] = ['1080p60', '1440p60', '2160p30'];
-const VIEW_QUALITY_OPTIONS: ViewQuality[] = ['auto', 'medium', 'low'];
-
-function shareQualityLabel(quality: ShareQuality) {
-  return match(quality)
-    .with('1080p60', () => t('calls.shareQualityFullHd'))
-    .with('1440p60', () => t('calls.shareQualityWqhd'))
-    .with('2160p30', () => t('calls.shareQuality4k'))
-    .exhaustive();
-}
-
-function shareModeLabel(mode: ShareMode) {
-  return match(mode)
-    .with('motion', () => t('calls.shareModeMotion'))
-    .with('text', () => t('calls.shareModeText'))
-    .exhaustive();
-}
-
-function viewQualityLabel(quality: ViewQuality) {
-  return match(quality)
-    .with('auto', () => t('calls.viewQualityAuto'))
-    .with('medium', () => t('calls.viewQualityMedium'))
-    .with('low', () => t('calls.viewQualityLow'))
-    .exhaustive();
-}
-
-function QualityRadioItem(props: { value: string; label: string }) {
-  return (
-    <Dropdown.RadioItem value={props.value} closeOnSelect={false}>
-      <Dropdown.ItemLabel>{props.label}</Dropdown.ItemLabel>
-      <Dropdown.ItemIndicator>
-        <CheckIcon class="size-3.5 text-accent" />
-      </Dropdown.ItemIndicator>
-    </Dropdown.RadioItem>
-  );
-}
-
-/** Mobile drawer counterpart of a quality radio group. */
-function QualityDrawerOptions<T extends string>(props: {
-  label: string;
-  options: ReadonlyArray<T>;
-  selected: T;
-  disabled?: boolean;
-  optionLabel: (option: T) => string;
-  onSelect: (option: T) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={props.label}>
-      <For each={props.options}>
-        {(option) => (
-          <MobileDrawer.Item
-            role="radio"
-            aria-checked={props.selected === option}
-            disabled={props.disabled}
-            onClick={() => props.onSelect(option)}
-          >
-            <span class="min-w-0 flex-1 truncate">
-              {props.optionLabel(option)}
-            </span>
-            <SingleSelectCheck active={props.selected === option} />
-          </MobileDrawer.Item>
-        )}
-      </For>
-    </div>
-  );
-}
 
 function backgroundChoice(effect: BackgroundEffect): BackgroundChoice {
   if (effect.type === 'blur')
@@ -478,51 +400,18 @@ function ScreenControl(props: { unavailable?: boolean }) {
       unavailable={props.unavailable}
       onToggle={() => fire(call.toggleScreenShare)}
       mobileContent={
-        <>
-          <MobileDrawer.Section>
-            <ToggleSwitch
-              size="md"
-              label={<ShareAudioLabel />}
-              aria-label="Share audio"
-              labelClass="order-first flex-1"
-              class="min-h-11 w-full px-3 py-2.5 text-sm"
-              checked={call.shareScreenAudio()}
-              disabled={call.isConnecting() || call.isScreenSharing()}
-              onChange={(checked) => call.setShareScreenAudio(checked)}
-            />
-          </MobileDrawer.Section>
-          <MobileDrawer.Label>{t('calls.shareQuality')}</MobileDrawer.Label>
-          <MobileDrawer.Section>
-            <QualityDrawerOptions
-              label={t('calls.shareQuality')}
-              options={SHARE_QUALITY_OPTIONS}
-              selected={call.shareQuality()}
-              disabled={call.isScreenSharing()}
-              optionLabel={shareQualityLabel}
-              onSelect={(quality) => call.setShareQuality(quality)}
-            />
-          </MobileDrawer.Section>
-          <MobileDrawer.Label>{t('calls.shareMode')}</MobileDrawer.Label>
-          <MobileDrawer.Section>
-            <QualityDrawerOptions
-              label={t('calls.shareMode')}
-              options={SHARE_MODES}
-              selected={call.shareMode()}
-              optionLabel={shareModeLabel}
-              onSelect={(mode) => fire(() => call.setShareMode(mode))}
-            />
-          </MobileDrawer.Section>
-          <MobileDrawer.Label>{t('calls.viewQuality')}</MobileDrawer.Label>
-          <MobileDrawer.Section>
-            <QualityDrawerOptions
-              label={t('calls.viewQuality')}
-              options={VIEW_QUALITY_OPTIONS}
-              selected={call.viewQuality()}
-              optionLabel={viewQualityLabel}
-              onSelect={(quality) => call.setViewQuality(quality)}
-            />
-          </MobileDrawer.Section>
-        </>
+        <MobileDrawer.Section>
+          <ToggleSwitch
+            size="md"
+            label={<ShareAudioLabel />}
+            aria-label="Share audio"
+            labelClass="order-first flex-1"
+            class="min-h-11 w-full px-3 py-2.5 text-sm"
+            checked={call.shareScreenAudio()}
+            disabled={call.isConnecting() || call.isScreenSharing()}
+            onChange={(checked) => call.setShareScreenAudio(checked)}
+          />
+        </MobileDrawer.Section>
       }
     >
       <Dropdown.Group>
@@ -572,61 +461,6 @@ function ScreenControl(props: { unavailable?: boolean }) {
             {shareAudioReason()}
           </span>
         </Tooltip>
-        <Dropdown.Separator />
-        <Dropdown.GroupLabel>{t('calls.shareQuality')}</Dropdown.GroupLabel>
-        <Dropdown.RadioGroup
-          value={call.shareQuality()}
-          disabled={call.isScreenSharing()}
-          onChange={(value) => {
-            if (isShareQuality(value)) call.setShareQuality(value);
-          }}
-        >
-          <For each={SHARE_QUALITY_OPTIONS}>
-            {(quality) => (
-              <QualityRadioItem
-                value={quality}
-                label={shareQualityLabel(quality)}
-              />
-            )}
-          </For>
-        </Dropdown.RadioGroup>
-        <p class="px-2 pb-1 text-xs text-ink-muted">
-          {t('calls.shareQualityHint')}
-        </p>
-        <Dropdown.Separator />
-        <Dropdown.GroupLabel>{t('calls.shareMode')}</Dropdown.GroupLabel>
-        <Dropdown.RadioGroup
-          value={call.shareMode()}
-          onChange={(value) => {
-            if (isShareMode(value)) fire(() => call.setShareMode(value));
-          }}
-        >
-          <For each={SHARE_MODES}>
-            {(mode) => (
-              <QualityRadioItem value={mode} label={shareModeLabel(mode)} />
-            )}
-          </For>
-        </Dropdown.RadioGroup>
-        <p class="px-2 pb-1 text-xs text-ink-muted">
-          {t('calls.shareModeHint')}
-        </p>
-        <Dropdown.Separator />
-        <Dropdown.GroupLabel>{t('calls.viewQuality')}</Dropdown.GroupLabel>
-        <Dropdown.RadioGroup
-          value={call.viewQuality()}
-          onChange={(value) => {
-            if (isViewQuality(value)) call.setViewQuality(value);
-          }}
-        >
-          <For each={VIEW_QUALITY_OPTIONS}>
-            {(quality) => (
-              <QualityRadioItem
-                value={quality}
-                label={viewQualityLabel(quality)}
-              />
-            )}
-          </For>
-        </Dropdown.RadioGroup>
       </Dropdown.Group>
     </CallControlBar.Screen>
   );

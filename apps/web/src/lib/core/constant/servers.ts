@@ -1,10 +1,8 @@
-import { getWebOrigin } from '../util/webOrigin';
 import { developmentProxyUrl } from './developmentProxy';
 
 const serverHostLocal: Servers = {
   'auth-service': 'http://localhost:8080',
   'auth-logout': 'http://localhost:3000', // TODO: make work with local fusionauth later
-  'mcp-server': 'http://localhost:8101/mcp',
   'pdf-service': 'http://localhost:4567',
   'document-storage-service': 'http://localhost:8086',
   'websocket-service': 'ws://localhost:6969',
@@ -41,10 +39,6 @@ const authLogoutUrl =
 const directServerHostRemote = {
   'auth-service': `${gatewayHost}/auth`,
   'auth-logout': authLogoutUrl,
-  'mcp-server':
-    import.meta.env.MODE === 'development'
-      ? 'https://mcp-server.macro.com/mcp'
-      : `${getWebOrigin()}/mcp`,
   'pdf-service': `https://pdf-service${devServerSuffix}.macro.com`,
   'document-storage-service': `${gatewayHost}/dss`,
   'websocket-service': `wss://services${devServerSuffix}.macro.com`,
@@ -97,15 +91,10 @@ const wsProxyOrigin = proxyOrigin?.replace(/^http/, 'ws');
 // like alice.localhost:8090 / carol.localhost:8090 gives each seeded persona an
 // isolated login session against the one backend. Separate stacks don't need
 // this: their proxies keep each stack's cookies apart on any hostname.
-// Only a localhost proxy is rewritten: a desktop build pointed at a hosted
-// proxy runs on `tauri.localhost` and must keep the configured host.
 function resolveProxyOrigin(configured: string | undefined) {
   if (!configured || typeof window === 'undefined') return configured;
   try {
     const url = new URL(configured);
-    if (url.hostname !== 'localhost' && !url.hostname.endsWith('.localhost')) {
-      return url.origin;
-    }
     url.hostname = window.location.hostname;
     return url.origin;
   } catch {
@@ -134,11 +123,7 @@ function proxyServers(): Servers | undefined {
   if (!proxyOrigin || !wsProxyOrigin) return undefined;
   return {
     'auth-service': `${proxyOrigin}/auth`,
-    // The proxy's identity-provider logout route; the proxy supplies the
-    // client and tenant, so the provider session ends and the provider
-    // redirects back to the app.
-    'auth-logout': `${proxyOrigin}/oauth2/logout`,
-    'mcp-server': `${proxyOrigin}/mcp`,
+    'auth-logout': serverHostLocal['auth-logout'],
     'pdf-service': serverHostLocal['pdf-service'], // no local container
     'document-storage-service': `${proxyOrigin}/dss`,
     'websocket-service': `${wsProxyOrigin}/websocket`,
@@ -253,7 +238,6 @@ export const SYNC_SERVICE_HOSTS = selectSyncServiceHost();
 const nativeSessionServices = {
   'auth-service': SERVER_HOSTS['auth-service'],
   'auth-logout': undefined,
-  'mcp-server': undefined,
   'pdf-service': SERVER_HOSTS['pdf-service'],
   'document-storage-service': SERVER_HOSTS['document-storage-service'],
   'websocket-service': undefined,

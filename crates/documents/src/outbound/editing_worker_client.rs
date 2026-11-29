@@ -358,50 +358,6 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
     }
 
     #[cfg(feature = "ai_tools")]
-    #[tracing::instrument(skip_all, fields(document_id, op_count = request.ops.len()), err)]
-    async fn document_ops(
-        &self,
-        document_id: &str,
-        document_token: &DocumentPermissionToken,
-        request: &crate::domain::document_ops::DocumentOpsRequest,
-    ) -> anyhow::Result<crate::domain::document_ops::DocumentOpsResult> {
-        tracing::Span::current().record("document_id", document_id);
-        let mut headers = reqwest::header::HeaderMap::new();
-        macro_tower_layers::inject_trace_headers(&mut headers);
-        let mut body = serde_json::to_value(request)?;
-        body["documentId"] = document_id.into();
-        body["documentToken"] = document_token.as_str().into();
-        let response = self
-            .client
-            .post(format!("{}/document-ops", self.worker_url))
-            .headers(headers)
-            .timeout(std::time::Duration::from_secs(45))
-            .json(&body)
-            .send()
-            .await
-            .context("editing worker request failed")?;
-        let status = response.status();
-        // 409 (stale revision) and 422 (op does not apply) carry a full result.
-        if status.is_success()
-            || status == reqwest::StatusCode::CONFLICT
-            || status == reqwest::StatusCode::UNPROCESSABLE_ENTITY
-        {
-            return Ok(response.json().await?);
-        }
-        let body = response
-            .json::<serde_json::Value>()
-            .await
-            .unwrap_or_default();
-        // A rejected op shape (400) carries the validator's issues as an object.
-        let message = match body.get("error") {
-            Some(serde_json::Value::String(message)) => message.clone(),
-            Some(issues) => issues.to_string().chars().take(2_000).collect(),
-            None => "Document ops failed. Read the document before retrying.".to_owned(),
-        };
-        anyhow::bail!("editing worker returned {status}: {message}");
-    }
-
-    #[cfg(feature = "ai_tools")]
     #[tracing::instrument(skip_all, fields(document_id), err)]
     async fn read_markdown(
         &self,
@@ -539,13 +495,13 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
             },
             "models": {
                 "supervisor": [
-                    { "provider": "anthropic", "model": "claude-opus-5-5" },
-                    { "provider": "anthropic", "model": "claude-sonnet-5-5" },
+                    { "provider": "anthropic", "model": "claude-opus-4-8" },
+                    { "provider": "anthropic", "model": "claude-sonnet-4-6" },
                     { "provider": "openai", "model": "gpt-5.5" },
                 ],
                 "interpret": [
                     { "provider": "cerebras", "model": "zai-glm-4.7" },
-                    { "provider": "anthropic", "model": "claude-sonnet-5-5" },
+                    { "provider": "anthropic", "model": "claude-sonnet-4-6" },
                 ],
                 // gpt-5.5 leads the coding chain on testbench evidence: replaying
                 // the same 16 prod sessions in the animated (production)
@@ -560,15 +516,16 @@ impl EditingWorkerService for ReqwestEditingWorkerClient {
                 // timed out on 24 of 40 cases where a serial run had none.
                 "coding": [
                     { "provider": "openai", "model": "gpt-5.5" },
-                    { "provider": "anthropic", "model": "claude-haiku-5-5" },
+                    { "provider": "anthropic", "model": "claude-haiku-4-5" },
                 ],
                 // The fast path's single model; mirrors the web client's chain
-                // (apps/web ai-editing-worker/client.ts). Gemini 3.8 Flash ran
-                // a real inline edit in 1.5-5 s with no thinking tokens where
-                // 3.7 Flash took 3.8-5.4 s; Haiku is the provider-error fallback.
+                // (apps/web ai-editing-worker/client.ts). On a 12.7k-token
+                // inline edit at `low` thinking, Gemini 4 Hydrogen answered in
+                // a median 2.8 s where Gemini 3.8 Flash took 4.9 s (11 runs
+                // each); Haiku is the provider-error fallback.
                 "fast": [
-                    { "provider": "google", "model": "gemini-3.8-flash" },
-                    { "provider": "anthropic", "model": "claude-haiku-5-5" },
+                    { "provider": "google", "model": "gemini-4-hydrogen" },
+                    { "provider": "anthropic", "model": "claude-haiku-4-5" },
                 ],
             },
             "interpret": false,

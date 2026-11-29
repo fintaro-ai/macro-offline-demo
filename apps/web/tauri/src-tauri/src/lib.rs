@@ -34,6 +34,8 @@ use tracing_subscriber::util::SubscriberInitExt;
 use url::Url;
 
 #[cfg(desktop)]
+mod crash_reports;
+#[cfg(desktop)]
 mod desktop;
 mod desktop_update;
 mod device;
@@ -69,9 +71,6 @@ impl AppEnvironment {
     }
 
     fn auth_service_url(self) -> &'static str {
-        if let Some(url) = SELF_HOSTED_AUTH_URL.as_deref() {
-            return url;
-        }
         match self {
             Self::Development => "https://dev-gateway.macro.com/auth/",
             Self::Production => "https://gateway.macro.com/auth/",
@@ -85,34 +84,12 @@ impl AppEnvironment {
     }
 
     fn web_origin(self) -> &'static str {
-        if let Some(origin) = self_hosted_origin() {
-            return origin;
-        }
         match self {
             Self::Development => "https://dev.macro.com",
             Self::Production => "https://macro.com",
         }
     }
 }
-
-/// Web origin of a self-hosted deployment, baked in at build time with
-/// `MACRO_APP_ORIGIN` (e.g. `https://app.example.com`). Unset for Macro builds.
-fn self_hosted_origin() -> Option<&'static str> {
-    option_env!("MACRO_APP_ORIGIN")
-        .map(|origin| origin.trim().trim_end_matches('/'))
-        .filter(|origin| !origin.is_empty())
-}
-
-/// Host of [`self_hosted_origin`].
-static SELF_HOSTED_HOST: std::sync::LazyLock<Option<String>> = std::sync::LazyLock::new(|| {
-    let origin = self_hosted_origin()?;
-    let url = Url::parse(origin).expect("MACRO_APP_ORIGIN must be an absolute URL");
-    url.host_str().map(str::to_owned)
-});
-
-/// Auth service of a self-hosted deployment, served under `/auth/` on its origin.
-static SELF_HOSTED_AUTH_URL: std::sync::LazyLock<Option<String>> =
-    std::sync::LazyLock::new(|| self_hosted_origin().map(|origin| format!("{origin}/auth/")));
 
 /// The commit the embedded bundle was built from, when its manifest names one.
 ///
@@ -170,28 +147,13 @@ static ALLOWED_DOMAINS: &[&str] = &[
 /// these are routed through the SPA router instead of loading the remote
 /// site in the webview. Keep in parity with the deep-link hosts in
 /// tauri.conf.json.
-/// A self-hosted build adds its own host.
-static APP_LINK_HOSTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
-    let mut hosts = vec![
-        "workspace.fintaro.ai",
-        // Previously published app links must keep opening in the native app.
-        "macro.fintaro.ai",
-        "macro.servas.ai",
-        "macro.com",
-        "dev.macro.com",
-        "staging.macro.com",
-    ];
-    if let Some(host) = SELF_HOSTED_HOST.as_deref() {
-        hosts.push(host);
-    }
-    hosts
-});
+static APP_LINK_HOSTS: &[&str] = &["macro.com", "dev.macro.com", "staging.macro.com"];
 
 /// The navigation policy of every webview the app opens.
 fn navigation_plugin() -> MacroNavigationPlugin {
     MacroNavigationPlugin::new(ALLOWED_DOMAINS)
         .expect("Domains must be valid urls")
-        .with_app_link_hosts(APP_LINK_HOSTS.as_slice())
+        .with_app_link_hosts(APP_LINK_HOSTS)
 }
 
 type Type = std::sync::OnceLock<
@@ -314,23 +276,16 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
         builder = builder
             .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
                 tracing::debug!("single instance callback with argv: {argv:?}");
-                // A second login-item start must not pop the window up.
-                if !desktop::background::is_background_launch(&argv) {
-                    desktop::main_window::reveal(app);
-                }
+                desktop::main_window::reveal(app);
             }))
             .plugin(window_state::plugin());
-        let (autostart, background) = desktop::background::plugins();
-        builder = builder.plugin(autostart).plugin(background);
     }
 
     #[cfg(target_os = "linux")]
     {
         builder = builder
             .manage(linux_notification::LinuxNotifications::default())
-            .manage(desktop::file_drop::DroppedFiles::default())
             .on_window_event(|window, event| {
-                desktop::file_drop::on_window_event(window, event);
                 if matches!(event, tauri::WindowEvent::Destroyed) {
                     window
                         .state::<linux_notification::LinuxNotifications>()
@@ -457,31 +412,24 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
         })
         .manage(PendingShareFilesState::default())
         .manage(DeepLinkDelivery::default())
-        .on_page_load(|webview, payload| {
-            if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
-                webview
-                    .app_handle()
-                    .state::<DeepLinkDelivery>()
-                    .page_reloading();
-            }
-        })
         .manage(graphql_cache_plugin::CacheState::default())
         .manage(IsIpad(is_ipad_device))
         .invoke_handler(tauri::generate_handler![
             whatsapp_passkey::whatsapp_passkey_authenticate,
             desktop_update::get_native_update_status,
             desktop_update::restart_native_update,
+            desktop_update::take_native_update_reports,
             diagnostics::read_desktop_diagnostics,
             diagnostics::record_frontend_diagnostic,
+            #[cfg(desktop)]
+            crash_reports::take_native_crash_reports,
+            #[cfg(desktop)]
+            crash_reports::ack_native_crash_reports,
             open_external_url,
             #[cfg(target_os = "linux")]
             linux_notification::send_linux_notification,
             #[cfg(target_os = "linux")]
             linux_notification::close_linux_notification,
-            #[cfg(target_os = "linux")]
-            desktop::file_drop::read_dropped_file,
-            #[cfg(target_os = "linux")]
-            desktop::linux_download::save_linux_download,
             #[cfg(target_os = "macos")]
             macos_notification_permission::get_macos_notification_permission,
             #[cfg(target_os = "macos")]
@@ -498,6 +446,9 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             graphql_cache_plugin::commands::graphql_cache_init_with_schema,
             graphql_cache_plugin::commands::graphql_cache_current_revision,
             graphql_cache_plugin::commands::graphql_cache_current_storage_generation,
+            graphql_cache_plugin::commands::graphql_cache_current_authority,
+            graphql_cache_plugin::commands::graphql_cache_transition_authority,
+            graphql_cache_plugin::commands::graphql_cache_abandon,
             graphql_cache_plugin::commands::graphql_cache_read,
             graphql_cache_plugin::commands::graphql_cache_watch,
             graphql_cache_plugin::commands::graphql_cache_read_records_by_keys,
@@ -558,15 +509,10 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
             desktop::macrod::macrod_status,
             #[cfg(desktop)]
             desktop::pasteboard::stage_desktop_pasteboard_files,
-            #[cfg(desktop)]
-            desktop::background::get_background_settings,
-            #[cfg(desktop)]
-            desktop::background::set_hide_to_tray,
-            #[cfg(desktop)]
-            desktop::background::set_open_at_login,
         ])
         .setup(move |app| {
-            add_self_hosted_http_capability(app)?;
+            #[cfg(desktop)]
+            crash_reports::setup(app);
             #[cfg(desktop)]
             {
                 let windows = desktop::main_window::StartupWindows::new(
@@ -692,12 +638,8 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
                 desktop::macrod::kill_now(&state);
             }
             if let Some(state) = app_handle.try_state::<graphql_cache_plugin::CacheState>() {
-                // This callback runs on the event loop, so keep the wait short.
-                #[cfg(desktop)]
-                let result = state.shutdown_within(std::time::Duration::from_millis(500));
-                #[cfg(mobile)]
-                let result = state.shutdown();
-                result
+                state
+                    .shutdown()
                     .inspect_err(
                         |error| tracing::error!(error=?error, "failed to close graphql cache"),
                     )
@@ -706,29 +648,6 @@ pub fn run_with(builder: tauri::Builder<AppRuntime>, configure_window: Configure
         }
         _ => {}
     });
-}
-
-/// Lets the HTTP plugin reach a self-hosted deployment's origin. The static
-/// capability files only list Macro's own hosts.
-fn add_self_hosted_http_capability<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
-    let Some(origin) = self_hosted_origin() else {
-        return Ok(());
-    };
-    #[derive(serde::Serialize)]
-    struct UrlScope {
-        url: String,
-    }
-    app.add_capability(
-        tauri::ipc::CapabilityBuilder::new("self-hosted-http")
-            .window("main")
-            .permission_scoped(
-                "http:default",
-                vec![UrlScope {
-                    url: format!("{origin}/*"),
-                }],
-                Vec::<UrlScope>::new(),
-            ),
-    )
 }
 
 /// fn to merge the headers from the http cookie store into the initial
@@ -741,18 +660,10 @@ fn merge_header_callback<R: Runtime>(url: String, headers: &mut HeaderMap, handl
     // These services (including the macroverse.workers.dev sync service) validate
     // Origin for auth, so set it to our web origin unconditionally — independent of
     // whether cookie state is available.
-    let is_self_hosted =
-        parsed_url.host_str().is_some() && parsed_url.host_str() == SELF_HOSTED_HOST.as_deref();
     match parsed_url.host_str() {
         Some("services.macro.com")
         | Some("services-dev.macro.com")
         | Some("macroverse.workers.dev") => {
-            headers.insert(
-                ORIGIN,
-                HeaderValue::from_static(AppEnvironment::current().web_origin()),
-            );
-        }
-        _ if is_self_hosted => {
             headers.insert(
                 ORIGIN,
                 HeaderValue::from_static(AppEnvironment::current().web_origin()),
@@ -811,22 +722,6 @@ enum LaunchState {
     PendingNavigation(Url),
     /// Frontend is ready; links emit directly.
     Ready,
-    /// The page reloaded after it was ready, so its `navigate` listener is
-    /// gone. Links are held for the next flush like in `NotReady`, but the
-    /// launch link is not replayed.
-    Reloading,
-}
-
-impl DeepLinkDelivery {
-    /// A page load started. Only a ready frontend changes state: the first
-    /// load keeps its launch handling.
-    fn page_reloading(&self) {
-        if let Ok(mut state) = self.launch.lock() {
-            if matches!(*state, LaunchState::Ready) {
-                *state = LaunchState::Reloading;
-            }
-        }
-    }
 }
 
 /// Opens a URL from `openExternalUrl` on desktop through the navigation
@@ -853,7 +748,7 @@ fn emit_navigate_for_deep_link(url: Url, handle: &AppHandle) -> Result<(), Repor
     // Universal/App links come in as https:// URLs, custom scheme links come in as macro://
     let macro_scheme = match url.scheme() {
         s if s == APP_SCHEME => MacroScheme::new(url)?,
-        "http" | "https" if navigation_plugin::is_app_link(&APP_LINK_HOSTS, &url) => {
+        "http" | "https" if navigation_plugin::is_app_link(APP_LINK_HOSTS, &url) => {
             MacroScheme::from_url(&url)?
         }
         scheme => {
@@ -881,9 +776,7 @@ fn deliver_deep_link(url: Url, handle: &AppHandle) {
         };
         match &*state {
             // Emitting now would be lost — hold the link for the flush.
-            LaunchState::NotReady
-            | LaunchState::PendingNavigation(_)
-            | LaunchState::Reloading => {
+            LaunchState::NotReady | LaunchState::PendingNavigation(_) => {
                 tracing::trace!("frontend not ready; buffering deep link");
                 *state = LaunchState::PendingNavigation(url);
                 None
@@ -950,7 +843,7 @@ fn flush_launch_deep_link(app: AppHandle, delivery: tauri::State<'_, DeepLinkDel
             // A buffered link is newer than the launch link, so it wins.
             LaunchState::PendingNavigation(url) => Some(url),
             LaunchState::NotReady => launch_url,
-            LaunchState::Ready | LaunchState::Reloading => None,
+            LaunchState::Ready => None,
         }
     };
 

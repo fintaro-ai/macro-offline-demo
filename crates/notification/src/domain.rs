@@ -4,8 +4,6 @@ pub mod channel_settings;
 pub mod item_preferences;
 pub mod models;
 pub mod ports;
-pub mod recent_notifications;
 pub mod retention;
 pub mod section_settings;
 pub mod service;
-pub mod web_push;

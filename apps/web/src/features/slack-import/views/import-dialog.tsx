@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { formatDate } from '@core/util/date';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowUpRightIcon from '@icon/system/regular/arrow-up-right.svg';
@@ -440,7 +439,7 @@ export function ImportDialog(props: Props): JSX.Element {
             <ActionDialogShell.Header>
               <ActionDialogShell.Title>
                 {choosingMethod()
-                  ? `Bring Slack to ${APP_NAME}`
+                  ? 'Bring Slack to Macro'
                   : 'Import from Slack'}
               </ActionDialogShell.Title>
               <ActionDialogShell.Description>

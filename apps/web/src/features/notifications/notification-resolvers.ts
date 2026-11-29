@@ -39,8 +39,7 @@ const getPreview = async (id: string, type: string) => {
   const itemType = stringToItemType(type);
   if (!itemType) return undefined;
   return await raceTimeout(
-    // A failed request leaves the name out, as a slow one does.
-    getItemPreview({ id, type: itemType }).catch(() => undefined),
+    getItemPreview({ id, type: itemType }),
     RESOLVER_TIMEOUT
   );
 };

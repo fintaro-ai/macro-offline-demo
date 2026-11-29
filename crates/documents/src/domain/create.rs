@@ -10,12 +10,8 @@ mod test;
 
 pub mod upload;
 
-use std::sync::Arc;
-
 use anyhow::Context;
 use base64::Engine;
-use document_sub_type::DocumentSubType;
-use macro_user_id::user_id::MacroUserIdStr;
 use model::document::FileType;
 use model_owner::CreationPrincipal;
 use sha2::{Digest, Sha256};
@@ -30,7 +26,9 @@ use crate::domain::notion_markdown::NotionMarkdown;
 use crate::domain::ports::create::{
     DocumentBytesUpload, DocumentBytesUploadPort, DocumentCreationService,
 };
-use crate::domain::ports::markdown::{MarkdownInitializationPort, MarkdownSnapshot};
+use crate::domain::ports::markdown::{
+    MarkdownInitializationOptions, MarkdownInitializationPort, MarkdownSnapshot,
+};
 use crate::domain::ports::mentions::DocumentMentionTrackingPort;
 use crate::domain::response::CreateDocumentResponseData;
 
@@ -176,6 +174,8 @@ pub enum MarkdownSubtype {
     Task {
         /// Optional property values to assign. Defaults are used when omitted.
         property_values: Option<Vec<PropertyInput>>,
+        /// Definition IDs to pin in the initial collaborative snapshot.
+        pinned_property_definition_ids: Option<Vec<String>>,
         /// Consent to share the task with the creator's team. The persisted owner's
         /// membership, not `team_id`, decides which team receives access.
         share_with_team: bool,
@@ -202,6 +202,7 @@ impl MarkdownSubtype {
         if is_task {
             Self::Task {
                 property_values: None,
+                pinned_property_definition_ids: None,
                 share_with_team: team_id.is_some() && agent_correlation::context::may_share(),
                 team_id,
             }
@@ -416,11 +417,6 @@ impl NonMarkdownFileType {
                 "md documents must use NewMarkdownTextDocument".to_string(),
             ));
         }
-        if file_type == FileType::Artifact {
-            return Err(DocumentError::BadRequest(
-                "artifacts are published as file bundles through the artifacts API".to_string(),
-            ));
-        }
 
         Ok(Self(file_type))
     }
@@ -520,12 +516,6 @@ impl CreatedDocument {
     }
 }
 
-/// Receives successful document and task creations.
-pub trait DocumentCreationObserver: Send + Sync {
-    /// Records a new document or task.
-    fn created(&self, user: Option<&MacroUserIdStr<'static>>, is_task: bool);
-}
-
 /// Service for creating backend-owned document content.
 #[derive(Clone)]
 pub struct DocumentCreator<Svc, MarkdownInit, BytesUpload, MentionTracker> {
@@ -533,7 +523,6 @@ pub struct DocumentCreator<Svc, MarkdownInit, BytesUpload, MentionTracker> {
     markdown_initializer: MarkdownInit,
     bytes_uploader: BytesUpload,
     mention_tracker: MentionTracker,
-    creation_observer: Option<Arc<dyn DocumentCreationObserver>>,
 }
 
 impl<Svc, MarkdownInit, BytesUpload, MentionTracker>
@@ -551,22 +540,6 @@ impl<Svc, MarkdownInit, BytesUpload, MentionTracker>
             markdown_initializer,
             bytes_uploader,
             mention_tracker,
-            creation_observer: None,
-        }
-    }
-
-    /// Observe document and task creations after their required setup succeeds.
-    pub fn with_creation_observer(
-        mut self,
-        observer: Option<Arc<dyn DocumentCreationObserver>>,
-    ) -> Self {
-        self.creation_observer = observer;
-        self
-    }
-
-    fn record_creation(&self, principal: &CreationPrincipal, is_task: bool) {
-        if let Some(observer) = &self.creation_observer {
-            observer.created(principal.user(), is_task);
         }
     }
 }
@@ -579,22 +552,6 @@ where
     BytesUpload: DocumentBytesUploadPort,
     MentionTracker: DocumentMentionTrackingPort,
 {
-    /// Create document metadata for a client-managed content upload.
-    pub async fn register_document(
-        &self,
-        principal: &CreationPrincipal,
-        document: NewDocument,
-        job_id: Option<String>,
-    ) -> Result<CreateDocumentResponseData, DocumentError> {
-        let is_task = document.sub_type == Some(DocumentSubType::Task);
-        let created = self
-            .document_service
-            .create_document(principal, document, job_id)
-            .await?;
-        self.record_creation(principal, is_task);
-        Ok(created)
-    }
-
     /// Create a blank native workbook. The document service initializes its shared
     /// sync room before returning; no browser or object-storage upload is needed.
     pub async fn create_spreadsheet(
@@ -609,13 +566,14 @@ where
             team_id: None,
             share_with_team: false,
         });
-        self.register_document(principal, document, None)
+        self.document_service
+            .create_document(principal, document, None)
             .await
             .map(CreatedDocument::new)
     }
 
     /// Create a plaintext document using the lifecycle implied by its file type.
-    #[tracing::instrument(skip(self, principal, document), err)]
+    #[tracing::instrument(skip(self, document), err)]
     pub async fn create_plain_text(
         &self,
         principal: &CreationPrincipal,
@@ -685,39 +643,11 @@ where
         response.document_response.document_metadata.content =
             DocumentContent::ready(DocumentContentLocation::SyncService);
         response.document_response.presigned_url = None;
-        self.record_creation(principal, false);
         Ok(CreatedDocument::new(response))
     }
 
-    /// Create the document row of an artifact. The artifacts domain stores its
-    /// files and versions; the document carries sharing, ownership and the
-    /// catalog like any other.
-    #[tracing::instrument(skip(self, metadata), err)]
-    pub async fn create_artifact(
-        &self,
-        principal: &CreationPrincipal,
-        metadata: NewDocumentMetadata,
-    ) -> Result<CreatedDocument, DocumentError> {
-        let document = metadata.into_new_document(RepoDocumentKind {
-            file_type: Some(FileType::Artifact),
-            sha: EMPTY_SHA256.to_string(),
-            subtype: RepoDocumentSubtype::Regular,
-            team_id: None,
-            share_with_team: false,
-        });
-        self.document_service
-            .create_document(principal, document, None)
-            .await
-            .map(CreatedDocument::new)
-    }
-
-    /// Delete a document whose creation could not be completed.
-    pub async fn discard_created_document(&self, document_id: &str) {
-        self.cleanup_created_document(document_id).await;
-    }
-
     /// Create a markdown text document and initialize sync-service.
-    #[tracing::instrument(skip(self, principal, document), err)]
+    #[tracing::instrument(skip(self, document), err)]
     pub async fn create_markdown_text(
         &self,
         principal: &CreationPrincipal,
@@ -739,7 +669,7 @@ where
 
     /// Create a markdown document from a Notion page and initialize
     /// sync-service.
-    #[tracing::instrument(skip(self, principal, document), err)]
+    #[tracing::instrument(skip(self, document), err)]
     pub async fn create_notion_markdown(
         &self,
         principal: &CreationPrincipal,
@@ -773,15 +703,24 @@ where
             | MarkdownSubtype::InitiativeDescription => None,
             MarkdownSubtype::Task {
                 property_values,
+                pinned_property_definition_ids,
                 share_with_team,
                 team_id,
-            } => Some((property_values.clone(), *share_with_team, *team_id)),
+            } => Some((
+                property_values.clone(),
+                pinned_property_definition_ids.clone(),
+                *share_with_team,
+                *team_id,
+            )),
         };
 
-        let is_task = task.is_some();
         let task_name = metadata.document_name.clone();
+        let source_edited = match &content {
+            MarkdownContent::Notion(_) => metadata.updated_at,
+            MarkdownContent::Markdown(_) => None,
+        };
         let project_id = metadata.project_id;
-        let team_id = if let Some((_, _, team_id)) = task.as_ref() {
+        let team_id = if let Some((_, _, _, team_id)) = task.as_ref() {
             *team_id
         } else {
             None
@@ -800,7 +739,7 @@ where
                 }
             },
             team_id,
-            share_with_team: task.as_ref().is_some_and(|(_, share, _)| *share),
+            share_with_team: task.as_ref().is_some_and(|(_, _, share, _)| *share),
         });
 
         let mut response = self
@@ -815,12 +754,17 @@ where
             .document_id
             .clone();
 
+        // Only task creation supplies explicit pins. Other markdown callers retain
+        // their existing implicit editor defaults.
+        let options = MarkdownInitializationOptions {
+            initial_pins: task.as_ref().and_then(|(_, pins, _, _)| pins.clone()),
+        };
         let finalize_result = async {
             let initialized = match &content {
                 MarkdownContent::Markdown(markdown) => MarkdownSnapshot {
                     snapshot: self
                         .markdown_initializer
-                        .initialize_existing_markdown(&document_id, markdown)
+                        .initialize_existing_markdown(&document_id, markdown, options)
                         .await?,
                     markdown: markdown.clone(),
                 },
@@ -831,16 +775,28 @@ where
                 }
             };
 
-            self.document_service
-                .set_document_content(
-                    &document_id,
-                    DocumentContent::ready(DocumentContentLocation::SyncService),
-                )
-                .await?;
+            if let Some(edited_at) = source_edited {
+                self.document_service
+                    .ready_imported_document(&document_id, edited_at)
+                    .await?;
+            } else {
+                self.document_service
+                    .set_document_content(
+                        &document_id,
+                        DocumentContent::ready(DocumentContentLocation::SyncService),
+                    )
+                    .await?;
+            }
 
             // Assignments publish events that can start agents immediately.
             // Make the task body readable before applying its properties.
-            if let Some((property_values, share_with_team, team_id)) = task {
+            if let Some((
+                property_values,
+                pinned_property_definition_ids,
+                share_with_team,
+                team_id,
+            )) = task
+            {
                 self.document_service
                     .handle_task_properties(
                         principal,
@@ -851,6 +807,7 @@ where
                             project_id,
                             team_id,
                             property_values,
+                            pinned_property_definition_ids,
                             share_with_team,
                         },
                     )
@@ -883,12 +840,11 @@ where
         response.document_response.document_metadata.content =
             DocumentContent::ready(DocumentContentLocation::SyncService);
 
-        self.record_creation(principal, is_task);
         Ok(CreatedDocument::new_markdown(response, initial_snapshot))
     }
 
     /// Create a text file and upload it to document storage.
-    #[tracing::instrument(skip(self, principal, document), err)]
+    #[tracing::instrument(skip(self, document), err)]
     pub async fn create_text_file(
         &self,
         principal: &CreationPrincipal,
@@ -970,7 +926,6 @@ where
         response.document_response.document_metadata.content =
             DocumentContent::ready(DocumentContentLocation::ObjectStorage);
 
-        self.record_creation(principal, false);
         Ok(CreatedDocument::new(response))
     }
 

@@ -338,7 +338,7 @@ fn request_span_adopts_remote_traceparent() {
             .body(())
             .unwrap();
 
-        let span = MakeSpanWithRemoteParent::default().make_span(&request);
+        let span = MakeSpanWithRemoteParent.make_span(&request);
         let trace_id = span.context().span().span_context().trace_id();
         assert_eq!(
             trace_id.to_string(),
@@ -359,7 +359,7 @@ fn request_span_without_traceparent_stays_root() {
 
     with_default(subscriber, || {
         let request = http::Request::builder().uri("/test").body(()).unwrap();
-        let span = MakeSpanWithRemoteParent::default().make_span(&request);
+        let span = MakeSpanWithRemoteParent.make_span(&request);
         let trace_id = span.context().span().span_context().trace_id();
         assert_ne!(
             trace_id.to_string(),
@@ -427,29 +427,6 @@ async fn starvation_detector_does_not_warn_within_grace_period() {
 }
 
 #[test]
-fn a_redacted_path_is_recorded_instead_of_the_request_path() {
-    let (subscriber, captured) = TracingCapture::new();
-
-    with_default(subscriber, || {
-        let request = Request::builder()
-            .uri("/t/secret-token/v/1/index.html")
-            .body(())
-            .unwrap();
-        let mut make_span = MakeSpanWithRemoteParent::with_redacted_path(|path| {
-            path.replace("secret-token", "<redacted>")
-        });
-        let _span = make_span.make_span(&request);
-    });
-
-    let fields = captured.initial_span_fields.lock().unwrap();
-    assert_eq!(
-        fields.get("url.path").unwrap(),
-        "\"/t/<redacted>/v/1/index.html\""
-    );
-    assert!(fields.values().all(|value| !value.contains("secret-token")));
-}
-
-#[test]
 fn current_trace_id_is_the_current_spans_and_none_outside_a_trace() {
     use opentelemetry::trace::TracerProvider as _;
     use tracing_subscriber::layer::SubscriberExt;
@@ -467,7 +444,7 @@ fn current_trace_id_is_the_current_spans_and_none_outside_a_trace() {
 }
 
 #[tokio::test]
-async fn request_span_keeps_credential_path_params_out_of_url_path() {
+async fn request_span_keeps_credential_and_personal_path_params_out_of_url_path() {
     for (route, uri, expected) in [
         (
             "/session/login/{session_code}",
@@ -483,6 +460,11 @@ async fn request_span_keeps_credential_path_params_out_of_url_path() {
             "/meetings/join/{token}/participants",
             "/meetings/join/fake-join-token/participants",
             "/meetings/join/{token}/participants",
+        ),
+        (
+            "/internal/recent_messages/{user_id}",
+            "/internal/recent_messages/macro%7Cfake-user%40example.com?days=30",
+            "/internal/recent_messages/{user_id}",
         ),
         // Other path params stay searchable.
         (

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { ActionDialogShell, Button, Dialog } from '@ui';
 import { For, type JSX, Match, Show, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
@@ -157,24 +156,23 @@ function PasskeyStep(props: {
           {(url) => (
             <>
               <p class="text-sm text-ink-muted">
-                WhatsApp asks for your phone's passkey, which only the{' '}
-                {APP_NAME} desktop app can use. Finish this same request there.
+                WhatsApp asks for your phone's passkey, which only the Macro
+                desktop app can use. Finish this same request there.
               </p>
               <a
                 href={url()}
                 onClick={props.onHandOff}
                 class="text-sm font-medium text-ink underline underline-offset-2"
               >
-                Continue in {APP_NAME} desktop
+                Continue in Macro desktop
               </a>
             </>
           )}
         </Match>
         <Match when={props.mode.kind === 'unsupported'}>
           <p role="alert" class="text-sm text-ink-muted">
-            WhatsApp asks for your phone's passkey, which only the {APP_NAME}{' '}
-            desktop app can use. Start linking again from {APP_NAME} on your
-            computer.
+            WhatsApp asks for your phone's passkey, which only the Macro desktop
+            app can use. Start linking again from Macro on your computer.
           </p>
         </Match>
       </Switch>
@@ -198,10 +196,7 @@ function description(step: PairingStep): string {
       { kind: 'passkey' },
       () => 'WhatsApp wants to confirm it’s you before linking.'
     )
-    .with(
-      { kind: 'connected' },
-      () => `Your phone linked WhatsApp to ${APP_NAME}.`
-    )
+    .with({ kind: 'connected' }, () => 'Your phone linked WhatsApp to Macro.')
     .with(
       { kind: 'failed' },
       { kind: 'cancelled' },

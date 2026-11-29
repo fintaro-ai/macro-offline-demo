@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { createRoot, createSignal } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCalendarEventFormController } from '../components/composer/create-calendar-event-form-controller';
@@ -20,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   fetchMeeting: vi.fn(),
   quickCalls: true,
   quickCallsLoading: false,
+  queuedIds: new Set<string>(),
+  calendars: [] as unknown[],
 }));
 
 vi.mock('@core/util/webOrigin', () => ({
@@ -32,7 +33,12 @@ vi.mock('@core/user', () => ({
   recipientEntityMapper: () => (value: unknown) => value,
 }));
 vi.mock('@queries/calendar/calendars', () => ({
-  useVisibleCalendarsQuery: () => ({ data: [], isSuccess: true }),
+  useVisibleCalendarsQuery: () => ({
+    get data() {
+      return mocks.calendars;
+    },
+    isSuccess: true,
+  }),
 }));
 vi.mock('@queries/calendar/mutations', () => ({
   useCreateCalendarEventMutation: () => ({
@@ -49,6 +55,8 @@ vi.mock('@queries/calendar/mutations', () => ({
   }),
   isGuestEditRefused: (error: unknown) =>
     (error as { code?: string }).code === 'guests_cannot_modify',
+  serverIssuedEventId: (id: string) =>
+    mocks.queuedIds.has(id) ? undefined : id,
 }));
 vi.mock('@queries/call/meetings', () => ({
   useCreateMeetingMutation: () => ({ mutateAsync: mocks.createMeeting }),
@@ -101,6 +109,7 @@ const savedEvent: CalendarEvent = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.calendars = [];
   mocks.quickCalls = true;
   mocks.quickCallsLoading = false;
   mocks.createEvent.mockResolvedValue({
@@ -212,7 +221,7 @@ describe('editing event times', () => {
       form.setField('title', 'A new point call');
       await editor.save(form.submitValues()!);
       expect(editor.saveError()).toBe(
-        `Give this event a duration before adding a ${APP_NAME} call.`
+        'Give this event a duration before adding a Macro call.'
       );
       expect(editor.pending()).toBe(false);
       expect(mocks.updateEvent).not.toHaveBeenCalled();
@@ -366,7 +375,7 @@ describe('editing event times', () => {
       location: 'Meeting room',
       description: '<p>Deploy checklist</p>',
     },
-    { label: `${APP_NAME} call`, location: savedEvent.location },
+    { label: 'Macro call', location: savedEvent.location },
   ])('sends only reminders on an invited $label event', async (overrides) => {
     const { editor, form, onSaved, dispose } = editorFor({
       ...overrides,
@@ -499,6 +508,34 @@ describe('scheduling a Macro call', () => {
       expect(mocks.updateEvent).not.toHaveBeenCalled();
       expect(editor.saveError()).toBeUndefined();
       expect(saved).toHaveBeenCalledOnce();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('closes a confirmed create without navigating when its identity is unavailable', async () => {
+    mocks.createEvent.mockResolvedValue(undefined);
+    const created = vi.fn();
+    const saved = vi.fn();
+    const [editor, dispose] = createRoot(
+      (dispose) =>
+        [
+          useEventEditor({
+            macroCallsEnabled: () => false,
+            event: () => undefined,
+            onCreated: created,
+            onSaved: saved,
+          }),
+          dispose,
+        ] as const
+    );
+    try {
+      await editor.save(values);
+      expect(mocks.createEvent).toHaveBeenCalledOnce();
+      expect(created).not.toHaveBeenCalled();
+      expect(saved).toHaveBeenCalledOnce();
+      expect(mocks.failure).not.toHaveBeenCalled();
+      expect(editor.saveError()).toBeUndefined();
     } finally {
       dispose();
     }
@@ -661,7 +698,7 @@ describe('scheduling a Macro call', () => {
   });
 
   it.each(['none', 'google_meet'] as const)(
-    `does not attach a ${APP_NAME} call when %s is selected`,
+    'does not attach a Macro call when %s is selected',
     async (conferenceChoice) => {
       const saved = vi.fn();
       const [editor, dispose] = createRoot(
@@ -762,7 +799,7 @@ describe('scheduling a Macro call', () => {
       await editor.save(values);
       expect(mocks.createMeeting).toHaveBeenCalledOnce();
       expect(mocks.updateEvent.mock.lastCall?.[0].patch.description).toContain(
-        `Join ${APP_NAME} call`
+        'Join Macro call'
       );
     } finally {
       dispose();
@@ -907,7 +944,7 @@ describe('scheduling a Macro call', () => {
 
   it('retries a failed create from scratch instead of patching a saved event', async () => {
     mocks.createEvent.mockRejectedValueOnce(
-      new Error(`the ${APP_NAME} call for the event could not be created`)
+      new Error('the Macro call for the event could not be created')
     );
     const saved = vi.fn();
     const [editor, dispose] = createRoot(
@@ -925,7 +962,7 @@ describe('scheduling a Macro call', () => {
     try {
       await editor.save(values);
       expect(mocks.failure).toHaveBeenCalledWith('Failed to create event', {
-        subtext: `the ${APP_NAME} call for the event could not be created`,
+        subtext: 'the Macro call for the event could not be created',
       });
       expect(editor.saveError()).toBeUndefined();
       expect(saved).not.toHaveBeenCalled();
@@ -1041,6 +1078,191 @@ describe('scheduling a Macro call', () => {
   });
 });
 
+describe('closing once a save is queued', () => {
+  /** A next call that saves locally at once and answers when told to. */
+  function queuedMutation(mock: typeof mocks.createEvent, local?: unknown) {
+    let answer: (value: unknown) => void = () => {};
+    let refuse: (error: Error) => void = () => {};
+    mock.mockImplementationOnce(
+      (args: { onAccepted?: (event: unknown) => void }) =>
+        new Promise((resolve, reject) => {
+          args.onAccepted?.(local);
+          answer = resolve;
+          refuse = reject;
+        })
+    );
+    return {
+      answer: (value: unknown) => answer(value),
+      refuse: (error: Error) => refuse(error),
+    };
+  }
+
+  function editor(event?: CalendarEvent, macroCalls = false) {
+    const saved = vi.fn();
+    const created = vi.fn();
+    const [hook, dispose] = createRoot(
+      (dispose) =>
+        [
+          useEventEditor({
+            macroCallsEnabled: () => macroCalls,
+            event: () => event,
+            onCreated: created,
+            onSaved: saved,
+          }),
+          dispose,
+        ] as const
+    );
+    return { hook, dispose, saved, created };
+  }
+
+  it('closes a new event before the server answers, and reports it under the server’s id', async () => {
+    const server = queuedMutation(mocks.createEvent, { id: 'local-1' });
+    const { hook, dispose, saved, created } = editor();
+    try {
+      const saving = hook.save(values);
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
+
+      expect(hook.pending()).toBe(false);
+      expect(created).not.toHaveBeenCalled();
+
+      server.answer({ id: 'server-1' });
+      await saving;
+      expect(created).toHaveBeenCalledExactlyOnceWith({
+        eventId: 'server-1',
+        time: values.time,
+      });
+      expect(saved).toHaveBeenCalledOnce();
+      expect(mocks.failure).not.toHaveBeenCalled();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('hands the create the calendar the dialog shows, so it queues without reading the calendar list', async () => {
+    const work = {
+      id: 'calendar-2',
+      emailLinkId: 'link-2',
+      emailAddress: 'work@example.com',
+      isWritable: true,
+      isPrimary: true,
+      name: 'Work',
+      provider: 'google',
+      defaultReminders: [],
+      capabilities: { guestPolicy: true },
+    };
+    mocks.calendars = [work];
+    const { hook, dispose } = editor();
+    try {
+      await hook.save({ ...values, calendarId: 'calendar-2' });
+      await hook.save({ ...values, calendarId: 'calendar-3' });
+
+      expect(mocks.createEvent).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ calendarId: 'calendar-2', calendar: work })
+      );
+      expect(mocks.createEvent.mock.calls[1]?.[0]).not.toHaveProperty(
+        'calendar'
+      );
+    } finally {
+      dispose();
+    }
+  });
+
+  it('closes a create still queued behind older writes without reporting its local id', async () => {
+    mocks.queuedIds.add('local-2');
+    mocks.createEvent.mockImplementationOnce(
+      async (args: { onAccepted?: () => void }) => {
+        args.onAccepted?.();
+        return { id: 'local-2' };
+      }
+    );
+    const { hook, dispose, saved, created } = editor();
+    try {
+      await hook.save(values);
+      expect(saved).toHaveBeenCalledOnce();
+      expect(created).not.toHaveBeenCalled();
+    } finally {
+      mocks.queuedIds.delete('local-2');
+      dispose();
+    }
+  });
+
+  it('reports a create the server refuses after the editor closed', async () => {
+    const server = queuedMutation(mocks.createEvent, { id: 'local-1' });
+    const { hook, dispose, saved, created } = editor();
+    try {
+      const saving = hook.save(values);
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
+
+      server.refuse(new Error('This calendar is read-only.'));
+      await saving;
+      expect(mocks.failure).toHaveBeenCalledExactlyOnceWith(
+        'Failed to create event',
+        { subtext: 'This calendar is read-only.' }
+      );
+      expect(saved).toHaveBeenCalledOnce();
+      expect(created).not.toHaveBeenCalled();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('closes an edit before the server answers', async () => {
+    const server = queuedMutation(mocks.updateEvent);
+    const { hook, dispose, saved } = editor({ ...savedEvent, location: '' });
+    try {
+      const saving = hook.save({
+        ...values,
+        title: 'Planning review',
+        location: '',
+        description: '',
+        conferenceChoice: 'none',
+        guestEmails: [],
+      });
+      await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
+      expect(mocks.updateEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          patch: expect.objectContaining({ title: 'Planning review' }),
+        })
+      );
+
+      server.refuse(new Error('Event not found'));
+      await saving;
+      expect(mocks.failure).toHaveBeenCalledExactlyOnceWith(
+        'Failed to update event',
+        { subtext: 'Event not found' }
+      );
+      expect(saved).toHaveBeenCalledOnce();
+    } finally {
+      dispose();
+    }
+  });
+
+  it('keeps an edit that adds a Macro call open until the call is linked', async () => {
+    const server = queuedMutation(mocks.updateEvent);
+    const { hook, dispose, saved } = editor(
+      { ...savedEvent, location: '' },
+      true
+    );
+    try {
+      const saving = hook.save({
+        ...values,
+        title: 'Planning review',
+        location: '',
+        description: '',
+        guestEmails: [],
+      });
+      await vi.waitFor(() => expect(mocks.updateEvent).toHaveBeenCalled());
+      expect(saved).not.toHaveBeenCalled();
+      server.answer({ id: 'event-1' });
+      await saving;
+      expect(saved).toHaveBeenCalledOnce();
+    } finally {
+      dispose();
+    }
+  });
+});
+
 describe('guests of an event the viewer was invited to', () => {
   const invitedEvent = (
     viewerCan: CalendarEvent['viewerCan'],
@@ -1134,6 +1356,7 @@ describe('guests of an event the viewer was invited to', () => {
         scope: 'all',
         recurrenceId: undefined,
         occurrenceKey: undefined,
+        onAccepted: expect.any(Function),
       });
       expect(mocks.updateEvent.mock.invocationCallOrder[0]).toBeLessThan(
         mocks.inviteGuests.mock.invocationCallOrder[0]
@@ -1541,5 +1764,91 @@ describe('guest permissions', () => {
     } finally {
       dispose();
     }
+  });
+});
+
+describe('replacing an Outlook event without Teams', () => {
+  it('carries the unsaved edits without the conference', () => {
+    createRoot((dispose) => {
+      const event: CalendarEvent = {
+        ...savedEvent,
+        location: 'Room 1',
+        description: '<p>Agenda</p>',
+        conferenceUrl: 'https://teams.microsoft.com/l/meetup-join/abc',
+        conferenceProvider: 'microsoft_teams',
+        calendar: { ...savedEvent.calendar, provider: 'outlook' },
+        attendees: [
+          {
+            email: 'guest@example.com',
+            responseStatus: 'accepted',
+            isOrganizer: false,
+            isSelf: false,
+            isOptional: false,
+          },
+        ],
+      };
+      const editor = useEventEditor({
+        event: () => event,
+        onSaved: vi.fn(),
+        macroCallsEnabled: () => false,
+      });
+      const form = createCalendarEventFormController({
+        initialValue: calendarEventToEditorInitialValues(event),
+        isEdit: true,
+        calendarOptions: editor.calendarOptions,
+        guestOptions: () => [],
+      });
+      form.setField('title', 'Planning, moved');
+      form.setField('location', 'Room 2');
+      form.setField('conference', 'none');
+      form.setSelectedGuests([]);
+
+      const request = editor.replacementRequest(form.submitValues()!, 'all');
+
+      expect(request).toEqual({
+        target: {
+          eventId: 'event-1',
+          calendarId: 'calendar-1',
+          recurrenceId: undefined,
+        },
+        changes: {
+          title: 'Planning, moved',
+          location: 'Room 2',
+          attendees: [],
+        },
+      });
+      expect(JSON.stringify(request?.changes)).not.toContain('conference');
+      dispose();
+    });
+  });
+
+  it('replaces one occurrence when the edit is scoped to it', () => {
+    createRoot((dispose) => {
+      const event: CalendarEvent = {
+        ...savedEvent,
+        location: '',
+        recurrenceId: '2026-09-22T14:00:00Z',
+        recurrenceLines: [],
+      };
+      const editor = useEventEditor({
+        event: () => event,
+        onSaved: vi.fn(),
+        macroCallsEnabled: () => false,
+      });
+
+      const request = editor.replacementRequest(
+        {
+          ...values,
+          title: 'Planning',
+          location: '',
+          conferenceChoice: 'none',
+        },
+        'this_event'
+      );
+
+      expect(request?.target.recurrenceId).toBe('2026-09-22T14:00:00Z');
+      expect(request?.changes.recurrenceLines).toBeUndefined();
+      dispose();
+    });
   });
 });

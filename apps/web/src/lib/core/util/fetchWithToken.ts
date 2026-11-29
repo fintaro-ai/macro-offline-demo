@@ -26,8 +26,6 @@ export type FetchWithTokenErrorCode = BaseFetchErrorCode;
 export type FetchWithTokenInit<CustomErrorCode extends string = never> =
   SafeFetchInit & {
     errorResponseHandler?: ErrorResponseHandler<CustomErrorCode>;
-    /** Use the personal session cookie for actions that require the account holder. */
-    sessionOnly?: boolean;
   };
 
 function fetchWithCredentials<
@@ -92,15 +90,14 @@ export async function fetchWithToken<
   input: RequestInfo,
   init?: FetchWithTokenInit<CustomErrorCode>
 ): Promise<Result<T, ResultError<BaseFetchErrorCode | CustomErrorCode>[]>> {
-  const { sessionOnly, ...requestOptions } = init ?? {};
   const requestInit = {
-    ...requestOptions,
+    ...init,
     trace: {
       ...init?.trace,
       parentSpan: init?.trace?.parentSpan ?? Telemetry.captureContext(),
     },
   };
-  if (ENABLE_BEARER_TOKEN_AUTH && !sessionOnly) {
+  if (ENABLE_BEARER_TOKEN_AUTH) {
     const result = await fetchWithAuth<T, CustomErrorCode>(input, requestInit);
     if (result.isErr()) {
       Telemetry.error('fetchWithToken: fetchWithAuth failed', {

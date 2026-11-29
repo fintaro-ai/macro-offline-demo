@@ -28,7 +28,6 @@ import {
 import {
   isString,
   resolveUrl,
-  UrlRefusedError,
   type UrlResolver,
 } from './websocket-url-resolver';
 
@@ -421,15 +420,13 @@ export class Websocket<Send = WebsocketData, Receive = WebsocketData> {
       if (this.binaryType !== undefined) {
         this._underlyingWebsocket.binaryType = this.binaryType;
       }
-    } catch (error) {
+    } catch {
       // URL resolution can require online authorization. No native socket
       // exists to emit a close event when that fails, so retry it here too.
       if (!this._closedByUser && generation === this.connectionGeneration) {
         this.connectionState = WebsocketConnectionState.Closed;
         this.dispatchEvent(WebsocketEvent.Error, new Event('error'));
-        if (!(error instanceof UrlRefusedError)) {
-          this.scheduleConnectionRetryIfNeeded();
-        }
+        this.scheduleConnectionRetryIfNeeded();
       }
     } finally {
       this.connectPending = false;

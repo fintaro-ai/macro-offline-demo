@@ -2,19 +2,10 @@ use sha2::{Digest, Sha256};
 
 use std::io::{Cursor, Read};
 
-use anyhow::Context as _;
 use lambda_runtime::tracing;
 use zip::ZipArchive;
 
 use crate::models::DocumentBomPart;
-
-/// Every part is one database row, one stored object and one storage event,
-/// and one bridge thread handles every event, so a document with thousands
-/// of parts holds up every upload behind it for minutes.
-const MAX_PARTS: usize = 1000;
-/// The parts are held in memory until they are stored, and a small archive
-/// can expand to many gigabytes. The sizes it declares are not trusted.
-const MAX_CONTENT_BYTES: u64 = 64 * 1024 * 1024;
 
 #[tracing::instrument(skip(document_content))]
 /// Create a list of document bom parts from a document key parts and a bucket.
@@ -22,10 +13,7 @@ pub fn unzip(document_content: Vec<u8>) -> Result<Vec<DocumentBomPart>, anyhow::
     let reader = Cursor::new(document_content);
     let mut zip = ZipArchive::new(reader)?;
 
-    anyhow::ensure!(zip.len() <= MAX_PARTS, "document has too many parts");
-
     let mut document_bom_parts: Vec<DocumentBomPart> = Vec::new();
-    let mut remaining_bytes = MAX_CONTENT_BYTES;
 
     for i in 0..zip.len() {
         let mut file = zip.by_index(i)?;
@@ -33,12 +21,7 @@ pub fn unzip(document_content: Vec<u8>) -> Result<Vec<DocumentBomPart>, anyhow::
             continue;
         }
         let mut file_contents = Vec::new();
-        let read = (&mut file)
-            .take(remaining_bytes + 1)
-            .read_to_end(&mut file_contents)?;
-        remaining_bytes = remaining_bytes
-            .checked_sub(u64::try_from(read)?)
-            .context("document expands past the size limit")?;
+        file.read_to_end(&mut file_contents)?;
 
         let mut hasher = Sha256::new();
         hasher.update(&file_contents);
@@ -52,13 +35,8 @@ pub fn unzip(document_content: Vec<u8>) -> Result<Vec<DocumentBomPart>, anyhow::
         });
     }
 
-    anyhow::ensure!(!document_bom_parts.is_empty(), "document has no parts");
-
     Ok(document_bom_parts)
 }
-
-#[cfg(test)]
-mod limits_test;
 
 #[cfg(test)]
 mod tests {

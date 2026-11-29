@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,8 @@ export default {
     agentDescription: 'Opprett agentøkt',
     agentHint: 'Dedikert agentøkt',
     routineLabel: 'Rutine',
-    routineDescription: `Kjør en modell eller agent etter tidsplan eller ${APP_NAME}-aktivitet`,
+    routineDescription:
+      'Kjør en modell eller agent etter tidsplan eller Macro-aktivitet',
     routineHint: 'Tidsplaner og aktivitetsutløsere',
     databaseLabel: 'Database',
     databaseDescription: 'Opprett database',
@@ -321,7 +321,8 @@ export default {
     projectExample3: 'Migrering',
     projectShortTagline: 'Organiser relaterte oppgaver',
     reminderTagline: 'Få en påminnelse når det passer deg',
-    reminderDetails: `Lag en påminnelse om noe du vil komme tilbake til.\nVelg et tidspunkt, så minner ${APP_NAME} deg på det.`,
+    reminderDetails:
+      'Lag en påminnelse om noe du vil komme tilbake til.\nVelg et tidspunkt, så minner Macro deg på det.',
     reminderExample1: 'Ring tilbake',
     reminderExample2: 'Følg opp fredag',
     reminderExample3: 'Forny lisens',
@@ -400,7 +401,8 @@ export default {
     guideTag:
       'Merk arbeid med etiketter så du kan organisere og filtrere det på tvers av prosjekter.',
     guideConversation: 'Start en chat med en eksisterende agent.',
-    guideWorkAgent: `Opprett en assistent med instruksjoner og tilgang til ${APP_NAME}-arbeidsområdet ditt.`,
+    guideWorkAgent:
+      'Opprett en assistent med instruksjoner og tilgang til Macro-arbeidsområdet ditt.',
     guideCodingAgent: 'Opprett en agent som jobber i et tilkoblet kodemiljø.',
     guideRoutine: 'La en agent kjøre etter en gjentakende tidsplan.',
     guideCompany:
@@ -514,6 +516,10 @@ export default {
       other: 'Slettet {{count}} elementer',
     },
     toastDeleteFailed: 'Kunne ikke slette',
+    toastPropertySet: {
+      one: '{{property}} angitt',
+      other: '{{property}} angitt for {{count}} elementer',
+    },
     toastAddedToFavorites: 'Lagt til i favoritter',
     toastAddedCountToFavorites: {
       one: 'La til {{count}} element i favoritter',
@@ -682,7 +688,7 @@ export default {
     more: 'Mer',
     moreOptions: 'Flere alternativer',
     create: 'Opprett',
-    getMobileApp: 'Last ned mobilappen',
+    downloads: 'Nedlastinger',
     signedInAs: 'Logget på som {{name}}',
     customizeSidebar: 'Tilpass sidefeltet',
     customizeSidebarDescription:
@@ -693,16 +699,21 @@ export default {
     reorderItem: 'Endre rekkefølge for {{label}}',
     updateAvailable: 'Oppdatering tilgjengelig',
     updateNewVersionTitle: 'Ny versjon tilgjengelig',
-    updateWebDescription: `En ny versjon av ${APP_NAME} er klar. Last inn siden på nytt for å bruke den.`,
-    updateWebFailedLoadDescription: `En del av ${APP_NAME} kunne ikke lastes fordi en ny versjon er ute. Last inn siden på nytt for å bruke den.`,
+    updateWebDescription:
+      'En ny versjon av Macro er klar. Last inn siden på nytt for å bruke den.',
+    updateWebFailedLoadDescription:
+      'En del av Macro kunne ikke lastes fordi en ny versjon er ute. Last inn siden på nytt for å bruke den.',
     updateReload: 'Last inn på nytt',
     updateReadyTitle: 'Oppdatering klar',
-    updateBundleDescription: `En ny versjon av ${APP_NAME}-skrivebordsappen er lastet ned. Oppdater for å ta den i bruk.`,
+    updateBundleDescription:
+      'En ny versjon av Macro-skrivebordsappen er lastet ned. Oppdater for å ta den i bruk.',
     updateAction: 'Oppdater',
     updateDesktopReadyTitle: 'Oppdatering av skrivebordsappen er klar',
-    updateNativeDescription: `Start ${APP_NAME} på nytt for å installere den, eller fortsett å jobbe, så installeres den når du avslutter.`,
+    updateNativeDescription:
+      'Start Macro på nytt for å installere den, eller fortsett å jobbe, så installeres den når du avslutter.',
     updateRestartAndUpdate: 'Start på nytt og oppdater',
-    updateNativePreparingDescription: `Lagrer arbeidet ditt før ${APP_NAME} starter på nytt for å installere oppdateringen.`,
+    updateNativePreparingDescription:
+      'Lagrer arbeidet ditt før Macro starter på nytt for å installere oppdateringen.',
     updatePreparingRestart: 'Forbereder omstart…',
   },
   settingsLanguage: {
@@ -713,7 +724,8 @@ export default {
     teamLanguageAdminOnly: 'Bare teamadministratorer kan endre teamspråket.',
     yourLanguage: 'Ditt språk',
     yourLanguageDescription: 'Overstyrer teamspråket bare for deg.',
-    yourLanguageNoTeamDescription: `Språket ${APP_NAME} vises på for deg. «Automatisk» følger nettleseren din.`,
+    yourLanguageNoTeamDescription:
+      'Språket Macro vises på for deg. «Automatisk» følger nettleseren din.',
     useTeamLanguage: 'Bruk teamspråket ({{language}})',
     automatic: 'Automatisk ({{language}})',
     teamAutomatic: 'Automatisk (hver persons nettleserspråk)',
@@ -740,8 +752,10 @@ export default {
     tabShortcuts: 'Hurtigtaster',
     tabUsage: 'Bruk',
     tabBilling: 'Fakturering',
+    tabDownloads: 'Nedlastinger',
+    tabIosApp: 'iOS-app',
+    tabAndroidApp: 'Android-app',
     tabDesktopApp: 'Skrivebordsapp',
-    tabMobileApp: 'Mobilapp',
     tabTags: 'Etiketter',
     tabIntegrations: 'Integrasjoner',
     tabRuntimes: 'Maskiner',
@@ -762,7 +776,6 @@ export default {
       'Fant ingen innstillinger. Prøv «signatur», «tema» eller «kalender».',
     backToSettings: 'Tilbake til innstillinger',
     closeSettings: 'Lukk innstillinger',
-    goToTab: 'Gå til innstillingsfane {{number}}',
     editProfile: 'Rediger profil',
     logOut: 'Logg ut',
     yourAccount: 'Din konto',

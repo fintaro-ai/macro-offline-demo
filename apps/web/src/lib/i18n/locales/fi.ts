@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,8 @@ export default {
     agentDescription: 'Luo agenttiistunto',
     agentHint: 'Oma agenttiistunto',
     routineLabel: 'Rutiini',
-    routineDescription: `Suorita malli tai agentti aikataulun tai ${APP_NAME}-toiminnan mukaan`,
+    routineDescription:
+      'Suorita malli tai agentti aikataulun tai Macro-toiminnan mukaan',
     routineHint: 'Aikataulut ja toimintokäynnistimet',
     databaseLabel: 'Tietokanta',
     databaseDescription: 'Luo tietokanta',
@@ -322,7 +322,8 @@ export default {
     projectExample3: 'Migraatio',
     projectShortTagline: 'Järjestä liittyvät tehtävät',
     reminderTagline: 'Muistutus valitsemanasi aikana',
-    reminderDetails: `Aseta muistutus asiasta, johon haluat palata.\nValitse aika, niin ${APP_NAME} muistuttaa sinua.`,
+    reminderDetails:
+      'Aseta muistutus asiasta, johon haluat palata.\nValitse aika, niin Macro muistuttaa sinua.',
     reminderExample1: 'Soita takaisin',
     reminderExample2: 'Tarkista perjantaina',
     reminderExample3: 'Uusi lisenssi',
@@ -401,7 +402,7 @@ export default {
     guideTag:
       'Merkitse työtä tunnisteilla, jotta voit järjestää ja suodattaa sitä projektien välillä.',
     guideConversation: 'Aloita keskustelu olemassa olevan agentin kanssa.',
-    guideWorkAgent: `Luo avustaja, jolla on ohjeet ja pääsy ${APP_NAME}-työtilaasi.`,
+    guideWorkAgent: 'Luo avustaja, jolla on ohjeet ja pääsy Macro-työtilaasi.',
     guideCodingAgent:
       'Luo agentti, joka toimii yhdistetyssä koodausympäristössä.',
     guideRoutine:
@@ -517,6 +518,10 @@ export default {
       other: '{{count}} kohdetta poistettu',
     },
     toastDeleteFailed: 'Poisto epäonnistui',
+    toastPropertySet: {
+      one: '{{property}} asetettu',
+      other: '{{property}} asetettu {{count}} kohteelle',
+    },
     toastAddedToFavorites: 'Lisätty suosikkeihin',
     toastAddedCountToFavorites: {
       one: '{{count}} kohde lisätty suosikkeihin',
@@ -685,7 +690,7 @@ export default {
     more: 'Lisää',
     moreOptions: 'Lisää vaihtoehtoja',
     create: 'Luo',
-    getMobileApp: 'Hanki mobiilisovellus',
+    downloads: 'Lataukset',
     signedInAs: 'Kirjautuneena: {{name}}',
     customizeSidebar: 'Mukauta sivupalkkia',
     customizeSidebarDescription:
@@ -706,9 +711,11 @@ export default {
       'Macron työpöytäsovelluksen uusi versio on ladattu. Päivitä ottaaksesi sen käyttöön.',
     updateAction: 'Päivitä',
     updateDesktopReadyTitle: 'Työpöytäsovelluksen päivitys valmis',
-    updateNativeDescription: `Käynnistä ${APP_NAME} uudelleen asentaaksesi päivityksen, tai jatka työskentelyä, niin se asennetaan, kun suljet sovelluksen.`,
+    updateNativeDescription:
+      'Käynnistä Macro uudelleen asentaaksesi päivityksen, tai jatka työskentelyä, niin se asennetaan, kun suljet sovelluksen.',
     updateRestartAndUpdate: 'Käynnistä uudelleen ja päivitä',
-    updateNativePreparingDescription: `Tallennetaan työtäsi ennen kuin ${APP_NAME} käynnistyy uudelleen päivityksen asentamiseksi.`,
+    updateNativePreparingDescription:
+      'Tallennetaan työtäsi ennen kuin Macro käynnistyy uudelleen päivityksen asentamiseksi.',
     updatePreparingRestart: 'Valmistellaan uudelleenkäynnistystä…',
   },
   settingsLanguage: {
@@ -720,7 +727,8 @@ export default {
       'Vain tiimin järjestelmänvalvojat voivat vaihtaa tiimin kielen.',
     yourLanguage: 'Oma kieli',
     yourLanguageDescription: 'Ohittaa tiimin kielen vain sinun osaltasi.',
-    yourLanguageNoTeamDescription: `Kieli, jolla ${APP_NAME} näytetään sinulle. Automaattinen käyttää selaimesi kieltä.`,
+    yourLanguageNoTeamDescription:
+      'Kieli, jolla Macro näytetään sinulle. Automaattinen käyttää selaimesi kieltä.',
     useTeamLanguage: 'Käytä tiimin kieltä ({{language}})',
     automatic: 'Automaattinen ({{language}})',
     teamAutomatic: 'Automaattinen (kunkin oman selaimen kieli)',
@@ -747,8 +755,10 @@ export default {
     tabShortcuts: 'Pikanäppäimet',
     tabUsage: 'Käyttö',
     tabBilling: 'Laskutus',
+    tabDownloads: 'Lataukset',
+    tabIosApp: 'iOS-sovellus',
+    tabAndroidApp: 'Android-sovellus',
     tabDesktopApp: 'Työpöytäsovellus',
-    tabMobileApp: 'Mobiilisovellus',
     tabTags: 'Tunnisteet',
     tabIntegrations: 'Integraatiot',
     tabRuntimes: 'Koneet',
@@ -769,7 +779,6 @@ export default {
       'Asetuksia ei löytynyt. Kokeile hakusanoja ”allekirjoitus”, ”teema” tai ”kalenteri”.',
     backToSettings: 'Takaisin asetuksiin',
     closeSettings: 'Sulje asetukset',
-    goToTab: 'Siirry asetusvälilehteen {{number}}',
     editProfile: 'Muokkaa profiilia',
     logOut: 'Kirjaudu ulos',
     yourAccount: 'Oma tili',

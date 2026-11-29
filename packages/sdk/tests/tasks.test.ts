@@ -144,33 +144,6 @@ describe('Task.slug', () => {
 });
 
 describe('Task.create', () => {
-  test('builds a task mention from the returned document ID without another read', async () => {
-    const requests: Request[] = [];
-    globalThis.fetch = (async (input, init) => {
-      requests.push(
-        input instanceof Request ? input : new Request(input, init),
-      );
-      return Response.json({
-        documentId: '0198a4cc-e138-7670-a308-a6b766602720',
-        teamTaskId: 42,
-      });
-    }) as typeof fetch;
-    const macro = new Macro({
-      token: 'user-token',
-      hosts: { storage: 'https://storage.example.test' },
-    });
-
-    const task = await macro.tasks.create({ name: 'Fix imported timestamps' });
-    expect(task.toMention()).toEqual({
-      tag: '<m-document-mention>{"documentId":"0198a4cc-e138-7670-a308-a6b766602720","documentName":"Fix imported timestamps","blockName":"task"}</m-document-mention>',
-      mention: {
-        entity_type: 'document',
-        entity_id: '0198a4cc-e138-7670-a308-a6b766602720',
-      },
-    });
-    expect(requests).toHaveLength(1);
-  });
-
   test('sends initiative, assignees and due date with the create', async () => {
     const requests: Request[] = [];
     globalThis.fetch = (async (input, init) => {
@@ -203,7 +176,6 @@ describe('Task.create', () => {
       markdown: null,
       projectId: null,
       teamId: null,
-      shareWithTeam: true,
       propertyValues: [
         {
           propertyId: '00000001-0000-0000-0000-000000000002',
@@ -237,6 +209,97 @@ describe('Task.create', () => {
         },
       ],
     });
+  });
+
+  test('sends a start date as a whole day beside the due date', async () => {
+    const requests: Request[] = [];
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      requests.push(request.clone());
+      return Response.json({
+        documentId: '0198a4cc-e138-7670-a308-a6b766602722',
+      });
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+
+    await macro.tasks.create({
+      name: 'Plan the launch',
+      assignees: [],
+      dueDate: new Date('2026-11-27T08:00:00.000Z'),
+      startDate: new Date('2026-11-23T08:00:00.000Z'),
+    });
+
+    expect((await requests[0].json()).propertyValues).toEqual([
+      {
+        propertyId: '00000001-0000-0000-0000-000000000002',
+        value: {
+          type: 'select_option',
+          option_id: '00000001-0000-0000-0002-000000000001',
+        },
+      },
+      {
+        propertyId: '00000001-0000-0000-0000-000000000004',
+        value: { type: 'date', value: '2026-11-27T08:00:00.000Z' },
+      },
+      {
+        propertyId: '00000001-0000-0000-0000-000000000015',
+        value: { type: 'date', value: '2026-11-23T08:00:00.000Z' },
+      },
+    ]);
+  });
+
+  test('sends both dates with their time of day when asked', async () => {
+    const requests: Request[] = [];
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      requests.push(request.clone());
+      return Response.json({
+        documentId: '0198a4cc-e138-7670-a308-a6b766602722',
+      });
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+
+    await macro.tasks.create({
+      name: 'Plan the launch',
+      assignees: [],
+      dueDate: new Date('2026-11-27T08:00:00.000Z'),
+      startDate: new Date('2026-11-23T08:00:00.000Z'),
+      withTimes: true,
+    });
+
+    expect((await requests[0].json()).propertyValues).toEqual([
+      {
+        propertyId: '00000001-0000-0000-0000-000000000002',
+        value: {
+          type: 'select_option',
+          option_id: '00000001-0000-0000-0002-000000000001',
+        },
+      },
+      {
+        propertyId: '00000001-0000-0000-0000-000000000004',
+        value: {
+          type: 'date',
+          value: '2026-11-27T08:00:00.000Z',
+          has_time: true,
+        },
+      },
+      {
+        propertyId: '00000001-0000-0000-0000-000000000015',
+        value: {
+          type: 'date',
+          value: '2026-11-23T08:00:00.000Z',
+          has_time: true,
+        },
+      },
+    ]);
   });
 
   test('assigns the creator when an initiative is given without assignees', async () => {
@@ -321,17 +384,19 @@ describe('Task.create', () => {
     expect(requests).toHaveLength(1);
     expect((await requests[0].json()).propertyValues).toBeNull();
   });
-});
 
-describe('Task priority and status', () => {
-  test('sends priority and status with the create', async () => {
+  test.each([
+    undefined,
+    false,
+    true,
+  ])('preserves the caller sharing choice %s without supplying a default', async (shareWithTeam) => {
     const requests: Request[] = [];
     globalThis.fetch = (async (input, init) => {
       const request =
         input instanceof Request ? input : new Request(input, init);
       requests.push(request.clone());
       return Response.json({
-        documentId: '0198a4cc-e138-7670-a308-a6b766602723',
+        documentId: '0198a4cc-e138-7670-a308-a6b766602722',
       });
     }) as typeof fetch;
     const macro = new Macro({
@@ -339,123 +404,14 @@ describe('Task priority and status', () => {
       hosts: { storage: 'https://storage.example.test' },
     });
 
-    await macro.tasks.create({
-      name: 'Review the release notes',
-      assignees: [],
-      priority: 'High',
-      status: 'In Progress',
-    });
+    await macro.tasks.create({ name: 'Plain task', shareWithTeam });
 
     expect(requests).toHaveLength(1);
-    expect((await requests[0].json()).propertyValues).toEqual([
-      {
-        propertyId: '00000001-0000-0000-0000-000000000002',
-        value: {
-          type: 'select_option',
-          option_id: '00000001-0000-0000-0002-000000000002',
-        },
-      },
-      {
-        propertyId: '00000001-0000-0000-0000-000000000003',
-        value: {
-          type: 'select_option',
-          option_id: '00000001-0000-0000-0003-000000000003',
-        },
-      },
-    ]);
-  });
-
-  test('update sets each given property and clears null ones', async () => {
-    const requests: Request[] = [];
-    globalThis.fetch = (async (input, init) => {
-      const request =
-        input instanceof Request ? input : new Request(input, init);
-      requests.push(request.clone());
-      return new Response(null, { status: 204 });
-    }) as typeof fetch;
-    const macro = new Macro({
-      token: 'user-token',
-      hosts: { properties: 'https://properties.example.test' },
-    });
-    const task = macro.tasks.byId('0198a4cc-e138-7670-a308-a6b766602724');
-
-    await task.update({
-      status: 'Completed',
-      priority: 'Urgent',
-      dueDate: null,
-      assignees: [macro.users.byId('macro|someone@example.test')],
-    });
-
-    const sent = await Promise.all(
-      requests.map(async (request) => ({
-        method: request.method,
-        path: new URL(request.url).pathname,
-        body: await request.json(),
-      })),
+    const body = await requests[0].json();
+    expect(body.shareWithTeam).toBe(shareWithTeam);
+    expect(Object.hasOwn(body, 'shareWithTeam')).toBe(
+      shareWithTeam !== undefined,
     );
-    const base =
-      '/properties/entities/DOCUMENT/0198a4cc-e138-7670-a308-a6b766602724';
-    expect(sent).toEqual([
-      {
-        method: 'PUT',
-        path: `${base}/00000001-0000-0000-0000-000000000002`,
-        body: {
-          value: {
-            type: 'select_option',
-            option_id: '00000001-0000-0000-0002-000000000004',
-          },
-        },
-      },
-      {
-        method: 'PUT',
-        path: `${base}/00000001-0000-0000-0000-000000000001`,
-        body: {
-          value: {
-            type: 'multi_entity_reference',
-            references: [
-              { entity_id: 'macro|someone@example.test', entity_type: 'USER' },
-            ],
-          },
-        },
-      },
-      {
-        method: 'PUT',
-        path: `${base}/00000001-0000-0000-0000-000000000004`,
-        body: { value: null },
-      },
-      {
-        method: 'PUT',
-        path: `${base}/00000001-0000-0000-0000-000000000003`,
-        body: {
-          value: {
-            type: 'select_option',
-            option_id: '00000001-0000-0000-0003-000000000004',
-          },
-        },
-      },
-    ]);
-  });
-
-  test('update refuses unknown keys and names without sending', async () => {
-    let calls = 0;
-    globalThis.fetch = (async () => {
-      calls += 1;
-      return new Response(null, { status: 204 });
-    }) as unknown as typeof fetch;
-    const macro = new Macro({
-      token: 'user-token',
-      hosts: { properties: 'https://properties.example.test' },
-    });
-    const task = macro.tasks.byId('0198a4cc-e138-7670-a308-a6b766602725');
-
-    await expect(
-      task.update({ due: new Date() } as unknown as { dueDate: Date }),
-    ).rejects.toThrow('Unknown task update due');
-    await expect(
-      task.update({ priority: 'Critical' as 'High' }),
-    ).rejects.toThrow('Unknown task priority "Critical"');
-    await expect(task.update({})).rejects.toThrow('needs at least one');
-    expect(calls).toBe(0);
   });
 });
 
@@ -536,50 +492,6 @@ describe('Task.summaries', () => {
       ],
     });
   });
-
-  test('asks for at most 500 tasks a request, in the order given', async () => {
-    const sizes: number[] = [];
-    globalThis.fetch = (async (input, init) => {
-      const request =
-        input instanceof Request ? input : new Request(input, init);
-      const { document_ids } = (await request.json()) as {
-        document_ids: string[];
-      };
-      sizes.push(document_ids.length);
-      return Response.json({
-        previews: document_ids.reverse().map((id) =>
-          id === ids[500]
-            ? { type: 'no_access', document_id: id }
-            : {
-                type: 'access',
-                document_id: id,
-                document_name: id,
-                owner: 'macro|owner@example.test',
-                updated_at: null,
-                sub_type: null,
-              },
-        ),
-      });
-    }) as typeof fetch;
-    const ids = Array.from(
-      { length: 1001 },
-      (_, index) =>
-        `0198a4cc-e138-7670-a308-${index.toString(16).padStart(12, '0')}`,
-    );
-    const macro = new Macro({
-      token: 'user-token',
-      hosts: { storage: 'https://storage.example.test' },
-    });
-
-    const summaries = await macro.tasks.summaries(
-      ids.map((id) => macro.tasks.byId(id)),
-    );
-
-    expect(sizes).toEqual([500, 500, 1]);
-    expect(summaries.map((summary) => summary.task.id)).toEqual(
-      ids.filter((id) => id !== ids[500]),
-    );
-  });
 });
 
 describe('InitiativeNamespace.summaries', () => {
@@ -619,6 +531,200 @@ describe('InitiativeNamespace.summaries', () => {
     ]);
     expect(requests).toHaveLength(1);
     expect(new URL(requests[0].url).pathname).toBe('/initiatives');
+  });
+});
+
+describe('TaskTemplate default titles', () => {
+  test('creates a task title independently of the template name', async () => {
+    const requests: Request[] = [];
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      requests.push(request.clone());
+      return Response.json({
+        id: '0198a4cc-e138-7670-a308-a6b766602740',
+        name: 'Weekly review',
+        revision: 1,
+        configuration: {
+          title: 'Review outstanding work',
+          propertyIds: [],
+          defaults: [],
+          descriptionMarkdown: 'Review checklist',
+        },
+      });
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+    const template = await macro.taskTemplates.create({
+      name: 'Weekly review',
+      title: 'Review outstanding work',
+      descriptionMarkdown: 'Review checklist',
+    });
+    expect(await template.name()).toBe('Weekly review');
+    expect(await template.title()).toBe('Review outstanding work');
+    expect(requests).toHaveLength(1);
+    expect(await requests[0].json()).toMatchObject({
+      name: 'Weekly review',
+      configuration: { title: 'Review outstanding work' },
+    });
+  });
+
+  test('retains the saved title during property updates and supports clearing it', async () => {
+    const requests: Request[] = [];
+    let record = {
+      id: '0198a4cc-e138-7670-a308-a6b766602740',
+      name: 'Weekly review',
+      revision: 1,
+      configuration: {
+        title: 'Review outstanding work',
+        propertyIds: ['priority'],
+        defaults: [],
+        descriptionMarkdown: 'Review checklist',
+      },
+    };
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      requests.push(request.clone());
+      if (request.method === 'PUT') {
+        const body = await request.json();
+        record = { ...record, ...body, revision: record.revision + 1 };
+      }
+      return Response.json(record);
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+    const template = macro.taskTemplates.byId(record.id);
+    await template.update({ properties: [] });
+    expect(await template.title()).toBe('Review outstanding work');
+    await template.update({ title: '' });
+    expect(await template.title()).toBe('');
+    const writes = requests.filter((request) => request.method === 'PUT');
+    expect(await writes[0].json()).toMatchObject({
+      revision: 1,
+      configuration: { title: 'Review outstanding work', propertyIds: [] },
+    });
+    expect(await writes[1].json()).toMatchObject({
+      revision: 2,
+      configuration: {
+        title: '',
+        propertyIds: [],
+        descriptionMarkdown: 'Review checklist',
+      },
+    });
+  });
+
+  test('reads an existing template without a task title', async () => {
+    globalThis.fetch = Object.assign(
+      async () =>
+        Response.json({
+          id: '0198a4cc-e138-7670-a308-a6b766602740',
+          name: 'Untitled tasks',
+          revision: 1,
+          configuration: { propertyIds: [], descriptionMarkdown: '' },
+        }),
+      { preconnect: originalFetch.preconnect },
+    );
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+    expect(
+      await macro.taskTemplates
+        .byId('0198a4cc-e138-7670-a308-a6b766602740')
+        .title(),
+    ).toBeUndefined();
+  });
+});
+
+describe('TaskTemplate task sharing', () => {
+  test.each([
+    true,
+    false,
+    undefined,
+  ])('creates and reads sharing %s independently of template ownership', async (sharing) => {
+    const requests: Request[] = [];
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      requests.push(request.clone());
+      const body = await request.json();
+      return Response.json({
+        id: '0198a4cc-e138-7670-a308-a6b766602740',
+        ...body,
+        revision: 1,
+      });
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+    const template = await macro.taskTemplates.create({
+      name: 'Reusable task',
+      shareWithTeam: sharing,
+    });
+    expect(await template.shareWithTeam()).toBe(sharing);
+    const body = await requests[0].json();
+    expect(body.teamId).toBeUndefined();
+    expect(body.configuration.shareWithTeam).toBe(sharing);
+    expect(Object.hasOwn(body.configuration, 'shareWithTeam')).toBe(
+      sharing !== undefined,
+    );
+  });
+
+  test.each([
+    true,
+    false,
+    undefined,
+  ])('retains sharing %s on property updates and accepts an explicit replacement', async (sharing) => {
+    const requests: Request[] = [];
+    let record = {
+      id: '0198a4cc-e138-7670-a308-a6b766602740',
+      name: 'Reusable task',
+      teamId: '0198a4cc-e138-7670-a308-a6b766602741',
+      revision: 1,
+      configuration: {
+        shareWithTeam: sharing,
+        propertyIds: ['priority'],
+        defaults: [],
+        descriptionMarkdown: '',
+      },
+    };
+    globalThis.fetch = (async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(input, init);
+      requests.push(request.clone());
+      if (request.method === 'PUT') {
+        const body = await request.json();
+        record = { ...record, ...body, revision: record.revision + 1 };
+      }
+      return Response.json(record);
+    }) as typeof fetch;
+    const macro = new Macro({
+      token: 'user-token',
+      hosts: { storage: 'https://storage.example.test' },
+    });
+    const template = macro.taskTemplates.byId(record.id);
+    await template.update({ properties: [] });
+    expect(await template.shareWithTeam()).toBe(sharing);
+    const replacement = sharing === false;
+    await template.update({ shareWithTeam: replacement });
+    expect(await template.shareWithTeam()).toBe(replacement);
+    await template.update({ properties: [] });
+    expect(await template.shareWithTeam()).toBe(replacement);
+    await template.update({ name: 'Renamed template' });
+    expect(await template.shareWithTeam()).toBe(replacement);
+    const writes = requests.filter((request) => request.method === 'PUT');
+    expect((await writes[0].json()).configuration.shareWithTeam).toBe(sharing);
+    for (const request of writes.slice(1))
+      expect((await request.json()).configuration.shareWithTeam).toBe(
+        replacement,
+      );
+    expect(record.teamId).toBe('0198a4cc-e138-7670-a308-a6b766602741');
   });
 });
 
@@ -711,7 +817,7 @@ describe('Task.create options', () => {
         body: 'Signing in sends you back to the login page.',
       } as unknown as { name: string }),
     ).rejects.toThrow(
-      'tasks.create does not take `title`, `body`; its options are `name`, `markdown`, `project`, `initiative`, `assignees`, `dueDate`, `priority`, `status`, `team`, `shareWithTeam`.',
+      'tasks.create does not take `title`, `body`; its options are `name`, `markdown`, `project`, `initiative`, `assignees`, `dueDate`, `startDate`, `withTimes`, `team`, `shareWithTeam`.',
     );
     expect(requests).toHaveLength(0);
   });

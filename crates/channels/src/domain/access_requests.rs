@@ -132,9 +132,6 @@ pub enum ChannelAccessRequestErr {
     /// The caller may not answer this request.
     #[error("you cannot answer your own request")]
     Forbidden,
-    /// The requested membership is refused by deployment policy.
-    #[error("{0}")]
-    PolicyForbidden(&'static str),
     /// Someone answered or withdrew the request first.
     #[error("this request was already answered")]
     Conflict,

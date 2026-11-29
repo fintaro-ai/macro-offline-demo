@@ -18,9 +18,6 @@ or the ignored `apps/web/.env.production.local`. Vite loads this file
 automatically. CI continues to inject the GitHub `POSTHOG_API_KEY` secret. Keep
 the value out of tracked env files.
 
-The app uses Umami for consented usage statistics and heatmaps. Google
-Analytics, Tag Manager and Meta Pixel have been removed from the app.
-
 ### Toolchain Management
 
 If you have the [nix](https://nixos.org/learn/) package manager installed on your system then you can drop into a nix shell where everything you need is installed for you.

@@ -13,7 +13,6 @@ import type { TemplateReference } from '../primitives/template-activation';
 
 function decisionReason(reference: TemplateReference) {
   if (reference.state === 'choose') return 'Each person picks their own.';
-  if (reference.state === 'failed') return "Couldn't check whether it opens.";
   return reference.variable.kind === 'item' &&
     reference.variable.block_name === 'channel'
     ? "A channel you're not in."
@@ -124,14 +123,12 @@ export function ActivateTemplateDialog(props: {
               {props.instructions}
             </div>
             <div class="flex flex-col gap-5 border-edge-divider p-5 md:border-l">
-              <Show
-                when={byState('unavailable', 'failed', 'choose').length > 0}
-              >
+              <Show when={byState('unavailable', 'choose').length > 0}>
                 <Section
                   icon={<WarningIcon class="size-3.5 text-warning" />}
                   title={`Your call · ${props.undecided} left`}
                 >
-                  <For each={byState('unavailable', 'failed', 'choose')}>
+                  <For each={byState('unavailable', 'choose')}>
                     {(reference) => (
                       <DecisionRow
                         reference={reference}

@@ -38,7 +38,6 @@ export function SendButton(props: SendButtonProps) {
       finish="flat"
       size="icon-md"
       draggable={false}
-      data-friction-id="send"
       aria-label={local['aria-label'] ?? 'Send'}
       tooltip={local.tooltip ?? 'Send'}
       class={cn(

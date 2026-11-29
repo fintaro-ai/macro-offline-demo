@@ -16,7 +16,7 @@ import {
   waitFor,
 } from '@solidjs/testing-library';
 import { $getNodeByKey, $getRoot } from 'lexical';
-import { createResource, type JSX, onCleanup } from 'solid-js';
+import { createResource, createSignal, type JSX, onCleanup } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
@@ -24,7 +24,6 @@ import {
   LexicalWrapperContext,
 } from '../../context/LexicalWrapperContext';
 import { MarkdownHostContext } from '../../context/MarkdownHostContext';
-import { UPDATE_DOCUMENT_NAME_COMMAND } from '../../plugins';
 import { defaultSelectionData } from '../../plugins/selection-data';
 import { DocumentCard } from './DocumentCard';
 
@@ -45,8 +44,9 @@ const mocks = vi.hoisted(() => {
   return {
     disposed: 0,
     created: [] as string[],
+    canvasParams: [] as unknown[],
     read: undefined as (() => void) | undefined,
-    access: 'access' as 'access' | 'no_access' | 'does_not_exist' | 'failed',
+    access: 'access' as 'access' | 'no_access' | 'does_not_exist',
   };
 });
 
@@ -75,8 +75,15 @@ vi.mock('@core/component/ItemPreview', () => ({
 }));
 vi.mock('@core/orchestrator', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@core/orchestrator')>()),
-  createBlockInstance: (blockName: string, id: string) => {
+  createBlockInstance: (
+    blockName: string,
+    id: string,
+    options?: Parameters<
+      typeof import('@core/orchestrator').createBlockInstance
+    >[2]
+  ) => {
     mocks.created.push(`${blockName} ${id}`);
+    if (blockName === 'canvas') mocks.canvasParams.push(options?.params);
     return {
       element: () => {
         onCleanup(() => {
@@ -122,6 +129,7 @@ afterEach(() => {
   cleanup();
   mocks.read = undefined;
   mocks.access = 'access';
+  mocks.canvasParams.length = 0;
 });
 
 it('tells a channel member without access to a posted poll that they have no access, instead of an empty card', async () => {
@@ -390,6 +398,29 @@ it.each(['code', 'canvas'] as const)(
   }
 );
 
+it('uses the stored canvas view only to seed a newly mounted preview', async () => {
+  const initial = { view: { x: 10, y: 20, scale: 125 } };
+  const [previewData, setPreviewData] = createSignal(initial);
+  render(() => (
+    <MarkdownHostContext.Provider value="md">
+      <DocumentCard
+        key="canvas-node"
+        documentId="form-1"
+        documentName="Canvas"
+        blockName="canvas"
+        previewData={previewData()}
+        theme={{}}
+      />
+    </MarkdownHostContext.Provider>
+  ));
+  const preview = await screen.findByText('form-1');
+  expect(mocks.canvasParams).toEqual([initial]);
+
+  setPreviewData({ view: { x: 50, y: 60, scale: 150 } });
+  expect(screen.getByText('form-1')).toBe(preview);
+  expect(mocks.canvasParams).toEqual([initial]);
+});
+
 it('shows convert back to mention when the editor becomes editable and preserves the reference', async () => {
   const wrapper = createLexicalWrapper({
     type: 'markdown',
@@ -438,51 +469,3 @@ it('shows convert back to mention when the editor becomes editable and preserves
     });
   });
 });
-
-it.each([
-  ['access', [{ 'form-1': 'Lunch?' }]],
-  ['no_access', []],
-  ['does_not_exist', []],
-  ['failed', []],
-] as const)(
-  'saves a name on the card only from a preview with one (%s)',
-  async (access, saved) => {
-    mocks.access = access;
-    const wrapper = createLexicalWrapper({
-      type: 'markdown',
-      namespace: `card-name-${access}`,
-      isInteractable: () => true,
-    });
-    const dispatch = vi.spyOn(wrapper.editor, 'dispatchCommand');
-    render(() => {
-      onCleanup(wrapper.cleanup);
-      return (
-        <LexicalWrapperContext.Provider value={wrapper}>
-          <DocumentCard
-            key="node-1"
-            documentId="form-1"
-            documentName="Saved name"
-            blockName="form"
-            blockParams={{}}
-            theme={{}}
-          />
-        </LexicalWrapperContext.Provider>
-      );
-    });
-    await new Promise((resolve) => setTimeout(resolve));
-
-    if (access === 'does_not_exist')
-      expect(screen.getByRole('status').textContent).toBe(
-        'This form was deleted'
-      );
-    if (access === 'failed')
-      expect(screen.getByRole('status').textContent).toBe(
-        'Couldn’t load this form'
-      );
-    expect(
-      dispatch.mock.calls
-        .filter(([command]) => command === UPDATE_DOCUMENT_NAME_COMMAND)
-        .map(([, names]) => names)
-    ).toEqual(saved);
-  }
-);

@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -19,7 +18,6 @@ function setup(
     initialEmail?: string;
     autoStart?: boolean;
     token?: string;
-    ssoLabel?: string;
     ssoFallbackNotice?: string;
     signupJourney?: (slots: SignupJourneySlots) => ReturnType<typeof Journey>;
   } = {}
@@ -31,7 +29,6 @@ function setup(
       <AuthView
         intent={options.intent ?? 'login'}
         showApple={false}
-        ssoLabel={options.ssoLabel}
         compact={false}
         initialEmail={options.initialEmail}
         autoStart={options.autoStart}
@@ -301,20 +298,6 @@ describe('email sign-in', () => {
 });
 
 describe('single sign-on', () => {
-  it('offers only the self-hosted identity provider when one is configured', async () => {
-    const { fake } = setup({
-      intent: 'login',
-      ssoLabel: 'Continue with Zitadel',
-    });
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-    expect(
-      screen.queryByRole('button', { name: 'Continue with email' })
-    ).toBeNull();
-    click('Continue with Zitadel');
-    await screen.findByTestId('signed-in');
-    expect(fake.calls()).toContain('sso:google:login');
-  });
-
   it('starts Google with the page’s intent', async () => {
     const { fake } = setup({ intent: 'login' });
     click('Continue with Google');
@@ -487,11 +470,12 @@ describe('after a failed provider sign-in', () => {
   it('opens on the email step, says why, and still sends a code', async () => {
     const { fake } = setup({
       intent: 'signup',
-      ssoFallbackNotice: `Your organization needs an admin to approve ${APP_NAME}. Continue with your email instead.`,
+      ssoFallbackNotice:
+        'Your organization needs an admin to approve Macro. Continue with your email instead.',
     });
     expect(
       screen.getByText(
-        `Your organization needs an admin to approve ${APP_NAME}. Continue with your email instead.`
+        'Your organization needs an admin to approve Macro. Continue with your email instead.'
       )
     ).toBeTruthy();
     expect(
@@ -503,20 +487,4 @@ describe('after a failed provider sign-in', () => {
       expect(fake.calls()).toContain('sendCode:ada@example.com')
     );
   });
-});
-
-it('retries a failed single-provider sign-in without entering the public email flow', async () => {
-  const { fake } = setup({
-    ssoLabel: 'Continue with SSO',
-    ssoFallbackNotice: 'A provider sign-in failed.',
-    initialEmail: 'synthetic@example.invalid',
-    autoStart: true,
-  });
-  expect(fake.notifications()).toContain(
-    'Sign-in did not complete. Please try again.'
-  );
-  expect(fake.calls().some((call) => call.startsWith('sendCode:'))).toBe(false);
-  click('Continue with SSO');
-  await waitFor(() => expect(fake.calls()).toContain('sso:google:login'));
-  expect(fake.calls().some((call) => call.startsWith('sendCode:'))).toBe(false);
 });

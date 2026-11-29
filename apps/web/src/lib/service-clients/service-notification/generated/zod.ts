@@ -1468,6 +1468,29 @@ export const listTypedNotificationsResponse = zod
                     .object({
                       content: zod
                         .object({
+                          reason: zod
+                            .enum(['companies_merged'])
+                            .describe(
+                              "Why someone's CRM email sharing rules changed without them."
+                            ),
+                          teamId: zod
+                            .uuid()
+                            .describe(
+                              'The team whose CRM the rules share mail with.'
+                            ),
+                        })
+                        .describe(
+                          "Metadata for a notice that the recipient's CRM email sharing rules\nchanged because of a teammate's action. It names no company, count or\nperson: the recipient may not be able to see them, and their rules show\nwhat changed."
+                        ),
+                      tag: zod.enum(['crm_email_sharing_changed']),
+                    })
+                    .describe(
+                      "A teammate's action changed the user's CRM email sharing rules."
+                    ),
+                  zod
+                    .object({
+                      content: zod
+                        .object({
                           invitedBy: zod
                             .string()
                             .describe('The user who sent the invitation'),
@@ -2705,6 +2728,12 @@ export const listTypedNotificationsResponse = zod
                     .object({
                       content: zod
                         .object({
+                          appsToConnect: zod
+                            .array(zod.string())
+                            .optional()
+                            .describe(
+                              'The apps the routine needs connected, by name, when the run failed\nbecause one of them is not. Empty for every other run.'
+                            ),
                           outcome: zod
                             .enum(['succeeded', 'failed'])
                             .describe(
@@ -2838,6 +2867,69 @@ export const listTypedNotificationsResponse = zod
                     })
                     .describe(
                       'A Macro computer the user bought finished first-time setup, or\ncould not be set up.'
+                    ),
+                  zod
+                    .object({
+                      content: zod
+                        .object({
+                          agent: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .object({
+                                  avatarUrl: zod
+                                    .string()
+                                    .nullish()
+                                    .describe("The agent's avatar."),
+                                  id: zod
+                                    .string()
+                                    .describe(
+                                      'A string on the wire: system bots have fixed ids that are not RFC 4122\nuuids.'
+                                    ),
+                                  name: zod
+                                    .string()
+                                    .describe("The agent's display name."),
+                                })
+                                .describe(
+                                  'The agent a ping reads as being from, as it was when sent.'
+                                ),
+                            ])
+                            .optional(),
+                          body: zod.string().describe('What the sender wrote.'),
+                          entityName: zod
+                            .string()
+                            .nullish()
+                            .describe(
+                              "The linked entity's name when it was sent, for a push to show under\nwho sent it. Absent when it has none that reads the same to every\nrecipient, such as a direct message."
+                            ),
+                          message: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .object({
+                                  messageId: zod
+                                    .uuid()
+                                    .describe('The message.'),
+                                  threadId: zod
+                                    .uuid()
+                                    .nullish()
+                                    .describe(
+                                      'The top-level message it replies to; absent when it is top-level\nitself.'
+                                    ),
+                                })
+                                .describe(
+                                  'The channel message a ping points at.'
+                                ),
+                            ])
+                            .optional(),
+                        })
+                        .describe(
+                          "A notification written by its sender: their words, and the entity it\nopens. The sender is the notification's `sender_id`, or nobody when people\nnotify themselves. One about a channel message is filed under the\nmessage's channel and names the message."
+                        ),
+                      tag: zod.enum(['ping']),
+                    })
+                    .describe(
+                      'Someone, usually agent code through the SDK, sent the user a\nnotification they wrote.'
                     ),
                   zod
                     .object({
@@ -3778,6 +3870,29 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                     })
                     .describe(
                       "A linked inbox's grant died and must be reconnected."
+                    ),
+                  zod
+                    .object({
+                      content: zod
+                        .object({
+                          reason: zod
+                            .enum(['companies_merged'])
+                            .describe(
+                              "Why someone's CRM email sharing rules changed without them."
+                            ),
+                          teamId: zod
+                            .uuid()
+                            .describe(
+                              'The team whose CRM the rules share mail with.'
+                            ),
+                        })
+                        .describe(
+                          "Metadata for a notice that the recipient's CRM email sharing rules\nchanged because of a teammate's action. It names no company, count or\nperson: the recipient may not be able to see them, and their rules show\nwhat changed."
+                        ),
+                      tag: zod.enum(['crm_email_sharing_changed']),
+                    })
+                    .describe(
+                      "A teammate's action changed the user's CRM email sharing rules."
                     ),
                   zod
                     .object({
@@ -5020,6 +5135,12 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                     .object({
                       content: zod
                         .object({
+                          appsToConnect: zod
+                            .array(zod.string())
+                            .optional()
+                            .describe(
+                              'The apps the routine needs connected, by name, when the run failed\nbecause one of them is not. Empty for every other run.'
+                            ),
                           outcome: zod
                             .enum(['succeeded', 'failed'])
                             .describe(
@@ -5153,6 +5274,69 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                     })
                     .describe(
                       'A Macro computer the user bought finished first-time setup, or\ncould not be set up.'
+                    ),
+                  zod
+                    .object({
+                      content: zod
+                        .object({
+                          agent: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .object({
+                                  avatarUrl: zod
+                                    .string()
+                                    .nullish()
+                                    .describe("The agent's avatar."),
+                                  id: zod
+                                    .string()
+                                    .describe(
+                                      'A string on the wire: system bots have fixed ids that are not RFC 4122\nuuids.'
+                                    ),
+                                  name: zod
+                                    .string()
+                                    .describe("The agent's display name."),
+                                })
+                                .describe(
+                                  'The agent a ping reads as being from, as it was when sent.'
+                                ),
+                            ])
+                            .optional(),
+                          body: zod.string().describe('What the sender wrote.'),
+                          entityName: zod
+                            .string()
+                            .nullish()
+                            .describe(
+                              "The linked entity's name when it was sent, for a push to show under\nwho sent it. Absent when it has none that reads the same to every\nrecipient, such as a direct message."
+                            ),
+                          message: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .object({
+                                  messageId: zod
+                                    .uuid()
+                                    .describe('The message.'),
+                                  threadId: zod
+                                    .uuid()
+                                    .nullish()
+                                    .describe(
+                                      'The top-level message it replies to; absent when it is top-level\nitself.'
+                                    ),
+                                })
+                                .describe(
+                                  'The channel message a ping points at.'
+                                ),
+                            ])
+                            .optional(),
+                        })
+                        .describe(
+                          "A notification written by its sender: their words, and the entity it\nopens. The sender is the notification's `sender_id`, or nobody when people\nnotify themselves. One about a channel message is filed under the\nmessage's channel and names the message."
+                        ),
+                      tag: zod.enum(['ping']),
+                    })
+                    .describe(
+                      'Someone, usually agent code through the SDK, sent the user a\nnotification they wrote.'
                     ),
                   zod
                     .object({
@@ -6043,6 +6227,29 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                     })
                     .describe(
                       "A linked inbox's grant died and must be reconnected."
+                    ),
+                  zod
+                    .object({
+                      content: zod
+                        .object({
+                          reason: zod
+                            .enum(['companies_merged'])
+                            .describe(
+                              "Why someone's CRM email sharing rules changed without them."
+                            ),
+                          teamId: zod
+                            .uuid()
+                            .describe(
+                              'The team whose CRM the rules share mail with.'
+                            ),
+                        })
+                        .describe(
+                          "Metadata for a notice that the recipient's CRM email sharing rules\nchanged because of a teammate's action. It names no company, count or\nperson: the recipient may not be able to see them, and their rules show\nwhat changed."
+                        ),
+                      tag: zod.enum(['crm_email_sharing_changed']),
+                    })
+                    .describe(
+                      "A teammate's action changed the user's CRM email sharing rules."
                     ),
                   zod
                     .object({
@@ -7285,6 +7492,12 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                     .object({
                       content: zod
                         .object({
+                          appsToConnect: zod
+                            .array(zod.string())
+                            .optional()
+                            .describe(
+                              'The apps the routine needs connected, by name, when the run failed\nbecause one of them is not. Empty for every other run.'
+                            ),
                           outcome: zod
                             .enum(['succeeded', 'failed'])
                             .describe(
@@ -7423,6 +7636,69 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                     .object({
                       content: zod
                         .object({
+                          agent: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .object({
+                                  avatarUrl: zod
+                                    .string()
+                                    .nullish()
+                                    .describe("The agent's avatar."),
+                                  id: zod
+                                    .string()
+                                    .describe(
+                                      'A string on the wire: system bots have fixed ids that are not RFC 4122\nuuids.'
+                                    ),
+                                  name: zod
+                                    .string()
+                                    .describe("The agent's display name."),
+                                })
+                                .describe(
+                                  'The agent a ping reads as being from, as it was when sent.'
+                                ),
+                            ])
+                            .optional(),
+                          body: zod.string().describe('What the sender wrote.'),
+                          entityName: zod
+                            .string()
+                            .nullish()
+                            .describe(
+                              "The linked entity's name when it was sent, for a push to show under\nwho sent it. Absent when it has none that reads the same to every\nrecipient, such as a direct message."
+                            ),
+                          message: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .object({
+                                  messageId: zod
+                                    .uuid()
+                                    .describe('The message.'),
+                                  threadId: zod
+                                    .uuid()
+                                    .nullish()
+                                    .describe(
+                                      'The top-level message it replies to; absent when it is top-level\nitself.'
+                                    ),
+                                })
+                                .describe(
+                                  'The channel message a ping points at.'
+                                ),
+                            ])
+                            .optional(),
+                        })
+                        .describe(
+                          "A notification written by its sender: their words, and the entity it\nopens. The sender is the notification's `sender_id`, or nobody when people\nnotify themselves. One about a channel message is filed under the\nmessage's channel and names the message."
+                        ),
+                      tag: zod.enum(['ping']),
+                    })
+                    .describe(
+                      'Someone, usually agent code through the SDK, sent the user a\nnotification they wrote.'
+                    ),
+                  zod
+                    .object({
+                      content: zod
+                        .object({
                           agents: zod
                             .array(
                               zod
@@ -7520,2055 +7796,89 @@ export const enableNotificationTypeParams = zod.object({
 });
 
 /**
- * @summary Read the authenticated user's latest notification rows for reconnect catch-up.
+ * @summary Send a notification the caller wrote about an entity, to themselves or to
+people who can already see that entity. Recipients who cannot see it,
+whose inbox would not list it, or who have received 60 from others this
+hour are skipped and returned. Delivered like any other notification and
+subject to each recipient's notification preferences. The same notification
+sent again in the same ten-minute window of the clock is delivered once; a
+repeat that falls in the next window is delivered again. A sender can
+notify at most 1000 recipients an hour. Refused with 403 while the
+`enable-agent-notifications` flag is off for the caller.
  */
-export const listRecentNotificationsResponseNotificationMetadataContentNumberMin = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentNumberMinOne = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentCheckRunGithubIdMin = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentNumberMinTwo = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentNumberMinThree = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentCommentGithubIdMin = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentNumberMinFour = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentCommentGithubIdMinOne = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentNumberMinFive = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentReviewGithubIdMin = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentTurnMin = 0;
-
-export const listRecentNotificationsResponseNotificationMetadataContentTurnMinOne = 0;
-
-export const listRecentNotificationsResponseItem = zod
+export const sendPingBody = zod
   .object({
-    entity_id: zod.string().describe('The id of that entity'),
-    entity_type: zod
-      .enum([
-        'user',
-        'chat',
-        'channel',
-        'channel_message',
-        'document',
-        'project',
-        'email_thread',
-        'calendar_event',
-        'team',
-        'call',
-        'foreign_entity',
-        'static_file',
-        'crm_company',
-        'crm_contact',
-        'crm_pipeline',
-        'reminder',
-        'harness',
-        'skill',
-        'agent_session',
-        'scheduled_action',
-        'initiative',
-        'database',
-        'database_row',
-        'form',
-        'external_chat',
-      ])
-      .describe('The type of an entity in Macro'),
+    body: zod
+      .string()
+      .describe(
+        'What to tell them, at most 280 characters once trimmed: one or two\nsentences, since `link` holds the detail.'
+      ),
+    link: zod
+      .object({
+        entityId: zod.string().describe("The entity's id."),
+        entityType: zod
+          .enum([
+            'user',
+            'chat',
+            'channel',
+            'channel_message',
+            'document',
+            'project',
+            'email_thread',
+            'calendar_event',
+            'team',
+            'call',
+            'foreign_entity',
+            'static_file',
+            'crm_company',
+            'crm_contact',
+            'crm_pipeline',
+            'reminder',
+            'harness',
+            'skill',
+            'agent_session',
+            'scheduled_action',
+            'initiative',
+            'database',
+            'database_row',
+            'form',
+            'external_chat',
+          ])
+          .describe('The type of an entity in Macro'),
+      })
+      .describe('What a ping opens.'),
+    recipientIds: zod
+      .array(zod.string())
+      .optional()
+      .describe(
+        'Who gets it, at most 100; the caller when omitted or empty. Anyone\nwho cannot already see `link`, or whose inbox would not list it, is\nskipped, never given access.'
+      ),
+  })
+  .describe('A notification written by the caller.');
+
+export const sendPingResponse = zod
+  .object({
+    notified: zod
+      .array(zod.string())
+      .describe(
+        'The recipients it was queued for, in the order they were named.'
+      ),
+    skipped: zod
+      .array(
+        zod
+          .object({
+            reason: zod
+              .enum(['no_access', 'not_listed', 'recipient_limit'])
+              .describe('Why a recipient was left out of a ping.'),
+            userId: zod.string().describe('The recipient.'),
+          })
+          .describe('A recipient a ping was not sent to.')
+      )
+      .describe('The recipients it was not sent to.'),
   })
   .describe(
-    'The Entity describes the minimum amount of information required to describe a unique thing in Macro\nThis contains the type of the entity [EntityType] and the string id of that entity'
-  )
-  .and(
-    zod.object({
-      created_at: zod.iso
-        .datetime({})
-        .describe('When the notification was created.'),
-      deleted_at: zod.iso
-        .datetime({})
-        .nullish()
-        .describe('When the notification was deleted.'),
-      id: zod.uuid().describe('The notification ID.'),
-      notification_event_type: zod
-        .string()
-        .describe(
-          'The notification event type string (e.g. \"channel_mention\").\nTODO make this a new type'
-        ),
-      notification_metadata: zod
-        .union([
-          zod
-            .object({
-              content: zod
-                .object({
-                  channelName: zod.string().optional(),
-                  channelType: zod.enum([
-                    'public',
-                    'private',
-                    'directMessage',
-                    'team',
-                  ]),
-                })
-                .describe('Common metadata for notifications on channels')
-                .and(
-                  zod.object({
-                    messageContent: zod
-                      .string()
-                      .describe('The message content'),
-                    messageId: zod
-                      .string()
-                      .describe('The message you were mentioned in'),
-                    senderDisplayName: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'Display name for non-user senders such as bots'
-                      ),
-                    senderProfilePictureUrl: zod.string().nullish(),
-                    threadId: zod
-                      .string()
-                      .nullish()
-                      .describe('the id of the thread'),
-                  })
-                ),
-              tag: zod.enum(['channel_mention']),
-            })
-            .describe('Someone mentioned you in a channel.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  channelName: zod.string().optional(),
-                  channelType: zod.enum([
-                    'public',
-                    'private',
-                    'directMessage',
-                    'team',
-                  ]),
-                })
-                .describe('Common metadata for notifications on channels')
-                .and(
-                  zod.object({
-                    messageContent: zod
-                      .string()
-                      .describe('The message content'),
-                    messageId: zod
-                      .string()
-                      .describe('The message you were mentioned in'),
-                    senderDisplayName: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'Display name for non-user senders such as bots'
-                      ),
-                    senderProfilePictureUrl: zod.string().nullish(),
-                    threadId: zod
-                      .string()
-                      .nullish()
-                      .describe('the id of the thread'),
-                  })
-                )
-                .and(
-                  zod.object({
-                    documentName: zod
-                      .string()
-                      .describe('The name of the document'),
-                    fileType: zod
-                      .string()
-                      .nullish()
-                      .describe('The file type of the document'),
-                    owner: zod.string().describe('The owner of the document'),
-                    subType: zod
-                      .union([
-                        zod.null(),
-                        zod
-                          .union([
-                            zod.object({
-                              type: zod.enum(['task']),
-                            }),
-                            zod.object({
-                              type: zod.enum(['snippet']),
-                            }),
-                            zod.object({
-                              type: zod.enum(['skill']),
-                            }),
-                            zod.object({
-                              type: zod.enum(['initiative_description']),
-                            }),
-                          ])
-                          .describe(
-                            'The sub type of a document in a notification.\nSerializes as `{ \"type\": \"task\" }` matching the storage service pattern.'
-                          ),
-                      ])
-                      .optional(),
-                  })
-                )
-                .describe('Someone mentioned a document in a channel'),
-              tag: zod.enum(['document_mention']),
-            })
-            .describe('Someone mentioned a document in a channel.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  commentId: zod
-                    .union([
-                      zod
-                        .number()
-                        .describe('Legacy `Comment.id` or `Thread.id`.'),
-                      zod
-                        .uuid()
-                        .describe(
-                          'Message or root id in the shared message store.'
-                        ),
-                    ])
-                    .describe(
-                      'Identity of a document comment or its thread. Comments written before the\nshared message store carry the legacy numeric ids; comments in the shared\nstore carry the message and root UUIDs.'
-                    ),
-                  documentName: zod
-                    .string()
-                    .describe('The name of the document.'),
-                  fileType: zod
-                    .string()
-                    .nullish()
-                    .describe('The file type of the document.'),
-                  mentionId: zod.string().describe('The mention ID.'),
-                  owner: zod.string().describe('The owner of the document.'),
-                  senderDisplayName: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'Public bot name when the author is an agent rather than a Macro user.'
-                    ),
-                  senderProfilePictureUrl: zod.string().nullish(),
-                  subType: zod
-                    .union([
-                      zod.null(),
-                      zod
-                        .union([
-                          zod.object({
-                            type: zod.enum(['task']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['snippet']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['skill']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['initiative_description']),
-                          }),
-                        ])
-                        .describe(
-                          'The sub type of a document in a notification.\nSerializes as `{ \"type\": \"task\" }` matching the storage service pattern.'
-                        ),
-                    ])
-                    .optional(),
-                  text: zod.string().describe('the text of the comment'),
-                  threadId: zod
-                    .union([
-                      zod
-                        .number()
-                        .describe('Legacy `Comment.id` or `Thread.id`.'),
-                      zod
-                        .uuid()
-                        .describe(
-                          'Message or root id in the shared message store.'
-                        ),
-                    ])
-                    .describe(
-                      'Identity of a document comment or its thread. Comments written before the\nshared message store carry the legacy numeric ids; comments in the shared\nstore carry the message and root UUIDs.'
-                    ),
-                })
-                .describe(
-                  'Notification sent when a user is mentioned in a document comment.'
-                ),
-              tag: zod.enum(['mentioned_in_document_comment']),
-            })
-            .describe('User was mentioned in a comment in a document'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  commentId: zod
-                    .union([
-                      zod
-                        .number()
-                        .describe('Legacy `Comment.id` or `Thread.id`.'),
-                      zod
-                        .uuid()
-                        .describe(
-                          'Message or root id in the shared message store.'
-                        ),
-                    ])
-                    .describe(
-                      'Identity of a document comment or its thread. Comments written before the\nshared message store carry the legacy numeric ids; comments in the shared\nstore carry the message and root UUIDs.'
-                    ),
-                  documentName: zod
-                    .string()
-                    .describe('The name of the document.'),
-                  fileType: zod
-                    .string()
-                    .nullish()
-                    .describe('The file type of the document.'),
-                  owner: zod.string().describe('The owner of the document.'),
-                  senderDisplayName: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'Public bot name when the author is an agent rather than a Macro user.'
-                    ),
-                  senderProfilePictureUrl: zod.string().nullish(),
-                  subType: zod
-                    .union([
-                      zod.null(),
-                      zod
-                        .union([
-                          zod.object({
-                            type: zod.enum(['task']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['snippet']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['skill']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['initiative_description']),
-                          }),
-                        ])
-                        .describe(
-                          'The sub type of a document in a notification.\nSerializes as `{ \"type\": \"task\" }` matching the storage service pattern.'
-                        ),
-                    ])
-                    .optional(),
-                  text: zod.string().describe('the text of the comment'),
-                  threadId: zod
-                    .union([
-                      zod
-                        .number()
-                        .describe('Legacy `Comment.id` or `Thread.id`.'),
-                      zod
-                        .uuid()
-                        .describe(
-                          'Message or root id in the shared message store.'
-                        ),
-                    ])
-                    .describe(
-                      'Identity of a document comment or its thread. Comments written before the\nshared message store carry the legacy numeric ids; comments in the shared\nstore carry the message and root UUIDs.'
-                    ),
-                })
-                .describe(
-                  'Notification sent when someone replies to a document comment thread.'
-                ),
-              tag: zod.enum(['replied_to_document_comment_thread']),
-            })
-            .describe(
-              'Someone replied to a document comment thread the user participated in.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  commentId: zod
-                    .union([
-                      zod
-                        .number()
-                        .describe('Legacy `Comment.id` or `Thread.id`.'),
-                      zod
-                        .uuid()
-                        .describe(
-                          'Message or root id in the shared message store.'
-                        ),
-                    ])
-                    .describe(
-                      'Identity of a document comment or its thread. Comments written before the\nshared message store carry the legacy numeric ids; comments in the shared\nstore carry the message and root UUIDs.'
-                    ),
-                  documentName: zod
-                    .string()
-                    .describe('The name of the document.'),
-                  fileType: zod
-                    .string()
-                    .nullish()
-                    .describe('The file type of the document.'),
-                  owner: zod.string().describe('The owner of the document.'),
-                  senderDisplayName: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'Public bot name when the author is an agent rather than a Macro user.'
-                    ),
-                  senderProfilePictureUrl: zod.string().nullish(),
-                  subType: zod
-                    .union([
-                      zod.null(),
-                      zod
-                        .union([
-                          zod.object({
-                            type: zod.enum(['task']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['snippet']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['skill']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['initiative_description']),
-                          }),
-                        ])
-                        .describe(
-                          'The sub type of a document in a notification.\nSerializes as `{ \"type\": \"task\" }` matching the storage service pattern.'
-                        ),
-                    ])
-                    .optional(),
-                  text: zod.string().describe('the text of the comment'),
-                  threadId: zod
-                    .union([
-                      zod
-                        .number()
-                        .describe('Legacy `Comment.id` or `Thread.id`.'),
-                      zod
-                        .uuid()
-                        .describe(
-                          'Message or root id in the shared message store.'
-                        ),
-                    ])
-                    .describe(
-                      'Identity of a document comment or its thread. Comments written before the\nshared message store carry the legacy numeric ids; comments in the shared\nstore carry the message and root UUIDs.'
-                    ),
-                })
-                .describe(
-                  'Notification sent when someone comments on a document the user owns.'
-                ),
-              tag: zod.enum(['commented_on_document']),
-            })
-            .describe('Someone commented on a document the user owns.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  accessLevel: zod
-                    .enum(['view', 'comment', 'edit'])
-                    .describe(
-                      'Permission level used by an access request, excluding ownership.'
-                    ),
-                  entityName: zod.string().describe("Shared item's name."),
-                  fileType: zod
-                    .string()
-                    .nullish()
-                    .describe('Document file type for routing.'),
-                  requestId: zod.uuid().describe('Stable request identity.'),
-                  revision: zod
-                    .number()
-                    .describe('Revision that generated this notification.'),
-                })
-                .describe('A person requested access to a shared entity.'),
-              tag: zod.enum(['entity_access_requested']),
-            })
-            .describe('Someone requested more access to a shared entity.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  accessLevel: zod
-                    .enum(['view', 'comment', 'edit'])
-                    .describe(
-                      'Permission level used by an access request, excluding ownership.'
-                    ),
-                  entityName: zod.string().describe("Shared item's name."),
-                  fileType: zod
-                    .string()
-                    .nullish()
-                    .describe('Document file type for routing.'),
-                  requestId: zod.uuid().describe('Stable request identity.'),
-                  revision: zod
-                    .number()
-                    .describe('Revision that generated this notification.'),
-                })
-                .describe('A person granted you access to a shared entity.'),
-              tag: zod.enum(['entity_access_granted']),
-            })
-            .describe('An owner granted requested access.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  messageId: zod
-                    .uuid()
-                    .describe('Canonical shared message UUID.'),
-                  owner: zod.string().describe('Authenticated project owner.'),
-                  projectName: zod
-                    .string()
-                    .describe('Name displayed in the project header.'),
-                  reason: zod
-                    .enum(['mention', 'reply', 'assignee', 'owner'])
-                    .describe(
-                      'Why a project discussion notification was delivered.'
-                    ),
-                  senderDisplayName: zod
-                    .string()
-                    .nullish()
-                    .describe('Public display name for a bot author.'),
-                  senderProfilePictureUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'Optional avatar for push notification attachments.'
-                    ),
-                  text: zod.string().describe('Posted Markdown content.'),
-                  threadId: zod
-                    .uuid()
-                    .describe('Canonical discussion root UUID.'),
-                })
-                .describe(
-                  'Project discussion metadata. The notification entity identifies the initiative;\nmessage and thread UUIDs select the discussion inside that project.'
-                ),
-              tag: zod.enum(['initiative_discussion']),
-            })
-            .describe(
-              'Someone commented, replied, or mentioned the recipient on a project.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  messageId: zod
-                    .uuid()
-                    .describe('Canonical shared message UUID.'),
-                  reason: zod
-                    .enum(['mention', 'reply', 'owner'])
-                    .describe(
-                      'Why a CRM discussion notification was delivered.'
-                    ),
-                  recordName: zod
-                    .string()
-                    .describe('Company or contact display name.'),
-                  senderDisplayName: zod
-                    .string()
-                    .nullish()
-                    .describe('Public display name for a bot author.'),
-                  senderProfilePictureUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'Optional avatar for push notification attachments.'
-                    ),
-                  text: zod.string().describe('Posted Markdown content.'),
-                  threadId: zod
-                    .uuid()
-                    .describe('Canonical discussion root UUID.'),
-                })
-                .describe(
-                  'CRM discussion metadata. The notification entity identifies the company or\ncontact; message and thread UUIDs select the discussion inside it.'
-                ),
-              tag: zod.enum(['crm_discussion']),
-            })
-            .describe(
-              'Someone commented, replied, or mentioned the recipient on a CRM company or contact.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  channelName: zod
-                    .string()
-                    .optional()
-                    .describe('The name of the channel'),
-                  invitedBy: zod
-                    .string()
-                    .describe('The user who sent the invitation'),
-                  isDirectMessage: zod
-                    .boolean()
-                    .optional()
-                    .describe(
-                      'Whether this is a direct message rather than a channel invitation.\nOlder notification payloads retain channel-invitation wording.'
-                    ),
-                  messageContent: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'Message content to show in the invite email, when the invite was triggered by a message.'
-                    ),
-                  senderProfilePictureUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      "The sender's profile picture URL, if available."
-                    ),
-                })
-                .describe('Metadata for when a user is invited to a channel.'),
-              tag: zod.enum(['channel_invite']),
-            })
-            .describe('The user was invited to a channel.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  channelName: zod.string().optional(),
-                  channelType: zod.enum([
-                    'public',
-                    'private',
-                    'directMessage',
-                    'team',
-                  ]),
-                })
-                .describe('Common metadata for notifications on channels')
-                .and(
-                  zod.object({
-                    messageContent: zod
-                      .string()
-                      .optional()
-                      .describe('The content of the message'),
-                    messageId: zod.string().describe('The message id'),
-                    sender: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The user who sent the message, when sent by a user'
-                      ),
-                    senderDisplayName: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'Display name for non-user senders such as bots'
-                      ),
-                    senderProfilePictureUrl: zod.string().nullish(),
-                  })
-                ),
-              tag: zod.enum(['channel_message_send']),
-            })
-            .describe('A user sent a message in a channel.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  channelName: zod.string().optional(),
-                  channelType: zod.enum([
-                    'public',
-                    'private',
-                    'directMessage',
-                    'team',
-                  ]),
-                })
-                .describe('Common metadata for notifications on channels')
-                .and(
-                  zod.object({
-                    messageContent: zod
-                      .string()
-                      .describe('The message content'),
-                    messageId: zod
-                      .string()
-                      .describe('The id of the new message'),
-                    senderDisplayName: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'Display name for non-user senders such as bots'
-                      ),
-                    senderProfilePictureUrl: zod.string().nullish(),
-                    threadId: zod
-                      .string()
-                      .describe('The id of the thread that has the reply'),
-                    threadParentSenderId: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The user who sent the root message of the thread'
-                      ),
-                    userId: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The sender id of the reply, when sent by a user'
-                      ),
-                  })
-                ),
-              tag: zod.enum(['channel_message_reply']),
-            })
-            .describe(
-              'Someone replied to a thread in a channel that the user is part of.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  channel_name: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The name of the channel the call started in, when available.'
-                    ),
-                  sender_profile_picture_url: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'Profile picture URL of the user who started the call, when available.'
-                    ),
-                })
-                .describe(
-                  'Metadata for a notification that a call has started in a channel.\n\nMirrors the producer-side `CallStartedNotification` in the `call` crate:\nboth serialize the same wire shape (snake_case fields) under the same\n`call_started` [`Notification::TYPE_NAME`]. This type is the read-side\nmodel used by [`crate::NotifEvent`]; the producer keeps its own type\nbecause it additionally builds the incoming-call APNS\/VoIP push.\n\nRows persisted before the type name was normalized used the kebab-case\n`call-started`; the [`crate::NotifEvent::CallStarted`] variant carries a\n`#[serde(alias = \"call-started\")]` so those rows still deserialize.'
-                ),
-              tag: zod.enum(['call_started']),
-            })
-            .describe(
-              'A call has started in a channel the user is a member of.\n\nThe `call-started` alias keeps rows persisted before the type name\nwas normalized to snake_case (`call_started`) deserializable.'
-            ),
-          zod
-            .object({
-              content: zod.object({
-                sender: zod.string().nullish(),
-                snippet: zod.string(),
-                subject: zod.string(),
-                threadId: zod.string(),
-                toEmail: zod.string(),
-              }),
-              tag: zod.enum(['new_email']),
-            })
-            .describe('A new email has been sent to the user.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  emailAddress: zod
-                    .string()
-                    .describe(
-                      'The address of the inbox that needs to be reconnected.'
-                    ),
-                })
-                .describe(
-                  "Metadata for a notification that a linked inbox's grant has died and the\ninbox must be reconnected. Fanned out to the inbox owner and every delegate,\nsince any of them holding the Google grant can restore sync."
-                ),
-              tag: zod.enum(['inbox_reauth_required']),
-            })
-            .describe("A linked inbox's grant died and must be reconnected."),
-          zod
-            .object({
-              content: zod
-                .object({
-                  invitedBy: zod
-                    .string()
-                    .describe('The user who sent the invitation'),
-                  inviteePlan: zod
-                    .enum(['free', 'premium'])
-                    .optional()
-                    .describe('What a team invitee gets by joining.'),
-                  inviterName: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      "The inviter's display name, when they have set one. It is user-provided, so it is shown\non one line, capped, and escaped; the email falls back to the inviter's address."
-                    ),
-                  isAgent: zod
-                    .boolean()
-                    .optional()
-                    .describe('Whether the invite creates an agent account.'),
-                  reminder: zod
-                    .boolean()
-                    .optional()
-                    .describe(
-                      'Whether this email reminds the invitee of an invite they have not answered.'
-                    ),
-                  role: zod
-                    .string()
-                    .nullish()
-                    .describe('Role\/permission level in the team'),
-                  senderProfilePictureUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      "The sender's profile picture URL, if available."
-                    ),
-                  teamId: zod
-                    .uuid()
-                    .describe('The unique identifier of the team'),
-                  teamInviteId: zod
-                    .uuid()
-                    .describe('The unique identifier of the team invite'),
-                  teamName: zod
-                    .string()
-                    .describe('The name of the team being invited to'),
-                })
-                .describe('Metadata for when a user is invited to a team.'),
-              tag: zod.enum(['invite_to_team']),
-            })
-            .describe('A user was invited to a team.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  assignedBy: zod
-                    .string()
-                    .describe('The user who assigned the task'),
-                  senderProfilePictureUrl: zod.string().nullish(),
-                  subType: zod
-                    .union([
-                      zod.null(),
-                      zod
-                        .union([
-                          zod.object({
-                            type: zod.enum(['task']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['snippet']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['skill']),
-                          }),
-                          zod.object({
-                            type: zod.enum(['initiative_description']),
-                          }),
-                        ])
-                        .describe(
-                          'The sub type of a document in a notification.\nSerializes as `{ \"type\": \"task\" }` matching the storage service pattern.'
-                        ),
-                    ])
-                    .optional(),
-                  taskId: zod
-                    .string()
-                    .describe('The unique identifier of the task'),
-                  taskName: zod
-                    .string()
-                    .nullish()
-                    .describe('The name of the task (optional)'),
-                })
-                .describe('Metadata for when a user is assigned to a task'),
-              tag: zod.enum(['task_assigned']),
-            })
-            .describe('A user was assigned to a task.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  description: zod
-                    .string()
-                    .describe('What the user asked to be reminded about.'),
-                  reminderId: zod.uuid().describe('The reminder that fired.'),
-                  scheduledFor: zod.iso
-                    .datetime({})
-                    .nullish()
-                    .describe(
-                      "Which firing this is — the occurrence the reminder came due for.\n\nWhat distinguishes two firings of the same recurring reminder, which are\notherwise identical: same id, same description. The collapse key is\nbuilt from it, so without it Tuesday's alert would replace Monday's\nunread one on the lock screen.\n\nOptional because notifications written before recurring dispatch existed\nhave no such field, and they still have to read back."
-                    ),
-                })
-                .describe(
-                  'Metadata for a reminder the user set for themselves coming due.\n\nThere is no sender: a reminder is self-set, so the dispatcher sends it with\n`sender_id: None` (a recipient who is also the sender is filtered out of\ntheir own notification). Every formatter here must therefore work without\none.\n\nThe associated entity, when there is one, lives on the notification row\nrather than in here, and clients resolve its name from that — so the\ndispatcher does not have to look up a name across five entity types.'
-                ),
-              tag: zod.enum(['reminder']),
-            })
-            .describe('A reminder the user set for themselves came due.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  chatName: zod.string().describe("The chat's name."),
-                  messageId: zod
-                    .uuid()
-                    .describe(
-                      'Stable message id; retries use it as their notification id.'
-                    ),
-                  provider: zod
-                    .enum(['whatsapp'])
-                    .describe(
-                      'The messaging service an external chat lives in.'
-                    ),
-                })
-                .describe(
-                  'A live message in an independently shared external chat.'
-                ),
-              tag: zod.enum(['external_chat_message']),
-            })
-            .describe('A live message in a shared external chat.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  endsAt: zod.iso
-                    .datetime({})
-                    .nullish()
-                    .describe('Instance end, for timed events.'),
-                  eventId: zod
-                    .uuid()
-                    .describe(
-                      'The calendar event entity the alarm belongs to.'
-                    ),
-                  minutesBefore: zod
-                    .number()
-                    .describe(
-                      'Minutes before the start the alarm was configured to fire.'
-                    ),
-                  occurrenceKey: zod
-                    .string()
-                    .describe(
-                      'Stable occurrence key of the instance that is starting.'
-                    ),
-                  startDate: zod.iso
-                    .date()
-                    .nullish()
-                    .describe('Instance start date, for all-day events.'),
-                  startsAt: zod.iso
-                    .datetime({})
-                    .nullish()
-                    .describe('Instance start, for timed events.'),
-                  timeZone: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'IANA zone for rendering local clock times, when known.'
-                    ),
-                  title: zod
-                    .string()
-                    .describe('Event display title at dispatch time.'),
-                })
-                .describe(
-                  'A calendar event alarm came due. Like [`ReminderMetadata`], these are\nself-notifications: `sender_id` must stay `None` or the only recipient is\nfiltered out. Everything the alert renders rides in here so the\ndispatcher never has to resolve the event again at display time.'
-                ),
-              tag: zod.enum(['calendar_event_reminder']),
-            })
-            .describe('A calendar event alarm came due.'),
-          zod
-            .object({
-              content: zod.object({
-                messageId: zod.string(),
-                summary: zod.string(),
-              }),
-              tag: zod.enum(['ai_response']),
-            })
-            .describe('An AI assistant responded to a chat.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  displayName: zod
-                    .string()
-                    .describe(
-                      'A compact label suitable for display in the UI.'
-                    ),
-                  foreignEntityId: zod
-                    .uuid()
-                    .describe(
-                      'The source-specific internal foreign entity row id for this pull request.'
-                    ),
-                  githubKey: zod
-                    .string()
-                    .describe(
-                      'The external GitHub key, in `owner\/repo\/pull\/number` format.'
-                    ),
-                  number: zod
-                    .number()
-                    .min(
-                      listRecentNotificationsResponseNotificationMetadataContentNumberMin
-                    )
-                    .describe('The GitHub pull request number.'),
-                  owner: zod
-                    .string()
-                    .describe('The GitHub repository owner or organization.'),
-                  repo: zod.string().describe('The GitHub repository name.'),
-                  senderGithubAvatarUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub avatar URL for the sender, when available.'
-                    ),
-                  senderGithubLogin: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub login for the sender, when available.'
-                    ),
-                  senderGithubUserId: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The stable GitHub numeric user id for the sender, serialized as a string.'
-                    ),
-                  title: zod
-                    .string()
-                    .describe(
-                      'The GitHub pull request title. Falls back to `display_name` when GitHub has no title.'
-                    ),
-                  url: zod
-                    .string()
-                    .describe('The public GitHub URL for the pull request.'),
-                })
-                .describe(
-                  'Fields shared by every GitHub pull request notification type.\n\nEmbedded with `#[serde(flatten)]` so the wire shape keeps these keys at the\ntop level of the metadata object.'
-                )
-                .and(
-                  zod.object({
-                    action: zod
-                      .enum(['opened', 'reopened', 'closed'])
-                      .describe(
-                        'The GitHub pull request webhook action that triggered the notification.'
-                      ),
-                    baseBranch: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The pull request base branch, when available.'
-                      ),
-                    headBranch: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The pull request head branch, when available.'
-                      ),
-                    mergedAt: zod.iso
-                      .datetime({})
-                      .nullish()
-                      .describe(
-                        'When the pull request was merged, when available.'
-                      ),
-                    previousStatus: zod
-                      .union([
-                        zod.null(),
-                        zod
-                          .enum(['open', 'closed', 'merged'])
-                          .describe(
-                            'The normalized lifecycle status for a GitHub pull request notification.'
-                          ),
-                      ])
-                      .optional(),
-                    status: zod
-                      .enum(['open', 'closed', 'merged'])
-                      .describe(
-                        'The normalized lifecycle status for a GitHub pull request notification.'
-                      ),
-                  })
-                )
-                .describe(
-                  'Metadata for a GitHub pull request lifecycle notification.'
-                ),
-              tag: zod.enum(['github_pr_status_changed']),
-            })
-            .describe(
-              'A GitHub pull request changed lifecycle state.\n\nThe `github_pr_event` alias keeps rows and queue messages persisted\nbefore the rename deserializable.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  displayName: zod
-                    .string()
-                    .describe(
-                      'A compact label suitable for display in the UI.'
-                    ),
-                  foreignEntityId: zod
-                    .uuid()
-                    .describe(
-                      'The source-specific internal foreign entity row id for this pull request.'
-                    ),
-                  githubKey: zod
-                    .string()
-                    .describe(
-                      'The external GitHub key, in `owner\/repo\/pull\/number` format.'
-                    ),
-                  number: zod
-                    .number()
-                    .min(
-                      listRecentNotificationsResponseNotificationMetadataContentNumberMinOne
-                    )
-                    .describe('The GitHub pull request number.'),
-                  owner: zod
-                    .string()
-                    .describe('The GitHub repository owner or organization.'),
-                  repo: zod.string().describe('The GitHub repository name.'),
-                  senderGithubAvatarUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub avatar URL for the sender, when available.'
-                    ),
-                  senderGithubLogin: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub login for the sender, when available.'
-                    ),
-                  senderGithubUserId: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The stable GitHub numeric user id for the sender, serialized as a string.'
-                    ),
-                  title: zod
-                    .string()
-                    .describe(
-                      'The GitHub pull request title. Falls back to `display_name` when GitHub has no title.'
-                    ),
-                  url: zod
-                    .string()
-                    .describe('The public GitHub URL for the pull request.'),
-                })
-                .describe(
-                  'Fields shared by every GitHub pull request notification type.\n\nEmbedded with `#[serde(flatten)]` so the wire shape keeps these keys at the\ntop level of the metadata object.'
-                )
-                .and(
-                  zod.object({
-                    checkName: zod
-                      .string()
-                      .describe(
-                        'The display name GitHub reported for the check run.'
-                      ),
-                    checkRunGithubId: zod
-                      .number()
-                      .min(
-                        listRecentNotificationsResponseNotificationMetadataContentCheckRunGithubIdMin
-                      )
-                      .describe('The GitHub numeric id of the check run.'),
-                    checkStatus: zod
-                      .string()
-                      .describe('The raw GitHub check run status.'),
-                    checkUrl: zod
-                      .string()
-                      .describe('The public GitHub URL for the check run.'),
-                    completedAt: zod.iso
-                      .datetime({})
-                      .describe(
-                        'When GitHub marked the check run as complete.'
-                      ),
-                    conclusion: zod
-                      .string()
-                      .describe('The raw GitHub check run conclusion.'),
-                    state: zod
-                      .enum(['completed', 'failed'])
-                      .describe(
-                        'The normalized result state for a GitHub pull request check-run notification.'
-                      ),
-                  })
-                )
-                .describe(
-                  'Metadata for a notification that a GitHub pull request check run completed.'
-                ),
-              tag: zod.enum(['github_pr_check_run']),
-            })
-            .describe('A GitHub pull request check run completed.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  displayName: zod
-                    .string()
-                    .describe(
-                      'A compact label suitable for display in the UI.'
-                    ),
-                  foreignEntityId: zod
-                    .uuid()
-                    .describe(
-                      'The source-specific internal foreign entity row id for this pull request.'
-                    ),
-                  githubKey: zod
-                    .string()
-                    .describe(
-                      'The external GitHub key, in `owner\/repo\/pull\/number` format.'
-                    ),
-                  number: zod
-                    .number()
-                    .min(
-                      listRecentNotificationsResponseNotificationMetadataContentNumberMinTwo
-                    )
-                    .describe('The GitHub pull request number.'),
-                  owner: zod
-                    .string()
-                    .describe('The GitHub repository owner or organization.'),
-                  repo: zod.string().describe('The GitHub repository name.'),
-                  senderGithubAvatarUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub avatar URL for the sender, when available.'
-                    ),
-                  senderGithubLogin: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub login for the sender, when available.'
-                    ),
-                  senderGithubUserId: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The stable GitHub numeric user id for the sender, serialized as a string.'
-                    ),
-                  title: zod
-                    .string()
-                    .describe(
-                      'The GitHub pull request title. Falls back to `display_name` when GitHub has no title.'
-                    ),
-                  url: zod
-                    .string()
-                    .describe('The public GitHub URL for the pull request.'),
-                })
-                .describe(
-                  'Fields shared by every GitHub pull request notification type.\n\nEmbedded with `#[serde(flatten)]` so the wire shape keeps these keys at the\ntop level of the metadata object.'
-                )
-                .and(
-                  zod.object({
-                    requestedReviewerGithubLogin: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The GitHub login of the requested reviewer, when available.'
-                      ),
-                    requestedReviewerGithubUserId: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The stable GitHub numeric user id of the requested reviewer, serialized as a string.'
-                      ),
-                  })
-                )
-                .describe(
-                  "Metadata for a notification that the user's review was requested on a GitHub pull request."
-                ),
-              tag: zod.enum(['github_review_requested']),
-            })
-            .describe(
-              "The user's review was requested on a GitHub pull request."
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  displayName: zod
-                    .string()
-                    .describe(
-                      'A compact label suitable for display in the UI.'
-                    ),
-                  foreignEntityId: zod
-                    .uuid()
-                    .describe(
-                      'The source-specific internal foreign entity row id for this pull request.'
-                    ),
-                  githubKey: zod
-                    .string()
-                    .describe(
-                      'The external GitHub key, in `owner\/repo\/pull\/number` format.'
-                    ),
-                  number: zod
-                    .number()
-                    .min(
-                      listRecentNotificationsResponseNotificationMetadataContentNumberMinThree
-                    )
-                    .describe('The GitHub pull request number.'),
-                  owner: zod
-                    .string()
-                    .describe('The GitHub repository owner or organization.'),
-                  repo: zod.string().describe('The GitHub repository name.'),
-                  senderGithubAvatarUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub avatar URL for the sender, when available.'
-                    ),
-                  senderGithubLogin: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub login for the sender, when available.'
-                    ),
-                  senderGithubUserId: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The stable GitHub numeric user id for the sender, serialized as a string.'
-                    ),
-                  title: zod
-                    .string()
-                    .describe(
-                      'The GitHub pull request title. Falls back to `display_name` when GitHub has no title.'
-                    ),
-                  url: zod
-                    .string()
-                    .describe('The public GitHub URL for the pull request.'),
-                })
-                .describe(
-                  'Fields shared by every GitHub pull request notification type.\n\nEmbedded with `#[serde(flatten)]` so the wire shape keeps these keys at the\ntop level of the metadata object.'
-                )
-                .and(
-                  zod.object({
-                    commentGithubId: zod
-                      .number()
-                      .min(
-                        listRecentNotificationsResponseNotificationMetadataContentCommentGithubIdMin
-                      )
-                      .nullish()
-                      .describe(
-                        'The GitHub numeric id of the comment, when available.'
-                      ),
-                    commentKind: zod
-                      .enum(['issue', 'review_comment'])
-                      .describe(
-                        'The kind of GitHub comment that triggered a [`GithubPrComment`] notification.'
-                      ),
-                    commentSnippet: zod
-                      .string()
-                      .describe('A truncated excerpt of the comment body.'),
-                    commentUrl: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The public GitHub URL for the comment, when available.'
-                      ),
-                  })
-                )
-                .describe(
-                  'Metadata for a notification that a GitHub pull request was commented on.'
-                ),
-              tag: zod.enum(['github_pr_comment']),
-            })
-            .describe('A GitHub pull request was commented on.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  displayName: zod
-                    .string()
-                    .describe(
-                      'A compact label suitable for display in the UI.'
-                    ),
-                  foreignEntityId: zod
-                    .uuid()
-                    .describe(
-                      'The source-specific internal foreign entity row id for this pull request.'
-                    ),
-                  githubKey: zod
-                    .string()
-                    .describe(
-                      'The external GitHub key, in `owner\/repo\/pull\/number` format.'
-                    ),
-                  number: zod
-                    .number()
-                    .min(
-                      listRecentNotificationsResponseNotificationMetadataContentNumberMinFour
-                    )
-                    .describe('The GitHub pull request number.'),
-                  owner: zod
-                    .string()
-                    .describe('The GitHub repository owner or organization.'),
-                  repo: zod.string().describe('The GitHub repository name.'),
-                  senderGithubAvatarUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub avatar URL for the sender, when available.'
-                    ),
-                  senderGithubLogin: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub login for the sender, when available.'
-                    ),
-                  senderGithubUserId: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The stable GitHub numeric user id for the sender, serialized as a string.'
-                    ),
-                  title: zod
-                    .string()
-                    .describe(
-                      'The GitHub pull request title. Falls back to `display_name` when GitHub has no title.'
-                    ),
-                  url: zod
-                    .string()
-                    .describe('The public GitHub URL for the pull request.'),
-                })
-                .describe(
-                  'Fields shared by every GitHub pull request notification type.\n\nEmbedded with `#[serde(flatten)]` so the wire shape keeps these keys at the\ntop level of the metadata object.'
-                )
-                .and(
-                  zod.object({
-                    commentGithubId: zod
-                      .number()
-                      .min(
-                        listRecentNotificationsResponseNotificationMetadataContentCommentGithubIdMinOne
-                      )
-                      .nullish()
-                      .describe(
-                        'The GitHub numeric id of the comment or review containing the mention, when available.'
-                      ),
-                    commentUrl: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The public GitHub URL for the text containing the mention, when available.'
-                      ),
-                    location: zod
-                      .enum(['pr_body', 'comment', 'review', 'review_comment'])
-                      .describe(
-                        'Where in a GitHub pull request the user was mentioned.'
-                      ),
-                    textSnippet: zod
-                      .string()
-                      .describe(
-                        'A truncated excerpt of the text containing the mention.'
-                      ),
-                  })
-                )
-                .describe(
-                  'Metadata for a notification that the user was mentioned on a GitHub pull request.'
-                ),
-              tag: zod.enum(['github_pr_mention']),
-            })
-            .describe('The user was mentioned on a GitHub pull request.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  displayName: zod
-                    .string()
-                    .describe(
-                      'A compact label suitable for display in the UI.'
-                    ),
-                  foreignEntityId: zod
-                    .uuid()
-                    .describe(
-                      'The source-specific internal foreign entity row id for this pull request.'
-                    ),
-                  githubKey: zod
-                    .string()
-                    .describe(
-                      'The external GitHub key, in `owner\/repo\/pull\/number` format.'
-                    ),
-                  number: zod
-                    .number()
-                    .min(
-                      listRecentNotificationsResponseNotificationMetadataContentNumberMinFive
-                    )
-                    .describe('The GitHub pull request number.'),
-                  owner: zod
-                    .string()
-                    .describe('The GitHub repository owner or organization.'),
-                  repo: zod.string().describe('The GitHub repository name.'),
-                  senderGithubAvatarUrl: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub avatar URL for the sender, when available.'
-                    ),
-                  senderGithubLogin: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The GitHub login for the sender, when available.'
-                    ),
-                  senderGithubUserId: zod
-                    .string()
-                    .nullish()
-                    .describe(
-                      'The stable GitHub numeric user id for the sender, serialized as a string.'
-                    ),
-                  title: zod
-                    .string()
-                    .describe(
-                      'The GitHub pull request title. Falls back to `display_name` when GitHub has no title.'
-                    ),
-                  url: zod
-                    .string()
-                    .describe('The public GitHub URL for the pull request.'),
-                })
-                .describe(
-                  'Fields shared by every GitHub pull request notification type.\n\nEmbedded with `#[serde(flatten)]` so the wire shape keeps these keys at the\ntop level of the metadata object.'
-                )
-                .and(
-                  zod.object({
-                    reviewGithubId: zod
-                      .number()
-                      .min(
-                        listRecentNotificationsResponseNotificationMetadataContentReviewGithubIdMin
-                      )
-                      .nullish()
-                      .describe(
-                        'The GitHub numeric id of the review, when available.'
-                      ),
-                    reviewSnippet: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'A truncated excerpt of the review body, when any was written.'
-                      ),
-                    reviewUrl: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The public GitHub URL for the review, when available.'
-                      ),
-                    state: zod
-                      .enum(['approved', 'changes_requested', 'commented'])
-                      .describe(
-                        'The state of a submitted GitHub pull request review.'
-                      ),
-                  })
-                )
-                .describe(
-                  "Metadata for a notification that a review was submitted on the user's GitHub pull request."
-                ),
-              tag: zod.enum(['github_pr_review']),
-            })
-            .describe(
-              "A review was submitted on the user's GitHub pull request."
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  announcementMessageId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The magic-chip message for the turn in question, when one was posted.'
-                    ),
-                  botId: zod
-                    .string()
-                    .describe(
-                      'The bot the session runs for. A string on the wire: system bots have\nfixed ids like `00000000-0000-0000-0000-00000000a2a2`, which are not\nRFC 4122 uuids and fail a `format: uuid` check on the client.'
-                    ),
-                  botName: zod
-                    .string()
-                    .describe(
-                      "The bot's display name; agent notifications have no user sender, so\nthis is who they read as being from."
-                    ),
-                  channelId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The channel the session was opened from, when it was opened from a\nchannel thread.'
-                    ),
-                  parent: zod
-                    .union([
-                      zod.null(),
-                      zod
-                        .object({
-                          id: zod.string().describe('The parent entity id.'),
-                          type: zod
-                            .string()
-                            .describe(
-                              '`channel`, `document`, or `initiative`.'
-                            ),
-                        })
-                        .describe(
-                          "The session an agent-session notification is about, and where its magic\nchip lives when it was opened from a thread.\n\nThe conversation an agent session was opened from: a channel, document,\nor initiative. Spelled like the message API's parent for client routing."
-                        ),
-                    ])
-                    .optional(),
-                  sessionId: zod
-                    .uuid()
-                    .describe('The session; what a click opens.'),
-                  sessionName: zod
-                    .string()
-                    .describe("The session's name at the time of the event."),
-                  threadId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The thread the session was opened from, when it was.'
-                    ),
-                })
-                .describe(
-                  'Flattened into each agent-session kind so the wire keeps these keys at the\ntop level of the metadata, the way [`CommonChannelMetadata`] does.'
-                )
-                .and(
-                  zod.object({
-                    actor: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        "Who prompted the turn, absent when a bot acted on nobody's behalf."
-                      ),
-                    excerpt: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        "The agent's last prose in the turn, whole; `None` when it wrote none."
-                      ),
-                    stopReason: zod
-                      .string()
-                      .describe('The ACP stop reason, or `error`.'),
-                    turn: zod
-                      .number()
-                      .min(
-                        listRecentNotificationsResponseNotificationMetadataContentTurnMin
-                      )
-                      .describe('The turn that ended.'),
-                  })
-                )
-                .describe(
-                  'An agent finished a turn with nothing queued behind it.'
-                ),
-              tag: zod.enum(['agent_session_settled']),
-            })
-            .describe(
-              'An agent finished a turn with nothing queued behind it.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  announcementMessageId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The magic-chip message for the turn in question, when one was posted.'
-                    ),
-                  botId: zod
-                    .string()
-                    .describe(
-                      'The bot the session runs for. A string on the wire: system bots have\nfixed ids like `00000000-0000-0000-0000-00000000a2a2`, which are not\nRFC 4122 uuids and fail a `format: uuid` check on the client.'
-                    ),
-                  botName: zod
-                    .string()
-                    .describe(
-                      "The bot's display name; agent notifications have no user sender, so\nthis is who they read as being from."
-                    ),
-                  channelId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The channel the session was opened from, when it was opened from a\nchannel thread.'
-                    ),
-                  parent: zod
-                    .union([
-                      zod.null(),
-                      zod
-                        .object({
-                          id: zod.string().describe('The parent entity id.'),
-                          type: zod
-                            .string()
-                            .describe(
-                              '`channel`, `document`, or `initiative`.'
-                            ),
-                        })
-                        .describe(
-                          "The session an agent-session notification is about, and where its magic\nchip lives when it was opened from a thread.\n\nThe conversation an agent session was opened from: a channel, document,\nor initiative. Spelled like the message API's parent for client routing."
-                        ),
-                    ])
-                    .optional(),
-                  sessionId: zod
-                    .uuid()
-                    .describe('The session; what a click opens.'),
-                  sessionName: zod
-                    .string()
-                    .describe("The session's name at the time of the event."),
-                  threadId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The thread the session was opened from, when it was.'
-                    ),
-                })
-                .describe(
-                  'Flattened into each agent-session kind so the wire keeps these keys at the\ntop level of the metadata, the way [`CommonChannelMetadata`] does.'
-                )
-                .and(
-                  zod.object({
-                    question: zod
-                      .string()
-                      .describe('The question, as the agent phrased it.'),
-                    turn: zod
-                      .number()
-                      .min(
-                        listRecentNotificationsResponseNotificationMetadataContentTurnMinOne
-                      )
-                      .describe('The turn asking.'),
-                  })
-                )
-                .describe(
-                  "An agent is blocked on a question only the session's owner can answer."
-                ),
-              tag: zod.enum(['agent_session_waiting_for_input']),
-            })
-            .describe(
-              "An agent is blocked on a question for the session's owner."
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  announcementMessageId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The magic-chip message for the turn in question, when one was posted.'
-                    ),
-                  botId: zod
-                    .string()
-                    .describe(
-                      'The bot the session runs for. A string on the wire: system bots have\nfixed ids like `00000000-0000-0000-0000-00000000a2a2`, which are not\nRFC 4122 uuids and fail a `format: uuid` check on the client.'
-                    ),
-                  botName: zod
-                    .string()
-                    .describe(
-                      "The bot's display name; agent notifications have no user sender, so\nthis is who they read as being from."
-                    ),
-                  channelId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The channel the session was opened from, when it was opened from a\nchannel thread.'
-                    ),
-                  parent: zod
-                    .union([
-                      zod.null(),
-                      zod
-                        .object({
-                          id: zod.string().describe('The parent entity id.'),
-                          type: zod
-                            .string()
-                            .describe(
-                              '`channel`, `document`, or `initiative`.'
-                            ),
-                        })
-                        .describe(
-                          "The session an agent-session notification is about, and where its magic\nchip lives when it was opened from a thread.\n\nThe conversation an agent session was opened from: a channel, document,\nor initiative. Spelled like the message API's parent for client routing."
-                        ),
-                    ])
-                    .optional(),
-                  sessionId: zod
-                    .uuid()
-                    .describe('The session; what a click opens.'),
-                  sessionName: zod
-                    .string()
-                    .describe("The session's name at the time of the event."),
-                  threadId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      'The thread the session was opened from, when it was.'
-                    ),
-                })
-                .describe(
-                  'Flattened into each agent-session kind so the wire keeps these keys at the\ntop level of the metadata, the way [`CommonChannelMetadata`] does.'
-                )
-                .and(
-                  zod.object({
-                    actionId: zod
-                      .uuid()
-                      .describe('The action carrying the prompt.'),
-                    mentionedBy: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        "Who wrote the prompt, absent when a bot acted on nobody's behalf."
-                      ),
-                  })
-                )
-                .describe(
-                  'Someone named the recipient in a prompt to an agent session.'
-                ),
-              tag: zod.enum(['agent_session_mentioned']),
-            })
-            .describe('The user was named in a prompt to an agent session.'),
-          zod
-            .object({
-              content: zod
-                .object({
-                  channelName: zod.string().optional(),
-                  channelType: zod.enum([
-                    'public',
-                    'private',
-                    'directMessage',
-                    'team',
-                  ]),
-                })
-                .describe('Common metadata for notifications on channels')
-                .and(
-                  zod.object({
-                    emoji: zod
-                      .string()
-                      .describe('The emoji added by the reactor.'),
-                    messageContent: zod
-                      .string()
-                      .describe('The reacted-to message content.'),
-                    messageId: zod
-                      .string()
-                      .describe('The reacted-to message id.'),
-                    senderProfilePictureUrl: zod
-                      .string()
-                      .nullish()
-                      .describe('Optional reactor profile picture URL.'),
-                    threadId: zod
-                      .string()
-                      .nullish()
-                      .describe(
-                        'The thread root id when the reacted-to message is a reply.'
-                      ),
-                  })
-                )
-                .describe(
-                  "Metadata for a reaction added to one of the recipient's channel messages."
-                ),
-              tag: zod.enum(['channel_message_reaction']),
-            })
-            .describe("Someone reacted to one of the user's channel messages."),
-          zod
-            .object({
-              content: zod
-                .object({
-                  eventId: zod
-                    .uuid()
-                    .describe(
-                      'The shared calendar event entity the request is for.'
-                    ),
-                  requestId: zod
-                    .uuid()
-                    .describe(
-                      "Stable request identity, answered from the event's details."
-                    ),
-                  title: zod
-                    .string()
-                    .describe('Event title when the request was made.'),
-                })
-                .describe(
-                  'A channel member who sees a calendar event only through a channel share\nasked the person who shared it to add them as a guest. Sent to the sharer,\nwith the requester as sender.'
-                ),
-              tag: zod.enum(['calendar_event_join_request']),
-            })
-            .describe(
-              'A channel member asked to be added as a guest of an event the\nuser shared with the channel.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  channelName: zod.string().optional(),
-                  channelType: zod.enum([
-                    'public',
-                    'private',
-                    'directMessage',
-                    'team',
-                  ]),
-                })
-                .describe('Common metadata for notifications on channels')
-                .and(
-                  zod.object({
-                    requestId: zod
-                      .uuid()
-                      .describe(
-                        "The attempt to join, which is also this notification's id."
-                      ),
-                    senderProfilePictureUrl: zod
-                      .string()
-                      .nullish()
-                      .describe('Optional requester profile picture URL.'),
-                  })
-                )
-                .describe(
-                  'A person asked to join a channel the recipient participates in.'
-                ),
-              tag: zod.enum(['channel_access_requested']),
-            })
-            .describe(
-              'Someone asked to join a channel the user participates in.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  itemId: zod.uuid().describe('Requested item.'),
-                  itemName: zod
-                    .string()
-                    .describe('Item display name when the request was made.'),
-                  requestId: zod.uuid().describe('Request under review.'),
-                  teamId: zod.uuid().describe('Team owning the item.'),
-                })
-                .describe(
-                  "An agent asked for access to a team vault item. Sent to the item's current\nhuman creator and the team's current administrators, with the agent as\nsender. Carries the item name and opaque ids only, never values."
-                ),
-              tag: zod.enum(['password_access_requested']),
-            })
-            .describe(
-              'An agent asked for access to a vault item the user manages.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  outcome: zod
-                    .enum(['succeeded', 'failed'])
-                    .describe(
-                      'How a routine run ended, as its notification reports it.'
-                    ),
-                  routineId: zod.uuid().describe('The routine that ran.'),
-                  routineName: zod
-                    .string()
-                    .describe("The routine's name when it ran."),
-                })
-                .describe(
-                  "One of the recipient's routines finished a run. Every run notifies,\nwhether it succeeded or failed."
-                ),
-              tag: zod.enum(['routine_run_finished']),
-            })
-            .describe(
-              "One of the user's routines finished a run, successfully or not."
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  agent: zod
-                    .enum(['claude'])
-                    .describe(
-                      'Whose account an agent signs in to: the Postgres `agent_provider` enum of\n`provider_accounts.provider` and `harness_account_logins.provider`. New\nproviders add a value there.'
-                    ),
-                  computerName: zod
-                    .string()
-                    .describe("The computer's name when the notice was sent."),
-                  expiresAt: zod.iso
-                    .datetime({})
-                    .nullish()
-                    .describe(
-                      'When the sign-in expires or expired; absent when the agent rejected it.'
-                    ),
-                  harnessId: zod
-                    .uuid()
-                    .describe(
-                      "The computer's harness, whose runtime row holds the sign-in."
-                    ),
-                  stage: zod
-                    .enum(['expires_soon', 'expires_today', 'expired'])
-                    .describe(
-                      "How close a computer's agent sign-in is to no longer working."
-                    ),
-                })
-                .describe(
-                  "The account a team's Macro computer signed an agent in to is about to\nstop working, or has. Sent to whoever signed it in and to the team's\nadmins and owner, who can sign it in again from Settings → Machines."
-                ),
-              tag: zod.enum(['agent_sign_in_expiry']),
-            })
-            .describe(
-              "An agent's sign-in on one of the team's Macro computers is about\nto expire, expired, or was rejected."
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  agent: zod
-                    .union([
-                      zod.null(),
-                      zod
-                        .object({
-                          name: zod.string().describe("The agent's name."),
-                          userId: zod
-                            .string()
-                            .describe(
-                              "The agent's Macro user id, to open a DM with it."
-                            ),
-                        })
-                        .describe(
-                          'The agent teammate a computer was bought for, so its inviter hears about\nthe agent rather than the machine.'
-                        ),
-                    ])
-                    .optional(),
-                  computerId: zod
-                    .uuid()
-                    .describe('The computer that was set up.'),
-                  computerName: zod
-                    .string()
-                    .describe("The computer's name when the notice was sent."),
-                  harnessId: zod
-                    .uuid()
-                    .nullish()
-                    .describe(
-                      "The computer's harness, once macrod has connected."
-                    ),
-                  outcome: zod
-                    .union([
-                      zod
-                        .object({
-                          kind: zod.enum(['ready']),
-                        })
-                        .describe(
-                          'macrod connected for the first time: the computer is ready.'
-                        ),
-                      zod
-                        .object({
-                          failureReason: zod
-                            .string()
-                            .describe(
-                              "Why, in the words the computer's status shows."
-                            ),
-                          kind: zod.enum(['failed']),
-                          released: zod
-                            .boolean()
-                            .optional()
-                            .describe(
-                              'Setup gave up a second time, so the computer was released and its\npurchase refunded (and an agent teammate taken back): there is\nnothing to retry.'
-                            ),
-                        })
-                        .describe(
-                          'Setup gave up before the computer was ready.'
-                        ),
-                    ])
-                    .describe("How a computer's first setup ended."),
-                })
-                .describe(
-                  "A team's Macro computer finished first-time setup, or could not be set\nup. Sent to its buyer, who continues (or retries) from the setup flow."
-                ),
-              tag: zod.enum(['computer_setup']),
-            })
-            .describe(
-              'A Macro computer the user bought finished first-time setup, or\ncould not be set up.'
-            ),
-          zod
-            .object({
-              content: zod
-                .object({
-                  agents: zod
-                    .array(
-                      zod
-                        .object({
-                          botId: zod.uuid().describe("The agent's bot id."),
-                          name: zod
-                            .string()
-                            .describe("The agent's display name."),
-                        })
-                        .describe(
-                          "One of the recipient's agents that stopped with their runtime access."
-                        )
-                    )
-                    .describe(
-                      "The recipient's agents living on the runtime, which stopped. Never\nempty: without one there is nothing to tell them."
-                    ),
-                  runtimeName: zod.string().describe("The runtime's name."),
-                })
-                .describe(
-                  "A runtime's owner removed the recipient's access to it, or lowered it to\nRead, and agents the recipient keeps living there stopped."
-                ),
-              tag: zod.enum(['runtime_access_removed']),
-            })
-            .describe(
-              "A runtime's owner removed the user's access to it, and agents of\ntheirs living there stopped."
-            ),
-        ])
-        .describe(
-          'Mirrors [`model_notifications::NotificationEvent`] but uses `tag` \/ `content`\nas the serde adjacently-tagged field names so it can be deserialized from the\nshape produced by [`UserNotificationRow::into_tagged`] +\n[`UserNotificationRow::into_json`].\n\nOnly includes variants whose metadata types implement the `Notification` trait.'
-        ),
-      owner_id: zod.string().describe('The user who owns this notification.'),
-      sender_id: zod
-        .string()
-        .nullish()
-        .describe('The user who triggered the notification.'),
-      sent: zod.boolean().describe('Whether the notification has been sent.'),
-      state: zod
-        .enum(['unseen', 'seen', 'done'])
-        .describe(
-          "The mutually exclusive lifecycle states of a user's notification."
-        ),
-      updated_at: zod.iso
-        .datetime({})
-        .describe('When the notification was last updated.'),
-      viewed_at: zod.iso
-        .datetime({})
-        .nullish()
-        .describe('When the notification was viewed\/seen.'),
-    })
+    "Who a ping was sent to. A notified recipient's own\npreferences can still keep it from them; that is theirs to know."
   );
-export const listRecentNotificationsResponse = zod.array(
-  listRecentNotificationsResponseItem
-);
 
 /**
  * @summary Typed wrapper for getting a single notification by ID.
@@ -10299,6 +8609,27 @@ export const getTypedNotificationByIdResponse = zod
               tag: zod.enum(['inbox_reauth_required']),
             })
             .describe("A linked inbox's grant died and must be reconnected."),
+          zod
+            .object({
+              content: zod
+                .object({
+                  reason: zod
+                    .enum(['companies_merged'])
+                    .describe(
+                      "Why someone's CRM email sharing rules changed without them."
+                    ),
+                  teamId: zod
+                    .uuid()
+                    .describe('The team whose CRM the rules share mail with.'),
+                })
+                .describe(
+                  "Metadata for a notice that the recipient's CRM email sharing rules\nchanged because of a teammate's action. It names no company, count or\nperson: the recipient may not be able to see them, and their rules show\nwhat changed."
+                ),
+              tag: zod.enum(['crm_email_sharing_changed']),
+            })
+            .describe(
+              "A teammate's action changed the user's CRM email sharing rules."
+            ),
           zod
             .object({
               content: zod
@@ -11441,6 +9772,12 @@ export const getTypedNotificationByIdResponse = zod
             .object({
               content: zod
                 .object({
+                  appsToConnect: zod
+                    .array(zod.string())
+                    .optional()
+                    .describe(
+                      'The apps the routine needs connected, by name, when the run failed\nbecause one of them is not. Empty for every other run.'
+                    ),
                   outcome: zod
                     .enum(['succeeded', 'failed'])
                     .describe(
@@ -11571,6 +9908,65 @@ export const getTypedNotificationByIdResponse = zod
             .object({
               content: zod
                 .object({
+                  agent: zod
+                    .union([
+                      zod.null(),
+                      zod
+                        .object({
+                          avatarUrl: zod
+                            .string()
+                            .nullish()
+                            .describe("The agent's avatar."),
+                          id: zod
+                            .string()
+                            .describe(
+                              'A string on the wire: system bots have fixed ids that are not RFC 4122\nuuids.'
+                            ),
+                          name: zod
+                            .string()
+                            .describe("The agent's display name."),
+                        })
+                        .describe(
+                          'The agent a ping reads as being from, as it was when sent.'
+                        ),
+                    ])
+                    .optional(),
+                  body: zod.string().describe('What the sender wrote.'),
+                  entityName: zod
+                    .string()
+                    .nullish()
+                    .describe(
+                      "The linked entity's name when it was sent, for a push to show under\nwho sent it. Absent when it has none that reads the same to every\nrecipient, such as a direct message."
+                    ),
+                  message: zod
+                    .union([
+                      zod.null(),
+                      zod
+                        .object({
+                          messageId: zod.uuid().describe('The message.'),
+                          threadId: zod
+                            .uuid()
+                            .nullish()
+                            .describe(
+                              'The top-level message it replies to; absent when it is top-level\nitself.'
+                            ),
+                        })
+                        .describe('The channel message a ping points at.'),
+                    ])
+                    .optional(),
+                })
+                .describe(
+                  "A notification written by its sender: their words, and the entity it\nopens. The sender is the notification's `sender_id`, or nobody when people\nnotify themselves. One about a channel message is filed under the\nmessage's channel and names the message."
+                ),
+              tag: zod.enum(['ping']),
+            })
+            .describe(
+              'Someone, usually agent code through the SDK, sent the user a\nnotification they wrote.'
+            ),
+          zod
+            .object({
+              content: zod
+                .object({
                   agents: zod
                     .array(
                       zod
@@ -11628,40 +10024,3 @@ export const getTypedNotificationByIdResponse = zod
 export const deleteUserNotificationV2Params = zod.object({
   notification_id: zod.uuid().describe('ID of the notification'),
 });
-
-/**
- * @summary Store the signed-in user's browser push subscription.
- */
-export const putWebPushSubscriptionBody = zod
-  .object({
-    auth: zod.string().describe('Browser auth secret, base64url.'),
-    endpoint: zod
-      .string()
-      .describe('Push service URL. The path is a token and is not logged.'),
-    p256dh: zod.string().describe('Browser P-256 public key, base64url.'),
-  })
-  .describe('Browser push subscription sent by `pushManager.subscribe`.');
-
-/**
- * @summary Delete the signed-in user's browser push subscription.
- */
-export const deleteWebPushSubscriptionBody = zod
-  .object({
-    endpoint: zod
-      .string()
-      .describe('Push service URL to delete for this user.'),
-  })
-  .describe('Endpoint to remove for the signed-in user.');
-
-/**
- * @summary Return the public VAPID key, or 503 when the channel is off.
- */
-export const getWebPushVapidPublicKeyResponse = zod
-  .object({
-    publicKey: zod
-      .string()
-      .describe(
-        "Uncompressed public key, base64url, derived from the server's private key."
-      ),
-  })
-  .describe('Response for the public VAPID key.');

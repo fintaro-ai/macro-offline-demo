@@ -9,7 +9,6 @@ use crate::domain::{
     },
     events::ChannelEvent,
     models::Sender,
-    participant_policy::{ParticipantChange, ParticipantPolicyError},
     ports::{
         ChannelEventDispatcher, ChannelPictureFiles, ChannelReferenceSharePermissions, ChannelRepo,
     },
@@ -216,24 +215,6 @@ where
         if request.requester_id == actor {
             return Err(ChannelAccessRequestErr::Forbidden);
         }
-        let permit = if decision == ChannelAccessDecision::Approve {
-            Some(
-                self.participant_policy
-                    .check(
-                        &[channel_id],
-                        ParticipantChange::JoinUser(&request.requester_id),
-                    )
-                    .await
-                    .map_err(|error| match error {
-                        ParticipantPolicyError::Forbidden(message) => {
-                            ChannelAccessRequestErr::PolicyForbidden(message)
-                        }
-                        ParticipantPolicyError::Lookup(error) => repo_err(error),
-                    })?,
-            )
-        } else {
-            None
-        };
         // Read what the follow-up events need first, so a resolved attempt is
         // never left without its notifications and membership activity.
         let participants = self
@@ -255,26 +236,12 @@ where
             )),
             ChannelAccessDecision::Deny => None,
         };
-        let repo = self.repo.clone();
-        let resolver = actor.clone();
-        let resolved = permit
-            .unwrap_or_default()
-            .persist(
-                async move {
-                    repo.resolve_access_request(
-                        channel_id,
-                        request_id,
-                        &resolver,
-                        decision,
-                        Utc::now(),
-                    )
-                    .await
-                    .map_err(repo_err)?
-                    .ok_or(ChannelAccessRequestErr::Conflict)
-                },
-                repo_err,
-            )
-            .await?;
+        let resolved = self
+            .repo
+            .resolve_access_request(channel_id, request_id, &actor, decision, Utc::now())
+            .await
+            .map_err(repo_err)?
+            .ok_or(ChannelAccessRequestErr::Conflict)?;
 
         let mut participant_user_ids = participant_ids(&participants);
         self.events.dispatch(ChannelEvent::AccessRequestResolved {

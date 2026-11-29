@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type {
   RoutineSuggestion,
   Surface,
@@ -99,7 +98,6 @@ function setup(
     step?: string;
     next?: string;
     checkoutReturn?: CheckoutReturn;
-    billingEnabled?: boolean;
   } = {}
 ) {
   if (options.resume) saveStep(FAKE_VIEWER_ID, options.resume);
@@ -109,7 +107,6 @@ function setup(
   const { fake } = renderWithFakeOnboarding(
     () => (
       <OnboardingFlowView
-        billingEnabled={options.billingEnabled ?? true}
         next={options.next}
         step={options.step}
         checkoutReturn={options.checkoutReturn}
@@ -130,22 +127,6 @@ const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
 describe('onboarding flow', () => {
-  it('continues from an existing team to the workspace with billing off', async () => {
-    const { fake, navigate } = setup({
-      billingEnabled: false,
-      resume: 'team',
-      next: '/channel/launch',
-      world: { teams: [{ name: 'Acme' }] },
-    });
-
-    await screen.findByText("You're on Acme");
-    click('Continue');
-    await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/channel/launch')
-    );
-    expect(fake.calls()).toContain('completeOnboarding');
-  });
-
   it('walks every step and finishes with Free', async () => {
     const { fake, navigate } = setup({ next: '/channel/launch' });
 
@@ -254,7 +235,7 @@ describe('onboarding flow', () => {
       screen
         .getByRole('button', { name: 'About the team email' })
         .getAttribute('aria-description')
-    ).toMatch(new RegExp(`contacts who aren't on ${APP_NAME} yet`));
+    ).toMatch(/contacts who aren't on Macro yet/);
 
     fireEvent.click(joinInfo);
     expect(domainJoin.checked).toBe(true);
@@ -866,7 +847,7 @@ describe('onboarding flow', () => {
     expect(
       screen.getByText('For you · You get a lot of newsletters.')
     ).toBeTruthy();
-    expect(screen.getByText(`Template from ${APP_NAME}`)).toBeTruthy();
+    expect(screen.getByText('Template from Macro')).toBeTruthy();
     const toggle = (name: string) =>
       screen.getByRole('switch', { name: `Turn on ${name}` });
     expect(toggle('Sort my inbox')).toHaveProperty('checked', true);
@@ -1062,7 +1043,7 @@ describe('onboarding flow', () => {
     });
     await heading('Put your busywork on autopilot.');
     expect(screen.getByText('Share updates')).toBeTruthy();
-    expect(screen.getByText(`Template from ${APP_NAME}`)).toBeTruthy();
+    expect(screen.getByText('Template from Macro')).toBeTruthy();
   });
 
   it('keeps a routine that failed to turn on and retries only it', async () => {

@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::domain::events::{DocumentContentUploadedMetadata, DocumentSyncContentUpdatedMetadata};
-use crate::domain::ports::OriginalUpload;
 
 impl<
     R: DocumentRepo,
@@ -15,13 +14,12 @@ impl<
     S: DocumentSyncPort,
 > DocumentContentEventService for DocumentServiceImpl<R, U, T, C, Eam, F, B, S>
 {
-    #[tracing::instrument(err, skip(self, original_upload))]
+    #[tracing::instrument(err, skip(self))]
     async fn publish_content_uploaded(
         &self,
         document_id: &str,
         file_type: FileType,
         document_version_id: Option<String>,
-        original_upload: Option<OriginalUpload<'_>>,
     ) -> Result<(), DocumentError> {
         let document = self
             .repo
@@ -39,13 +37,8 @@ impl<
                     document_version_id,
                 },
             ))
-            .map_err(|error| DocumentError::Internal(error.into()))?;
-
-        if let (Some(observer), Some(original)) = (&self.upload_observer, original_upload) {
-            observer.uploaded(document_id, original);
-        }
-
-        Ok(())
+            .map(|_| ())
+            .map_err(|error| DocumentError::Internal(error.into()))
     }
 
     #[tracing::instrument(err, skip(self))]

@@ -11,8 +11,6 @@ macro_env_var::maybe_env_vars! {
     struct SmtpPort;
 }
 
-pub use send_email_smtp::{SmtpEmail, SmtpRelay};
-
 #[cfg(test)]
 pub use MockSesClient as Ses;
 #[cfg(not(test))]
@@ -90,26 +88,7 @@ impl SesClient {
     }
 }
 
-/// The transport an email goes out on, for callers that build richer
-/// messages than [`SesClient::send_email`] (reply-to, text alternative,
-/// delivery tracking).
-#[derive(Debug, Clone, Copy)]
-pub enum Delivery<'a> {
-    /// Amazon SES.
-    Ses(&'a ses::Client),
-    /// A plaintext SMTP relay, selected by `SMTP_HOST`.
-    Smtp(SmtpRelay<'a>),
-}
-
 impl SesClient {
-    /// The transport this client sends on.
-    pub fn delivery(&self) -> Delivery<'_> {
-        match &self.transport {
-            Transport::Ses(client) => Delivery::Ses(client),
-            Transport::Smtp { host, port } => Delivery::Smtp(SmtpRelay { host, port: *port }),
-        }
-    }
-
     /// Route a fully-rendered HTML email through the active transport.
     async fn deliver(
         &self,

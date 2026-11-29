@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { APP_NAME } from '@core/constant/appName';
 import type {
   SheetChart,
   SheetDrawing,
@@ -368,7 +367,7 @@ describe('Excel drawings', () => {
     );
     const imported = await decodeXlsx(zipSync(files));
     expect(imported.warnings).toEqual([
-      `Images in formats ${APP_NAME} cannot read, such as TIFF, are not imported.`,
+      'Images in formats Macro cannot read, such as TIFF, are not imported.',
     ]);
     // The PNG, shared by two pictures, and the EMF, kept for export.
     expect(

@@ -34,8 +34,6 @@ mod meeting_participants;
 mod meeting_startup;
 mod orphan_rooms;
 mod recording;
-mod recording_notice;
-mod voice_participant;
 
 use crate::domain::meetings::GuestId;
 use crate::domain::models::{
@@ -105,48 +103,6 @@ impl MockRtcClient {
 }
 
 impl CallRtcClient for MockRtcClient {
-    async fn generate_voice_room_token(
-        &self,
-        _room_name: &str,
-        _identity: &str,
-        _ttl_seconds: u64,
-        _metadata: &str,
-        _generation: uuid::Uuid,
-    ) -> anyhow::Result<String> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn remove_voice_identity(&self, _room_name: &str, _identity: &str) -> anyhow::Result<()> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn voice_human_identities(&self, _room_name: &str) -> anyhow::Result<Vec<String>> {
-        Ok(Vec::new())
-    }
-    async fn voice_dispatches(
-        &self,
-        _room_name: &str,
-        _agent_name: &str,
-    ) -> anyhow::Result<Vec<crate::domain::voice_participant::VoiceDispatch>> {
-        Ok(Vec::new())
-    }
-    async fn create_voice_dispatch(
-        &self,
-        _room_name: &str,
-        _agent_name: &str,
-        _call_id: Uuid,
-        _generation: Uuid,
-    ) -> anyhow::Result<String> {
-        Err(anyhow::anyhow!("not configured"))
-    }
-    async fn delete_voice_dispatch(
-        &self,
-        _room_name: &str,
-        _dispatch_id: &str,
-    ) -> anyhow::Result<()> {
-        Ok(())
-    }
-
     async fn prepare_room(&self, room_name: &str) -> anyhow::Result<()> {
         self.create_room(room_name).await
     }
@@ -661,8 +617,6 @@ fn build_get_or_create_service<B: MacroEventBroker + Clone, Cn: ConnectionServic
             region: "us-east-1".to_string(),
             access_key: "access-key".to_string(),
             secret: "secret".to_string(),
-            endpoint: None,
-            force_path_style: false,
         })
     } else {
         service
@@ -3377,25 +3331,6 @@ fn extract_key_from_full_s3_url() {
         extract_recording_key(url),
         "0195cea6-fc16-72f2-93b6-144df711f270/2026-04-10T210832.mp4"
     );
-}
-
-#[test]
-fn extract_key_from_path_style_location() {
-    let url =
-        "https://s3.macro.svc:7070/macro-call-recordings/calls/0195cea6/2026-04-10T210832.mp4";
-    assert_eq!(extract_recording_key(url), "0195cea6/2026-04-10T210832.mp4");
-}
-
-#[test]
-fn extract_key_ignores_bucket_names_containing_calls() {
-    for url in [
-        "https://s3.example/macro-calls/calls/abc/rec.mp4",
-        "https://s3.example/calls/calls/abc/rec.mp4",
-        "https://macro-calls.s3.example/calls/abc/rec.mp4",
-        "https://s3.example/mycalls/calls/abc/rec.mp4",
-    ] {
-        assert_eq!(extract_recording_key(url), "abc/rec.mp4", "{url}");
-    }
 }
 
 #[test]

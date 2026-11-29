@@ -7,32 +7,6 @@ export type ClientOptions = {
 export type AbGroup = 'A' | 'B';
 
 /**
- * The information supplied by the client on explicit acceptance.
- */
-export type AcceptWorkspaceTerms = {
-    /**
-     * App version that showed the terms.
-     */
-    appVersion: string;
-    /**
-     * Client that showed the terms.
-     */
-    client: TermsClient;
-    /**
-     * The account that was shown the terms. The authenticated identity owns the write.
-     */
-    expectedUserId: string;
-    /**
-     * Screen on which the user accepted.
-     */
-    source: TermsSource;
-    /**
-     * Version shown to the user.
-     */
-    textVersion: string;
-};
-
-/**
  * An agent's API key, and whether its turns can run on it.
  */
 export type AgentApiKey = {
@@ -446,7 +420,7 @@ export type ComputerStatus = {
 /**
  * The coarse status the team sees.
  */
-export type ComputerStatusKind = 'setting_up' | 'needs_attention' | 'waiting_for_capacity' | 'ready' | 'starting' | 'stopping' | 'stopped' | 'failed' | 'purchasing' | 'released';
+export type ComputerStatusKind = 'setting_up' | 'needs_attention' | 'waiting_for_capacity' | 'ready' | 'unhealthy' | 'starting' | 'stopping' | 'stopped' | 'failed' | 'purchasing' | 'released';
 
 /**
  * A computer's CPU and memory over the last day.
@@ -463,63 +437,6 @@ export type ComputerUsage = {
      * reading (it did not run).
      */
     points: Array<null | UsagePoint>;
-};
-
-/**
- * One decision to record.
- */
-export type ConsentDecision = {
-    /**
-     * Version of the app that showed it.
-     */
-    appVersion: string;
-    /**
-     * The client (`web`, `desktop`, `ios`, `android`).
-     */
-    client: string;
-    /**
-     * Granted, or refused/revoked.
-     */
-    granted: boolean;
-    /**
-     * What the decision is about.
-     */
-    purpose: ConsentPurpose;
-    /**
-     * Where the decision was made.
-     */
-    source: ConsentSource;
-    /**
-     * Version of the text shown with the choice.
-     */
-    textVersion: string;
-};
-
-/**
- * What a person consents to.
- */
-export type ConsentPurpose = 'statistik' | 'heatmaps' | 'widerspruch';
-
-/**
- * Where the decision was made.
- */
-export type ConsentSource = 'leiste' | 'einstellungen' | 'email';
-
-/**
- * A person's current consent.
- */
-export type ConsentState = {
-    /**
-     * The pseudonymous analytics id; present only while `statistik` is granted.
-     */
-    analyticsId?: string | null;
-    heatmaps?: null | PurposeState;
-    /**
-     * Whether the person objects to the pseudonymous id on server-side usage
-     * counts: the Settings switch, or an objection received by email.
-     */
-    serverObjection: boolean;
-    statistik?: null | PurposeState;
 };
 
 export type CreateAccountMergeRequest = {
@@ -541,6 +458,7 @@ export type CreateCheckoutSessionV2Request = {
      * Optional discount/promo code to apply
      */
     discount?: string | null;
+    interval?: null | BillingInterval;
     /**
      * Tracking metadata for conversion attribution
      */
@@ -841,17 +759,7 @@ export type DenyReason = 'allowance_exhausted' | 'free_allowance_exhausted' | 'o
  * What the provider selector offers the requesting user.
  */
 export type EmailConnectionProviders = {
-    /**
-     * Whether a Google account can be connected as a mailbox: the deployment
-     * requests the Gmail mailbox scopes (`GMAIL_MAILBOX_ENABLED`).
-     */
     gmail: boolean;
-    /**
-     * Whether a Google account can be connected for its calendar
-     * (`CALENDAR_SCOPE_ENABLED`). Without `gmail`, that is the only way a
-     * Google account connects, and it brings no mailbox.
-     */
-    google_calendar: boolean;
     /**
      * Whether this user may start a new Outlook connection: the deployment
      * switch and their `enable-outlook` flag.
@@ -1662,16 +1570,6 @@ export type PasswordlessStartedResponse = {
 };
 
 /**
- * Request body for `PATCH /team/task-standard`.
- */
-export type PatchTaskStandardRequest = {
-    /**
-     * The skill document to use, or `null` to clear the task standard.
-     */
-    documentId?: string | null;
-};
-
-/**
  * Request body for `PATCH /team/crm`.
  */
 export type PatchTeamCrmSettingsRequest = {
@@ -1831,6 +1729,11 @@ export type Permission = {
  */
 export type PlanCatalogEntry = {
     /**
+     * Price per seat per month when billed annually, cents. Absent for plans
+     * not sold annually.
+     */
+    annual_price_per_month_cents?: number | null;
+    /**
      * Monthly automatic reload limit a payer on this plan starts from,
      * cents. Absent for plans that cannot reload.
      */
@@ -1841,7 +1744,7 @@ export type PlanCatalogEntry = {
      */
     included_ai_cents_per_seat: number;
     /**
-     * Monthly subscription price per seat, cents.
+     * Month-to-month subscription price per seat, cents.
      */
     monthly_price_cents: number;
     /**
@@ -1888,7 +1791,7 @@ export type PlanCatalogResponse = {
 /**
  * The plans a user can be on, cheapest first.
  */
-export type PlanTier = 'free' | 'premium' | 'max';
+export type PlanTier = 'free' | 'premium' | 'business' | 'max';
 
 export type PostGetNamesRequestBody = {
     user_ids: Array<string>;
@@ -2017,24 +1920,6 @@ export type Purchased = {
      * Whether the computer exists yet.
      */
     state: PurchaseState;
-};
-
-/**
- * The latest decision for one purpose.
- */
-export type PurposeState = {
-    /**
-     * When it was decided.
-     */
-    decidedAt: string;
-    /**
-     * Granted, or refused/revoked.
-     */
-    granted: boolean;
-    /**
-     * Version of the text shown with the choice.
-     */
-    textVersion: string;
 };
 
 /**
@@ -2176,9 +2061,9 @@ export type ScheduledSeatPlan = {
 /**
  * The paid plan a seat is billed at. Every member of a paying team has one;
  * a team may mix them, and its Stripe subscription carries one seat item per
- * plan in use.
+ * plan in use. Variants are ordered cheapest first, so `<` compares plans.
  */
-export type SeatPlan = 'premium' | 'max';
+export type SeatPlan = 'premium' | 'business' | 'max';
 
 /**
  * Response for the domain notice endpoint.
@@ -2313,7 +2198,7 @@ export type SetupStep = 'billing' | 'creating' | 'booting' | 'connecting' | 'rea
  */
 export type SizeOffer = {
     /**
-     * Root disk size in GiB.
+     * Whole disk quota in GiB: root and `/home` together.
      */
     diskGb: number;
     /**
@@ -2489,6 +2374,7 @@ export type SubscriptionSeatTotal = {
  */
 export type SubscriptionStatus = {
     billing?: null | SubscriptionBilling;
+    interval?: null | BillingInterval;
     /**
      * Provider-confirmed subscription renewal date.
      */
@@ -2523,27 +2409,6 @@ export type SystemStatusHistory = {
      * The updates.
      */
     updates: Array<StatusUpdate>;
-};
-
-/**
- * The team's task standard, `null` when it has none.
- */
-export type TaskStandardResponse = {
-    skill?: null | TaskStandardSkill;
-};
-
-/**
- * The skill a team picked as its task standard.
- */
-export type TaskStandardSkill = {
-    /**
-     * The skill document's id.
-     */
-    documentId: string;
-    /**
-     * The skill document's name.
-     */
-    name: string;
 };
 
 /**
@@ -2638,7 +2503,7 @@ export type TeamAgentErrorBody = {
 /**
  * Where an agent teammate is, from its computer.
  */
-export type TeamAgentStatus = 'provisioning' | 'starting' | 'running' | 'paused' | 'failed' | 'released';
+export type TeamAgentStatus = 'provisioning' | 'starting' | 'running' | 'paused' | 'unhealthy' | 'failed' | 'released';
 
 /**
  * A team's agents.
@@ -2798,16 +2663,6 @@ export type TeamWithMembers = {
      */
     team: Team;
 };
-
-/**
- * App platform that showed the terms.
- */
-export type TermsClient = 'web' | 'desktop' | 'ios' | 'android';
-
-/**
- * Where the user explicitly accepted the terms.
- */
-export type TermsSource = 'dialog' | 'registrierung';
 
 /**
  * Response for the toggle auto-join domain endpoint.
@@ -3087,24 +2942,6 @@ export type UserTokensResponse = {
      * The users refresh token
      */
     refresh_token: string;
-};
-
-/**
- * Whether the caller must still accept the current terms.
- */
-export type WorkspaceTermsStatus = {
-    /**
-     * Whether the caller accepted that version or no acceptance is required.
-     */
-    accepted: boolean;
-    /**
-     * Current version of the terms, or empty when acceptance is disabled.
-     */
-    textVersion: string;
-    /**
-     * Signed-in account for which this status was read.
-     */
-    userId: string;
 };
 
 export type DeleteAgentApiKeyData = {
@@ -4182,7 +4019,7 @@ export type InitGmailLinkData = {
          */
         reconnect_link_id?: string;
         /**
-         * **OPTIONAL**. Which capabilities to request consent for: `gmail` (default), `gmail_and_calendar`, or `calendar`. The calendar variants are only honored when the deployment allows calendar scope requests. A deployment without the Gmail mailbox requests `calendar` whatever is asked.
+         * **OPTIONAL**. Which capabilities to request consent for: `gmail` (default), `gmail_and_calendar`, or `calendar`. The calendar variants are only honored when the deployment allows calendar scope requests.
          */
         scopes?: string;
     };
@@ -4193,7 +4030,6 @@ export type InitGmailLinkErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
     402: ErrorResponse;
-    403: ErrorResponse;
     429: ErrorResponse;
     500: ErrorResponse;
 };
@@ -5349,14 +5185,6 @@ export type JoinTeamData = {
 export type JoinTeamErrors = {
     400: ErrorResponse;
     401: ErrorResponse;
-    /**
-     * User is not invited
-     */
-    403: ErrorResponse;
-    /**
-     * No matching invitation for this account
-     */
-    404: ErrorResponse;
     500: ErrorResponse;
 };
 
@@ -5442,49 +5270,6 @@ export type RemoveUserFromTeamError = RemoveUserFromTeamErrors[keyof RemoveUserF
 export type RemoveUserFromTeamResponses = {
     200: unknown;
 };
-
-export type GetTeamTaskStandardData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/team/task-standard';
-};
-
-export type GetTeamTaskStandardErrors = {
-    401: ErrorResponse;
-    403: ErrorResponse;
-    500: ErrorResponse;
-};
-
-export type GetTeamTaskStandardError = GetTeamTaskStandardErrors[keyof GetTeamTaskStandardErrors];
-
-export type GetTeamTaskStandardResponses = {
-    200: TaskStandardResponse;
-};
-
-export type GetTeamTaskStandardResponse = GetTeamTaskStandardResponses[keyof GetTeamTaskStandardResponses];
-
-export type PatchTeamTaskStandardData = {
-    body: PatchTaskStandardRequest;
-    path?: never;
-    query?: never;
-    url: '/team/task-standard';
-};
-
-export type PatchTeamTaskStandardErrors = {
-    400: ErrorResponse;
-    401: ErrorResponse;
-    403: ErrorResponse;
-    500: ErrorResponse;
-};
-
-export type PatchTeamTaskStandardError = PatchTeamTaskStandardErrors[keyof PatchTeamTaskStandardErrors];
-
-export type PatchTeamTaskStandardResponses = {
-    200: TaskStandardResponse;
-};
-
-export type PatchTeamTaskStandardResponse = PatchTeamTaskStandardResponses[keyof PatchTeamTaskStandardResponses];
 
 export type GetUserTeamsData = {
     body?: never;
@@ -5716,48 +5501,6 @@ export type AgentSetupResponses = {
 };
 
 export type AgentSetupResponse2 = AgentSetupResponses[keyof AgentSetupResponses];
-
-export type GetUserConsentData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/user/consent';
-};
-
-export type GetUserConsentErrors = {
-    401: ErrorResponse;
-    500: ErrorResponse;
-};
-
-export type GetUserConsentError = GetUserConsentErrors[keyof GetUserConsentErrors];
-
-export type GetUserConsentResponses = {
-    200: ConsentState;
-};
-
-export type GetUserConsentResponse = GetUserConsentResponses[keyof GetUserConsentResponses];
-
-export type PostUserConsentData = {
-    body: ConsentDecision;
-    path?: never;
-    query?: never;
-    url: '/user/consent';
-};
-
-export type PostUserConsentErrors = {
-    400: ErrorResponse;
-    401: ErrorResponse;
-    404: ErrorResponse;
-    500: ErrorResponse;
-};
-
-export type PostUserConsentError = PostUserConsentErrors[keyof PostUserConsentErrors];
-
-export type PostUserConsentResponses = {
-    200: ConsentState;
-};
-
-export type PostUserConsentResponse = PostUserConsentResponses[keyof PostUserConsentResponses];
 
 export type GetUserNamesData = {
     body: PostGetNamesRequestBody;
@@ -6307,50 +6050,6 @@ export type GetTrialEligibilityResponses = {
 };
 
 export type GetTrialEligibilityResponse = GetTrialEligibilityResponses[keyof GetTrialEligibilityResponses];
-
-export type GetWorkspaceTermsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/user/terms';
-};
-
-export type GetWorkspaceTermsErrors = {
-    401: ErrorResponse;
-    403: ErrorResponse;
-    500: ErrorResponse;
-};
-
-export type GetWorkspaceTermsError = GetWorkspaceTermsErrors[keyof GetWorkspaceTermsErrors];
-
-export type GetWorkspaceTermsResponses = {
-    200: WorkspaceTermsStatus;
-};
-
-export type GetWorkspaceTermsResponse = GetWorkspaceTermsResponses[keyof GetWorkspaceTermsResponses];
-
-export type AcceptWorkspaceTermsData = {
-    body: AcceptWorkspaceTerms;
-    path?: never;
-    query?: never;
-    url: '/user/terms';
-};
-
-export type AcceptWorkspaceTermsErrors = {
-    400: ErrorResponse;
-    401: ErrorResponse;
-    403: ErrorResponse;
-    404: ErrorResponse;
-    500: ErrorResponse;
-};
-
-export type AcceptWorkspaceTermsError = AcceptWorkspaceTermsErrors[keyof AcceptWorkspaceTermsErrors];
-
-export type AcceptWorkspaceTermsResponses = {
-    200: WorkspaceTermsStatus;
-};
-
-export type AcceptWorkspaceTermsResponse = AcceptWorkspaceTermsResponses[keyof AcceptWorkspaceTermsResponses];
 
 export type PatchUserTutorialData = {
     body: PatchUserTutorialRequest;

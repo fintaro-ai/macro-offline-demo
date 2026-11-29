@@ -25,7 +25,6 @@ fn config_values() -> serde_json::Value {
         "GITHUB_CLIENT_SECRET",
         "GITHUB_IDP_ID",
         "ACCOUNT_LINK_STATE_SECRET",
-        "ANALYTICS_ID_SECRET",
         "STRIPE_PRICE_ID",
         "INTERNAL_API_KEY",
         "KAFKA_BROKERS",
@@ -34,6 +33,7 @@ fn config_values() -> serde_json::Value {
     }
     values["AI_USAGE_FREE_INCLUDED_ALLOWANCE_CENTS"] = serde_json::json!(500);
     values["AI_USAGE_INCLUDED_ALLOWANCE_CENTS"] = serde_json::json!(2_000);
+    values["AI_USAGE_BUSINESS_INCLUDED_ALLOWANCE_CENTS"] = serde_json::json!(6_000);
     values["AI_USAGE_MAX_INCLUDED_ALLOWANCE_CENTS"] = serde_json::json!(10_000);
     values["AI_USAGE_OVERAGE_MARKUP_PERCENT"] = serde_json::json!(5);
     values
@@ -86,6 +86,7 @@ fn ai_pricing_is_mandatory_and_validated() {
     for key in [
         "AI_USAGE_FREE_INCLUDED_ALLOWANCE_CENTS",
         "AI_USAGE_INCLUDED_ALLOWANCE_CENTS",
+        "AI_USAGE_BUSINESS_INCLUDED_ALLOWANCE_CENTS",
         "AI_USAGE_MAX_INCLUDED_ALLOWANCE_CENTS",
         "AI_USAGE_OVERAGE_MARKUP_PERCENT",
     ] {
@@ -107,6 +108,7 @@ fn ai_pricing_is_mandatory_and_validated() {
     for key in [
         "AI_USAGE_FREE_INCLUDED_ALLOWANCE_CENTS",
         "AI_USAGE_INCLUDED_ALLOWANCE_CENTS",
+        "AI_USAGE_BUSINESS_INCLUDED_ALLOWANCE_CENTS",
         "AI_USAGE_MAX_INCLUDED_ALLOWANCE_CENTS",
     ] {
         let mut values = config_values();
@@ -649,49 +651,4 @@ fn the_computers_agents_worker_is_off_unless_turned_on() {
     values["COMPUTERS_AGENT_EFFECTS"] = serde_json::json!("yes");
     let config: Config = serde_json::from_value(values).unwrap();
     assert!(config.computer_agent_effects().is_err());
-}
-
-#[test]
-fn the_analytics_id_secret_is_mandatory_and_not_blank() {
-    let mut missing = config_values();
-    missing
-        .as_object_mut()
-        .unwrap()
-        .remove("ANALYTICS_ID_SECRET");
-    let Err(error) = serde_json::from_value::<Config>(missing) else {
-        panic!("ANALYTICS_ID_SECRET must be mandatory");
-    };
-    assert!(error.to_string().contains("ANALYTICS_ID_SECRET"));
-
-    let mut blank = config_values();
-    blank["ANALYTICS_ID_SECRET"] = serde_json::json!("  ");
-    let config: Config = serde_json::from_value(blank).unwrap();
-    assert!(config.validate_analytics_id_secret().is_err());
-
-    let config: Config = serde_json::from_value(config_values()).unwrap();
-    config.validate_analytics_id_secret().unwrap();
-}
-
-#[test]
-fn workspace_terms_require_a_canonical_published_date_when_enabled() {
-    let config: Config = serde_json::from_value(config_values()).unwrap();
-    assert_eq!(config.configured_workspace_terms_version().unwrap(), None);
-
-    let mut values = config_values();
-    for (value, expected) in [(" ", None), (" 2025-02-28 ", Some("2025-02-28"))] {
-        values["WORKSPACE_TERMS_VERSION"] = serde_json::json!(value);
-        let config: Config = serde_json::from_value(values.clone()).unwrap();
-        assert_eq!(
-            config
-                .configured_workspace_terms_version()
-                .unwrap()
-                .as_deref(),
-            expected
-        );
-    }
-    for value in ["2025-02-29", "2025-2-01", "current"] {
-        values["WORKSPACE_TERMS_VERSION"] = serde_json::json!(value);
-        let config: Config = serde_json::from_value(values.clone()).unwrap();
-        assert!(config.configured_workspace_terms_version().is_err());
-    }
 }

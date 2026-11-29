@@ -11,11 +11,6 @@ pub(super) const LINK: Uuid = Uuid::from_u128(1);
 pub(super) const ATTEMPT: Uuid = Uuid::from_u128(2);
 pub(super) const OWNER: Uuid = Uuid::from_u128(3);
 pub(super) const JOB: Uuid = Uuid::from_u128(4);
-pub(super) const GMAIL: &str = "https://www.googleapis.com/auth/gmail.modify";
-/// The grant call recorded for an attempt that granted the Gmail mailbox scope.
-pub(super) const APPLY_GMAIL: &str = "apply:false:https://www.googleapis.com/auth/gmail.modify";
-pub(super) const APPLY_GMAIL_CALENDAR_REQUESTED: &str =
-    "apply:true:https://www.googleapis.com/auth/gmail.modify";
 
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
@@ -42,9 +37,6 @@ pub(super) struct Data {
     pub scopes: Vec<String>,
     pub update_failures: usize,
     pub watched: Option<Link>,
-    pub has_mailbox: bool,
-    pub gmail_mailbox_enabled: bool,
-    pub cursor: Option<Option<String>>,
     pub departing: bool,
     pub departing_at_promotion: bool,
 }
@@ -58,7 +50,7 @@ impl Default for Data {
                 owner: OWNER,
                 email: Some("inbox@example.com".into()),
                 requested_scopes: Vec::new(),
-                granted_scopes: vec![GMAIL.into()],
+                granted_scopes: Vec::new(),
             },
             owner: None,
             by_email: None,
@@ -72,9 +64,6 @@ impl Default for Data {
             scopes: Vec::new(),
             update_failures: 0,
             watched: None,
-            has_mailbox: true,
-            gmail_mailbox_enabled: true,
-            cursor: None,
             departing: false,
             departing_at_promotion: false,
         }
@@ -127,7 +116,6 @@ pub(super) fn link(owner: &str) -> Link {
 
 pub(super) type Service = InboxConnectionService<Fake, Fake, Fake, Fake, Fake, Fake, Fake, Fake>;
 pub(super) fn service(data: Data) -> (Service, Fake) {
-    let gmail_mailbox_enabled = data.gmail_mailbox_enabled;
     let fake = Fake(Arc::new(Mutex::new(data)));
     (
         InboxConnectionService {
@@ -139,7 +127,6 @@ pub(super) fn service(data: Data) -> (Service, Fake) {
             backfill: fake.clone(),
             identity: fake.clone(),
             failure_observer: fake.clone(),
-            gmail_mailbox_enabled,
         },
         fake,
     )
@@ -177,9 +164,6 @@ impl ConnectionLinks for Fake {
         self.record("by_grant")?;
         Ok(self.0.lock().unwrap().by_grant.as_ref().map(|link| link.id))
     }
-    async fn link_has_mailbox(&self, _: Uuid) -> Result<bool, FakeError> {
-        Ok(self.0.lock().unwrap().has_mailbox)
-    }
     async fn account_fusion_id(&self, _: &str) -> Result<Option<Uuid>, FakeError> {
         self.record("child_fusion")?;
         Ok(self.0.lock().unwrap().child_fusion)
@@ -214,29 +198,18 @@ impl ConnectionTransactions for Fake {
         _: &str,
         child: &str,
         mut link: Link,
-        cursor: Option<&str>,
+        cursor: &str,
     ) -> Result<Link, ConnectionError> {
         assert_eq!(link.macro_id.as_ref(), child);
-        assert_eq!(cursor, Some("cursor"));
+        assert_eq!(cursor, "cursor");
         assert_eq!(link.fusionauth_user_id, Uuid::from_u128(5).to_string());
         self.connection_call("bootstrap")?;
         link.id = LINK;
         Ok(link)
     }
-    async fn create(
-        &self,
-        _: &str,
-        mut link: Link,
-        cursor: Option<&str>,
-    ) -> Result<Link, ConnectionError> {
-        // A calendar-only link is never watched and carries no cursor.
-        if cursor.is_some() {
-            assert_eq!(self.0.lock().unwrap().watched.as_ref().unwrap().id, link.id);
-            assert_eq!(cursor, Some("cursor"));
-        } else {
-            assert!(self.0.lock().unwrap().watched.is_none());
-        }
-        self.0.lock().unwrap().cursor = Some(cursor.map(str::to_owned));
+    async fn create(&self, _: &str, mut link: Link, cursor: &str) -> Result<Link, ConnectionError> {
+        assert_eq!(self.0.lock().unwrap().watched.as_ref().unwrap().id, link.id);
+        assert_eq!(cursor, "cursor");
         self.connection_call("create")?;
         link.id = LINK;
         Ok(link)

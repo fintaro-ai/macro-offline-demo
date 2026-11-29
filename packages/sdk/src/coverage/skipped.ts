@@ -37,6 +37,7 @@ export const agentHarnessExcluded = [
   // The connect chip's continuation after an app connects is app-internal.
   'reportAgentSessionAppConnected',
   'claudeSignOut', // Computer account credentials are managed in the app.
+  'createComputerScreenTicket', // Browser-only, person-only ticket for a computer's screen.
   'completeClaudeSignIn', // Computer account credentials are managed in the app.
   'getClaudeMode', // Computer account credentials are managed in the app.
   'startClaudeSignIn', // Computer account credentials are managed in the app.
@@ -48,8 +49,6 @@ export const agentHarnessBacklog =
   [] as const satisfies readonly (keyof AgentHarnessSdk)[];
 
 export const authExcluded = [
-  // Explicit workspace terms acceptance is an app sign-in step.
-  'acceptWorkspaceTerms',
   'appleLogin',
   'cancelCodexLogin',
   'changePlan',
@@ -91,8 +90,6 @@ export const authExcluded = [
   // Introductory offers belong to the app's subscription checkout flow.
   'getTrialEligibility',
   'getUserInvites',
-  // Analytics consent is an app setting, not SDK surface.
-  'getUserConsent',
   // The interface language is an app setting, not SDK surface.
   'getUserLanguage',
   'getUserLinkExists',
@@ -101,7 +98,6 @@ export const authExcluded = [
   'getUserOrganization',
   'getUserPermissions',
   'getUserQuota',
-  'getWorkspaceTerms',
   'healthHandler',
   'initGithubLink',
   'initGmailLink',
@@ -121,7 +117,6 @@ export const authExcluded = [
   'passwordlessLogin',
   'patchTeamCrmSettings',
   'patchTeamMemberPlan',
-  'patchTeamTaskStandard',
   'patchUserGroup',
   'patchUserOnboarding',
   'patchUserTutorial',
@@ -133,7 +128,6 @@ export const authExcluded = [
   'putProfilePicture',
   // Internal to the web app's agent signup; the token is shown in its modal.
   'agentSetup',
-  'postUserConsent',
   'putUserLanguage',
   'redeemGtmInviteLink',
   'refresh',
@@ -194,26 +188,24 @@ export const calendarBacklog =
   [] as const satisfies readonly (keyof CalendarSdk)[];
 
 export const cognitionExcluded = [
-  'addMcpServer',
-  'browsePipedreamMcpCatalog',
+  // Connection management (consent, sign-in and its callbacks) is the web
+  // app's; agents connect through the harness's connected-apps routes.
+  'addConnectorServer',
+  'browseConnectorCatalog',
+  'completeConnectorConnect',
+  'connectorOauthCallback',
+  'connectorOauthClientMetadata',
+  'listConnectors',
+  'removeConnector',
+  'startConnectorConnect',
+  'updateConnector',
   'callTool',
-  'completePipedreamMcpConnect',
-  'completePipedreamMcpConnection',
-  'createPipedreamMcpToken',
-  'deletePipedreamMcpConnection',
-  'deleteMcpServer',
   'getBatchPreview',
   'getChatHistoryBatchMessagesHandler',
   'getChatsForAttachmentHandler',
   'getCitationHandler',
   'getMemoryHandler',
   'healthHandler',
-  'listMcpServers',
-  'listPipedreamMcpConnections',
-  'listPipedreamMcpOverlays',
-  'mcpAuthCallback',
-  'mcpOauthClientMetadata',
-  'recoverPipedreamMcpConnection',
   'rejectToolCall',
   // Channel discovery shares the app-only import workflow below.
   'discoverHandler',
@@ -232,9 +224,6 @@ export const cognitionExcluded = [
   // Proposes SQL for the web app's in-browser engine to execute.
   'generateDatabaseQuery',
   'setPricingHandler',
-  'startMcpAuth',
-  'updateMcpServer',
-  'updatePipedreamMcpConnection',
   'updateToolCall',
   'updateToolResponse',
 ] as const satisfies readonly (keyof CognitionSdk)[];
@@ -285,17 +274,12 @@ export const emailBacklog = [
 
 export const notificationExcluded = [
   'bulkGetTypedNotificationsByEventItemIds',
-  // Browser service workers own this opt-in and its device credentials.
-  'deleteWebPushSubscription',
   'getTypedNotificationsByEventItemId',
   'getUnsubscribes',
-  'getWebPushVapidPublicKey',
   'healthHandler',
-  'listRecentNotifications', // Web socket reconnect snapshot.
   // Chat sidebar sections remain app-only navigation, like their storage
   // endpoints; so do their notification settings.
   'listSectionNotificationSettings',
-  'putWebPushSubscription',
   'removeUnsubscribeAll',
   'removeUnsubscribeItems',
   'unsubscribeAll',
@@ -355,12 +339,6 @@ export const staticFilesBacklog =
   [] as const satisfies readonly (keyof StaticFilesSdk)[];
 
 export const storageExcluded = [
-  // Voice controls and status require a signed-in human currently in the room;
-  // programmatic call credentials cannot operate this app-only surface.
-  'addVoiceParticipant',
-  'getVoiceParticipant',
-  'removeVoiceParticipant',
-  'updateVoiceParticipant',
   // Superseded in the SDK by createCrmPipelineWithFields, which also takes
   // stages and fields.
   'createCrmPipeline',
@@ -525,17 +503,8 @@ export const storageExcluded = [
   'whatsappStartLookup',
 ] as const satisfies readonly (keyof StorageSdk)[];
 
-export const storageBacklog = [
-  // Artifacts: the `macro.artifacts` namespace wraps these next.
-  'createArtifact',
-  'createArtifactUploads',
-  'getArtifact',
-  'getArtifactVersion',
-  'getArtifactViewUrl',
-  'listArtifactVersions',
-  'publishArtifactVersion',
-  'restoreArtifactVersion',
-] as const satisfies readonly (keyof StorageSdk)[];
+export const storageBacklog =
+  [] as const satisfies readonly (keyof StorageSdk)[];
 
 export const unfurlExcluded = [
   'proxyRequestHandler',

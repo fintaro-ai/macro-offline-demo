@@ -1,7 +1,6 @@
 import { CredentialField } from '@channel/Bots/CredentialField';
 import { LoadingSpinner } from '@core/component/LoadingSpinner';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { formatRelativeTimestamp } from '@entity';
 import KeyIcon from '@icon/system/regular/key.svg';
@@ -9,10 +8,6 @@ import PlusIcon from '@icon/system/regular/plus.svg';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
 import XIcon from '@icon/system/regular/x.svg';
-import {
-  handleSessionExpired,
-  SESSION_EXPIRED_MESSAGE,
-} from '@queries/auth/session-expired';
 import {
   MAX_USER_API_KEYS,
   normalizeUserApiKeyName,
@@ -107,8 +102,8 @@ export function ApiKeys() {
                       Create your first API key
                     </div>
                     <div class="mt-1 max-w-80 text-xs text-ink-muted">
-                      Use a key to call {APP_NAME} on your behalf. The full
-                      secret is shown only at creation.
+                      Use a key to call Macro on your behalf. The full secret is
+                      shown only at creation.
                     </div>
                     <Button
                       class="mt-4"
@@ -146,11 +141,6 @@ export function ApiKeys() {
           try {
             return await createKey.mutateAsync({ name });
           } catch (error) {
-            if (handleSessionExpired(error)) {
-              toast.failure(SESSION_EXPIRED_MESSAGE);
-              setCreateOpen(false);
-              return undefined;
-            }
             toast.failure(
               error instanceof Error
                 ? error.message
@@ -175,12 +165,7 @@ export function ApiKeys() {
             await deleteKey.mutateAsync({ id: key.id });
             toast.success('API key deleted');
             setPendingDelete(null);
-          } catch (error) {
-            if (handleSessionExpired(error)) {
-              toast.failure(SESSION_EXPIRED_MESSAGE);
-              setPendingDelete(null);
-              return;
-            }
+          } catch {
             toast.failure('Failed to delete API key');
           }
         }}

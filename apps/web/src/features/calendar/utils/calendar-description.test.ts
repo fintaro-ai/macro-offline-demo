@@ -1,12 +1,8 @@
 // @vitest-environment jsdom
 import { setEditorStateFromHtml } from '@core/component/LexicalMarkdown/utils';
-import {
-  $isDocumentMentionNode,
-  HtmlRenderNode,
-  RegisteredNodesByType,
-} from '@macro-inc/lexical-core';
-import { $getRoot, $isElementNode, createEditor } from 'lexical';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HtmlRenderNode, RegisteredNodesByType } from '@macro-inc/lexical-core';
+import { createEditor } from 'lexical';
+import { describe, expect, it, vi } from 'vitest';
 import {
   calendarDescriptionToEditorHtml,
   exportCalendarDescription,
@@ -36,16 +32,6 @@ function makeEditor() {
       throw error;
     },
   });
-}
-
-function mentionNames(editor: ReturnType<typeof makeEditor>): string[] {
-  return editor.read(() =>
-    $getRoot()
-      .getChildren()
-      .flatMap((block) => ($isElementNode(block) ? block.getChildren() : []))
-      .filter($isDocumentMentionNode)
-      .map((node) => node.getDocumentName())
-  );
 }
 
 describe('sanitizeCalendarDescription', () => {
@@ -230,44 +216,6 @@ describe('exportCalendarDescription', () => {
     expect(exportCalendarDescription(second)).toBe(exported);
   });
 
-  it.each([
-    ['md', ''],
-    ['routine', ''],
-    ['md', 'Linked item'],
-    ['md', 'Plan'],
-  ])('round-trips a %s mention named "%s"', (blockName, name) => {
-    const editor = makeEditor();
-    setEditorStateFromHtml(
-      editor,
-      `<p>see <span data-document-mention="true" data-document-id="${DOCUMENT_ID}" data-document-name="${name}" data-block-name="${blockName}">${name}</span></p>`
-    );
-
-    let stored = exportCalendarDescription(editor);
-    // What is saved has been through the sanitizer, so it carries no data-*.
-    expect(stored).not.toContain('data-');
-    for (let pass = 0; pass < 2; pass += 1) {
-      const reopened = makeEditor();
-      setEditorStateFromHtml(
-        reopened,
-        calendarDescriptionToEditorHtml(sanitizeCalendarDescription(stored))
-      );
-      expect(mentionNames(reopened)).toEqual([name]);
-      expect(exportCalendarDescription(reopened)).toBe(stored);
-      stored = exportCalendarDescription(reopened);
-    }
-    if (!name) expect(stored).not.toContain('Linked item');
-  });
-
-  it('reads a link that shows its own address as a mention without a name', () => {
-    const href = `${window.location.origin}/app/md/${DOCUMENT_ID}`;
-    const editor = makeEditor();
-    setEditorStateFromHtml(
-      editor,
-      calendarDescriptionToEditorHtml(`<p><a href="${href}">${href}</a></p>`)
-    );
-    expect(mentionNames(editor)).toEqual(['']);
-  });
-
   it('never carries a raw-html node', () => {
     expect(RegisteredNodesByType.calendar).not.toContain(HtmlRenderNode);
     const editor = makeEditor();
@@ -278,87 +226,5 @@ describe('exportCalendarDescription', () => {
       )
     );
     expect(exportCalendarDescription(editor)).toBe('<p>safe</p>');
-  });
-});
-
-describe('descriptions written in the native app', () => {
-  const WEB_ORIGIN = 'https://macro.example.test';
-  const original = window.location;
-
-  function runInNativeApp(origin: string) {
-    vi.stubGlobal('__TAURI_INTERNALS__', {});
-    vi.stubEnv('VITE_APP_ORIGIN', WEB_ORIGIN);
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { origin, hostname: new URL(origin).hostname },
-    });
-  }
-
-  afterEach(() => {
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: original,
-    });
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-  });
-
-  // `routine` and `email` are the block names whose entity routes are spelled
-  // differently (`routines`, `mail`): the link keeps the block name.
-  it.each(['md', 'routine', 'email'])(
-    'stores a %s mention as a link to the web origin and loads it back',
-    (blockName) => {
-      runInNativeApp('tauri://localhost');
-      const editor = makeEditor();
-      setEditorStateFromHtml(
-        editor,
-        `<p>about <span data-document-mention="true" data-document-id="${DOCUMENT_ID}" data-document-name="August Cycle Planning" data-block-name="${blockName}">August Cycle Planning</span></p>`
-      );
-      const stored = exportCalendarDescription(editor);
-      expect(stored).toBe(
-        `<p>about <a href="${WEB_ORIGIN}/app/${blockName}/${DOCUMENT_ID}">August Cycle Planning</a></p>`
-      );
-
-      const reloaded = makeEditor();
-      setEditorStateFromHtml(reloaded, calendarDescriptionToEditorHtml(stored));
-      expect(exportCalendarDescription(reloaded)).toBe(stored);
-      expect(
-        new DOMParser()
-          .parseFromString(calendarDescriptionToEditorHtml(stored), 'text/html')
-          .body.querySelector('a')
-          ?.getAttribute('data-block-name')
-      ).toBe(blockName);
-    }
-  );
-
-  it('still recognizes links stored with the app origin, and no other host', () => {
-    runInNativeApp('http://tauri.localhost');
-    expect(
-      parseMacroAppLink(`http://tauri.localhost/app/md/${DOCUMENT_ID}`)
-    ).toEqual({ blockName: 'md', documentId: DOCUMENT_ID });
-    expect(parseMacroAppLink(`${WEB_ORIGIN}/app/md/${DOCUMENT_ID}`)).toEqual({
-      blockName: 'md',
-      documentId: DOCUMENT_ID,
-    });
-    for (const foreign of [
-      'https://evil.example',
-      `${WEB_ORIGIN}.evil.example`,
-      'http://tauri.localhost.evil.example',
-      'https://tauri.localhost',
-    ]) {
-      expect(
-        parseMacroAppLink(`${foreign}/app/md/${DOCUMENT_ID}`)
-      ).toBeUndefined();
-    }
-  });
-
-  it('drops the address of a link the stored description cannot carry', () => {
-    // A `tauri://` link survives no provider boundary: it is the reason the
-    // export must use the web origin.
-    expect(
-      sanitizeCalendarDescription(
-        `<p><a href="tauri://localhost/app/md/${DOCUMENT_ID}">Plan</a></p>`
-      )
-    ).toBe('<p>Plan</p>');
   });
 });

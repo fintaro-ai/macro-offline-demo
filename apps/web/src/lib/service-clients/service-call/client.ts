@@ -1,7 +1,7 @@
 import { SERVER_HOSTS } from '@core/constant/servers';
-import { anyAbortSignal } from '@core/util/abort-signal';
 import { fetchWithToken } from '@core/util/fetchWithToken';
 import { safeFetch } from '@core/util/safeFetch';
+
 import type { ActiveCallsResponse } from '@service-storage/generated/schemas/activeCallsResponse';
 import type { ActiveMeeting as ApiActiveMeeting } from '@service-storage/generated/schemas/activeMeeting';
 import type { CallActiveResponse } from '@service-storage/generated/schemas/callActiveResponse';
@@ -17,14 +17,9 @@ import type { InviteMeetingUsersRequest } from '@service-storage/generated/schem
 import type { JoinCallRequest } from '@service-storage/generated/schemas/joinCallRequest';
 import type { LeaveCallResponse } from '@service-storage/generated/schemas/leaveCallResponse';
 import type { Meeting as ApiMeeting } from '@service-storage/generated/schemas/meeting';
-import type { MeetingLookup as ApiMeetingLookup } from '@service-storage/generated/schemas/meetingLookup';
 import type { MeetingPreparation } from '@service-storage/generated/schemas/meetingPreparation';
 import type { ReactionInput } from '@service-storage/generated/schemas/reactionInput';
 import type { UpdateMeetingRequest } from '@service-storage/generated/schemas/updateMeetingRequest';
-import type { VoiceParticipantAddRequest } from '@service-storage/generated/schemas/voiceParticipantAddRequest';
-import type { VoiceParticipantRemoveRequest } from '@service-storage/generated/schemas/voiceParticipantRemoveRequest';
-import type { VoiceParticipantStatus } from '@service-storage/generated/schemas/voiceParticipantStatus';
-import type { VoiceParticipantUpdateRequest } from '@service-storage/generated/schemas/voiceParticipantUpdateRequest';
 import type { Message } from '@service-storage/messages';
 
 export type {
@@ -42,8 +37,6 @@ export type GuestChatThread = Required<ApiGuestChatThread>;
 // Rust serializes these nullable fields explicitly; Orval marks Option<T> optional.
 export type CallTokenResponse = Required<ApiCallTokenResponse>;
 export type Meeting = Required<ApiMeeting>;
-/** The pre-join lookup: the meeting plus whether the call is recorded. */
-export type MeetingLookup = Required<ApiMeetingLookup>;
 export type ActiveMeeting = Required<ApiActiveMeeting>;
 
 /** Display-only waiting-room data; no account identities or call contents. */
@@ -52,52 +45,8 @@ export type MeetingParticipants = {
 };
 
 const host: string = SERVER_HOSTS['document-storage-service'];
-const VOICE_REQUEST_TIMEOUT_MS = 15_000;
 
 export const callServiceClient = {
-  getVoiceParticipant(callId: string, signal?: AbortSignal) {
-    return fetchWithToken<VoiceParticipantStatus>(
-      `${host}/call/record/${encodeURIComponent(callId)}/voice`,
-      {
-        signal: signal
-          ? anyAbortSignal([
-              signal,
-              AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
-            ])
-          : AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
-      }
-    );
-  },
-  addVoiceParticipant(callId: string, body: VoiceParticipantAddRequest) {
-    return fetchWithToken<VoiceParticipantStatus>(
-      `${host}/call/record/${encodeURIComponent(callId)}/voice`,
-      {
-        method: 'PUT',
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
-      }
-    );
-  },
-  updateVoiceParticipant(callId: string, body: VoiceParticipantUpdateRequest) {
-    return fetchWithToken<VoiceParticipantStatus>(
-      `${host}/call/record/${encodeURIComponent(callId)}/voice`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
-      }
-    );
-  },
-  removeVoiceParticipant(callId: string, body: VoiceParticipantRemoveRequest) {
-    return fetchWithToken<VoiceParticipantStatus>(
-      `${host}/call/record/${encodeURIComponent(callId)}/voice`,
-      {
-        method: 'DELETE',
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(VOICE_REQUEST_TIMEOUT_MS),
-      }
-    );
-  },
   getGuestChatThread(callId: string, token: string) {
     return safeFetch<GuestChatThread>(
       `${host}/call/guest-chat/${encodeURIComponent(callId)}/thread`,
@@ -268,7 +217,7 @@ export const callServiceClient = {
   },
 
   getMeeting(shareToken: string) {
-    return safeFetch<MeetingLookup>(
+    return safeFetch<Meeting>(
       `${host}/call/join/${encodeURIComponent(shareToken)}`,
       { credentials: 'omit' }
     );

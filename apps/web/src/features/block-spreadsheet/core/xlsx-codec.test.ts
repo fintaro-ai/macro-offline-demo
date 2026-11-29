@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { APP_NAME } from '@core/constant/appName';
 import { initSync } from '@ironcalc/wasm';
 import { encodeCellMention } from '@macro-inc/spreadsheet/cell-mentions';
 import ExcelJS from 'exceljs';
@@ -142,7 +141,6 @@ describe('Excel workbook files', () => {
     expect(encoded.warnings).toEqual([]);
     const external = new ExcelJS.Workbook();
     await external.xlsx.load(encoded.bytes.slice().buffer);
-    expect(external.creator).toBe(APP_NAME);
     expect(external.worksheets).toHaveLength(2);
     expect(external.worksheets[0].getCell('B1').value).toEqual({
       formula: "A1+'Sheet 2'!A1",
@@ -698,7 +696,7 @@ describe('Excel workbook files', () => {
     const imported = await decodeXlsx(await file(workbook));
     expect(imported.sheets[0].cells.A1.value).toHaveLength(10_000);
     expect(imported.warnings).toContain(
-      `Text longer than 10,000 characters was shortened to fit ${APP_NAME} cells.`
+      'Text longer than 10,000 characters was shortened to fit Macro cells.'
     );
   });
 

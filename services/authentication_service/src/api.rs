@@ -47,7 +47,6 @@ mod webhooks;
 mod middleware;
 pub(crate) mod swagger;
 mod utils;
-pub(crate) use utils::default_redirect_url;
 
 #[cfg(test)]
 mod test;
@@ -59,27 +58,20 @@ pub(crate) mod trace_capture;
 const GATEWAY_PATH_PREFIX: &str = "/auth";
 
 pub(crate) async fn setup_and_serve(state: ApiContext, port: usize) -> anyhow::Result<()> {
-    let cors = macro_cors::cors_layer_with_headers(vec![HeaderName::from_static(
-        MACRO_REFRESH_TOKEN_HEADER,
-    )]);
+    let cors = macro_cors::cors_layer_with_headers(vec![
+        HeaderName::from_static(MACRO_REFRESH_TOKEN_HEADER),
+        // Click ids on the passwordless POST. A header that is not listed here
+        // fails the cross-origin preflight and the sign-in never starts.
+        HeaderName::from_static("x-macro-fbp"),
+        HeaderName::from_static("x-macro-fbc"),
+    ]);
 
     let env = state.environment;
     let correlation =
         agent_correlation::inbound::CorrelationState::new(state.db.clone(), state.jwt_args.clone());
 
-    let usage_state = macro_middleware::usage::UsageState {
-        analytics: state.analytics_client.clone(),
-        jwt: state.jwt_args.clone(),
-        // document_storage sends `aktiv`; one sender avoids a double count.
-        report_active: false,
-    };
-
     let app = api_router(state.clone())
         .with_state(state)
-        .layer(axum::middleware::from_fn_with_state(
-            usage_state,
-            macro_middleware::usage::track_api_usage,
-        ))
         .layer(axum::middleware::from_fn_with_state(
             correlation,
             agent_correlation::inbound::propagate,
@@ -165,19 +157,14 @@ fn api_router(state: ApiContext) -> Router<ApiContext> {
         .nest("/oauth2", oauth2::router())
         .nest(
             "/user",
-            user::router(state.clone())
-                .merge(user_language::inbound::axum_router::user_language_router(
+            user::router(state.clone()).merge(
+                user_language::inbound::axum_router::user_language_router(
                     user_language::inbound::axum_router::UserLanguageRouterState::new(
                         state.user_language_service.clone(),
                         state.authorization_state.clone(),
                     ),
-                ))
-                .merge(user_consent::inbound::axum_router::user_consent_router(
-                    user_consent::inbound::axum_router::UserConsentRouterState::new(
-                        state.user_consent_service.clone(),
-                        state.authorization_state.clone(),
-                    ),
-                )),
+                ),
+            ),
         )
         .nest("/link", link::router(state.clone()))
         .nest("/cursor-api-key", cursor_api_key::router())
@@ -211,15 +198,6 @@ fn api_router(state: ApiContext) -> Router<ApiContext> {
             teams::inbound::axum_router::domain_notice::domain_notice_router(
                 teams::inbound::axum_router::domain_notice::DomainNoticeRouterState {
                     service: state.domain_notice_service.clone(),
-                    entity_access_service: state.entity_access_service.clone(),
-                    authorization_state: state.authorization_state.clone(),
-                },
-            ),
-        )
-        .merge(
-            teams::inbound::axum_router::task_standard::task_standard_router(
-                teams::inbound::axum_router::task_standard::TaskStandardRouterState {
-                    service: state.task_standard_service.clone(),
                     entity_access_service: state.entity_access_service.clone(),
                     authorization_state: state.authorization_state.clone(),
                 },

@@ -2,7 +2,6 @@
 
 use std::{future::Future, pin::Pin, time::Duration};
 
-use super::agent_selector::{AgentSelector, OwnAgent};
 use super::models::{
     AccessToken, EmailCodeRequest, RefreshToken, RefreshTokenBinding, RegisteredClient,
     UpstreamLogin, UpstreamTokens,
@@ -192,16 +191,4 @@ pub trait EmailCodeProvider: Send + Sync {
 
     /// Redeems an emailed code for tokens.
     fn redeem_code<'a>(&'a self, email: &'a str, code: &'a str) -> EmailCodeTokensFuture<'a>;
-}
-
-/// Boxed future returning which of a user's own agents a selector names.
-pub type OwnAgentFuture<'a> = Pin<Box<dyn Future<Output = anyhow::Result<OwnAgent>> + Send + 'a>>;
-
-/// Finds the agents a user owns, so an MCP client the user signed in can act
-/// as one of them (see [`AgentSelector`]). Boxed so the bearer middleware can
-/// hold it as `Arc<dyn OwnAgents>`.
-pub trait OwnAgents: Send + Sync {
-    /// The live agent owned by `user_id` itself (not by a team) that
-    /// `selector` names.
-    fn find<'a>(&'a self, user_id: &'a str, selector: &'a AgentSelector) -> OwnAgentFuture<'a>;
 }

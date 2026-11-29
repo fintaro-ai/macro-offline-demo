@@ -10,12 +10,12 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 
-use agent_git::domain::models::RepoLimits;
+use agent_git::domain::models::{GitProcessLimits, RepoLimits};
 use agent_git::domain::service::{AgentGitAdapters, AgentGitServiceImpl};
 use agent_git::domain::template::WORKSPACE_TEMPLATE;
 use agent_git::inbound::http::{AgentGitRouterState, agent_git_router};
 use agent_git::outbound::bare_repo_store::BareRepoStore;
-use agent_git::outbound::git_http_backend::GitHttpBackend;
+use agent_git::outbound::git_http_backend::{GIT_REQUEST_DEADLINE, GitHttpBackend};
 use agent_git::outbound::pg_repo_repository::PgRepoRepository;
 use agent_git::outbound::push_rate_limiter::PgPushRateLimiter;
 use agent_git::outbound::repo_directories::RepoDirectories;
@@ -77,12 +77,13 @@ where
                 pool.clone(),
             )),
             limiter: PgPushRateLimiter::new(pool.clone(), settings.pushes_per_minute),
-            backend: GitHttpBackend::new(directories, git_tasks),
+            backend: GitHttpBackend::new(directories, git_tasks, GIT_REQUEST_DEADLINE),
             creators: agent_credentials::rollout::PgAgentCreators::new(pool),
             flags: feature_flags,
         },
         RepoLimits {
             max_repo_size_bytes: settings.max_repo_size_bytes,
+            git: GitProcessLimits::default(),
         },
         WORKSPACE_TEMPLATE,
     );
@@ -95,7 +96,7 @@ where
     // No compression layer: pack streams are already compressed.
     Ok(Router::new().nest(GATEWAY_PATH_PREFIX, routes).layer(
         TraceLayer::new_for_http()
-            .make_span_with(macro_tower_layers::MakeSpanWithRemoteParent::default())
+            .make_span_with(macro_tower_layers::MakeSpanWithRemoteParent)
             .on_request(())
             .on_response(macro_tower_layers::CustomOnResponse::new_with_threshold(
                 std::time::Duration::from_millis(200),

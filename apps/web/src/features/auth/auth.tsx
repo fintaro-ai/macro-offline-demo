@@ -5,15 +5,12 @@ import {
   OnboardingSignup,
 } from '@app/features/onboarding/onboarding';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
-import { usesDirectOidcSession } from '@core/auth/direct-oidc-session';
 import { LoadingBlock } from '@core/component/LoadingBlock';
 import { enableMicrosoftSignup } from '@core/constant/featureFlags';
-import { isMobile } from '@core/mobile/isMobile';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { deepEqual } from '@core/util/compareUtils';
 import { getNativeMobilePlatform } from '@core/util/platform';
-import { getWebOrigin } from '@core/util/webOrigin';
 import { useNavigate, useSearchParams } from '@solidjs/router';
 import { createMemo, onMount } from 'solid-js';
 import { match } from 'ts-pattern';
@@ -24,39 +21,27 @@ import {
   postAuthTarget,
   readRedirectParam,
 } from './core/post-auth-target';
-import { selfHostedSsoLabel } from './core/self-hosted-sso';
 import { ssoFallbackNotice } from './core/sso-fallback';
 import { createAppAuthContext } from './create-app-auth-context';
 import { AuthView } from './views/auth-view';
-import { MobileWebSignupView } from './views/mobile-web-signup-view';
 
 /**
- * /login and /signup. Once authenticated, first-time desktop users continue
- * into onboarding in place; everyone else proceeds into the app.
+ * /login and /signup. Once authenticated, first-time web users (desktop and
+ * phone browsers) continue into onboarding in place; the native apps proceed
+ * into the app.
  */
 export function Login(props: { signupMode?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const email = typeof params.email === 'string' ? params.email : undefined;
-  const ssoLabel =
-    selfHostedSsoLabel() ||
-    (usesDirectOidcSession() ? 'Continue with SSO' : undefined);
-  // A self-hosted deployment has no sign-up of its own: accounts come from its
-  // identity provider, so /signup shows the same single sign-on picker.
   const microsoftSignup = useFeatureFlag(enableMicrosoftSignup);
-  const desktopSignup = () =>
-    props.signupMode === true &&
-    !ssoLabel &&
-    !isMobile() &&
-    !isNativeMobilePlatform();
+  const webSignup = () =>
+    props.signupMode === true && !isNativeMobilePlatform();
   return (
-    <AuthProvider
-      value={createAppAuthContext(props.signupMode === true && !ssoLabel)}
-    >
+    <AuthProvider value={createAppAuthContext()}>
       <AuthView
         intent={props.signupMode ? 'signup' : 'login'}
         showApple={getNativeMobilePlatform() === 'ios'}
-        ssoLabel={ssoLabel}
         showMicrosoft={microsoftSignup().enabled}
         compact={virtualKeyboardVisible()}
         initialEmail={email}
@@ -73,14 +58,12 @@ export function Login(props: { signupMode?: boolean }) {
           if (referral) window.location.href = `/app?referral=${referral}`;
         }}
         signupJourney={
-          desktopSignup()
-            ? (slots) => <OnboardingSignup {...slots} />
-            : undefined
+          webSignup() ? (slots) => <OnboardingSignup {...slots} /> : undefined
         }
         onSignIn={() => navigate('/login')}
         onAgentSignup={() => navigate('/signup/agent')}
-        // Desktop sign-up resolves into onboarding's frame either way.
-        pending={desktopSignup() ? () => <OnboardingPending /> : undefined}
+        // Web sign-up resolves into onboarding's frame either way.
+        pending={webSignup() ? () => <OnboardingPending /> : undefined}
         signedIn={(user) => (
           <PostAuthGate
             user={user()}
@@ -102,7 +85,7 @@ export function AgentSignup() {
   const teamInvite = () =>
     typeof params.team_invite === 'string' ? params.team_invite : undefined;
   return (
-    <AuthProvider value={createAppAuthContext(true)}>
+    <AuthProvider value={createAppAuthContext()}>
       <AuthView
         intent="agent-signup"
         showApple={false}
@@ -140,7 +123,7 @@ function PostAuthGate(props: { user: AuthUser; redirect: unknown }) {
       postAuthTarget({
         tutorialComplete: props.user.tutorialComplete,
         isAgent: props.user.isAgent,
-        onboardsOnThisDevice: !isMobile() && !isNativeMobilePlatform(),
+        onboardsOnThisDevice: !isNativeMobilePlatform(),
         redirect: props.redirect,
       }),
     undefined,
@@ -164,19 +147,4 @@ function PostLoginRedirect(props: { target: string }) {
     navigate(props.target, { replace: true });
   });
   return <LoadingBlock />;
-}
-
-/** Mobile-web visitors get a desktop link instead of signing up on a phone. */
-export function MobileWebSignup() {
-  const navigate = useNavigate();
-  return (
-    <AuthProvider value={createAppAuthContext()}>
-      <MobileWebSignupView
-        onLogin={() => navigate('/login')}
-        onBackHome={() => {
-          window.location.href = getWebOrigin();
-        }}
-      />
-    </AuthProvider>
-  );
 }

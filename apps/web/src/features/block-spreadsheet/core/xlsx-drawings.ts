@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import {
   type ChartGrouping,
   type ChartKind,
@@ -96,7 +95,7 @@ function importImage(
   if (!bytes) key = undefined;
   else if (!type)
     warnings.add(
-      `Images in formats ${APP_NAME} cannot read, such as TIFF, are not imported.`
+      'Images in formats Macro cannot read, such as TIFF, are not imported.'
     );
   else if (
     bytes.length > MAX_IMAGE_BYTES ||

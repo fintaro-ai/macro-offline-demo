@@ -37,16 +37,13 @@ startup loudly.
   `XServiceUrl::new()`. Never declare a `FOO_SERVICE_URL` env var or match on
   `Environment` to build a URL. Queue names follow the same pattern in
   `crates/macro_queues`.
-- Never match on `Environment` or hardcode `macro.com` to build a link to the
-  app or a public endpoint; use `AppServiceUrl` (or the matching typed URL) so
-  self-hosted deployments get their own origin. The ast-grep rule
-  `rust-no-hardcoded-app-host` enforces this.
 - Third-party hosts our code calls are typed the same way when a test double
   exists for them (`GmailApiUrl`, `GoogleCalendarApiUrl`, `GooglePeopleApiUrl`,
   `GoogleOauthCertsUrl`, `GoogleOauthAuthorizationUrl`, `GoogleOauthTokenUrl`,
   `GoogleOauthRevokeUrl`, `GoogleOauthTokenInfoUrl` for `crates/gmail_emulator`;
   `MicrosoftGraphUrl` for `crates/outlook_emulator`;
-  `GoogleGenerativeAiApiUrl` for `crates/model_emulator`; `TypesafeApiUrl` for
+  `GoogleGenerativeAiApiUrl` for `crates/model_emulator`; `CapsolverApiUrl`
+  for `crates/capsolver_emulator`; `TypesafeApiUrl` for
   the model stand-in of `crates/email_e2e`): the provider's host in
   every environment, with the override as the only way to point elsewhere.
   They are not part of the hand-copied table below.
@@ -76,10 +73,6 @@ startup loudly.
   origin from `getWebOrigin`. Feature switches use `defineFlag` (see the
   `feature-flags` skill), not raw `VITE_ENABLE_*` reads. Declare new
   `VITE_*` vars in `src/vite-env.d.ts`.
-- Never write a `macro.com` or `macroverse.workers.dev` URL in web or
-  `lexical-core` code; derive hosts from `SERVER_HOSTS` and origins from
-  `getWebOrigin()` so self-hosted deployments stay self-contained (the
-  `ts-`/`tsx-no-hardcoded-app-host` ast-grep rules enforce this).
 - **Cloudflare workers:** non-secret config goes in every `[env.*.vars]` block
   of `wrangler.toml`/`.jsonc` (named envs don't inherit) and
   `wrangler.docker.toml`; secrets via `wrangler secret put`; type them in the

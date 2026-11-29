@@ -8,7 +8,6 @@ import {
   $isSnapshotNode,
   SnapshotNode,
 } from '../nodes/SnapshotNode';
-import { appOrigin } from '../utils/appOrigin';
 import {
   replaceTextWithUnknownMention,
   UnknownMentionNode,
@@ -84,7 +83,11 @@ export const E_SNAPSHOT_NODE: ElementTransformer = {
     }
 
     // Export as a document link similar to DocumentMention
-    const documentUrl = `${appOrigin()}/app/${blockName}/${documentId}`;
+    const hostname =
+      window.location.hostname === 'localhost'
+        ? 'dev.macro.com'
+        : window.location.hostname.replace('www.', '').toLowerCase();
+    const documentUrl = `https://${hostname}/app/${blockName}/${documentId}`;
     return `[${documentName}](${documentUrl})`;
   },
   replace: (

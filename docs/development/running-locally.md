@@ -92,10 +92,7 @@ hostnames do not need to be added to the deployed CORS allowlist. Authentication
 cookies are scoped to the visiting hostname; sign in with an email code on that
 hostname rather than relying on an existing `.macro.com` cookie. Google/SSO
 redirects still use the hosted authentication service’s redirect allowlist, which
-does not currently include arbitrary development hostnames. The proxy forwards
-the SSO start redirect to the browser. The registered callback origin sets the
-browser binding, and an allowed frontend redeems the returned session code
-through its own proxy.
+does not currently include arbitrary development hostnames.
 
 Use `MACRO_DEV_HTTPS=false bun run dev` for an HTTP-only workflow. Tauri and the
 local stack's internal Vite server keep using HTTP automatically; the stack
@@ -108,7 +105,8 @@ fetch maps while DevTools is open. On a slow link this is the difference between
 ~100 MB and ~13 MB per load. Trust the CA rather than clicking through the
 certificate warning: Chrome caches nothing from a site with a certificate error.
 `MACRO_DEV_COMPRESSION=false` and `MACRO_DEV_INLINE_SOURCEMAPS=true` restore
-Vite's defaults.
+Vite's defaults. Source-map extraction inspects only the final map trailer,
+so multi-megabyte generated modules and dependency maps remain safe to serve.
 
 ## Run the local stack
 
@@ -296,7 +294,7 @@ environment the stack is started from) starts
 the model emulator (`crates/model_emulator`) as the `model_emulator` service,
 and `OVERRIDE_GOOGLE_GENERATIVE_AI_API_URL` points the agent harness's Gemini
 client at it (`xtask_local`'s `model_emulator.rs`). A new local user is on
-the free plan, whose model is Gemini Flash, so the assistant's turns are answered by the
+the free plan, whose model is Gemini 4 Hydrogen, so the assistant's turns are answered by the
 emulator, not by a model provider. Image generation does not go through it.
 
 - Every message is answered `OK.` until a script says otherwise. Add one with
@@ -606,12 +604,10 @@ instance's cookies, under their real names, so services and the app behave as
 usual on `localhost`, the machine hostname, a tailnet name, or a tunnel. Every
 other cookie stays in the browser: other instances' cookies, and unprefixed ones
 such as tokens from older stacks or a service's own host port, which no instance
-can claim, and cookies the app's JavaScript sets, which no service reads. Browser SSO starts and returns through the instance's HTTPS proxy at
-`https://localhost:<proxy-port>/auth`. The proxy namespaces the host-only
-binding cookie, and the frontend redeems the session code on its own origin
-even when that origin uses another hostname. Start the local stack with the
-current configuration so FusionAuth registers the HTTPS callback and the auth
-service uses it. `run_dev` keeps hosted-style cookies and the usual SSO return.
+can claim, and cookies the app's JavaScript sets, which no service reads. That
+includes the SSO callback on the auth service's own port, so SSO against a local
+stack hands the app a session code, which it redeems through the proxy. `run_dev`
+keeps hosted-style cookies and the usual SSO return.
 localStorage and IndexedDB were already separate, since they key on the port.
 
 An existing stack keeps its data. `just stack update` recreates its proxy with
@@ -1027,7 +1023,7 @@ it with `endpoint = "http://127.0.0.1:3100/otlp"` and `traces = false`.
 
 ### Your stacks' telemetry in Grafana (opt-in)
 
-To see your local stacks' own traces, logs and metrics in the hosted Grafana,
+To see your local stacks' own traces and metrics in the hosted Grafana,
 next to dev's, add `services = true` to the same settings file. It applies to
 every stack on the machine, from every worktree and instance:
 
@@ -1045,7 +1041,8 @@ the file as having unknown keys and send no timings until they are rebased. The 
 everything it receives there; stacks that are already running are sent from then
 on, but carry their instance name only after their next bring-up. The summary
 links the `Macro run_local` dashboard filtered to your machine: its last row
-shows bring-ups, stacks, traces, error logs and logs by machine.
+shows traces by machine. The hosted ingest drops local stacks' logs, so read
+those in the machine's own Loki (http://localhost:3001).
 
 **What is sent.** Everything your services send to the local collector, which
 includes request attributes, log messages and error text from your local data;

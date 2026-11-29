@@ -15,7 +15,16 @@ use channels::{
         pg_channels_repo::PgChannelsRepo, pg_side_effect_context::PgChannelSideEffectContext,
     },
 };
-use contacts::{domain::service::SqsContactsIngress, outbound::ingress::SqsContactsQueue};
+use contacts::{
+    domain::{list_writes::ListWritesGate, service::SqsContactsIngress},
+    outbound::ingress::SqsContactsQueue,
+};
+
+/// The contacts ingress whose list-aware messages wait for `contacts-list-writes`.
+pub(crate) type GatedContactsIngress = ListWritesGate<
+    SqsContactsIngress<SqsContactsQueue>,
+    feature_flags::outbound::posthog::PostHogFeatureFlags,
+>;
 use entity_access::domain::service::EntityAccessServiceImpl;
 use entity_access::outbound::PgAccessRepository;
 use foreign_entity::domain::service::ForeignEntityServiceImpl;
@@ -80,7 +89,7 @@ pub(crate) type ChannelServiceType = ChannelServiceImpl<
             PgChannelSideEffectContext,
             ConnectionGatewayChannelRealtimePublisher,
             NotificationChannelSender<NotificationIngressType>,
-            ContactsChannelDispatcher<SqsContactsIngress<SqsContactsQueue>>,
+            ContactsChannelDispatcher<GatedContactsIngress>,
             AuthenticationEventBroker,
         >,
     >,
@@ -116,16 +125,19 @@ pub(crate) type SubscriptionStatusServiceType =
 
 pub(crate) type DomainNoticeServiceType = teams::domain::domain_notice::DomainNoticeServiceImpl<
     teams::outbound::colleague_directory::ContactsColleagueDirectory<
-        contacts::outbound::repository::DbContactsRepository,
+        contacts::domain::list_reads::FlaggedContactReads<
+            contacts::domain::service::ContactsDomainService<
+                contacts::outbound::repository::DbContactsRepository,
+                Option<contacts::outbound::gateway::ConnectionGatewayNotifier>,
+            >,
+            contacts::outbound::repository::DbContactsRepository,
+            feature_flags::outbound::posthog::PostHogFeatureFlags,
+        >,
     >,
     teams::domain::join_announcement::JoinAnnouncementServiceImpl<
         teams::outbound::join_announcement_repo::JoinAnnouncementRepositoryImpl,
         NotificationIngressType,
     >,
->;
-
-pub(crate) type TaskStandardServiceType = teams::domain::task_standard::TaskStandardServiceImpl<
-    teams::outbound::task_standard_repo::TaskStandardRepositoryImpl,
 >;
 
 pub(crate) type TeamsServiceType = teams::domain::team_service::TeamServiceImpl<
@@ -137,9 +149,7 @@ pub(crate) type TeamsServiceType = teams::domain::team_service::TeamServiceImpl<
     teams::outbound::crm_enqueuer::SqsCrmEnqueuer,
     teams::outbound::team_crm_settings_repo::TeamCrmSettingsRepositoryImpl,
     teams::outbound::team_analytics::AnalyticsClientTeamAnalytics,
-    teams::outbound::contacts_enqueuer::ContactsIngressEnqueuer<
-        SqsContactsIngress<SqsContactsQueue>,
-    >,
+    teams::outbound::contacts_enqueuer::ContactsIngressEnqueuer<GatedContactsIngress>,
     AuthenticationEventBroker,
     AiBillingServiceType,
     crate::outbound::team_owned_entity_cleanup::TeamOwnedEntityCleanupAdapter<
@@ -164,9 +174,6 @@ pub(crate) type ReferralServiceType =
 
 pub(crate) type GtmInviteServiceType = GtmInviteServiceImpl<PgGtmInviteRepo>;
 
-pub(crate) type UserConsentServiceType = user_consent::domain::service::UserConsentServiceImpl<
-    user_consent::outbound::pg_user_consent_repo::PgUserConsentRepo,
->;
 pub(crate) type UserLanguageServiceType = UserLanguageServiceImpl<PgUserLanguageRepo>;
 pub(crate) type SystemStatusServiceType =
     SystemStatusServiceImpl<PgSystemStatusRepo, ConnectionGatewayStatusBroadcaster>;
@@ -262,9 +269,6 @@ pub(crate) type BotsServiceType = bots::domain::service::BotServiceImpl<
 
 #[derive(Clone, FromRef)]
 pub(crate) struct ApiContext {
-    pub signup_support_channel:
-        Option<Arc<crate::service::user::support_channel::SignupSupportChannel>>,
-    pub original_url_policy: crate::original_url::OriginalUrlPolicy,
     pub db: PgPool,
     pub inbox_connections:
         Arc<email::domain::inbox_entitlement::InboxConnectionService<email::outbound::EmailPgRepo>>,
@@ -298,6 +302,7 @@ pub(crate) struct ApiContext {
         crate::outbound::user_deletion::UserDeletionAdapter<
             TeamsServiceType,
             onboarding::outbound::pg_onboarding_repo::PgOnboardingRepo,
+            GatedContactsIngress,
         >,
     >,
     pub email_service_client: Arc<email::outbound::EmailServiceHttpClient>,
@@ -314,7 +319,6 @@ pub(crate) struct ApiContext {
     pub user_roles_and_permissions_service: Arc<UserRolesAndPermissionsServiceImpl<MacroDB>>, // Note: since FromRef doesn't support generics we have to specify the concrete types here
     pub teams_service: Arc<TeamsServiceType>,
     pub domain_notice_service: Arc<DomainNoticeServiceType>,
-    pub task_standard_service: Arc<TaskStandardServiceType>,
     pub channel_service: Arc<ChannelServiceType>,
     pub channel_messages: Arc<dyn messages::domain::api::MessageCommands>,
     pub favorites_service: Arc<FavoritesServiceType>,
@@ -325,7 +329,6 @@ pub(crate) struct ApiContext {
     pub referral_service: Arc<ReferralServiceType>,
     pub gtm_invite_service: Arc<GtmInviteServiceType>,
     pub user_language_service: Arc<UserLanguageServiceType>,
-    pub user_consent_service: Arc<UserConsentServiceType>,
     pub system_status_service: Arc<SystemStatusServiceType>,
     pub rate_limit_service: RateLimiter,
     /// Publishes user profile events such as `user.picture_changed`.
@@ -343,8 +346,8 @@ pub(crate) struct ApiContext {
     /// AI allowances, credits, and overage
     pub ai_billing_service: Arc<AiBillingServiceType>,
     pub ai_payment_gateway: Arc<ai_billing::outbound::StripePaymentGateway>,
-    /// Which provider scopes account-link consent may request.
-    pub consent_scopes: ConsentScopePolicy,
+    /// Whether Gmail link consent requests the Google Calendar scope.
+    pub calendar_scope_enabled: bool,
     /// Google's OAuth authorization endpoint, where a Gmail link sends the browser.
     pub google_authorization_url: url::Url,
     /// Signs and verifies the `state` on account-link OAuth round trips.
@@ -386,16 +389,4 @@ pub struct TokenContext {
     pub access_token: String,
     /// The refresh token
     pub refresh_token: String,
-}
-
-/// Which provider scopes this deployment lets account-link consent request.
-#[derive(Clone, Copy, Debug)]
-pub struct ConsentScopePolicy {
-    /// `CALENDAR_SCOPE_ENABLED`: whether Google and Outlook consent may
-    /// request the calendar scopes.
-    pub calendar_enabled: bool,
-    /// `GMAIL_MAILBOX_ENABLED`: whether Google consent may request the
-    /// restricted Gmail mailbox scopes. Off, Google accounts connect for their
-    /// calendar alone.
-    pub gmail_mailbox_enabled: bool,
 }

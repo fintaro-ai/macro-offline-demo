@@ -30,7 +30,6 @@ import { ComposeLayout } from '@app/features/email-compose/views/compose-layout'
 import { EmailComposeToolbar } from '@app/features/email-compose/views/compose-toolbar';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { isMobile } from '@core/mobile/isMobile';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -131,12 +130,8 @@ export function EmailDraftComposer(props: EmailDraftComposerProps) {
   const uiDisabled = () => !props.sink.canAct() || props.readOnly === true;
   const userId = useUserId();
   const emailLinksQuery = useEmailLinksQuery();
-  // Calendar-only Google links cannot send mail.
-  const isMailbox = useIsMailboxLink();
   const inboxes = createMemo(() =>
-    queryReadyGate(emailLinksQuery)
-      ? (emailLinksQuery.data.links ?? []).filter(isMailbox)
-      : []
+    queryReadyGate(emailLinksQuery) ? (emailLinksQuery.data.links ?? []) : []
   );
   // Keep the selected address even if its inbox is later disconnected, so
   // edits cannot silently replace an explicit sender.

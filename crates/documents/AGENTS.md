@@ -12,11 +12,6 @@ word docs, Illustrator/Photoshop files).
   Cargo features gate each module.
 - `src/domain/service.rs` + `src/domain/ports.rs`: orchestration and the ports
   adapters implement.
-- The optional `DocumentCreationObserver` receives successful document and
-  task creations through `DocumentCreator`, after setup has succeeded.
-- The optional `DocumentUploadObserver` receives original file metadata only
-  after a successful internal content-uploaded publish. Search event consumers
-  receive the same metadata whether the upload observer is configured or absent.
 - `src/domain/service/lifecycle.rs`: `DocumentLifecycleReads` supplies physical
   existence/trash facts to trusted imports through the owning repository port.
   Missing rows are false; read failures propagate. No viewer or content access.
@@ -34,13 +29,6 @@ word docs, Illustrator/Photoshop files).
   delegates design work. Both use edit receipts and live scene
   deltas, never whole-file saves. Render output includes native media plus an
   immutable revision, crop/object mapping and actual DOM text bounds.
-- `src/domain/document_ops.rs`: `ApplyDocumentEdits` sends structured markdown
-  ops to the editing worker's `POST /document-ops` with no model in the loop.
-  An empty batch reads the revision with a view receipt; edits need an edit
-  receipt. Stale revisions and ops that do not apply come back as `ok: false`
-  results, not errors, so the caller can reread and rebuild.
-  Only a positive `applied` count confirms a write. A read or an unchanged
-  batch returns zero.
 - `src/domain/word_document.rs`: Word tools read and edit the DOCX live copy
   through the editing worker. A DOCX nobody has opened yet is seeded first from
   its stored parts (`S3DocumentFiles`), in the editor's exact Loro shape
@@ -48,10 +36,6 @@ word docs, Illustrator/Photoshop files).
   two in step.
 - `src/inbound/toolset.rs`: one submodule per AI document tool (`create_document`,
   `edit_document`, `word_document`, `spreadsheet`, `presentation`, ...).
-  CreateDocument (tasks), EditDocument and RenameDocument on a task attach the
-  team task standard (`toolset/task_standard.rs`) from
-  `DocumentToolContext::task_standard`, a `TaskStandardSource` port
-  (`domain/task_standard.rs`) that `ai_tools` implements; it defaults to none.
 - `src/inbound/axum_router.rs`: the HTTP surface; `axum_router/get_text.rs`
   serves `/text-content` through `src/domain/text.rs`. Native Markdown comes
   from live collaborative storage, not the legacy S3 export, in the same
@@ -64,9 +48,9 @@ word docs, Illustrator/Photoshop files).
 - `src/domain/ai_edit.rs`: SDK editing of markdown documents and tasks by
   instructions. `POST /{id}/ai-edit` runs EditDocument's `AiEditingService`
   (admission, models, metering) with a token minted like EditDocument's: 422
-  `edit_refused` means nothing was applied and can include a clarification,
-  502 `edit_failed` means an edit may have partly applied, and a client
-  disconnect drops the worker call (never spawn it).
+  `edit_refused` is the worker's clarification, 502 `edit_failed` may have
+  partly applied, and a client disconnect drops the worker call (never spawn
+  it).
 - `src/inbound/axum_router/canvas.rs`: the SDK's canvas routes,
   `POST /{id}/canvas/{scene,render,edits,ai-edit}`, over `CanvasService` with
   `CanvasRouteDeps`. Calls run as `CanvasCaller` (the acting user, plus the bot
@@ -138,10 +122,18 @@ word docs, Illustrator/Photoshop files).
 - Add a document route: `src/domain/service.rs` (new domain method) →
   `src/inbound/axum_router.rs` → `src/domain/ports.rs` if it needs a new
   outbound capability.
+- Create tasks with explicit title pins by passing property definition IDs through `MarkdownSubtype::Task`; `MarkdownInitializationOptions` carries optional pins across the domain ports, leaving omitted pins implicit and preserving explicit empty lists.
+- Persist explicitly pinned empty fields as task-owned null assignments so every authorized task viewer can resolve them.
 - Create a document from a Notion page: `DocumentCreator::create_notion_markdown`
   (`src/domain/create.rs`) with a `NotionMarkdown` (`src/domain/notion_markdown.rs`);
   lexical-service converts it through `MarkdownInitializationPort::initialize_existing_notion`
-  and returns the Macro markdown that mention tracking reads.
+  and returns the Macro markdown that mention tracking reads. If the import
+  supplied a source last-edited time, its one-time ready transition persists
+  that time. Normal edits continue to advance the document timestamp.
+- Set creation-time link access with the canonical
+  `models_permissions::share_permission::InitialLinkShare` (re-exported from
+  `domain::models`); `NewDocumentMetadata::builder(..).initial_link_share(Off)`
+  selects `Exact(Off)` before the document row is inserted.
 - Create a document with its source's dates (an import): set
   `NewDocumentMetadata::builder(..).created_at(..).updated_at(..)`. Its folder
   and every folder above it then widen to those dates (`extend_project_dates`)
@@ -276,3 +268,8 @@ one as they do a document released today.
   Skill: `collab-surface-core`
 
 - Signed document grants carry agent correlation into Sync; editor deduplication and activity debounce include the invocation ID.
+
+Notion markdown initialization carries page-local database occurrence targets
+through `domain/notion_markdown.rs` to lexical-service. Keep UUIDs typed inside
+this domain and stringify them only at the outbound HTTP boundary; database
+sharing is independent of a document containing a card.

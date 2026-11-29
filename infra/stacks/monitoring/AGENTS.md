@@ -26,6 +26,10 @@ From `infra/`:
   except those `queues.ts` marks Datadog only, have hand-written Grafana copies in
   `infra/stacks/observability/nixos/grafana-provisioning/prod-alerts.nix`. Change thresholds and windows
   in both. Grafana pages for those, so their Datadog copies use `pages: false`.
+- Monitors ported to Grafana in shadow are in
+  `infra/stacks/observability/nixos/grafana-provisioning/datadog/<file>.nix`,
+  named as their file here, listed with their rules in `MAPPING.md` there.
+  Change a ported monitor's query or thresholds in both.
 - Read `README.md` before deployment: imported resources must be adopted first
   to avoid duplicate alerts. Never deploy without explicit approval.
 - Deploying needs the `goalertIntegrationKey` and `goalertNotifyIntegrationKey`
@@ -82,6 +86,7 @@ From `infra/`:
   `ai usage priced` logs (`crates/genai_telemetry/src/provider_account.rs`,
   `crates/ai_usage/src/domain/service.rs`) and the AI editing worker's
   `ai.provider_account_unavailable` span; its header is the field contract.
+  `MONTHLY_CAPS` must match each provider's billing console.
 - `monitors/routine-suggestions.ts` reads the `routine_suggestions.*` log
   events (`@event`) that `crates/scheduled_action` emits; its header is the
   field contract. Its failure monitor does not page while suggestions are

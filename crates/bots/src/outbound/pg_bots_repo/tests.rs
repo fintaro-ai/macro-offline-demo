@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex};
 
 mod agent_dm;
 mod agent_enabled;
-mod participant_policy;
+mod channel_announcements;
 mod profile_fanout;
 
 const USER_OWNER: &str = "macro|bot-owner@example.com";
@@ -153,6 +153,15 @@ impl RecordingEventBroker {
 
     fn events(&self) -> Vec<PublishedEvent> {
         self.published.lock().expect("event lock poisoned").clone()
+    }
+
+    /// The events published on the bot topic, without the channel updates
+    /// that announce a change of the bots in a channel.
+    fn bot_events(&self) -> Vec<PublishedEvent> {
+        self.events()
+            .into_iter()
+            .filter(|event| event.topic == "macro.bots")
+            .collect()
     }
 
     fn clear(&self) {
@@ -1855,7 +1864,7 @@ async fn lifecycle_creation_publishes_exact_sanitized_events(pool: PgPool) -> an
         )
         .await?;
 
-    let events = broker.events();
+    let events = broker.bot_events();
     assert_eq!(events.len(), 3);
     assert_event(
         &events[0],
@@ -2002,6 +2011,10 @@ async fn non_lifecycle_and_failed_operations_do_not_publish(pool: PgPool) -> any
     service
         .remove_bot_from_channel(user_id(USER_OWNER), channel_id, bot.id)
         .await?;
+    // Adding and removing the bot announce its channel on the channel topic
+    // (`channel_announcements`); nothing after them publishes anything.
+    let announced = broker.events().len();
+    assert_eq!(announced, 2);
 
     let token = service
         .create_token(
@@ -2047,7 +2060,8 @@ async fn non_lifecycle_and_failed_operations_do_not_publish(pool: PgPool) -> any
         )
         .await;
     assert!(matches!(repository_failure, Err(BotError::Repo(_))));
-    assert!(broker.events().is_empty());
+    assert!(broker.bot_events().is_empty());
+    assert_eq!(broker.events().len(), announced);
 
     Ok(())
 }
@@ -2601,49 +2615,5 @@ async fn a_resident_reads_stopped_once_its_owner_loses_access_to_its_runtime(
             .and_then(|agent| agent.stopped_reason),
         Some(AgentStoppedReason::NoRuntimeAccess)
     );
-    Ok(())
-}
-
-#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
-async fn list_owned_agent_bots_returns_only_the_owners_own_live_agents(
-    pool: PgPool,
-) -> anyhow::Result<()> {
-    let team_id = Uuid::new_v4();
-    insert_team_user(&pool, team_id, USER_OWNER, "member").await?;
-    let service = service(&pool);
-    let repo = PgBotsRepo::new(pool.clone());
-
-    let own = service
-        .create_agent(
-            user_id(USER_OWNER),
-            create_agent_req("assistant", AgentChannelScope::All),
-        )
-        .await?;
-    let deleted = service
-        .create_agent(
-            user_id(USER_OWNER),
-            create_agent_req("retired", AgentChannelScope::All),
-        )
-        .await?;
-    assert!(repo.delete_bot(deleted.bot.id).await?);
-    service
-        .create_bot(user_id(USER_OWNER), create_req("alerts"))
-        .await?;
-    let mut team_request = create_agent_req("team-assistant", AgentChannelScope::All);
-    team_request.team_id = Some(team_id);
-    service
-        .create_agent(user_id(USER_OWNER), team_request)
-        .await?;
-    service
-        .create_agent(
-            user_id(USER_OTHER),
-            create_agent_req("assistant", AgentChannelScope::All),
-        )
-        .await?;
-
-    let owned = repo.list_owned_agent_bots(user_id(USER_OWNER)).await?;
-
-    let ids = owned.iter().map(|bot| bot.id).collect::<Vec<_>>();
-    assert_eq!(ids, vec![own.bot.id]);
     Ok(())
 }

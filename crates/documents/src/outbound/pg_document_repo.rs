@@ -24,7 +24,7 @@ use sqlx::PgPool;
 use model_entity::{Entity, EntityType};
 use sqlx::Row;
 
-use crate::domain::content::{DocumentContent, DocumentContentState};
+use crate::domain::content::{DocumentContent, DocumentContentLocation, DocumentContentState};
 use crate::domain::models::{
     BranchNameContext, CopyDocumentRepoArgs, CreateDocumentRepoArgs, DocumentError,
     DocumentTeamShare, EditDocumentRepoArgs, EmailImportRepoOutcome, ImportEmailAttachmentRepoArgs,
@@ -498,21 +498,14 @@ impl<B: BotFacts + 'static> DocumentRepo for PgDocumentRepo<B> {
     }
 
     #[tracing::instrument(err, skip(self))]
-    async fn get_document_shas(
-        &self,
-        document_id: &str,
-        document_version_id: i64,
-    ) -> Result<Vec<String>, Self::Err> {
+    async fn get_document_shas(&self, document_version_id: i64) -> Result<Vec<String>, Self::Err> {
         sqlx::query!(
             r#"
             SELECT bp.sha
             FROM "BomPart" bp
-            JOIN "DocumentBom" db ON bp."documentBomId" = db.id
-            WHERE db.id = $1
-            AND db."documentId" = $2
+            WHERE bp."documentBomId" = $1
             "#,
             document_version_id,
-            document_id,
         )
         .map(|r| r.sha)
         .fetch_all(&self.pool)
@@ -937,6 +930,35 @@ impl<B: BotFacts + 'static> DocumentRepo for PgDocumentRepo<B> {
             return Err(sqlx::Error::RowNotFound);
         }
 
+        Ok(())
+    }
+
+    #[tracing::instrument(skip_all, fields(document_id), err)]
+    async fn ready_imported_document(
+        &self,
+        document_id: &str,
+        edited_at: chrono::DateTime<chrono::Utc>,
+    ) -> Result<(), Self::Err> {
+        let content = DocumentContent::ready(DocumentContentLocation::SyncService);
+        let result = sqlx::query!(
+            r#"
+            UPDATE "Document"
+            SET "uploaded" = TRUE,
+                "contentState" = $2,
+                "contentLocation" = $3,
+                "updatedAt" = $4
+            WHERE id = $1 AND NOT "uploaded"
+            "#,
+            document_id,
+            content.state_db_value(),
+            content.location_db_value(),
+            edited_at.naive_utc(),
+        )
+        .execute(&self.pool)
+        .await?;
+        if result.rows_affected() == 0 {
+            return Err(sqlx::Error::RowNotFound);
+        }
         Ok(())
     }
 

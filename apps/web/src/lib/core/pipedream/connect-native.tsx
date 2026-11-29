@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { getWebOrigin } from '@core/util/webOrigin';
 import { invoke } from '@tauri-apps/api/core';
@@ -48,9 +47,8 @@ export function openNativePipedreamConnectUI(
         <div class="flex flex-col gap-4 p-6 bg-panel text-ink rounded-lg">
           <Dialog.Title>Finish connecting in your browser</Dialog.Title>
           <Dialog.Description>
-            Authorize the connection in your browser, then come back here. If{' '}
-            {APP_NAME} did not pick it up, choose Done and {APP_NAME} will check
-            for it.
+            Authorize the connection in your browser, then come back here. If
+            Macro did not pick it up, choose Done and Macro will check for it.
           </Dialog.Description>
           <Show when={openFailed()}>
             <p role="alert">

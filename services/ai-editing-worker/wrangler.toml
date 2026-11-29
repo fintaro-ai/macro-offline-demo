@@ -30,7 +30,7 @@ database_id = "16d34e99-3bc6-44e4-a287-1ea65183bd28"
 binding = "BROWSER"
 
 [vars]
-CANVAS_RENDER_URL = "https://workspace.fintaro.ai/app/canvas-render.html"
+CANVAS_RENDER_URL = "https://macro.com/app/canvas-render.html"
 CANVAS_BROWSER_URL = ""
 # Tags exported spans with deployment.environment, matching the Datadog
 # agent's DD_ENV so the env-scoped trace views include them.
@@ -112,7 +112,7 @@ name = "ai-editing-worker"
 binding = "BROWSER"
 
 [env.prod.vars]
-CANVAS_RENDER_URL = "https://workspace.fintaro.ai/app/canvas-render.html"
+CANVAS_RENDER_URL = "https://macro.com/app/canvas-render.html"
 CANVAS_BROWSER_URL = ""
 ENVIRONMENT = "production"
 OTEL_EXPORTER_OTLP_ENDPOINT = "https://macro-prox-prod.macroverse.workers.dev/i/otlp/v1/traces"

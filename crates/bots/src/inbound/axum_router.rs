@@ -210,7 +210,6 @@ where
         (status = 201, body = Agent),
         (status = 400, body = ErrorResponse),
         (status = 401, body = ErrorResponse),
-        (status = 403, body = ErrorResponse),
         (status = 500, body = ErrorResponse),
     )
 )]
@@ -272,7 +271,6 @@ pub async fn list_agents_handler<
         (status = 200, body = Agent),
         (status = 400, body = ErrorResponse),
         (status = 401, body = ErrorResponse),
-        (status = 403, body = ErrorResponse),
         (status = 404, body = ErrorResponse),
         (status = 500, body = ErrorResponse),
     )
@@ -314,7 +312,6 @@ pub async fn update_agent_handler<
         (status = 200, body = Agent),
         (status = 400, body = ErrorResponse),
         (status = 401, body = ErrorResponse),
-        (status = 403, body = ErrorResponse),
         (status = 404, body = ErrorResponse),
         (status = 500, body = ErrorResponse),
     )
@@ -823,7 +820,6 @@ pub async fn list_channel_bots_handler<
         (status = 204),
         (status = 400, body = ErrorResponse),
         (status = 401, body = ErrorResponse),
-        (status = 403, body = ErrorResponse),
         (status = 404, body = ErrorResponse),
         (status = 500, body = ErrorResponse),
     )
@@ -880,7 +876,7 @@ impl IntoResponse for BotsHandlerErr {
     fn into_response(self) -> axum::response::Response {
         let status = match &self {
             Self::BadRequest(_) | Self::Bot(BotError::BadRequest(_)) => StatusCode::BAD_REQUEST,
-            Self::Forbidden(_) | Self::Bot(BotError::Forbidden(_)) => StatusCode::FORBIDDEN,
+            Self::Forbidden(_) => StatusCode::FORBIDDEN,
             Self::Bot(BotError::NotFound(_)) => StatusCode::NOT_FOUND,
             Self::Bot(BotError::AgentTeammateComputer) => StatusCode::CONFLICT,
             Self::Bot(BotError::Unauthorized) => StatusCode::UNAUTHORIZED,

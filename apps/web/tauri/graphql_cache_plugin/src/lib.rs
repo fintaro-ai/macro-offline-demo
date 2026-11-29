@@ -17,7 +17,6 @@
 
 use serde::Serialize;
 use std::sync::Mutex;
-use std::time::Duration;
 use tauri::{AppHandle, Emitter, Runtime};
 
 pub mod commands;
@@ -48,6 +47,8 @@ pub const MUTATION_SETTLED_EVENT: &str = "graphql-cache://mutation-settled";
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpsAffectedEvent {
+    /// Permission generation that produced these patches.
+    pub authority_generation: Option<String>,
     /// Composed record changes, including optimistic rollback.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub field_changes: Option<Vec<cache_core::field_changes::RecordFieldChange>>,
@@ -59,6 +60,8 @@ pub struct OpsAffectedEvent {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CacheChangedEvent {
+    /// Permission generation that produced these invalidation proofs.
+    pub authority_generation: Option<String>,
     /// Exact displayed windows unaffected by every change in this notification.
     #[serde(skip_serializing_if = "Option::is_none")]
     unchanged_views: Option<Vec<String>>,
@@ -95,57 +98,20 @@ struct InitializedCache {
     handle: EngineHandle,
 }
 
-enum CacheLifecycle {
-    Running(Option<InitializedCache>),
-    ShuttingDown,
-    ShutDown(Result<(), String>),
-}
-
 /// Managed state holding the lazily-initialized engine handle. Register
 /// with `.manage(CacheState::default())` in the app builder.
-pub struct CacheState(Mutex<CacheLifecycle>);
-
-impl Default for CacheState {
-    fn default() -> Self {
-        Self(Mutex::new(CacheLifecycle::Running(None)))
-    }
-}
+#[derive(Default)]
+pub struct CacheState(Mutex<Option<InitializedCache>>);
 
 impl CacheState {
     /// Takes the initialized cache and explicitly closes its Turso connection.
-    /// Returns an error immediately if a command still holds the engine.
     pub fn shutdown(&self) -> Result<(), String> {
-        self.shutdown_within(Duration::ZERO)
-    }
-
-    /// Stops accepting commands and waits up to `timeout` for active handles
-    /// before closing Turso. The cache cannot be reopened in this process.
-    pub fn shutdown_within(&self, timeout: Duration) -> Result<(), String> {
-        let cache = {
-            let mut state = self
-                .0
-                .lock()
-                .map_err(|_| "graphql cache state poisoned".to_string())?;
-            match &mut *state {
-                CacheLifecycle::ShuttingDown => {
-                    return Err("graphql cache is shutting down".to_string());
-                }
-                CacheLifecycle::ShutDown(result) => return result.clone(),
-                CacheLifecycle::Running(cache) => {
-                    let cache = cache.take();
-                    *state = CacheLifecycle::ShuttingDown;
-                    cache
-                }
-            }
-        };
-
-        let result = cache.map_or(Ok(()), |cache| cache.handle.shutdown_within(timeout));
-        *self
+        let cache = self
             .0
             .lock()
-            .map_err(|_| "graphql cache state poisoned".to_string())? =
-            CacheLifecycle::ShutDown(result.clone());
-        result
+            .map_err(|_| "graphql cache state poisoned".to_string())?
+            .take();
+        cache.map_or(Ok(()), |cache| cache.handle.shutdown())
     }
 }
 
@@ -153,6 +119,7 @@ fn emit_ops_affected<R: Runtime>(
     app: &AppHandle<R>,
     op_ids: &[String],
     field_changes: Option<&Vec<cache_core::field_changes::RecordFieldChange>>,
+    authority_generation: Option<&str>,
 ) {
     if op_ids.is_empty() {
         return;
@@ -161,14 +128,20 @@ fn emit_ops_affected<R: Runtime>(
         app,
         OPS_AFFECTED_EVENT,
         OpsAffectedEvent {
+            authority_generation: authority_generation.map(str::to_owned),
             field_changes: field_changes.cloned(),
             op_ids: op_ids.to_vec(),
         },
     );
 }
 
-fn emit_cache_changed<R: Runtime>(app: &AppHandle<R>, revision: &str, reset: bool) {
-    emit_cache_changed_with_hints(app, revision, reset, None, None);
+fn emit_cache_changed<R: Runtime>(
+    app: &AppHandle<R>,
+    revision: &str,
+    reset: bool,
+    authority_generation: Option<&str>,
+) {
+    emit_cache_changed_with_hints(app, revision, reset, None, None, authority_generation);
 }
 
 fn emit_cache_changed_with_hints<R: Runtime>(
@@ -177,11 +150,13 @@ fn emit_cache_changed_with_hints<R: Runtime>(
     reset: bool,
     search_changed_buckets: Option<&std::collections::BTreeSet<String>>,
     unchanged_views: Option<&Vec<String>>,
+    authority_generation: Option<&str>,
 ) {
     emit_cache_event(
         app,
         CACHE_CHANGED_EVENT,
         CacheChangedEvent {
+            authority_generation: authority_generation.map(str::to_owned),
             unchanged_views: if reset {
                 None
             } else {

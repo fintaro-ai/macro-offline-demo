@@ -26,7 +26,7 @@ use crate::domain::models::{
 
 use super::meetings::{
     ActiveMeeting, CreateMeetingRequest, GuestId, GuestJoinRequest, InviteMeetingUsersRequest,
-    Meeting, MeetingInvitePermissions, MeetingLookup, MeetingParticipants, MeetingPreparation,
+    Meeting, MeetingInvitePermissions, MeetingParticipants, MeetingPreparation,
     MeetingRtcParticipant, MeetingToken, UpdateMeetingRequest,
 };
 
@@ -52,13 +52,6 @@ pub trait CallRepository: Send + Sync + 'static {
         call_id: &Uuid,
         user_id: &str,
     ) -> impl Future<Output = Result<bool, Self::Err>> + Send;
-
-    /// Filter a bounded RTC roster to current eligible human account identities in one query.
-    fn authorized_voice_humans(
-        &self,
-        call_id: Uuid,
-        identities: &[String],
-    ) -> impl Future<Output = Result<Vec<String>, Self::Err>> + Send;
 
     /// Live calls this account may enter, across channels and invitations.
     fn list_joinable_calls(
@@ -788,52 +781,6 @@ pub trait CallRtcClient: Send + Sync + 'static {
         room_name: &str,
     ) -> impl Future<Output = anyhow::Result<Option<Vec<LiveCallParticipant>>>> + Send;
 
-    /// STANDARD signed-in identities without program credentials, verified from the RTC server.
-    fn voice_human_identities(
-        &self,
-        room_name: &str,
-    ) -> impl Future<Output = anyhow::Result<Vec<String>>> + Send;
-
-    /// Existing explicit dispatches for this exact named agent, with validated lifecycle metadata.
-    fn voice_dispatches(
-        &self,
-        room_name: &str,
-        agent_name: &str,
-    ) -> impl Future<Output = anyhow::Result<Vec<super::voice_participant::VoiceDispatch>>> + Send;
-
-    /// Create one explicit dispatch carrying call scope and generation.
-    fn create_voice_dispatch(
-        &self,
-        room_name: &str,
-        agent_name: &str,
-        call_id: Uuid,
-        generation: Uuid,
-    ) -> impl Future<Output = anyhow::Result<String>> + Send;
-
-    /// Remove an explicit dispatch without deleting its room.
-    fn delete_voice_dispatch(
-        &self,
-        room_name: &str,
-        dispatch_id: &str,
-    ) -> impl Future<Output = anyhow::Result<()>> + Send;
-
-    /// Sign a dedicated, short-lived microphone-only vcd room grant.
-    fn generate_voice_room_token(
-        &self,
-        room_name: &str,
-        identity: &str,
-        ttl_seconds: u64,
-        metadata: &str,
-        generation: Uuid,
-    ) -> impl Future<Output = anyhow::Result<String>> + Send;
-
-    /// Evict only this bridge identity; never delete the human room.
-    fn remove_voice_identity(
-        &self,
-        room_name: &str,
-        identity: &str,
-    ) -> impl Future<Output = anyhow::Result<()>> + Send;
-
     /// Generate an access token for a participant to join a room.
     fn generate_token<'a>(
         &self,
@@ -937,55 +884,6 @@ pub trait CallRtcClient: Send + Sync + 'static {
 /// Service interface for call operations.
 #[cfg_attr(test, mockall::automock)]
 pub trait CallService: Send + Sync + 'static {
-    /// Current speaking participant state, available only to a connected signed-in human.
-    fn get_voice_participant<'a>(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'a>,
-        session_human: bool,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceParticipantStatus, CallError>> + Send;
-    /// Add the participant once across all service replicas.
-    fn add_voice_participant<'a>(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'a>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantAddRequest,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceParticipantStatus, CallError>> + Send;
-    /// Apply generation-fenced global controls.
-    fn update_voice_participant<'a>(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'a>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantUpdateRequest,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceParticipantStatus, CallError>> + Send;
-    /// Fence then remove only the specified participant generation.
-    fn remove_voice_participant<'a>(
-        &self,
-        call_id: Uuid,
-        user_id: MacroUserIdStr<'a>,
-        session_human: bool,
-        request: super::voice_participant::VoiceParticipantRemoveRequest,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceParticipantStatus, CallError>> + Send;
-    /// Authenticate the dedicated worker control credential in constant time.
-    fn validate_voice_worker(&self, token: &str) -> bool;
-    /// Admit, renew or release one explicitly dispatched worker; never exposes provider credentials.
-    fn control_voice_worker(
-        &self,
-        call_id: Uuid,
-        request: super::voice_participant::VoiceWorkerRequest,
-        operation: super::voice_participant::VoiceWorkerOperation,
-    ) -> impl Future<Output = Result<super::voice_participant::VoiceWorkerControl, CallError>> + Send;
-
-    /// Mint a room grant after separate owner verification and worker CAS validation.
-    fn voice_room_grant(
-        &self,
-        call_id: Uuid,
-        request: super::voice_participant::VoiceWorkerRequest,
-        owner_token: &str,
-    ) -> impl Future<Output = Result<super::voice_bridge::VoiceRoomGrant, CallError>> + Send;
-
     /// Whether explicit programmatic call routes are enabled for this caller.
     fn programmatic_calls_enabled<'a>(
         &self,
@@ -1064,7 +962,7 @@ pub trait CallService: Send + Sync + 'static {
     fn get_meeting(
         &self,
         token: MeetingToken,
-    ) -> impl Future<Output = Result<MeetingLookup, CallError>> + Send;
+    ) -> impl Future<Output = Result<Meeting, CallError>> + Send;
     /// Preview connected people using the invitation; channel links require sign-in.
     fn get_meeting_participants<'a>(
         &self,
@@ -1499,14 +1397,6 @@ impl VoiceRepository for NoOpVoiceRepository {
 pub trait ProgrammaticCallGate: Send + Sync + 'static {
     /// Return false when the flag is disabled or unavailable.
     async fn enabled_for(&self, caller: MacroUserIdStr<'_>) -> bool;
-}
-
-/// Keeps a finished call's transcript as a document its host owns.
-// async_trait: the service holds this port as `Arc<dyn _>`.
-#[async_trait::async_trait]
-pub trait CallTranscriptDocuments: Send + Sync + 'static {
-    /// Save the archived record's transcript, at most once per call.
-    async fn save(&self, record: &CallRecord) -> Result<(), rootcause::Report>;
 }
 
 /// Creates the channel thread a new channel call discusses in.

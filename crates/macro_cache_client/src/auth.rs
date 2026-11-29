@@ -17,6 +17,10 @@ pub static MACRO_PASSWORDLESS_LOGIN_CODE_EXPIRY_SECONDS: u64 = 630;
 /// within the same auth flow, so this only needs to cover slow IdP round trips).
 pub static MACRO_JUST_SIGNED_UP_EXPIRY_SECONDS: u64 = 30 * 60;
 
+/// How long Meta click ids captured at SSO start wait for the create-user
+/// webhook. The IdP round trip is the same window as the signup marker.
+pub static MACRO_SIGNUP_META_EXPIRY_SECONDS: u64 = MACRO_JUST_SIGNED_UP_EXPIRY_SECONDS;
+
 /// Reads a mobile login session and deletes it in one step, returning the
 /// stored refresh token and its remaining lifetime in milliseconds.
 const TAKE_MOBILE_LOGIN_SESSION: &str = r"
@@ -27,18 +31,6 @@ end
 local remaining_ms = redis.call('PTTL', KEYS[1])
 redis.call('DEL', KEYS[1])
 return {refresh_token, remaining_ms}
-";
-
-const STORE_SSO_TRANSACTION: &str = r"
-local count = redis.call('INCR', KEYS[1])
-if count == 1 then
-  redis.call('EXPIRE', KEYS[1], 60)
-end
-if count > 30 then
-  return 0
-end
-redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[2])
-return 1
 ";
 
 fn mobile_login_session_key(session_code: &str) -> String {
@@ -221,64 +213,38 @@ impl MacroCache {
         Ok(value.is_some())
     }
 
-    /// Records a signup awaiting verified support provisioning, independently
-    /// of the marker used to attribute the first browser redirect.
-    pub async fn mark_signup_support_pending(&self, user_id: &str) -> anyhow::Result<()> {
-        let mut connection = self
-            .inner
-            .get_multiplexed_async_connection()
+    /// Stores Meta click ids for the browser that started SSO from `ip` with
+    /// `user_agent`. A different browser at the same address keeps its own slot.
+    pub async fn stash_signup_meta(
+        &self,
+        ip: &str,
+        user_agent: &str,
+        json: &str,
+    ) -> anyhow::Result<()> {
+        let key = signup_meta_key(ip, user_agent);
+        macro_redis::set::set_with_expiry(&self.inner, &key, json, MACRO_SIGNUP_META_EXPIRY_SECONDS)
             .await
-            .context("unable to connect to redis")?;
-        connection
-            .set_ex::<_, _, ()>(
-                format!("signup_support_pending:{user_id}"),
-                1,
-                MACRO_JUST_SIGNED_UP_EXPIRY_SECONDS,
-            )
-            .await
-            .context("unable to mark signup support pending")
     }
 
-    /// Claims support provisioning across email-code and provider callbacks.
-    pub async fn take_signup_support_pending(&self, user_id: &str) -> anyhow::Result<bool> {
-        let mut connection = self
-            .inner
-            .get_multiplexed_async_connection()
-            .await
-            .context("unable to connect to redis")?;
-        let value: Option<String> = connection
-            .get_del(format!("signup_support_pending:{user_id}"))
-            .await
-            .context("unable to consume pending signup support")?;
-        Ok(value.is_some())
+    /// Takes the Meta click ids stashed for this address and user agent.
+    pub async fn take_signup_meta(
+        &self,
+        ip: &str,
+        user_agent: &str,
+    ) -> anyhow::Result<Option<String>> {
+        let key = signup_meta_key(ip, user_agent);
+        macro_redis::get::get_del_optional::<String>(&self.inner, &key).await
     }
+}
+
+fn signup_meta_key(ip: &str, user_agent: &str) -> String {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+
+    let mut hasher = DefaultHasher::new();
+    user_agent.hash(&mut hasher);
+    format!("signup_meta:{ip}:{:x}", hasher.finish())
 }
 
 #[cfg(test)]
 mod test;
-
-impl MacroCache {
-    /// Stores a browser-bound SSO transaction, allowing at most thirty starts
-    /// per rate key per minute. Admission and persistence are atomic.
-    pub async fn store_sso_transaction(
-        &self,
-        key: &str,
-        payload: &str,
-        ttl: u64,
-        rate_key: &str,
-    ) -> anyhow::Result<bool> {
-        let mut connection = self.inner.get_multiplexed_async_connection().await?;
-        let admitted: i64 = redis::Script::new(STORE_SSO_TRANSACTION)
-            .key(rate_key)
-            .key(key)
-            .arg(payload)
-            .arg(ttl)
-            .invoke_async(&mut connection)
-            .await?;
-        Ok(admitted == 1)
-    }
-    /// Atomically consumes the transaction. A replay cannot exchange another code.
-    pub async fn take_sso_transaction(&self, key: &str) -> anyhow::Result<Option<String>> {
-        macro_redis::get::get_del_optional::<String>(&self.inner, key).await
-    }
-}

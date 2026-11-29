@@ -5,7 +5,6 @@ mod test;
 
 pub mod device;
 pub mod preferences;
-pub mod web_push;
 
 use axum::{
     Json, Router,

@@ -4,36 +4,19 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use url::Url;
 
-#[cfg(test)]
-mod test;
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(transparent)]
 #[non_exhaustive]
 pub struct MacroScheme(pub Url);
 
 impl MacroScheme {
-    pub fn new(mut url: Url) -> Result<Self, SchemeError> {
+    pub fn new(url: Url) -> Result<Self, SchemeError> {
         let "macro" = url.scheme() else {
             return Err(SchemeError::InvalidScheme {
                 expected: "macro".to_string(),
                 found: url.scheme().to_string(),
             });
         };
-
-        // The native router is rooted at `/`. Strip the web base only from
-        // hostless links, and keep the result a local route.
-        if url.host_str().is_none()
-            && let Some(path) = url.path().strip_prefix("/app")
-        {
-            if path.is_empty() {
-                url.set_path("/");
-            } else if path.starts_with('/') && !path.starts_with("//") && !path.starts_with("/\\") {
-                let path = path.to_owned();
-                url.set_path(&path);
-            }
-        }
-
         Ok(Self(url))
     }
     /// turn a http(s) url into a macro scheme url

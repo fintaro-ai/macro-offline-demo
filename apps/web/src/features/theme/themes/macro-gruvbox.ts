@@ -1,10 +1,9 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { ThemeV3 } from '../types/themeTypes';
 
 /** A dark theme built from the classic Gruvbox palette. */
 export const macroGruvboxTheme = {
   id: 'Macro-Gruvbox',
-  name: `${APP_NAME}-Gruvbox`,
+  name: 'Macro-Gruvbox',
   version: 3,
   mode: 'dark',
   colorTokens: {

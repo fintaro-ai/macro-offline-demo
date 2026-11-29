@@ -51,8 +51,6 @@ export function SidebarCreateButton(props: {
       fallback={
         <ViewSidebar.Action
           ref={props.ref}
-          data-umami-event="create_new"
-          data-umami-event-source="sidebar"
           {...pressHandlers((event) => {
             event.preventDefault();
             props.onCreate();

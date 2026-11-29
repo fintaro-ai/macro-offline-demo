@@ -5,7 +5,6 @@ import { toast } from '@core/component/Toast/Toast';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { deriveIsAuthenticated } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { idToDisplayName } from '@core/user/util';
 import { getDefaultTimezone } from '@core/util/cron';
 import { writeClipboardData } from '@core/util/dataTransfer';
@@ -16,22 +15,20 @@ import {
   useAiBillingPlansQuery,
   useCreateBillingPortalMutation,
   useCreateCheckoutSessionMutation,
-  useGithubLinkStatusQuery,
   useTrialEligibilityQuery,
 } from '@queries/auth';
 import { useCompleteTutorialMutation } from '@queries/auth/tutorial';
 import { type UserInfoData, useUserInfoQuery } from '@queries/auth/user-info';
 import { queryClient } from '@queries/client';
+import { type Connector, useConnectors } from '@queries/connectors';
 import { invalidateEmailLinks, useEmailLinksQuery } from '@queries/email/link';
 import { queryReadyGate } from '@queries/gate';
 import { useGithubStarsQuery } from '@queries/github-stars';
 import { useGtmInviteOfferQuery } from '@queries/gtm-invite/links';
-import { useMcpServersQuery } from '@queries/mcp-servers';
 import {
   useCompleteOnboardingMutation,
   useOnboardingQuery,
 } from '@queries/onboarding';
-import { usePipedreamConnectionsQuery } from '@queries/pipedream-connectors';
 import {
   useJoinTeamMutation,
   useUserInvitesQuery,
@@ -54,6 +51,7 @@ import type {
 } from './context/onboarding-context';
 import { onboardingCheckoutRequest } from './core/checkout';
 import {
+  type HeldApp,
   onboardingConnectedTools,
   onboardingToolState,
 } from './queries/connected-tools';
@@ -69,6 +67,15 @@ import {
 import { useTeamContacts } from './queries/team-contacts';
 import { createOnboardingToolCatalog } from './queries/tool-catalog';
 import { createOnboardingToolConnect } from './queries/tool-connect';
+
+/** The apps among the user's connectors, with the server's status. */
+function heldApps(connectors: readonly Connector[]): HeldApp[] {
+  return connectors.flatMap((connector) =>
+    connector.target.type === 'app'
+      ? [{ slug: connector.target.slug, status: connector.status }]
+      : []
+  );
+}
 
 /** How often connected tools re-check while the user is on the tools step. */
 const CONNECTED_TOOLS_POLL_MS = 5_000;
@@ -219,12 +226,10 @@ export function createAppOnboardingContext(): OnboardingContext {
 
     createEmailAccounts: () => {
       const query = useEmailLinksQuery();
-      // Onboarding connects mailboxes; a calendar-only Google link is not one.
-      const isMailbox = useIsMailboxLink();
       return {
         accounts: () =>
           loadableQuery(query, (data) =>
-            data.links.filter(isMailbox).map((link) => ({
+            data.links.map((link) => ({
               address: link.email_address,
               isPrimary: link.is_primary,
               ownerId: link.macro_id,
@@ -246,50 +251,22 @@ export function createAppOnboardingContext(): OnboardingContext {
 
     createToolCatalog: createOnboardingToolCatalog,
     createConnectedTools: ({ poll }) => {
-      const connected = usePipedreamConnectionsQuery({
-        neverSuspend: true,
+      const connectors = useConnectors({
         refetchInterval: poll ? CONNECTED_TOOLS_POLL_MS : undefined,
       });
-      const native = useMcpServersQuery({
-        neverSuspend: true,
-        refetchInterval: poll ? CONNECTED_TOOLS_POLL_MS : undefined,
-      });
-      const github = useGithubLinkStatusQuery({
-        refetchInterval: poll ? CONNECTED_TOOLS_POLL_MS : undefined,
-        refetchOnMount: 'always',
-      });
-      const pdState = () =>
-        connected.isPlaceholderData
-          ? { t: 'loading' as const }
-          : loadableQuery(connected, (data) => data);
-      const nativeState = () =>
-        native.isPlaceholderData
-          ? { t: 'loading' as const }
-          : loadableQuery(native, (data) => data);
+      const apps = () => heldApps(connectors.list());
       return {
-        connected: () =>
-          onboardingConnectedTools(
-            new Set(
-              queryReadyGate(connected)
-                ? connected.data.filter((c) => c.enabled).map((c) => c.app_slug)
-                : []
-            ),
-            queryReadyGate(native) ? native.data : [],
-            queryReadyGate(github) && github.data.status === 'linked'
-          ),
+        connected: () => onboardingConnectedTools(apps()),
         state: (slug) =>
           onboardingToolState(
             slug,
-            pdState(),
-            nativeState(),
-            loadableQuery(github, (data) => data.status)
+            connectors.ready()
+              ? { t: 'ready', value: apps() }
+              : connectors.error()
+                ? { t: 'error' }
+                : { t: 'loading' }
           ),
-        retry: () => {
-          if (connected.isError)
-            fireAndForget(connected.refetch(), 'onboarding');
-          if (native.isError) fireAndForget(native.refetch(), 'onboarding');
-          if (github.isError) fireAndForget(github.refetch(), 'onboarding');
-        },
+        retry: connectors.retry,
       };
     },
     connectTool,
@@ -415,12 +392,13 @@ export function createAppOnboardingContext(): OnboardingContext {
         },
       };
     },
-    startCheckout: (tier, terms) =>
+    startCheckout: (tier, terms, interval) =>
       checkout.mutateAsync(
         onboardingCheckoutRequest(
           `${window.location.origin}${ROUTER_BASE_CONCAT}onboarding`,
           tier,
-          terms
+          terms,
+          interval
         )
       ),
     completeOnboarding: async ({ skipped }) => {

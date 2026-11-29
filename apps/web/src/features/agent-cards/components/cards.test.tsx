@@ -147,15 +147,6 @@ describe('an item card', () => {
     expect(view.queryByRole('button')).toBeNull();
   });
 
-  it('says so when it could not load', () => {
-    setPreview({ loading: false, access: 'failed', id: 'thread-1' });
-    const view = render(() => (
-      <ReferenceCard type="email_thread" id="thread-1" />
-    ));
-    expect(view.getByText("Email · Couldn't load")).toBeTruthy();
-    expect(view.queryByRole('button')).toBeNull();
-  });
-
   it('strikes through an item that is gone', () => {
     setPreview({ loading: false, access: 'does_not_exist', id: 'doc-1' });
     const view = render(() => <ReferenceCard type="document" id="doc-1" />);

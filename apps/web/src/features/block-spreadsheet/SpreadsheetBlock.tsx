@@ -14,7 +14,6 @@ import {
   ParamsProvider,
 } from '@core/component/ParamsProvider';
 import { useShareModal } from '@core/component/TopBar/shareModal';
-import { APP_NAME } from '@core/constant/appName';
 import { useUserId } from '@core/context/user';
 import { blockDataSignal } from '@core/internal/BlockLoader';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -158,7 +157,7 @@ function SpreadsheetBlockContent(props: { share?: string }) {
                     <HeaderActionGroup label="Spreadsheet actions">
                       <ChatWithAgentButton
                         grouped
-                        label={`Ask ${APP_NAME}`}
+                        label="Ask Macro"
                         disabled={!store.ready()}
                         entity={{
                           type: 'document',

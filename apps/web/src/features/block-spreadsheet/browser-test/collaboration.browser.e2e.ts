@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 import { Miniflare } from 'miniflare';
@@ -53,29 +53,17 @@ test.beforeAll(async () => {
       INTERNAL_API_SECRET: 'local',
       SPS_API_SECRET_KEY: 'local',
       SPS_URL: 'http://discard.test',
-      DSS_URL: 'http://dss.test',
-      DSS_INTERNAL_AUTH_KEY: 'local',
       local: true,
     },
-    outboundService: async (request: {
-      url: string;
-      json(): Promise<unknown>;
-    }) => {
-      if (!new URL(request.url).pathname.endsWith('/session_access'))
-        return new Response(null, { status: 204 });
-      // Every signed level is current in this fixture.
-      const { principals } = (await request.json()) as {
-        principals: unknown[];
-      };
-      return Response.json({ access_levels: principals.map(() => 'owner') });
-    },
+    outboundService: async () => new Response(null, { status: 204 }),
   });
   serverUrl = (await server.ready).toString();
   const db = await server.getD1Database('USER_PEER_MAPPING');
-  const migrationsDir = `${syncPath}/database/user-peer-mapping/migrations`;
-  for (const file of readdirSync(migrationsDir).sort()) {
-    if (!file.endsWith('.sql')) continue;
-    const sql = readFileSync(`${migrationsDir}/${file}`, 'utf8');
+  for (const file of ['0001_add_users.sql', '0002_add_blame.sql']) {
+    const sql = readFileSync(
+      `${syncPath}/database/user-peer-mapping/migrations/${file}`,
+      'utf8'
+    );
     for (const statement of sql
       .split(';')
       .map((s) => s.trim())

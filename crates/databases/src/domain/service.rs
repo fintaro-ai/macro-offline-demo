@@ -7,6 +7,7 @@ mod duplicate;
 mod infer_column_type;
 mod metadata;
 mod ops;
+mod project_creation;
 mod reads;
 mod saved_queries;
 mod sharing;
@@ -17,10 +18,8 @@ mod transfer;
 mod undo;
 mod views;
 
-use std::{
-    collections::{HashMap, HashSet},
-    sync::Arc,
-};
+use models_databases::MAX_OPTION_LABEL_LEN;
+use std::collections::{HashMap, HashSet};
 
 use activity::Actor;
 use chrono::Utc;
@@ -29,7 +28,6 @@ use entity_access::domain::models::{
     OwnerAccessLevel, RequiredPermission, ViewAccessLevel,
 };
 use macro_event_broker::MacroEventBroker;
-use macro_user_id::user_id::MacroUserIdStr;
 use models_properties::service::property_option::PropertyOptionValue;
 use models_properties::service::property_value::PropertyValue;
 use models_properties::shared::DataType;
@@ -61,16 +59,8 @@ const FIRST_TABLE_NAME: &str = "Table 1";
 const FIRST_TABLE_TITLE_COLUMN: &str = "Name";
 /// Longest accepted database/table/column name.
 const MAX_NAME_LEN: usize = 200;
-/// Longest accepted select-option label.
-const MAX_OPTION_LABEL_LEN: usize = 200;
 /// Most rows a schema operation converts in one go.
 const MAX_CONVERTED_ROWS: usize = 200_000;
-
-/// Receives newly inserted rows in committed database operations.
-pub trait RowCreationObserver: std::fmt::Debug + Send + Sync {
-    /// Records the given number of rows as new.
-    fn rows_created(&self, user: &MacroUserIdStr<'static>, count: usize);
-}
 
 /// Concrete databases service backed by its ports.
 ///
@@ -85,7 +75,6 @@ pub struct DatabasesServiceImpl<Repository, Definitions, Cells, Events, Access, 
     events: Events,
     access: Access,
     broker: Broker,
-    row_creation_observer: Option<Arc<dyn RowCreationObserver>>,
 }
 
 fn repository_error<E: std::error::Error + Send + Sync + 'static>(e: E) -> DatabaseError {
@@ -269,17 +258,7 @@ where
             events,
             access,
             broker,
-            row_creation_observer: None,
         }
-    }
-
-    /// Observe committed row inserts through this service.
-    pub fn with_row_creation_observer(
-        mut self,
-        observer: Option<Arc<dyn RowCreationObserver>>,
-    ) -> Self {
-        self.row_creation_observer = observer;
-        self
     }
 
     /// Publish one domain event. The write it describes already committed,
@@ -557,27 +536,7 @@ where
 {
     #[tracing::instrument(skip(self), err)]
     async fn create_database(&self, command: CreateDatabase) -> Result<Database, DatabaseError> {
-        let first_table = FirstTable {
-            name: validate_name(command.first_table.as_deref().unwrap_or(FIRST_TABLE_NAME))?,
-            title_column: FIRST_TABLE_TITLE_COLUMN,
-        };
-        let command = CreateDatabase {
-            name: validate_name(&command.name)?,
-            ..command
-        };
-        let database = self
-            .repository
-            .create_database(&command, first_table)
-            .await
-            .map_err(repository_error)?;
-        self.emit(DatabaseMacroEvent::created(DatabaseCreatedMetadata {
-            database_id: database.id,
-            owner: command.owner_id.clone(),
-            name: database.name.clone(),
-            created_at: database.created_at,
-            attribution: events::Attribution::acting(command.owner_id, command.acting_bot),
-        }));
-        Ok(database)
+        self.create_database_at(command, None, None).await
     }
 
     #[tracing::instrument(skip(self, receipt), err)]
@@ -861,9 +820,7 @@ where
         viewer: Viewer,
         batch: OpBatch,
     ) -> Result<Vec<models_databases::OpResult>, DatabaseError> {
-        self.apply_database_ops(receipt, viewer, batch)
-            .await
-            .map(|applied| applied.results)
+        self.apply_database_ops(receipt, viewer, batch).await
     }
 
     #[tracing::instrument(skip(self, receipt, viewer, batch), err)]
@@ -873,7 +830,13 @@ where
         viewer: Viewer,
         batch: OpBatch,
     ) -> Result<crate::domain::models::AppliedOps, DatabaseError> {
-        self.apply_database_ops(receipt, viewer, batch).await
+        self.apply_batch(
+            &receipt,
+            &viewer,
+            &batch,
+            &crate::domain::journal::Restoration::default(),
+        )
+        .await
     }
 
     #[tracing::instrument(skip(self, receipt, viewer), err)]

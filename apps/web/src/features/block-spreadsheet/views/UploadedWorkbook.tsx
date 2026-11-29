@@ -1,7 +1,6 @@
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { useBlockId } from '@core/block';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { blockMetadataSignal } from '@core/signal/load';
 import { useBlockDocumentName } from '@core/util/currentBlockDocumentName';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -173,7 +172,7 @@ function UploadedWorkbookPreview(props: {
           disabled={!!actions.pending()}
           onClick={() => fireAndForget(actions.edit(), 'uploaded-workbook')}
         >
-          {actions.pending() ? 'Saving…' : `Edit in ${APP_NAME}`}
+          {actions.pending() ? 'Saving…' : 'Edit in Macro'}
         </Button>
         <Show when={props.workbook.warnings.length}>
           <details class="w-full">

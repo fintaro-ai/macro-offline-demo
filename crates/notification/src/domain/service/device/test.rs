@@ -459,7 +459,6 @@ fn make_service(
         sns_endpoint: sns,
         platform_config: test_config(),
         realtime: crate::domain::ports::NoopNotificationRealtimePublisher,
-        vapid_public_key: None,
     }
 }
 

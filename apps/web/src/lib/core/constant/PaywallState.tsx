@@ -1,5 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
-import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { createSignal } from 'solid-js';
 
 const DAILY_LIMIT = 5;
@@ -15,6 +13,7 @@ export enum PaywallKey {
   REMOVE_SIGNATURE = 'REMOVE_SIGNATURE',
   MULTI_INBOX = 'MULTI_INBOX',
   TEAMS = 'TEAMS',
+  ROUTINE_LIMIT = 'ROUTINE_LIMIT',
 }
 
 export type PaywallMessageMetadata = {
@@ -51,7 +50,7 @@ export const PaywallMessages: Record<PaywallKey, PaywallMessageMetadata> = {
   },
   [PaywallKey.O1_LIMIT]: {
     title: 'Smart models require Pro or Max',
-    description: `Upgrade to use ${APP_NAME}’s most capable AI models.`,
+    description: 'Upgrade to use Macro’s most capable AI models.',
     learnMoreUrl: 'https://docs.macro.com/product/agents',
     learnMoreSubject: 'agents',
   },
@@ -69,8 +68,8 @@ export const PaywallMessages: Record<PaywallKey, PaywallMessageMetadata> = {
     learnMoreSubject: 'saved prompts',
   },
   [PaywallKey.REMOVE_SIGNATURE]: {
-    title: `Remove the ${APP_NAME} signature`,
-    description: `Upgrade to send emails without the ${APP_NAME} signature.`,
+    title: 'Remove the Macro signature',
+    description: 'Upgrade to send emails without the Macro signature.',
     learnMoreUrl: 'https://docs.macro.com/product/email',
     learnMoreSubject: 'email',
   },
@@ -87,6 +86,11 @@ export const PaywallMessages: Record<PaywallKey, PaywallMessageMetadata> = {
     learnMoreUrl: 'https://docs.macro.com/account/teams',
     learnMoreSubject: 'teams',
   },
+  [PaywallKey.ROUTINE_LIMIT]: {
+    title: 'Routine limit reached',
+    description:
+      'Upgrade to keep more routines active at once, or pause one you no longer need.',
+  },
 };
 
 const [paywallOpen, setPaywallOpen] = createSignal(false);
@@ -96,7 +100,6 @@ const [paywallKey, setPaywallKey] = createSignal<PaywallKey | null>(null);
 
 export const usePaywallState = () => {
   const showPaywall = (errorKey?: PaywallKey | null) => {
-    if (!ENABLE_UPSTREAM_BILLING) return;
     if (errorKey) {
       setPaywallKey(errorKey);
     }

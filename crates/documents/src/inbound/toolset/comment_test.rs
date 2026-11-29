@@ -259,10 +259,6 @@ async fn comment_on_text_places_the_mark_then_posts_a_thread_anchored_to_it() {
     let token = decode_permission_token(&mark.token, "unused-jwt-secret").unwrap();
     assert_eq!(token.access_level, AccessLevel::Comment);
     assert_eq!(token.user_id.as_ref().map(|user| user.as_ref()), Some(USER));
-    assert_eq!(
-        serde_json::to_value(token.bot_scope).unwrap(),
-        serde_json::json!("agent")
-    );
 
     let posts = messages.posts.lock().unwrap();
     let [(access, post)] = posts.as_slice() else {

@@ -139,7 +139,6 @@ async fn read_mints_only_view_access_and_preserves_actor_without_admission_or_us
             assert_eq!(claims["access_level"], "view");
             assert_eq!(claims["actor"], "macro|ai@macro.com");
             assert_eq!(claims["user_id"], "macro|canvas@example.com");
-            assert_eq!(claims["bot_scope"], "agent");
             Box::pin(async {
                 Ok(CanvasResult {
                     failure: None,
@@ -588,53 +587,4 @@ async fn a_stored_render_keeps_the_png_as_the_callers_file_and_drops_inline_medi
     assert_eq!(saved[0].0, "macro|canvas@example.com");
     assert_eq!(saved[0].1, format!("canvas-{DOCUMENT}.png"));
     assert_eq!(saved[0].2, b"\x89PNG\r\n\x1a\n");
-}
-
-#[tokio::test]
-async fn a_bot_caller_signs_the_scope_of_its_receipt() {
-    let mut worker = MockEditingWorkerService::new();
-    worker.expect_canvas().times(1).returning(|_, token, _, _| {
-        let claims: serde_json::Value =
-            macro_sync_service_jwt::decode(token.as_str(), SECRET).unwrap();
-        assert_eq!(claims["bot_scope"], "user");
-        Box::pin(async {
-            Ok(CanvasResult {
-                failure: None,
-                response: CanvasResponse {
-                    render: None,
-                    canvas: Some("scene".into()),
-                    operations_applied: 0,
-                    summary: "Read".into(),
-                    clarification: None,
-                },
-                usage: vec![],
-            })
-        })
-    });
-    let service = CanvasService::new(
-        Arc::new(documents("canvas")),
-        Arc::new(worker),
-        SECRET.into(),
-        Arc::new(Admission(Err(AiAdmissionError::Unavailable))),
-        Arc::new(Recorder::default()),
-    );
-    let access = EntityAccessReceipt::try_new_bot(
-        bot_id::BotId::TEST_A.into_storage_id(),
-        entity_access::domain::models::BotReceiptScope::User {
-            acting_user: user(),
-        },
-        Entity {
-            entity_id: DOCUMENT.into(),
-            entity_type: EntityType::Document,
-        },
-        EntityPermission::AccessLevel {
-            access_level: AccessLevel::View,
-        },
-    )
-    .unwrap();
-    let caller = CanvasCaller::of(&access).unwrap();
-    service
-        .read(access, &caller.user, caller.actor.as_deref(), None, None)
-        .await
-        .unwrap();
 }

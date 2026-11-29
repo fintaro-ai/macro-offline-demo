@@ -26,13 +26,11 @@ pub use accumulator::StreamAccumulator;
 pub use agent_loop::{AgentLoop, Session};
 pub use completion::{
     complete, complete_about_image, complete_with_history, complete_with_history_and_params,
-    complete_with_openai_gateway,
 };
 pub use convert::{merge_consecutive_parts, to_rig_messages, to_rig_messages_limited};
 pub use error::AgentError;
 pub use hook::{FinishedUserTool, PendingUserTool, UserToolFinisher};
 pub use model::metering::{MeteringContext, MeteringError, ProviderSupport, WireProtocol};
-pub use model::router::cerebras_is_configured;
 pub use model::{ModelSpeed, PredefinedModel, ReasoningEffort};
 pub use stream::{
     ChatCompletionStream, McpInfo, StreamPart, ToolCall, ToolCallStart, ToolResponse, Usage,

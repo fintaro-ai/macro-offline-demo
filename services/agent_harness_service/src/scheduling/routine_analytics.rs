@@ -5,7 +5,6 @@
 mod test;
 
 use agent_harness_service::product_analytics::ProductAnalytics;
-use analytics_client::{UsageDetail, UsageDuration, UsageOutcome};
 use scheduled_action::domain::ports::{
     FinishedRoutineRun, RoutineRunObserver, RunEnd, RunTarget, RunTrigger,
 };
@@ -17,23 +16,8 @@ pub struct RoutineAnalytics(pub ProductAnalytics);
 impl RoutineRunObserver for RoutineAnalytics {
     fn run_finished(&self, run: FinishedRoutineRun) {
         let owner = run.owner.clone();
-        let details = vec![
-            UsageDetail::Outcome(match run.end {
-                RunEnd::Succeeded => UsageOutcome::Success,
-                RunEnd::Failed | RunEnd::Interrupted | RunEnd::AiLimitReached => {
-                    UsageOutcome::Failure
-                }
-            }),
-            UsageDetail::Duration(UsageDuration::from_millis(
-                u128::try_from(run.duration.num_milliseconds()).unwrap_or(0),
-            )),
-        ];
-        self.0.track_with_usage(
-            owner,
-            "routine_run_finished",
-            RunProperties::from(&run),
-            details,
-        );
+        self.0
+            .track(owner, "routine_run_finished", RunProperties::from(&run));
     }
 }
 
@@ -75,6 +59,7 @@ impl From<&FinishedRoutineRun> for RunProperties {
                 RunEnd::Failed => "failed",
                 RunEnd::Interrupted => "interrupted",
                 RunEnd::AiLimitReached => "ai_limit_reached",
+                RunEnd::Stopped => "stopped",
             },
             duration_ms: run.duration.num_milliseconds(),
         }

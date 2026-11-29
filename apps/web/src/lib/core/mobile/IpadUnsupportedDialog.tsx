@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { isPlatform } from '@core/util/platform';
 import { makePersisted } from '@solid-primitives/storage';
 import { Button, Dialog, Surface } from '@ui';
@@ -51,8 +50,8 @@ export function IpadUnsupportedDialog() {
                 Optimized for iPhone
               </Dialog.Title>
               <Dialog.Description class="text-sm leading-5 text-ink-extra-muted">
-                The {APP_NAME} iOS app is currently built for iPhone. Some parts
-                of the app may feel off on iPad. Full iPad support coming soon.
+                The Macro iOS app is currently built for iPhone. Some parts of
+                the app may feel off on iPad. Full iPad support coming soon.
               </Dialog.Description>
             </div>
             <div class="flex justify-end">

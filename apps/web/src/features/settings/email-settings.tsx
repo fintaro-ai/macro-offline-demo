@@ -5,12 +5,10 @@ import {
 } from '@app/features/email-view/primitives/email-row-style';
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useSettingsTabAvailable } from '@core/constant/settingsTabsConfig';
 import { useUserId } from '@core/context/user';
 import { useEmailLinks } from '@core/email-link';
-import { useIsMailboxLink } from '@core/email-link/mailbox';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useUpdateEmailSettingsMutation } from '@queries/email/settings';
 import type { Link as EmailLink } from '@service-email/generated/schemas';
@@ -39,7 +37,7 @@ export function EmailSettings(props: { displayOptions: boolean }) {
     >
       <SettingsSection
         title="Accounts"
-        description={`Connect email accounts and manage their sync with ${APP_NAME}.`}
+        description="Connect email accounts and manage their sync with Macro."
       >
         <Suspense
           fallback={
@@ -110,7 +108,7 @@ export function EmailSettings(props: { displayOptions: boolean }) {
               <SettingsRow
                 stackOnNarrow
                 label="Calendars"
-                description="Manage the calendars connected to your accounts."
+                description="Manage the calendars connected to your email accounts."
               >
                 <Button
                   variant="ghost"
@@ -160,9 +158,7 @@ export function EmailDisplayOptions() {
 function EmailSignatures() {
   const userId = useUserId();
   const { query } = useEmailLinks();
-  const isMailbox = useIsMailboxLink();
-  const links = () =>
-    query.isSuccess ? query.data.links.filter(isMailbox) : [];
+  const links = () => (query.isSuccess ? query.data.links : []);
   return (
     <Show
       when={!query.isError}
@@ -218,11 +214,8 @@ function EmailSignatures() {
 function EmailReadReceipts() {
   const userId = useUserId();
   const { query } = useEmailLinks();
-  const isMailbox = useIsMailboxLink();
   const links = () =>
-    (query.data?.links ?? []).filter(
-      (link) => link.macro_id === userId() && isMailbox(link)
-    );
+    (query.data?.links ?? []).filter((link) => link.macro_id === userId());
   return (
     <Show
       when={!query.isPending}

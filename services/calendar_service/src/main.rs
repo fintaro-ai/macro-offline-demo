@@ -324,7 +324,11 @@ async fn main() -> anyhow::Result<()> {
             calendar_service.clone(),
             calendar_mutation_service.clone(),
             meeting_links.clone(),
-            Some(AppServiceUrl::new()?.to_string()),
+            match config.environment {
+                Environment::Production => Some("https://macro.com".into()),
+                Environment::Develop => Some("https://dev.macro.com".into()),
+                Environment::Local => None,
+            },
         ),
         calendar_scheduling::outbound::macro_services::MacroDirectory(
             teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),

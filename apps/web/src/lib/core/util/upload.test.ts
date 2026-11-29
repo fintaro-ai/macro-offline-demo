@@ -22,12 +22,10 @@ vi.mock('@core/mobile/nativeStagedUpload', () => ({
 }));
 vi.mock('@queries/auth', () => ({ invalidateUserQuota: async () => {} }));
 vi.mock('@service-storage/util/upload', () => ({
-  DocxUploadUnavailableError: class extends Error {},
   DocumentNameTooLongError: class extends Error {},
   upload: mocks.dssUpload,
 }));
 
-import { DocxUploadUnavailableError } from '@service-storage/util/upload';
 import { uploadFiles } from './upload';
 
 function sized(name: string, type: string, size: number) {
@@ -65,18 +63,4 @@ it('still refuses a single file larger than 2 GB', async () => {
     'exceeds the size limit of 2 GB'
   );
   expect(mocks.dssUpload).not.toHaveBeenCalled();
-});
-
-it('explains why a job-dependent Word upload cannot start', async () => {
-  mocks.dssUpload.mockRejectedValue(new DocxUploadUnavailableError());
-  const docx = new File(['PK'], 'Report.docx', {
-    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  });
-
-  const [result] = await uploadFiles([docx], 'dss');
-
-  expect(result.failed).toBe(true);
-  expect(mocks.toastFailure).toHaveBeenCalledWith(
-    'Word (.docx) uploads are not available on this server'
-  );
 });

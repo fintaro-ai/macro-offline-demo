@@ -1,7 +1,0 @@
-node_modules/
-vccli.test
-home/
-measurement/
-result.json
-attempt-*.json
-__pycache__/

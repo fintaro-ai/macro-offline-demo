@@ -23,7 +23,6 @@ import CaretRight from '@icon/system/regular/caret-right.svg';
 import CaretUp from '@icon/system/regular/caret-up.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
-import { useLiveCallTranscriptQuery } from '@queries/call/call';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { Avatar, Button, cn, Dropdown } from '@ui';
 import {
@@ -48,7 +47,6 @@ import { CallReactionLayer } from './components/CallReactionLayer';
 import { CallReactionMenu } from './components/CallReactionMenu';
 import { CallWaveform } from './components/CallWaveform';
 import { callStageGridStyle } from './core/call-layout';
-import { isVisibleCallParticipant } from './core/voice-participant';
 import { createControlsVisibility } from './create-controls-visibility';
 import type { CallPanelState } from './discussion/CallDiscussionContent';
 import { isProgramParticipant } from './is-program-participant';
@@ -59,15 +57,12 @@ import { createCallPanel } from './primitives/create-call-panel';
 import { createCallReactions } from './primitives/create-call-reactions';
 import { createCallStage } from './primitives/create-call-stage';
 import { useActiveCallTeamShare } from './use-toggle-share-with-team';
-import { CallLiveTranscript } from './views/CallLiveTranscript';
 import {
   LocalParticipantTile,
   LocalScreenShareTile,
   ParticipantTile,
   ScreenShareTile,
 } from './views/CallParticipantTiles';
-import { CallInCallRecordingNotice } from './views/CallRecordingNotice';
-import { CallVoiceDisclosure } from './views/CallVoiceParticipant';
 import {
   CallFullscreenPortal,
   useCallFullscreenOptional,
@@ -111,16 +106,21 @@ export function CallOverlay(props: {
   const sharedWithTeam = () =>
     props.sharedWithTeam ?? callCtx.isSharedWithTeam();
   let panelButton: HTMLButtonElement | undefined;
+  const [resizeContext, setResizeContext] = createSignal<ResizeZoneCtx>();
+  const widePanel = () => !isMobile() && (resizeContext()?.size() ?? 0) >= 800;
+  // Below the wide breakpoint the desktop panel covers the stage, so an
+  // automatic open would hide the participants (e.g. a call in a narrow
+  // split). Phone hosts decide for themselves whether to open it.
   const panel = createCallPanel(
     () => props.discussion?.opensByDefault() ?? false,
-    () => panelButton?.focus()
+    () => panelButton?.focus(),
+    () => isMobile() || widePanel()
   );
   const panelOpen = () => panel.state.open;
   const panelMounted = () => panel.state.mounted;
   const selectedTab = () => panel.state.tab;
   const focusChatOnOpen = () => panel.state.focusOnOpen;
   const setSelectedTab = panel.selectTab;
-  const [resizeContext, setResizeContext] = createSignal<ResizeZoneCtx>();
   const [entranceReady, setEntranceReady] = createSignal(false);
   createEffect(
     on(
@@ -137,7 +137,6 @@ export function CallOverlay(props: {
   const [panelWidth, setPanelWidth] = createSignal(DEFAULT_SIDE_PANEL_WIDTH);
   const [sidebarMount, setSidebarMount] = createSignal<HTMLDivElement>();
   const [overlayMount, setOverlayMount] = createSignal<HTMLDivElement>();
-  const widePanel = () => !isMobile() && (resizeContext()?.size() ?? 0) >= 800;
   const stageWidth = () =>
     (resizeContext()?.size() ?? 0) -
     (panelOpen() && widePanel() ? panelWidth() + 12 : 0);
@@ -207,23 +206,7 @@ export function CallOverlay(props: {
   );
 
   const participants = () =>
-    Array.from(callCtx.remoteParticipants().values()).filter((p) =>
-      isVisibleCallParticipant(p, callCtx.voice?.expectedParticipant())
-    );
-
-  // Guests have no access to the call record, so only members read the transcript.
-  const liveRecord = useLiveCallTranscriptQuery(
-    () => (props.accessMode === 'guest' ? '' : (callCtx.activeCallId() ?? '')),
-    () => panelOpen() && selectedTab() === 'transcript'
-  );
-  // Keyed on presence only, so each poll updates the open transcript in place
-  // instead of remounting it and losing the reader's scroll position. A failed
-  // refetch keeps the last transcript on screen.
-  const hasTranscript = createMemo(
-    () =>
-      liveRecord.status !== 'pending' &&
-      (liveRecord.data?.transcript.length ?? 0) > 0
-  );
+    Array.from(callCtx.remoteParticipants().values()).filter((p) => !p.isAgent);
 
   const callWork = createCallWork({
     accountIds: () =>
@@ -231,7 +214,6 @@ export function CallOverlay(props: {
     selectedTab,
     panelOpen,
     canChat,
-    hasTranscript,
   });
   const work = callWork.work;
   const hasWork = callWork.hasWork;
@@ -247,10 +229,6 @@ export function CallOverlay(props: {
         isSpeaking={isAccountSpeaking}
       />
     );
-  });
-  const transcriptTab = createMemo(() => {
-    if (!hasTranscript()) return undefined;
-    return <CallLiveTranscript record={liveRecord.data!} />;
   });
   const openWork = () => {
     workArrivals.dismiss();
@@ -871,8 +849,6 @@ export function CallOverlay(props: {
                       <PanelToggle />
                     </div>
                   </div>
-                  <CallInCallRecordingNotice />
-                  <CallVoiceDisclosure />
                 </div>
               </div>
             </Resize.Panel>
@@ -911,10 +887,10 @@ export function CallOverlay(props: {
               }
               work={workTab()}
               workDot={callWork.showTabDot()}
-              transcript={transcriptTab()}
               sidebarMount={widePanel() ? sidebarMount() : undefined}
               overlayMount={overlayMount()}
               returnFocus={panelButton}
+              onInteract={panel.claim}
             >
               <Show when={canChat() && props.discussion}>
                 {(discussion) =>

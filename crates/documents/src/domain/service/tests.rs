@@ -118,14 +118,6 @@ fn bot_receipt(document_id: &str) -> EntityAccessReceipt<ViewAccessLevel> {
 struct TestUploadUrlPort;
 
 impl PresignedUploadUrlPort for TestUploadUrlPort {
-    async fn get_document_storage_presigned_url(
-        &self,
-        key: &str,
-        _expires_in: std::time::Duration,
-    ) -> anyhow::Result<String> {
-        Ok(format!("presigned:{key}"))
-    }
-
     async fn delete_object(&self, _key: &str) -> anyhow::Result<()> {
         Ok(())
     }
@@ -1811,7 +1803,7 @@ async fn content_uploaded_publishes_document_event_with_owner_and_version() {
     let (service, event_broker) = make_test_service_with_event_broker(repo);
 
     service
-        .publish_content_uploaded("doc-1", FileType::Pdf, Some("convert".to_string()), None)
+        .publish_content_uploaded("doc-1", FileType::Pdf, Some("convert".to_string()))
         .await
         .unwrap();
 
@@ -1837,7 +1829,7 @@ async fn content_uploaded_preserves_an_absent_version() {
     let (service, event_broker) = make_test_service_with_event_broker(repo);
 
     service
-        .publish_content_uploaded("doc-1", FileType::Pdf, None, None)
+        .publish_content_uploaded("doc-1", FileType::Pdf, None)
         .await
         .unwrap();
 
@@ -1847,60 +1839,6 @@ async fn content_uploaded_preserves_an_absent_version() {
         published[0].payload["metadata"]["document_version_id"],
         serde_json::Value::Null
     );
-}
-
-#[tokio::test]
-async fn content_uploaded_observes_only_notifications_with_original_metadata() {
-    #[derive(Default)]
-    struct Uploads(std::sync::Mutex<Vec<(String, Option<u64>)>>);
-
-    impl DocumentUploadObserver for Uploads {
-        fn uploaded(&self, _document_id: &str, original: crate::domain::ports::OriginalUpload<'_>) {
-            self.0
-                .lock()
-                .unwrap()
-                .push((original.mime_type.into(), original.size_bytes));
-        }
-    }
-
-    let mut repo = make_mock_repo();
-    repo.expect_get_basic_document()
-        .times(2)
-        .returning(|_| Box::pin(std::future::ready(Ok(task_document_context("doc-1")))));
-    let (service, event_broker) = make_test_service_with_event_broker(repo);
-    let uploads = Arc::new(Uploads::default());
-    let service = service.with_upload_observer(Some(uploads.clone()));
-
-    service
-        .publish_content_uploaded("doc-1", FileType::Docx, Some("converted".into()), None)
-        .await
-        .unwrap();
-    assert!(uploads.0.lock().unwrap().is_empty());
-    service
-        .publish_content_uploaded(
-            "doc-1",
-            FileType::Docx,
-            Some("converted".into()),
-            Some(crate::domain::ports::OriginalUpload {
-                mime_type: FileType::Docx.mime_type(),
-                size_bytes: None,
-            }),
-        )
-        .await
-        .unwrap();
-
-    assert_eq!(
-        *uploads.0.lock().unwrap(),
-        [(FileType::Docx.mime_type().to_owned(), None)]
-    );
-    let events = event_broker.published();
-    let events = events.lock().unwrap();
-    assert_eq!(events.len(), 2);
-    assert_eq!(
-        events[0].payload["event_type"],
-        events[1].payload["event_type"]
-    );
-    assert_eq!(events[0].payload["metadata"], events[1].payload["metadata"]);
 }
 
 #[tokio::test]
@@ -1914,7 +1852,7 @@ async fn content_uploaded_maps_a_missing_document_to_not_found() {
 
     let (service, event_broker) = make_test_service_with_event_broker(repo);
     let result = service
-        .publish_content_uploaded("missing-doc", FileType::Pdf, None, None)
+        .publish_content_uploaded("missing-doc", FileType::Pdf, None)
         .await;
 
     assert!(matches!(
@@ -1934,7 +1872,7 @@ async fn content_uploaded_maps_an_immediate_broker_failure_to_internal() {
         make_test_service_with_configured_event_broker(repo, event_broker);
 
     let result = service
-        .publish_content_uploaded("doc-1", FileType::Pdf, None, None)
+        .publish_content_uploaded("doc-1", FileType::Pdf, None)
         .await;
 
     assert!(matches!(result, Err(DocumentError::Internal(_))));
@@ -2262,14 +2200,6 @@ struct RecordingUploadUrlPort {
 }
 
 impl PresignedUploadUrlPort for RecordingUploadUrlPort {
-    async fn get_document_storage_presigned_url(
-        &self,
-        key: &str,
-        _expires_in: std::time::Duration,
-    ) -> anyhow::Result<String> {
-        Ok(format!("presigned:{key}"))
-    }
-
     async fn delete_object(&self, key: &str) -> anyhow::Result<()> {
         self.deletions.lock().unwrap().push(key.to_string());
         if self.fail_delete {
@@ -2406,6 +2336,7 @@ impl crate::domain::ports::markdown::MarkdownInitializationPort for RejectUnexpe
         &self,
         _: &str,
         _: &str,
+        _: crate::domain::ports::markdown::MarkdownInitializationOptions,
     ) -> Result<Vec<u8>, DocumentError> {
         panic!("failed repository creation must not initialize markdown");
     }
@@ -2455,6 +2386,7 @@ async fn creator_forwards_explicit_consent_and_stops_after_repository_failure() 
         (
             MarkdownSubtype::Task {
                 property_values: None,
+                pinned_property_definition_ids: None,
                 share_with_team: false,
                 team_id: None,
             },
@@ -2462,8 +2394,6 @@ async fn creator_forwards_explicit_consent_and_stops_after_repository_failure() 
         ),
     ] {
         let mut repo = make_mock_repo();
-        repo.expect_get_team_ids_for_user()
-            .returning(|_| Box::pin(std::future::ready(Ok(vec![uuid::Uuid::from_u128(7)]))));
         repo.expect_get_owner_team()
             .returning(|_| Box::pin(std::future::ready(Ok(None))));
         repo.expect_create_document()
@@ -2617,8 +2547,17 @@ async fn create_document_repo_receives_team_derived_share_permission() {
 }
 
 #[tokio::test]
-async fn create_document_repo_receives_disabled_share_without_team() {
-    create_document_with_team_default(None, FileType::Md, None, None).await;
+async fn create_document_repo_receives_entity_default_without_team() {
+    use models_permissions::share_permission::LinkShare;
+    use models_permissions::share_permission::access_level::AccessLevel;
+
+    create_document_with_team_default(
+        None,
+        FileType::Md,
+        Some(LinkShare::Public),
+        Some(AccessLevel::Edit),
+    )
+    .await;
     create_document_with_team_default(None, FileType::Txt, None, None).await;
 }
 
@@ -2631,7 +2570,7 @@ async fn create_document_repo_receives_disabled_share_when_team_turned_link_shar
 }
 
 #[tokio::test]
-async fn exact_initial_link_share_bypasses_the_entity_default() {
+async fn exact_initial_link_share_bypasses_md_public_edit_default() {
     use models_permissions::share_permission::access_level::AccessLevel;
     use models_permissions::share_permission::{LinkShare, LinkShareState};
 
@@ -2640,10 +2579,6 @@ async fn exact_initial_link_share_bypasses_the_entity_default() {
         LinkShareState::On {
             scope: LinkShare::Team,
             level: AccessLevel::View,
-        },
-        LinkShareState::On {
-            scope: LinkShare::Public,
-            level: AccessLevel::Edit,
         },
     ] {
         let mut repo = make_mock_repo();
@@ -2948,6 +2883,7 @@ async fn default_task_properties_assign_the_acting_user_and_never_a_team_bot() {
                 project_id: None,
                 team_id: None,
                 property_values: None,
+                pinned_property_definition_ids: None,
                 share_with_team: false,
             },
         )
@@ -2968,6 +2904,61 @@ async fn default_task_properties_assign_the_acting_user_and_never_a_team_bot() {
             expected
         );
     }
+}
+
+#[tokio::test]
+async fn creation_assigns_empty_pinned_fields_without_clearing_provided_values() {
+    let task_properties = RecordingTaskPropertiesPort::default();
+    let service = DocumentServiceImpl::new(
+        make_mock_repo(),
+        test_cloudfront_config(),
+        sync_service_client::SyncServiceClient::new(
+            "test-sync-key".to_string(),
+            "http://sync-service.test".to_string(),
+        ),
+        TestUploadUrlPort,
+        task_properties.clone(),
+        TestConnectionService::default(),
+        TestEntityAccessManagementService::default(),
+        TestForeignEntityService::default(),
+        TestEventBroker::default(),
+    );
+    let provided = uuid::Uuid::now_v7();
+    let empty = uuid::Uuid::now_v7();
+    let principal = CreationPrincipal::User(test_user());
+    let value = SetPropertyValue::Number { value: 0.0 };
+    crate::domain::ports::DocumentService::handle_task_properties(
+        &service,
+        &principal,
+        "task-1",
+        &CreateTaskRequest {
+            task_name: "Template task".to_string(),
+            markdown: None,
+            project_id: None,
+            team_id: None,
+            property_values: Some(vec![PropertyInput {
+                property_id: provided.to_string(),
+                value: value.clone(),
+            }]),
+            pinned_property_definition_ids: Some(vec![
+                provided.to_string(),
+                empty.to_string(),
+                empty.to_string(),
+            ]),
+            share_with_team: false,
+        },
+    )
+    .await
+    .unwrap();
+    let writes = task_properties.writes.lock().unwrap().clone();
+    assert!(writes.iter().all(|(actor, _, _)| actor == &principal));
+    assert_eq!(
+        writes
+            .into_iter()
+            .map(|(_, id, value)| (id, value))
+            .collect::<Vec<_>>(),
+        vec![(provided, Some(value)), (empty, None)]
+    );
 }
 
 #[tokio::test]
@@ -4103,142 +4094,6 @@ async fn appearance_records_team_and_channel_bot_attribution() {
                     color: Some(model_entity::AppearanceColor::Blue),
                 },
             )
-            .await
-            .unwrap();
-    }
-}
-
-fn team_task(team: Option<uuid::Uuid>) -> NewDocument {
-    let mut document = new_document(FileType::Md);
-    document.sub_type = Some(DocumentSubType::Task);
-    document.team_id = team;
-    document
-}
-
-fn expect_created(repo: &mut MockDocumentRepo, team: Option<uuid::Uuid>) {
-    repo.expect_get_owner_team()
-        .returning(|_| Box::pin(std::future::ready(Ok(None))));
-    repo.expect_create_document()
-        .withf(move |args, _| args.document.team_id == team)
-        .times(1)
-        .returning(|_, _| Box::pin(std::future::ready(Ok(make_test_metadata()))));
-    repo.expect_set_document_content()
-        .returning(|_, _| Box::pin(std::future::ready(Ok(()))));
-    repo.expect_get_team_task_metadata()
-        .returning(|_| Box::pin(std::future::ready(Ok(None))));
-}
-
-#[tokio::test]
-async fn a_task_is_numbered_only_in_one_of_its_creators_teams() {
-    for principal in [
-        CreationPrincipal::User(test_user()),
-        CreationPrincipal::BotForUser {
-            bot: bot_id::BotId::TEST_A,
-            user: test_user(),
-        },
-    ] {
-        let mut repo = make_mock_repo();
-        expect_authenticated_team_lookup(&mut repo, vec![uuid::Uuid::from_u128(7)]);
-        repo.expect_get_owner_team()
-            .returning(|_| Box::pin(std::future::ready(Ok(None))));
-        repo.expect_create_document().times(0);
-        let (service, broker) = make_test_service_with_event_broker(repo);
-
-        let error = DocumentService::create_document(
-            &service,
-            &principal,
-            team_task(Some(uuid::Uuid::from_u128(8))),
-            None,
-        )
-        .await
-        .unwrap_err();
-
-        assert!(matches!(error, DocumentError::BadRequest(_)), "{error}");
-        assert!(broker.published().lock().unwrap().is_empty());
-    }
-}
-
-#[tokio::test]
-async fn an_imported_task_is_numbered_only_in_one_of_its_owners_teams() {
-    let mut repo = make_mock_repo();
-    expect_authenticated_team_lookup(&mut repo, vec![uuid::Uuid::from_u128(7)]);
-    repo.expect_get_owner_team()
-        .returning(|_| Box::pin(std::future::ready(Ok(None))));
-    repo.expect_import_email_attachment_document().times(0);
-    let (service, _broker) = make_test_service_with_event_broker(repo);
-
-    let error = DocumentService::import_email_attachment(
-        &service,
-        ImportEmailAttachmentRepoArgs {
-            email_attachment_id: uuid::Uuid::from_u128(9),
-            owner: test_user(),
-            document: team_task(Some(uuid::Uuid::from_u128(8))),
-        },
-    )
-    .await
-    .unwrap_err();
-
-    assert!(matches!(error, DocumentError::BadRequest(_)), "{error}");
-}
-
-#[tokio::test]
-async fn a_member_creates_a_task_in_their_team() {
-    let team = uuid::Uuid::from_u128(7);
-    for principal in [
-        CreationPrincipal::User(test_user()),
-        CreationPrincipal::BotForUser {
-            bot: bot_id::BotId::TEST_A,
-            user: test_user(),
-        },
-    ] {
-        let mut repo = make_mock_repo();
-        repo.expect_get_team_ids_for_user()
-            .returning(move |_| Box::pin(std::future::ready(Ok(vec![team]))));
-        expect_created(&mut repo, Some(team));
-        let (service, _broker) = make_test_service_with_event_broker(repo);
-
-        DocumentService::create_document(&service, &principal, team_task(Some(team)), None)
-            .await
-            .unwrap();
-    }
-}
-
-#[tokio::test]
-async fn creations_without_a_team_number_need_no_team_lookup() {
-    let team = uuid::Uuid::from_u128(8);
-    let mut not_a_task = new_document(FileType::Md);
-    not_a_task.team_id = Some(team);
-    for (document, expected) in [(team_task(None), None), (not_a_task, Some(team))] {
-        let mut repo = make_mock_repo();
-        repo.expect_get_team_ids_for_user().times(0);
-        expect_created(&mut repo, expected);
-        let (service, _broker) = make_test_service_with_event_broker(repo);
-
-        DocumentService::create_document(
-            &service,
-            &CreationPrincipal::User(test_user()),
-            document,
-            None,
-        )
-        .await
-        .unwrap();
-    }
-}
-
-#[tokio::test]
-async fn a_team_bot_creates_a_task_in_its_team() {
-    let team = uuid::Uuid::from_u128(7);
-    let principal = CreationPrincipal::TeamBot {
-        bot: bot_id::NonSystemBotId::new(bot_id::BotId::TEST_A).unwrap(),
-        team,
-    };
-    for requested in [None, Some(team)] {
-        let mut repo = make_mock_repo();
-        repo.expect_get_team_ids_for_user().times(0);
-        expect_created(&mut repo, Some(team));
-        let (service, _broker) = make_test_service_with_event_broker(repo);
-
-        DocumentService::create_document(&service, &principal, team_task(requested), None)
             .await
             .unwrap();
     }

@@ -1,15 +1,16 @@
 import { getFaviconUrl } from '@app/util/favicon';
 import type { SplitManager } from '@components/app/split-layout/layoutManager';
-import { $convertFromMarkdownString, TRANSFORMERS } from '@lexical/markdown';
 import { markdownToPlainText } from '@macro-inc/lexical-core';
-import { $getRoot, createEditor } from 'lexical';
 import { committedThemeAccent } from '../theme/signals/themeSignals';
+import { channelPlace } from './channel-place';
 import type { PlatformNotificationState } from './components/PlatformNotificationProvider';
 import { GITHUB_EVENT_TYPES } from './github-event-types';
 import {
   getNotificationAction,
   getNotificationContent,
   getNotificationTargetName,
+  pingedBy,
+  reactionText,
   shouldShowNotificationTarget,
 } from './notification-metadata';
 import { openNotification } from './notification-navigation';
@@ -21,21 +22,11 @@ import {
   type UserAvatarResolver,
   type UserNameResolver,
 } from './notification-resolvers';
-import { getNotificationSenderAvatarUrl } from './notification-sender';
+import {
+  getNotificationSenderAvatarUrl,
+  UNKNOWN_SENDER_NAME,
+} from './notification-sender';
 import type { UnifiedNotification } from './types';
-import { browserPushWorkerIsActive } from './web-push-registration';
-
-// Keep aligned with the browser-push event types in notification ingress.
-const BROWSER_PUSH_TYPES = new Set<
-  UnifiedNotification['notification_metadata']['tag']
->([
-  'channel_invite',
-  'channel_mention',
-  'channel_message_send',
-  'channel_message_reply',
-  'mentioned_in_document_comment',
-  'task_assigned',
-]);
 
 /// the interface for a singular notification on this device
 export interface PlatformNotificationHandle {
@@ -61,25 +52,22 @@ export interface PlatformNotificationData {
   conversation?: { id: string; name?: string };
 }
 
-const USER_NAME_FALLBACK = 'Someone';
+/** As in the push: long enough to recognize, short enough that the
+ * channel line under it stays on screen. */
+const REACTION_EXCERPT_MAX_CHARS = 80;
 
-const markdownNodes = [
-  ...new Set(
-    TRANSFORMERS.flatMap((transformer) =>
-      'dependencies' in transformer ? transformer.dependencies : []
-    )
-  ),
-];
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-function messagePreview(markdown: string): string {
-  const editor = createEditor({ nodes: markdownNodes });
-  editor.update(
-    () => {
-      $convertFromMarkdownString(markdownToPlainText(markdown), TRANSFORMERS);
-    },
-    { discrete: true }
-  );
-  return editor.getEditorState().read(() => $getRoot().getTextContent());
+/** The message cut to whole characters, so a flag or skin tone never splits. */
+function reactionExcerpt(messageContent: string) {
+  const text = markdownToPlainText(messageContent)
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ');
+  const graphemes = Array.from(GRAPHEMES.segment(text), (part) => part.segment);
+  return graphemes.length > REACTION_EXCERPT_MAX_CHARS
+    ? `${graphemes.slice(0, REACTION_EXCERPT_MAX_CHARS).join('')}…`
+    : text;
 }
 
 /**
@@ -106,6 +94,9 @@ async function resolveActorName(
   }
   if (meta.tag === 'agent_sign_in_expiry') {
     return meta.content.computerName;
+  }
+  if (meta.tag === 'ping' && meta.content.agent) {
+    return meta.content.agent.name;
   }
   if ('senderDisplayName' in meta.content && meta.content.senderDisplayName) {
     return meta.content.senderDisplayName;
@@ -157,55 +148,72 @@ export async function toPlatformNotificationData(
     resolveActorName(notification, resolveUserName),
     resolveSenderAvatarUrl(notification, resolveUserAvatar),
   ]);
-  const actor = actorName ?? USER_NAME_FALLBACK;
+  const actor = actorName ?? UNKNOWN_SENDER_NAME;
+  const sender = actorName
+    ? {
+        id: notification.sender_id ?? actorName,
+        name: actorName,
+        avatarUrl,
+      }
+    : undefined;
+
+  // A ping reads like its push: who pinged and what about, then their words.
+  if (metadata.tag === 'ping') {
+    const about = metadata.content.entityName ?? undefined;
+    const deed = pingedBy(actorName);
+    return {
+      title: about ? `${deed} — ${about}` : deed,
+      options: {
+        body: markdownToPlainText(metadata.content.body),
+        icon,
+      },
+      // macOS titles an alert with its sender and puts the conversation
+      // beneath, so the sender says what they did.
+      sender: sender && { ...sender, name: deed },
+      conversation: { id: notification.entity_id, name: about },
+    };
+  }
+
+  // A reaction reads like Slack's: who reacted, then "Reacted 👍 to: …" and
+  // where. The channel stays out of the conversation, which macOS would put
+  // above the reaction.
+  if (metadata.tag === 'channel_message_reaction') {
+    const reacted = reactionText({
+      emoji: metadata.content.emoji,
+      messageContent: reactionExcerpt(metadata.content.messageContent),
+    });
+    const place = channelPlace(metadata.content);
+    return {
+      title: actor,
+      options: { body: place ? `${reacted}\n${place}` : reacted, icon },
+      sender,
+      conversation: { id: notification.entity_id, name: undefined },
+    };
+  }
 
   // An unresolved target is left out of the title, not shown as a placeholder.
-  const isDirectMessageInvite =
-    metadata.tag === 'channel_invite' && metadata.content.isDirectMessage;
   const targetName =
-    !isDirectMessageInvite && shouldShowNotificationTarget(notification)
-      ? getNotificationTargetName(notification) ||
-        (await resolveDocumentName(
-          notification.entity_id,
-          notification.entity_type
-        ))
-      : undefined;
+    getNotificationTargetName(notification) ??
+    (await resolveDocumentName(
+      notification.entity_id,
+      notification.entity_type
+    ));
+  const showTarget =
+    shouldShowNotificationTarget(notification) && targetName !== undefined;
 
   const content = getNotificationContent(notification);
   const action = getNotificationAction(notification);
-  let body: string;
-  switch (metadata.tag) {
-    case 'channel_invite':
-      body = isDirectMessageInvite
-        ? 'sent you a direct message'
-        : `${action} ${targetName ?? 'a channel'}`;
-      break;
-    case 'channel_message_send':
-    case 'channel_mention':
-    case 'channel_message_reply':
-    case 'channel_message_reaction':
-      body = (content && messagePreview(content)) || action;
-      break;
-    default:
-      body = content ? markdownToPlainText(content) : action;
-  }
 
   return {
-    title: `${actor}${targetName ? ` <${targetName}>` : ''}`,
+    title: `${actor}${showTarget ? ` <${targetName}>` : ''}`,
     options: {
-      body,
+      body: content ? markdownToPlainText(content) : action,
       icon,
     },
-    sender: actorName
-      ? {
-          id: notification.sender_id ?? actorName,
-          name: actorName,
-          avatarUrl,
-        }
-      : undefined,
+    sender,
     conversation: {
       id: notification.entity_id,
-      name: targetName,
+      name: showTarget ? targetName : undefined,
     },
   };
 }
@@ -229,15 +237,6 @@ export async function maybeHandlePlatformNotification(
     (GITHUB_EVENT_TYPES as readonly string[]).includes(
       notification.notification_metadata.tag
     )
-  ) {
-    return;
-  }
-
-  // Only events delivered by the worker can duplicate a hidden tab's popup.
-  if (
-    document.visibilityState === 'hidden' &&
-    BROWSER_PUSH_TYPES.has(notification.notification_metadata.tag) &&
-    (await browserPushWorkerIsActive())
   ) {
     return;
   }

@@ -2,7 +2,10 @@ use super::*;
 use std::{
     io::{BufRead, BufReader},
     process::{Child, Command, Stdio},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::Duration,
 };
 use zbus::{connection::Builder, object_server::SignalEmitter, zvariant::OwnedValue};
@@ -13,7 +16,6 @@ struct Calls {
     bodies: Vec<String>,
     closed: Vec<u32>,
     close_error: Option<CloseError>,
-    suppress_sound: Vec<bool>,
 }
 
 #[derive(Clone, Debug, zbus::DBusError)]
@@ -54,14 +56,10 @@ impl Daemon {
         assert_eq!(replaces, 0);
         assert_eq!(timeout, -1);
         assert!(hints.contains_key("desktop-entry"));
-        let suppress = hints
-            .get("suppress-sound")
-            .is_some_and(|value| bool::try_from(value.clone()).unwrap_or(false));
         let id = {
             let mut calls = self.calls.lock().unwrap();
             calls.actions = actions;
             calls.bodies.push(body.to_owned());
-            calls.suppress_sound.push(suppress);
             calls.bodies.len() as u32
         };
         if self.early_click {
@@ -93,18 +91,47 @@ impl Drop for Bus {
     }
 }
 
+/// A private session bus's configuration. `dbus-daemon --session` reads
+/// `/etc/dbus-1/session.conf`, which minimal machines and CI runners lack, so
+/// each bus gets this instead: the standard session policy, without the host's
+/// service files and includes.
+const BUS_CONFIG: &str = r#"<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+"#;
+
+/// Tells apart the configuration files of the buses tests start at once.
+static NEXT_BUS: AtomicUsize = AtomicUsize::new(0);
+
 async fn setup(early_click: bool, fail: bool) -> (Bus, Connection, Connection, Arc<Mutex<Calls>>) {
     // Never claim the developer's real notification service or display popups.
-    let mut child = Command::new("dbus-daemon")
-        .args(["--session", "--nofork", "--print-address=1"])
+    let config = std::env::temp_dir().join(format!(
+        "macro-notification-test-bus-{}-{}.conf",
+        std::process::id(),
+        NEXT_BUS.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::write(&config, BUS_CONFIG).unwrap();
+    // Wrapped at once, so a failed setup below still stops the daemon.
+    let mut bus = Bus(Command::new("dbus-daemon")
+        .arg("--nofork")
+        .arg("--print-address=1")
+        .arg(format!("--config-file={}", config.display()))
         .stdout(Stdio::piped())
         .spawn()
-        .expect("dbus-daemon from the tauri-e2e shell");
+        .expect("dbus-daemon from the tauri-linux shell"));
+    // The daemon prints its address once it has read the configuration.
     let mut address = String::new();
-    BufReader::new(child.stdout.take().unwrap())
+    BufReader::new(bus.0.stdout.take().unwrap())
         .read_line(&mut address)
         .unwrap();
-    let bus = Bus(child);
+    std::fs::remove_file(&config).unwrap();
     let calls = Arc::new(Mutex::new(Calls::default()));
     let server = Builder::address(address.trim())
         .unwrap()
@@ -131,17 +158,12 @@ async fn setup(early_click: bool, fail: bool) -> (Bus, Connection, Connection, A
 }
 
 async fn show(client: Connection) -> Notification {
-    show_with_sound(client, false).await
-}
-
-async fn show_with_sound(client: Connection, suppress_sound: bool) -> Notification {
     Notification::show(
         client,
         "com.macro.app.e2e",
         "Test",
         Some("<hello> & goodbye"),
         None,
-        suppress_sound,
     )
     .await
     .unwrap()
@@ -293,7 +315,7 @@ async fn daemon_exit_releases_pending_notifications_without_activation() {
 #[tokio::test]
 async fn delivery_errors_reach_the_caller() {
     let (_bus, _server, client, _) = setup(false, true).await;
-    let result = Notification::show(client, "com.macro.app.e2e", "Test", None, None, false).await;
+    let result = Notification::show(client, "com.macro.app.e2e", "Test", None, None).await;
     assert!(
         result
             .err()
@@ -301,12 +323,4 @@ async fn delivery_errors_reach_the_caller() {
             .to_string()
             .contains("Delivery rejected")
     );
-}
-
-#[tokio::test]
-async fn suppresses_the_system_sound_only_when_the_app_plays_its_own() {
-    let (_bus, _server, client, calls) = setup(false, false).await;
-    let _quiet = show_with_sound(client.clone(), true).await;
-    let _loud = show_with_sound(client, false).await;
-    assert_eq!(calls.lock().unwrap().suppress_sound, [true, false]);
 }

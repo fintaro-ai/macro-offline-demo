@@ -20,6 +20,7 @@ from livekit.agents import (
     JobProcess,
     StopResponse,
     cli,
+    inference,
     llm,
     room_io,
     stt as stt_pkg,
@@ -27,8 +28,6 @@ from livekit.agents import (
     WorkerOptions,
 )
 from livekit.plugins import silero
-
-from stt_local import build_stt
 
 # `resemblyzer` imports `webrtcvad`, which currently emits a noisy setuptools
 # `pkg_resources` deprecation warning once per worker process. It is not
@@ -158,11 +157,26 @@ class Transcriber(Agent):
         http_client: httpx.AsyncClient,
         voice_encoder: VoiceEncoder | None = None,
     ):
-        # STT_PROVIDER selects LiveKit Inference (default) or a self-hosted
-        # OpenAI-compatible Whisper endpoint; see stt_local.build_stt.
         super().__init__(
             instructions="Transcribe user speech.",
-            stt=build_stt(),
+            stt=inference.STT(
+                "deepgram/nova-3",
+                language="multi",
+                extra_kwargs={
+                    # ms of silence before Deepgram finalizes an utterance.
+                    # Library default is 25ms, which cuts hesitant speakers mid-thought.
+                    "endpointing": 400,
+                    "smart_format": False,
+                    "punctuate": True,
+                    "filler_words": True,
+                    "numerals": True,
+                    "interim_results": True,
+                    "no_delay": True,
+                    # Keep provider speaker labels as a fallback for very short
+                    # turns where Resemblyzer cannot produce a stable embedding.
+                    "diarize": True,
+                },
+            ),
         )
         self.participant_identity = participant_identity
         self.channel_id = channel_id
@@ -194,14 +208,6 @@ class Transcriber(Agent):
         # in FINAL-delivery lag.
         self._pending_first_word_offset: float | None = None
         self._pending_last_word_offset: float | None = None
-        # Batch STT (self-hosted Whisper) has no word offsets. For it, the
-        # stream t0 is the arrival of the first audio frame, and each final
-        # carries its audio duration; the end of speech is stamped when the
-        # VAD reports it, so recognition latency does not shift the timeline.
-        self._first_audio_wall: datetime | None = None
-        self._last_end_of_speech_wall: datetime | None = None
-        self._pending_first_wall: datetime | None = None
-        self._pending_last_wall: datetime | None = None
         # Resemblyzer-backed turn-level clustering is the primary source of
         # diarizedSpeakerId. Deepgram's live speaker ints are kept only as a
         # fallback for turns too short/noisy to embed and as a bridge once a
@@ -329,38 +335,18 @@ class Transcriber(Agent):
 
         return await asyncio.to_thread(_embed)
 
-    def _note_unaligned_final(self, alt) -> None:
-        """Track wall-clock bounds of a final that has no word offsets."""
-        ended = self._last_end_of_speech_wall or datetime.now(timezone.utc)
-        duration = max(0.0, float(alt.end_time) - float(alt.start_time))
-        started = ended - timedelta(seconds=duration)
-        if self._stream_t0_wall is None and self._first_audio_wall is not None:
-            self._stream_t0_wall = self._first_audio_wall
-        if self._pending_first_wall is None or started < self._pending_first_wall:
-            self._pending_first_wall = started
-        if self._pending_last_wall is None or ended > self._pending_last_wall:
-            self._pending_last_wall = ended
-
     async def stt_node(self, audio, model_settings):
         async def _tee():
             async for frame in audio:
-                if self._first_audio_wall is None:
-                    self._first_audio_wall = datetime.now(timezone.utc)
                 self._record_audio_frame(frame)
                 yield frame
 
         async for event in super().stt_node(_tee(), model_settings):
             if isinstance(event, stt_pkg.SpeechEvent) and (
-                event.type == stt_pkg.SpeechEventType.END_OF_SPEECH
-            ):
-                self._last_end_of_speech_wall = datetime.now(timezone.utc)
-            if isinstance(event, stt_pkg.SpeechEvent) and (
                 event.type == stt_pkg.SpeechEventType.FINAL_TRANSCRIPT
             ):
                 alt = event.alternatives[0] if event.alternatives else None
                 words = list(getattr(alt, "words", None) or ())
-                if alt is not None and not words:
-                    self._note_unaligned_final(alt)
                 if words:
                     first_offset = words[0].start_time
                     last_offset = words[-1].end_time
@@ -407,12 +393,8 @@ class Transcriber(Agent):
         first_word_offset = self._pending_first_word_offset
         last_word_offset = self._pending_last_word_offset
         pending_speakers = self._pending_speakers
-        first_wall = self._pending_first_wall
-        last_wall = self._pending_last_wall
         self._pending_first_word_offset = None
         self._pending_last_word_offset = None
-        self._pending_first_wall = None
-        self._pending_last_wall = None
         self._pending_speakers = Counter()
         # Always drain the audio buffer at turn boundary even on empty
         # content so leftover frames don't bleed into the next turn's
@@ -431,9 +413,6 @@ class Transcriber(Agent):
             ):
                 started_at = self._stream_t0_wall + timedelta(seconds=first_word_offset)
                 ended_at = self._stream_t0_wall + timedelta(seconds=last_word_offset)
-            elif first_wall is not None and last_wall is not None:
-                started_at = first_wall
-                ended_at = last_wall
             else:
                 started_at = now
                 ended_at = now
@@ -534,12 +513,7 @@ class MultiUserTranscriber:
         self.ctx = ctx
         self.http_client = http_client
         self._sessions: dict[str, AgentSession] = {}
-        self._starting: set[str] = set()
         self._tasks: set[asyncio.Task] = set()
-        # LiveKit allows one primary (recorded) AgentSession per job. Claim it
-        # synchronously: participants already in the room when the agent joins
-        # connect back to back, before any session start has finished.
-        self._primary_claimed = False
 
     def start(self):
         self.ctx.room.on("participant_connected", self.on_participant_connected)
@@ -552,32 +526,18 @@ class MultiUserTranscriber:
         self.ctx.room.off("participant_disconnected", self.on_participant_disconnected)
 
     def on_participant_connected(self, participant: rtc.RemoteParticipant):
-        identity = participant.identity
-        if identity in self._sessions or identity in self._starting:
+        if participant.identity in self._sessions:
             return
 
-        primary = not self._primary_claimed
-        self._primary_claimed = True
-        self._starting.add(identity)
-        logger.info(f"starting transcription session for {identity}")
-        task = asyncio.create_task(self._start_session(participant, primary))
+        logger.info(f"starting transcription session for {participant.identity}")
+        task = asyncio.create_task(self._start_session(participant))
         self._tasks.add(task)
 
         def on_done(t: asyncio.Task):
-            self._tasks.discard(t)
-            self._starting.discard(identity)
-            if t.cancelled():
-                return
-            if t.exception() is not None:
-                if primary:
-                    self._primary_claimed = False
-                logger.error(
-                    "failed to start transcription session for %s",
-                    identity,
-                    exc_info=t.exception(),
-                )
-                return
-            self._sessions[identity] = t.result()
+            try:
+                self._sessions[participant.identity] = t.result()
+            finally:
+                self._tasks.discard(t)
 
         task.add_done_callback(on_done)
 
@@ -591,10 +551,9 @@ class MultiUserTranscriber:
         self._tasks.add(task)
         task.add_done_callback(lambda t: self._tasks.discard(t))
 
-    async def _start_session(
-        self, participant: rtc.RemoteParticipant, primary: bool
-    ) -> AgentSession:
+    async def _start_session(self, participant: rtc.RemoteParticipant) -> AgentSession:
         session = AgentSession(vad=self.ctx.proc.userdata["vad"])
+        is_first = len(self._sessions) == 0
         await session.start(
             agent=Transcriber(
                 participant_identity=participant.identity,
@@ -610,7 +569,7 @@ class MultiUserTranscriber:
                 audio_output=False,
                 participant_identity=participant.identity,
             ),
-            record=primary,
+            record=is_first,
         )
         return session
 

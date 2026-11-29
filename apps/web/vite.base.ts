@@ -10,29 +10,24 @@ import wasm from 'vite-plugin-wasm';
 import tsconfigpaths from 'vite-tsconfig-paths';
 // @ts-ignore
 import { browserslist, version } from './package.json';
-import { appBranding } from './scripts/app-branding';
-import { appLicenses } from './scripts/app-licenses';
-import { brandingAssets } from './scripts/branding-assets';
+import { unexpectedCostlySelectors } from './scripts/costly-selectors';
 import { devCompression } from './scripts/dev-compression';
 import { devHttps } from './scripts/dev-https';
 import { devExternalSourcemaps } from './scripts/dev-sourcemaps';
 import { hostedDevProxy } from './scripts/hosted-dev-proxy';
 import { keepImportMetaDev } from './scripts/keep-import-meta-dev';
 import { localDevServer } from './scripts/local-dev-server';
+import { sandboxedFrameBundle } from './scripts/sandboxed-frame-bundle';
 
-function readCommit(): string {
-  // Archive builds pass the commit through the existing bundle convention.
-  const fromEnv = process.env.GIT_SHA?.trim();
-  if (fromEnv) return fromEnv;
+function readShortSha(): string {
   try {
-    return execSync('git rev-parse HEAD').toString().trim();
+    return execSync('git rev-parse --short HEAD').toString().trim();
   } catch {
     return 'unknown';
   }
 }
 
-const appCommit = readCommit();
-const shortSha = appCommit.slice(0, 12);
+const shortSha = readShortSha();
 const appVersion = `${version}+${shortSha}`;
 /** Orders builds: a newer build takes the local cache over from older tabs. */
 const appBuildTime = Date.now();
@@ -200,6 +195,37 @@ function posthogSourceMapLimit(): Plugin {
       if (problems.length === 0) return;
       this.error(
         `PostHog cannot symbolicate these chunks (source maps are required and must be at most ${limitBytes} bytes): ${problems.join(', ')}. Split the chunk behind lazy() boundaries or in startupChunks().`
+      );
+    },
+  };
+}
+
+/**
+ * Every whole-page restyle (a custom property written on <html>, a theme
+ * switch) tests each element against Chrome's universal rules, and some of
+ * those cost every element real work: `:root ::selection` and
+ * `:where(.a, .b) *` once made a restyle three times slower. Fail the build
+ * on a new one; `scripts/costly-selectors.ts` says what counts and how to
+ * scope it.
+ */
+function costlySelectorBudget(): Plugin {
+  return {
+    name: 'costly-selector-budget',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const problems = Object.values(bundle).flatMap((file) => {
+        if (file.type !== 'asset' || !file.fileName.endsWith('.css')) return [];
+        const css =
+          typeof file.source === 'string'
+            ? file.source
+            : Buffer.from(file.source).toString('utf8');
+        return unexpectedCostlySelectors(css, file.fileName).map(
+          (selector) => `${selector} (${file.fileName})`
+        );
+      });
+      if (problems.length === 0) return;
+      this.error(
+        `These selectors make Chrome do work for every element on each whole-page restyle: ${problems.join(', ')}. Give the walk an ancestor class outside :is()/:where() (\`.x *\`, \`:where(.x) *\`), set a ::selection on the subtree root, or add the selector to ALLOWED_COSTLY_SELECTORS in scripts/costly-selectors.ts with why it must reach every element.`
       );
     },
   };
@@ -637,9 +663,7 @@ export const createAppViteConfig = (): UserConfigFn => {
     const NO_MINIFY = process.env.NO_MINIFY === 'true';
 
     return {
-      // The value must end with /. Vite's %BASE_URL% is the URL pathname, so
-      // "/app" becomes "/app" and "%BASE_URL%manifest.json" is "/appmanifest.json".
-      base: command === 'serve' ? '/' : '/app/',
+      base: command === 'serve' ? '/' : '/app',
       assetsInclude: ['**/*.glb'],
       css: {
         preprocessorMaxWorkers: true,
@@ -659,9 +683,6 @@ export const createAppViteConfig = (): UserConfigFn => {
         wasm(),
         loroAsyncWasm(),
         htmlPreloads(),
-        appBranding(),
-        brandingAssets(),
-        appLicenses(),
         tailwind(),
         solidSvg({ defaultAsComponent: true }),
         tsconfigpaths({
@@ -670,7 +691,9 @@ export const createAppViteConfig = (): UserConfigFn => {
         gitBranchHmrPlugin(),
         cloudFrontCompressionLimit(),
         posthogSourceMapLimit(),
+        costlySelectorBudget(),
         acyclicStartupChunks(),
+        sandboxedFrameBundle({ root: __dirname, minify: !NO_MINIFY }),
       ],
       define: defineEnv(ENV_MODE, command),
       clearScreen: false,
@@ -830,10 +853,14 @@ function defineEnv(mode: string, command: string) {
   });
   return {
     'import.meta.env.__APP_VERSION__': JSON.stringify(appVersion),
-    'import.meta.env.__APP_COMMIT__': JSON.stringify(appCommit),
     'import.meta.env.__APP_BUILD_TIME__': JSON.stringify(appBuildTime),
-    'import.meta.env.__VITE_COMMAND__': JSON.stringify(command),
     'import.meta.env.ASSETS_PATH': JSON.stringify(getAssetsPath(mode, command)),
+    // index.html preconnects to the API gateway; keep in sync with servers.ts.
+    'import.meta.env.GATEWAY_ORIGIN': JSON.stringify(
+      mode === 'development'
+        ? 'https://dev-gateway.macro.com'
+        : 'https://gateway.macro.com'
+    ),
     'import.meta.env.__LOCAL_DOCKER__': process.env.LOCAL_DOCKER === 'true',
     'import.meta.env.__LOCAL_JWT__': JSON.stringify(process.env.LOCAL_JWT),
     'import.meta.env.__GIT_BRANCH__': JSON.stringify(

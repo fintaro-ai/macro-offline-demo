@@ -56,14 +56,6 @@ describe('DefaultDocumentNameResolver', () => {
     expect(name).toBe('Test Subject');
   });
 
-  it('leaves out the name when the preview request fails', async () => {
-    getItemPreview.mockRejectedValue(new Error('unavailable'));
-
-    expect(
-      await DefaultDocumentNameResolver('doc-1', 'document')
-    ).toBeUndefined();
-  });
-
   it('skips the preview fetch for entity types without a preview fetcher', async () => {
     const name = await DefaultDocumentNameResolver('team-1', 'team');
 

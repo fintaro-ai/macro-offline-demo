@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import HeadCircuit from '@icon/system/regular/head-circuit.svg';
 import UserGear from '@icon/system/regular/user-gear.svg';
 import type { NamedTool } from '@service-cognition/generated/tools/tool';
@@ -10,7 +9,7 @@ import { Tool } from './Tool';
 import { createToolRenderer } from './ToolRenderer';
 
 const HARNESS_NAMES: Record<string, string> = {
-  'in-memory': APP_NAME,
+  'in-memory': 'Macro',
   cursor: 'Cursor',
   macrod: 'Self-hosted harness',
 };

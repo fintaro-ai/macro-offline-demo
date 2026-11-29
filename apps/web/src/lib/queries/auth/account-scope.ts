@@ -7,32 +7,25 @@ import {
   partialMatchKey,
 } from '@tanstack/solid-query';
 import { createSignal } from 'solid-js';
-import { callKeys } from '../call/keys';
 import { channelKeys } from '../channel/keys';
+import { forgetOwnChannelWrites } from '../channel/own-writes';
 import { queryClient } from '../client';
 import { emailKeys } from '../email/keys';
 import { authKeys } from './keys';
 
 const ACCOUNT_SOURCE_PREFIXES = [
-  [...callKeys._def, 'voice'],
-  channelKeys.listChannels._def,
-  channelKeys.activity._def,
+  channelKeys.directory._def,
   channelKeys.quickAccessGraphql._def,
   emailKeys.links._def,
   emailKeys.linksHealthProbe._def,
+  emailKeys.userLabels._def,
   authKeys.userNameSelf._def,
-  authKeys.userConsent.queryKey,
-  authKeys.workspaceTerms._def,
   scheduledActionKeys.draftJobs.queryKey,
 ];
 
 /** Captured before async work; a new login fences even a return to the same account. */
 export type QueryAccount = { userId: string; session: number };
-const [session, setSession] = createSignal({
-  epoch: 0,
-  pending: false,
-  workspaceRegistration: false,
-});
+const [session, setSession] = createSignal({ epoch: 0, pending: false });
 let stopWaitingForIdentity: (() => void) | undefined;
 
 export class QueryAccountChangedError extends Error {
@@ -58,12 +51,6 @@ export function queryAccountSessionPending(): boolean {
  * changes it, even to the same account, and a failed identity read doesn't. */
 export function queryAccountSession(): number {
   return session().epoch;
-}
-
-/** Whether this account session came through Macro's registration flow. */
-export function isWorkspaceRegistration(epoch: number): boolean {
-  const current = session();
-  return current.epoch === epoch && current.workspaceRegistration;
 }
 
 export function currentQueryAccount(): QueryAccount | undefined {
@@ -119,15 +106,15 @@ export function mutationQueryAccount(
 
 /** Keep the app shell's retained identity, but stop account-source reads until
  * a new auth request confirms the replacement session. Cached/manual writes
- * cannot reopen this gate. An old auth request is canceled before invalidation. */
-export async function resetQueryAccountSession(options?: {
-  workspaceRegistration?: boolean;
-}): Promise<void> {
+ * cannot reopen this gate. An old auth request is canceled before invalidation.
+ * The channel writes the old sign-in made, which directories lay over what
+ * they read, go with its queries. */
+export async function resetQueryAccountSession(): Promise<void> {
   stopWaitingForIdentity?.();
   resetMacroApiToken();
   const epoch = session().epoch + 1;
-  const workspaceRegistration = options?.workspaceRegistration === true;
-  setSession({ epoch, pending: true, workspaceRegistration });
+  setSession({ epoch, pending: true });
+  forgetOwnChannelWrites(queryClient);
   const cache = queryClient.getQueryCache();
   for (const query of cache.findAll({
     predicate: (query) =>
@@ -155,6 +142,6 @@ export async function resetQueryAccountSession(options?: {
       return;
     stopWaitingForIdentity?.();
     stopWaitingForIdentity = undefined;
-    setSession({ epoch, pending: false, workspaceRegistration });
+    setSession({ epoch, pending: false });
   });
 }

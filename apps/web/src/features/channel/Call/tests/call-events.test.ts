@@ -28,20 +28,6 @@ describe('isCallEventType', () => {
 });
 
 describe('parseCallEvent', () => {
-  it('accepts only a call-scoped voice invalidation, never voice control data', () => {
-    expect(
-      parseCallEvent(
-        'call_voice_changed',
-        wire({ call_id: 'call-a', paused: true })
-      )
-    ).toEqual({ type: 'call_voice_changed', callId: 'call-a' });
-    expect(
-      parseCallEvent('call_voice_changed', wire({ call_id: 1 }))
-    ).toBeNull();
-    expect(
-      parseCallEvent('call_voice_changed', wire({ paused: false }))
-    ).toBeNull();
-  });
   it('parses call_started from a JSON string', () => {
     expect(
       parseCallEvent(

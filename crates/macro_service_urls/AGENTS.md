@@ -38,11 +38,6 @@ service and gateway, resolved from `macro_env::Environment` with an
 
 ## Agent service URLs
 
-`AppServiceUrl` uses the workspace origin in production; its standard process
-override still wins. Public OAuth identities keep their separately registered
-defaults and overrides. See `docs/guides/app-domain-migration.md` for the copies
-and operator checklist.
-
 Cognition, scheduling, preview control, and public MCP have distinct API base
 paths but share the agent harness process. `McpPublicUrl` and
 `CognitionPublicUrl` separately preserve the registered public OAuth identities;

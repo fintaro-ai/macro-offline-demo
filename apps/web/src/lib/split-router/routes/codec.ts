@@ -240,20 +240,16 @@ function panesSearch(
   routes: SplitRoutesManifest,
   entries: readonly Entry[],
   previousSearch: string,
-  layout: LayoutShape | undefined,
-  keepExternalSearch: boolean | undefined
+  layout: LayoutShape | undefined
 ): string {
+  const owned = externalSearchKeys(routes, entries);
+  const keepsAll = keepsAllExternalSearch(routes, entries);
   const query = new URLSearchParams();
 
-  if (!keepExternalSearch) {
-    const owned = externalSearchKeys(routes, entries);
-    const keepsAll = keepsAllExternalSearch(routes, entries);
-    for (const [key, value] of new URLSearchParams(previousSearch)) {
-      const external = !isSplitSearchKey(key) && key !== LAYOUT_SEARCH_KEY;
-      if (external && (keepsAll || owned.includes(key))) {
-        query.append(key, value);
-      }
-    }
+  for (const [key, value] of new URLSearchParams(previousSearch)) {
+    const external = !isSplitSearchKey(key) && key !== LAYOUT_SEARCH_KEY;
+    const keep = external && (keepsAll || owned.includes(key));
+    if (keep) query.append(key, value);
   }
 
   const paneSearch = entries.map((entry) =>
@@ -266,24 +262,6 @@ function panesSearch(
   query.sort();
 
   const search = query.toString();
-
-  if (keepExternalSearch) {
-    // Preserve the incoming spelling and order when pane state is unchanged.
-    const external: string[] = [];
-    const pane: string[] = [];
-    for (const field of previousSearch.slice(1).split('&')) {
-      const key = new URLSearchParams(`?${field}`).keys().next().value;
-      if (key && (isSplitSearchKey(key) || key === LAYOUT_SEARCH_KEY)) {
-        pane.push(field);
-      } else if (field) {
-        external.push(field);
-      }
-    }
-    if (sortedQuery(pane.join('&')) === search) return previousSearch;
-
-    const combined = [...external, search].filter(Boolean).join('&');
-    return combined ? `?${combined}` : '';
-  }
 
   return search ? `?${search}` : '';
 }
@@ -304,21 +282,11 @@ export function encodePanes(
   routes: SplitRoutesManifest,
   panes: readonly EncodedPane[],
   previous: Pick<ExternalLocation, 'path' | 'search' | 'hash'>,
-  options: {
-    keepHash?: boolean;
-    keepExternalSearch?: boolean;
-    layout?: LayoutShape;
-  } = {}
+  options: { keepHash?: boolean; layout?: LayoutShape } = {}
 ): ExternalLocation {
   const entries = panes.map(({ entry }) => entry);
   const path = panesPath(routes, entries);
-  const search = panesSearch(
-    routes,
-    entries,
-    previous.search,
-    options.layout,
-    options.keepExternalSearch
-  );
+  const search = panesSearch(routes, entries, previous.search, options.layout);
   const samePath = normalizePath(path) === normalizePath(previous.path);
   const keepHash = options.keepHash || samePath;
 

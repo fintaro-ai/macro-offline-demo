@@ -1,23 +1,25 @@
+use crate::api::context::ApiContext;
 use crate::api::context::{AuthorizationService, EntityAccessService};
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json, extract};
+use entity_access::domain::models::EntityPermission;
 use entity_access::inbound::axum_extractors::ProjectBodyAccessLevelExtractorV2;
+use entity_access::inbound::axum_extractors::ThreadAccessLevelExtractor;
+use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
 use macro_db_client::share_permission::edit::edit_thread_permission;
-use macro_middleware::cloud_storage::thread::ensure_thread_exists::ThreadSharePermissionId;
 use model::response::{
     ErrorResponse, GenericErrorResponse, GenericSuccessResponse, SuccessResponse,
 };
-use models_permissions::share_permission::access_level::EditAccessLevel;
-use sqlx::PgPool;
-use std::sync::Arc;
-
-use super::EditThreadAccess;
+use model::thread::EmailThreadPermission;
+use models_permissions::share_permission::access_level::{
+    AccessLevel, EditAccessLevel, OwnerAccessLevel,
+};
 
 #[derive(serde::Deserialize)]
 pub struct ThreadParams {
-    pub thread_id: uuid::Uuid,
+    pub thread_id: String,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Debug, utoipa::ToSchema)]
@@ -46,12 +48,17 @@ pub struct PatchThreadRequestV2 {
             (status = 500, body=GenericErrorResponse),
     )
 )]
-#[tracing::instrument(skip_all, fields(thread_id = %thread.thread_id))]
+#[tracing::instrument(skip(ctx, user, project, thread_access), fields(user_id=?user.authorization.user.macro_user_id))]
 pub async fn edit_thread_handler(
-    _thread_access: Extension<Arc<EditThreadAccess>>,
-    State(db): State<PgPool>,
-    Extension(ThreadSharePermissionId(share_permission_id)): Extension<ThreadSharePermissionId>,
-    thread: extract::Path<ThreadParams>,
+    thread_access: ThreadAccessLevelExtractor<
+        OwnerAccessLevel,
+        EntityAccessService,
+        AuthorizationService,
+    >,
+    State(ctx): State<ApiContext>,
+    user: MacroAuthorizationExtractor<AuthorizationService, UserOrInternal>,
+    thread_context: Extension<EmailThreadPermission>,
+    extract::Path(ThreadParams { thread_id }): extract::Path<ThreadParams>,
     project: ProjectBodyAccessLevelExtractorV2<
         EditAccessLevel,
         PatchThreadRequestV2,
@@ -74,8 +81,33 @@ pub async fn edit_thread_handler(
             .into_response());
     }
 
+    let access_level = match thread_access.entity_access_receipt.entity_permission() {
+        EntityPermission::AccessLevel { access_level } => *access_level,
+        _ => AccessLevel::Owner,
+    };
+
+    if req.project_id.is_some() && access_level != AccessLevel::Owner {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(ErrorResponse {
+                message: "you do not have valid permissions to move this item".into(),
+            }),
+        )
+            .into_response());
+    }
+
+    if req.share_permission.is_some() && access_level != AccessLevel::Owner {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(ErrorResponse {
+                message: "you do not have valid permission to modify share permissions".into(),
+            }),
+        )
+            .into_response());
+    }
+
     if let Some(share_permission) = req.share_permission {
-        let mut tx = db.begin().await.map_err(|e| {
+        let mut tx = ctx.db.begin().await.map_err(|e| {
             tracing::error!(error=?e, "unable to edit thread");
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -88,8 +120,8 @@ pub async fn edit_thread_handler(
 
         edit_thread_permission(
             &mut tx,
-            &thread.thread_id,
-            &share_permission_id,
+            &macro_uuid::string_to_uuid(&thread_id).unwrap(),
+            &thread_context.share_permission_id,
             &share_permission,
         )
         .await

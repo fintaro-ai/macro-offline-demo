@@ -1,5 +1,4 @@
-import { APP_NAME } from '@core/constant/appName';
-import type { EmailConnectionProviders } from '@service-auth/generated/schemas';
+import { fetchEmailConnectionProviders } from '@queries/auth/outlook-link';
 import {
   Button,
   Dialog,
@@ -7,18 +6,10 @@ import {
   openDialog,
   Panel,
 } from '@ui';
-import { Match, type Owner, Show, Switch } from 'solid-js';
-import {
-  type ConnectIntent,
-  connectableProviders,
-  type EmailProvider,
-} from './mailbox';
+import { type Owner, onCleanup, runWithOwner, Show } from 'solid-js';
 import { OutlookBetaBadge } from './OutlookBetaBadge';
 
-export type { EmailProvider } from './mailbox';
-
-/** How Google is offered: as a Gmail mailbox, for its calendar alone, or not. */
-export type GoogleOffer = 'mailbox' | 'calendar' | 'none';
+export type EmailProvider = 'GMAIL' | 'OUTLOOK';
 
 /**
  * Shared provider choice for onboarding, empty states and additional inboxes.
@@ -29,13 +20,8 @@ export function EmailProviderDialog(
     onSelect: (provider: EmailProvider) => void;
     disabled?: boolean;
     outlookAvailable: boolean;
-    /** Defaults to a Gmail mailbox. */
-    google?: GoogleOffer;
-    /** The grant includes calendar permissions, which Google shows unchecked. */
-    calendarConsent?: boolean;
   }
 ) {
-  const google = () => props.google ?? 'mailbox';
   return (
     <Dialog
       open={props.open}
@@ -46,53 +32,30 @@ export function EmailProviderDialog(
       <Panel depth={2} class="rounded-xl">
         <Panel.Header class="px-6">
           <Dialog.Title class="text-ink text-sm font-semibold">
-            {google() === 'calendar' ? 'Connect calendar' : 'Connect email'}
+            Connect email
           </Dialog.Title>
         </Panel.Header>
         <Panel.Body class="p-6 font-sans flex flex-col gap-3">
           <Dialog.Description class="text-ink-muted text-sm/tight">
-            <Switch>
-              <Match when={google() === 'mailbox' && props.outlookAvailable}>
-                Connect Gmail, Outlook.com, or an individual Microsoft 365
-                account.
-              </Match>
-              <Match when={google() === 'mailbox'}>
-                Connect a Gmail or Google Workspace account.
-              </Match>
-              <Match when={google() === 'calendar' && props.outlookAvailable}>
-                Connect Google Calendar, Outlook.com, or an individual Microsoft
-                365 account.
-              </Match>
-              <Match when={google() === 'calendar'}>
-                Connect a Google account for its calendar.
-              </Match>
-              <Match when={props.outlookAvailable}>
-                Connect Outlook.com or an individual Microsoft 365 account.
-              </Match>
-            </Switch>
-          </Dialog.Description>
-          <Show when={props.calendarConsent && google() !== 'none'}>
-            <p class="text-ink-muted text-sm/tight">
-              Google leaves its permission boxes unticked. Tick both Google
-              Calendar permissions before you press Continue, or the account
-              will not be connected.
-            </p>
-          </Show>
-          <Show when={google() === 'mailbox'}>
-            <p class="text-ink-muted text-sm/tight">
-              {APP_NAME} connects an account's email and calendar together, so
-              keep the email permissions checked on the provider's screen.
-            </p>
-          </Show>
-          <Show when={google() !== 'none'}>
-            <Button
-              variant="secondary"
-              disabled={props.disabled}
-              onClick={() => props.onSelect('GMAIL')}
+            <Show
+              when={props.outlookAvailable}
+              fallback="Connect a Gmail or Google Workspace account."
             >
-              {google() === 'calendar' ? 'Google Calendar' : 'Gmail'}
-            </Button>
-          </Show>
+              Connect Gmail, Outlook.com, or an individual Microsoft 365
+              account.
+            </Show>
+          </Dialog.Description>
+          <p class="text-ink-muted text-sm/tight">
+            Macro connects an account's email and calendar together, so keep the
+            email permissions checked on the provider's screen.
+          </p>
+          <Button
+            variant="secondary"
+            disabled={props.disabled}
+            onClick={() => props.onSelect('GMAIL')}
+          >
+            Gmail
+          </Button>
           <Show when={props.outlookAvailable}>
             <Button
               variant="secondary"
@@ -117,28 +80,34 @@ export function EmailProviderDialog(
 }
 
 /**
- * Cancellation resolves without starting an OAuth attempt. With a single
- * provider on offer for the intent there is nothing to choose; with none
- * (Gmail off for a mailbox, Outlook unavailable) nothing starts.
+ * Cancellation and owner disposal resolve without starting an OAuth attempt.
+ * With Gmail the only provider on offer, there is nothing to choose.
  */
 export async function selectEmailProvider(
-  owner: Owner | null,
-  intent: ConnectIntent,
-  providers: EmailConnectionProviders
+  owner: Owner | null
 ): Promise<EmailProvider | undefined> {
-  const available = connectableProviders(providers, intent);
-  if (available.length === 0) return undefined;
-  // Google shows its calendar permissions unticked and connects nothing when
-  // they stay that way, so the hint is shown even with no choice to make.
-  const calendarConsent = intent === 'calendar' && available.includes('GMAIL');
-  if (available.length === 1 && !calendarConsent) return available[0];
+  // Registered before the read: a caller gone by the time it answers must not
+  // be sent to a consent screen.
+  let disposed = false;
+  if (owner)
+    runWithOwner(owner, () =>
+      onCleanup(() => {
+        disposed = true;
+      })
+    );
+  let outlookAvailable = false;
+  try {
+    outlookAvailable = (await fetchEmailConnectionProviders()).outlook;
+  } catch {
+    /* Gmail remains available when the availability read fails. */
+  }
+  if (disposed) return undefined;
+  if (!outlookAvailable) return 'GMAIL';
   let selected: EmailProvider | undefined;
   const handle = openDialog(
     EmailProviderDialog,
     {
-      outlookAvailable: available.includes('OUTLOOK'),
-      google: providers.gmail ? 'mailbox' : 'calendar',
-      calendarConsent,
+      outlookAvailable: true,
       onSelect: (provider) => {
         selected = provider;
         handle.close();

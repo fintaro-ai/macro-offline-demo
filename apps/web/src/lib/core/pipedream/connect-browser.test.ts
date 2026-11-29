@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mountPipedreamBrowserConnect } from './connect-browser';
 
@@ -63,7 +62,7 @@ describe('browser connection handoff', () => {
     );
     mountPipedreamBrowserConnect(document.body);
     expect(document.querySelector('iframe')).toBeNull();
-    expect(document.body.textContent).toContain(`Start again in ${APP_NAME}`);
+    expect(document.body.textContent).toContain('Start again in Macro');
     expect(location.hash).toBe('');
   });
 });

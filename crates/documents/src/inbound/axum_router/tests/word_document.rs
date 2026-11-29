@@ -137,7 +137,6 @@ async fn edits_by_a_bot_are_made_for_its_acting_user_and_signed_with_their_name(
     assert_eq!(claims["access_level"], "edit");
     assert_eq!(claims["user_id"], JWT_USER_ID);
     assert_eq!(claims["actor"], BotId::TEST_A.into_storage_id().to_string());
-    assert_eq!(claims["bot_scope"], "user");
 }
 
 #[tokio::test]

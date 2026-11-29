@@ -157,94 +157,13 @@ fn extractors_enforce_scope_permission_and_credential_source() {
             StatusCode::UNAUTHORIZED,
         ),
     ] {
-        let mut request = Request::builder()
+        let request = Request::builder()
             .uri(&path)
             .header(header, value)
             .body(Body::empty())
             .unwrap();
-        request
-            .extensions_mut()
-            .insert(current_access(Some(AccessLevel::Owner)));
         let response = futures::executor::block_on(router.call(request)).unwrap();
         assert_eq!(response.status(), status, "{path}");
-    }
-}
-
-fn current_access(level: Option<AccessLevel>) -> CurrentAccess {
-    CurrentAccess::Known {
-        document_id: "document-a".into(),
-        principal: crate::domain::session_access::Principal {
-            user_id: None,
-            actor: None,
-            bot_scope: None,
-        },
-        level,
-        checked_at: 0,
-    }
-}
-
-#[test]
-fn extractors_require_and_apply_current_access() {
-    let secrets = Secrets {
-        internal_api_secret: "internal".into(),
-        document_permissions_secret: "secret".into(),
-    };
-    let mut router = Router::new()
-        .route(
-            "/document/{document_id}/view",
-            get(|_: ViewAccess| async {}),
-        )
-        .route(
-            "/document/{document_id}/edit",
-            get(|_: EditAccess| async {}),
-        )
-        .route(
-            "/document/{document_id}/signed",
-            get(|access: SignedDocumentAccess| async move {
-                match access.access.require_edit() {
-                    Ok(()) => StatusCode::OK,
-                    Err(_) => StatusCode::FORBIDDEN,
-                }
-            }),
-        )
-        .route(
-            "/document/{document_id}/connect",
-            get(|access: SocketAccess| async move {
-                assert_eq!(access.claims.access_level, AccessLevel::View);
-                assert!(access.claims.expires_at.is_some());
-            }),
-        )
-        .with_state(secrets);
-    let edit = macro_sync_service_jwt::encode(
-        &serde_json::json!({"document_id": "document-a", "access_level": "edit", "exp": usize::MAX / 2}),
-        "secret",
-    )
-    .unwrap();
-    let cases = [
-        (None, [503, 503, 503, 503]),
-        (Some(CurrentAccess::Unavailable), [503, 503, 503, 503]),
-        (Some(current_access(None)), [401, 401, 401, 401]),
-        (
-            Some(current_access(Some(AccessLevel::View))),
-            [200, 401, 403, 200],
-        ),
-    ];
-    for (current, expected) in cases {
-        for (route, status) in ["view", "edit", "signed", "connect"]
-            .into_iter()
-            .zip(expected)
-        {
-            let mut request = Request::builder()
-                .uri(format!("/document/document-a/{route}?token={edit}"))
-                .header("authorization", format!("Bearer {edit}"))
-                .body(Body::empty())
-                .unwrap();
-            if let Some(current) = current.clone() {
-                request.extensions_mut().insert(current);
-            }
-            let response = futures::executor::block_on(router.call(request)).unwrap();
-            assert_eq!(response.status().as_u16(), status, "{route}");
-        }
     }
 }
 
@@ -342,26 +261,41 @@ fn surface_extractors_reject_document_and_cross_surface_grants() {
 }
 
 #[test]
-fn an_empty_internal_key_authorizes_nothing() {
-    for (configured, provided, authorized) in [
-        ("", "", false),
-        ("internal", "", false),
-        ("", "internal", false),
-        ("internal", "internal", true),
-    ] {
-        let secrets = Secrets {
-            internal_api_secret: configured.into(),
+fn import_links_require_internal_and_exact_owner_credentials() {
+    let mut router = Router::new()
+        .route(
+            "/document/{document_id}/import-links",
+            axum::routing::post(|_: ImportLinkAccess| async {}),
+        )
+        .with_state(Secrets {
+            internal_api_secret: "internal".into(),
             document_permissions_secret: "secret".into(),
-        };
-        let (parts, ()) = Request::builder()
-            .header(header_names::MACRO_INTERNAL_AUTH_KEY_HEADER_KEY, provided)
-            .body(())
-            .unwrap()
-            .into_parts();
-        assert_eq!(
-            internal(&parts, &secrets),
-            authorized,
-            "{configured:?} {provided:?}"
-        );
+        });
+
+    let token = |permission| {
+        let token = macro_sync_service_jwt::encode(
+            &serde_json::json!({ "document_id": "a", "access_level": permission, "exp": usize::MAX / 2 }),
+            "secret",
+        ).unwrap();
+        format!("Bearer {token}")
+    };
+
+    for (document, internal, authorization, expected) in [
+        ("a", false, Some(token("owner")), StatusCode::UNAUTHORIZED),
+        ("a", true, None, StatusCode::UNAUTHORIZED),
+        ("a", true, Some(token("edit")), StatusCode::FORBIDDEN),
+        ("b", true, Some(token("owner")), StatusCode::UNAUTHORIZED),
+        ("a", true, Some(token("owner")), StatusCode::OK),
+    ] {
+        let mut request = Request::post(format!("/document/{document}/import-links"));
+        if internal {
+            request = request.header("x-internal-auth-key", "internal");
+        }
+        if let Some(authorization) = authorization {
+            request = request.header("authorization", authorization);
+        }
+        let response =
+            futures::executor::block_on(router.call(request.body(Body::empty()).unwrap())).unwrap();
+        assert_eq!(response.status(), expected);
     }
 }

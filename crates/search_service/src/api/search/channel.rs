@@ -320,12 +320,13 @@ pub async fn name_handler(
     extract::Query(query_params): extract::Query<SearchPaginationParams>,
     extract::Json(req): extract::Json<ChannelNameSearchRequest>,
 ) -> Result<Json<ChannelNameSearchResponse>, SearchError> {
-    let user = authorization
+    let user_context = authorization
         .authorization
         .acting_user
         .as_ref()
-        .ok_or(SearchError::NoUserId)?;
-    let user_context = &user.user_context;
+        .ok_or(SearchError::NoUserId)?
+        .user_context
+        .clone();
 
     let query = trimmed_query(&req.query)?;
     let page_size = query_params.page_size.unwrap_or(10);
@@ -348,6 +349,7 @@ pub async fn name_handler(
         &user_id,
         &filters,
         query.to_string(),
+        &[],
         req.match_type == MatchType::Exact,
         page_size,
         cursor,
@@ -359,7 +361,6 @@ pub async fn name_handler(
         _ => None,
     };
 
-    ctx.record_search(&user.macro_user_id, results.len());
     Ok(Json(ChannelNameSearchResponse {
         results,
         next_cursor,
@@ -466,7 +467,6 @@ pub async fn handler(
     .channel_ids;
 
     if channel_ids.is_empty() {
-        ctx.record_search(&authorization.authorization.user.macro_user_id, 0);
         return Ok(Json(ChannelSearchResponse {
             results: vec![],
             next_cursor: None,
@@ -509,14 +509,6 @@ pub async fn handler(
         _ => None,
     };
 
-    let message_hits = results
-        .iter()
-        .map(|result| result.extra.channel_message_search_results.len())
-        .sum();
-    ctx.record_search(
-        &authorization.authorization.user.macro_user_id,
-        message_hits,
-    );
     Ok(Json(ChannelSearchResponse {
         results,
         next_cursor,

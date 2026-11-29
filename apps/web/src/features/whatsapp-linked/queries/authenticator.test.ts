@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { describe, expect, it, vi } from 'vitest';
 
 const invoke = vi.hoisted(() => vi.fn());
@@ -36,7 +35,7 @@ describe('authenticateWhatsAppPasskey', () => {
     );
     const result = await authenticateWhatsAppPasskey('p', {}, vi.fn());
     expect(result._unsafeUnwrapErr().message).toBe(
-      `Update ${APP_NAME} desktop to confirm WhatsApp passkeys, then try again.`
+      'Update Macro desktop to confirm WhatsApp passkeys, then try again.'
     );
   });
 

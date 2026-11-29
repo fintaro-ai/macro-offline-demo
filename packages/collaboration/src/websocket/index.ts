@@ -24,10 +24,7 @@ export {
 } from './core/websocket-event';
 export type { WebsocketOptions } from './core/websocket-options';
 export type { WebsocketConnectionRetryOptions } from './core/websocket-retry-options';
-export {
-  UrlRefusedError,
-  type UrlResolver,
-} from './core/websocket-url-resolver';
+export type { UrlResolver } from './core/websocket-url-resolver';
 export {
   createReconnectEffect,
   createSocketEffect,

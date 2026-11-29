@@ -1,4 +1,3 @@
-import { useIsAuthenticated } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import { notificationServiceClient } from '@service-notification/client';
@@ -65,20 +64,14 @@ function sectionSettingsQueryOptions(enabled: boolean) {
 export function useChannelNotificationSettingsQuery(
   enabled: Accessor<boolean>
 ) {
-  const authenticated = useIsAuthenticated();
-  return useQuery(() =>
-    channelSettingsQueryOptions(authenticated() === true && enabled())
-  );
+  return useQuery(() => channelSettingsQueryOptions(enabled()));
 }
 
 /** The viewer's Chat sections that have notification settings. */
 export function useSectionNotificationSettingsQuery(
   enabled: Accessor<boolean>
 ) {
-  const authenticated = useIsAuthenticated();
-  return useQuery(() =>
-    sectionSettingsQueryOptions(authenticated() === true && enabled())
-  );
+  return useQuery(() => sectionSettingsQueryOptions(enabled()));
 }
 
 function sameSection(left: ChannelSection, right: ChannelSection): boolean {

@@ -3,14 +3,9 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import {
   type AudioReceiverStats,
   type RemoteAudioTrack,
-  type RemoteParticipant,
   type Room,
   Track,
 } from 'livekit-client';
-import {
-  type ExpectedVoiceParticipant,
-  isVisibleCallParticipant,
-} from './core/voice-participant';
 
 const SAMPLE_INTERVAL_MS = 30_000;
 // Concealment is the perceptual metric for "muddled/underwater" playback:
@@ -37,9 +32,7 @@ type Cursor = {
  */
 export function startReceiverStatsSampling(
   room: Room,
-  context: { channelId: string; callId?: string },
-  expectedVoiceParticipant: () => ExpectedVoiceParticipant | undefined = () =>
-    undefined
+  context: { channelId: string; callId?: string }
 ): () => void {
   const cursors = new Map<string, Cursor>();
   let sampledIntervals = 0;
@@ -48,25 +41,14 @@ export function startReceiverStatsSampling(
   let maxPacketLossRate = 0;
   let maxJitter = 0;
 
-  async function sampleTrack(
-    participant: RemoteParticipant,
-    track: RemoteAudioTrack
-  ) {
+  async function sampleTrack(identity: string, track: RemoteAudioTrack) {
     let stats: AudioReceiverStats | undefined;
     try {
       stats = await track.getReceiverStats();
     } catch {
       return;
     }
-    if (
-      !stats ||
-      stopped ||
-      room.remoteParticipants.get(participant.identity) !== participant ||
-      !isVisibleCallParticipant(participant, expectedVoiceParticipant()) ||
-      participant.getTrackPublication(Track.Source.Microphone)?.track !== track
-    )
-      return;
-    const identity = participant.identity;
+    if (!stats) return;
 
     const prev = cursors.get(identity);
     const cursor: Cursor = {
@@ -106,14 +88,13 @@ export function startReceiverStatsSampling(
 
   function sampleAll() {
     for (const participant of room.remoteParticipants.values()) {
-      if (!isVisibleCallParticipant(participant, expectedVoiceParticipant()))
-        continue;
+      if (participant.isAgent) continue;
       const track = participant.getTrackPublication(
         Track.Source.Microphone
       )?.track;
       if (!track || track.kind !== Track.Kind.Audio) continue;
       fireAndForget(
-        sampleTrack(participant, track as RemoteAudioTrack),
+        sampleTrack(participant.identity, track as RemoteAudioTrack),
         'channel-call'
       );
     }

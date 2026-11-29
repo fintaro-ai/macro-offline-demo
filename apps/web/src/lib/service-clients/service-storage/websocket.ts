@@ -1,13 +1,12 @@
-import { ENABLE_STORAGE_WEBSOCKET } from '@core/constant/featureFlags';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import {
-  ConstantBackoff,
+  ExponentialBackoff,
   type Websocket,
   WebsocketBuilder,
   WebsocketEvent,
 } from '@macro-inc/collaboration/websocket';
 import { createWebsocketStateSignal } from '@macro-inc/collaboration/websocket/solid/state-signal';
-import { createEffect, createSignal, onCleanup } from 'solid-js';
+import { createEffect, createRoot, createSignal, onCleanup } from 'solid-js';
 import { v7 as uuidv7 } from 'uuid';
 import { createSessionWebsocketTelemetry } from '../session-websocket-telemetry';
 
@@ -27,10 +26,14 @@ export const storageSessionTelemetry = createSessionWebsocketTelemetry(
   () => SERVER_HOSTS['websocket-service']
 );
 
+// Retry without limit while the session is signed in (the session closes the
+// socket on sign-out). An API outage fires no browser `online` or
+// `visibilitychange` event, so a retry cap left the socket closed for good.
+// The wait doubles from 2 s up to 16 s, so a long outage costs few attempts
+// and recovery takes at most 16 s.
 const ws = new WebsocketBuilder(storageSessionTelemetry.resolveUrl)
   .withAutoConnect(false)
-  .withBackoff(new ConstantBackoff(2_000))
-  .withMaxRetries(20)
+  .withBackoff(new ExponentialBackoff(1_000, 4))
   .onOpen(storageSessionTelemetry.opened)
   .onError(storageSessionTelemetry.failed)
   .onClose((_, event) => storageSessionTelemetry.closed(event))
@@ -59,16 +62,12 @@ function handleVisibilityChange() {
 // When the browser regains connectivity or a background tab becomes visible,
 // kick the connection immediately instead of waiting for heartbeat/backoff
 // timers, which may have been throttled while the tab was stale.
-if (
-  ENABLE_STORAGE_WEBSOCKET &&
-  typeof window !== 'undefined' &&
-  typeof document !== 'undefined'
-) {
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   window.addEventListener('online', reconnectIfDisconnected);
   document.addEventListener('visibilitychange', handleVisibilityChange);
 }
 
-const _state = createWebsocketStateSignal(ws);
+const _state = createRoot(() => createWebsocketStateSignal(ws));
 
 type WebSocketJobConfig<T, R, D, U> = {
   // websocket request data
@@ -87,12 +86,6 @@ export function createWebSocketJob<T, R, D, U>({
   processResult,
   handleSuccess,
 }: WebSocketJobConfig<T, R, D, U>): Promise<R> {
-  if (!ENABLE_STORAGE_WEBSOCKET) {
-    return Promise.reject(
-      new Error(`${action} is not available: storage websocket is disabled`)
-    );
-  }
-
   return new Promise((resolve, reject) => {
     const [jobId, setJobId] = createSignal<string | null>(null);
     const [failed, setFailed] = createSignal(false);

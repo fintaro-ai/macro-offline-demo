@@ -13,17 +13,21 @@ mod upload_folder;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashMap;
+
 use entity_registry::BotFacts;
 use entity_registry_db_utils::{NewEntityRecord, OwnedEntityRegistrar, RegisteredEntityType};
-use macro_user_id::user_id::MacroUserIdStr;
-use model::project::{BasicProject, Project, ProjectWithUploadRequest};
+use model::project::{
+    BasicProject, Project, ProjectPreviewData, ProjectPreviewV2, ProjectWithUploadRequest,
+    WithProjectId,
+};
 use model_owner::Owner;
 use models_permissions::share_permission::{LinkShare, TeamLinkShareDefault};
 use sqlx::{PgPool, Postgres, Transaction};
 
 use crate::domain::models::{
-    CreateProjectArgs, EditProjectArgs, MarkedUploadedTree, ProjectError, ProjectPathEntry,
-    ProjectTree, PurgedProjectTree, RevertDeleteResult, SoftDeleteResult, UploadFolderRepoArgs,
+    CreateProjectArgs, EditProjectArgs, MarkedUploadedTree, ProjectError, ProjectTree,
+    PurgedProjectTree, RevertDeleteResult, SoftDeleteResult, UploadFolderRepoArgs,
 };
 use crate::domain::ports::ProjectRepo;
 
@@ -323,6 +327,47 @@ impl<B: BotFacts + 'static> ProjectRepo for PgProjectRepo<B> {
         share::get_project_share_permission(&self.pool, project_id).await
     }
 
+    #[tracing::instrument(skip_all, fields(folder_id = %project_id), err)]
+    async fn folder_has_explicit_grant(
+        &self,
+        project_id: uuid::Uuid,
+        owner: &Owner,
+    ) -> Result<bool, Self::Err> {
+        let mut transaction = self.pool.begin().await?;
+        let ancestors =
+            entity_access_db_utils::walk_up_project_tree(&mut transaction, &project_id).await?;
+        let grants = entity_access_db_utils::project_grants::project_grant_sources(
+            &mut transaction,
+            &ancestors,
+        )
+        .await?;
+        Ok(grants
+            .iter()
+            .any(|grant| match (owner.as_user(), grant.source_type) {
+                (Some(user), entity_access_db_utils::EntityAccessSourceType::User) => {
+                    grant.source_id != user.as_ref()
+                }
+                _ => true,
+            }))
+    }
+
+    #[tracing::instrument(skip_all, fields(folder_id = %project_id), err)]
+    async fn folder_has_team_edit_grant(
+        &self,
+        project_id: uuid::Uuid,
+        team_id: uuid::Uuid,
+    ) -> Result<bool, Self::Err> {
+        let mut transaction = self.pool.begin().await?;
+        let level = entity_access_db_utils::team_share::direct_level(
+            transaction.as_mut(),
+            &project_id,
+            model_entity::EntityType::Project,
+            team_id,
+        )
+        .await?;
+        Ok(level == Some(models_permissions::share_permission::access_level::AccessLevel::Edit))
+    }
+
     #[tracing::instrument(err, skip(self))]
     async fn get_team_share_facts(
         &self,
@@ -332,60 +377,71 @@ impl<B: BotFacts + 'static> ProjectRepo for PgProjectRepo<B> {
         team_share::get_team_share_facts(&self.pool, project_id).await
     }
 
-    #[tracing::instrument(err, skip(self, project_ids, viewer))]
-    async fn batch_get_project_paths(
+    #[tracing::instrument(err, skip(self, project_ids))]
+    async fn batch_get_project_preview(
         &self,
         project_ids: &[String],
-        viewer: Option<MacroUserIdStr<'static>>,
-    ) -> Result<Vec<ProjectPathEntry>, Self::Err> {
-        let viewer: Option<&str> = viewer.as_ref().map(|id| id.as_ref());
-        let entries = sqlx::query_as!(
-            ProjectPathEntry,
+    ) -> Result<Vec<ProjectPreviewV2>, Self::Err> {
+        let found = sqlx::query!(
             r#"
             WITH RECURSIVE project_path AS (
                 SELECT
-                    p.id AS requested_id,
                     p.id,
                     p.name,
                     p."userId",
                     p."parentId",
                     p."updatedAt",
-                    p."deletedAt",
-                    0 AS depth
+                    ARRAY[p.name] AS path
                 FROM "Project" p
                 WHERE p.id = ANY($1)
 
                 UNION ALL
 
                 SELECT
-                    child.requested_id,
-                    parent.id,
-                    parent.name,
-                    parent."userId",
+                    child.id,
+                    child.name,
+                    child."userId",
                     parent."parentId",
-                    parent."updatedAt",
-                    parent."deletedAt",
-                    child.depth + 1
+                    child."updatedAt",
+                    ARRAY[parent.name] || child.path AS path
                 FROM project_path child
                 JOIN "Project" parent ON child."parentId" = parent.id
             )
-            SELECT
-                requested_id AS "requested_id!",
+            SELECT DISTINCT ON (id)
                 id AS "id!",
                 name AS "name!",
                 "userId" AS "owner!",
-                "updatedAt"::timestamptz AS "updated_at",
-                ("deletedAt" IS NULL OR "userId" = $2) IS NOT TRUE AS "in_others_trash!"
+                path AS "path!",
+                "updatedAt"::timestamptz AS "updated_at"
             FROM project_path
-            WHERE "deletedAt" IS NULL OR "userId" = $2 OR depth = 0
-            ORDER BY requested_id, depth DESC
+            WHERE "parentId" IS NULL
+            ORDER BY id
             "#,
             project_ids,
-            viewer,
         )
+        .try_map(|row| {
+            Ok(ProjectPreviewData {
+                id: row.id,
+                name: row.name,
+                owner: decode_owner(&row.owner)?,
+                path: row.path,
+                updated_at: row.updated_at,
+            })
+        })
         .fetch_all(&self.pool)
         .await?;
-        Ok(entries)
+
+        let found_by_id: HashMap<&str, &ProjectPreviewData> = found
+            .iter()
+            .map(|project| (project.id.as_str(), project))
+            .collect();
+        Ok(project_ids
+            .iter()
+            .map(|id| match found_by_id.get(id.as_str()) {
+                Some(project) => ProjectPreviewV2::Found((*project).clone()),
+                None => ProjectPreviewV2::DoesNotExist(WithProjectId { id: id.clone() }),
+            })
+            .collect())
     }
 
     #[tracing::instrument(err, skip(self, args))]

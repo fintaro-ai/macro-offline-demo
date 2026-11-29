@@ -1,5 +1,4 @@
 import { analytics } from '@app/lib/analytics';
-import { analyticsFileType } from '@app/lib/analytics/umami/properties';
 import type { FileTypeString, MimeType } from '@core/block';
 import { getFolderZipSha256 } from '@core/client/zipWorkerClient';
 import { toast } from '@core/component/Toast/Toast';
@@ -8,12 +7,6 @@ import {
   type UploadProgressHandle,
 } from '@core/component/UploadProgress/uploadProgress';
 import { blockAcceptedMimetypeToFileExtension } from '@core/constant/allBlocks';
-import {
-  ENABLE_DOCX_UPLOAD_WITHOUT_JOB,
-  ENABLE_STORAGE_WEBSOCKET,
-  enableDocxEditor,
-  isFeatureEnabled,
-} from '@core/constant/featureFlags';
 import { PaywallKey, usePaywallState } from '@core/constant/PaywallState';
 import {
   getUploadFileSize,
@@ -46,13 +39,6 @@ import {
   rememberPendingFolderUpload,
 } from './pendingFolderUploads';
 import { uploadDocx } from './uploadDocx';
-
-export class DocxUploadUnavailableError extends Error {
-  constructor() {
-    super('Word (.docx) uploads are not available on this server');
-    this.name = 'DocxUploadUnavailableError';
-  }
-}
 
 /**
  * Thrown when the backend rejects a document name as too long. Carries the
@@ -177,9 +163,7 @@ async function uploadWithProgress(
   // Determine file type and mime type
   let fileTypeOrExtension =
     options?.fileType || blockAcceptedMimetypeToFileExtension[mimeType];
-  const fileExtension = file.name.includes('.')
-    ? file.name.split('.').pop()?.toLowerCase()
-    : undefined;
+  const fileExtension = file.name.split('.').pop()?.toLowerCase();
 
   // Many file types have "" as the mimeType on upload
   // In that case, we default to the file extension as the fileType
@@ -190,7 +174,7 @@ async function uploadWithProgress(
 
   if (!options?.skipAnalytics) {
     analytics.track('upload_file', {
-      fileType: analyticsFileType(fileTypeOrExtension),
+      fileType: fileTypeOrExtension,
       fileName: file.name,
       fileSize: getUploadFileSize(file),
       destination: 'dss',
@@ -240,15 +224,7 @@ async function uploadWithProgress(
   // Handle docx file upload
   let jobId: string | undefined;
   let docxProcessingPromise: Promise<boolean | undefined> | undefined;
-  // The Word editor waits for the extracted parts itself, so it needs no job.
-  const needsDocxJob =
-    fileTypeOrExtension === 'docx' &&
-    !(ENABLE_DOCX_UPLOAD_WITHOUT_JOB && isFeatureEnabled(enableDocxEditor));
-  if (needsDocxJob) {
-    if (!ENABLE_STORAGE_WEBSOCKET) {
-      throw new DocxUploadUnavailableError();
-    }
-
+  if (fileTypeOrExtension === 'docx') {
     const [uploadJobPromise, processingPromise] = uploadDocx(
       storageWS.underlyingWebsocket
     );

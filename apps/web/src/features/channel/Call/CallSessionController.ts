@@ -10,8 +10,6 @@ import {
 
 type CallSessionControllerOptions = {
   nativeCall: NativeCallState | undefined;
-  /** Stores the token's recording flag; the native path never reaches `setActiveCall`. */
-  setRecordingEnabled: (recordingEnabled: boolean | undefined) => void;
   jsConnect: (
     tokenResponse: CallTokenResponse,
     metadata?: CallSessionConnectMetadata
@@ -72,7 +70,6 @@ export function createCallSessionController(
     }
     const native = createNativeCallKitSessionController({
       nativeCall: options.nativeCall,
-      setRecordingEnabled: options.setRecordingEnabled,
       jsDisconnect: options.jsDisconnect,
       clearOptimisticJoin: options.clearOptimisticJoin,
     });
@@ -110,7 +107,6 @@ function createJsLivekitSessionController(options: {
 
 function createNativeCallKitSessionController(options: {
   nativeCall: NativeCallState;
-  setRecordingEnabled: (recordingEnabled: boolean | undefined) => void;
   jsDisconnect: () => Promise<void>;
   clearOptimisticJoin: () => void;
 }): CallSessionController {
@@ -154,7 +150,6 @@ function createNativeCallKitSessionController(options: {
         },
         options.nativeCall
       );
-      options.setRecordingEnabled(tokenResponse.recordingEnabled);
       options.clearOptimisticJoin();
     },
     disconnect: async (disconnectOptions) => {

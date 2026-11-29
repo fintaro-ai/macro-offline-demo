@@ -166,7 +166,7 @@ pub async fn handler(
     if let Err(e) = ctx
         .ses_client
         .send_email(
-            &crate::config::AUTH_EMAIL_SENDER,
+            "auth@macro.com",
             req.email.trim(),
             DESKTOP_EMAIL_SUBJECT,
             &desktop_email_html(&url),

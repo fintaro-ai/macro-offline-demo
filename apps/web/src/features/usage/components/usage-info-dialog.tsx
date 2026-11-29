@@ -1,10 +1,8 @@
 import XIcon from '@icon/system/regular/x.svg';
 import { Button, Dialog, Surface } from '@ui';
-import { Show } from 'solid-js';
 
 export function UsageInfoDialog(props: {
   open: boolean;
-  billingEnabled?: boolean;
   onClose: () => void;
   onRestoreFocus?: () => void;
 }) {
@@ -44,13 +42,9 @@ export function UsageInfoDialog(props: {
         </Dialog.Description>
         <p class="mt-3 text-sm text-ink-muted">
           The percentage shows how much of your plan's included usage you've
-          used in the current period.
-          <Show when={props.billingEnabled !== false}>
-            {' '}
-            On paid plans, usage credits let you continue after you reach your
-            monthly limit. On the Free plan, subscribe to a paid plan for more
-            usage.
-          </Show>
+          used in the current period. On paid plans, usage credits let you
+          continue after you reach your monthly limit. On the Free plan,
+          subscribe to a paid plan for more usage.
         </p>
       </Surface>
     </Dialog>

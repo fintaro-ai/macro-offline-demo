@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
 
 import { defineConfig, devices } from '@playwright/test';
 
@@ -9,10 +8,6 @@ const localE2EPort = localE2EBaseURL
   ? new URL(localE2EBaseURL).port
   : (process.env.PORT ?? '3000');
 const localE2EBackendOrigin = process.env.LOCAL_E2E_BACKEND_ORIGIN;
-const existingLocalE2ESession = process.env.LOCAL_E2E_STORAGE_STATE;
-const localE2ESession = resolve(
-  existingLocalE2ESession ?? `playwright/.auth/local-e2e-${localE2EPort}.json`
-);
 
 function shellQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
@@ -85,7 +80,6 @@ const authenticatedProjects = isLocalE2E
         name: 'local-chromium',
         use: {
           ...devices['Desktop Chrome'],
-          storageState: localE2ESession,
         },
       },
     ]
@@ -141,10 +135,6 @@ const authenticatedProjects = isLocalE2E
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
-  globalSetup:
-    isLocalE2E && !existingLocalE2ESession
-      ? './tests/e2e/fixtures/local-e2e-session.ts'
-      : undefined,
   testDir: './tests/e2e',
   testIgnore: 'tests/e2e/pdf/inputs/*',
   /* Run tests in files in parallel */

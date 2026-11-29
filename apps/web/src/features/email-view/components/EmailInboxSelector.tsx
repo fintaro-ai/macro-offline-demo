@@ -9,7 +9,6 @@ import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import TrayIcon from '@icon/system/regular/tray.svg';
-import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { useMailAccountsQuery } from '@queries/email/mail-accounts';
 import {
   AvatarGroup,
@@ -46,9 +45,6 @@ function useInboxSelection() {
   const { state, setInboxIds, setAliasFilter } = useEmailView();
   const linksQuery = useMailAccountsQuery();
   const addInbox = useAddInboxFlow();
-  const providers = useEmailProviderAvailability();
-  // No mailbox can be connected: only already connected inboxes remain.
-  const canConnect = () => !providers.mailboxUnavailable();
 
   const options = createMemo((): InboxOption[] => {
     const links = linksQuery.isSuccess ? (linksQuery.data?.links ?? []) : [];
@@ -96,10 +92,7 @@ function useInboxSelection() {
   return {
     options,
     soleInbox,
-    /** Keep the connected account visible even when there is no choice to make. */
-    visible: () => canConnect() || options().length > 0,
     hasMultipleInboxes,
-    canAddInbox: canConnect,
     addInbox: () => fireAndForget(addInbox(), 'add-inbox'),
     isAll,
     isSelected,
@@ -292,19 +285,17 @@ function InboxAccountGroup(props: {
           </Dropdown.Group>
         </Dropdown.Content>
       </Dropdown>
-      <Show when={selection.canAddInbox()}>
-        <div class="mt-1 border-t border-edge-divider pt-1">
-          <Button
-            variant="ghost"
-            size="md"
-            class="w-full justify-start gap-2 rounded-lg px-2 text-xs"
-            onClick={selection.addInbox}
-          >
-            <PlusIcon class="size-4" />
-            Connect another account
-          </Button>
-        </div>
-      </Show>
+      <div class="mt-1 border-t border-edge-divider pt-1">
+        <Button
+          variant="ghost"
+          size="md"
+          class="w-full justify-start gap-2 rounded-lg px-2 text-xs"
+          onClick={selection.addInbox}
+        >
+          <PlusIcon class="size-4" />
+          Connect another account
+        </Button>
+      </div>
     </ViewSidebar.Section>
   );
 }
@@ -363,14 +354,12 @@ function InboxAccountList(props: {
           )}
         </For>
       </ViewSidebar.Nav>
-      <Show when={selection.canAddInbox()}>
-        <ViewSidebar.Item {...pressHandlers(selection.addInbox)}>
-          <ViewSidebar.Icon>
-            <PlusIcon class="size-4" />
-          </ViewSidebar.Icon>
-          <span class="truncate">Connect another account</span>
-        </ViewSidebar.Item>
-      </Show>
+      <ViewSidebar.Item {...pressHandlers(selection.addInbox)}>
+        <ViewSidebar.Icon>
+          <PlusIcon class="size-4" />
+        </ViewSidebar.Icon>
+        <span class="truncate">Connect another account</span>
+      </ViewSidebar.Item>
     </div>
   );
 }
@@ -380,15 +369,11 @@ export function EmailInboxList(props: { class?: string }) {
   const selection = useInboxSelection();
 
   return (
-    <Show when={selection.visible()}>
-      <Show
-        when={!isTouchDevice()}
-        fallback={
-          <InboxAccountList selection={selection} class={props.class} />
-        }
-      >
-        <InboxAccountGroup selection={selection} class={props.class} />
-      </Show>
+    <Show
+      when={!isTouchDevice()}
+      fallback={<InboxAccountList selection={selection} class={props.class} />}
+    >
+      <InboxAccountGroup selection={selection} class={props.class} />
     </Show>
   );
 }
@@ -513,19 +498,17 @@ export function EmailInboxMenu(props: { class?: string; grouped?: boolean }) {
               </For>
             </Dropdown.RadioGroup>
           </Dropdown.Group>
-          <Show when={selection.canAddInbox()}>
-            <Dropdown.Group>
-              <Dropdown.Item closeOnSelect onSelect={selection.addInbox}>
-                <span
-                  aria-hidden="true"
-                  class="flex size-4 shrink-0 items-center justify-center"
-                >
-                  <PlusIcon class="size-4" />
-                </span>
-                <span class="flex-1">Connect another account</span>
-              </Dropdown.Item>
-            </Dropdown.Group>
-          </Show>
+          <Dropdown.Group>
+            <Dropdown.Item closeOnSelect onSelect={selection.addInbox}>
+              <span
+                aria-hidden="true"
+                class="flex size-4 shrink-0 items-center justify-center"
+              >
+                <PlusIcon class="size-4" />
+              </span>
+              <span class="flex-1">Connect another account</span>
+            </Dropdown.Item>
+          </Dropdown.Group>
         </Dropdown.Content>
       </Dropdown>
     </Show>

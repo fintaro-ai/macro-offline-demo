@@ -41,7 +41,6 @@ import { useNativeSplitNavigationHandler } from '@core/util/useSplitNavigationHa
 import ArrowsOut from '@icon/system/regular/arrows-out-simple.svg';
 import EyeSlashDuo from '@icon/system/regular/eye-slash.svg';
 import TrashSimple from '@icon/system/regular/trash-simple.svg';
-import WarningIcon from '@icon/system/regular/warning.svg';
 import {
   $convertMentionToCard,
   $isDocumentMentionNode,
@@ -53,12 +52,9 @@ import {
   type AccessiblePreviewItem,
   failedReadAccess,
   type ItemEntity,
-  invalidatePreview,
   isAccessiblePreviewItem,
   isCalendarEventPreviewItem,
-  isPreviewItemFailed,
   type PreviewCalendarEventAccess,
-  type PreviewItemFailed,
   type PreviewItemNoAccess,
 } from '@queries/preview';
 import { useDatabaseDetailQuery } from '@queries/storage/databases';
@@ -66,7 +62,7 @@ import { useFormDetailQuery } from '@queries/storage/forms';
 import { useSystemSkillsQuery } from '@queries/storage/system-skills';
 import { blockNameToItemType } from '@service-storage/client';
 import { createCallback } from '@solid-primitives/rootless';
-import { Button, Tooltip } from '@ui';
+import { Button, cn, Tooltip } from '@ui';
 import {
   $createTextNode,
   $getNodeByKey,
@@ -76,7 +72,6 @@ import {
 } from 'lexical';
 import type { Accessor, JSX } from 'solid-js';
 import {
-  createComputed,
   createEffect,
   createMemo,
   createSignal,
@@ -87,7 +82,6 @@ import {
   Switch,
   useContext,
 } from 'solid-js';
-import { validate as isUuid, version as uuidVersion } from 'uuid';
 import { LexicalWrapperContext } from '../../context/LexicalWrapperContext';
 import { useMarkdownHost } from '../../context/MarkdownHostContext';
 import { autoRegister, UPDATE_DOCUMENT_NAME_COMMAND } from '../../plugins';
@@ -118,13 +112,21 @@ function shouldUseFallbackForRecentMention(
   );
 }
 
-function MentionContainer(props: {
+/** A mention's face: an icon and an underlined name, as chips in text show. */
+export function MentionContainer(props: {
   icon: JSX.Element;
   text: JSX.Element;
   collapsed?: boolean;
+  /** Cut the name to one line. An email's name is a whole subject. */
+  singleLine?: boolean;
 }) {
   return (
-    <span class="pointer-events-auto">
+    <span
+      class={cn(
+        'pointer-events-auto',
+        props.singleLine && 'inline-block max-w-full truncate align-bottom'
+      )}
+    >
       <span class="relative top-[0.125em] size-[1em] inline-flex mx-[0.25em]">
         {props.icon}
       </span>
@@ -239,7 +241,7 @@ function InlinePreview(props: {
   const shouldShowFallback = createMemo(() => {
     return (
       shouldUseFallbackForRecentMention(item(), props.isRecentMention()) &&
-      (props.documentName || props.blockName === 'task')
+      props.documentName
     );
   });
   const isSkill = () => props.blockName === 'skill';
@@ -283,6 +285,7 @@ function InlinePreview(props: {
                 </span>
               }
               collapsed={props.collapsed}
+              singleLine={props.blockName === 'email'}
             />
           }
         >
@@ -320,7 +323,7 @@ function InlinePreview(props: {
                   data-block-name={props.blockName}
                   data-document-name={props.documentName}
                 >
-                  <Show when={props.documentName} fallback="Task">
+                  <Show when={props.documentName} fallback="Unknown">
                     {(name) => name().replaceAll('\n', ' ').trim()}
                   </Show>
                   <MentionAccessories
@@ -330,6 +333,7 @@ function InlinePreview(props: {
                 </span>
               }
               collapsed={props.collapsed}
+              singleLine={props.blockName === 'email'}
             />
           }
         >
@@ -408,6 +412,7 @@ function InlinePreview(props: {
                   </span>
                 }
                 collapsed={props.collapsed}
+                singleLine={props.blockName === 'email'}
               />
             }
           >
@@ -425,32 +430,6 @@ function InlinePreview(props: {
       </Match>
       <Match when={(item() as PreviewItemNoAccess).access === 'does_not_exist'}>
         <MentionContainer icon={<TrashSimple />} text="Deleted" />
-      </Match>
-      <Match when={isPreviewItemFailed(item())}>
-        <MentionContainer
-          icon={<WarningIcon />}
-          text={
-            // Copying the chip copies the mention, not this status.
-            <span
-              data-document-mention="true"
-              data-document-id={props.entity.id}
-              data-block-name={props.blockName}
-              data-document-name={props.documentName}
-              class="opacity-50"
-            >
-              <Show when={props.documentName} fallback="Couldn't load">
-                {(name) =>
-                  `${name().replaceAll('\n', ' ').trim()} · Couldn't load`
-                }
-              </Show>
-              <MentionAccessories
-                blockName={props.blockName}
-                blockParams={props.blockParams}
-              />
-            </span>
-          }
-          collapsed={props.collapsed}
-        />
       </Match>
     </Switch>
   );
@@ -491,17 +470,15 @@ export function DocumentMention(props: DocumentMentionProps) {
 }
 
 /** Whether a mention was made in the last minute; it stops being recent while mounted. */
-function createRecentMention(createdAt: Accessor<number | undefined>) {
-  const [isRecent, setIsRecent] = createSignal(false);
-  createComputed(() => {
-    const recentForMs =
-      (createdAt() ?? 0) + RECENT_MENTION_THRESHOLD_MS - Date.now();
-    setIsRecent(recentForMs > 0);
-    if (recentForMs > 0) {
-      const timer = setTimeout(() => setIsRecent(false), recentForMs);
-      onCleanup(() => clearTimeout(timer));
-    }
-  });
+function createRecentMention(createdAt: number | undefined) {
+  const recentForMs = createdAt
+    ? createdAt + RECENT_MENTION_THRESHOLD_MS - Date.now()
+    : 0;
+  const [isRecent, setIsRecent] = createSignal(recentForMs > 0);
+  if (recentForMs > 0) {
+    const timer = setTimeout(() => setIsRecent(false), recentForMs);
+    onCleanup(() => clearTimeout(timer));
+  }
   return isRecent;
 }
 
@@ -551,13 +528,14 @@ function EntityMentionLink(props: {
   );
 }
 
-/** How an unavailable reference reads: `Deleted`, `No Access` or `Couldn't load`. */
+/** How an unavailable reference reads: `Deleted` or `No Access`. */
 function UnavailableMentionChip(props: {
-  access: UnavailableAccess;
+  access: PreviewItemNoAccess['access'];
   collapsed?: boolean;
 }) {
   return (
-    <Switch
+    <Show
+      when={props.access === 'no_access'}
       fallback={
         <MentionContainer
           icon={<TrashSimple />}
@@ -566,36 +544,23 @@ function UnavailableMentionChip(props: {
         />
       }
     >
-      <Match when={props.access === 'no_access'}>
-        <MentionContainer
-          icon={<EyeSlashDuo />}
-          text="No Access"
-          collapsed={props.collapsed}
-        />
-      </Match>
-      <Match when={props.access === 'failed'}>
-        <MentionContainer
-          icon={<WarningIcon />}
-          text="Couldn't load"
-          collapsed={props.collapsed}
-        />
-      </Match>
-    </Switch>
+      <MentionContainer
+        icon={<EyeSlashDuo />}
+        text="No Access"
+        collapsed={props.collapsed}
+      />
+    </Show>
   );
 }
 
-type UnavailableAccess =
-  | PreviewItemNoAccess['access']
-  | PreviewItemFailed['access'];
-
 /**
- * A database, form or routine reference whose item is gone, hidden from the
- * viewer or failed to load. It reads `Deleted`, `No Access` or `Couldn't load`
- * like any other unavailable reference, and clicking it keeps the item's card
- * open (a tap opens the card as a sheet) instead of opening anything.
+ * A database, form or routine reference whose item is gone or hidden from the
+ * viewer. It reads `Deleted` or `No Access` like any other unavailable
+ * reference, and clicking it keeps the item's card open (a tap opens the card
+ * as a sheet) instead of opening anything.
  */
 function UnavailableMention(props: {
-  access: UnavailableAccess;
+  access: PreviewItemNoAccess['access'];
   documentInfo: DocumentPreviewContentProps['documentInfo'];
   collapsed?: boolean;
 }) {
@@ -679,7 +644,7 @@ function PreviewedRoutineMention(props: DocumentMentionProps) {
     id: props.documentId,
     type: 'routine',
   }));
-  const isRecentMention = createRecentMention(() => props.createdAt);
+  const isRecentMention = createRecentMention(props.createdAt);
   // A routine made in the last minute can briefly preview as missing; it
   // still opens rather than reading as deleted.
   const unavailable = () => {
@@ -1017,6 +982,7 @@ export function DocumentMentionStatic(props: DocumentMentionProps) {
         </Show>
       }
       collapsed={props.collapsed}
+      singleLine={props.blockName === 'email'}
       text={
         <span
           data-document-mention="true"
@@ -1054,24 +1020,7 @@ function DocumentMentionInner(props: DocumentMentionProps) {
   // Check if this is a recently created mention that we should show fallback for.
   // It stops being recent while mounted, so a chip for an event deleted in the
   // meantime then reads and opens as deleted without a remount.
-  const taskCreatedAt = createMemo(() => {
-    const id = props.documentId;
-    // Task mentions imported from Markdown have no mention creation time.
-    // Their server-assigned UUIDv7 carries the task's creation time.
-    if (
-      props.createdAt !== undefined ||
-      props.blockName !== 'task' ||
-      !isUuid(id) ||
-      uuidVersion(id) !== 7
-    ) {
-      return undefined;
-    }
-    const timestamp = Number.parseInt(id.slice(0, 8) + id.slice(9, 13), 16);
-    return timestamp <= Date.now() ? timestamp : undefined;
-  });
-  const isRecentMention = createRecentMention(
-    () => props.createdAt ?? taskCreatedAt()
-  );
+  const isRecentMention = createRecentMention(props.createdAt);
 
   const showEmbedOption = createMemo(() => {
     if (!lexicalWrapper?.isInteractable()) return false;
@@ -1106,25 +1055,6 @@ function DocumentMentionInner(props: DocumentMentionProps) {
 
   const previewData = useItemPreviewData(itemEntity, props.inlinePreview);
   const { item } = previewData;
-
-  let retriedTaskId: string | undefined;
-  createEffect(() => {
-    const preview = item();
-    const id = props.documentId;
-    if (
-      taskCreatedAt() === undefined ||
-      preview.id !== id ||
-      retriedTaskId === id ||
-      !shouldUseFallbackForRecentMention(preview, isRecentMention())
-    ) {
-      return;
-    }
-    const retry = setTimeout(() => {
-      retriedTaskId = id;
-      fireAndForget(invalidatePreview(id), 'task-mention-preview');
-    }, 1_000);
-    onCleanup(() => clearTimeout(retry));
-  });
 
   const isSelectedAsNode = createMemo(() => {
     const sel = selection();
@@ -1164,7 +1094,6 @@ function DocumentMentionInner(props: DocumentMentionProps) {
     if (i.loading) return false;
     return (
       i.access === 'no_access' ||
-      i.access === 'failed' ||
       (i.access === 'does_not_exist' && !isRecentMention())
     );
   };
@@ -1222,8 +1151,7 @@ function DocumentMentionInner(props: DocumentMentionProps) {
   }
 
   // The internal model of the LexicalNode needs the fresh state of the document
-  // name for serialization. The node is shared, so only a preview with a name
-  // changes the one it has: "Deleted", like "No Access", is only shown.
+  // name for serialization.
   createEffect(() => {
     const i = item();
     if (i.loading) return;
@@ -1233,6 +1161,21 @@ function DocumentMentionInner(props: DocumentMentionProps) {
           [props.documentId]: i.name,
         });
       });
+    } else if (i.access === 'no_access') {
+      setTimeout(() => {
+        editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
+          [props.documentId]: 'No Access',
+        });
+      });
+    } else if (i.access === 'does_not_exist') {
+      // Don't update to "Deleted" if this is a recent mention
+      if (!isRecentMention()) {
+        setTimeout(() => {
+          editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
+            [props.documentId]: 'Deleted',
+          });
+        });
+      }
     }
   });
 

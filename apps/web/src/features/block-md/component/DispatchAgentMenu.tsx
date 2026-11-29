@@ -3,7 +3,6 @@ import type { CustomFileOperation } from '@components/app/split-layout/component
 import type { SplitFileMenuAction } from '@components/app/split-layout/context';
 import { editorStateAsMarkdown } from '@core/component/LexicalMarkdown/utils';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { macroIdToEmail, tryMacroId } from '@core/user';
 import { copyBranchNameToClipboard } from '@core/util/branchName';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -108,7 +107,7 @@ async function generateDocumentPrompt(
 
   const lines: string[] = [];
 
-  lines.push(`Read the ${APP_NAME} document ${documentName}:`);
+  lines.push(`Read the Macro document ${documentName}:`);
   lines.push('');
   lines.push(`<document identifier="${shortId}">`);
   lines.push(`<title>${documentName}</title>`);
@@ -144,7 +143,7 @@ async function generateTaskPrompt(
 
   const lines: string[] = [];
 
-  lines.push(`Work on ${APP_NAME} task ${documentName}:`);
+  lines.push(`Work on Macro task ${documentName}:`);
   lines.push('');
   lines.push(`<task identifier="${shortId}">`);
   lines.push(`<title>${documentName}</title>`);

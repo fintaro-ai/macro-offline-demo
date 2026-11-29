@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -117,7 +116,8 @@ export default {
     agentDescription: 'Crea sessione agente',
     agentHint: 'Sessione agente dedicata',
     routineLabel: 'Routine',
-    routineDescription: `Esegui un modello o un agente in base a una pianificazione o ad attività in ${APP_NAME}`,
+    routineDescription:
+      'Esegui un modello o un agente in base a una pianificazione o ad attività in Macro',
     routineHint: 'Pianificazioni e trigger di attività',
     databaseLabel: 'Database',
     databaseDescription: 'Crea database',
@@ -323,7 +323,8 @@ export default {
     projectExample3: 'Migrazione',
     projectShortTagline: 'Organizza attività correlate',
     reminderTagline: 'Un promemoria all’ora che scegli',
-    reminderDetails: `Imposta un promemoria per qualcosa da riprendere.\nScegli un orario e ${APP_NAME} te lo ricorderà.`,
+    reminderDetails:
+      'Imposta un promemoria per qualcosa da riprendere.\nScegli un orario e Macro te lo ricorderà.',
     reminderExample1: 'Richiamare',
     reminderExample2: 'Verifica venerdì',
     reminderExample3: 'Rinnova licenza',
@@ -403,7 +404,8 @@ export default {
     guideTag:
       'Aggiungi tag al lavoro per organizzarlo e filtrarlo tra i progetti.',
     guideConversation: 'Avvia una conversazione con un agente esistente.',
-    guideWorkAgent: `Crea un assistente con istruzioni e accesso al tuo spazio di lavoro ${APP_NAME}.`,
+    guideWorkAgent:
+      'Crea un assistente con istruzioni e accesso al tuo spazio di lavoro Macro.',
     guideCodingAgent:
       'Crea un agente che lavora in un ambiente di programmazione collegato.',
     guideRoutine:
@@ -523,6 +525,11 @@ export default {
       other: '{{count}} elementi eliminati',
     },
     toastDeleteFailed: 'Impossibile eliminare',
+    toastPropertySet: {
+      one: '{{property}}: valore impostato',
+      many: '{{property}}: valore impostato per {{count}} di elementi',
+      other: '{{property}}: valore impostato per {{count}} elementi',
+    },
     toastAddedToFavorites: 'Aggiunto ai preferiti',
     toastAddedCountToFavorites: {
       one: '{{count}} elemento aggiunto ai preferiti',
@@ -710,7 +717,7 @@ export default {
     more: 'Altro',
     moreOptions: 'Altre opzioni',
     create: 'Crea',
-    getMobileApp: 'Scarica l’app mobile',
+    downloads: 'Download',
     signedInAs: 'Accesso effettuato come {{name}}',
     customizeSidebar: 'Personalizza barra laterale',
     customizeSidebarDescription:
@@ -721,16 +728,21 @@ export default {
     reorderItem: 'Riordina {{label}}',
     updateAvailable: 'Aggiornamento disponibile',
     updateNewVersionTitle: 'Nuova versione disponibile',
-    updateWebDescription: `È pronta una nuova versione di ${APP_NAME}. Ricarica la pagina per usarla.`,
-    updateWebFailedLoadDescription: `Una parte di ${APP_NAME} non è stata caricata perché è disponibile una nuova versione. Ricarica la pagina per usarla.`,
+    updateWebDescription:
+      'È pronta una nuova versione di Macro. Ricarica la pagina per usarla.',
+    updateWebFailedLoadDescription:
+      'Una parte di Macro non è stata caricata perché è disponibile una nuova versione. Ricarica la pagina per usarla.',
     updateReload: 'Ricarica',
     updateReadyTitle: 'Aggiornamento pronto',
-    updateBundleDescription: `È stata scaricata una nuova versione dell’app desktop di ${APP_NAME}. Aggiorna per iniziare a usarla.`,
+    updateBundleDescription:
+      'È stata scaricata una nuova versione dell’app desktop di Macro. Aggiorna per iniziare a usarla.',
     updateAction: 'Aggiorna',
     updateDesktopReadyTitle: 'Aggiornamento dell’app desktop pronto',
-    updateNativeDescription: `Riavvia ${APP_NAME} per installarlo, oppure continua a lavorare e verrà installato alla chiusura.`,
+    updateNativeDescription:
+      'Riavvia Macro per installarlo, oppure continua a lavorare e verrà installato alla chiusura.',
     updateRestartAndUpdate: 'Riavvia e aggiorna',
-    updateNativePreparingDescription: `Salvataggio del lavoro prima del riavvio di ${APP_NAME} per installare l’aggiornamento.`,
+    updateNativePreparingDescription:
+      'Salvataggio del lavoro prima del riavvio di Macro per installare l’aggiornamento.',
     updatePreparingRestart: 'Preparazione al riavvio…',
   },
   settingsLanguage: {
@@ -742,7 +754,8 @@ export default {
       'Solo gli amministratori del team possono cambiare la lingua del team.',
     yourLanguage: 'La tua lingua',
     yourLanguageDescription: 'Sostituisce la lingua del team solo per te.',
-    yourLanguageNoTeamDescription: `La lingua in cui vedi ${APP_NAME}. «Automatica» segue il tuo browser.`,
+    yourLanguageNoTeamDescription:
+      'La lingua in cui vedi Macro. «Automatica» segue il tuo browser.',
     useTeamLanguage: 'Usa la lingua del team ({{language}})',
     automatic: 'Automatica ({{language}})',
     teamAutomatic: 'Automatica (lingua del browser di ciascuno)',
@@ -769,8 +782,10 @@ export default {
     tabShortcuts: 'Scorciatoie da tastiera',
     tabUsage: 'Utilizzo',
     tabBilling: 'Fatturazione',
+    tabDownloads: 'Download',
+    tabIosApp: 'App iOS',
+    tabAndroidApp: 'App Android',
     tabDesktopApp: 'App desktop',
-    tabMobileApp: 'App mobile',
     tabTags: 'Tag',
     tabIntegrations: 'Integrazioni',
     tabRuntimes: 'Macchine',
@@ -792,7 +807,6 @@ export default {
       'Nessuna impostazione trovata. Prova «firma», «tema» o «calendario».',
     backToSettings: 'Torna alle impostazioni',
     closeSettings: 'Chiudi impostazioni',
-    goToTab: 'Vai alla scheda impostazioni {{number}}',
     editProfile: 'Modifica profilo',
     logOut: 'Esci',
     yourAccount: 'Il tuo account',

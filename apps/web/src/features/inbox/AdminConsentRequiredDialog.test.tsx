@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import type { JSX, ParentProps } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,7 +47,7 @@ describe('admin approval dialog', () => {
     ));
     expect(
       screen.getByText(
-        `Your organization requires an IT admin to approve ${APP_NAME} before you can connect this account.`
+        'Your organization requires an IT admin to approve Macro before you can connect this account.'
       )
     ).toBeTruthy();
     await fireEvent.click(

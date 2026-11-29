@@ -71,10 +71,7 @@ where
             AgentKind::SandboxedCoder | AgentKind::InMemory => {
                 self.sandbox.preflight(kind, owner).await
             }
-            // Its operator hosts the runtime and it binds on first delivery,
-            // so no provider has anything to ask the owner first. Refusing
-            // here failed every conversation message to a persona served by
-            // a connected macrod runtime before its session row existed.
+            // A paired runtime needs no managed provider or account setup.
             AgentKind::External => Ok(None),
         }
     }
@@ -190,7 +187,7 @@ where
 
 /// The trigger gate never routes external bots here — their operators host
 /// their runtimes — so an external kind reaching a provider decision other
-/// than preflight or teardown means a corrupt session row or a broken gate, and refusing
+/// than teardown means a corrupt session row or a broken gate, and refusing
 /// loudly beats picking a provider that cannot serve it.
 fn external_is_unroutable() -> HarnessError {
     HarnessError::Container(

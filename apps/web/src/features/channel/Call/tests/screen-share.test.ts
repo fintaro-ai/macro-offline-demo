@@ -60,8 +60,7 @@ describe('startScreenShare', () => {
     await expect(startScreenShare(room, span, options)).resolves.toBe('shared');
     expect(localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(
       true,
-      options,
-      undefined
+      options
     );
     expect(native.pick).not.toHaveBeenCalled();
   });

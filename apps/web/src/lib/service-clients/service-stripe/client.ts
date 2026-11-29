@@ -1,6 +1,29 @@
+import { metaClickIds } from '@app/lib/analytics/metaClickIds';
 import { registerClient } from '@core/util/mockClient';
 import type { PaidPlan } from '@service-auth/ai-billing-types';
 import { authServiceClient } from '@service-auth/client';
+import type { BillingInterval } from '@service-auth/generated/schemas/billingInterval';
+
+/**
+ * Gets the Google Analytics client ID using gtag.
+ * Returns a promise that resolves with the client ID or undefined if GA is blocked/unavailable.
+ * Times out after 500ms to avoid blocking checkout if GA is blocked by an ad blocker.
+ */
+function getGaClientId(): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    if (typeof gtag !== 'function') {
+      resolve(undefined);
+      return;
+    }
+
+    const timeout = setTimeout(() => resolve(undefined), 500);
+
+    gtag('get', 'G-52HPEL3FTV', 'client_id', (clientId) => {
+      clearTimeout(timeout);
+      resolve(typeof clientId === 'string' ? clientId : undefined);
+    });
+  });
+}
 
 export const stripeServiceClient = {
   /**
@@ -18,6 +41,8 @@ export const stripeServiceClient = {
       cancelUrl?: string;
       /** The plan to subscribe to; defaults to Premium. */
       plan?: PaidPlan;
+      /** How often it bills; defaults to monthly. Premium is monthly only. */
+      interval?: BillingInterval;
       /** Request the server-validated first-subscription trial. */
       onboardingTrial?: boolean;
     } = {}
@@ -28,8 +53,11 @@ export const stripeServiceClient = {
       successUrl,
       cancelUrl,
       plan,
+      interval,
       onboardingTrial,
     } = args;
+    const gaClientId = await getGaClientId();
+    const { fbp, fbc } = metaClickIds();
 
     const result = await authServiceClient.createCheckoutSessionV2({
       successUrl:
@@ -38,7 +66,13 @@ export const stripeServiceClient = {
       cancelUrl:
         cancelUrl ?? `${window.location.origin}/app?subscriptionCancel=true`,
       discount: discount ?? null,
+      metadata: {
+        gaClientId: gaClientId ?? null,
+        fbp: fbp ?? null,
+        fbc: fbc ?? null,
+      },
       plan,
+      interval,
       onboardingTrial,
     });
 

@@ -16,16 +16,11 @@ and usage metering.
   `macro_service_urls`' `GoogleGenerativeAiApiUrl`, so a local stack can
   point it at `crates/model_emulator`), plus `predefined_model.rs`/`speed.rs` (the
   product-facing model/speed vocabulary) and `metering.rs` (usage recording
-  hook into `ai_usage`). Optional `GOOGLE_MODEL_FALLBACK` (an
-  `anthropic/<model>` id) makes the router serve every `google/*` id with that
-  model, for deployments without a Gemini key. Only `ANTHROPIC_API_KEY` and
-  `OPENAI_API_KEY` are required; `CEREBRAS_API_KEY` and
-  `GOOGLE_GENERATIVE_AI_API_KEY` are optional (empty counts as unset). The
-  legacy self-hosted Cerebras placeholders also count as unset. Ids of a
-  provider without its key fail with `AgentError::ProviderNotConfigured`;
-  `route_or_default` never reroutes them to Anthropic, only unknown ids.
+  hook into `ai_usage`).
 - `AgentLoop::with_streamed_tool_calls` opts hosts into early tool-call
   announcements and argument deltas; the accumulator persists only final calls.
+  When an invalid-call retry throws a reply away, its announced calls never
+  finish and the stream sends `ToolCallDropped` for each.
 - `src/system_prompt.rs`: `SystemPrompt`, built from named `PromptSection`s
   in a shared and a per-session part; every model call records each
   section's bytes and hash (and those of text the turn sends elsewhere, such as
@@ -82,9 +77,7 @@ and usage metering.
   bump both together and check `test-utils` feature compatibility.
 - `AgentLoop::with_provider_api_key` rekeys only the loop's own model calls
   (native Anthropic/OpenAI); call it after `with_model`. Tools and
-  `complete*` still use the deployment's keys. `complete_with_openai_gateway`
-  requires the deployment's approved HTTPS gateway as `OPENAI_BASE_URL`.
-  It uses the Responses API without provider fallback and records metadata only.
+  `complete*` still use the deployment's keys.
 - Rig records a streamed call's usage onto the `chat` span once per chunk,
   and the first write is the one Datadog shows. Gemini's interim chunks lack
   cache reads, so `MeteredHttpClient` strips their usage

@@ -1,21 +1,18 @@
 import { DEFAULT_ROUTE } from '@app/constants/defaultRoute';
 import { parseOnboardingStepParam } from './steps';
 
-/** Accept only same-app relative paths for redirects. */
-export function sanitizeAppPath(value: unknown): string | undefined {
+/**
+ * Same-app relative paths only. A `next` at the default route is not a real
+ * deep link, so it falls through to the default landing.
+ */
+export function sanitizeNext(value: unknown): string | undefined {
   return typeof value === 'string' &&
     value.startsWith('/') &&
     !value.startsWith('//') &&
     !value.includes('\\') &&
-    !/[\t\r\n]/.test(value)
+    !value.startsWith(DEFAULT_ROUTE)
     ? value
     : undefined;
-}
-
-/** A Home entry falls through to the default onboarding landing. */
-export function sanitizeNext(value: unknown): string | undefined {
-  const path = sanitizeAppPath(value);
-  return path?.startsWith(DEFAULT_ROUTE) ? undefined : path;
 }
 
 /** `/onboarding`, keeping a validated `step` from an entry link. */

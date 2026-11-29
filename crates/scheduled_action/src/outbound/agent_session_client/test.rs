@@ -14,7 +14,6 @@ use tokio::{
     net::TcpListener,
     task::JoinHandle,
 };
-use tracing::instrument::WithSubscriber;
 use trigger_context::{
     ContextPerson, RoutineContext, RoutineFiring, RoutineTrigger, TriggerContext,
 };
@@ -25,8 +24,7 @@ struct Reply {
     status: u16,
     body: String,
     headers: String,
-    stall: bool,
-    body_length: Option<usize>,
+    delay: Duration,
 }
 
 impl Reply {
@@ -35,8 +33,7 @@ impl Reply {
             status,
             body: body.to_string(),
             headers: String::new(),
-            stall: false,
-            body_length: None,
+            delay: Duration::ZERO,
         }
     }
 }
@@ -51,7 +48,6 @@ struct Server {
     url: String,
     requests: Arc<Mutex<Vec<Request>>>,
     task: JoinHandle<()>,
-    received: Arc<tokio::sync::Notify>,
 }
 
 impl Drop for Server {
@@ -67,8 +63,6 @@ async fn server(replies: Vec<Reply>) -> Server {
     let url = format!("http://{}", listener.local_addr().unwrap());
     let requests = Arc::new(Mutex::new(Vec::new()));
     let captured = requests.clone();
-    let received = Arc::new(tokio::sync::Notify::new());
-    let notify = received.clone();
     let mut replies = VecDeque::from(replies);
     let task = tokio::spawn(async move {
         while let Some(reply) = replies.pop_front() {
@@ -101,14 +95,11 @@ async fn server(replies: Vec<Reply>) -> Server {
                 body: serde_json::from_slice(&bytes[header_end..header_end + content_length])
                     .unwrap(),
             });
-            notify.notify_one();
-            if reply.stall {
-                std::future::pending::<()>().await;
-            }
+            tokio::time::sleep(reply.delay).await;
             let response = format!(
                 "HTTP/1.1 {} Test\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n{}\r\n{}",
                 reply.status,
-                reply.body_length.unwrap_or(reply.body.len()),
+                reply.body.len(),
                 reply.headers,
                 reply.body,
             );
@@ -119,7 +110,6 @@ async fn server(replies: Vec<Reply>) -> Server {
         url,
         requests,
         task,
-        received,
     }
 }
 
@@ -184,6 +174,7 @@ async fn all_commands_use_internal_auth_and_domain_wire_contract_at_both_prefixe
                     schedule: "cron `0 0 9 * * *` in UTC".into(),
                 },
             })),
+            withhold_content: false,
         };
         let server = server(vec![
             Reply::json(200, json!({"managed":false})),
@@ -256,7 +247,6 @@ async fn typed_sanitized_domain_errors_are_preserved() {
         (409, RoutineSessionError::Conflict),
         (502, RoutineSessionError::PromptDeliveryUnknown),
         (500, RoutineSessionError::OperationFailed),
-        (504, RoutineSessionError::OperationFailed),
     ] {
         let server = server(vec![Reply::json(
             status,
@@ -301,6 +291,7 @@ async fn malformed_and_ambiguous_prompt_responses_never_replay() {
                 action: identity(),
                 prompt: "task".into(),
                 context: None,
+                withhold_content: false,
             })
             .await
             .unwrap_err();
@@ -364,32 +355,33 @@ async fn status_and_prompt_requests_have_bounded_timeouts() {
     // paused Tokio time race real network readiness during connect.
     for operation in [Operation::Status, Operation::Prompt] {
         let server = server(vec![Reply {
-            stall: true,
+            delay: Duration::from_secs(120),
             ..Reply::json(200, Value::Null)
         }])
         .await;
         let client = AgentSessionClient::new(&server.url, KEY).unwrap();
-        let capture = Capture::default();
-        let request = tokio::spawn(
-            async move {
-                if operation == Operation::Prompt {
-                    client
-                        .prompt(PromptRoutineSession {
-                            action: identity(),
-                            prompt: "task".into(),
-                            context: None,
-                        })
-                        .await
-                        .map(|_| ())
-                } else {
-                    client.status(identity()).await.map(|_| ())
-                }
+        let request = tokio::spawn(async move {
+            if operation == Operation::Prompt {
+                client
+                    .prompt(PromptRoutineSession {
+                        action: identity(),
+                        prompt: "task".into(),
+                        context: None,
+                        withhold_content: false,
+                    })
+                    .await
+                    .map(|_| ())
+            } else {
+                client.status(identity()).await.map(|_| ())
             }
-            .with_subscriber(capture.clone()),
-        );
-        tokio::time::timeout(Duration::from_secs(2), server.received.notified())
-            .await
-            .unwrap();
+        });
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while server.requests.lock().unwrap().is_empty() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
         tokio::time::pause();
         tokio::time::advance(operation.timeout() + Duration::from_secs(1)).await;
         assert_eq!(
@@ -397,13 +389,6 @@ async fn status_and_prompt_requests_have_bounded_timeouts() {
             operation.uncertain_error()
         );
         tokio::time::resume();
-        let logs = capture.0.lock().unwrap();
-        assert!(logs.contains("phase=\"request\""), "{logs}");
-        assert!(logs.contains("failure_class=\"timeout\""), "{logs}");
-        assert!(
-            logs.contains(&format!("timeout_ms={}", operation.timeout().as_millis())),
-            "{logs}"
-        );
         assert_eq!(server.requests.lock().unwrap().len(), 1);
     }
 }
@@ -448,188 +433,4 @@ fn prepare_carries_a_non_billable_sessions_billing_and_older_bodies_default_it()
     older.as_object_mut().unwrap().remove("billing");
     let decoded: PrepareRoutineSession = serde_json::from_value(older).unwrap();
     assert_eq!(decoded.billing, SessionBilling::Billable);
-}
-
-// Capture both span fields and events, so accidental argument/error recording
-// is checked as well as the diagnostic event itself.
-#[derive(Clone, Default)]
-struct Capture(Arc<Mutex<String>>);
-
-impl tracing::field::Visit for Capture {
-    fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
-        use std::fmt::Write;
-        writeln!(self.0.lock().unwrap(), "{}={value:?}", field.name()).unwrap();
-    }
-}
-
-impl tracing::Subscriber for Capture {
-    fn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {
-        metadata.target().contains("agent_session_client")
-    }
-
-    fn new_span(&self, attrs: &tracing::span::Attributes<'_>) -> tracing::span::Id {
-        attrs.record(&mut self.clone());
-        tracing::span::Id::from_u64(1)
-    }
-
-    fn record(&self, _: &tracing::span::Id, values: &tracing::span::Record<'_>) {
-        values.record(&mut self.clone());
-    }
-
-    fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
-
-    fn event(&self, event: &tracing::Event<'_>) {
-        event.record(&mut self.clone());
-    }
-
-    fn enter(&self, _: &tracing::span::Id) {}
-
-    fn exit(&self, _: &tracing::span::Id) {}
-}
-
-#[tokio::test]
-async fn transport_diagnostics_distinguish_real_failures_without_recording_private_data() {
-    for (reply, phase, failure, status, expected) in [
-        (
-            Reply::json(
-                504,
-                json!({"code":"operation_failed","detail":"PRIVATE_BODY"}),
-            ),
-            "http_response",
-            "remote_deadline",
-            504,
-            RoutineSessionError::OperationFailed,
-        ),
-        (
-            Reply {
-                body: "PRIVATE_BODY".into(),
-                ..Reply::json(504, Value::Null)
-            },
-            "error_envelope",
-            "invalid_envelope",
-            504,
-            RoutineSessionError::RuntimeUnavailable,
-        ),
-        (
-            Reply {
-                body: "PRIVATE_BODY".into(),
-                ..Reply::json(200, Value::Null)
-            },
-            "response_decode",
-            "decode",
-            200,
-            RoutineSessionError::OperationFailed,
-        ),
-        (
-            Reply {
-                body: "PRIVATE_BODY".into(),
-                body_length: Some(1000),
-                ..Reply::json(200, Value::Null)
-            },
-            "response_body",
-            "body_read",
-            200,
-            RoutineSessionError::OperationFailed,
-        ),
-        (
-            Reply {
-                body: "PRIVATE_BODY".repeat(MAX_RESPONSE_BYTES),
-                ..Reply::json(200, Value::Null)
-            },
-            "response_body",
-            "body_too_large",
-            200,
-            RoutineSessionError::OperationFailed,
-        ),
-    ] {
-        let server = server(vec![Reply {
-            headers: "X-Private: PRIVATE_HEADER\r\n".into(),
-            ..reply
-        }])
-        .await;
-        let client =
-            AgentSessionClient::new(&format!("{}/PRIVATE_URL", server.url), "PRIVATE_KEY").unwrap();
-        let capture = Capture::default();
-        let result = client
-            .command::<Value>(Operation::Status, &json!({"prompt":"PRIVATE_COMMAND"}))
-            .with_subscriber(capture.clone())
-            .await;
-        assert_eq!(result.unwrap_err(), expected);
-        let logs = capture.0.lock().unwrap();
-        assert!(logs.contains("operation=\"status\""), "{logs}");
-        assert!(logs.contains(&format!("phase={phase:?}")), "{logs}");
-        assert!(
-            logs.contains(&format!("failure_class={failure:?}")),
-            "{logs}"
-        );
-        assert!(logs.contains(&format!("http_status={status}")), "{logs}");
-        assert!(logs.contains("timeout_ms=5000"), "{logs}");
-        assert!(!logs.contains("PRIVATE_"), "{logs}");
-        assert!(!logs.contains(&server.url), "{logs}");
-        assert_eq!(server.requests.lock().unwrap().len(), 1);
-    }
-}
-
-#[tokio::test]
-async fn request_failure_is_diagnosed_without_exposing_url_or_replaying_prompt() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = format!("http://{}/PRIVATE_URL", listener.local_addr().unwrap());
-    drop(listener);
-    let client = AgentSessionClient::new(&url, "PRIVATE_KEY").unwrap();
-    let capture = Capture::default();
-    let result = client
-        .command::<Value>(Operation::Prompt, &json!({"prompt":"PRIVATE_COMMAND"}))
-        .with_subscriber(capture.clone())
-        .await;
-    assert_eq!(
-        result.unwrap_err(),
-        RoutineSessionError::PromptDeliveryUnknown
-    );
-    let logs = capture.0.lock().unwrap();
-    assert!(logs.contains("phase=\"request\""), "{logs}");
-    assert!(logs.contains("failure_class=\"connect\""), "{logs}");
-    assert!(logs.contains("timeout_ms=30000"), "{logs}");
-    assert!(!logs.contains("PRIVATE_"), "{logs}");
-    assert!(!logs.contains(&url), "{logs}");
-}
-
-#[tokio::test]
-async fn prompt_authentication_rejection_and_deadline_uncertainty_do_not_replay() {
-    for (reply, expected) in [
-        (
-            Reply::json(401, json!({"detail":"PRIVATE_BODY"})),
-            RoutineSessionError::Forbidden,
-        ),
-        (
-            Reply::json(403, json!({"detail":"PRIVATE_BODY"})),
-            RoutineSessionError::Forbidden,
-        ),
-        (
-            Reply::json(504, json!({"code":"prompt_delivery_unknown"})),
-            RoutineSessionError::PromptDeliveryUnknown,
-        ),
-        (
-            Reply {
-                body: "PRIVATE_BODY".into(),
-                body_length: Some(1000),
-                ..Reply::json(200, Value::Null)
-            },
-            RoutineSessionError::PromptDeliveryUnknown,
-        ),
-    ] {
-        let server = server(vec![reply]).await;
-        let client = AgentSessionClient::new(&server.url, KEY).unwrap();
-        assert_eq!(
-            client
-                .prompt(PromptRoutineSession {
-                    action: identity(),
-                    prompt: "task".into(),
-                    context: None,
-                })
-                .await
-                .unwrap_err(),
-            expected
-        );
-        assert_eq!(server.requests.lock().unwrap().len(), 1);
-    }
 }

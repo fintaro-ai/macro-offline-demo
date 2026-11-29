@@ -32,7 +32,6 @@ impl Notification {
         title: &str,
         body: Option<&str>,
         icon: Option<&str>,
-        suppress_sound: bool,
     ) -> zbus::Result<Self> {
         let bus = zbus::fdo::DBusProxy::new(&connection).await?;
         let owner = match bus.get_name_owner(SERVICE.try_into()?).await {
@@ -51,10 +50,7 @@ impl Notification {
         // One ordered stream preserves ActivationToken -> ActionInvoked ordering.
         let signals = proxy.receive_all_signals().await?;
         let owners = proxy.receive_owner_changed().await?;
-        let mut hints = HashMap::from([("desktop-entry", Value::from(desktop_entry))]);
-        if suppress_sound {
-            hints.insert("suppress-sound", Value::from(true));
-        }
+        let hints = HashMap::from([("desktop-entry", Value::from(desktop_entry))]);
         let body = gtk::glib::markup_escape_text(body.unwrap_or_default());
         let id = proxy
             .call(

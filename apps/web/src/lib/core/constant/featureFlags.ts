@@ -96,17 +96,6 @@ export function defineFlag(config: RemoteFlagConfig | EnvFlagConfig): Flag {
   };
 }
 
-// Self-hosted builds can omit these services. Keep the default behavior upstream.
-export const ENABLE_SCHEDULED_ACTIONS = defineFlag({
-  env: 'ENABLE_SCHEDULED_ACTIONS',
-  default: true,
-}).enabled;
-
-export const ENABLE_GITHUB_LINK_STATUS = defineFlag({
-  env: 'ENABLE_GITHUB_LINK_STATUS',
-  default: true,
-}).enabled;
-
 /** Opt into the carousel create menu; otherwise use the detailed launcher. */
 export const enableCarouselCreateMenu = defineFlag({
   key: 'enable-carousel-create-menu',
@@ -150,17 +139,6 @@ export const enableEntityAppearance = defineFlag({
   key: 'enable-entity-appearance',
   env: 'ENABLE_ENTITY_APPEARANCE',
   default: onInDev,
-});
-
-/**
- * Connect apps Macro Connect serves through it instead of Pipedream. The
- * backend reads the same PostHog key and decides per app; this side only
- * reserves the consent popup inside the click. Off in dev too: dev has no
- * Connect customer key until one is added to Doppler.
- */
-export const macroConnect = defineFlag({
-  key: 'macro-connect',
-  env: 'ENABLE_MACRO_CONNECT',
 });
 
 /** Browser-style tabs in the macOS desktop title bar; each tab holds a split layout. */
@@ -289,23 +267,6 @@ export const ENABLE_PROFILE_PICTURES = defineFlag({
 export const ENABLE_VIDEO_BLOCK = defineFlag({
   env: 'ENABLE_VIDEO_BLOCK',
   default: true,
-}).enabled;
-
-/** Keep the legacy storage job socket off on hosts without its backend. */
-export const ENABLE_STORAGE_WEBSOCKET = defineFlag({
-  env: 'ENABLE_STORAGE_WEBSOCKET',
-  default: true,
-}).enabled;
-
-/**
- * Word uploads without a storage job. Only for a self-host that runs the docx
- * unzip worker: the editor waits for the extracted parts itself, and without
- * that worker an uploaded file would never open. Stays off in dev for the same
- * reason.
- */
-export const ENABLE_DOCX_UPLOAD_WITHOUT_JOB = defineFlag({
-  env: 'ENABLE_DOCX_UPLOAD_WITHOUT_JOB',
-  default: false,
 }).enabled;
 
 export const ENABLE_DOCX_TO_PDF = defineFlag({
@@ -444,38 +405,6 @@ export const ENABLE_CLIENT_EMAIL_SIGNAL_FILTER = defineFlag({
   default: false,
 }).enabled;
 
-/** Desktop download settings rollout on web; native desktop always shows it. */
-export const desktopApp = defineFlag({ key: 'desktop-app' });
-
-/**
- * Every entry to the upstream App Store and Google Play listings: the Mobile
- * App settings tab (QR, badges, copy link), the sidebar button that opens it,
- * and the store button of the native update prompt. Self-hosted builds set
- * `VITE_ENABLE_APP_STORE_QR_CODE=false`, since those listings are another app.
- */
-export const ENABLE_APP_STORE_QR_CODE = defineFlag({
-  env: 'ENABLE_APP_STORE_QR_CODE',
-  default: true,
-}).enabled;
-
-/**
- * Contact and documentation links that lead to Macro Inc rather than to the
- * deployment's own operators: the help menu's demo call and support email,
- * the billing support mailto, the "Report this form" abuse address, and the
- * "Documentation" buttons. Self-hosted builds set
- * `VITE_ENABLE_UPSTREAM_VENDOR_LINKS=false` to hide them.
- */
-export const ENABLE_UPSTREAM_VENDOR_LINKS = defineFlag({
-  env: 'ENABLE_UPSTREAM_VENDOR_LINKS',
-  default: true,
-}).enabled;
-
-/** The self-host ships without upstream subscriptions, including in dev. */
-export const ENABLE_UPSTREAM_BILLING = defineFlag({
-  env: 'ENABLE_UPSTREAM_BILLING',
-  default: false,
-}).enabled;
-
 export const ENABLE_PR_DISCUSSION_INPUT = defineFlag({
   env: 'ENABLE_PR_DISCUSSION_INPUT',
   default: false,
@@ -518,18 +447,35 @@ export const ENABLE_GRAPHQL_BACKFILL = defineFlag({
 
 export const ENABLE_CALLS = true;
 
-// Provider access requires explicit approval; this flag also stays off in development.
-export const enableSpeakingCallParticipant = defineFlag({
-  key: 'enable-speaking-call-participant',
-  env: 'ENABLE_SPEAKING_CALL_PARTICIPANT',
-});
-
 // Emergency stop for CRM contact results in @ mentions and Command K/mobile
 // name searches. Companies and Macro users remain searchable. Off until
 // PostHog enables it; override with VITE_DISABLE_CRM_CONTACT_SEARCH.
 export const disableCrmContactSearch = defineFlag({
   key: 'disable-crm-contact-search',
   env: 'DISABLE_CRM_CONTACT_SEARCH',
+});
+
+// Stores each contact's `GraphqlContact.lists` in the local cache. Off in dev
+// too: a server without the field refuses any read that selects it, so this
+// waits for the server to ship it. Override with VITE_ENABLE_CONTACT_LISTS.
+export const enableContactLists = defineFlag({
+  key: 'enable-contact-lists',
+  env: 'ENABLE_CONTACT_LISTS',
+});
+
+// In a tab without the local cache, reads the people typed text names from the
+// whole directory (`GraphqlUser.contactsNamedBy`) instead of the exact-name
+// scan of the first 2,000 contacts. Off in dev too: a server without the field
+// refuses any read that selects it, so this waits for the server to ship it.
+// Override with VITE_ENABLE_NAMED_CONTACT_SEARCH.
+export const enableNamedContactSearch = defineFlag({
+  key: 'enable-named-contact-search',
+  env: 'ENABLE_NAMED_CONTACT_SEARCH',
+});
+
+// No dev override: the server requires this same remote flag before accepting writes.
+export const enableCrmMemberAccessChanges = defineFlag({
+  key: 'enable-crm-member-access-changes',
 });
 
 // Stay off until all ingestion and Team email reader binaries support exceptions.
@@ -544,6 +490,11 @@ export const enableCrmSelectiveEmailContribution = defineFlag({
   env: 'ENABLE_CRM_SELECTIVE_EMAIL_CONTRIBUTION',
 });
 
+// No dev override: the server requires this same remote flag before merging.
+export const enableCrmMerge = defineFlag({
+  key: 'enable-crm-merge',
+});
+
 // Company collections are paused until ready; preserve stored lists while off.
 export const enableCrmLists = defineFlag({
   key: 'enable-crm-lists',
@@ -555,6 +506,34 @@ export const enableCrmLists = defineFlag({
 export const enableTaskSourceProperty = defineFlag({
   key: 'enable-task-source-property',
   env: 'ENABLE_TASK_SOURCE_PROPERTY',
+  default: onInDev,
+});
+
+/**
+ * Start Date on tasks and projects: the dates pill and picker, the details
+ * row, the composer, and the range in list cells and board cards.
+ */
+export const enableTaskStartDate = defineFlag({
+  key: 'enable-task-start-date',
+  env: 'ENABLE_TASK_START_DATE',
+  default: onInDev,
+});
+
+/**
+ * Time tracking on tasks: the Time pill and its entries, the running timer,
+ * and Time logged wherever task properties show. The backend refuses time
+ * writes under the same key.
+ */
+export const enableTimeTracking = defineFlag({
+  key: 'enable-time-tracking',
+  env: 'ENABLE_TIME_TRACKING',
+  default: onInDev,
+});
+
+/** Task-composer template selection, authoring, and saved-draft recovery. */
+export const enableTaskTemplates = defineFlag({
+  key: 'enable-task-templates',
+  env: 'ENABLE_TASK_TEMPLATES',
   default: onInDev,
 });
 
@@ -752,6 +731,16 @@ export const enableChatSidebarSectionResize = defineFlag({
   env: 'ENABLE_CHAT_SIDEBAR_SECTION_RESIZE',
 });
 
+// Desktop channel gutter: a bell toggle opening a list of what was unread when
+// the channel opened, each entry held until it is marked done.
+// On in development; deployed environments defer to PostHog (Macro staff
+// first).
+export const enableChannelNotificationGutter = defineFlag({
+  key: 'enable-channel-notification-gutter',
+  env: 'ENABLE_CHANNEL_NOTIFICATION_GUTTER',
+  default: onInDev,
+});
+
 // Manual and smart channel labels, including their queries and drag/drop UI.
 // Off until PostHog enables them; override with VITE_ENABLE_CHANNEL_TAGS.
 export const enableChannelTags = defineFlag({
@@ -798,6 +787,19 @@ export const enableActivityFeed = defineFlag({
   key: 'enable-activity-feed',
   env: 'ENABLE_ACTIVITY_FEED',
   default: onInDev,
+});
+
+/**
+ * Notifications a person, agent or script writes with
+ * `macro.notifications.send`: their "Agent pings" setting. The notification
+ * service refuses to send while the same flag is off for the sender. On only
+ * on a local stack, where that service is on for everyone; a deployment asks
+ * PostHog on both sides. Override with VITE_ENABLE_AGENT_NOTIFICATIONS.
+ */
+export const enableAgentNotifications = defineFlag({
+  key: 'enable-agent-notifications',
+  env: 'ENABLE_AGENT_NOTIFICATIONS',
+  default: LOCAL_ONLY || undefined,
 });
 
 // The unified notifications view: the /notifications route (redirects to Home
@@ -915,6 +917,15 @@ export const enableEventRoutines = defineFlag({
   env: 'ENABLE_EVENT_ROUTINES',
 });
 
+// The "Email labeled" routine trigger. The server checks the same key per
+// routine owner, on save and before each run, and turns it on in development
+// while PostHog has no such flag; so does this default.
+export const enableEmailLabeledTrigger = defineFlag({
+  key: 'enable-email-labeled-trigger',
+  env: 'ENABLE_EMAIL_LABELED_TRIGGER',
+  default: onInDev,
+});
+
 // The Recent view: the touched-by-me feed (everything the viewer mutated,
 // newest own-touch first). Gates the view (the route redirects to the inbox
 // when off) and its sidebar entry. PostHog-gated with a dev-mode default;
@@ -944,17 +955,6 @@ export const enablePptxEditor = defineFlag({
 export const enablePsdEditor = defineFlag({
   key: 'enable-psd-editor',
   env: 'ENABLE_PSD_EDITOR',
-  default: onInDev,
-});
-
-/**
- * Placing artifacts (agent-published HTML pages) on canvases. Opening an
- * artifact link always works. On in dev; deployed environments follow
- * PostHog.
- */
-export const enableArtifacts = defineFlag({
-  key: 'enable-artifacts',
-  env: 'ENABLE_ARTIFACTS',
   default: onInDev,
 });
 

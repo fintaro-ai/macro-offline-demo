@@ -4,12 +4,12 @@ import {
   SettingsRow,
   SettingsSection,
 } from '@app/features/settings/primitives';
-import { APP_NAME } from '@core/constant/appName';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { Checkbox, ToggleSwitch } from '@ui';
 import { Index, Show } from 'solid-js';
 import type { CalendarSource } from '../types';
 import { CalendarColorPicker } from './calendar-color-picker';
+import { SubscriptionMark } from './SourceControls';
 
 export interface ConnectedCalendarAccount {
   id: string;
@@ -50,7 +50,7 @@ export function ConnectedCalendars(props: {
   return (
     <SettingsSection
       title="Connected calendars"
-      description={`Connect your accounts, choose which calendars appear in ${APP_NAME}, and which ones make you busy.`}
+      description="Connect your accounts, choose which calendars appear in Macro, and which ones make you busy."
     >
       <SettingsCard>
         <SettingsRow
@@ -60,7 +60,7 @@ export function ConnectedCalendars(props: {
               when={accountNeedingPermission()}
               fallback="Keep work and personal calendars together."
             >
-              {(account) => `Give ${APP_NAME} access to ${account().email}.`}
+              {(account) => `Give Macro access to ${account().email}.`}
             </Show>
           }
         >
@@ -176,7 +176,7 @@ export function ConnectedCalendars(props: {
                 <Show when={!account().calendars.length}>
                   <p class="mt-2 pl-7 text-xs text-ink-muted">
                     {account().needsPermission
-                      ? `Connect to give ${APP_NAME} access to this calendar.`
+                      ? 'Connect to give Macro access to this calendar.'
                       : 'Your calendars will appear here after syncing.'}
                   </p>
                 </Show>
@@ -194,6 +194,9 @@ export function ConnectedCalendars(props: {
                           <Checkbox.Control />
                           <Checkbox.Label class="min-w-0 text-sm text-ink-muted">
                             <span class="break-words">{calendar().name}</span>
+                            <Show when={calendar().isSubscription}>
+                              <SubscriptionMark class="ml-1.5 inline-flex align-middle" />
+                            </Show>
                             <Show when={calendar().isPrimary}>
                               {' '}
                               <span class="ml-1 text-xs text-ink-extra-muted">

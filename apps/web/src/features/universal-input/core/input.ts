@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { z } from 'zod';
 import { searchFiltersSchema } from '../../next-soup/core/search-filters';
 import { formatRecipientTerms } from './recipients';
@@ -26,7 +25,7 @@ export const intentLabels: Record<Intent, string> = {
 };
 export const actionLabels: Record<Intent, string> = {
   ai: 'Ask AI',
-  search: `Search ${APP_NAME}`,
+  search: 'Search Macro',
   email: 'Send email',
   note: 'Create note',
   task: 'Create task',
@@ -42,6 +41,8 @@ export const fieldsSchema = z.object({
   bcc: z.string().default(''),
   query: z.string().default(''),
   searchFilters: z.string().default(''),
+  /** What the tokens of an edited Search for stand for, by id. */
+  searchBindings: z.string().default(''),
   start: z.string().default(''),
   start_assumption: z.string().default(''),
   end: z.string().default(''),

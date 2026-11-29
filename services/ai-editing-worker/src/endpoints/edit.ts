@@ -8,8 +8,7 @@ import type { LanguageModel } from 'ai';
 import { createFallback } from 'ai-fallback';
 import { Hono } from 'hono';
 import * as z from 'zod';
-import { withClaude5Compat } from '../claude-5-compat';
-import { type Bindings, type Env, getEnv } from '../env';
+import { type Bindings, getEnv } from '../env';
 import {
   type ProviderModel,
   reportingAccountFailures,
@@ -45,7 +44,7 @@ const PROVIDERS = {
   // exactly when it is needed.
   openai: {
     key: 'OPENAI_API_KEY',
-    create: (opts: { apiKey: string; baseURL?: string }) => {
+    create: (opts: { apiKey: string }) => {
       const provider = createOpenAI(opts);
       return (modelId: string) => provider.chat(modelId);
     },
@@ -54,25 +53,9 @@ const PROVIDERS = {
   Provider,
   {
     key: keyof Bindings;
-    create: (opts: {
-      apiKey: string;
-      baseURL?: string;
-    }) => (modelId: string) => ProviderModel;
+    create: (opts: { apiKey: string }) => (modelId: string) => ProviderModel;
   }
 >;
-
-/** Gateway endpoint for `provider` when the deployment sets one; undefined
- * keeps the SDK default. `ANTHROPIC_BASE_URL` is an origin like the agent
- * harness's, so `/v1` is appended for the AI SDK. */
-function providerBaseUrl(env: Env, provider: Provider): string | undefined {
-  if (provider === 'anthropic' && env.ANTHROPIC_BASE_URL) {
-    return `${env.ANTHROPIC_BASE_URL.replace(/\/+$/, '')}/v1`;
-  }
-  if (provider === 'openai' && env.OPENAI_BASE_URL) {
-    return env.OPENAI_BASE_URL;
-  }
-  return undefined;
-}
 
 const ModelSchema: z.ZodType<Model> = z.object({
   provider: z.enum(['anthropic', 'cerebras', 'openai', 'google']),
@@ -83,22 +66,6 @@ const ModelSchema: z.ZodType<Model> = z.object({
 // primary, the rest are fallbacks used in order, only when a provider errors or
 // rate-limits.
 const ModelListSchema = z.array(ModelSchema).min(1);
-
-const EditModelsSchema = z.object({
-  supervisor: ModelListSchema.optional(),
-  interpret: ModelListSchema.optional(),
-  coding: ModelListSchema.optional(),
-  fast: ModelListSchema.optional(),
-});
-
-/** Parse `EDIT_MODELS_OVERRIDE` once; invalid JSON fails loudly at first use. */
-let modelsOverride: z.infer<typeof EditModelsSchema> | null | undefined;
-function getModelsOverride(raw: string) {
-  if (modelsOverride === undefined) {
-    modelsOverride = raw ? EditModelsSchema.parse(JSON.parse(raw)) : null;
-  }
-  return modelsOverride;
-}
 
 const EditBody = z
   .object({
@@ -158,8 +125,7 @@ const EditBody = z
 /** Resolve the mode's model lists into live models (single) or fallback
  *  chains (multiple, advancing on provider errors/rate limits). Roles the mode
  *  does not run are left unresolved, so their providers' keys are never
- *  required. Skip unconfigured Cerebras entries when a role has alternatives.
- *  The schema refinements guarantee the mode's roles are present. */
+ *  required. The schema refinements guarantee the mode's roles are present. */
 export function buildModels(
   env: ReturnType<typeof getEnv>,
   models: EditModels,
@@ -172,21 +138,10 @@ export function buildModels(
     if (!apiKey) {
       throw new Error(`provider "${provider}" requested but ${key} is not set`);
     }
-    const created = create({
-      apiKey,
-      baseURL: providerBaseUrl(env, provider),
-    })(model);
-    const resolved =
-      provider === 'anthropic' ? withClaude5Compat(created) : created;
-    return reportingAccountFailures(provider, resolved);
+    return reportingAccountFailures(provider, create({ apiKey })(model));
   };
   const resolveModel = (specs: Model[]): LanguageModel => {
-    const available = env.CEREBRAS_API_KEY
-      ? specs
-      : specs.filter(({ provider }) => provider !== 'cerebras');
-    if (available.length === 0) return resolveOne(specs[0]);
-
-    const resolved = available.map(resolveOne);
+    const resolved = specs.map(resolveOne);
     if (resolved.length === 1) return resolved[0];
     return createFallback({
       models: resolved,
@@ -270,12 +225,7 @@ edit.post('/', zValidator('json', EditBody), async (c) => {
             source,
             documentId,
             prompt,
-            models: buildModels(
-              env,
-              getModelsOverride(env.EDIT_MODELS_OVERRIDE) ?? models,
-              mode,
-              () => modelFallbacks++
-            ),
+            models: buildModels(env, models, mode, () => modelFallbacks++),
             mode,
             editor,
             typingAnimations,

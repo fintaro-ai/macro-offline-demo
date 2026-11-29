@@ -13,7 +13,7 @@ import {
   Show,
 } from 'solid-js';
 
-export type CallPanelTab = 'chat' | 'participants' | 'work' | 'transcript';
+export type CallPanelTab = 'chat' | 'participants' | 'work';
 
 /** Keep the desktop panel attached while its reserved column changes size. */
 export function CallChatPanel(props: {
@@ -30,12 +30,12 @@ export function CallChatPanel(props: {
   work?: JSX.Element;
   /** Marks the Work tab while the viewer is elsewhere. */
   workDot?: boolean;
-  /** The call's transcript so far, when the call is transcribed. */
-  transcript?: JSX.Element;
   children: JSX.Element;
   sidebarMount?: HTMLElement;
   overlayMount?: HTMLElement;
   returnFocus?: HTMLButtonElement;
+  /** The viewer focused or pressed something inside the panel. */
+  onInteract?: () => void;
 }) {
   const sidebarSize = createElementSize(() => props.sidebarMount);
   const [sidebarBody, setSidebarBody] = createSignal<HTMLDivElement>();
@@ -125,6 +125,8 @@ export function CallChatPanel(props: {
         ref={body}
         class="flex min-h-0 flex-1 flex-col"
         onKeyDown={closeOnEscape}
+        onFocusIn={() => props.onInteract?.()}
+        onPointerDown={() => props.onInteract?.()}
       >
         <div class="flex h-12 shrink-0 items-center justify-between gap-2 px-3">
           <Tabs<CallPanelTab>
@@ -152,14 +154,6 @@ export function CallChatPanel(props: {
                       value: 'work' as const,
                       label: t('agentWork.title'),
                       dot: props.workDot,
-                    },
-                  ]
-                : []),
-              ...(props.transcript
-                ? [
-                    {
-                      value: 'transcript' as const,
-                      label: t('calls.detailTranscript'),
                     },
                   ]
                 : []),
@@ -209,17 +203,6 @@ export function CallChatPanel(props: {
           )}
         >
           {props.work}
-        </section>
-        <section
-          aria-label={t('calls.detailTranscript')}
-          hidden={props.activeTab !== 'transcript'}
-          inert={props.activeTab !== 'transcript'}
-          class={cn(
-            'flex min-h-0 flex-1 flex-col',
-            props.activeTab !== 'transcript' && 'hidden'
-          )}
-        >
-          {props.transcript}
         </section>
       </div>
     </MobileDrawer>

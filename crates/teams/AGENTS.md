@@ -24,34 +24,10 @@ event contract (schema, sanitization, delivery semantics).
   invites, swept hourly in `authentication_service`. The repository claims
   due invites and counts the reminder before sending, so replicas never
   double-send and a failed send drops that reminder rather than retrying.
-- `src/domain/task_standard.rs` + `src/inbound/axum_router/task_standard.rs`:
-  the team's task standard skill (`team_task_settings`). Any member reads it
-  (`GET /team/task-standard`); admins set or clear it (`PATCH`) with an active
-  markdown skill they can view. Agents resolve it through `ai_tools`.
-- `team_user.joined_at` (migration `20261122001036`) is set by the column default on every membership insert (create, invite accept, direct join); no writer lists it. Pre-existing rows carry the migration time. Rows are deleted on leave/removal (seat count decremented), so it is not a membership history, and a rollback re-insert gets a fresh `joined_at`.
 - `src/domain/invite_rewards.rs`: the `InviteRewarder` port, called when an
   invite is accepted or someone joins through an invite link (rewarding the
   sender or `team_invite_link.created_by`). Billing implements it in
   `authentication_service`; `teams` cannot depend on `ai_billing`.
-- `src/domain/feedback_channel.rs` + `src/outbound/feedback_channel_repo.rs`: the
-  private feedback channel each new team gets with its owner and the configured
-  operator contacts (`TeamFeedbackChannel` hook, called best-effort at the end of
-  `create_team`, `join_team` and `join_team_directly`, never for agents; a removed
-  member's feedback memberships are suspended in the same transaction as their team
-  removal and restored if the removal rolls back. The hook publishes revocation events
-  after every rollback point. Team deletion reads the locked marker and deletes its channel
-  in the same transaction, even if the owner left it). Authentication
-  provisions new channels only with configured operator contacts. `team.feedback_channel_id` is the
-  atomic once-only marker, and joins only add members to an existing channel.
-- `src/domain/feedback_participant_policy.rs`: uses that marker and current team
-  membership to authorize channel and bot mutations. The document storage and agent
-  harness hosts share the policy. Authentication uses the trusted lifecycle hook for
-  team provisioning and cleanup. Admission keeps a shared lock on the current account and team
-  rows through the channel membership write, including when the request is cancelled.
-  Revocation holds the team membership row lock and suspends feedback access in the same
-  transaction as deleting that team membership row.
-- `feedback_channel_audit.sql` reports existing active memberships outside that rule in a read-only
-  transaction. Pass the configured contacts as the psql variable `feedback_contacts`.
 - `src/domain/owned_entity_cleanup.rs` + `open_seat_release.rs`: account/team
   deletion side effects (owned-entity transfer, seat release). Team deletion
   calls `OwnedEntityCleanup::release_computers` after the purge and before
@@ -98,6 +74,14 @@ event contract (schema, sanitization, delivery semantics).
   `traced(stripe_span!("stripe.<object>.<verb>", <object>_id = …), …)`.
 - `src/inbound/axum_router.rs` / `src/inbound/toolset.rs`: HTTP routes and AI
   tool surface.
+- `src/domain/contacts_enqueuer.rs` (`ContactsEnqueuer`, adapter
+  `outbound/contacts_enqueuer.rs`): the contacts side effects of membership,
+  best-effort after the change commits. A join also enqueues legacy edges
+  joiner ↔ teammates. Joins and removals send `directory_changed` both ways
+  (the roster re-reads the member; the member re-reads the roster), and team
+  deletion sends every member the whole roster. Teammates are computed from the
+  roster, so nothing is written; a roster over 500 is sent as unknown.
+  `authentication_service` wires it through the `contacts-list-writes` gate.
 - `src/outbound/team_repo.rs`: the Postgres repository; reads use the supplied pool.
 - `src/domain/team_repo.rs`: reuse `get_user_teams` for viewer teams and `get_all_team_members` for team membership, including owners.
 
@@ -135,10 +119,19 @@ event contract (schema, sanitization, delivery semantics).
   and `team_user_user_id_unique` constraints. `create_team` maps either
   violation to `CreateTeamError::AlreadyOnTeam` (409); a new insert path into
   `team` or `team_user` must map them too, or it answers 500.
-- A trialing subscription that gains its first Max seat ends the trial and
-  starts a new billing cycle immediately. Every other seat change keeps the
-  trial, including on a subscription already trialing on Max, so its scheduled
-  downgrades still apply at the trial's end.
+- A trialing subscription that gains its first seat above Premium (Business or
+  Max) ends the trial and starts a new billing cycle immediately. Every other
+  seat change keeps the trial, including on a subscription already trialing
+  on one, so its scheduled downgrades still apply at the trial's end.
+- Seat prices come per plan and interval (`SeatPrices`, `PlanPrices`). A new
+  seat item uses the price sold at the subscription's interval; an existing
+  item keeps its price, so a legacy price is reused for added seats. Premium
+  has no annual price: on an annual subscription Premium seats are refused
+  (`PlanUnavailable`) and joining members start on Business
+  (`SeatPlan::cheapest_at`, `joining_seat_plan`).
+- A scheduled downgrade records its source and target plan
+  (`subscription_plan_schedule.member_plans` values `{"from", "to"}`); a record
+  written before Business is a bare target plan and reads as from Max.
 - Creating or linking a team moves the owner's personal subscription onto the
   team, but the owner keeps the `professional_subscriber` role it granted. When
   the team subscription lapses, `revoke_permissions_for_team_members` removes
@@ -154,10 +147,6 @@ event contract (schema, sanitization, delivery semantics).
 - Invite and reminder emails carry the inviter's display name
   (`TeamRepository::get_user_display_name`). A failed lookup is logged and the
   email falls back to the inviter's address, so it never blocks an invite.
-
-- `GET /team/join/{team_invite_id}` accepts an invitation addressed to the
-  caller. A missing invitation and one addressed to someone else both return
-  404.
 
 - `team_invite.is_agent` makes an address with no account sign up as an agent.
   `authentication_service`'s agent setup joins the team, so the seat is added

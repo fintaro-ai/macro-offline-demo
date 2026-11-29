@@ -1,8 +1,5 @@
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
-import {
-  ENABLE_SCHEDULED_ACTIONS,
-  enableRoutineBackgroundDrafts,
-} from '@core/constant/featureFlags';
+import { enableRoutineBackgroundDrafts } from '@core/constant/featureFlags';
 import { useIsAuthenticated } from '@core/context/user';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { type ParentProps, Show, Suspense } from 'solid-js';
@@ -26,13 +23,7 @@ export function RoutineDraftsHost(props: ParentProps) {
   const authenticated = useIsAuthenticated();
   return (
     <DraftsOnScreenContext.Provider value={createDraftsOnScreen()}>
-      <Show
-        when={
-          ENABLE_SCHEDULED_ACTIONS &&
-          background().enabled &&
-          authenticated() === true
-        }
-      >
+      <Show when={background().enabled && authenticated() === true}>
         <Suspense>
           <RoutineDraftsWatcher />
         </Suspense>

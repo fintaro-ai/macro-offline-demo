@@ -6,9 +6,8 @@
 use std::future::Future;
 
 use entity_access::domain::models::{
-    EditAccessLevel, EntityAccessAuth, EntityAccessReceipt, OwnerAccessLevel, ViewAccessLevel,
+    EditAccessLevel, EntityAccessReceipt, OwnerAccessLevel, ViewAccessLevel,
 };
-use entity_access::domain::ports::EntityAccessService;
 use entity_mutation::EntityMutationErrorCode;
 use macro_user_id::user_id::MacroUserIdStr;
 use model::document::ContentType;
@@ -17,7 +16,8 @@ use model::item::{Item, ItemWithUserAccessLevel};
 use model::project::request::{CreateProjectRequest, PatchProjectRequestV2};
 use model::project::response::GetProjectResponseData;
 use model::project::{
-    BasicProject, PendingProject, Project, ProjectPreview, ProjectWithUploadRequest,
+    BasicProject, PendingProject, Project, ProjectPreview, ProjectPreviewV2,
+    ProjectWithUploadRequest,
 };
 use model_entity::Entity;
 use model_owner::{CreationPrincipal, Owner};
@@ -33,8 +33,7 @@ use uuid::Uuid;
 
 use super::models::{
     CreateProjectArgs, EditProjectArgs, MarkedUploadedTree, MutatedProject, ProjectError,
-    ProjectPathEntry, ProjectTree, PurgedProjectTree, RevertDeleteResult, SoftDeleteResult,
-    UploadFolderRepoArgs,
+    ProjectTree, PurgedProjectTree, RevertDeleteResult, SoftDeleteResult, UploadFolderRepoArgs,
 };
 
 /// Repository for reading project data from persistent storage.
@@ -101,6 +100,13 @@ pub trait ProjectRepo: Send + Sync + 'static {
         project_id: &str,
     ) -> impl Future<Output = Result<SharePermissionV2, Self::Err>> + Send;
 
+    /// Whether a folder or an ancestor has an explicit grant beyond `owner`.
+    fn folder_has_explicit_grant(
+        &self,
+        project_id: Uuid,
+        owner: &model_owner::Owner,
+    ) -> impl Future<Output = Result<bool, Self::Err>> + Send;
+
     /// Load the canonical team-share facts (persisted owner, owner's team,
     /// current explicit grant, revision) the owner policy authorizes against.
     fn get_team_share_facts(
@@ -108,14 +114,18 @@ pub trait ProjectRepo: Send + Sync + 'static {
         project_id: &str,
     ) -> impl Future<Output = Result<TeamShareFacts, ProjectError>> + Send;
 
-    /// Get the supplied projects with the folders above them, root first, the
-    /// project last. Of those in the trash that are not `viewer`'s own, only
-    /// a supplied project is included, marked as such. Does not check access.
-    fn batch_get_project_paths(
+    /// Whether this team's explicit direct folder grant is already Edit.
+    fn folder_has_team_edit_grant(
+        &self,
+        project_id: uuid::Uuid,
+        team_id: uuid::Uuid,
+    ) -> impl Future<Output = Result<bool, Self::Err>> + Send;
+
+    /// Get previews for the supplied project identifiers.
+    fn batch_get_project_preview(
         &self,
         project_ids: &[String],
-        viewer: Option<MacroUserIdStr<'static>>,
-    ) -> impl Future<Output = Result<Vec<ProjectPathEntry>, Self::Err>> + Send;
+    ) -> impl Future<Output = Result<Vec<ProjectPreviewV2>, Self::Err>> + Send;
 
     /// Get the link-share preference of the team `owner` resolves to, per
     /// [`model_owner::team::owner_team`]. Bots resolve through their team or
@@ -475,6 +485,18 @@ pub trait ProjectService: Send + Sync + 'static {
         receipt: EntityAccessReceipt<OwnerAccessLevel>,
     ) -> impl Future<Output = Result<SharePermissionV2, ProjectError>> + Send;
 
+    /// Check the explicit grants a new child would inherit, excluding owner grants.
+    fn folder_has_explicit_grant(
+        &self,
+        receipt: EntityAccessReceipt<EditAccessLevel>,
+    ) -> impl Future<Output = Result<bool, ProjectError>> + Send;
+
+    /// Whether the actual owner's current team already has a direct Edit grant.
+    fn folder_has_team_edit_grant(
+        &self,
+        receipt: EntityAccessReceipt<EditAccessLevel>,
+    ) -> impl Future<Output = Result<bool, ProjectError>> + Send;
+
     /// Get the caller's access level from a validated receipt.
     fn get_project_access_level(
         &self,
@@ -489,22 +511,16 @@ pub trait ProjectService: Send + Sync + 'static {
         args: CreateProjectRequest,
     ) -> impl Future<Output = Result<Project, ProjectError>> + Send;
 
-    /// Create one folder during a tree duplication, whose owner will either
-    /// complete the entire copy or clean up all the folders it created.
-    fn create_project_copy(
-        &self,
-        principal: &CreationPrincipal,
-        args: CreateProjectRequest,
-    ) -> impl Future<Output = Result<Project, ProjectError>> + Send;
-
     /// Create a project that takes its last-edit time from what is put in
     /// it: it starts never edited and does not mark its parent updated, and
     /// documents created in it with their own dates date it and the projects
     /// above it. For importers, so a copied tree keeps its source's dates.
+    /// `initial_link_share` overrides entity/team defaults when supplied.
     fn create_project_dated_by_contents(
         &self,
         principal: &CreationPrincipal,
         args: CreateProjectRequest,
+        initial_link_share: models_permissions::share_permission::InitialLinkShare,
     ) -> impl Future<Output = Result<Project, ProjectError>> + Send;
 
     /// Edit project metadata and sharing settings.
@@ -565,12 +581,10 @@ pub trait ProjectService: Send + Sync + 'static {
         root_project_id: &str,
     ) -> impl Future<Output = Result<Vec<String>, ProjectError>> + Send;
 
-    /// Get project previews, with details only for the projects and, in their
-    /// paths, the folders `caller` can view.
-    fn get_batch_preview<A: EntityAccessService>(
+    /// Get project previews without applying per-project access filtering.
+    fn get_batch_preview(
         &self,
-        caller: EntityAccessAuth,
-        access: &A,
+        actor: Option<MacroUserIdStr<'static>>,
         project_ids: Vec<String>,
     ) -> impl Future<Output = Result<Vec<ProjectPreview>, ProjectError>> + Send;
 

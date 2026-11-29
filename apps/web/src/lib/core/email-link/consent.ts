@@ -9,15 +9,8 @@ type CalendarAccess = Pick<
   | 'has_calendar_data'
 >;
 
-/**
- * Repair the capabilities an inbox used before its Google grant expired. A link
- * that is no longer a mailbox (see `isMailboxLink`) repairs its calendar alone.
- */
-export function reconnectScopes(
-  link: CalendarAccess,
-  mailbox = true
-): ConsentScopes {
-  if (!mailbox) return 'calendar';
+/** Repair the capabilities an inbox used before its Google grant expired. */
+export function reconnectScopes(link: CalendarAccess): ConsentScopes {
   return !link.calendar_disabled &&
     (!link.needs_calendar_permission || link.has_calendar_data)
     ? 'gmail_and_calendar'
@@ -45,15 +38,11 @@ export function calendarStoppedSyncing(
   );
 }
 
-/**
- * A revoked mailbox needs email permission as well as calendar permission. A
- * link that is not a mailbox only ever needs the calendar.
- */
+/** A revoked mailbox needs email permission as well as calendar permission. */
 export function calendarConsentScopes(
-  link: Pick<Link, 'needs_reauth'>,
-  mailbox = true
+  link: Pick<Link, 'needs_reauth'>
 ): ConsentScopes {
-  return mailbox && link.needs_reauth ? 'gmail_and_calendar' : 'calendar';
+  return link.needs_reauth ? 'gmail_and_calendar' : 'calendar';
 }
 
 /** Preselect the account named by the reconnect/enable action at Google. */

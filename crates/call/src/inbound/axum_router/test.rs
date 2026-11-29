@@ -352,71 +352,6 @@ mod authenticated_join_routes {
         router_with_flag(service, true)
     }
 
-    #[tokio::test]
-    async fn composed_voice_routes_separate_browser_and_worker_credentials() {
-        use crate::inbound::axum_router::{InternalCallRouterState, internal_call_router};
-        let mut service = MockCallService::new();
-        service
-            .expect_validate_voice_worker()
-            .returning(|token| token == "dedicated-worker");
-        service.expect_control_voice_worker().never();
-        service.expect_get_voice_participant().never();
-        let service = Arc::new(service);
-        let app = call_router(CallRouterState::new(
-            service.clone(),
-            Arc::new(NoOpEntityAccessService),
-            MacroAuthorizationState::new(Arc::new(Auth)),
-        ))
-        .merge(internal_call_router(InternalCallRouterState::new(service)));
-        let call_id = Uuid::from_u128(2);
-        for token in ["wrong", "member", "program"] {
-            let response = app
-                .clone()
-                .oneshot(
-                    Request::post(format!("/record/{call_id}/voice/worker/claim"))
-                        .header("authorization", format!("Bearer {token}"))
-                        .header("content-type", "application/json")
-                        .body(Body::from("{}"))
-                        .unwrap(),
-                )
-                .await
-                .unwrap();
-            assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-        }
-        let response = app
-            .oneshot(
-                Request::get(format!("/record/{call_id}/voice"))
-                    .header("authorization", "Bearer dedicated-worker")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-    }
-
-    #[tokio::test]
-    async fn browser_voice_route_passes_nonpersonal_origin_to_domain() {
-        let mut service = MockCallService::new();
-        service
-            .expect_get_voice_participant()
-            .times(1)
-            .returning(|_, _, personal| {
-                assert!(!personal);
-                Box::pin(async { Err(CallError::Forbidden("personal session required".into())) })
-            });
-        let response = router(service)
-            .oneshot(
-                Request::get(format!("/record/{}/voice", Uuid::from_u128(2)))
-                    .header("authorization", "Bearer program")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        assert_eq!(response.status(), StatusCode::FORBIDDEN);
-    }
-
     fn join(call_id: Uuid, actor: &str) -> Request<Body> {
         Request::post(format!("/record/{call_id}/join"))
             .header("authorization", format!("Bearer {actor}"))
@@ -557,7 +492,6 @@ mod authenticated_join_routes {
                         token: "test-token".to_string(),
                         room_name: call_id.to_string(),
                         server_url: "wss://example.com".to_string(),
-                        recording_enabled: false,
                     })
                 })
             });
@@ -612,7 +546,6 @@ mod authenticated_join_routes {
                                     token: "test-token".to_string(),
                                     room_name: call_id.to_string(),
                                     server_url: "wss://example.com".to_string(),
-                                    recording_enabled: false,
                                 })
                             })
                         });

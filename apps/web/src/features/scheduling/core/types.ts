@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 export type SchedulingMode = 'individual' | 'collective' | 'roundRobin';
 export type TimeWindow = { start: string; end: string };
 export type WeeklyDay = {
@@ -33,6 +32,11 @@ export type EventType = {
   /** Create a Macro call and attach its join link when someone books. */
   macroCall: boolean;
   googleMeet: boolean;
+  /**
+   * Connected inbox whose primary calendar takes this personal link's
+   * bookings and sends their invitations; null books on the primary inbox.
+   */
+  emailLinkId?: string | null;
   enabled: boolean;
   scheduleId: string;
   mode: SchedulingMode;
@@ -54,6 +58,7 @@ export type EventValidationIssue = {
     | 'durationMinutes'
     | 'hosts'
     | 'scheduleId'
+    | 'emailLinkId'
     | 'intervalMinutes'
     | 'horizonDays'
     | 'beforeMinutes'
@@ -211,6 +216,7 @@ export function newEventType(
     location: '',
     macroCall: true,
     googleMeet: false,
+    emailLinkId: null,
     enabled: false,
     scheduleId,
     mode: team ? 'collective' : 'individual',
@@ -237,6 +243,7 @@ export function newDefaultBookingLink(
     location: '',
     macroCall: true,
     googleMeet: false,
+    emailLinkId: null,
     enabled: true,
     scheduleId,
     mode: 'individual',
@@ -258,7 +265,7 @@ export function meetingPlaceLabel(event: {
   googleMeet: boolean;
   location: string;
 }): string {
-  if (event.macroCall) return `${APP_NAME} call`;
+  if (event.macroCall) return 'Macro call';
   if (event.googleMeet) return 'Video meeting';
   return event.location || 'Meeting';
 }

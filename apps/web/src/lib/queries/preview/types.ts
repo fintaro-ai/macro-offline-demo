@@ -7,21 +7,12 @@ import type { ItemType } from '@service-storage/client';
 import type { CalendarMentionEvent } from '@service-storage/generated/schemas/calendarMentionEvent';
 import type { FileType } from '@service-storage/generated/schemas/fileType';
 
-type AccessType = 'access' | 'no_access' | 'does_not_exist' | 'failed';
+type AccessType = 'access' | 'no_access' | 'does_not_exist';
 
 type PreviewItemLoading = { loading: true } & BasePreviewItem;
 
 export type PreviewItemNoAccess = {
   access: Extract<AccessType, 'no_access' | 'does_not_exist'>;
-  loading: false;
-} & BasePreviewItem;
-
-/**
- * The request for the item failed, so nothing is known about it. Only a view
- * holds this state: fetchers never answer it, so it is never cached.
- */
-export type PreviewItemFailed = {
-  access: Extract<AccessType, 'failed'>;
   loading: false;
 } & BasePreviewItem;
 
@@ -119,7 +110,6 @@ export type AccessiblePreviewItem =
 export type PreviewItem =
   | PreviewItemLoading
   | PreviewItemNoAccess
-  | PreviewItemFailed
   | AccessiblePreviewItem;
 
 type BaseItemEntity = {
@@ -148,12 +138,6 @@ export const isPreviewItemNoAccess = (
     !item.loading &&
     (item.access === 'no_access' || item.access === 'does_not_exist')
   );
-};
-
-export const isPreviewItemFailed = (
-  item: PreviewItem
-): item is PreviewItemFailed => {
-  return !item.loading && item.access === 'failed';
 };
 
 export const isChannelPreviewItem = (

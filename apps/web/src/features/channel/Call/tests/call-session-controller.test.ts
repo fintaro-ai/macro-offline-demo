@@ -23,7 +23,6 @@ const token: CallTokenResponse = {
   token: 'scoped-token',
   participantId: 'guest-1',
   started: false,
-  recordingEnabled: false,
   shareToken: 'meeting-secret',
 };
 
@@ -35,7 +34,6 @@ function setup() {
       snapshot: () => null,
       bootstrapChannelId: () => null,
     } as unknown as NativeCallState,
-    setRecordingEnabled: vi.fn(),
     jsConnect,
     jsDisconnect,
     clearOptimisticJoin: vi.fn(),

@@ -42,11 +42,7 @@ pub async fn create_task_handler<
     Auth: MacroAuthorizationService,
 >(
     State(state): State<DocumentRouterState<T, Svc, Auth>>,
-    CreationPrincipalExtractor {
-        principal,
-        authorization,
-        ..
-    }: CreationPrincipalExtractor<Auth>,
+    CreationPrincipalExtractor { principal, .. }: CreationPrincipalExtractor<Auth>,
     optional_team: OptionalMacroUserTeamExtractorV2<MemberTeamRole, Svc, Auth>,
     project: ProjectBodyAccessLevelExtractorV2<EditAccessLevel, CreateTaskRequest, Svc, Auth>,
 ) -> Result<Json<CreateTaskResponse>, DocumentError> {
@@ -78,6 +74,7 @@ pub async fn create_task_handler<
                 markdown,
                 subtype: MarkdownSubtype::Task {
                     property_values: req.property_values,
+                    pinned_property_definition_ids: req.pinned_property_definition_ids,
                     share_with_team: req.share_with_team && team_id.is_some(), // we should only try and share if the user is in a team and they have share_with_team set
                     team_id,
                 },
@@ -109,7 +106,6 @@ pub async fn create_task_handler<
 
     let token = encode_principal_permission_token(
         &principal,
-        super::caller_token_scope(&authorization),
         document_id.clone(),
         AccessLevel::Edit,
         &state.document_permission_jwt_secret,

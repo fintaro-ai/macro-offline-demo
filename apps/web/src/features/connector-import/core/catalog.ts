@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import IconAirtable from '@icon/import/airtable.svg';
 import IconAsana from '@icon/import/asana.svg';
 import IconBox from '@icon/import/box.svg';
@@ -29,14 +28,14 @@ import type {
 export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
   files: {
     category: 'files',
-    headline: `Bring your files to ${APP_NAME}`,
+    headline: 'Bring your files to Macro',
     pitch:
       'Import docs and files from Notion, Google Drive, Dropbox, and more.',
     action: 'Import files',
     dialogDescription:
       'Connect an app, then pick what to bring into your Drive with the agent.',
     items: 'documents and files',
-    destination: `my ${APP_NAME} Drive`,
+    destination: 'my Macro Drive',
     providers: [
       {
         appSlug: 'notion',
@@ -79,14 +78,14 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
   },
   tasks: {
     category: 'tasks',
-    headline: `Bring your tasks to ${APP_NAME}`,
+    headline: 'Bring your tasks to Macro',
     pitch:
       'Import issues and tasks from Linear, Jira, Asana, GitHub, and more.',
     action: 'Import tasks',
     dialogDescription:
       'Connect an app, then pick which tasks to bring over with the agent.',
     items: 'issues and tasks',
-    destination: `${APP_NAME} tasks`,
+    destination: 'Macro tasks',
     providers: [
       {
         appSlug: 'linear',
@@ -113,7 +112,7 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
         name: 'GitHub',
         detail: 'Issues',
         icon: IconGithub as ImportIcon,
-        // Connects through the GitHub account link (an overlaid app).
+        // Connects through the Macro GitHub account link.
       },
       {
         appSlug: 'trello',
@@ -131,18 +130,19 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
   },
   crm: {
     category: 'crm',
-    headline: `Bring your customers to ${APP_NAME}`,
+    headline: 'Bring your customers to Macro',
     pitch: 'Import companies and contacts from HubSpot, Salesforce, and more.',
     action: 'Import customers',
     dialogDescription:
       'Connect an app, and the agent brings its companies and contacts into your CRM.',
     items: 'companies and contacts',
-    destination: `the ${APP_NAME} CRM`,
+    destination: 'the Macro CRM',
     providers: [
       {
         appSlug: 'hubspot',
         name: 'HubSpot',
-        detail: 'Companies and contacts',
+        detail: 'Companies, contacts and deals',
+        ledger: 'hubspot',
         icon: IconHubSpot as ImportIcon,
       },
       {
@@ -174,7 +174,7 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
     dialogDescription:
       'Connect Slack to pick channels with the agent, or upload an export to bring history.',
     items: 'channels',
-    destination: `${APP_NAME} channels`,
+    destination: 'Macro channels',
     providers: [
       {
         appSlug: 'slack',

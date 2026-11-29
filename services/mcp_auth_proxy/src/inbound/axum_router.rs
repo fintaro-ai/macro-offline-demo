@@ -46,7 +46,17 @@ async fn health() -> &'static str {
     "ok"
 }
 
-use super::metadata::{authorization_server_metadata, protected_resource_metadata};
+async fn authorization_server_metadata<I: InflightAuthStore + 'static>(
+    State(auth_proxy): State<McpAuthProxyServiceImpl<I>>,
+) -> Json<serde_json::Value> {
+    Json(auth_proxy.authorization_server_metadata())
+}
+
+async fn protected_resource_metadata<I: InflightAuthStore + 'static>(
+    State(auth_proxy): State<McpAuthProxyServiceImpl<I>>,
+) -> Json<serde_json::Value> {
+    Json(auth_proxy.protected_resource_metadata())
+}
 
 async fn register<I: InflightAuthStore + 'static>(
     State(auth_proxy): State<McpAuthProxyServiceImpl<I>>,
@@ -285,9 +295,6 @@ async fn authorize<I: InflightAuthStore + 'static>(
     RawQuery(query): RawQuery,
     Query(params): Query<AuthorizeRequest>,
 ) -> Response {
-    if !auth_proxy.accepts_resource(params.resource.as_deref()) {
-        return start_authorization_error_response(StartAuthorizationError::UnknownResource);
-    }
     if params.sign_in.is_none() {
         let offers_manual_delivery = auth_proxy.allows_manual_delivery(&params.redirect_uri);
         return sign_in_choice(query.as_deref(), offers_manual_delivery);
@@ -532,11 +539,6 @@ async fn submit_email_sign_in<I: InflightAuthStore + 'static>(
 
 fn start_authorization_error_response(error: StartAuthorizationError) -> Response {
     match error {
-        StartAuthorizationError::UnknownResource => oauth_error(
-            StatusCode::BAD_REQUEST,
-            "invalid_target",
-            "resource is not a configured MCP server",
-        ),
         StartAuthorizationError::ManualDeliveryUnavailable => (
             axum::http::StatusCode::BAD_REQUEST,
             "This app can't finish signing in on another machine.",
@@ -699,11 +701,6 @@ async fn token<I: InflightAuthStore + 'static>(
     };
     let (status, error, description) = match auth_proxy.exchange_token(params).await {
         Ok(response) => return Json(response).into_response(),
-        Err(TokenExchangeError::UnknownResource) => (
-            StatusCode::BAD_REQUEST,
-            "invalid_target",
-            "resource is not a configured MCP server",
-        ),
         Err(TokenExchangeError::UnsupportedGrantType) => (
             StatusCode::BAD_REQUEST,
             "unsupported_grant_type",
@@ -943,7 +940,6 @@ async fn refuse_programs(
 pub fn mcp_router<I, S>(
     auth_proxy: McpAuthProxyServiceImpl<I>,
     jwt_args: JwtValidationArgs,
-    agents: std::sync::Arc<dyn crate::domain::ports::OwnAgents>,
     mcp_service: S,
 ) -> Router
 where
@@ -964,7 +960,6 @@ where
                 jwt_args,
                 clients,
                 user_api_keys: None,
-                agents,
             },
             mcp_service,
         )
@@ -976,7 +971,6 @@ pub fn mounted_mcp_router<I, S>(
     user_api_keys: Option<std::sync::Arc<dyn crate::domain::user_api_keys::McpUserApiKeys>>,
     auth_proxy: McpAuthProxyServiceImpl<I>,
     jwt_args: JwtValidationArgs,
-    agents: std::sync::Arc<dyn crate::domain::ports::OwnAgents>,
     mcp_service: S,
 ) -> Router
 where
@@ -997,7 +991,6 @@ where
                 jwt_args,
                 clients,
                 user_api_keys,
-                agents,
             },
             mcp_service,
         )
@@ -1052,7 +1045,6 @@ fn mcp_cors_layer() -> CorsLayer {
             HeaderName::from_static("x-macro-user-api-key"),
             HeaderName::from_static("mcp-protocol-version"),
             HeaderName::from_static("mcp-session-id"),
-            HeaderName::from_static(super::middleware::AGENT_HEADER),
         ])
         .expose_headers([
             HeaderName::from_static("mcp-session-id"),

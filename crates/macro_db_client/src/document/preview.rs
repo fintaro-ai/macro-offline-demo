@@ -37,7 +37,7 @@ impl From<PreviewQueryResult> for DocumentPreviewData {
 /// Previews the given documents for `viewer_id`. Only its owner can still open
 /// a document in the trash, so for anyone else (or no viewer) it previews as
 /// not existing, and a reference to it reads as deleted instead of offering a
-/// document that then refuses to open. Does not check access.
+/// document that then refuses to open.
 #[tracing::instrument(skip(db, viewer_id))]
 pub async fn batch_get_document_preview_v2(
     db: &sqlx::Pool<sqlx::Postgres>,

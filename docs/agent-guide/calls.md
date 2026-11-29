@@ -51,7 +51,6 @@ media connection also runs in that trace. No RTC tokens are recorded.
 The desktop Chat sidebar also lists active channel/DM and quick calls above
 its conversation sections; see [Chat's Live section](channels.md#live-calls-above-the-desktop-sections)
 for joining, dismissing rings, ordering, and touch behavior.
-Every join surface (pre-join page before microphone and camera setup, the call itself, members, guests, phone) shows "Recording and transcription are running" with a privacy link unless the service reports `recordingEnabled: false`; a missing value keeps it visible.
 Recordings, transcriptions
 and summaries appear here; empty state notes "Calls are available to agents."
 
@@ -97,6 +96,8 @@ Browser calls play a clear two-note ascending chime when you or another
 participant joins, and a descending chime when someone deliberately leaves.
 Both last under half a second. Joining an occupied call plays only your own
 join chime. Reconnects and recovery rejoins stay silent.
+Cues arriving within 1.5 seconds share one sound, including rapid leave/rejoin
+cycles. Suppressed announcements are remembered, not queued for later playback.
 
 **Settings → Notifications → Sounds → Call sounds** is on by default, independent
 of the notification-sounds switch. Join and Leave preview buttons play the fixed
@@ -104,7 +105,9 @@ cues. The shared volume slider and quiet-hours schedule apply. Guest browser
 calls use the default settings because they have no signed-in device profile.
 
 Call cues follow the speaker selected in the call controls; notification sounds
-and settings previews still use the system-default output. Mouse, touch, Enter,
+and settings previews still use the system-default output. Outside a call, or
+with no speaker selected, cues play without taking the device's audio session,
+so music or podcasts from other apps keep playing on iPhone. Mouse, touch, Enter,
 and Space activation unlock audio, including when enabling sounds. A browser
 that cannot resume audio promptly drops the cue rather than replaying it on a
 later click.
@@ -115,6 +118,21 @@ are best-effort: crashes, abrupt tab closure, legacy clients, and native CallKit
 sessions do not announce departures or joins. Native channel calls need a bridge
 extension before they can send or play these cues. Do not infer a leave from a
 missing participant, because recovery uses the same RTC removal events.
+
+Incoming channel-call ringing keeps its original 30-second deadline when duplicate
+start events arrive. Expiry, answer, decline, and end resolutions silence every
+tab and prevent delayed starts from restarting that ring, including answers on
+another device. Resolved calls also reject late system notifications, including
+notifications waiting for a caller name. Late starts cannot restore an ended call
+to the active-call cache; answered or declined calls can still remain active.
+Ring coordination owns the deadline and joined-state checks;
+the audio loop only repeats the phrase while that ownership remains active.
+`call.sound.play` traces record the cue kind and count; incoming rings also carry
+the opaque call ID, a scheduled outcome, and the audio-context state. Scheduling
+a ring does not prove audible playback, especially while the context is suspended.
+Remote participation playback nests `call.sound.play` and
+`audio.cue.play` under the presence receive span. The audio span distinguishes
+scheduled playback from audio that was not ready.
 
 To verify, join one browser call from two participants. Check each self join,
 the first participant hearing the second join, and both sides of a deliberate
@@ -231,8 +249,10 @@ contain only the call ID and tab kind, never transcript or message contents.
 
 ### Imported Granola meetings
 
-Adding Granola in **Settings → Agent connections** (Pipedream Connect, Granola
-Business or Enterprise API key) is the only setup; there are no sync controls.
+Adding Granola in **Settings → Integrations** (Granola Business or Enterprise
+API key) is the only setup; there are no sync controls. Sync needs a
+connection that provides Granola's API; one that does not (Macro Connect holds
+Granola as tools only) reads **Connected · Meetings don't sync**.
 Within about 30 seconds the backend registers a Granola webhook at the widest
 scope the key allows, and removing or disabling the connection stops sync. Notes
 whose first summary is generated, edited, or shared after that are imported as
@@ -741,48 +761,9 @@ call uses `POST /call/{channel_id}`; joining an existing call uses
 `POST /call/meetings/join/{token}`. When only programs have remained in a call
 for 60 seconds, the call ends automatically.
 
-### Speaking AI participant
-
-Behind the default-off `enable-speaking-call-participant` flag, the active call
-offers **Add AI** only through an explicit action. The server also requires the
-existing call gate, a signed-in human session, permission to join this call, and
-actual human presence in its room. Guests and programmatic credentials cannot
-control voice. An unavailable provider is shown explicitly. Flags gate new Add;
-status and Remove for an existing generation remain available to an eligible
-current human when either flag is disabled or its evaluation fails.
-
-The dedicated participant carries a **KI** badge and can be heard through the
-normal call audio sink only when its identity and generation match the active
-call's authoritative lifecycle. Unknown, mismatched and stale bots, as well as
-transcription and recording agents, remain hidden and inaudible. The visible disclosure explains that authorized microphone audio is
-processed by an external AI service. Mixed microphone input does not identify
-named speakers.
-
-Verify Add, connecting/listening/speaking status, Pause/Resume, global output
-mute and Remove on desktop and phone, using their accessible button names and
-keyboard. Pending commands disable duplicate actions; failures stay visible.
-A conflicting control version refreshes status without replaying the stale
-command. After a terminal provider error, confirm cleanup before explicit
-**Restart AI** creates a fresh generation.
-Pause and global output mute stop listening and provider work and reset
-ephemeral context. Resume/unmute begins fresh context. Global output mute is
-different from an individual's **Muted for you** volume control.
-
-Removal may show stopping until the worker acknowledges shutdown or its bounded
-lease expires. The remaining humans must still hear each other afterwards.
-Reconnecting a tab reconciles authoritative status; stale generation commands
-cannot control a replacement participant. The technical session expiry and
-capacity limits do not establish a monetary quota. Local synthetic/mock browser
-proof does not establish real-provider quality or production acceptance.
-
 ### Pinning call tiles on desktop
 
 Hover or keyboard-focus a participant, your own view, or a shared screen to reveal Pin. Clicking the tile also pins it. The pinned tile takes the stage, with everyone else, including your own view, and active shares in the strip. A share normally occupies the stage when nobody is pinned. Hover the pinned tile for Unpin, or click it again. Switching directly to another tile replaces the pin. Pinning uses Speaker placement unless Sidebar is selected and never changes the saved Layout choice. If the pinned person leaves or the shared screen ends, the pin clears and does not return on reconnection. Pin actions record `call.pin` interactions. On phones, hold a tile for the anchored Pin/Unpin menu; plain taps do not pin. The selected tile lifts above a dimmed stage. A pinned person fills the top, with everyone else including you in one row below. The Unpin pill stays visible on phones. Moving the touch cancels the hold; Escape or touching outside dismisses the menu.
-
-Scroll over a shared screen or pinch on a trackpad or touchscreen to zoom.
-Drag the zoomed image to move around it and double-click to return to fit.
-Use the Pin or Unpin button while zoomed. Each shared screen has its own zoom
-and requests the highest available video layer while zoomed.
 
 On supported desktop browsers, hover or focus a remote person's tile for Volume,
 beside Pin. The same control is available in the call roster and floating player.

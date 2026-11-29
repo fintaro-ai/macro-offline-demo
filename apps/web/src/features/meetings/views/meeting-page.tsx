@@ -1,6 +1,5 @@
 import { getCallExitPath } from '@channel/Call/call-exit';
 import { HeaderIsland } from '@components/app/split-layout/components/HeaderIsland';
-import { APP_NAME } from '@core/constant/appName';
 import type { BackgroundEffect } from '@core/media/background-effect';
 import { isMobile } from '@core/mobile/isMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -20,7 +19,6 @@ import {
   Switch,
 } from 'solid-js';
 import { CallLiveChip } from '../../channel/Call/components/CallLiveChip';
-import { RecordingNotice } from '../../channel/Call/views/CallRecordingNotice';
 import { PhoneAudioOutput } from '../../channel/Call/views/PhoneAudioOutput';
 import { MeetingCallHeading } from '../components/meeting-call-heading';
 import { MeetingCopyButton } from '../components/meeting-copy-button';
@@ -218,7 +216,7 @@ export function MeetingPage(props: {
                   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <ArrowLeft class="size-4" />
-                  Back to {APP_NAME}
+                  Back to Macro
                 </a>
               </Show>
             }
@@ -229,7 +227,7 @@ export function MeetingPage(props: {
               class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
             >
               <ArrowLeft class="size-4" />
-              Back to {APP_NAME}
+              Back to Macro
             </button>
           </Show>
           <Show
@@ -238,9 +236,7 @@ export function MeetingPage(props: {
               <div class="flex items-center gap-3">
                 <Phone class="size-6 text-accent" />
                 <div>
-                  <p class="text-xs font-medium text-ink-muted">
-                    {APP_NAME} Calls
-                  </p>
+                  <p class="text-xs font-medium text-ink-muted">Macro Calls</p>
                   <h1 class="text-lg font-semibold">
                     {ready()?.title || 'Call'}
                   </h1>
@@ -299,7 +295,7 @@ export function MeetingPage(props: {
           <div class="m-auto max-w-md text-center">
             <h2 class="text-2xl font-semibold">{ready()?.title || 'Call'}</h2>
             <p class="mt-3 text-ink-muted">
-              This call is for {APP_NAME} members. Sign in to join.
+              This call is for Macro members. Sign in to join.
             </p>
             <Button
               variant="ghost"
@@ -420,10 +416,10 @@ export function MeetingPage(props: {
                         ? 'Start call'
                         : 'Join call'}
                 </Button>
-                <RecordingNotice
-                  recordingEnabled={ready()?.recordingEnabled}
-                  class="text-xs text-ink-muted"
-                />
+                <p class="text-xs text-ink-muted">
+                  Calls are recorded and transcribed for the organizer and Macro
+                  participants.
+                </p>
               </form>
             </div>
           </div>

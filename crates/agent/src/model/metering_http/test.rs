@@ -661,7 +661,7 @@ async fn routing_fallback_is_attributed_to_actual_provider_and_wire_model() {
         .build()
         .unwrap();
     let router = ModelRouter::new(anthropic, openai);
-    let routed = router.route_or_default("unknown/model").unwrap();
+    let routed = router.route_or_default("unknown/model");
     let model = routed.model_name().to_owned();
     let RoutedModel::Anthropic(routed) = routed else {
         panic!("expected native fallback")
@@ -729,7 +729,7 @@ async fn responses_sdk_uses_the_capped_wire_budget_and_preserves_usage_on_parse_
 }
 
 #[tokio::test]
-async fn compatible_sdk_authorizes_the_catalog_wire_model() {
+async fn compatible_sdk_authorizes_the_account_qualified_wire_model() {
     use crate::model::openai::OpenAiChatCompletionsModel;
     use crate::model::types::Model;
     use rig_agent::agent::AgentBuilder;
@@ -745,21 +745,21 @@ async fn compatible_sdk_authorizes_the_catalog_wire_model() {
         .api_key("test")
         .http_client(MeteredHttpClient::new(
             transport.clone(),
-            "cerebras",
+            "fireworks",
             WireProtocol::ChatCompletions,
         ))
         .build()
         .unwrap();
     let model = OpenAiChatCompletionsModel::new(
-        Model::try_from("cerebras/gpt-oss-120b").unwrap(),
+        Model::try_from("fireworks/kimi").unwrap(),
         Arc::new(client),
     );
     let agent = AgentBuilder::new(model.completion()).max_tokens(50).build();
     context(
         journal.clone(),
         WireProtocol::ChatCompletions,
-        "cerebras",
-        "gpt-oss-120b",
+        "fireworks",
+        "accounts/fireworks/models/kimi",
     )
     .scope(async {
         assert!(agent.prompt("hello").await.is_err());
@@ -768,7 +768,7 @@ async fn compatible_sdk_authorizes_the_catalog_wire_model() {
     assert_eq!(transport.bodies.lock().unwrap()[0]["max_tokens"], 20);
     assert_eq!(
         journal.begins.lock().unwrap()[0].model.model(),
-        "gpt-oss-120b"
+        "accounts/fireworks/models/kimi"
     );
     assert_eq!(
         journal.finals.lock().unwrap()[0].usage,

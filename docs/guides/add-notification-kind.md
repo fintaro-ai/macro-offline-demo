@@ -56,9 +56,8 @@ In `crates/model_notifications/src/metadata.rs` (or a submodule like
 - Add title/body tests to `crates/model_notifications/src/metadata/test.rs`.
 
 Only invite-style kinds send direct email (`NotificationExtEmail`, see
-`crates/invite_email`). The [notification digest](../../services/notification_service/README.md#notification-digest-emails)
-is off by default. When enabled, it formats eligible `NotifEvent` values via
-`NotificationTitle`.
+`crates/invite_email`). Everything else reaches email through the digest, which
+formats any `NotifEvent` via `NotificationTitle`.
 
 ## 2. Register the variant (required)
 
@@ -109,11 +108,6 @@ the domain decides *whether* and *to whom*; an outbound adapter calls
    notified also needs `sqs:SendMessage` on the ingress queue: take
    `notificationIngressQueueArn` from `getMacroNotify()`
    (`infra/packages/shared/src/macro_notify.ts`), as `infra/stacks/email-service/index.ts` does.
-
-Browser push uses realtime delivery for a small set of event types. When adding
-a kind to browser push, update both `crates/notification/src/domain/service/ingress.rs`
-and `BROWSER_PUSH_TYPES` in `apps/web/src/features/notifications/notification-platform.ts`
-so hidden tabs leave those popups to the push worker.
 
 Pitfalls, each of which shipped once:
 

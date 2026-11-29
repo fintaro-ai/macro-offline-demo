@@ -19,15 +19,11 @@ import { SelectionLayoutInspector } from '../../components/selection-layout-insp
 import { StyleInspector } from '../../components/style-inspector';
 import { TextInspector } from '../../components/text-inspector';
 import { useArtifactLibrary } from '../../context/artifact-library';
-import {
-  setDocumentDisplayCommand,
-  setDocumentSubpathCommand,
-} from '../../core/document-display';
+import { setDocumentDisplayCommand } from '../../core/document-display';
 import {
   selectionLayoutCommand,
   selectionLayoutInfo,
 } from '../../core/selection-layout';
-import { ArtifactSceneField } from '../embedded-items';
 import { useCanvasView } from './canvas-view-parts';
 
 /**
@@ -295,12 +291,6 @@ export function CanvasInspectorSections(sectionProps: {
                 ? 'Open item'
                 : 'Open document'}
             </button>
-            <ArtifactSceneField
-              item={item()}
-              onChange={(id, subpath) =>
-                editor.execute(setDocumentSubpathCommand, { id, subpath })
-              }
-            />
             <Show when={item().geometry.display === 'embed'}>
               <button
                 type="button"
@@ -314,25 +304,6 @@ export function CanvasInspectorSections(sectionProps: {
                 }}
               >
                 Use preview card
-              </button>
-            </Show>
-            <Show
-              when={
-                item().geometry.fileType === 'artifact' &&
-                item().geometry.display !== 'embed'
-              }
-            >
-              <button
-                type="button"
-                class="mx-3 mb-3 rounded border border-edge-muted p-2 text-xs hover:bg-hover"
-                onClick={() =>
-                  editor.execute(setDocumentDisplayCommand, {
-                    id: item().id,
-                    display: 'embed',
-                  })
-                }
-              >
-                Show page
               </button>
             </Show>
           </>

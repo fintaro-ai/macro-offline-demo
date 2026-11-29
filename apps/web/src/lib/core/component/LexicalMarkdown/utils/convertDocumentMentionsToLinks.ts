@@ -1,13 +1,6 @@
-import { getWebOrigin } from '@core/util/webOrigin';
 import type { DocumentMentionInfo } from '@macro-inc/lexical-core';
-import { documentReferenceLabel } from '@macro-inc/lexical-core/utils/document-reference';
 
-/**
- * Replace Macro document-mention elements with portable HTML links. The link
- * leaves the device, so it points at the web origin: the native shells' own
- * origin (`tauri://localhost`) opens nowhere else. The links are saved and
- * sent, so one without a name shows its address, not a label.
- */
+/** Replace Macro document-mention elements with portable HTML links. */
 export function convertDocumentMentionsToLinks(
   root: ParentNode
 ): DocumentMentionInfo[] {
@@ -29,13 +22,13 @@ export function convertDocumentMentionsToLinks(
       collapsed: collapsed === null ? undefined : collapsed === 'true',
       channelType: element.getAttribute('data-channel-type') || undefined,
     };
-    if (!mention.documentId || !mention.blockName) {
+    if (!mention.documentId || !mention.documentName || !mention.blockName) {
       return;
     }
 
     const link = document.createElement('a');
-    link.href = `${getWebOrigin()}/app/${mention.blockName}/${mention.documentId}`;
-    link.textContent = documentReferenceLabel(mention.documentName, link.href);
+    link.href = `${window.location.origin}/app/${mention.blockName}/${mention.documentId}`;
+    link.textContent = mention.documentName;
 
     // Preserve mention data attributes so importing this HTML into Macro can
     // recreate the richer Lexical node.

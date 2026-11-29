@@ -76,12 +76,6 @@ pub struct CompletedGoogleGrant {
 }
 
 impl CompletedGoogleGrant {
-    /// Whether Google granted the Gmail mailbox scope. A grant without it
-    /// connects the account for its calendar alone.
-    pub fn grants_mailbox(&self) -> bool {
-        GoogleScopeSet::from_scopes(self.granted_scopes.iter().cloned()).has_mailbox_capability()
-    }
-
     pub fn from_attempt(attempt: &GoogleConnectionAttempt) -> Self {
         let requested = GoogleScopeSet::from_scopes(attempt.requested_scopes.iter().cloned());
         Self {

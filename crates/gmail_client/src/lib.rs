@@ -49,7 +49,7 @@ pub(crate) fn sanitize_error_body(body: &str) -> String {
 
 use crate::auth::{fetch_google_public_keys, verify_google_jwt};
 use crate::contacts::get_self_connection;
-use crate::messages::{get_message, get_message_label_ids, list_messages};
+use crate::messages::{get_message, get_message_label_ids, list_messages, list_messages_since};
 use crate::threads::get_thread;
 pub use error::GmailApiHttpError;
 use macro_service_urls::{GmailApiUrl, GoogleOauthCertsUrl, GooglePeopleApiUrl};
@@ -60,7 +60,8 @@ use models_email::gmail::inbox_sync::{
 };
 use models_email::gmail::labels::GmailLabel;
 use models_email::gmail::{
-    GmailUserProfile, HistoryListResponse, ListThreadsResponse, MessageResource, ThreadResource,
+    GmailUserProfile, HistoryListResponse, ListMessagesResponse, ListThreadsResponse,
+    MessageResource, ThreadResource,
 };
 
 #[derive(Clone, Debug)]
@@ -80,27 +81,6 @@ pub struct GmailClient {
     audience: String,
     /// The GCP topic name we listen on for inbox updates
     subscription_topic: Option<String>,
-    /// Whether this client may talk to the Gmail and People APIs at all. Off,
-    /// every API method fails with [`GmailApiHttpError::MailboxDisabled`]
-    /// before a request is built, so no stored token can reach a mailbox.
-    mailbox_access: bool,
-}
-
-/// The switch that turns Gmail API access on (`GMAIL_MAILBOX_ENABLED`).
-/// Anything but `true` or `1` leaves it off, like the services' own config.
-const MAILBOX_ENABLED_ENV: &str = "GMAIL_MAILBOX_ENABLED";
-
-fn mailbox_enabled_from_env() -> bool {
-    mailbox_switch(
-        macro_env_var::optional_read_env_var(MAILBOX_ENABLED_ENV)
-            .ok()
-            .flatten()
-            .as_deref(),
-    )
-}
-
-fn mailbox_switch(value: Option<&str>) -> bool {
-    value.is_some_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "true" | "1"))
 }
 
 impl GmailClient {
@@ -117,32 +97,13 @@ impl GmailClient {
     /// URL variables name (a local Gmail emulator). Like every service URL,
     /// an override that cannot be read stops startup.
     fn with_service_urls(subscription_topic: Option<String>) -> Self {
-        let client = Self::new_with_urls(
+        Self::new_with_urls(
             subscription_topic,
             GmailApiUrl::unwrap_new().to_string(),
             GooglePeopleApiUrl::unwrap_new().to_string(),
             GoogleOauthCertsUrl::unwrap_new().to_string(),
             PUSH_TOKEN_AUDIENCE.to_string(),
-        );
-        // Production clients are locked unless `GMAIL_MAILBOX_ENABLED` turns
-        // Gmail on. `new_with_urls` stays open for tests and emulators.
-        client.with_mailbox_access(mailbox_enabled_from_env())
-    }
-
-    /// Allows or forbids every Gmail and People API call of this client.
-    /// Services pass their `GMAIL_MAILBOX_ENABLED` setting here.
-    #[must_use]
-    pub fn with_mailbox_access(mut self, enabled: bool) -> Self {
-        self.mailbox_access = enabled;
-        self
-    }
-
-    fn ensure_mailbox_access(&self) -> Result<(), GmailApiHttpError> {
-        if self.mailbox_access {
-            Ok(())
-        } else {
-            Err(GmailApiHttpError::MailboxDisabled)
-        }
+        )
     }
 
     /// Creates a client with injectable Gmail, People, and JWKS URLs.
@@ -175,7 +136,6 @@ impl GmailClient {
             contacts_url: people_url.trim_end_matches('/').to_string(),
             audience,
             subscription_topic: subscription_topic.into(),
-            mailbox_access: true,
         }
     }
 
@@ -190,7 +150,6 @@ impl GmailClient {
         next_page_token: Option<&str>,
         label_ids: &[&str],
     ) -> Result<ListThreadsResponse, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         threads::list_threads(self, access_token, num_threads, next_page_token, label_ids).await
     }
 
@@ -204,8 +163,31 @@ impl GmailClient {
         num_messages: u32,
         label_ids: &[&str],
     ) -> Result<Vec<String>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         list_messages(self, access_token, num_messages, label_ids).await
+    }
+
+    /// Lists one page of up to `max_results` ids of the messages Gmail
+    /// received at or after `since_seconds` (Unix time), newest first,
+    /// carrying all of `label_ids`. Pass the previous page's
+    /// `next_page_token` to continue.
+    #[tracing::instrument(skip(self, access_token, page_token), err)]
+    pub async fn list_messages_since(
+        &self,
+        access_token: &str,
+        max_results: u32,
+        label_ids: &[&str],
+        since_seconds: i64,
+        page_token: Option<&str>,
+    ) -> Result<ListMessagesResponse, GmailApiHttpError> {
+        list_messages_since(
+            self,
+            access_token,
+            max_results,
+            label_ids,
+            since_seconds,
+            page_token,
+        )
+        .await
     }
 
     // Returns a list containing the message ids belonging to the thread.
@@ -215,7 +197,6 @@ impl GmailClient {
         access_token: &str,
         thread_id: &str,
     ) -> Result<Vec<String>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         threads::get_message_ids_for_thread(self, access_token, thread_id).await
     }
 
@@ -227,7 +208,6 @@ impl GmailClient {
         access_token: &str,
         thread_id: &str,
     ) -> Result<ThreadResource, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         get_thread(self, access_token, thread_id).await
     }
 
@@ -241,7 +221,6 @@ impl GmailClient {
         start_history_id: &str,
         page_token: Option<&str>,
     ) -> Result<HistoryListResponse, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         history::get_history_page(self, access_token, start_history_id, page_token).await
     }
 
@@ -251,7 +230,6 @@ impl GmailClient {
         &self,
         access_token: &str,
     ) -> Result<GmailUserProfile, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         profile::get_profile(self, access_token).await
     }
 
@@ -279,14 +257,12 @@ impl GmailClient {
         &self,
         access_token: &str,
     ) -> Result<models_email::gmail::history::WatchResponse, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         watch::register_watch(self, access_token).await
     }
 
     /// Stops push notifications by revoking the notification watch
     #[tracing::instrument(skip(self, access_token), err)]
     pub async fn stop_watch(&self, access_token: &str) -> Result<(), GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         watch::stop_watch(self, access_token).await
     }
 
@@ -303,7 +279,6 @@ impl GmailClient {
         label_ids_to_add: &[String],
         label_ids_to_remove: &[String],
     ) -> Result<(), GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         labels::modify_message_labels(
             self,
             access_token,
@@ -328,7 +303,6 @@ impl GmailClient {
         label_ids_to_add: &[String],
         label_ids_to_remove: &[String],
     ) -> Result<(), GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         labels::batch_modify_message_labels(
             self,
             access_token,
@@ -347,7 +321,6 @@ impl GmailClient {
         access_token: &str,
         message_provider_id: &str,
     ) -> Result<Option<MessageResource>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         get_message(self, access_token, message_provider_id).await
     }
 
@@ -359,7 +332,6 @@ impl GmailClient {
         access_token: &str,
         message_provider_id: &str,
     ) -> Result<Option<Vec<u8>>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         messages::get_raw_message(self, access_token, message_provider_id).await
     }
 
@@ -369,7 +341,6 @@ impl GmailClient {
         access_token: &str,
         message_provider_id: &str,
     ) -> Result<Option<Vec<String>>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         get_message_label_ids(self, access_token, message_provider_id).await
     }
 
@@ -381,7 +352,6 @@ impl GmailClient {
         mime: &[u8],
         thread_id: Option<&str>,
     ) -> Result<models_email::gmail::SentMessageResource, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         messages::send_message(self, access_token, mime, thread_id).await
     }
 
@@ -392,7 +362,6 @@ impl GmailClient {
         access_token: &str,
         message_id: &str,
     ) -> Result<Option<models_email::gmail::SentMessageResource>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         messages::find_sent_message(self, access_token, message_id).await
     }
 
@@ -404,7 +373,6 @@ impl GmailClient {
         message_id: &str,
         attachment_id: &str,
     ) -> Result<Vec<u8>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         attachments::get_attachment_data(self, access_token, message_id, attachment_id).await
     }
 
@@ -414,7 +382,6 @@ impl GmailClient {
         &self,
         access_token: &str,
     ) -> Result<Vec<GmailLabel>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         labels::fetch_user_labels(self, access_token).await
     }
 
@@ -425,7 +392,6 @@ impl GmailClient {
         access_token: &str,
         request: &GmailLabel,
     ) -> Result<GmailLabel, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         labels::create_label(self, access_token, request).await
     }
 
@@ -436,7 +402,6 @@ impl GmailClient {
         access_token: &str,
         label_id: &str,
     ) -> Result<(), GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         labels::delete_gmail_label(self, access_token, label_id).await
     }
 
@@ -447,7 +412,6 @@ impl GmailClient {
         &self,
         access_token: &str,
     ) -> Result<PersonResource, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         get_self_connection(self, access_token).await
     }
 
@@ -462,7 +426,6 @@ impl GmailClient {
         sync_token: Option<&str>,
         page_token: Option<&str>,
     ) -> Result<ConnectionsResponse, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         contacts::get_connections_page(self, access_token, sync_token, page_token).await
     }
 
@@ -476,25 +439,22 @@ impl GmailClient {
         sync_token: Option<&str>,
         page_token: Option<&str>,
     ) -> Result<OtherContactsResponse, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         contacts::get_other_contacts_page(self, access_token, sync_token, page_token).await
     }
 
     /// Creates a new Gmail filter.
-    #[tracing::instrument(skip(self, access_token), err)]
+    #[tracing::instrument(skip(self, access_token, filter), err)]
     pub async fn create_filter(
         &self,
         access_token: &str,
         filter: Filter,
     ) -> Result<Filter, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         filters::create_filter(self, access_token, filter).await
     }
 
     /// Lists all filters for the user.
     #[tracing::instrument(skip(self, access_token), err)]
     pub async fn list_filters(&self, access_token: &str) -> Result<Vec<Filter>, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         filters::list_filters(self, access_token).await
     }
 
@@ -505,7 +465,6 @@ impl GmailClient {
         access_token: &str,
         filter_id: &str,
     ) -> Result<(), GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         filters::delete_filter(self, access_token, filter_id).await
     }
 
@@ -515,7 +474,6 @@ impl GmailClient {
         &self,
         access_token: &str,
     ) -> Result<models_email::gmail::ListSendAsResponse, GmailApiHttpError> {
-        self.ensure_mailbox_access()?;
         send_as::list_send_as(self, access_token).await
     }
 }

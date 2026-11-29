@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { readEntityAppearance } from '../../entity-appearance/core/appearance';
 /** The forms service's wire shapes, projected into the feature's vocabulary and back. */
 
@@ -293,7 +292,7 @@ export function toSubmitOutcome(outcome: SubmissionOutcome): SubmitOutcome {
     .exhaustive(() => ({
       kind: 'stopped',
       sectionId: '',
-      message: `Update ${APP_NAME} to see whether your response was submitted.`,
+      message: 'Update Macro to see whether your response was submitted.',
     }));
 }
 

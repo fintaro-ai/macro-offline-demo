@@ -53,10 +53,6 @@ through the same service.
 - `outbound/notification_consumer/health.rs`: periodic per-instance Kafka
   backlog and telemetry-health logs; offsets stay uncommitted.
 - `domain/retention.rs` + `outbound/retention.rs`: bounded 30-day cleanup.
-- `domain/recent_notifications.rs` and `PgRecentNotificationRepository`: the
-  reconnect snapshot reads up to 50 non-deleted rows for one user through
-  `idx_user_notification_user_created_active`, then looks up the notification
-  payloads by primary key. Keep the transaction read-only.
 - `domain/active_notification_ids.rs` + `outbound/active_notification_ids.rs`:
   the ids of a user's active notifications of known event types (default 100,
   at most 500), for clients that act on a type without reading their feed.
@@ -113,10 +109,6 @@ through the same service.
 
 ## Gotchas
 
-- The digest enablement setting gates ingress, push-failure fallback, Redis
-  digest rendering, and delivery of previously queued digest emails. The
-  egress worker acknowledges discarded emails as terminal skips.
-
 - A `user_notification_item_unsubscribe` row with `mentions_only` silences its
   channel for every event type except a direct mention
   (`item_preferences::is_direct_mention`, today `channel_mention`). Ingress
@@ -158,6 +150,10 @@ through the same service.
   delivery; keep tombstone checks when changing either delivery boundary.
 - Channel join requests count in both top-level and channel-feed notification
   filters; keep these filters aligned with the web notification classifier.
+  Channel invites count in neither: the notifications inbox lists an invite, but
+  it never makes a channel unread. Chat's dot in the app rail follows the
+  top-level filter through `notification_inbox`'s `unread_in_chat`; change them
+  together.
 - A `calendar_event_join_request` insert is skipped by a `notification` trigger
   when its event has gone or been cancelled or its request is no longer pending,
   since queued ingress can run after that cleanup. `create_notification` reads
@@ -181,20 +177,13 @@ through the same service.
   `fix(notification): stop recording notification payloads` history).
 - Android call pushes carry W3C trace context inside their existing JSON offer;
   keep propagation in the outbound SNS adapter, with no baggage or payload logging.
+- Ingress queue messages carry the sender's `traceparent`/`tracestate`
+  (`IngressQueueMessage.trace_context`, `src/trace_context.rs`); the worker's
+  `notification.ingress.process` span links to it, keeping its own parent.
+  Never forward baggage or put payloads on that span.
 - iOS egress binds `recipientId` to each receiving account; channel pushes carry
   an optional typed `navigation` destination, with `threadId: null` for a root
   message. Preserve older payloads that omit these fields.
-- Browser push subscriptions live in `notification_web_push_subscription`.
-  Deleting the owning user profile also deletes its subscriptions.
-  Ingress sends browser push for selected realtime event types. Keep its
-  selection aligned with the web app's hidden-tab suppression list.
-  Do not store their endpoints in `notification_user_device_registration`;
-  that table's endpoint is an SNS ARN and mobile delivery would send it to SNS.
-  Log `endpoint_host` only. The endpoint, `p256dh`, and `auth_secret` stay off
-  tracing spans. The HTTP routes are `UserOnly`. An internal key is rejected.
-  Delivery uses that same host plus the HTTP status. `WEB_PUSH_ENABLED=true`
-  without a parseable `VAPID_PRIVATE_KEY` refuses startup; otherwise the channel
-  stays off and GET answers 503.
 
 ## Related
 

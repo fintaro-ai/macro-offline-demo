@@ -219,52 +219,6 @@ pub fn validate_fusionauth_access_token_allow_expired(
         })
 }
 
-/// Validates freshly exchanged FusionAuth ID and access tokens, binds the ID
-/// token to the login nonce and checks that both tokens name the same user.
-/// Both tokens use the configured HS256 key. The access token need only carry
-/// FusionAuth's standard claims so a failed populate lambda can still recover
-/// through session refresh.
-pub fn validate_fusionauth_sso_tokens(
-    id_token: &str,
-    access_token: &str,
-    nonce: &str,
-    args: &JwtValidationArgs,
-) -> Result<(), MacroAuthError> {
-    #[derive(serde::Deserialize, Clone)]
-    struct IdClaims {
-        sub: String,
-        nonce: String,
-    }
-
-    #[derive(serde::Deserialize, Clone)]
-    struct AccessClaims {
-        sub: String,
-    }
-
-    let mut validation = Validation::new(Algorithm::HS256);
-    validation.set_audience(&[args.audience.as_ref()]);
-    validation.set_issuer(&[args.issuer.as_ref()]);
-    validation.set_required_spec_claims(&["exp", "aud", "iss", "sub"]);
-    let key = DecodingKey::from_secret(args.jwt_secret.as_ref().as_bytes());
-
-    let id = decode::<IdClaims>(id_token, &key, &validation)
-        .map_err(|_| MacroAuthError::JwtValidationFailed {
-            details: "Invalid SSO ID token".into(),
-        })?
-        .claims;
-    let access = decode::<AccessClaims>(access_token, &key, &validation)
-        .map_err(|_| MacroAuthError::JwtValidationFailed {
-            details: "Invalid SSO access token".into(),
-        })?
-        .claims;
-    if id.nonce != nonce || id.sub.is_empty() || id.sub != access.sub {
-        return Err(MacroAuthError::JwtValidationFailed {
-            details: "SSO token binding mismatch".into(),
-        });
-    }
-    Ok(())
-}
-
 fn validate_macro_access_token_inner(
     macro_access_token: &str,
     jwt_secret: &LocalOrRemoteSecret<JwtSecretKey>,

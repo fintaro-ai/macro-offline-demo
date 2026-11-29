@@ -1,6 +1,4 @@
-import { APP_NAME } from '@core/constant/appName';
 import { LOCAL_ONLY } from '@core/constant/featureFlags';
-import { PRIVACY_URL, TERMS_URL } from '@core/constant/legalLinks';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { type JSX, onCleanup, Show } from 'solid-js';
 import { BypassButton } from '../components/bypass-button';
@@ -86,23 +84,13 @@ export function SignupJourneyView(props: {
             legal={
               journey.step() === 'work' ? (
                 <>
-                  Your work email becomes your {APP_NAME} sign-in. By
-                  continuing, you agree to our{' '}
-                  <a
-                    href={TERMS_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="underline underline-offset-2"
-                  >
+                  Your work email becomes your Macro sign-in. By continuing, you
+                  agree to our{' '}
+                  <a href="/terms" class="underline underline-offset-2">
                     terms
                   </a>{' '}
                   and{' '}
-                  <a
-                    href={PRIVACY_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="underline underline-offset-2"
-                  >
+                  <a href="/privacy" class="underline underline-offset-2">
                     privacy policy
                   </a>
                   .

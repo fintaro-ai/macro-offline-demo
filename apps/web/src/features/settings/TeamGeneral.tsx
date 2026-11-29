@@ -11,12 +11,6 @@ import CopyIcon from '@icon/system/regular/copy.svg';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
 import XIcon from '@icon/system/regular/x.svg';
-import { queryReadyGate } from '@queries/gate';
-import {
-  usePatchTeamTaskStandardMutation,
-  useTaskStandardSkillOptionsQuery,
-  useTeamTaskStandardQuery,
-} from '@queries/team/task-standard';
 import {
   useDeleteTeamMutation,
   usePatchTeamMutation,
@@ -24,7 +18,6 @@ import {
 import type { Team as TeamSummary } from '@service-auth/generated/schemas/team';
 import { Button, Dialog, Panel, Tabs, Tooltip } from '@ui';
 import { createSignal, Show } from 'solid-js';
-import { SettingsSelect } from './components/settings-select';
 import {
   SettingsCard,
   SettingsPage,
@@ -66,7 +59,6 @@ function SaveCancelButtons(props: {
         <Button
           variant="primary"
           size="icon-sm"
-          data-friction-id="save"
           disabled={props.saveDisabled}
           onClick={props.onSave}
         >
@@ -89,65 +81,7 @@ function SaveCancelButtons(props: {
   );
 }
 
-/** Chooses no task standard. */
-const NO_TASK_STANDARD = '';
-
-/**
- * The skill AI agents follow when they create or change the team's tasks.
- * Lists the admin's own skills; the current one stays listed even when the
- * admin cannot see it among their recent skills.
- */
-function TaskStandardRow(props: { teamId: string }) {
-  const standardQuery = useTeamTaskStandardQuery(() => props.teamId);
-  const skillsQuery = useTaskStandardSkillOptionsQuery();
-  const patchMutation = usePatchTeamTaskStandardMutation();
-
-  const current = () =>
-    queryReadyGate(standardQuery) ? standardQuery.data.skill : null;
-  const options = () => {
-    const listed = queryReadyGate(skillsQuery) ? skillsQuery.data : [];
-    const skills = listed.map((skill) => ({
-      id: skill.id,
-      name: skill.name,
-    }));
-    const selected = current();
-    if (selected && !skills.some((skill) => skill.id === selected.documentId)) {
-      skills.unshift({ id: selected.documentId, name: selected.name });
-    }
-    return [{ id: NO_TASK_STANDARD, name: 'None' }, ...skills];
-  };
-
-  const handleChange = (id: string) => {
-    if (id === (current()?.documentId ?? NO_TASK_STANDARD)) return;
-    patchMutation.mutate({
-      teamId: props.teamId,
-      documentId: id === NO_TASK_STANDARD ? null : id,
-    });
-  };
-
-  return (
-    <SettingsRow
-      label="Task standard skill"
-      description="AI agents read this skill before they create or change your team's tasks. Share it with the team so every member's agents can read it."
-      hideDescriptionOnMobile
-    >
-      <SettingsSelect
-        label="Task standard skill"
-        class="w-56 mobile:w-32"
-        options={options()}
-        value={current()?.documentId ?? NO_TASK_STANDARD}
-        onChange={handleChange}
-        disabled={
-          patchMutation.isPending ||
-          standardQuery.isPending ||
-          skillsQuery.isPending
-        }
-      />
-    </SettingsRow>
-  );
-}
-
-/** Team › General: name, slug, link sharing, task standard, and deletion. */
+/** Team › General: name, slug, link sharing, and deletion. */
 export function TeamGeneral(props: { team: TeamSummary }) {
   const { teamQuery, isOwner, isAdminOrOwner } = useTeamViewer(
     () => props.team
@@ -475,7 +409,6 @@ export function TeamGeneral(props: { team: TeamSummary }) {
                   onChange={handleChangeDefaultLinkShare}
                 />
               </SettingsRow>
-              <TaskStandardRow teamId={props.team.id} />
             </Show>
           </SettingsCard>
         </SettingsSection>

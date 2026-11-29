@@ -1,5 +1,4 @@
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
-import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { isMobileWidth } from '@core/mobile/mobileWidth';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
@@ -69,9 +68,7 @@ export function ModelRow(props: ModelRowProps) {
   return (
     <Dropdown.Item
       closeOnSelect
-      disabled={
-        props.disabled || (props.option.locked && !ENABLE_UPSTREAM_BILLING)
-      }
+      disabled={props.disabled}
       class={cn(
         'min-h-8 gap-2',
         props.selected && 'bg-ink/5 text-ink font-medium',
@@ -80,7 +77,7 @@ export function ModelRow(props: ModelRowProps) {
       title={props.option.description ?? props.option.label}
       aria-label={
         props.option.locked
-          ? `${props.option.label}, ${ENABLE_UPSTREAM_BILLING ? 'upgrade required' : 'unavailable'}`
+          ? `${props.option.label}, upgrade required`
           : undefined
       }
       onSelect={props.onSelect}
@@ -382,22 +379,14 @@ function ModelCatalogSheet(
                           aria-checked={option.id === props.value}
                           aria-label={
                             option.locked
-                              ? `${option.label}, ${ENABLE_UPSTREAM_BILLING ? 'upgrade required' : 'unavailable'}`
+                              ? `${option.label}, upgrade required`
                               : undefined
                           }
-                          aria-disabled={
-                            props.disabled ||
-                            (option.locked && !ENABLE_UPSTREAM_BILLING) ||
-                            undefined
-                          }
+                          aria-disabled={props.disabled || undefined}
                           title={option.description}
                           class={cn(option.locked && 'opacity-50')}
                           onClick={() => {
-                            if (
-                              !props.disabled &&
-                              (!option.locked || ENABLE_UPSTREAM_BILLING)
-                            )
-                              props.onChoose(option.id);
+                            if (!props.disabled) props.onChoose(option.id);
                           }}
                         >
                           <ModelIcon model={option.id} />

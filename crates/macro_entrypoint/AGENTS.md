@@ -21,9 +21,6 @@ nearly every Rust service's `main.rs` calls.
 - `src/shutdown.rs`: `shutdown_signal` — the standard graceful-shutdown
   future every service awaits on.
 
-- `src/worker_readiness.rs`: readiness file for standalone workers, refreshed
-  by successful polls and removed after consecutive failures.
-
 ## Scope
 
 - Owns: the tracing/logging/OTel subscriber setup and graceful shutdown

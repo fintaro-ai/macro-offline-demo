@@ -13,10 +13,6 @@ import { useCallContext } from './CallContext';
 import { CallWaveform } from './components/CallWaveform';
 import { MutedForYouBadge } from './components/MutedForYouBadge';
 import { useCallVolumeOptional } from './context/call-volume';
-import {
-  isTrustedVoiceParticipant,
-  isVisibleCallParticipant,
-} from './core/voice-participant';
 import { isProgramParticipant } from './is-program-participant';
 import { LK_TRACK_SOURCE } from './livekit-loader';
 import { MutedMicrophoneBadge } from './MutedMicrophoneBadge';
@@ -35,7 +31,6 @@ function ParticipantRow(props: {
   videoEnabled: boolean;
   participant?: RemoteParticipant;
 }) {
-  const call = useCallContext();
   return (
     <li
       class={cn(
@@ -76,13 +71,7 @@ function ParticipantRow(props: {
           </p>
           <Show when={props.isProgram}>
             <Badge variant="secondary" size="xs">
-              {props.participant &&
-              isTrustedVoiceParticipant(
-                props.participant,
-                call.voice?.expectedParticipant()
-              )
-                ? t('calls.voiceBadge')
-                : t('calls.agent')}
+              {t('calls.agent')}
             </Badge>
           </Show>
         </div>
@@ -176,7 +165,7 @@ function RemoteParticipantRow(props: {
   );
 }
 
-/** Shows current visible attendees from the live room, not channel membership. */
+/** Shows current human attendees from the live room, not channel membership. */
 export function CallParticipantsList(props: {
   localName?: string;
   accessMode?: 'guest' | 'member';
@@ -186,8 +175,8 @@ export function CallParticipantsList(props: {
   const author = useAuthor();
   const currentUserId = useUserId();
   const participants = createMemo(() =>
-    Array.from(call.remoteParticipants().values()).filter((participant) =>
-      isVisibleCallParticipant(participant, call.voice?.expectedParticipant())
+    Array.from(call.remoteParticipants().values()).filter(
+      (participant) => !participant.isAgent
     )
   );
   const localName = () =>

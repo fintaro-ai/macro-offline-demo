@@ -357,8 +357,6 @@ fn test_egress_config() -> EgressS3Config {
         region: "test".into(),
         access_key: "test".into(),
         secret: "test".into(),
-        endpoint: None,
-        force_path_style: false,
     }
 }
 
@@ -399,21 +397,4 @@ async fn recording_webhook_can_link_before_the_startup_response() {
             .await
             .unwrap();
     }
-}
-
-#[tokio::test]
-async fn disabled_recording_starts_neither_egress_nor_legacy_transcriber() {
-    let mut repo = MockCallRepository::new();
-    repo.expect_attach_meeting_recording().never();
-    let mut rtc = MockCallRtcClient::new();
-    rtc.expect_start_room_composite_egress().never();
-    rtc.expect_dispatch_transcription_agent().never();
-    super::super::meetings::start_call_media(
-        &repo,
-        &rtc,
-        STARTED_EVENT_CALL_ID,
-        "isolated-room",
-        None,
-    )
-    .await;
 }

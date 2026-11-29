@@ -19,9 +19,7 @@ code, not in its prompt. The harness also signs the scope into the credential
 - `src/scope.rs`: session scopes and the requests each allows. `generation`:
   reads by method, its own writes, and `POST_READS`; `no_send` (a background
   run that sends nothing): anything but `SENDS`, the requests that reach
-  someone else (including voice participant changes in shared calls), carry
-  data out (web fetch and search), enable usage data export (consent writes),
-  or start work with
+  someone else, carry data out (web fetch and search), or start work with
   the person's full access (agent sessions, session control, tool
   approvals, review decisions, running or rewriting
   chat tool calls, and agents, bots, the computers they run on and their
@@ -49,7 +47,10 @@ code, not in its prompt. The harness also signs the scope into the credential
   credential signs (`current_scope`)); capture before spawning,
   scope each message. `current_routine()` feeds
   `macro_event_broker::Event.routine_id`, which keeps routines from starting
-  on routine writes. `may_share` says whether the request may change who can
+  on routine writes. `by_program()` is true for any credential signed for an
+  agent or a routine (`program`, set by `propagate`) or a correlated call, and
+  inside `as_program`, which in-process agent tools use; email label events
+  carry it as `automated` so labels a program adds start no routine. `may_share` says whether the request may change who can
   see an item. `entity_access_db_utils::scoped_grants` checks it wherever
   access grants are written, so creation, filing in a folder, assignment and
   imports need no route check. `refuse_sharing` is the body check for sharing

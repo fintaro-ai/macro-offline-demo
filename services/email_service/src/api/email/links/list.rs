@@ -67,6 +67,9 @@ pub async fn list_links_handler(
                 email::domain::models::EmailSyncStatus::NeedsReauth => {
                     api::link::SyncStatus::NeedsReauth
                 }
+                email::domain::models::EmailSyncStatus::MailboxUnavailable => {
+                    api::link::SyncStatus::MailboxUnavailable
+                }
                 email::domain::models::EmailSyncStatus::Inactive => api::link::SyncStatus::Inactive,
             };
             let inbox = entry.facts;
@@ -75,12 +78,9 @@ pub async fn list_links_handler(
                 api::settings::Settings::from(inbox.settings),
                 sync_status,
                 inbox.photo_url,
-                api::link::LinkCapabilities {
-                    needs_calendar_permission: entry.needs_calendar_permission,
-                    calendar_disabled: inbox.calendar_disabled,
-                    has_calendar_data: inbox.has_calendar_data,
-                    has_mailbox: inbox.has_mailbox,
-                },
+                entry.needs_calendar_permission,
+                inbox.calendar_disabled,
+                inbox.has_calendar_data,
             )
         })
         .collect();

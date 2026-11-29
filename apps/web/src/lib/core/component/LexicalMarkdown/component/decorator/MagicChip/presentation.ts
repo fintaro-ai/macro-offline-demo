@@ -1,6 +1,6 @@
 import { modelLabel } from '@core/component/AI/constant/model-label';
 import type { MagicChipStatus } from '@macro-inc/lexical-core';
-import { markdownToSavedText } from '@macro-inc/lexical-core/utils/parsers';
+import { markdownToPlainText } from '@macro-inc/lexical-core/utils/parsers';
 import type {
   FoldedMessage,
   MessagePart,
@@ -259,7 +259,7 @@ function partActivity(part: MessagePart): MagicChipActivity {
         busy: true,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'declined' } }, () => ({
-        label: 'Question declined',
+        label: 'Question skipped',
         busy: true,
       }))
       .with({ kind: 'elicitation', outcome: { kind: 'cancelled' } }, () => ({
@@ -445,11 +445,9 @@ function latestChunk(response: FoldedMessage | undefined): string {
  * An underscore between two word characters is left alone: agents write
  * about `turn_ended` and `agent_fold` far more often than they emphasise a
  * word, and stripping those would rename the thing being discussed.
- *
- * A reply quotes this line, so it is saved text.
  */
 export function flattenToLine(markdown: string): string {
-  return markdownToSavedText(markdown)
+  return markdownToPlainText(markdown)
     .replace(/^\s*```[^\n]*$/gm, ' ')
     .replace(/^\s{0,3}(?:[-*+]|\d+[.)])\s+/gm, '')
     .replace(/^\s{0,3}#{1,6}\s+/gm, '')

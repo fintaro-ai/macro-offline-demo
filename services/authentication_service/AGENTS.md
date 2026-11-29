@@ -33,9 +33,7 @@ key issuance, and account merge/link flows.
 - Not here: authorization/permission decisions on other entities →
   `crates/macro_authorization`; metered AI credits → `crates/ai_billing`;
   team lifecycle and seats → `crates/teams`; a person's interface language
-  (`/user/language`) → `crates/user_language`; analytics consent, the
-  pseudonymous analytics id, `/user/consent`, and versioned workspace terms
-  at `/user/terms` → `crates/user_consent` (needs `ANALYTICS_ID_SECRET` for analytics).
+  (`/user/language`) → `crates/user_language`.
 
 ## Recipes
 
@@ -60,37 +58,6 @@ key issuance, and account merge/link flows.
   `cargo test -p authentication_service --lib config::test` (the lib's
   test-only queries need a live `DATABASE_URL`) and
   `cargo run -p authentication_service --bin authentication_service_doppler_config`.
-
-The feedback provisioner uses `TEAM_FEEDBACK_CHANNEL_CONTACTS` to resolve operator
-membership for new channels. It stays wired for existing-channel revocation events and
-team deletion even without configured contacts.
-
-## Existing-user lookup
-
-- Keep `POST /internal/get_existing_users` aligned with the internal client and
-  existing POST annotation. Retain GET with the same JSON body for deployed
-  callers; both methods use the same `InternalOnly` authorization extractor and handler.
-
-## Browser return origins
-
-`FRONTEND_ORIGIN` remains the single default redirect URL for Local stacks.
-Optional `FRONTEND_ORIGINS` is a JSON array of additional exact HTTPS origins,
-loaded through `Config` and validated at startup and by the Doppler validator.
-Entries cannot contain credentials, non-root paths, queries, fragments, or
-wildcards. Scheme and port must match on every return; a missing HTTPS port
-means 443. Both SSO entry and success/failure callbacks, OAuth2 callbacks, and
-Gmail, GitHub, and Outlook connection entry points share the startup policy.
-Account-link entries reject invalid return URLs with 400 before querying or
-creating pending links or signing state. Callback state is still revalidated
-before issuing a session code or returning to the browser.
-
-For an additive domain migration, list both origins and set `FRONTEND_ORIGIN`
-to the preferred one. Keep CORS `ALLOWED_ORIGINS` (a separate comma-separated
-process value), gateway ingress, and the identity provider's registered redirect
-URIs aligned. These settings do not rotate token issuers or change IdP names.
-The list defaults to absent, preserving existing hosted/dev/local behavior.
-Hosted Doppler and local boot-stub provisioning are separate operator steps;
-set an empty JSON list when no additional origins are needed.
 
 ## Macro computers billing
 
@@ -195,14 +162,21 @@ due and its date is absent when the provider supplies no payment/due date.
 - `GET /user/stripe/trial_eligibility` reads the authenticated customer's
   eligibility without creating checkout. Any prior subscription disqualifies
   the first-subscription trial, including canceled or incomplete subscriptions.
-  The trial is Pro only. Max checkout is paid immediately, and a trialing Pro
-  subscription that moves to Max ends the trial and starts a Max billing cycle
-  now. A team's first Max seat does the same; seat changes on a subscription
-  already trialing on Max keep its trial.
+  The trial is Pro only. Business and Max checkout is paid immediately, and a
+  trialing Pro subscription that moves to either ends the trial and starts its
+  billing cycle now. A team's first Business or Max seat does the same; seat
+  changes on a subscription already trialing on one keep its trial.
+- Checkout takes an `interval` (`month` by default). Pro is sold monthly only
+  (400 for annual Pro); Business and Max monthly or annually. Seat prices are
+  the optional `STRIPE_BUSINESS_{MONTHLY,YEARLY}_PRICE_ID` and
+  `STRIPE_MAX_{MONTHLY,YEARLY}_PRICE_ID`; a plan with neither is not sold.
+  Once `STRIPE_MAX_MONTHLY_PRICE_ID` is set, `STRIPE_MAX_PRICE_ID` (the
+  original $200 monthly price) is legacy: its subscribers keep it and seats
+  added to their item reuse it, while new monthly Max seats get the new price.
 - Nonterminal subscriptions (including past due, unpaid, paused, and incomplete)
   require management; only canceled and incomplete-expired subscriptions allow
   replacement. Eligibility includes `existingSubscription` for recovery UI.
-- Share checkout idempotency generations across Pro, Max, and trial terms. Reuse
+- Share checkout idempotency generations across every plan, interval and trial term. Reuse
   exact open offers; expire other open subscription sessions before replacement.
   Never advance a generation after an ambiguous provider failure. Complete the
   backend rollout before releasing clients that depend on these protections.
@@ -291,6 +265,12 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
   reauthorization instead of retrying. Keep it 4xx: a 500 makes callers retry
   and trips the HTTP server-errors monitor. Macro's own OAuth client failing
   (`invalid_client`) stays a 500.
+- `/internal/microsoft_access_token` answers 401 for a grant whose refresh
+  Microsoft refused (`ReauthorizationRequired`, `MissingPermissions`). A
+  refusal is recorded in `refresh_refused_at`, never a revocation: the grant
+  answers 401 without asking Microsoft for `REFUSED_REFRESH_RETRY` (an hour),
+  then refreshes once more, and a refresh that works clears it. Only a
+  disconnect or a replacing grant revokes (`revoke_released_grant`).
 - FusionAuth reports a link owner that was deleted as `UserDoesNotExist`. That
   user has no links or grants left, so answer the route's "not linked" outcome
   (404 no grant, 200 for an idempotent removal), not a 500.
@@ -337,30 +317,10 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
   `email_link_error=gmail_not_granted`. Google's revocation drops the account's
   whole grant to Macro, so it is skipped when an inbox for that address still
   works (`needs_reauth` false); the refusal stands either way. Mirrors
-  Outlook's required-scope check in `src/domain/microsoft.rs`. A consent that
-  asked for the calendar alone and came back without it is refused the same
-  way, with `email_link_error=calendar_not_granted`.
-- `GMAIL_MAILBOX_ENABLED` (default off) decides whether Google consent may ask
-  for the restricted Gmail mailbox scopes (`gmail.modify`, contacts, Gmail
-  settings). Off, `/link/gmail` asks every consent for `openid email profile`
-  plus the two calendar scopes, whatever `scopes` says, and answers 403 when
-  `CALENDAR_SCOPE_ENABLED` is off too; `/link/email/providers` answers
-  `gmail: false`. The Google account then connects for its calendar alone
-  (`email_service` provisions no mailbox). Keep it equal to `email_service`'s
-  switch and the FusionAuth stack's `enable-gmail-mailbox`.
-- `/login/sso` sends the browser to `/login/sso/start` on the configured
-  FusionAuth callback origin, including its service path prefix. Only the
-  second route sets the Secure, HttpOnly, host-only SameSite=Lax cookie and
-  requires `CookieManagerLayer`. A local stack uses its HTTPS proxy for both
-  routes. The browser must present both opaque state and the cookie within
-  ten minutes. The callback consumes the Redis transaction once, before
-  exchanging the authorization code with PKCE S256. Redis unavailability
-  closes the flow with 503. Compare the signed ID token's nonce and subject
-  with the stored nonce and validated access-token identity. FusionAuth must
-  use the configured HS256 key for both tokens. Keep provider descriptions,
-  authorization URLs, codes and PKCE verifiers out of telemetry.
-- A bound `/oauth/redirect` without a code logs `auth_handoff_failure=missing_code`
-  with the classified outcome. When stored state has an allowed `original_url`, it
+  Outlook's required-scope check in `src/domain/microsoft.rs`; Macro has no
+  mailbox-less link for either provider.
+- `/oauth/redirect` without a code logs `auth_handoff_failure=missing_code`
+  with FusionAuth's error. When the state names an allowed `original_url`, it
   sends the browser back there with `sso_error` (`admin_consent_required`,
   `cancelled`, `failed`), and the sign-in page opens on email-code sign-up;
   otherwise it answers "Sign-in failed". `invalid_origin`
@@ -414,6 +374,18 @@ subscription reconciliation still use them. Prices have no fallback. See [requir
   through team deletion; drop it before DSS RPC if data appeared.
 - Keep account deletion and membership compensation independent of vault items;
   team items retain their immutable creator after a person leaves.
+- Account deletion queues contacts `user_deleted` just before deleting each
+  profile (a retry no longer lists a deleted profile). The contacts worker
+  refuses it while the profile exists; after 5 receives it moves to
+  `contacts-dlq-<stack>` with no replay, which happens only when the profile
+  was never deleted, and a retried deletion queues it again. It, the teams `directory_changed`
+  sends and the channel interactions share one `ListWritesGate`
+  (`contacts-list-writes`, service context `contacts-list-writes`), so they are
+  no-ops until the flag is on; legacy contacts messages are not gated.
+- Account deletion passes each step the canonical lowercase profile id, but
+  some older `"User"` ids keep capitals. The profile delete matches the
+  account's profiles case-insensitively; team removal and DSS item deletion
+  still match the id exactly, so they skip rows stored under a capitalized id.
 
 - Compose `FlaggedCrmAccessRollout` from the shared flag provider for team CRM
   preference writes. `enable-crm-member-access-changes` is evaluated freshly for
@@ -421,11 +393,3 @@ subscription reconciliation still use them. Prices have no fallback. See [requir
   flag, or evaluation failure answers 503 before updates. Keep it off until all
   membership-removal writers preserve CRM preferences and all access consumers
   are upgraded. No environment bypass applies.
-
-The first verified FusionAuth sign-in provisions a private support channel
-only when its switch is on and operator contacts are configured. Set
-`SIGNUP_SUPPORT_CHANNEL_NAME` to override the title template.
-
-Set `WORKSPACE_TERMS_VERSION` to the published date to require workspace terms
-acceptance. Unset or blank disables it. See the
-[environment variables](../../docs/development/product-configuration.md).

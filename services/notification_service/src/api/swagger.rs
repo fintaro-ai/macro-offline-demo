@@ -19,7 +19,7 @@ use utoipa::OpenApi;
 
 use crate::{
     api::{
-        health, notification_settings,
+        health, notification_settings, ping,
         unsubscribe::{self, unsubscribe_item::UnsubscribeItemPathParams},
         user_notification,
     },
@@ -38,10 +38,10 @@ use crate::{
 
                 /// /user_notifications
                 user_notification::list_typed_notifications,
-                user_notification::list_recent_notifications,
                 user_notification::bulk_get_typed_notifications_by_event_item_ids,
                 user_notification::get_typed_by_event_item_id,
                 user_notification::get_typed_notification_by_id,
+                ping::send_ping,
                 notification_crate::inbound::http::delete_notification,
                 notification_crate::inbound::http::bulk_delete_notifications,
                 notification_crate::inbound::http::bulk_mark_seen,
@@ -52,11 +52,6 @@ use crate::{
                 notification_crate::inbound::http::preferences::get_notification_type_preferences,
                 notification_crate::inbound::http::preferences::disable_notification_type,
                 notification_crate::inbound::http::preferences::enable_notification_type,
-
-                /// /web_push
-                notification_crate::inbound::http::web_push::get_web_push_vapid_public_key,
-                notification_crate::inbound::http::web_push::put_web_push_subscription,
-                notification_crate::inbound::http::web_push::delete_web_push_subscription,
 
                 /// /unsubscribe
                 unsubscribe::get_unsubscribes::handler,
@@ -140,9 +135,6 @@ use crate::{
                         notification_crate::domain::models::queue_message::ConnGatewayNotificationPayload,
                         notification_crate::inbound::http::BulkGetByEventItemIdsRequest,
                         notification_crate::inbound::http::preferences::GetNotificationTypePreferencesResponse,
-                        notification_crate::inbound::http::web_push::VapidPublicKeyResponse,
-                        notification_crate::inbound::http::web_push::WebPushSubscriptionRequest,
-                        notification_crate::inbound::http::web_push::WebPushUnsubscribeRequest,
                 ),
         ),
         tags(

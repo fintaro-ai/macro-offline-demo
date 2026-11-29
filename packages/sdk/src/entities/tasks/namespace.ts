@@ -1,45 +1,29 @@
-import { MacroApiError, unwrap } from '../../utils';
 import type { MacroClient } from '../../utils/client';
-import { Document } from '../documents/document';
 import type { Initiative } from '../initiatives/initiative';
 import type { Project } from '../projects/project';
 import type { SearchOpts } from '../search/options';
 import type { Team } from '../teams/team';
 import type { User } from '../users/user';
-import {
-  type SimilarTask,
-  Task,
-  type TaskPriority,
-  type TaskStatus,
-  type TaskSummary,
-} from './task';
-
-/** The team task standard returned by {@link TaskNamespace.standard}. */
-export interface TaskStandard {
-  /** The skill document holding the standard; `content()` rereads it. */
-  skill: Document;
-  /** The skill's name. */
-  name: string;
-  /** The skill's complete markdown instructions. */
-  markdown: string;
-}
+import { type SimilarTask, Task, type TaskSummary } from './task';
 
 /**
- * Tasks: one `create` call sets initiative, assignees, due date, priority and
- * status, and `task.update` changes them later; one `summaries` call reads
- * many names (`name()` loads each whole document).
+ * Tasks: one `create` call sets initiative, assignees and due date; one
+ * `summaries` call reads many names (`name()` loads each whole document).
  * Creating a task needs only what the request states; don't research what it
  * describes unless asked.
  *
- * @routing Use when creating, assigning or updating tasks, or reporting on tasks such as open or overdue ones; not reminders, which are routines.
+ * @routing Use when creating, assigning or updating tasks, logging time on a task or running a timer, reporting on open or overdue tasks, or managing reusable task templates; not reminders, which are routines.
  *
  * @agent
  * Never edit, merge or delete the tasks `findSimilar` matches unless the user asks.
- * In an agent session, return `task.toMention().tag` from ExecuteCode and paste
- * the returned tag into your reply to link a created task. The chip uses the
- * created document UUID. Keep this result if an optional
- * `execution.views.present(view)` call throws: handle the preview error separately
- * and do not repeat a successful create.
+ * When changing both of a task's dates, set the Due Date before the Start Date:
+ * a start after the current due date is saved as that due date.
+ * A time of day a person gives for a task's dates is in their time zone (the
+ * one your context's current time names) unless they name another: write it
+ * with that zone's UTC offset on that date, which daylight saving time can
+ * change, and mark it as timed (`withTimes`, or `has_time: true` on a date
+ * value). When the context says the time zone is unknown, it is UTC: say which
+ * zone you used.
  */
 export class TaskNamespace {
   constructor(private readonly client: MacroClient) {}
@@ -50,9 +34,8 @@ export class TaskNamespace {
   }
 
   /**
-   * Create a task, with its initiative, assignees, due date, priority and
-   * status in the same request. The task starts Not Started unless `status`
-   * says otherwise.
+   * Create a task, with its initiative, assignees, start and due dates in the
+   * same request. The task starts Not started.
    *
    * @write
    */
@@ -65,63 +48,35 @@ export class TaskNamespace {
     initiative?: Initiative;
     /** Assignees; defaults to the creator. Pass `[]` to leave it unassigned. */
     assignees?: User[];
+    /** The day the task is due, kept as a whole day. */
     dueDate?: Date;
-    priority?: TaskPriority;
-    /** Defaults to Not Started. */
-    status?: TaskStatus;
+    /**
+     * The day work on the task starts, kept as a whole day. A start after
+     * `dueDate` is saved as the due date.
+     */
+    startDate?: Date;
+    /**
+     * Keeps the time of day of `startDate` and `dueDate`, making each an
+     * exact moment (a 2 to 4 PM block) instead of a whole day. A time the
+     * person gives is in their time zone (the one your context's current time
+     * names) unless they name another: build the Date from a timestamp with
+     * that zone's UTC offset on that date, which daylight saving time can make
+     * different from today's (3 PM on a winter day in New York is
+     * `new Date('2026-11-30T15:00:00-05:00')`). When the context says the time
+     * zone is unknown, it is UTC: say which zone you used.
+     */
+    withTimes?: boolean;
     /** Scopes the team task number; may be omitted when the creator belongs to exactly one team. */
     team?: Team;
-    /** Defaults to true. */
+    /** Defaults to team sharing, or private when the session cannot share. */
     shareWithTeam?: boolean;
   }): Promise<Task> {
     return Task.create(this.client, opts);
   }
 
   /**
-   * Your team's task standard: the skill a team admin picked for how tasks
-   * are written, with its instructions. Call it before creating or changing
-   * tasks, and make each task follow the returned `markdown`. `null` when
-   * you have no team, the team has no standard, or you cannot read its skill.
-   *
-   * ```js
-   * const standard = await macro.tasks.standard();
-   * // follow standard.markdown when it is not null
-   * ```
-   *
-   * @readonly
-   */
-  async standard(): Promise<TaskStandard | null> {
-    const { skill } = unwrap(await this.client.auth.getTeamTaskStandard());
-    if (!skill) {
-      return null;
-    }
-    let markdown: string;
-    try {
-      ({ content: markdown } = unwrap(
-        await this.client.cognition.readSkill({
-          path: { id: skill.documentId },
-        }),
-      ));
-    } catch (error) {
-      // The skill is not shared with this user, or is no longer a skill.
-      if (
-        error instanceof MacroApiError &&
-        [400, 403, 404].includes(error.status)
-      ) {
-        return null;
-      }
-      throw error;
-    }
-    return {
-      skill: Document.byId(this.client, skill.documentId),
-      name: skill.name,
-      markdown,
-    };
-  }
-
-  /**
-   * Names and state of many tasks in one request per 500, in the order given.
-   * Tasks that no longer exist or that the caller cannot view are left out.
+   * Names and state of many tasks in one request, in the order given. Tasks
+   * that no longer exist are left out.
    *
    * @readonly
    */

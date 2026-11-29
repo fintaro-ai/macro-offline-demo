@@ -4,19 +4,12 @@
 
 import type { FetchWithTokenInit } from '@core/util/fetchWithToken';
 import { err, ok } from 'neverthrow';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  authServiceClient,
-  clearStoredAuthTokens,
-  getExpiresAt,
-} from './client';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { authServiceClient, getExpiresAt } from './client';
 
 const { fetchCheckout } = vi.hoisted(() => ({ fetchCheckout: vi.fn() }));
 vi.mock('@core/util/fetchWithToken', () => ({ fetchWithToken: fetchCheckout }));
-vi.mock('./fetch', () => ({
-  fetchWithAuth: fetchCheckout,
-  resetMacroApiToken: vi.fn(),
-}));
+vi.mock('./fetch', () => ({ fetchWithAuth: fetchCheckout }));
 
 beforeEach(() => fetchCheckout.mockReset());
 
@@ -231,139 +224,5 @@ describe('GitHub outages', () => {
       code: 'SERVER_ERROR',
       message: 'Internal server error',
     });
-  });
-});
-
-describe('stored authentication token ownership', () => {
-  beforeEach(() => clearStoredAuthTokens());
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-    document.cookie = 'macro-auth-next=; path=/; max-age=0';
-    clearStoredAuthTokens();
-  });
-
-  test('clears persisted credentials without making a logout request', async () => {
-    const nativeFetch = vi.spyOn(window, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          access_token: jwt(0),
-          refresh_token: 'synthetic-old',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
-    await authServiceClient.sessionLogin({ session_code: 'synthetic-code' });
-    nativeFetch.mockClear();
-    clearStoredAuthTokens();
-    expect(nativeFetch).not.toHaveBeenCalled();
-    expect(
-      JSON.parse(localStorage.getItem('macroAccessToken') ?? 'null')
-    ).toBeNull();
-  });
-
-  test('a late refresh cannot replace a new session or clear its pending refresh', async () => {
-    const startedOld = Promise.withResolvers<void>();
-    const startedNew = Promise.withResolvers<void>();
-    const responseOld = Promise.withResolvers<Response>();
-    const responseNew = Promise.withResolvers<Response>();
-    let refreshes = 0;
-    vi.spyOn(window, 'fetch').mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.includes('/session/login/')) {
-        const owner = url.endsWith('/synthetic-new') ? 'new' : 'old';
-        return new Response(
-          JSON.stringify({
-            access_token: jwt(0),
-            refresh_token: `synthetic-${owner}`,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      if (url.includes('/jwt/refresh')) {
-        refreshes++;
-        if (refreshes === 1) {
-          startedOld.resolve();
-          return responseOld.promise;
-        }
-        if (refreshes === 2) {
-          startedNew.resolve();
-          return responseNew.promise;
-        }
-        return new Response(
-          JSON.stringify({
-            access_token: jwt(Date.now() / 1000 + 3600),
-            refresh_token: 'unexpected-third',
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      return new Response(
-        JSON.stringify({ macro_api_token: 'synthetic-cookie-token' }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
-    });
-    await authServiceClient.sessionLogin({ session_code: 'synthetic-old' });
-    const oldRead = authServiceClient.macroApiToken();
-    await startedOld.promise;
-    clearStoredAuthTokens();
-    await authServiceClient.sessionLogin({ session_code: 'synthetic-new' });
-    const newRead = authServiceClient.macroApiToken();
-    await startedNew.promise;
-    responseOld.resolve(
-      new Response(
-        JSON.stringify({
-          access_token: jwt(Date.now() / 1000 + 3600),
-          refresh_token: 'obsolete-old',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
-    await oldRead;
-    expect(
-      JSON.parse(localStorage.getItem('macroAccessToken') ?? 'null')
-        ?.refreshToken
-    ).toBe('synthetic-new');
-    const joinedRead = authServiceClient.macroApiToken();
-    responseNew.resolve(
-      new Response(
-        JSON.stringify({
-          access_token: jwt(Date.now() / 1000 + 3600),
-          refresh_token: 'synthetic-new-rotated',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
-    await Promise.all([newRead, joinedRead]);
-    expect(refreshes).toBe(2);
-    expect(
-      JSON.parse(localStorage.getItem('macroAccessToken') ?? 'null')
-        ?.refreshToken
-    ).toBe('synthetic-new-rotated');
-  });
-
-  test('strict direct sign-in discards legacy credentials and refuses raw refresh', async () => {
-    const nativeFetch = vi.spyOn(window, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          access_token: jwt(0),
-          refresh_token: 'synthetic-old',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
-    await authServiceClient.sessionLogin({ session_code: 'synthetic-code' });
-    vi.stubGlobal('location', { origin: 'https://macro-test.servas.ai' });
-    document.cookie = 'macro-auth-next=1; path=/';
-    nativeFetch.mockClear();
-    const result = await authServiceClient.refreshToken({
-      accessToken: 'synthetic-access',
-      refreshToken: 'synthetic-refresh',
-    });
-    expect(result.isErr()).toBe(true);
-    expect(nativeFetch).not.toHaveBeenCalled();
-    expect(
-      JSON.parse(localStorage.getItem('macroAccessToken') ?? 'null')
-    ).toBeNull();
   });
 });

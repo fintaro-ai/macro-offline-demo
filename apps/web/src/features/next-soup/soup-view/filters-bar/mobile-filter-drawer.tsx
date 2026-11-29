@@ -33,7 +33,6 @@ import { useSelectedFirst } from '@core/util/useSelectedFirst';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { Accordion } from '@kobalte/core/accordion';
-import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { ConsolidatedFilterChip } from './consolidated-filter-chip';
 import { useInboxPicker } from './inbox-picker';
@@ -110,17 +109,10 @@ export const MobileFilterDrawer = (props: {
     setSelectedIds: setInboxFilter,
   });
   const addInbox = useAddInboxFlow();
-  const providers = useEmailProviderAvailability();
-  const canConnectInbox = () => !providers.mailboxUnavailable();
 
-  // Mirrors the desktop InboxSelector's visibility rule so the "Connect
-  // another account" action stays discoverable with zero or one inbox
-  // connected. Also stays
-  // visible while a scope is active so it can be reset even if the linked
-  // inboxes drop to one.
-  const showInboxSection = () =>
-    currentView() === 'mail' &&
-    (canConnectInbox() || picker.hasMultiple() || inboxFilter() !== undefined);
+  // Mirrors the desktop InboxSelector: always shown in Mail so the "Connect
+  // another account" action stays discoverable with zero or one inbox.
+  const showInboxSection = () => currentView() === 'mail';
 
   const toggleInbox = (id: string) => {
     const current = picker.activeIds();
@@ -361,19 +353,17 @@ export const MobileFilterDrawer = (props: {
                   );
                 }}
               </For>
-              <Show when={canConnectInbox()}>
-                <MobileDrawer.Item
-                  type="button"
-                  onClick={() => fireAndForget(addInbox(), 'add-inbox')}
-                >
-                  <span class="size-4 flex items-center justify-center shrink-0">
-                    <PlusIcon class="size-4 text-ink-muted" />
-                  </span>
-                  <span class="flex-1 truncate">
-                    {t('viewMenus.connectAnotherAccount')}
-                  </span>
-                </MobileDrawer.Item>
-              </Show>
+              <MobileDrawer.Item
+                type="button"
+                onClick={() => fireAndForget(addInbox(), 'add-inbox')}
+              >
+                <span class="size-4 flex items-center justify-center shrink-0">
+                  <PlusIcon class="size-4 text-ink-muted" />
+                </span>
+                <span class="flex-1 truncate">
+                  {t('viewMenus.connectAnotherAccount')}
+                </span>
+              </MobileDrawer.Item>
             </FilterDrawer.Section>
           </Show>
 

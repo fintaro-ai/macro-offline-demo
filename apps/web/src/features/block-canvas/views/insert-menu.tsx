@@ -1,5 +1,4 @@
 import { fileDrop } from '@core/directive/fileDrop';
-import { lazyNamed } from '@core/util/lazyNamed';
 import CodeIcon from '@icon/system/regular/code.svg';
 import ImageIcon from '@icon/system/regular/image.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
@@ -13,11 +12,6 @@ import type { CanvasAsset } from '../core/assets';
 import type { CanvasInsertMode } from '../core/insert';
 import type { CanvasInsertLocation } from '../primitives/create-insert-state';
 import { CanvasAssetPicker } from './shared/asset-picker';
-
-const ArtifactScenePicker = lazyNamed(
-  () => import('@app/features/block-artifact/views/artifact-canvas'),
-  'ArtifactScenePicker'
-);
 
 false && fileDrop;
 
@@ -65,7 +59,6 @@ export function CanvasInsertMenu(props: {
   onRestoreFocus: () => void;
 }) {
   const [mode, setMode] = createSignal<CanvasInsertMode>();
-  const [artifact, setArtifact] = createSignal<CanvasAsset>();
   const anchor = () => ({ ...props.location.screen, width: 0, height: 0 });
   return (
     <Show
@@ -192,37 +185,18 @@ export function CanvasInsertMenu(props: {
                     </p>
                   }
                 >
-                  <Show
-                    when={artifact()}
-                    keyed
-                    fallback={
-                      <CanvasAssetPicker
-                        mode={type}
-                        onSelect={(asset) => {
-                          // An artifact's scene is the last step.
-                          if (asset.fileType === 'artifact') setArtifact(asset);
-                          else props.onSelect(asset, type);
-                        }}
-                        onClose={props.onClose}
-                      >
-                        <Show when={type === 'media'}>
-                          <MediaDropZone
-                            onFiles={props.onFiles}
-                            onUpload={props.onUpload}
-                          />
-                        </Show>
-                      </CanvasAssetPicker>
-                    }
+                  <CanvasAssetPicker
+                    mode={type}
+                    onSelect={(asset) => props.onSelect(asset, type)}
+                    onClose={props.onClose}
                   >
-                    {(picked) => (
-                      <ArtifactScenePicker
-                        documentId={picked.id}
-                        onPick={(subpath) =>
-                          props.onSelect({ ...picked, subpath }, type)
-                        }
+                    <Show when={type === 'media'}>
+                      <MediaDropZone
+                        onFiles={props.onFiles}
+                        onUpload={props.onUpload}
                       />
-                    )}
-                  </Show>
+                    </Show>
+                  </CanvasAssetPicker>
                 </Suspense>
               </ErrorBoundary>
             </Popover.Content>

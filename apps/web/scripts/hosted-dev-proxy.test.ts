@@ -47,15 +47,8 @@ it('forwards authenticated HTTP and WS over HTTPS, rewrites cookies, and rejects
     path: string | undefined;
   }[] = [];
   let requests = 0;
-  const ssoQuery = 'idp_name=google&is_mobile=true';
-  const ssoStart = `https://auth.example.test/auth/login/sso/start?${ssoQuery}`;
   const backend = createHttpServer((req, res) => {
     requests++;
-    if (req.url === `/auth/login/sso?${ssoQuery}`) {
-      res.writeHead(307, { Location: ssoStart });
-      res.end();
-      return;
-    }
     res.setHeader('Content-Type', 'application/json');
     res.setHeader(
       'Set-Cookie',
@@ -120,7 +113,6 @@ it('forwards authenticated HTTP and WS over HTTPS, rewrites cookies, and rejects
         status: number | undefined;
         body: string;
         cookies: string[];
-        location: string | undefined;
       }>((resolve, reject) => {
         get(
           {
@@ -143,7 +135,6 @@ it('forwards authenticated HTTP and WS over HTTPS, rewrites cookies, and rejects
                 status: res.statusCode,
                 body,
                 cookies: res.headers['set-cookie'] ?? [],
-                location: res.headers.location,
               })
             );
             res.on('error', reject);
@@ -163,12 +154,6 @@ it('forwards authenticated HTTP and WS over HTTPS, rewrites cookies, and rejects
     expect(response.cookies).toEqual([
       `${cookie}; Path=/; Secure; HttpOnly; SameSite=None`,
     ]);
-    const sso = await fetchPage(
-      `/__macro_dev/gateway/auth/login/sso?${ssoQuery}`
-    );
-    expect(sso.status).toBe(307);
-    expect(sso.location).toBe(ssoStart);
-    expect(sso.cookies).toEqual([]);
     expect((await fetchPage('/__macro_dev/gatewayish/auth')).body).toBe(
       'frontend'
     );

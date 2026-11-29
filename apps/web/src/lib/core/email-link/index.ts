@@ -5,26 +5,23 @@ import {
   openDesktopAuthSession,
 } from '@core/auth/native-auth';
 import { toast } from '@core/component/Toast/Toast';
-import { ENABLE_UPSTREAM_BILLING } from '@core/constant/featureFlags';
 import { PaywallKey, usePaywallState } from '@core/constant/PaywallState';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isPlatform } from '@core/util/platform';
 import { Telemetry } from '@macro-inc/observability';
 import { useInitGmailLink } from '@queries/auth';
-import {
-  fetchEmailConnectionProviders,
-  useInitOutlookLink,
-} from '@queries/auth/outlook-link';
+import { useInitOutlookLink } from '@queries/auth/outlook-link';
 import { invalidateUserInfo } from '@queries/auth/user-info';
 import { invalidateEmailLinks, useEmailLinksQuery } from '@queries/email/link';
 import { queryReadyGate } from '@queries/gate';
 import type { ConsentScopes } from '@service-auth/client';
-import type { EmailConnectionProviders } from '@service-auth/generated/schemas';
 import {
   ALREADY_INITIALIZED_CODE,
   emailClient,
   INBOX_BEING_REMOVED_CODE,
+  INBOX_CHANGED_CODE,
+  INBOX_IDENTITY_CONFLICT_CODE,
   NO_GMAIL_GRANT_CODE,
   SHARED_INBOX_CONFLICT_CODE,
 } from '@service-email/client';
@@ -34,26 +31,16 @@ import type {
 } from '@service-email/generated/schemas';
 import type { UseQueryResult } from '@tanstack/solid-query';
 import { err, okAsync, ResultAsync } from 'neverthrow';
-import {
-  createMemo,
-  createSignal,
-  getOwner,
-  onCleanup,
-  runWithOwner,
-} from 'solid-js';
+import { createMemo, createSignal, getOwner } from 'solid-js';
 import { inboxAuthorizationUrl } from './consent';
 import {
   announceAlreadyConnected,
   announceConsentCancelled,
   announceLinkedInbox,
+  INBOX_CHANGED_MESSAGE,
+  INBOX_IDENTITY_CONFLICT_MESSAGE,
   type InboxAddition,
 } from './link-outcome';
-import {
-  connectableProviders,
-  connectIntent,
-  googleConsentScopes,
-  useIsMailboxLink,
-} from './mailbox';
 import { selectEmailProvider } from './ProviderDialog';
 import { rememberInboxLinkReturn } from './return-layout';
 import { requestShareInboxConfirmation } from './share-conflict';
@@ -69,13 +56,10 @@ function hasEmailLinks(query: UseQueryResult<ListLinksResponse, Error>) {
   return query.data.links.length > 0;
 }
 
-/** Whether a mailbox is connected. Calendar-only Google links don't count. */
 export function useEmailLinksStatus() {
   const query = useEmailLinksQuery();
-  const isMailbox = useIsMailboxLink();
   return createMemo(() => {
-    if (!queryReadyGate(query)) return false;
-    return query.data.links.some(isMailbox);
+    return hasEmailLinks(query);
   });
 }
 
@@ -89,6 +73,10 @@ type EmailInitError =
   | { tag: 'SharedInboxConflict'; emailAddress: string; ownerEmail: string }
   /** The mailbox is still being removed from Macro; retry once that finishes. */
   | { tag: 'InboxBeingRemoved' }
+  /** The Microsoft mailbox signed in at consent is not the one an inbox at that address syncs. */
+  | { tag: 'IdentityConflict' }
+  /** The inbox changed while it was being connected; connecting again works. */
+  | { tag: 'Changed' }
   | { tag: 'FailedToInitialize'; message: string };
 
 function parseSharedInboxConflict(message: string): {
@@ -146,6 +134,14 @@ function initEmailLink(args?: {
       }
       if (initResult.error.some((e) => e.code === INBOX_BEING_REMOVED_CODE)) {
         return err<string, EmailInitError>({ tag: 'InboxBeingRemoved' });
+      }
+      if (
+        initResult.error.some((e) => e.code === INBOX_IDENTITY_CONFLICT_CODE)
+      ) {
+        return err<string, EmailInitError>({ tag: 'IdentityConflict' });
+      }
+      if (initResult.error.some((e) => e.code === INBOX_CHANGED_CODE)) {
+        return err<string, EmailInitError>({ tag: 'Changed' });
       }
       const error: EmailInitError = initResult.error.some(
         (e) => e.code === ALREADY_INITIALIZED_CODE
@@ -295,10 +291,6 @@ export function useAddInboxFlow() {
   const initOutlookLink = useInitOutlookLink();
   const { query, initEmailLink } = useEmailLinks();
   const { showPaywall } = usePaywallState();
-  const showInboxLimit = () => {
-    if (ENABLE_UPSTREAM_BILLING) showPaywall(PaywallKey.MULTI_INBOX);
-    else toast.failure('Inbox limit reached');
-  };
 
   const completeNativeLink = async (
     linkId: string,
@@ -312,7 +304,7 @@ export function useAddInboxFlow() {
       },
       async (error) => {
         if (error.tag === 'PaymentRequired') {
-          showInboxLimit();
+          showPaywall(PaywallKey.MULTI_INBOX);
           return;
         }
         if (error.tag === 'AlreadyInitialized') {
@@ -330,6 +322,14 @@ export function useAddInboxFlow() {
                 'add-inbox'
               ),
           });
+          return;
+        }
+        if (error.tag === 'IdentityConflict') {
+          toast.failure(INBOX_IDENTITY_CONFLICT_MESSAGE);
+          return;
+        }
+        if (error.tag === 'Changed') {
+          toast.failure(INBOX_CHANGED_MESSAGE);
           return;
         }
         toast.failure('Failed to add inbox');
@@ -367,7 +367,7 @@ export function useAddInboxFlow() {
     );
     if (result.isErr()) {
       if (isPaymentRequired(result.error)) {
-        showInboxLimit();
+        showPaywall(PaywallKey.MULTI_INBOX);
         return;
       }
       if (isTooManyPendingLinks(result.error)) {
@@ -414,46 +414,9 @@ export function useAddInboxFlow() {
   };
 
   return async (options?: AddInboxOptions) => {
-    const requestedScopes = options?.scopes ?? 'gmail';
-    const intent = connectIntent(requestedScopes);
-    // What this deployment offers decides the provider and, for Google, the
-    // scopes: with Gmail mailboxes off a Google account connects for its
-    // calendar alone, and a plain mailbox connect has no Google path.
-    // Registered before the read: a caller gone by the time it answers must
-    // not be sent to a consent screen.
-    let disposed = false;
-    if (owner)
-      runWithOwner(owner, () =>
-        onCleanup(() => {
-          disposed = true;
-        })
-      );
-    let providers: EmailConnectionProviders;
-    try {
-      providers = await fetchEmailConnectionProviders();
-    } catch {
-      toast.failure('Failed to start inbox connection');
-      return;
-    }
-    if (disposed) return;
-    const connectable = connectableProviders(providers, intent);
-    const provider =
-      options?.provider ??
-      (await selectEmailProvider(owner, intent, providers));
-    if (!provider) {
-      if (!options?.provider && connectable.length === 0) {
-        toast.failure('Connecting an account is not available right now.');
-      }
-      return;
-    }
-    if (provider === 'GMAIL' && !connectable.includes('GMAIL')) {
-      toast.failure('Connecting a Google account is not available right now.');
-      return;
-    }
-    const scopes =
-      provider === 'GMAIL'
-        ? googleConsentScopes(requestedScopes, providers.gmail)
-        : requestedScopes;
+    const scopes = options?.scopes ?? 'gmail';
+    const provider = options?.provider ?? (await selectEmailProvider(owner));
+    if (!provider) return;
     const addition = await plainAddition(provider, scopes, options);
     if (isNativeMobilePlatform()) {
       await startNativeFlow(
@@ -503,7 +466,7 @@ export function useAddInboxFlow() {
       }
       window.location.href = authorizationUrl;
     } else if (isPaymentRequired(result.error)) {
-      showInboxLimit();
+      showPaywall(PaywallKey.MULTI_INBOX);
     } else if (isTooManyPendingLinks(result.error)) {
       toast.failure(TOO_MANY_PENDING_LINKS_MESSAGE);
     } else {

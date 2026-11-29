@@ -7,7 +7,6 @@ import DeepSeekIcon from '../assets/deepseek.svg';
 import KimiIcon from '../assets/kimi.svg';
 import MuseIcon from '../assets/muse.svg';
 import OpenAiIcon from '../assets/openai.svg';
-import { isFastModel } from '../constant/model';
 
 type Provider =
   | 'anthropic'
@@ -82,7 +81,7 @@ export function ModelIcon(props: { model?: string | null; class?: string }) {
   const sizing = () => props.class ?? 'size-4';
   return (
     <Show
-      when={!isFastModel(props.model) && modelProvider(props.model)}
+      when={modelProvider(props.model)}
       fallback={<SparkleIcon class={`shrink-0 ${sizing()}`} />}
     >
       <ProviderIcon model={props.model} class={sizing()} />

@@ -118,7 +118,6 @@ fn emits_required_keys() {
         "GITHUB_CLIENT_SECRET",
         "GITHUB_IDP_ID",
         "ACCOUNT_LINK_STATE_SECRET",
-        "ANALYTICS_ID_SECRET",
         "STRIPE_SECRET_KEY",
         "STRIPE_PRICE_ID",
         "STRIPE_WEBHOOK_SECRET_KEY",
@@ -147,10 +146,14 @@ fn emits_required_keys() {
         "LIVEKIT_API_KEY",
         "LIVEKIT_API_SECRET",
         "OPENAI_API_KEY",
+        "FIREWORK_API_KEY",
+        "CEREBRAS_API_KEY",
         "GOOGLE_GENERATIVE_AI_API_KEY",
         "COHERE_API_KEY",
         "CAL_WEBHOOK_SECRET_KEY",
         "CAL_EVENT_TYPE_CONTENT_NAMES_KEY",
+        "META_PIXEL_ID",
+        "META_ACCESS_TOKEN",
         "DEV_DANGEROUS_LOCAL_CONTAINERS",
         "LOCAL_CONTAINER_IMAGE",
         "LOCAL_CONTAINER_NETWORK",
@@ -165,7 +168,6 @@ fn emits_required_keys() {
             "missing required local env key: {key}"
         );
     }
-    assert!(!env.contains_key("CEREBRAS_API_KEY"));
 }
 
 /// Boot stubs are a fallback layer BELOW Doppler; `to_env` is authoritative
@@ -444,21 +446,6 @@ fn fusionauth_public_url_uses_the_instance_host_port() {
         named_env.get("FUSIONAUTH_PUBLIC_URL").map(String::as_str),
         Some(named_public_url.as_str())
     );
-}
-
-#[test]
-fn fusionauth_sso_callback_uses_the_instance_https_proxy() {
-    for name in [None, Some("2508")] {
-        let instance = Instance::derive(name, None).unwrap();
-        let env = LocalEnv::for_instance(Mode::Local, &instance, true, Tunnels::default())
-            .unwrap()
-            .to_env();
-        let callback = format!(
-            "https://localhost:{}/auth/oauth/redirect",
-            instance.port(Port::Proxy)
-        );
-        assert_eq!(env.get("FUSIONAUTH_OAUTH_REDIRECT_URI"), Some(&callback));
-    }
 }
 
 /// A local stack runs sandboxes on the developer's own daemon, so it needs no

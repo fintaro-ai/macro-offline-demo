@@ -1,4 +1,3 @@
-use anthropic::toolset::AnthropicToolContext;
 use axum::extract::FromRef;
 use bots::{
     domain::service::BotServiceImpl, inbound::toolset::BotToolContext,
@@ -12,7 +11,6 @@ use call::domain::service::{CallRecordQueryServiceImpl, CallServiceImpl};
 use call::inbound::toolset::CallToolContext;
 use call::outbound::pg_call_repo::PgCallRepo;
 use call::outbound::s3_recording_storage::S3RecordingStorage;
-use channels::domain::participant_policy::{AllowAllParticipantPolicy, ParticipantPolicy};
 use channels::domain::ports::ChannelEventDispatcher;
 use channels::domain::service::NoopChannelEventDispatcher;
 use channels::domain::side_effects::{ChannelSideEffectService, SpawnedChannelEventDispatcher};
@@ -30,6 +28,8 @@ use chat::outbound::postgres::PgChatRepo;
 pub use cognition::inbound::toolset::CognitionToolContext as ToolCognitionToolContext;
 use connection::domain::ports::ConnectionService;
 use connection_gateway_client::ConnectionGatewayClient;
+use contacts::domain::list_reads::{ContactListReads, FlaggedContactReads};
+use contacts::domain::list_writes::{ContactListWrites, ListWritesGate};
 use contacts::domain::service::{ContactsDomainService, SqsContactsIngress};
 use contacts::outbound::gateway::ConnectionGatewayNotifier;
 use contacts::outbound::ingress::SqsContactsQueue;
@@ -106,6 +106,9 @@ pub use initiatives::{
     ToolInitiativeService, ToolInitiativeToolContext, build_initiative_tool_context,
 };
 
+mod time_entries;
+pub use time_entries::{ToolTimeTrackingToolContext, build_time_tracking_tool_context};
+
 use activity_metadata::ToolActivityMetadataResolver;
 pub use ai_toolset::RequestContext;
 
@@ -174,21 +177,21 @@ pub type ToolBotService = BotServiceImpl<
         harnesses::outbound::pg_harness_repo::PgHarnessRepo,
         hosted_runtimes::outbound::pg::PgComputerAgents,
     >,
-    crate::mcp_app_catalog::PipedreamMcpAppCatalog,
+    crate::mcp_app_catalog::ConnectorsAppCatalog<connectors::Connectors>,
 >;
 
 /// Bot-management AI tool context.
 pub type ToolBotToolContext = BotToolContext<ToolBotService, ToolEntityAccessService>;
 
 /// Build bot-management tools over the canonical Postgres repository and
-/// entity-access service.
+/// entity-access service. `connectors` confirms the apps an agent pins;
+/// without them every pin is refused.
 pub fn build_bot_tool_context(
     pool: sqlx::PgPool,
     event_broker: MaybeToolEventBroker,
     entity_access_service: Arc<ToolEntityAccessService>,
     document_storage_service_url: String,
-    pipedream: Option<Arc<pipedream_mcp::outbound::api::PipedreamClient>>,
-    participant_policy: Arc<dyn ParticipantPolicy>,
+    connectors: Option<connectors::Connectors>,
 ) -> ToolBotToolContext {
     BotToolContext {
         service: Arc::new(
@@ -197,12 +200,11 @@ pub fn build_bot_tool_context(
                 event_broker,
                 harnesses::domain::service::HarnessServiceImpl::new(
                     harnesses::outbound::pg_harness_repo::PgHarnessRepo::new(pool.clone()),
-                    hosted_runtimes::outbound::pg::PgComputerAgents::new(pool),
+                    hosted_runtimes::outbound::pg::PgComputerAgents::new(pool.clone()),
                 ),
             )
-            .with_participant_policy(participant_policy)
-            .with_mcp_apps(crate::mcp_app_catalog::PipedreamMcpAppCatalog::new(
-                pipedream,
+            .with_mcp_apps(crate::mcp_app_catalog::ConnectorsAppCatalog::new(
+                connectors,
             )),
         ),
         entity_access_service,
@@ -269,7 +271,6 @@ pub fn build_channel_tool_context_without_side_effects(
         pool,
         std::sync::Arc::new(NoopChannelEventDispatcher),
         messages,
-        Arc::new(AllowAllParticipantPolicy),
     )
 }
 
@@ -329,6 +330,11 @@ pub struct ChannelSideEffectClients {
     pub sqs: aws_sdk_sqs::Client,
     /// Broker publishing channel events to the `macro.channels` topic.
     pub macro_event_broker: ToolEventBroker,
+    /// The host's environment, which turns list-aware contact changes on in
+    /// a local stack.
+    pub environment: macro_env::Environment,
+    /// Reads `contacts-list-writes` elsewhere; `None` keeps those changes off.
+    pub feature_flags: Option<feature_flags::outbound::posthog::PostHogFeatureFlags>,
 }
 
 /// Build the channel AI tool context dispatching the same side effects as the
@@ -341,7 +347,6 @@ pub fn build_channel_tool_context_with_side_effects(
     pool: sqlx::PgPool,
     lexical_client: Arc<lexical_client::LexicalClient>,
     clients: &ChannelSideEffectClients,
-    participant_policy: Arc<dyn ParticipantPolicy>,
 ) -> ToolChannelToolContext {
     let dispatcher = channel_event_dispatcher(&pool, clients);
     let messages = message_service_with_side_effects(
@@ -350,7 +355,7 @@ pub fn build_channel_tool_context_with_side_effects(
         clients,
         dispatcher.clone(),
     );
-    build_channel_tool_context_with_dispatcher(pool, dispatcher, messages, participant_policy)
+    build_channel_tool_context_with_dispatcher(pool, dispatcher, messages)
 }
 
 /// Build the shared message service with the same delivery as the
@@ -382,11 +387,14 @@ fn channel_event_dispatcher(
     pool: &sqlx::PgPool,
     clients: &ChannelSideEffectClients,
 ) -> ToolChannelEventDispatcher {
-    let contacts_ingress = Arc::new(SqsContactsIngress {
-        queue: SqsContactsQueue::new(
-            clients.sqs.clone(),
-            macro_queues::ContactsQueue::new().to_string(),
-        ),
+    let contacts_ingress = Arc::new(ListWritesGate {
+        inner: SqsContactsIngress {
+            queue: SqsContactsQueue::new(
+                clients.sqs.clone(),
+                macro_queues::ContactsQueue::new().to_string(),
+            ),
+        },
+        writes: ContactListWrites::new(clients.environment, clients.feature_flags.clone()),
     });
     let side_effects = ChannelSideEffectService::new(
         PgChannelSideEffectContext::new(pool.clone()),
@@ -456,7 +464,6 @@ pub fn build_channel_tool_context_with_dispatcher(
     pool: sqlx::PgPool,
     dispatcher: ToolChannelEventDispatcher,
     messages: Arc<dyn messages::domain::api::MessageServiceApi>,
-    participant_policy: Arc<dyn ParticipantPolicy>,
 ) -> ToolChannelToolContext {
     let access = entity_access::domain::service::EntityAccessServiceImpl::new(
         entity_access::outbound::PgAccessRepository::new(pool.clone()),
@@ -467,8 +474,7 @@ pub fn build_channel_tool_context_with_dispatcher(
             PgChannelsRepo::new(pool.clone()),
             dispatcher,
             PgChannelReferenceSharePermissions::new(pool, Arc::new(access.clone())),
-        )
-        .with_participant_policy(participant_policy),
+        ),
         access,
     )
 }
@@ -554,23 +560,16 @@ pub fn build_calendar_tool_context(
     .with_shared_event_copies(shared_event_copies)
 }
 
-/// Settings-only scheduling service; no provider/calendar writes are exposed here.
+/// Settings-only scheduling service; no provider/calendar writes are exposed
+/// here, only the connected accounts a personal link can book on.
 pub type ToolBookingLinkService = calendar_scheduling::domain::service::Service<
     calendar_scheduling::outbound::postgres::PostgresRepository,
-    (),
+    calendar_scheduling::outbound::macro_services::MacroBookingAccounts<ToolCalendarReadService>,
     calendar_scheduling::outbound::macro_services::MacroDirectory<ToolTeamService>,
 >;
 /// Booking-link tool dependencies.
 pub type ToolBookingLinkToolContext =
     calendar_scheduling::inbound::toolset::BookingLinkToolContext<ToolBookingLinkService>;
-/// Public origin of the web app used in booking links, honouring
-/// `OVERRIDE_APP_SERVICE_URL` for self-hosted deployments.
-fn app_public_origin(environment: macro_env::Environment) -> String {
-    macro_service_urls::AppServiceUrl::new_for_environment(environment)
-        .unwrap_or_else(|_| macro_service_urls::AppServiceUrl::default_for_environment(environment))
-        .to_string()
-}
-
 /// Construct scheduling adapters at the AI composition root.
 pub fn build_booking_link_tool_context(
     pool: sqlx::PgPool,
@@ -579,12 +578,21 @@ pub fn build_booking_link_tool_context(
     calendar_scheduling::inbound::toolset::BookingLinkToolContext {
         service: Arc::new(calendar_scheduling::domain::service::Service::new(
             calendar_scheduling::outbound::postgres::PostgresRepository::new(pool.clone()),
-            (),
+            calendar_scheduling::outbound::macro_services::MacroBookingAccounts(Arc::new(
+                calendar_events::domain::service::CalendarService::new(
+                    calendar_events::outbound::pg::PgCalendarRepository::new(pool.clone()),
+                ),
+            )),
             calendar_scheduling::outbound::macro_services::MacroDirectory(TeamRepositoryImpl::new(
                 pool,
             )),
         )),
-        public_origin: app_public_origin(environment),
+        public_origin: match environment {
+            macro_env::Environment::Production => "https://macro.com",
+            macro_env::Environment::Develop => "https://dev.macro.com",
+            macro_env::Environment::Local => "",
+        }
+        .into(),
     }
 }
 
@@ -601,7 +609,11 @@ pub fn build_booking_management_tool_context(
 ) -> ToolBookingManagementToolContext {
     calendar_scheduling::inbound::toolset::BookingManagementToolContext {
         service: Arc::new(calendar_scheduling::outbound::administration_client::SchedulingAdministrationClient::new(calendar_url.to_string(), internal_api_key)),
-        public_origin: app_public_origin(environment),
+        public_origin: match environment {
+            macro_env::Environment::Production => "https://macro.com",
+            macro_env::Environment::Develop => "https://dev.macro.com",
+            macro_env::Environment::Local => "",
+        }.into(),
     }
 }
 
@@ -681,6 +693,61 @@ pub fn build_pipeline_tool_context(
             ),
         ),
         actor: databases.actor,
+    }
+}
+
+/// Merging duplicate CRM records, moving pipeline cells through the database
+/// tools' service.
+pub type ToolMergeService = crm::domain::record_merge::service::RecordMergeService<
+    crm::outbound::record_merge::PgRecordMergeRepository<ToolDatabasesService>,
+>;
+
+/// Type alias for the CRM merge AI tool context.
+pub type ToolMergeToolContext =
+    crm::inbound::toolset::merge::MergeToolContext<ToolMergeService, ToolEntityAccessService>;
+
+/// The notices a merge sends members whose sharing rules it changed, through
+/// `ingress`.
+pub fn merge_sharing_notices<I: notification::domain::service::NotificationIngress>(
+    ingress: Arc<I>,
+) -> Arc<dyn crm::domain::record_merge::service::MergeNotices> {
+    Arc::new(crm::outbound::record_merge::SharingNotices(ingress))
+}
+
+/// Build the merge tools over the database tools' service and access. Without
+/// a feature flag client, or without `notices` to tell members whose sharing
+/// rules a merge rewrites, merging stays off.
+pub fn build_merge_tool_context(
+    pool: sqlx::PgPool,
+    databases: &ToolDatabasesToolContext,
+    feature_flags: Option<feature_flags::outbound::posthog::PostHogFeatureFlags>,
+    event_broker: MaybeToolEventBroker,
+    notices: Option<Arc<dyn crm::domain::record_merge::service::MergeNotices>>,
+) -> ToolMergeToolContext {
+    let mut merges = crm::domain::record_merge::service::RecordMergeService::new(
+        crm::outbound::record_merge::PgRecordMergeRepository::new(
+            pool.clone(),
+            databases.service.clone(),
+        ),
+    )
+    .with_effects(Arc::new(crm::outbound::record_merge::PropertyMergeEffects(
+        event_broker,
+    )))
+    .with_pipeline_access(Arc::new(crm::outbound::record_merge::PipelineGrants(
+        databases.entity_access_service.clone(),
+    )))
+    .with_reference_access(Arc::new(crm::outbound::record_merge::ReferenceGrants::new(
+        pool,
+        databases.entity_access_service.clone(),
+    )));
+    if let (Some(flags), Some(notices)) = (feature_flags, notices) {
+        merges = merges
+            .with_gate(Arc::new(crm::outbound::record_merge::FlaggedMerge(flags)))
+            .with_notices(notices);
+    }
+    crm::inbound::toolset::merge::MergeToolContext {
+        merges: Arc::new(merges),
+        entity_access_service: databases.entity_access_service.clone(),
     }
 }
 
@@ -954,51 +1021,6 @@ impl ConnectionService for NoOpConnectionService {
 pub struct NoOpCallRtcClient;
 
 impl CallRtcClient for NoOpCallRtcClient {
-    async fn generate_voice_room_token(
-        &self,
-        _room_name: &str,
-        _identity: &str,
-        _ttl_seconds: u64,
-        _metadata: &str,
-        _generation: uuid::Uuid,
-    ) -> anyhow::Result<String> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn remove_voice_identity(&self, _room_name: &str, _identity: &str) -> anyhow::Result<()> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn voice_human_identities(&self, _room_name: &str) -> anyhow::Result<Vec<String>> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn voice_dispatches(
-        &self,
-        _room_name: &str,
-        _agent_name: &str,
-    ) -> anyhow::Result<Vec<call::domain::voice_participant::VoiceDispatch>> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn create_voice_dispatch(
-        &self,
-        _room_name: &str,
-        _agent_name: &str,
-        _call_id: uuid::Uuid,
-        _generation: uuid::Uuid,
-    ) -> anyhow::Result<String> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
-    async fn delete_voice_dispatch(
-        &self,
-        _room_name: &str,
-        _dispatch_id: &str,
-    ) -> anyhow::Result<()> {
-        anyhow::bail!("call RTC client not configured")
-    }
-
     async fn prepare_room(&self, room_name: &str) -> anyhow::Result<()> {
         self.create_room(room_name).await
     }
@@ -1502,10 +1524,14 @@ pub fn build_databases_tool_context(
     )
 }
 
-/// The contacts the SQL tools read `macro.people` from. Reads only, so
-/// nothing is ever invalidated through a notifier.
-pub type ToolContactsService =
-    ContactsDomainService<DbContactsRepository, Option<ConnectionGatewayNotifier>>;
+/// The contacts the SQL tools read `macro.people` from: the legacy graph or
+/// the list-aware tables, by the session user's `contacts-list-reads` flag.
+/// Reads only, so nothing is ever invalidated through a notifier.
+pub type ToolContactsService = FlaggedContactReads<
+    ContactsDomainService<DbContactsRepository, Option<ConnectionGatewayNotifier>>,
+    DbContactsRepository,
+    feature_flags::outbound::posthog::PostHogFeatureFlags,
+>;
 
 /// Type alias for the SQL tools' context: SQL over the same databases
 /// service the schema tools use, reading rows through Soup.
@@ -1526,20 +1552,26 @@ pub type ToolViewOnlyDatabasesSqlToolContext = DatabasesSqlToolContext<
 >;
 
 /// Build the SQL tools' context over the schema tools' databases service
-/// and entity access, and the host's Soup.
+/// and entity access, and the host's Soup. `flags` selects each user's
+/// `macro.people` reads; without a provider every user reads the legacy graph.
 pub fn build_databases_sql_tool_context(
     databases: &ToolDatabasesToolContext,
     soup_service: Arc<ToolSoupService>,
     pool: sqlx::PgPool,
+    flags: Option<feature_flags::outbound::posthog::PostHogFeatureFlags>,
 ) -> ToolDatabasesSqlToolContext {
     DatabasesSqlToolContext::new(DatabasesSql::new(
         databases.service.clone(),
         databases.entity_access_service.clone(),
         soup_service,
-        Arc::new(ContactsDomainService {
-            repository: DbContactsRepository::new(pool),
-            notifier: None,
-        }),
+        Arc::new(FlaggedContactReads::new(
+            Arc::new(ContactsDomainService {
+                repository: DbContactsRepository::new(pool.clone()),
+                notifier: None,
+            }),
+            Arc::new(DbContactsRepository::new(pool)),
+            ContactListReads::optional(flags),
+        )),
     ))
 }
 
@@ -1664,6 +1696,8 @@ pub(crate) enum ImportedContent {
 /// the import itself.
 #[derive(Clone)]
 pub struct ToolEntityCreator {
+    /// Internal link-only editing for newly imported markdown.
+    pub notion_link_editor: Option<crate::import_workspace::NotionLinkEditor>,
     /// Backend-owned document creation use case (shared with document tools).
     pub document_creator:
         documents::inbound::toolset::DefaultDocumentToolCreator<ToolDocumentService>,
@@ -1687,6 +1721,36 @@ pub struct ToolEntityCreator {
     /// Team sharing of documents workspace imports write (shared with
     /// document tools).
     pub document_service: Arc<ToolDocumentService>,
+}
+
+/// Build imported metadata before any document creation side effect.
+fn imported_document_metadata(
+    name: &str,
+    visibility: import::domain::ports::ImportVisibility,
+) -> documents::domain::create::NewDocumentMetadataBuilder {
+    let metadata = documents::domain::create::NewDocumentMetadata::builder(name);
+    match imported_link_share(visibility) {
+        models_permissions::share_permission::InitialLinkShare::Exact(state) => {
+            metadata.initial_link_share(state)
+        }
+        models_permissions::share_permission::InitialLinkShare::EntityDefault => metadata,
+    }
+}
+
+/// Translate the reviewed import policy into an exact link override when needed.
+pub(crate) fn imported_link_share(
+    visibility: import::domain::ports::ImportVisibility,
+) -> models_permissions::share_permission::InitialLinkShare {
+    match visibility {
+        import::domain::ports::ImportVisibility::Personal => {
+            models_permissions::share_permission::InitialLinkShare::Exact(
+                models_permissions::share_permission::LinkShareState::Off,
+            )
+        }
+        import::domain::ports::ImportVisibility::Shared => {
+            models_permissions::share_permission::InitialLinkShare::EntityDefault
+        }
+    }
 }
 
 impl ToolEntityCreator {
@@ -1728,9 +1792,10 @@ impl ToolEntityCreator {
         subtype: documents::domain::create::MarkdownSubtype,
         folder: Option<uuid::Uuid>,
         dates: Option<import::domain::ports::SourceDates>,
-    ) -> anyhow::Result<String> {
+        visibility: import::domain::ports::ImportVisibility,
+    ) -> anyhow::Result<documents::domain::create::CreatedDocument> {
         use std::str::FromStr as _;
-        let mut metadata = documents::domain::create::NewDocumentMetadata::builder(name);
+        let mut metadata = imported_document_metadata(name, visibility);
         if let Some(id) = id {
             metadata = metadata.id(id);
         }
@@ -1772,13 +1837,7 @@ impl ToolEntityCreator {
                     .await?
             }
         };
-        Ok(created
-            .into_response()
-            .document_response
-            .document_metadata
-            .metadata
-            .document_id
-            .to_string())
+        Ok(created)
     }
 
     /// The user's team id (when they have one) and its member ids.
@@ -1829,22 +1888,30 @@ impl ToolEntityCreator {
         folder: Option<uuid::Uuid>,
         dates: Option<import::domain::ports::SourceDates>,
         share_with_team: bool,
-    ) -> anyhow::Result<String> {
+        visibility: import::domain::ports::ImportVisibility,
+    ) -> anyhow::Result<import::domain::ports::CreatedImportTask> {
         // Same team resolution as the CreateDocument tool, so imported tasks
         // number correctly within the user's team; the roster doubles as the
         // assignee-email lookup. A teamless user gets a private task.
         let (team_id, roster) = self.team_roster(user).await;
         let subtype = documents::domain::create::MarkdownSubtype::Task {
             property_values: None,
+            pinned_property_definition_ids: None,
             share_with_team: share_with_team && team_id.is_some(),
             team_id,
         };
         let task_id = self
-            .create_doc(user, id, name, content, subtype, folder, dates)
-            .await?;
-        self.apply_task_properties(user, &task_id, properties, &roster)
+            .create_doc(user, id, name, content, subtype, folder, dates, visibility)
+            .await?
+            .document_id()
+            .to_owned();
+        let notice = self
+            .apply_task_properties(user, &task_id, properties, &roster, visibility)
             .await;
-        Ok(task_id)
+        Ok(import::domain::ports::CreatedImportTask {
+            id: task_id,
+            notice,
+        })
     }
 
     /// Create an imported markdown document, in `folder` when given and with
@@ -1862,8 +1929,9 @@ impl ToolEntityCreator {
         properties: &import::domain::ports::ImportedDocumentProperties,
         folder: Option<uuid::Uuid>,
         dates: Option<import::domain::ports::SourceDates>,
-    ) -> anyhow::Result<String> {
-        let document_id = self
+        visibility: import::domain::ports::ImportVisibility,
+    ) -> anyhow::Result<import::domain::ports::CreatedImportDocument> {
+        let created = self
             .create_doc(
                 user,
                 id,
@@ -1872,8 +1940,18 @@ impl ToolEntityCreator {
                 documents::domain::create::MarkdownSubtype::Note,
                 folder,
                 dates,
+                visibility,
             )
             .await?;
+        let document_id = created.document_id().to_owned();
+        let link_revision = match (id, &self.notion_link_editor, created.initial_snapshot()) {
+            (Some(_), Some(editor), Some(snapshot)) => editor.initial_revision(snapshot).await,
+            _ => None,
+        };
+        let output = import::domain::ports::CreatedImportDocument {
+            id: document_id.clone(),
+            link_revision,
+        };
         let access = match self
             .entity_access_service
             .generate_entity_access_receipt::<EditAccessLevel>(
@@ -1891,13 +1969,13 @@ impl ToolEntityCreator {
                     error = ?error,
                     "failed to authorize imported document properties"
                 );
-                return Ok(document_id);
+                return Ok(output);
             }
         };
         self.document_properties
             .apply(user, &access, &document_id, properties)
             .await;
-        Ok(document_id)
+        Ok(output)
     }
 
     /// Apply imported task properties best-effort: each one logs and is
@@ -1909,7 +1987,8 @@ impl ToolEntityCreator {
         task_id: &str,
         properties: &import::domain::ports::ImportedTaskProperties,
         roster: &[MacroUserIdStr<'static>],
-    ) {
+        visibility: import::domain::ports::ImportVisibility,
+    ) -> Option<import::domain::ports::TaskImportNoticeReason> {
         use models_properties::api::requests::SetPropertyValue;
         use system_properties::SystemPropertyKey;
 
@@ -1968,7 +2047,10 @@ impl ToolEntityCreator {
                             &principal,
                             task_id,
                             SystemPropertyKey::DueDate.uuid(),
-                            Some(SetPropertyValue::Date { value }),
+                            Some(SetPropertyValue::Date {
+                                value,
+                                has_time: false,
+                            }),
                         )
                         .await
                     {
@@ -1981,34 +2063,60 @@ impl ToolEntityCreator {
             }
         }
 
-        if let Some(email) = properties.assignee_email.as_deref() {
-            // Only assign teammates — an email with no roster match (an
-            // external collaborator, a bot) is silently skipped.
-            let Some(assignee) = roster
-                .iter()
-                .find(|member| member.email_str().eq_ignore_ascii_case(email))
-            else {
-                return;
-            };
-            let reference = models_properties::EntityReference::new(
-                assignee.as_ref().to_string(),
-                models_properties::EntityType::User,
-            );
-            if let Err(e) = self
-                .task_properties
-                .set_entity_property(
-                    &principal,
-                    task_id,
-                    SystemPropertyKey::Assignees.uuid(),
-                    Some(SetPropertyValue::MultiEntityReference {
-                        references: vec![reference],
-                    }),
-                )
-                .await
-            {
-                tracing::warn!(task_id, email, error = ?e, "failed to set imported task assignee");
+        match self
+            .apply_task_assignee(
+                user,
+                task_id,
+                properties.assignee_email.as_deref(),
+                roster,
+                visibility,
+            )
+            .await
+        {
+            Ok(notice) => notice,
+            Err(error) => {
+                tracing::warn!(task_id, error = ?error, "failed to set imported task assignee");
+                None
             }
         }
+    }
+
+    /// Apply only the assignee, sharing the same visibility policy with strict retries.
+    pub(crate) async fn apply_task_assignee(
+        &self,
+        user: &MacroUserIdStr<'static>,
+        task_id: &str,
+        email: Option<&str>,
+        roster: &[MacroUserIdStr<'static>],
+        visibility: import::domain::ports::ImportVisibility,
+    ) -> anyhow::Result<Option<import::domain::ports::TaskImportNoticeReason>> {
+        use models_properties::api::requests::SetPropertyValue;
+        use system_properties::SystemPropertyKey;
+        let Some(assignee) = email.and_then(|email| {
+            roster
+                .iter()
+                .find(|member| member.email_str().eq_ignore_ascii_case(email))
+        }) else {
+            return Ok(None);
+        };
+        if let Some(notice) = visibility.task_assignee_notice(user, assignee) {
+            return Ok(Some(notice));
+        }
+        let reference = models_properties::EntityReference::new(
+            assignee.as_ref().to_string(),
+            models_properties::EntityType::User,
+        );
+        self.task_properties
+            .set_entity_property(
+                &Self::creation_principal(user),
+                task_id,
+                SystemPropertyKey::Assignees.uuid(),
+                Some(SetPropertyValue::MultiEntityReference {
+                    references: vec![reference],
+                }),
+            )
+            .await?;
+        Ok(None)
     }
 }
 
@@ -2021,6 +2129,7 @@ fn imported_entity_type(source: import::domain::models::ImportSource) -> model_e
             model_entity::EntityType::Document
         }
         ImportSource::Slack => model_entity::EntityType::Channel,
+        ImportSource::Hubspot => model_entity::EntityType::CrmCompany,
     }
 }
 
@@ -2081,8 +2190,10 @@ impl import::domain::ports::EntityCreator for ToolEntityCreator {
             // Single tracked tasks (Linear) are shared with the team, as
             // tasks the user makes are.
             true,
+            import::domain::ports::ImportVisibility::Shared,
         )
         .await
+        .map(|created| created.id)
     }
 
     async fn create_notion_document(
@@ -2101,8 +2212,10 @@ impl import::domain::ports::EntityCreator for ToolEntityCreator {
             properties,
             None,
             None,
+            import::domain::ports::ImportVisibility::Shared,
         )
         .await
+        .map(|document| document.id)
     }
 
     async fn create_channel(
@@ -2125,37 +2238,14 @@ impl import::domain::ports::EntityCreator for ToolEntityCreator {
     }
 }
 
-/// The connector backends (Pipedream, plus Macro Connect when configured):
-/// `None` on deployments where Pipedream isn't configured (its toolsets then
-/// come up empty).
-pub type ToolPipedreamConnection =
-    Option<std::sync::Arc<pipedream_mcp::outbound::dispatch::ConnectorBackends>>;
-
-/// The MCP stack selector wired to the concrete DCS stores: the native
-/// server store and the Pipedream connection store. Picks which stack
-/// serves a user's tools (Pipedream connectors win; see `mcp_select`).
-pub type ToolMcpSelector = mcp_select::McpToolSelector<
-    mcp_client::outbound::NativeServerStore,
-    pipedream_mcp::outbound::pg_connection_repo::PgConnectionRepo,
-    ToolPipedreamConnection,
->;
-
 /// Type alias for the import service implementation used by AI tools.
 pub type ToolImportService = import::domain::service::ImportServiceImpl<
     import::outbound::pg_import_repo::PgImportRepo,
-    ToolMcpSelector,
+    connectors::Connectors,
     ToolEntityCreator,
-    import::outbound::mcp_slack_source::McpSlackSource<ToolMcpSelector>,
-    import_notion::outbound::pipedream::PipedreamNotionConnections<
-        pipedream_mcp::outbound::pg_connection_repo::PgConnectionRepo,
-        pipedream_mcp::outbound::dispatch::ConnectorBackends,
-    >,
+    import::outbound::mcp_slack_source::McpSlackSource<connectors::Connectors>,
+    import_notion::outbound::connected::ConnectedNotion<connectors::Connectors>,
 >;
-
-/// The custom MCP server tools, wired by hosts holding the MCP credentials
-/// key.
-pub type ToolMcpServerToolContext =
-    mcp_client::inbound::toolset::McpServerToolContext<mcp_client::outbound::NativeServerStore>;
 
 /// Type alias for the import tool context, wired by hosts with connector access.
 pub type ToolImportToolContext = import::inbound::toolset::ImportToolContext<ToolImportService>;
@@ -2245,9 +2335,6 @@ pub struct ToolServiceContext {
     /// Import staging/tracking tools. `unwired` in hosts that can't build
     /// the import service — calls there fail with a clear error.
     pub import_tool_context: ToolImportToolContext,
-    /// Custom MCP server tools. `unwired` in hosts without the MCP
-    /// credentials key — calls there fail with a clear error.
-    pub mcp_server_tool_context: ToolMcpServerToolContext,
     /// Built per-request via a manual `FromRef` below so it can carry the
     /// running chat's id — the derive's field-clone would freeze it at
     /// startup with no chat id set.
@@ -2268,16 +2355,18 @@ pub struct ToolServiceContext {
     pub message_tool_context: ToolMessageToolContext,
     /// Native task project lifecycle, properties, sharing and history.
     pub initiative_tool_context: ToolInitiativeToolContext,
+    /// Time logged on tasks.
+    pub time_tracking_tool_context: ToolTimeTrackingToolContext,
     pub team_tool_context: ToolTeamToolContext,
     pub crm_tool_context: ToolCrmToolContext,
     /// CRM pipelines: deals by record, fields by name.
     pub pipeline_tool_context: ToolPipelineToolContext,
+    /// Merging duplicate CRM records.
+    pub merge_tool_context: ToolMergeToolContext,
     /// CRM CSV imports and exports.
     pub crm_transfer_tool_context: ToolCrmTransferToolContext,
     pub skill_tool_context: ToolSkillToolContext,
     pub schedule_tool_context: RoutineToolContext,
-    #[from_ref(skip)]
-    pub anthropic_tool_context: AnthropicToolContext,
     /// The web search vendor behind `WebSearch` and `WebFetch`.
     #[from_ref(skip)]
     pub web_search_provider: Arc<dyn web_search::domain::ports::SearchProvider>,
@@ -2292,40 +2381,23 @@ pub struct ToolServiceContext {
     pub usage_context: ai_usage::UsageContext,
 }
 
-/// Pipedream discovery dependencies shared by chat tools.
-pub type ToolConnectorToolContext = pipedream_mcp::inbound::toolset::ConnectorToolContext<
-    pipedream_mcp::outbound::dispatch::ConnectorBackends,
-    pipedream_mcp::outbound::pg_connection_repo::PgConnectionRepo,
-    mcp_select::NativeOverlayConnections<mcp_client::outbound::NativeServerStore>,
+/// The connector tools (`DiscoverConnectors`, `ConnectMcpServer`) over the
+/// host's one connectors composition.
+pub type ToolConnectorToolContext = connectors::inbound::toolset::ConnectorToolContext<
+    connectors::Connectors,
+    connectors::composition::ConnectorCatalog,
 >;
 
-/// Wire connector discovery at the composition boundary.
-///
-/// `native_servers` answers for overlaid apps, which connect through the
-/// native MCP stack; `None` where that stack has no encryption key.
+/// The connector tools over `composed`, or unwired (every call fails with a
+/// clear error) on a host without connectors.
 pub fn build_connector_tool_context(
-    pool: sqlx::PgPool,
-    client: Option<Arc<pipedream_mcp::outbound::dispatch::ConnectorBackends>>,
-    native_servers: Option<Arc<mcp_client::outbound::NativeServerStore>>,
+    composed: Option<&connectors::composition::Composed>,
 ) -> ToolConnectorToolContext {
-    pipedream_mcp::inbound::toolset::ConnectorToolContext {
-        service: Arc::new(
-            pipedream_mcp::domain::service::discovery::ConnectorDiscovery::new(
-                client,
-                Arc::new(pipedream_mcp::outbound::pg_connection_repo::PgConnectionRepo::new(pool)),
-                Arc::new(mcp_select::NativeOverlayConnections::new(native_servers)),
-            ),
-        ),
-    }
-}
-
-impl FromRef<ToolServiceContext> for AnthropicToolContext {
-    fn from_ref(context: &ToolServiceContext) -> Self {
-        let mut tools = context.anthropic_tool_context.clone();
-        tools.admission = context.admission.clone();
-        tools.recorder = context.recorder.clone();
-        tools.usage_context = context.usage_context.clone();
-        tools
+    match composed {
+        Some(composed) => {
+            ToolConnectorToolContext::wired(composed.connectors.clone(), composed.catalog.clone())
+        }
+        None => ToolConnectorToolContext::unwired(),
     }
 }
 
@@ -2362,37 +2434,6 @@ impl FromRef<ToolServiceContext> for ToolDocumentToolContext {
 }
 
 impl ToolServiceContext {
-    /// Hand agents that create or change a task their team's task standard:
-    /// the document tools attach it to their results, and turns can name it
-    /// in their prompt through [`Self::task_standard`].
-    pub fn with_team_task_standard(mut self, pool: sqlx::PgPool) -> Self {
-        let source = crate::task_standard::TeamTaskStandard::new(
-            crate::task_standard::EntityAccessUserTeams(
-                self.document_tool_context.entity_access_service.clone(),
-            ),
-            teams::domain::task_standard::TaskStandardServiceImpl::new(
-                teams::outbound::task_standard_repo::TaskStandardRepositoryImpl::new(pool),
-            ),
-            self.skill_tool_context.service.clone(),
-        );
-        self.document_tool_context = self
-            .document_tool_context
-            .with_task_standard(Arc::new(source));
-        self
-    }
-
-    /// The task standard of `user_id`'s team, or `None` when it has none or
-    /// the user cannot read it.
-    pub async fn task_standard(
-        &self,
-        user_id: &MacroUserIdStr<'_>,
-    ) -> Option<documents::domain::task_standard::TaskStandard> {
-        self.document_tool_context
-            .task_standard
-            .task_standard(user_id)
-            .await
-    }
-
     /// Run the mutating tools as `actor`, delegated for the requesting user,
     /// instead of the default Macro AI bot. Hosts running a specific agent
     /// call this once when they build the context for that agent's session.

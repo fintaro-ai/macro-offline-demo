@@ -68,18 +68,6 @@ maybe_env_vars!(
     pub struct PosthogApiKey;
     /// PostHog ingestion origin. Falls back to the US origin when unset.
     pub struct PosthogHost;
-    /// Umami host for server-side usage events. Off when unset.
-    pub struct UmamiHost;
-    /// Umami website id of the server events site.
-    pub struct UmamiWebsiteId;
-    /// `an` sends pseudonymous user id and team hash; default off.
-    pub struct UmamiServerIds;
-    /// Key of the pseudonymous user id.
-    pub struct AnalyticsIdSecret;
-    /// Key of the pseudonymous team hash.
-    pub struct AnalyticsTeamSecret;
-    /// Comma-separated email domains counted as own accounts.
-    pub struct UmamiInternalDomains;
     /// Macro's customer key for the Macro Connect API. When unset, Connect
     /// is off and every connection goes through Pipedream.
     pub struct ConnectCustomerKey;
@@ -106,6 +94,9 @@ pub struct Config {
     /// In-plan AI allowance per Premium seat per period, in cents at provider
     /// cost. Mandatory; set in Doppler.
     pub ai_usage_included_allowance_cents: ai_billing::IncludedAllowanceCents,
+    /// In-plan AI allowance per Business seat per period, in cents at provider
+    /// cost. Mandatory; set in Doppler.
+    pub ai_usage_business_included_allowance_cents: ai_billing::IncludedAllowanceCents,
     /// In-plan AI allowance per Max seat per period, in cents at provider
     /// cost. Mandatory; set in Doppler.
     pub ai_usage_max_included_allowance_cents: ai_billing::IncludedAllowanceCents,
@@ -167,20 +158,8 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// PostHog ingestion origin for integration analytics.
     pub posthog_host: PosthogHost,
-    /// Umami host (optional).
-    pub umami_host: UmamiHost,
-    /// Umami website id (optional).
-    pub umami_website_id: UmamiWebsiteId,
-    /// Umami ids switch (optional, default off).
-    pub umami_server_ids: UmamiServerIds,
-    /// User id key (optional).
-    pub analytics_id_secret: AnalyticsIdSecret,
-    /// Team hash key (optional).
-    pub analytics_team_secret: AnalyticsTeamSecret,
-    /// Own-account email domains (optional).
-    pub umami_internal_domains: UmamiInternalDomains,
     /// Customer key for Macro Connect, which serves the apps it has in its
-    /// catalog to users in the `macro-connect` rollout.
+    /// catalog to users in the Connect rollout.
     pub connect_customer_key: ConnectCustomerKey,
     /// The internal api key
     pub internal_api_key: InternalApiKey,
@@ -196,25 +175,6 @@ pub struct Config {
 }
 
 impl Config {
-    /// The Umami configuration, or `None` when `UMAMI_HOST` or
-    /// `UMAMI_WEBSITE_ID` is unset. `consent` answers who objected to the
-    /// pseudonymous id; pass `user_consent::objection_lookup::pg_objection_lookup`.
-    pub fn umami(
-        &self,
-        consent: std::sync::Arc<dyn analytics_client::ConsentLookup>,
-    ) -> Option<analytics_client::UmamiConfig> {
-        analytics_client::UmamiConfig::from_optional(
-            self.umami_host.value(),
-            self.umami_website_id.value(),
-            self.umami_server_ids.value(),
-            self.analytics_id_secret.value(),
-            self.analytics_team_secret.value(),
-            self.umami_internal_domains.value(),
-            self.environment,
-            consent,
-        )
-    }
-
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {
@@ -222,6 +182,7 @@ impl Config {
             ai_billing::PlanAllowances {
                 free: self.ai_usage_free_included_allowance_cents,
                 premium: self.ai_usage_included_allowance_cents,
+                business: self.ai_usage_business_included_allowance_cents,
                 max: self.ai_usage_max_included_allowance_cents,
             },
             self.ai_usage_overage_markup_percent,
@@ -241,6 +202,88 @@ impl Config {
         Ok(config)
     }
 
+    /// What this process's one connectors composition is built from. Call
+    /// it on a configuration whose secrets are resolved.
+    pub fn connectors_config(&self) -> anyhow::Result<connectors::composition::ConnectorsConfig> {
+        let mcp_credentials_key = connectors::composition::AesKey::try_from(
+            self.mcp_credentials_key_secret_name.as_ref(),
+        )
+        .context("invalid MCP credentials encryption key")?;
+        let value = |value: Option<&str>| {
+            value
+                .filter(|value| !value.trim().is_empty())
+                .map(str::to_owned)
+        };
+        let pipedream = ai_tools::connectors_config::pipedream_settings(
+            self.environment,
+            ai_tools::connectors_config::PipedreamEnvValues {
+                client_id: value(self.pipedream_client_id.value()),
+                client_secret: value(self.pipedream_client_secret.value()),
+                project_id: value(self.pipedream_project_id.value()),
+                environment: value(self.pipedream_environment.value()),
+                api_url: value(self.pipedream_api_url.value()),
+                mcp_url: value(self.pipedream_mcp_url.value()),
+            },
+            self.pipedream_allowed_origins(),
+            self.pipedream_webhook_uri(),
+        );
+
+        Ok(connectors::composition::ConnectorsConfig {
+            environment: self.environment,
+            app_origin: ai_tools::connectors_config::app_origin()?,
+            mcp_credentials_key,
+            mcp_oauth_client: ai_tools::connectors_config::mcp_oauth_client()?,
+            mcp_pre_registered: connectors::composition::PreRegisteredProviders::from_env()?,
+            pipedream,
+            connect: ai_tools::connectors_config::connect_config(
+                self.connect_customer_key.value(),
+            )?,
+            feature_flags: ai_tools::connectors_config::feature_flags_config(
+                self.posthog_api_key.value(),
+                self.posthog_host.value(),
+            ),
+        })
+    }
+
+    /// Browser origins allowed to embed Pipedream's hosted Connect UI:
+    /// `PIPEDREAM_ALLOWED_ORIGINS`, or the app's origins for this environment.
+    pub fn pipedream_allowed_origins(&self) -> Vec<String> {
+        match self.pipedream_allowed_origins.value() {
+            Some(origins) => origins
+                .split(',')
+                .map(|origin| origin.trim().to_owned())
+                .filter(|origin| !origin.is_empty())
+                .collect(),
+            None => match self.environment {
+                Environment::Production => vec!["https://macro.com".to_owned()],
+                Environment::Develop => vec![
+                    "https://dev.macro.com".to_owned(),
+                    "http://localhost:3000".to_owned(),
+                ],
+                Environment::Local => vec!["http://localhost:3000".to_owned()],
+            },
+        }
+    }
+
+    /// Where Pipedream posts connect-flow outcomes. Needs both the URI and
+    /// the secret guarding the route: a half-set pair is ignored, so no
+    /// callback is minted that this process cannot serve.
+    pub fn pipedream_webhook_uri(&self) -> Option<String> {
+        match (
+            self.pipedream_webhook_uri.value(),
+            self.pipedream_webhook_secret.value(),
+        ) {
+            (Some(uri), Some(_)) => Some(uri.to_owned()),
+            (None, None) => None,
+            _ => {
+                tracing::warn!(
+                    "ignoring incomplete Pipedream webhook config; set both PIPEDREAM_WEBHOOK_URI and PIPEDREAM_WEBHOOK_SECRET"
+                );
+                None
+            }
+        }
+    }
+
     pub fn non_user_owners(&self) -> anyhow::Result<NonUserOwners> {
         NonUserOwners::from_config_value(self.enable_non_user_owners.value())
             .context("ENABLE_NON_USER_OWNERS must be `true` or `false`")
@@ -256,6 +299,10 @@ impl Config {
                 .unwrap(),
             ai_usage_included_allowance_cents: ai_billing::IncludedAllowanceCents::new(2_000)
                 .unwrap(),
+            ai_usage_business_included_allowance_cents: ai_billing::IncludedAllowanceCents::new(
+                6_000,
+            )
+            .unwrap(),
             ai_usage_max_included_allowance_cents: ai_billing::IncludedAllowanceCents::new(10_000)
                 .unwrap(),
             ai_usage_overage_markup_percent: ai_billing::OverageMarkupPercent::new(5).unwrap(),
@@ -304,12 +351,6 @@ impl Config {
             pipedream_webhook_secret: PipedreamWebhookSecret::Unset,
             posthog_api_key: PosthogApiKey::Unset,
             posthog_host: PosthogHost::Unset,
-            umami_host: UmamiHost::Unset,
-            umami_website_id: UmamiWebsiteId::Unset,
-            umami_server_ids: UmamiServerIds::Unset,
-            analytics_id_secret: AnalyticsIdSecret::Unset,
-            analytics_team_secret: AnalyticsTeamSecret::Unset,
-            umami_internal_domains: UmamiInternalDomains::Unset,
             connect_customer_key: ConnectCustomerKey::Unset,
             internal_api_key: InternalApiKey::Comptime(""),
             ai_editing_worker_url: AiEditingWorkerUrl::unwrap_new().to_string(),

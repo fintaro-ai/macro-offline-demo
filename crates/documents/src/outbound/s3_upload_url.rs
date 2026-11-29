@@ -38,22 +38,6 @@ impl S3UploadUrlAdapter {
 
 impl PresignedUploadUrlPort for S3UploadUrlAdapter {
     #[tracing::instrument(skip(self), err)]
-    async fn get_document_storage_presigned_url(
-        &self,
-        key: &str,
-        expires_in: Duration,
-    ) -> anyhow::Result<String> {
-        let presigned = self
-            .client
-            .get_object()
-            .bucket(&self.document_storage_bucket)
-            .key(key)
-            .presigned(PresigningConfig::expires_in(expires_in)?)
-            .await?;
-        Ok(macro_aws_config::transform_aws_url(presigned.uri()))
-    }
-
-    #[tracing::instrument(skip(self), err)]
     async fn delete_object(&self, key: &str) -> anyhow::Result<()> {
         if macro_aws_config::is_local_aws() {
             return Ok(());

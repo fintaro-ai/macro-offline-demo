@@ -9,6 +9,12 @@
  * transcript that let each message decide showed every one of them working.
  */
 
+import {
+  createCodeLinkDescriber,
+  createCodeLinkOpener,
+  linkChangedCode,
+} from '@app/features/changes/code-links';
+import { useOptionalChanges } from '@app/features/changes/context/changes-controller';
 import { AgentReplyLinks } from '@components/app/split-layout/split-router/agent-reply-links';
 import { useSessionActivity } from '@core/agent-session/session-activity';
 import { useUserId } from '@core/context/user';
@@ -34,7 +40,6 @@ import {
 import { match } from 'ts-pattern';
 import { useOptionalAgentSession } from '../context/AgentSessionContext';
 import { useOpenPromptOrigin } from '../open-prompt-origin';
-import { isUnavailableSessionPreview } from '../state/code-execution';
 import { isCodeModeSupportCall } from '../state/code-mode-support';
 import { isControlMessage } from '../state/control-message';
 import { isNotificationMessage } from '../state/notification-message';
@@ -86,6 +91,7 @@ function AgentMessagePart(props: {
   inFlight: boolean;
 }): JSX.Element {
   const session = useOptionalAgentSession();
+  const changes = useOptionalChanges();
   // Match accessors keep a part's renderer mounted when a streamed snapshot
   // replaces the object, preserving disclosures while updating their contents.
   return (
@@ -96,7 +102,7 @@ function AgentMessagePart(props: {
             text={
               props.message.author.kind === 'user'
                 ? stripAgentContext(part().text)
-                : part().text
+                : linkChangedCode(changes, part().text)
             }
             inFlight={props.inFlight}
             hideIncompleteXml={props.message.author.kind === 'agent'}
@@ -214,27 +220,10 @@ function ToolGroupPart(props: {
     );
   const programSteps = (program: ReturnType<typeof programs>[number]) =>
     program.steps() || receiptRows(program.id).length;
-  const programFailures = (program: ReturnType<typeof programs>[number]) =>
-    program.steps() > 0
-      ? program.failures()
-      : receiptRows(program.id).filter(
-          (row) => row.status === 'failed' && !isUnavailableSessionPreview(row)
-        ).length;
-  const previewUnavailable = () =>
-    programs().some((program) =>
-      (program.record()?.activity ?? receiptRows(program.id)).some(
-        isUnavailableSessionPreview
-      )
-    );
   const count = () =>
     programs().reduce(
       (total, program) => total + programSteps(program),
       shownCalls().length
-    );
-  const failed = () =>
-    programs().reduce(
-      (total, program) => total + programFailures(program),
-      shownCalls().filter((part) => part.status === 'failed').length
     );
   const activity = useSessionActivity(() => props.message.agentSessionId);
   const steps = () =>
@@ -282,8 +271,6 @@ function ToolGroupPart(props: {
     <Show when={props.live || count() > 0} fallback={renderParts()}>
       <ToolGroup
         count={count()}
-        failed={failed()}
-        previewUnavailable={previewUnavailable()}
         live={props.live}
         steps={props.live ? steps() : undefined}
         summary={props.live ? activity() : undefined}
@@ -463,6 +450,7 @@ export function Message(props: {
 }) {
   const inFlight = () => props.inFlight;
   const segments = createMemo(() => segmentParts(props.message.parts));
+  const changes = useOptionalChanges();
   const liveRun = createMemo(() =>
     inFlight() ? liveToolSegment(props.message.parts, segments()) : -1
   );
@@ -480,8 +468,12 @@ export function Message(props: {
         !isNotificationMessage(props.message)
       }
       fallback={
-        // An agent's links to Macro open in the app, as its mention chips do.
-        <AgentReplyLinks>
+        // An agent's links to Macro open in the app, as its mention chips do,
+        // and its links to changed code open the Changes pane.
+        <AgentReplyLinks
+          openOther={changes ? createCodeLinkOpener(changes) : undefined}
+          describeOther={changes ? createCodeLinkDescriber(changes) : undefined}
+        >
           <div class="flex flex-col gap-1 min-w-0">
             {/* Segments are positional, and a run at the tail grows as calls
               stream in — so rows are keyed by index, not by segment value,

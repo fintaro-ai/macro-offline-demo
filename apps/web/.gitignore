@@ -49,6 +49,7 @@ CodeSignTool/
 **/.build
 **/dist
 **/.dist-production
+**/.dist-bench
 
 **/*.tsbuildinfo
 
@@ -96,4 +97,3 @@ bunfig.toml
 
 # Android benchmark output (scripts/android-benchmark)
 android-benchmark-results/
-feature-videos/

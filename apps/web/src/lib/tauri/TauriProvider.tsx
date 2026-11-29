@@ -1,6 +1,5 @@
 import { NativeCallProvider } from '@channel/Call/native-call-state';
 import { useCallKitSetup } from '@channel/Call/use-callkit';
-import { APP_NAME } from '@core/constant/appName';
 import { useAndroidBack } from '@core/mobile/androidBack';
 import { useAndroidWindowInsets } from '@core/mobile/androidWindowInsets';
 import { NativeAppUpdateRequiredDialog } from '@core/mobile/NativeAppUpdateRequiredDialog';
@@ -113,6 +112,9 @@ function TauriProvider(props: { children: JSX.Element }) {
   }
 
   createEffect(() => {
+    // Staging the next launch's bundle during a desktop restart can find one
+    // that needs the update being installed; the restart answers it.
+    if (nativeUpdates.preparing()) return;
     const reason = nativeUpdateRequired();
     // A missing cache command opens the dialog once with its reason, even
     // after the bundle updater's request was dismissed: it replaces a toast.
@@ -176,7 +178,13 @@ function TauriProvider(props: { children: JSX.Element }) {
       // native Ready/Resumed handlers cover cases where this window is missed.
       // Leaving the app does not mean nothing is running: switching to Gmail
       // for a sign-in code hides the page while its auth sheet is still open.
-      if (document.hidden && !hasAutomaticReloadHolds()) {
+      // A desktop restart may be downloading the bundle for the next launch;
+      // a reload now would drop the restart.
+      if (
+        document.hidden &&
+        !hasAutomaticReloadHolds() &&
+        !nativeUpdates.preparing()
+      ) {
         performBundleUpdate();
       }
     };
@@ -204,7 +212,7 @@ function TauriProvider(props: { children: JSX.Element }) {
         <Surface depth={2}>
           <div class="flex flex-col gap-2 px-4 py-5">
             <Dialog.Title class="text-lg font-semibold text-ink">
-              Restarting {APP_NAME}
+              Restarting Macro
             </Dialog.Title>
             <Dialog.Description class="text-sm text-ink-extra-muted">
               Saving your changes before installing the app update…

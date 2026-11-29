@@ -15,7 +15,7 @@ export type InitGmailLinkParams = {
    */
   reconnect_link_id?: string;
   /**
-   * **OPTIONAL**. Which capabilities to request consent for: `gmail` (default), `gmail_and_calendar`, or `calendar`. The calendar variants are only honored when the deployment allows calendar scope requests. A deployment without the Gmail mailbox requests `calendar` whatever is asked.
+   * **OPTIONAL**. Which capabilities to request consent for: `gmail` (default), `gmail_and_calendar`, or `calendar`. The calendar variants are only honored when the deployment allows calendar scope requests.
    */
   scopes?: string;
 };

@@ -1,4 +1,3 @@
-import { LOGIN_IDP_LABEL } from '@core/auth/login-idp';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Stepper } from '@ui/components/Stepper';
 import {
@@ -40,8 +39,6 @@ export type SignupJourneySlots = {
 export function AuthView(props: {
   intent: AuthIntent;
   showApple: boolean;
-  /** Self-hosted single sign-on: the only option on the picker. */
-  ssoLabel?: string;
   /** Continue with Microsoft, behind `enable-microsoft-signup`. */
   showMicrosoft?: boolean;
   /** The header yields to the on-screen keyboard on phones. */
@@ -70,24 +67,14 @@ export function AuthView(props: {
   const context = useAuthContext();
   const login = createEmailLogin(context, {
     intent: props.intent,
-    initialEmail: props.ssoLabel ? undefined : props.initialEmail,
-    autoStart: props.ssoLabel ? false : props.autoStart,
+    initialEmail: props.initialEmail,
+    autoStart: props.autoStart,
     onVerified: props.onVerified,
-    fallbackNotice: props.ssoLabel ? undefined : props.ssoFallbackNotice,
+    fallbackNotice: props.ssoFallbackNotice,
   });
   createSessionIdentity(context);
   redeemSessionToken(context, () => props.token);
-  onMount(() => {
-    context.pageView(props.intent);
-    // A single-provider deployment cannot fall back to public email login.
-    if (props.ssoLabel && props.ssoFallbackNotice)
-      context.notifyFailure('Sign-in did not complete. Please try again.');
-  });
-
-  // The self-hosted sign-in provider is offered on sign-in only; sign-up
-  // keeps its own options.
-  const idpLabel = () =>
-    props.intent === 'login' ? LOGIN_IDP_LABEL : undefined;
+  onMount(() => context.pageView(props.intent));
 
   const user = () => {
     const session = context.session();
@@ -137,8 +124,6 @@ export function AuthView(props: {
             <Stepper.Step>
               <LoginPicker
                 showApple={props.showApple}
-                ssoLabel={idpLabel() ? undefined : props.ssoLabel}
-                idpLabel={idpLabel()}
                 showMicrosoft={props.showMicrosoft === true}
                 onGoogle={() =>
                   fireAndForget(
@@ -154,12 +139,6 @@ export function AuthView(props: {
                 }
                 onApple={() =>
                   fireAndForget(context.startSso('apple', props.intent), 'auth')
-                }
-                onIdp={() =>
-                  fireAndForget(
-                    context.startSso('login-idp', props.intent),
-                    'auth'
-                  )
                 }
                 onEmail={login.chooseEmail}
               />

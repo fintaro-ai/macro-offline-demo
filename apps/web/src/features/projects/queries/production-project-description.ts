@@ -1,7 +1,4 @@
-import {
-  getCollabSurfaceToken,
-  refreshCollabSurfaceToken,
-} from '@core/collab-surface/token';
+import { getCollabSurfaceToken } from '@core/collab-surface/token';
 import { throwOnErr } from '@core/util/result';
 import { initiativeClient } from '@service-storage/initiative';
 import { createCollabSurfaceSource } from '@service-sync/source';
@@ -24,7 +21,7 @@ export function createProductionProjectDescriptionSession(projectId: string) {
     },
     connect: (surfaceId, token) =>
       createCollabSurfaceSource(surfaceId, token, () =>
-        refreshCollabSurfaceToken(surfaceId)
+        getCollabSurfaceToken(surfaceId)
       ),
   });
 }

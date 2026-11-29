@@ -51,27 +51,10 @@ where
         receipt: EntityAccessReceipt<EditAccessLevel>,
         viewer: Viewer,
         batch: OpBatch,
-    ) -> Result<AppliedOps, DatabaseError> {
-        let applied = self
-            .apply_batch(&receipt, &viewer, &batch, &Restoration::default())
-            .await?;
-        if let Some(observer) = &self.row_creation_observer {
-            let count = applied
-                .results
-                .iter()
-                .filter_map(|result| match result {
-                    OpResult::Rows {
-                        change: RowsResult::Inserted { rows },
-                        ..
-                    } => Some(rows.len()),
-                    _ => None,
-                })
-                .sum();
-            if count > 0 {
-                observer.rows_created(&viewer.user_id, count);
-            }
-        }
-        Ok(applied)
+    ) -> Result<Vec<OpResult>, DatabaseError> {
+        self.apply_batch(&receipt, &viewer, &batch, &Restoration::default())
+            .await
+            .map(|applied| applied.results)
     }
 
     /// Apply a batch as an undo does: its row inserts put rows back under

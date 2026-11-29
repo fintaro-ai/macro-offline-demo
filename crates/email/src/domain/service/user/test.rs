@@ -158,6 +158,7 @@ async fn links_are_scoped_to_the_user_and_enriched_by_domain_policy() {
             provider: UserProvider::Gmail,
             is_sync_active: true,
             needs_reauth: false,
+            mailbox_unavailable: false,
             settings: UserEmailLinkSettings {
                 signature_on_replies_forwards: true,
                 signature: Some("<p>Regards</p>".to_owned()),
@@ -167,7 +168,6 @@ async fn links_are_scoped_to_the_user_and_enriched_by_domain_policy() {
             needs_calendar_permission: true,
             calendar_disabled: true,
             has_calendar_data: true,
-            has_mailbox: true,
             created_at: now,
             updated_at: now,
         }],

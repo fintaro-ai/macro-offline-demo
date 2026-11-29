@@ -15,7 +15,6 @@ use crate::{
     domain::{
         document::DocumentAccess,
         permissions::{AccessLevel, AuthToken},
-        session_access::{AccessCheckError, CurrentAccess},
     },
 };
 
@@ -57,11 +56,10 @@ async fn document_id(parts: &mut Parts) -> Result<String, StatusCode> {
 }
 
 fn internal(parts: &Parts, state: &Secrets) -> bool {
-    let configured = state.internal_api_secret.as_bytes();
     parts
         .headers
         .get(header_names::MACRO_INTERNAL_AUTH_KEY_HEADER_KEY)
-        .is_some_and(|key| !configured.is_empty() && bool::from(key.as_bytes().ct_eq(configured)))
+        .is_some_and(|key| bool::from(key.as_bytes().ct_eq(state.internal_api_secret.as_bytes())))
 }
 
 fn bearer(parts: &Parts, state: &Secrets) -> Result<AuthToken, StatusCode> {
@@ -73,23 +71,6 @@ fn bearer(parts: &Parts, state: &Secrets) -> Result<AuthToken, StatusCode> {
         .ok_or(StatusCode::UNAUTHORIZED)?;
     decode_document_token(token, &state.document_permissions_secret)
         .map_err(|_| StatusCode::UNAUTHORIZED)
-}
-
-/// Limit verified claims to what their principal may do now. Admin grants are
-/// not derived from document access and are used as signed.
-fn current(parts: &Parts, claims: AuthToken) -> Result<AuthToken, StatusCode> {
-    if claims.access_level == AccessLevel::Admin {
-        return Ok(claims);
-    }
-    parts
-        .extensions
-        .get::<CurrentAccess>()
-        .ok_or(AccessCheckError::Unavailable)
-        .and_then(|current| current.grant(claims))
-        .map_err(|error| match error {
-            AccessCheckError::Denied => StatusCode::UNAUTHORIZED,
-            AccessCheckError::Unavailable => StatusCode::SERVICE_UNAVAILABLE,
-        })
 }
 
 impl<S: Send + Sync, L: RequiredAccess> FromRequestParts<S> for SessionAccess<L>
@@ -105,9 +86,6 @@ where
         if !internal(parts, state) {
             let claims = bearer(parts, state)?;
             claims
-                .require_document_permission(&document_id, &L::LEVEL)
-                .map_err(|_| StatusCode::UNAUTHORIZED)?;
-            current(parts, claims)?
                 .require_document_permission(&document_id, &L::LEVEL)
                 .map_err(|_| StatusCode::UNAUTHORIZED)?;
         }
@@ -142,7 +120,6 @@ where
         claims
             .require_document_permission(&document_id, &AccessLevel::View)
             .map_err(|_| StatusCode::UNAUTHORIZED)?;
-        let claims = current(parts, claims)?;
         Ok(Self {
             document_id,
             claims,
@@ -169,10 +146,6 @@ where
         let state = &secrets;
         let document_id = document_id(parts).await?;
         let claims = bearer(parts, state)?;
-        claims
-            .document_access(&document_id)
-            .map_err(|_| StatusCode::UNAUTHORIZED)?;
-        let claims = current(parts, claims)?;
         let access = claims
             .document_access(&document_id)
             .map_err(|_| StatusCode::UNAUTHORIZED)?;
@@ -181,6 +154,25 @@ where
             access,
             claims,
         })
+    }
+}
+
+/// An internal caller acting under a signed grant from the document owner.
+pub struct ImportLinkAccess(pub SignedDocumentAccess);
+
+impl<S: Send + Sync> FromRequestParts<S> for ImportLinkAccess
+where
+    Secrets: FromRef<S>,
+{
+    type Rejection = StatusCode;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        InternalAccess::from_request_parts(parts, state).await?;
+        let signed = SignedDocumentAccess::from_request_parts(parts, state).await?;
+        if signed.claims.access_level != AccessLevel::Owner {
+            return Err(StatusCode::FORBIDDEN);
+        }
+        Ok(Self(signed))
     }
 }
 

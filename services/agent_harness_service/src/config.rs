@@ -13,7 +13,6 @@ use macro_uuid::Uuid;
 
 use secretsmanager_client::LocalOrRemoteSecret;
 
-pub(crate) mod mcp_hosts;
 #[cfg(test)]
 pub(crate) mod test;
 
@@ -32,19 +31,6 @@ macro_env_var::env_vars!(
     /// Issuer stamped into minted Macro API tokens; must match what the
     /// validators expect.
     pub struct MacroApiTokenIssuer;
-    /// OAuth client ID for the Pipedream API. The same credentials
-    /// `agent_harness_service::cognition` uses: the connections a sandbox spends
-    /// are the ones the person connected in Macro, in the same rows.
-    pub struct PipedreamClientId;
-    /// OAuth client secret for the Pipedream API.
-    pub struct PipedreamClientSecret;
-    /// The Pipedream Connect project ID (`proj_...`).
-    pub struct PipedreamProjectId;
-    /// AES key the `mcp_servers` rows' OAuth credentials are encrypted with -
-    /// the same one `agent_harness_service::cognition` writes them with, so the
-    /// custom MCP servers a person added in Macro are the ones the egress
-    /// proxy can refresh and stamp for their sandboxes.
-    pub struct McpCredentialsKeySecretName;
     /// Dedicated KMS key the public MCP OAuth broker encrypts the upstream
     /// tokens behind its authorization codes with.
     pub struct McpOauthKmsKeyId;
@@ -59,61 +45,49 @@ macro_env_var::env_vars!(
 );
 
 macro_env_var::maybe_env_vars!(
-    /// Operator contacts whose team has access to feedback channels.
-    pub struct TeamFeedbackChannelContacts;
     /// PostHog project token for feature flags and public MCP analytics. When
     /// unset, both are off.
     pub struct PosthogApiKey;
-    /// JSON array of exact additional HTTP Host authorities for public MCP.
-    pub struct McpExtraAllowedHosts;
+    /// PKCS#8 Ed25519 PEM for macrod operational log assertions.
+    pub struct MacrodTelemetrySigningKey;
     /// Regional PostHog ingestion origin; defaults to the US origin.
     pub struct PosthogHost;
-    /// Umami host for server-side usage events. Off when unset.
-    pub struct UmamiHost;
-    /// Umami website id of the server events site.
-    pub struct UmamiWebsiteId;
-    /// `an` sends pseudonymous user id and team hash; default off.
-    pub struct UmamiServerIds;
-    /// Key of the pseudonymous user id.
-    pub struct AnalyticsIdSecret;
-    /// Key of the pseudonymous team hash.
-    pub struct AnalyticsTeamSecret;
-    /// Comma-separated email domains counted as own accounts.
-    pub struct UmamiInternalDomains;
-    /// Macro's customer key for the Macro Connect API. When unset, Connect
-    /// is off and every connection goes through Pipedream.
-    pub struct ConnectCustomerKey;
     /// Dedicated KMS key for encrypted per-owner Codex OAuth state.
     pub struct CodexOauthKmsKeyId;
     /// Rollout gate for sessions owned by a bot.
     pub struct EnableNonUserOwners;
+    /// CapSolver account key `/brain/captcha` solves with. Unset or empty:
+    /// CAPTCHA solving is off and every solve answers `notConfigured`.
+    pub struct CapsolverApiKey;
+    /// Fireworks key `/brain/fireworks` forwards agent teammates' Kimi K3
+    /// calls with (Doppler `shared_ai`); never leaves the gateway. Unset or
+    /// empty: every call is a 503 `not_configured` and every solver run
+    /// `notConfigured`.
+    pub struct FireworkApiKey;
 );
+
+impl std::fmt::Debug for MacrodTelemetrySigningKey {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("[REDACTED]")
+    }
+}
 
 /// The shortest idle timeout a deployment may set; see
 /// [`Config::agent_session_idle_timeout`].
 pub const MIN_AGENT_SESSION_IDLE_TIMEOUT_SECS: u64 = 30;
 
-/// The Pipedream project environment matching this deployment: production in
-/// prd, development everywhere else.
-fn default_pipedream_environment() -> String {
-    match Environment::new_or_prod() {
-        Environment::Production => "production".to_owned(),
-        _ => "development".to_owned(),
-    }
-}
-
 /// The configuration parameters for the agent harness service.
 #[derive(macro_config::MacroConfig)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub struct Config {
-    /// Contacts used to resolve the operator team for feedback channels.
-    pub team_feedback_channel_contacts: TeamFeedbackChannelContacts,
-    /// Exact MCP transport authorities and resource aliases; the canonical OAuth broker stays unchanged.
-    pub mcp_extra_allowed_hosts: McpExtraAllowedHosts,
+    /// PKCS#8 Ed25519 PEM signing key for macrod operational log assertions.
+    pub macrod_telemetry_signing_key: MacrodTelemetrySigningKey,
+    /// The Worker key ID that verifies macrod operational log assertions.
+    pub macrod_telemetry_signing_key_id: Option<String>,
     /// Optional TypeSafe key for Command K classification and for routing
     /// unmentioned thread replies to agents.
     pub typesafe_api_key: jev::outbound::TypesafeApiKey,
-    /// Optional Workers AI account for Auto mode's Clef Flash.
+    /// Optional Workers AI account for Clairic extraction and Auto mode's Clef Flash.
     pub cloudflare_account_id: universal_input::outbound::clairic::CloudflareAccountId,
     /// Workers AI token paired with the account ID.
     pub cloudflare_api_token: universal_input::outbound::clairic::CloudflareApiToken,
@@ -153,21 +127,6 @@ pub struct Config {
     pub posthog_api_key: PosthogApiKey,
     /// Same regional origin as the frontend's PostHog project.
     pub posthog_host: PosthogHost,
-    /// Umami host (optional).
-    pub umami_host: UmamiHost,
-    /// Umami website id (optional).
-    pub umami_website_id: UmamiWebsiteId,
-    /// Umami ids switch (optional, default off).
-    pub umami_server_ids: UmamiServerIds,
-    /// User id key (optional).
-    pub analytics_id_secret: AnalyticsIdSecret,
-    /// Team hash key (optional).
-    pub analytics_team_secret: AnalyticsTeamSecret,
-    /// Own-account email domains (optional).
-    pub umami_internal_domains: UmamiInternalDomains,
-    /// Customer key for Macro Connect; sandboxes reach Connect-held grants
-    /// through its MCP gateway.
-    pub connect_customer_key: ConnectCustomerKey,
     /// Pinned Deno executable. Unset hosts do not advertise code execution.
     pub deno_binary: Option<String>,
     /// Default-off quota admission and prospective usage counting.
@@ -186,6 +145,9 @@ pub struct Config {
     /// In-plan AI allowance per Premium seat per period, in cents at provider
     /// cost. Mandatory; set in Doppler.
     pub ai_usage_included_allowance_cents: ai_billing::IncludedAllowanceCents,
+    /// In-plan AI allowance per Business seat per period, in cents at provider
+    /// cost. Mandatory; set in Doppler.
+    pub ai_usage_business_included_allowance_cents: ai_billing::IncludedAllowanceCents,
     /// In-plan AI allowance per Max seat per period, in cents at provider
     /// cost. Mandatory; set in Doppler.
     pub ai_usage_max_included_allowance_cents: ai_billing::IncludedAllowanceCents,
@@ -243,6 +205,10 @@ pub struct Config {
     pub livekit_api_key: LivekitApiKey,
     /// LiveKit project secret for agent call speech.
     pub livekit_api_secret: LivekitApiSecret,
+    /// Fireworks key for agent teammates' CAPTCHA model calls; optional.
+    pub firework_api_key: FireworkApiKey,
+    /// CapSolver key for agent teammates' CAPTCHA solves; optional.
+    pub capsolver_api_key: CapsolverApiKey,
     /// Run sandboxes on the local Docker daemon instead of Daytona.
     ///
     /// Default off: a deployed harness must keep using Daytona even if this
@@ -314,25 +280,8 @@ pub struct Config {
     pub egress_port: u16,
     /// Optional host-reachable egress origin for external runtimes in local stacks.
     pub external_egress_base_url: Option<String>,
-    /// OAuth client ID for the Pipedream API.
-    pub pipedream_client_id: PipedreamClientId,
-    /// OAuth client secret for the Pipedream API.
-    pub pipedream_client_secret: PipedreamClientSecret,
-    /// The Pipedream Connect project ID.
-    pub pipedream_project_id: PipedreamProjectId,
-    /// The Pipedream project environment (`development` or `production`).
-    #[macro_config_default(default_pipedream_environment())]
-    pub pipedream_environment: String,
-    /// Base URL of the Pipedream API.
-    #[macro_config_default(String::from(pipedream_mcp::outbound::api::DEFAULT_API_URL))]
-    pub pipedream_api_url: String,
-    /// URL of Pipedream's remote MCP server.
-    #[macro_config_default(String::from(pipedream_mcp::outbound::api::DEFAULT_MCP_URL))]
-    pub pipedream_mcp_url: String,
     /// RSA key Macro API tokens are signed with.
     pub macro_api_token_private_secret_key: LocalOrRemoteSecret<MacroApiTokenPrivateSecretKey>,
-    /// AES key the custom MCP servers' stored OAuth credentials are encrypted with.
-    pub mcp_credentials_key_secret_name: LocalOrRemoteSecret<McpCredentialsKeySecretName>,
     /// Issuer stamped into minted Macro API tokens.
     pub macro_api_token_issuer: MacroApiTokenIssuer,
     /// S3 bucket the Changes pane's patches are stored in, one object per
@@ -353,34 +302,6 @@ pub struct Config {
 }
 
 impl Config {
-    /// The Umami configuration, or `None` when `UMAMI_HOST` or
-    /// `UMAMI_WEBSITE_ID` is unset. `consent` answers who objected to the
-    /// pseudonymous id; pass `user_consent::objection_lookup::pg_objection_lookup`.
-    pub fn umami(
-        &self,
-        consent: std::sync::Arc<dyn analytics_client::ConsentLookup>,
-    ) -> Option<analytics_client::UmamiConfig> {
-        analytics_client::UmamiConfig::from_optional(
-            self.umami_host.value(),
-            self.umami_website_id.value(),
-            self.umami_server_ids.value(),
-            self.analytics_id_secret.value(),
-            self.analytics_team_secret.value(),
-            self.umami_internal_domains.value(),
-            self.environment,
-            consent,
-        )
-    }
-
-    /// Validate exact additional public MCP hosts at startup and in config checks.
-    #[allow(
-        dead_code,
-        reason = "wired into the public MCP router by the app-origin change"
-    )]
-    pub fn mcp_extra_allowed_hosts(&self) -> anyhow::Result<Vec<String>> {
-        mcp_hosts::parse(self.mcp_extra_allowed_hosts.value())
-    }
-
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {
@@ -388,6 +309,7 @@ impl Config {
             ai_billing::PlanAllowances {
                 free: self.ai_usage_free_included_allowance_cents,
                 premium: self.ai_usage_included_allowance_cents,
+                business: self.ai_usage_business_included_allowance_cents,
                 max: self.ai_usage_max_included_allowance_cents,
             },
             self.ai_usage_overage_markup_percent,
@@ -445,18 +367,6 @@ impl Config {
         Ok(authentication_service_client::AuthServiceClient::new(
             self.authentication_service_secret_key.as_ref().to_owned(),
             macro_service_urls::AuthServiceUrl::new()?.to_string(),
-        ))
-    }
-
-    /// Reads GitHub account-link tokens, so GitHub's MCP server needs no
-    /// separate authorization.
-    pub fn linked_github_tokens(
-        &self,
-    ) -> anyhow::Result<std::sync::Arc<dyn mcp_client::domain::ports::LinkedGithubTokens>> {
-        Ok(std::sync::Arc::new(
-            mcp_client::outbound::auth_service_github_tokens::AuthServiceGithubTokens::new(
-                self.auth_service_client()?,
-            ),
         ))
     }
 

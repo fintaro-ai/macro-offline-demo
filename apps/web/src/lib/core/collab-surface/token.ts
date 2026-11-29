@@ -1,6 +1,5 @@
 import { isTokenExpired } from '@core/signal/token';
 import { storageServiceClient } from '@service-storage/client';
-import { throwIfRefused } from '@service-sync/source/refusal';
 
 type Token = string;
 
@@ -29,28 +28,6 @@ export async function getCollabSurfaceToken(
   });
   if (response.isErr()) {
     console.error('failed to mint collab surface token', response.error);
-    return undefined;
-  }
-
-  surfaceTokenCache.set(surfaceId, response.value.token);
-  return response.value.token;
-}
-
-/**
- * A new token for reconnecting to the surface. The cached one is not reused,
- * because the service may have stopped accepting it. Throws `UrlRefusedError`
- * when refused.
- */
-export async function refreshCollabSurfaceToken(
-  surfaceId: string
-): Promise<string | undefined> {
-  surfaceTokenCache.delete(surfaceId);
-  const response = await storageServiceClient.collabSurfaces.createToken({
-    id: surfaceId,
-  });
-  if (response.isErr()) {
-    console.error('failed to refresh collab surface token', response.error);
-    throwIfRefused(response.error);
     return undefined;
   }
 

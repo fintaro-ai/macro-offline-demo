@@ -4,11 +4,11 @@ use agent_fold::domain::model_selection::model_selection;
 #[test]
 fn routed_options_use_house_names() {
     let options = model_config_options(
-        "google/gemini-3.8-flash",
-        &["google/gemini-3.8-flash", "anthropic/claude-sonnet-5-5"],
+        "fireworks/kimi-k3",
+        &["fireworks/kimi-k3", "anthropic/claude-sonnet-5-5"],
     );
     let selection = model_selection(&options).expect("a model select");
-    assert_eq!(selection.current, "google/gemini-3.8-flash");
+    assert_eq!(selection.current, "fireworks/kimi-k3");
     assert_eq!(
         selection
             .options
@@ -16,7 +16,7 @@ fn routed_options_use_house_names() {
             .map(|model| (model.id.as_str(), model.name.as_str()))
             .collect::<Vec<_>>(),
         vec![
-            ("google/gemini-3.8-flash", "Fast"),
+            ("fireworks/kimi-k3", "Kimi K3"),
             ("anthropic/claude-sonnet-5-5", "anthropic/claude-sonnet-5-5"),
         ]
     );
@@ -25,11 +25,11 @@ fn routed_options_use_house_names() {
 #[test]
 fn model_image_capability_survives_acp_projection() {
     let options = model_config_options(
-        "cerebras/gpt-oss-120b",
+        "fireworks/glm-5p3",
         &[
+            "fireworks/glm-5p3",
+            "fireworks/kimi-k3",
             "cerebras/gpt-oss-120b",
-            "google/gemini-3.8-flash",
-            "anthropic/claude-sonnet-5-5",
             "custom/model",
         ],
     );
@@ -39,7 +39,7 @@ fn model_image_capability_survives_acp_projection() {
             .iter()
             .map(|model| model.supports_images)
             .collect::<Vec<_>>(),
-        vec![Some(false), Some(true), Some(true), None]
+        vec![Some(false), Some(true), Some(false), None]
     );
     assert!(
         models[0]
@@ -56,7 +56,7 @@ fn speed_is_advertised_only_for_supported_models_with_current_value() {
     use agent_client_protocol::schema::v1::{SessionConfigKind, SessionConfigSelectOptions};
     for (model, speed) in [
         ("openai/gpt-6-astra", ModelSpeed::Ultrafast),
-        ("openai/gpt-6.1-sol", ModelSpeed::Ultrafast),
+        ("openai/gpt-6.2-sol", ModelSpeed::Ultrafast),
     ] {
         let options =
             super::session_config_options(model, &[model], ReasoningEffort::Default, speed);

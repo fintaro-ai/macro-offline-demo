@@ -1,15 +1,13 @@
-use model::document::SaveBomPart;
+use model::document::{BomPart, SaveBomPart};
 
-/// Replaces the bom parts saved under the document's bom id, so a redelivered
-/// upload event is safe to repeat. Returns the shas of the parts it replaced,
-/// whose references the caller releases.
+/// Saves the bom parts to the db under the documents bom id
 #[tracing::instrument(skip(db, bom_parts))]
 #[allow(clippy::disallowed_methods, reason = "legacy code. fix later")]
 pub async fn save_bom_parts_to_db(
     db: &sqlx::Pool<sqlx::Postgres>,
     bom_parts: &[SaveBomPart],
     document_bom_id: i64,
-) -> anyhow::Result<Vec<String>> {
+) -> anyhow::Result<Vec<BomPart>> {
     let mut query = r#"INSERT INTO "BomPart" ("documentBomId", "sha", "path") VALUES"#.to_string();
     let mut set_parts: Vec<String> = Vec::new();
     let mut parameters: Vec<String> = Vec::new();
@@ -23,40 +21,18 @@ pub async fn save_bom_parts_to_db(
     }
 
     query += &set_parts.join(", ");
-    let mut query = sqlx::query(&query);
+    query += " RETURNING id, sha, path;";
+
+    let mut query = sqlx::query_as::<_, BomPart>(&query);
     query = query.bind(document_bom_id);
 
     for param in parameters {
         query = query.bind(param);
     }
 
-    let mut transaction = db.begin().await?;
+    let result = query.fetch_all(db).await?;
 
-    sqlx::query!("SET LOCAL statement_timeout = '30s'")
-        .execute(&mut *transaction)
-        .await?;
-
-    // The same upload can be delivered twice at once. Holding the version's row
-    // makes the second delivery wait, then replace what the first one saved.
-    // Readers see either complete set, never a mix or a gap.
-    sqlx::query!(
-        r#"SELECT id FROM "DocumentBom" WHERE id = $1 FOR NO KEY UPDATE"#,
-        document_bom_id
-    )
-    .fetch_one(&mut *transaction)
-    .await?;
-
-    let replaced_shas = sqlx::query_scalar!(
-        r#"DELETE FROM "BomPart" WHERE "documentBomId" = $1 RETURNING sha"#,
-        document_bom_id
-    )
-    .fetch_all(&mut *transaction)
-    .await?;
-
-    query.execute(&mut *transaction).await?;
-    transaction.commit().await?;
-
-    Ok(replaced_shas)
+    Ok(result)
 }
 
 /// Updates the `uploaded` status of the document to be true.
@@ -113,7 +89,6 @@ pub async fn get_job_for_docx_upload(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use model::document::BomPart;
     use sqlx::{Pool, Postgres};
 
     #[sqlx::test(fixtures(path = "../fixtures", scripts("basic_user_with_document.sql")))]
@@ -139,7 +114,7 @@ mod tests {
         .await;
 
         assert!(result.is_ok());
-        assert!(result.unwrap().is_empty());
+        assert_eq!(result.unwrap().len(), 3);
 
         let result = match sqlx::query_as!(
             BomPart,
@@ -197,65 +172,5 @@ mod tests {
 
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), None);
-    }
-
-    fn two_parts() -> [SaveBomPart; 2] {
-        [
-            SaveBomPart {
-                sha: "sha_document".to_string(),
-                path: "word/document.xml".to_string(),
-            },
-            SaveBomPart {
-                sha: "sha_styles".to_string(),
-                path: "word/styles.xml".to_string(),
-            },
-        ]
-    }
-
-    async fn saved_paths(pool: &Pool<Postgres>) -> anyhow::Result<Vec<String>> {
-        Ok(sqlx::query_scalar!(
-            r#"SELECT "path" FROM "BomPart" WHERE "documentBomId" = $1 ORDER BY "path""#,
-            1
-        )
-        .fetch_all(pool)
-        .await?)
-    }
-
-    #[sqlx::test(fixtures(path = "../fixtures", scripts("basic_user_with_document.sql")))]
-    async fn a_redelivered_upload_keeps_one_row_per_part(
-        pool: Pool<Postgres>,
-    ) -> anyhow::Result<()> {
-        save_bom_parts_to_db(&pool, &two_parts(), 1).await?;
-        let mut replaced = save_bom_parts_to_db(&pool, &two_parts(), 1).await?;
-        replaced.sort();
-
-        assert_eq!(replaced, ["sha_document", "sha_styles"]);
-        assert_eq!(
-            saved_paths(&pool).await?,
-            ["word/document.xml", "word/styles.xml"]
-        );
-
-        Ok(())
-    }
-
-    #[sqlx::test(fixtures(path = "../fixtures", scripts("basic_user_with_document.sql")))]
-    async fn simultaneous_deliveries_keep_one_row_per_part(
-        pool: Pool<Postgres>,
-    ) -> anyhow::Result<()> {
-        let parts = two_parts();
-
-        let (first, second) = futures::join!(
-            save_bom_parts_to_db(&pool, &parts, 1),
-            save_bom_parts_to_db(&pool, &parts, 1),
-        );
-        first?;
-        second?;
-
-        assert_eq!(
-            saved_paths(&pool).await?,
-            ["word/document.xml", "word/styles.xml"]
-        );
-
-        Ok(())
     }
 }

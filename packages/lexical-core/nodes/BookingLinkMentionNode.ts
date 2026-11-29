@@ -13,12 +13,6 @@ import {
 } from 'lexical';
 import { type DecoratorComponent, getDecorator } from '../decoratorRegistry';
 import { $applyIdFromSerialized } from '../plugins/nodeIdPlugin';
-import {
-  appOrigin,
-  browserAppOrigin,
-  DEFAULT_APP_ORIGIN,
-  LEGACY_APP_ORIGINS,
-} from '../utils/appOrigin';
 import { isAllowedLinkUrl } from '../utils/link-url';
 
 const VERSION = 1;
@@ -34,40 +28,20 @@ export type BookingLinkMentionInfo = {
   url: string;
 };
 
-/** Booking path on the origin the page runs on (any host, self-hosted too). */
-const BOOKING_PATH_PATTERN =
-  /^https?:\/\/[^/?#]+\/app\/book\/([^/?#]+)(?:\/([^/?#]+))?(?:[?#].*)?$/;
-
 /** Pattern to match Macro booking URLs: /app/book/:profile/:slug? */
 const MACRO_BOOKING_URL_PATTERN =
   /^https?:\/\/(?:www\.)?(?:macro\.com|localhost:\d+|dev\.macro\.com|staging\.macro\.com)\/app\/book\/([^/?#]+)(?:\/([^/?#]+))?(?:[?#].*)?$/;
 
 /** Check whether a URL is a valid Macro booking link. */
 export function isMacroBookingUrl(url: string): boolean {
-  return matchBookingUrl(url) !== null;
-}
-
-/** Match a hosted-product booking URL or one on the origin the page runs on. */
-function matchBookingUrl(url: string): RegExpMatchArray | null {
-  const hosted = url.match(MACRO_BOOKING_URL_PATTERN);
-  if (hosted) return hosted;
-  if (
-    [DEFAULT_APP_ORIGIN, ...LEGACY_APP_ORIGINS].some((origin) =>
-      url.startsWith(`${origin}/`)
-    )
-  ) {
-    return url.match(BOOKING_PATH_PATTERN);
-  }
-  const origin = browserAppOrigin();
-  if (!origin || !url.startsWith(`${origin}/`)) return null;
-  return url.match(BOOKING_PATH_PATTERN);
+  return MACRO_BOOKING_URL_PATTERN.test(url);
 }
 
 /** Parse a booking URL into its parts. */
 export function parseBookingUrl(
   url: string
 ): { profileId: string; slug?: string } | null {
-  const match = matchBookingUrl(url);
+  const match = url.match(MACRO_BOOKING_URL_PATTERN);
   if (!match) return null;
   const profileId = decodeURIComponent(match[1]);
   const slug = match[2] ? decodeURIComponent(match[2]) : undefined;
@@ -129,7 +103,7 @@ export class BookingLinkMentionNode extends DecoratorNode<
     this.__url =
       (url && isAllowedLinkUrl(url) ? url : undefined) ||
       buildBookingUrl(profileId, slug) ||
-      `${appOrigin()}/app/book/${profileId}`;
+      `https://macro.com/app/book/${profileId}`;
   }
 
   static importJSON(serializedNode: SerializedBookingLinkMentionNode) {
@@ -279,12 +253,14 @@ export class BookingLinkMentionNode extends DecoratorNode<
 }
 
 function buildBookingUrl(profileId: string, slug?: string): string | undefined {
-  const origin = browserAppOrigin();
-  if (!origin) return undefined;
+  if (typeof window === 'undefined') return undefined;
+  const hostname = window.location.hostname;
+  const cleanHost =
+    hostname === 'localhost' ? 'dev.macro.com' : hostname.replace('www.', '');
   const path = slug
     ? `/app/book/${encodeURIComponent(profileId)}/${encodeURIComponent(slug)}`
     : `/app/book/${encodeURIComponent(profileId)}`;
-  return `${origin}${path}`;
+  return `https://${cleanHost}${path}`;
 }
 
 export function $createBookingLinkMentionNode(params: BookingLinkMentionInfo) {

@@ -54,7 +54,6 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
 import { waitForFrames } from '@core/util/sleep';
 import { openExternalUrl } from '@core/util/url';
-import { getWebOrigin } from '@core/util/webOrigin';
 import {
   type CalendarEventEntity,
   type ChannelClickTarget,
@@ -89,8 +88,10 @@ import {
   type UnifiedNotification,
 } from '@notifications';
 import { openRuntimesSettings } from '@notifications/notification-navigation';
-import { isTopLevelChannelNotification } from '@notifications/top-level-channel-notification';
-import { currentQueryAccount } from '@queries/auth/account-scope';
+import {
+  isTopLevelChannelNotification,
+  isUnseenChannelInvite,
+} from '@notifications/top-level-channel-notification';
 import { hydrateChannelNotificationSelection } from '@queries/channel/notification-selection';
 import { queryClient } from '@queries/client';
 import { updateEmailThreadState } from '@queries/email/cache-cleanup';
@@ -265,7 +266,7 @@ export const openEntityInNewTab = ({
   }
 
   // Add location params if present
-  let entityUrl = new URL(entityPath, getWebOrigin());
+  let entityUrl = new URL(entityPath, window.location.origin);
 
   if (entity.type === 'calendar_event') {
     entityUrl.searchParams.set(
@@ -633,8 +634,6 @@ const openEntity = async (
 ): Promise<void> => {
   // A team is an inbox notification group, never a generic page.
   if (entity.type === 'team') return;
-  const channelNameAccount =
-    entity.type === 'channel' ? currentQueryAccount() : undefined;
   const { allowDuplicate, openInNewSplit, splitHandle, mergeHistory } = options;
   let { location } = options;
 
@@ -775,10 +774,6 @@ const openEntity = async (
   let splitContent: SplitContent = hostedContent ?? {
     ...content,
     params: commentParams,
-    ...(entity.type === 'channel' &&
-      channelNameAccount && {
-        state: { channelName: entity.name, channelNameAccount },
-      }),
   };
   if (splitHandle && referredFrom && isListViewID(referredFrom)) {
     splitContent = withListNavigationSource(splitContent, splitHandle);
@@ -901,11 +896,12 @@ export function markChannelNotificationsSeenOnOpen(
 
   const notifications = getEntityNotifications(entity, notificationSource, {
     scopeChannelThreads: channelReadScope === 'inbox-row',
-  }).filter(
-    (notification) =>
-      !notificationIsRead(notification) &&
-      (channelReadScope === 'inbox-row' ||
-        isTopLevelChannelNotification(notification))
+  }).filter((notification) =>
+    channelReadScope === 'inbox-row'
+      ? !notificationIsRead(notification)
+      : isUnseenChannelInvite(notification) ||
+        (isTopLevelChannelNotification(notification) &&
+          !notificationIsRead(notification))
   );
   if (notifications.length === 0) return;
 

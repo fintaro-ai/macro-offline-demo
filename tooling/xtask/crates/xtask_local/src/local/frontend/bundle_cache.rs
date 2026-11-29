@@ -39,7 +39,6 @@ const BUILD_ENV: &[&str] = &[
     "LOCAL_DOCKER",
     "LOCAL_JWT",
     "LOCAL_BACKEND",
-    "BRANDING_ASSET_DIR",
 ];
 
 /// Entries unused for this long are removed when a new one is stored.
@@ -84,25 +83,6 @@ pub fn key(repo: &Path, build: &Command) -> Result<String> {
         h.update(name.as_encoded_bytes());
         h.update(b"=");
         h.update(value.as_encoded_bytes());
-    }
-    if let Some(path) = env.get(std::ffi::OsStr::new("BRANDING_ASSET_DIR"))
-        && !path.to_string_lossy().trim().is_empty()
-    {
-        let build_dir = build.get_current_dir().unwrap_or(repo);
-        let path = build_dir.join(path.to_string_lossy().trim());
-        let mut files = std::fs::read_dir(&path)
-            .with_context(|| format!("reading branding assets in {}", path.display()))?
-            .collect::<std::io::Result<Vec<_>>>()?;
-        files.sort_by_key(std::fs::DirEntry::file_name);
-        for file in files {
-            if file.file_type()?.is_file() {
-                let bytes = std::fs::read(file.path())?;
-                h.update([0]);
-                h.update(file.file_name().as_encoded_bytes());
-                h.update(bytes.len().to_le_bytes());
-                h.update(bytes);
-            }
-        }
     }
     h.update(content_key::tracked(repo, INPUTS)?);
     for path in ignored_inputs(repo)? {

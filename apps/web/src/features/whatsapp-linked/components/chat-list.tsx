@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import MegaphoneIcon from '@phosphor/megaphone-simple.svg';
 import PlusIcon from '@phosphor/plus.svg';
 import UserIcon from '@phosphor/user.svg';
@@ -135,7 +134,7 @@ export function ChatList(props: {
                         aria-label={
                           props.adding.has(chat.jid)
                             ? 'Adding…'
-                            : `Add to ${APP_NAME}`
+                            : 'Add to Macro'
                         }
                         disabled={props.adding.has(chat.jid)}
                         onClick={() => props.onAdd(chat)}
@@ -145,7 +144,7 @@ export function ChatList(props: {
                         <span class="mobile:hidden">
                           {props.adding.has(chat.jid)
                             ? 'Adding…'
-                            : `Add to ${APP_NAME}`}
+                            : 'Add to Macro'}
                         </span>
                       </Button>
                     }

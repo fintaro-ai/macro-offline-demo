@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,8 @@ export default {
     agentDescription: 'エージェントセッションを作成',
     agentHint: '専用のエージェントセッション',
     routineLabel: 'ルーティン',
-    routineDescription: `スケジュールや${APP_NAME}のアクティビティに応じてモデルやエージェントを実行`,
+    routineDescription:
+      'スケジュールやMacroのアクティビティに応じてモデルやエージェントを実行',
     routineHint: 'スケジュールとアクティビティのトリガー',
     databaseLabel: 'データベース',
     databaseDescription: 'データベースを作成',
@@ -321,7 +321,8 @@ export default {
     projectExample3: '移行',
     projectShortTagline: '関連するタスクを整理',
     reminderTagline: '指定した時間に自分に通知',
-    reminderDetails: `あとで見直したいことのリマインダーを設定できます。\n時間を選ぶと、${APP_NAME}がお知らせします。`,
+    reminderDetails:
+      'あとで見直したいことのリマインダーを設定できます。\n時間を選ぶと、Macroがお知らせします。',
     reminderExample1: '折り返し電話',
     reminderExample2: '金曜日に確認',
     reminderExample3: 'ライセンスを更新',
@@ -399,7 +400,8 @@ export default {
     guideTag:
       '作業にタグを付けて、プロジェクトをまたいで整理・絞り込みできます。',
     guideConversation: '既存のエージェントとの会話を始めます。',
-    guideWorkAgent: `指示と${APP_NAME}ワークスペースへのアクセス権を持つアシスタントを作成します。`,
+    guideWorkAgent:
+      '指示とMacroワークスペースへのアクセス権を持つアシスタントを作成します。',
     guideCodingAgent:
       '連携したコーディング環境で動作するエージェントを作成します。',
     guideRoutine: '定期的なスケジュールで実行するエージェントを設定します。',
@@ -506,6 +508,9 @@ export default {
       other: '{{count}}件の項目を削除しました',
     },
     toastDeleteFailed: '削除できませんでした',
+    toastPropertySet: {
+      other: '{{count}}件の項目に{{property}}を設定しました',
+    },
     toastAddedToFavorites: 'お気に入りに追加しました',
     toastAddedCountToFavorites: {
       other: '{{count}}件の項目をお気に入りに追加しました',
@@ -655,7 +660,7 @@ export default {
     more: 'その他',
     moreOptions: 'その他のオプション',
     create: '作成',
-    getMobileApp: 'モバイルアプリを入手',
+    downloads: 'ダウンロード',
     signedInAs: '{{name}}としてログイン中',
     customizeSidebar: 'サイドバーをカスタマイズ',
     customizeSidebarDescription:
@@ -666,16 +671,21 @@ export default {
     reorderItem: '{{label}}を並べ替え',
     updateAvailable: 'アップデートがあります',
     updateNewVersionTitle: '新しいバージョンがあります',
-    updateWebDescription: `${APP_NAME}の新しいバージョンの準備ができました。ページを再読み込みすると利用できます。`,
-    updateWebFailedLoadDescription: `新しいバージョンが公開されたため、${APP_NAME}の一部を読み込めませんでした。ページを再読み込みすると利用できます。`,
+    updateWebDescription:
+      'Macroの新しいバージョンの準備ができました。ページを再読み込みすると利用できます。',
+    updateWebFailedLoadDescription:
+      '新しいバージョンが公開されたため、Macroの一部を読み込めませんでした。ページを再読み込みすると利用できます。',
     updateReload: '再読み込み',
     updateReadyTitle: 'アップデートの準備完了',
-    updateBundleDescription: `${APP_NAME}デスクトップアプリの新しいバージョンをダウンロードしました。アップデートすると利用できます。`,
+    updateBundleDescription:
+      'Macroデスクトップアプリの新しいバージョンをダウンロードしました。アップデートすると利用できます。',
     updateAction: 'アップデート',
     updateDesktopReadyTitle: 'デスクトップアプリのアップデートの準備完了',
-    updateNativeDescription: `${APP_NAME}を再起動してインストールするか、このまま作業を続けて終了時にインストールします。`,
+    updateNativeDescription:
+      'Macroを再起動してインストールするか、このまま作業を続けて終了時にインストールします。',
     updateRestartAndUpdate: '再起動してアップデート',
-    updateNativePreparingDescription: `アップデートのインストールで${APP_NAME}を再起動する前に、作業内容を保存しています。`,
+    updateNativePreparingDescription:
+      'アップデートのインストールでMacroを再起動する前に、作業内容を保存しています。',
     updatePreparingRestart: '再起動の準備中…',
   },
   settingsLanguage: {
@@ -687,7 +697,8 @@ export default {
     yourLanguage: '自分の言語',
     yourLanguageDescription:
       '自分にのみ適用され、チームの言語より優先されます。',
-    yourLanguageNoTeamDescription: `${APP_NAME}の表示に使用する言語です。「自動」ではブラウザの言語に従います。`,
+    yourLanguageNoTeamDescription:
+      'Macroの表示に使用する言語です。「自動」ではブラウザの言語に従います。',
     useTeamLanguage: 'チームの言語を使用（{{language}}）',
     automatic: '自動（{{language}}）',
     teamAutomatic: '自動（各メンバーのブラウザの言語）',
@@ -714,8 +725,10 @@ export default {
     tabShortcuts: 'キーボードショートカット',
     tabUsage: '使用状況',
     tabBilling: '請求',
+    tabDownloads: 'ダウンロード',
+    tabIosApp: 'iOSアプリ',
+    tabAndroidApp: 'Androidアプリ',
     tabDesktopApp: 'デスクトップアプリ',
-    tabMobileApp: 'モバイルアプリ',
     tabTags: 'タグ',
     tabIntegrations: '連携',
     tabRuntimes: 'マシン',
@@ -735,7 +748,6 @@ export default {
       '設定が見つかりません。「署名」「テーマ」「カレンダー」などで検索してください。',
     backToSettings: '設定に戻る',
     closeSettings: '設定を閉じる',
-    goToTab: '設定タブ{{number}}に移動',
     editProfile: 'プロフィールを編集',
     logOut: 'ログアウト',
     yourAccount: 'アカウント',

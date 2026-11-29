@@ -10,8 +10,8 @@ pub struct EditResult {
     /// Per-model token usage reported by the editing worker (the worker runs
     /// several models, supervisor, interpret, coder; this is one entry each).
     pub usage: Vec<EditUsage>,
-    /// If set, the worker needs more information. If edits were applied,
-    /// read the document again before requesting the remaining edits.
+    /// If set, the worker needs more information. Invoke again with the
+    /// requested details appended to the instructions.
     pub clarification: Option<String>,
     /// The document's version after the edit, as sync-service encodes it.
     pub revision: Option<String>,
@@ -135,16 +135,6 @@ pub trait EditingWorkerService: Send + Sync + 'static {
         document_token: &DocumentPermissionToken,
         request: &crate::domain::word_document::WordDocumentRequest,
     ) -> impl Future<Output = anyhow::Result<crate::domain::word_document::WordDocumentResponse>> + Send;
-
-    /// Apply structured markdown ops atomically, with no model in the loop.
-    /// A stale revision or an op that does not apply is an `Ok` refusal.
-    #[cfg(feature = "ai_tools")]
-    fn document_ops(
-        &self,
-        document_id: &str,
-        document_token: &DocumentPermissionToken,
-        request: &crate::domain::document_ops::DocumentOpsRequest,
-    ) -> impl Future<Output = anyhow::Result<crate::domain::document_ops::DocumentOpsResult>> + Send;
 
     /// Read a markdown document's body with the revision it was read at.
     #[cfg(feature = "ai_tools")]

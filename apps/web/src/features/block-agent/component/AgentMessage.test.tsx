@@ -117,8 +117,6 @@ vi.mock('../ui', () => ({
   ),
   ToolGroup: (props: {
     count: number;
-    failed?: number;
-    previewUnavailable?: boolean;
     live?: boolean;
     steps?: readonly { label: string; status: string }[];
     summary?: string;
@@ -126,8 +124,7 @@ vi.mock('../ui', () => ({
   }) => (
     <div
       data-count={props.count}
-      data-failed={props.failed ?? 0}
-      data-preview-unavailable={String(props.previewUnavailable ?? false)}
+      data-failure-tally={String('failed' in props)}
       data-live-line={String(props.live ?? false)}
       data-steps={props.steps
         ?.map((step) => `${step.label}:${step.status}`)
@@ -141,7 +138,6 @@ vi.mock('../ui', () => ({
 }));
 const programs = vi.hoisted(() => ({
   steps: {} as Record<string, number>,
-  failures: {} as Record<string, number>,
   activity: {} as Record<
     string,
     { id: number; label: string; status: string }[]
@@ -150,7 +146,6 @@ const programs = vi.hoisted(() => ({
 vi.mock('../views/code-execution-record', () => ({
   useCodeExecutionRecord: (part: () => { id: string }) => ({
     steps: () => programs.steps[part().id] ?? 0,
-    failures: () => programs.failures[part().id] ?? 0,
     record: () => {
       const activity = programs.activity[part().id];
       return activity ? { activity } : undefined;
@@ -528,7 +523,7 @@ describe('Message tool grouping', () => {
     expect(view.queryByTestId('working')).toBeNull();
   });
 
-  it('counts the failed calls of a settled run', () => {
+  it('counts failed calls like any other, with no failure tally', () => {
     const view = render(() => (
       <Message
         message={message([
@@ -540,7 +535,9 @@ describe('Message tool grouping', () => {
         inFlight={false}
       />
     ));
-    expect(view.getByTestId('group').dataset.failed).toBe('2');
+    const group = view.getByTestId('group');
+    expect(group.dataset.count).toBe('3');
+    expect(group.dataset.failureTally).toBe('false');
   });
 
   it('keeps delegated agents visible between tool bursts', () => {
@@ -748,7 +745,7 @@ describe('Message tool runs', () => {
     expect(view.getAllByTestId('group')).toHaveLength(1);
     const group = view.getByTestId('group');
     expect(group.dataset.count).toBe('4');
-    expect(group.dataset.failed).toBe('1');
+    expect(group.dataset.failureTally).toBe('false');
     expect(
       view.getAllByTestId('thought').every((row) => group.contains(row))
     ).toBe(true);
@@ -782,31 +779,9 @@ describe('Message tool runs', () => {
     );
   });
 
-  it('excludes an unavailable preview from failed steps in a saved receipt', () => {
-    const view = render(() => (
-      <Message
-        message={message(
-          [program('create'), text('Task created.')],
-          { kind: 'end_turn' },
-          [
-            row('create:0', 'Create Task'),
-            row('create:1', 'Present Session View', 'failed'),
-          ]
-        )}
-        inFlight={false}
-      />
-    ));
-    const group = view.getByTestId('group');
-    expect(group.dataset.count).toBe('2');
-    expect(group.dataset.failed).toBe('0');
-    expect(group.dataset.previewUnavailable).toBe('true');
-  });
-
-  it("counts a program's failed steps with the run's failed calls", () => {
+  it("counts a program's steps with the run's calls, failed or not", () => {
     programs.steps.timedOut = 1;
-    programs.failures.timedOut = 1;
     programs.steps.partly = 3;
-    programs.failures.partly = 1;
     const view = render(() => (
       <Message
         message={message([
@@ -820,7 +795,7 @@ describe('Message tool runs', () => {
     ));
     const group = view.getByTestId('group');
     expect(group.dataset.count).toBe('5');
-    expect(group.dataset.failed).toBe('3');
+    expect(group.dataset.failureTally).toBe('false');
   });
 
   it('opens a live run before its first call names itself', () => {

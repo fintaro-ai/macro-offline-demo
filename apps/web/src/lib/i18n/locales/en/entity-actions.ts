@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 export default {
   notSpam: 'Not spam',
   restoreEmail: 'Restore',
@@ -19,14 +18,9 @@ export default {
   openInCurrentSplit: 'Open in current split',
   openFullscreen: 'Open fullscreen',
   rename: 'Rename',
-  askMacro: `Ask ${APP_NAME}`,
+  askMacro: 'Ask Macro',
   setChannelPicture: 'Set channel picture',
   removeChannelPicture: 'Remove channel picture',
-  leaveChannel: 'Leave channel',
-  leaveChannelTitle: 'Leave this channel?',
-  leaveChannelDescription:
-    'You will stop receiving messages from this channel.',
-  leaveChannelMinimumMembers: 'Invite a third member',
   favorite: 'Favorite',
   unfavorite: 'Unfavorite',
   removeFromFavorites: 'Remove from favorites',
@@ -59,6 +53,7 @@ export default {
   unlinkValue: 'Unlink',
   unlinking: 'Unlinking…',
   unpinProperty: 'Unpin property',
+  removeLink: 'Remove link',
   moveToFolder: 'Move to folder',
   removeFromFolder: 'Remove from folder',
   duplicate: 'Duplicate',
@@ -81,7 +76,6 @@ export default {
     other: 'Share items',
   },
   downloadDocx: 'Download',
-  downloadOriginalDocx: 'Download original',
   downloadEml: 'Download .eml',
   downloadEmlFailed: 'Failed to download email. Please try again.',
   createEvent: 'Create event',
@@ -96,6 +90,9 @@ export default {
   setOwner: 'Set owner',
   setRevenue: 'Set revenue',
   openPropertyEditor: 'Open property editor',
+  propertyValuesLoading: 'Loading {{values}}…',
+  propertyValuesUnavailable: "Couldn't load this item's {{values}}",
+  propertyLinks: 'links',
 
   // Command menu wording that differs from the menu labels.
   markAsNotDone: 'Mark as not done',
@@ -124,8 +121,6 @@ export default {
   toastOpenSplit: 'Open split',
   toastFolderCreated: '{{name}} created',
   toastFolderUploaded: '{{name}} uploaded',
-  toastDocxUploadUnavailable:
-    'Word (.docx) uploads are not available on this server',
   toastFolderCreateFailed: 'Folder creation failed',
   toastFolderCreateError: 'Could not create the folder. Please try again.',
   toastFolderItemsSaveFailed:
@@ -133,7 +128,6 @@ export default {
   toastChannelAccessRequestFailed: 'Could not send your request to join',
   toastChannelAccessWithdrawalFailed: 'Could not withdraw your request',
   toastChannelAccessResolveFailed: 'Could not answer this request',
-  toastChannelLeaveFailed: 'Could not leave this channel. Please try again.',
   toastAutoArchiveFailed: 'Could not update auto-archive',
   toastCopied: 'Copied',
   toastCopiedCount: {
@@ -161,6 +155,10 @@ export default {
     other: '{{count}} drafts discarded',
   },
   toastDiscardDraftFailed: 'Failed to discard draft',
+  toastPropertySet: {
+    one: '{{property}} set',
+    other: '{{property}} set on {{count}} items',
+  },
   toastAddedToFavorites: 'Added to favorites',
   toastAddedCountToFavorites: {
     one: 'Added {{count}} item to favorites',
@@ -314,6 +312,7 @@ export default {
   chatAboutProject: 'Chat',
   presentationActions: 'Presentation actions',
   documentActions: 'Document actions',
+  agentActions: 'Agent actions',
   copyGithubLink: 'Copy GitHub Link',
   prMerge: 'Merge',
   prMerging: 'Merging…',

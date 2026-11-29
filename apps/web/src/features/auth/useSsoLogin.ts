@@ -1,11 +1,6 @@
 import type { AnalyticsProvider } from '@app/lib/analytics';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
-import {
-  canCoordinateSessionRefresh,
-  DIRECT_OIDC_BROWSER_MESSAGE,
-  usesDirectOidcSession,
-} from '@core/auth/direct-oidc-session';
-import { LOGIN_IDP, LOGIN_IDP_ID } from '@core/auth/login-idp';
+import { appendMetaClickIds } from '@app/lib/analytics/metaClickIds';
 import {
   createNativeAuthSession,
   DESKTOP_AUTH_CALLBACK_URL,
@@ -113,9 +108,7 @@ async function nativeSsoLogin(
   await initEmailLink().match(
     () => {},
     (err) => {
-      // Expected outcomes: already set up, or no Gmail grant to provision
-      // (Gmail mailboxes off; the grant is calendar-only).
-      if (err.tag !== 'AlreadyInitialized' && err.tag !== 'NoGmailGrant') {
+      if (err.tag !== 'AlreadyInitialized') {
         console.error('Failed to init email link on login', err);
       }
     }
@@ -126,8 +119,9 @@ async function nativeSsoLogin(
 /**
  * The hosted OAuth callback sets cookies on macro.com. A proxied browser, and
  * every native shell, needs the session-code handoff to establish cookies
- * locally instead. Local stacks use the handoff so the session lands on the
- * frontend's hostname even when it differs from the configured callback host.
+ * locally instead. A local stack's callback runs on the auth service's own
+ * port, where its cookies would reach every stack on the machine, so its proxy
+ * ignores them and needs the handoff too.
  */
 function needsSessionCodeHandoff(authUrl: URL): boolean {
   return (
@@ -147,21 +141,14 @@ export function useSsoLogin(opts?: {
   const { initEmailLink } = useEmailLinks();
 
   return async (idp_name: string) => {
-    const directOidc = usesDirectOidcSession();
-    if (directOidc && !canCoordinateSessionRefresh()) {
-      toast.failure(DIRECT_OIDC_BROWSER_MESSAGE);
-      return;
-    }
-    // The create-user webhook reports completed signups.
+    // Both events are pre-redirect *intent*. The authoritative sign_up (and
+    // the ad conversions) fire post-auth when the backend marks the session
+    // as a freshly created account — see lib/analytics/signupCompletion.ts.
     const analyticsEvent = opts?.signupMode ? 'sign_up_click' : 'login';
     const analyticsProviders: AnalyticsProvider[] = ['posthog'];
 
     const authUrl = new URL(`${SERVER_HOSTS['auth-service']}/login/sso`);
-    if (idp_name === LOGIN_IDP && LOGIN_IDP_ID) {
-      authUrl.searchParams.set('idp_id', LOGIN_IDP_ID);
-    } else {
-      authUrl.searchParams.set('idp_name', idp_name);
-    }
+    authUrl.searchParams.set('idp_name', idp_name);
 
     const referral_code =
       new URL(window.location.href).searchParams.get('referral_code') ??
@@ -171,6 +158,7 @@ export function useSsoLogin(opts?: {
 
     if (referral_code) authUrl.searchParams.set('referral_code', referral_code);
     if (opts?.isAgent) authUrl.searchParams.set('is_agent', 'true');
+    appendMetaClickIds(authUrl);
 
     const desktop = isPlatform('desktop');
 
@@ -214,18 +202,16 @@ export function useSsoLogin(opts?: {
       return;
     }
 
-    let callback = window.location.href;
-    const originalLocation = location.state?.originalLocation;
-    if (originalLocation) {
-      const { pathname, search, hash } = originalLocation;
-      callback = `${window.location.origin}${pathname}${search}${hash}`;
+    if (location.state?.originalLocation) {
+      const { pathname, search, hash } = location.state.originalLocation;
+
+      authUrl.searchParams.set(
+        'original_url',
+        `${window.location.origin}${pathname}${search}${hash}`
+      );
+    } else {
+      authUrl.searchParams.set('original_url', window.location.href);
     }
-    // The legacy endpoint decodes original_url after reading the outer query.
-    // Protect escapes so a nested redirect still has its own query delimiters.
-    if (!directOidc && callback.includes('%')) {
-      callback = encodeURIComponent(callback);
-    }
-    authUrl.searchParams.set('original_url', callback);
 
     analytics.track(analyticsEvent, { method: idp_name }, analyticsProviders);
 

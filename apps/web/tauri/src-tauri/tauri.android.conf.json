@@ -2,7 +2,7 @@
   "version": "2.5.0",
   "bundle": {
     "android": {
-      "versionCode": 27
+      "versionCode": 29
     }
   },
   "$schema": "https://schema.tauri.app/config/2",
@@ -17,33 +17,6 @@
           ],
           "host": "app",
           "appLink": false
-        },
-        {
-          "host": "workspace.fintaro.ai",
-          "path": [
-            "/app"
-          ],
-          "pathPrefix": [
-            "/app/"
-          ]
-        },
-        {
-          "host": "macro.fintaro.ai",
-          "path": [
-            "/app"
-          ],
-          "pathPrefix": [
-            "/app/"
-          ]
-        },
-        {
-          "host": "macro.servas.ai",
-          "path": [
-            "/app"
-          ],
-          "pathPrefix": [
-            "/app/"
-          ]
         },
         {
           "host": "macro.com",

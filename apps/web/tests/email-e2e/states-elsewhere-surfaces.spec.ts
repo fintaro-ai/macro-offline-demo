@@ -56,7 +56,8 @@ const REAUTH: SetupState = {
 };
 const CONNECT: SetupState = {
   title: 'Connect your calendar',
-  description: 'Connect an account to show your calendar events.',
+  description:
+    'Connect a Google or Microsoft account to show your calendar events.',
   action: 'Connect calendar',
   arrange: disconnectInbox,
 };

@@ -68,7 +68,7 @@ impl IntoResponse for ChannelAccessRequestErr {
         let status = match &self {
             Self::ChannelNotFound | Self::NotFound => StatusCode::NOT_FOUND,
             Self::NotRequestable(_) => StatusCode::BAD_REQUEST,
-            Self::Forbidden | Self::PolicyForbidden(_) => StatusCode::FORBIDDEN,
+            Self::Forbidden => StatusCode::FORBIDDEN,
             Self::Conflict => StatusCode::CONFLICT,
             Self::Cooldown(_) => StatusCode::TOO_MANY_REQUESTS,
             Self::Repo(error) => {

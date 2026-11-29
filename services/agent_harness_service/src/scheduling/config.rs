@@ -42,6 +42,9 @@ pub struct Config {
     /// In-plan AI allowance per Premium seat per period, in cents at provider
     /// cost. Mandatory; set in Doppler.
     pub ai_usage_included_allowance_cents: ai_billing::IncludedAllowanceCents,
+    /// In-plan AI allowance per Business seat per period, in cents at provider
+    /// cost. Mandatory; set in Doppler.
+    pub ai_usage_business_included_allowance_cents: ai_billing::IncludedAllowanceCents,
     /// In-plan AI allowance per Max seat per period, in cents at provider
     /// cost. Mandatory; set in Doppler.
     pub ai_usage_max_included_allowance_cents: ai_billing::IncludedAllowanceCents,
@@ -62,40 +65,9 @@ pub struct Config {
     pub posthog_api_key: agent_harness_service::cognition::config::PosthogApiKey,
     /// PostHog ingestion origin. Falls back to the US origin when unset.
     pub posthog_host: agent_harness_service::cognition::config::PosthogHost,
-    /// Umami host (optional).
-    pub umami_host: agent_harness_service::cognition::config::UmamiHost,
-    /// Umami website id (optional).
-    pub umami_website_id: agent_harness_service::cognition::config::UmamiWebsiteId,
-    /// Umami ids switch (optional, default off).
-    pub umami_server_ids: agent_harness_service::cognition::config::UmamiServerIds,
-    /// User id key (optional).
-    pub analytics_id_secret: agent_harness_service::cognition::config::AnalyticsIdSecret,
-    /// Team hash key (optional).
-    pub analytics_team_secret: agent_harness_service::cognition::config::AnalyticsTeamSecret,
-    /// Own-account email domains (optional).
-    pub umami_internal_domains: agent_harness_service::cognition::config::UmamiInternalDomains,
 }
 
 impl Config {
-    /// The Umami configuration, or `None` when `UMAMI_HOST` or
-    /// `UMAMI_WEBSITE_ID` is unset. `consent` answers who objected to the
-    /// pseudonymous id; pass `user_consent::objection_lookup::pg_objection_lookup`.
-    pub fn umami(
-        &self,
-        consent: std::sync::Arc<dyn analytics_client::ConsentLookup>,
-    ) -> Option<analytics_client::UmamiConfig> {
-        analytics_client::UmamiConfig::from_optional(
-            self.umami_host.value(),
-            self.umami_website_id.value(),
-            self.umami_server_ids.value(),
-            self.analytics_id_secret.value(),
-            self.analytics_team_secret.value(),
-            self.umami_internal_domains.value(),
-            self.environment,
-            consent,
-        )
-    }
-
     /// The AI pricing every billing component is composed with. Every value
     /// is validated when the configuration loads.
     pub fn ai_pricing(&self) -> ai_billing::AiPricing {
@@ -103,6 +75,7 @@ impl Config {
             ai_billing::PlanAllowances {
                 free: self.ai_usage_free_included_allowance_cents,
                 premium: self.ai_usage_included_allowance_cents,
+                business: self.ai_usage_business_included_allowance_cents,
                 max: self.ai_usage_max_included_allowance_cents,
             },
             self.ai_usage_overage_markup_percent,

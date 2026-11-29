@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,7 @@ export default {
     agentDescription: 'สร้างเซสชันเอเจนต์',
     agentHint: 'เซสชันเอเจนต์เฉพาะ',
     routineLabel: 'รูทีน',
-    routineDescription: `เรียกใช้โมเดลหรือเอเจนต์ตามกำหนดเวลาหรือกิจกรรมใน ${APP_NAME}`,
+    routineDescription: 'เรียกใช้โมเดลหรือเอเจนต์ตามกำหนดเวลาหรือกิจกรรมใน Macro',
     routineHint: 'กำหนดเวลาและทริกเกอร์จากกิจกรรม',
     databaseLabel: 'ฐานข้อมูล',
     databaseDescription: 'สร้างฐานข้อมูล',
@@ -321,7 +320,8 @@ export default {
     projectExample3: 'การย้ายระบบ',
     projectShortTagline: 'จัดระเบียบงานที่เกี่ยวข้อง',
     reminderTagline: 'เตือนตัวเองในเวลาที่คุณเลือก',
-    reminderDetails: `ตั้งการเตือนสำหรับสิ่งที่คุณอยากกลับมาดูอีกครั้ง\nเลือกเวลาแล้ว ${APP_NAME} จะเตือนคุณ`,
+    reminderDetails:
+      'ตั้งการเตือนสำหรับสิ่งที่คุณอยากกลับมาดูอีกครั้ง\nเลือกเวลาแล้ว Macro จะเตือนคุณ',
     reminderExample1: 'โทรกลับ',
     reminderExample2: 'ตามเรื่องวันศุกร์',
     reminderExample3: 'ต่ออายุใบอนุญาต',
@@ -398,7 +398,7 @@ export default {
     guideProject: 'รวมงานที่เกี่ยวข้องไว้ภายใต้เป้าหมายเดียวกัน',
     guideTag: 'ติดแท็กงานเพื่อจัดระเบียบและกรองข้ามโปรเจ็กต์',
     guideConversation: 'เริ่มการสนทนากับเอเจนต์ที่มีอยู่',
-    guideWorkAgent: `สร้างผู้ช่วยที่มีคำสั่งและเข้าถึงพื้นที่ทำงาน ${APP_NAME} ของคุณได้`,
+    guideWorkAgent: 'สร้างผู้ช่วยที่มีคำสั่งและเข้าถึงพื้นที่ทำงาน Macro ของคุณได้',
     guideCodingAgent: 'สร้างเอเจนต์ที่ทำงานในสภาพแวดล้อมเขียนโค้ดที่เชื่อมต่อไว้',
     guideRoutine: 'ตั้งค่าเอเจนต์ให้ทำงานตามกำหนดเวลาที่เกิดซ้ำ',
     guideCompany: 'ติดตามองค์กร บุคคลในองค์กร และความสัมพันธ์ของคุณกับองค์กรนั้น',
@@ -503,6 +503,9 @@ export default {
       other: 'ลบ {{count}} รายการแล้ว',
     },
     toastDeleteFailed: 'ลบไม่สำเร็จ',
+    toastPropertySet: {
+      other: 'ตั้งค่า {{property}} ให้ {{count}} รายการแล้ว',
+    },
     toastAddedToFavorites: 'เพิ่มในรายการโปรดแล้ว',
     toastAddedCountToFavorites: {
       other: 'เพิ่ม {{count}} รายการในรายการโปรดแล้ว',
@@ -652,7 +655,7 @@ export default {
     more: 'เพิ่มเติม',
     moreOptions: 'ตัวเลือกเพิ่มเติม',
     create: 'สร้าง',
-    getMobileApp: 'ดาวน์โหลดแอปบนอุปกรณ์เคลื่อนที่',
+    downloads: 'ดาวน์โหลด',
     signedInAs: 'ลงชื่อเข้าใช้เป็น {{name}}',
     customizeSidebar: 'ปรับแต่งแถบด้านข้าง',
     customizeSidebarDescription:
@@ -663,16 +666,20 @@ export default {
     reorderItem: 'จัดลำดับ{{label}}ใหม่',
     updateAvailable: 'มีอัปเดต',
     updateNewVersionTitle: 'มีเวอร์ชันใหม่',
-    updateWebDescription: `${APP_NAME} เวอร์ชันใหม่พร้อมแล้ว โหลดหน้านี้ซ้ำเพื่อใช้งาน`,
-    updateWebFailedLoadDescription: `${APP_NAME} บางส่วนโหลดไม่ได้เนื่องจากมีเวอร์ชันใหม่ออกมาแล้ว โหลดหน้านี้ซ้ำเพื่อใช้งาน`,
+    updateWebDescription: 'Macro เวอร์ชันใหม่พร้อมแล้ว โหลดหน้านี้ซ้ำเพื่อใช้งาน',
+    updateWebFailedLoadDescription:
+      'Macro บางส่วนโหลดไม่ได้เนื่องจากมีเวอร์ชันใหม่ออกมาแล้ว โหลดหน้านี้ซ้ำเพื่อใช้งาน',
     updateReload: 'โหลดซ้ำ',
     updateReadyTitle: 'อัปเดตพร้อมแล้ว',
-    updateBundleDescription: `ดาวน์โหลดแอป ${APP_NAME} บนเดสก์ท็อปเวอร์ชันใหม่แล้ว อัปเดตเพื่อเริ่มใช้งาน`,
+    updateBundleDescription:
+      'ดาวน์โหลดแอป Macro บนเดสก์ท็อปเวอร์ชันใหม่แล้ว อัปเดตเพื่อเริ่มใช้งาน',
     updateAction: 'อัปเดต',
     updateDesktopReadyTitle: 'อัปเดตแอปเดสก์ท็อปพร้อมแล้ว',
-    updateNativeDescription: `รีสตาร์ท ${APP_NAME} เพื่อติดตั้ง หรือทำงานต่อไปแล้วอัปเดตจะติดตั้งเมื่อคุณออกจากแอป`,
+    updateNativeDescription:
+      'รีสตาร์ท Macro เพื่อติดตั้ง หรือทำงานต่อไปแล้วอัปเดตจะติดตั้งเมื่อคุณออกจากแอป',
     updateRestartAndUpdate: 'รีสตาร์ทและอัปเดต',
-    updateNativePreparingDescription: `กำลังบันทึกงานของคุณก่อนที่ ${APP_NAME} จะรีสตาร์ทเพื่อติดตั้งอัปเดต`,
+    updateNativePreparingDescription:
+      'กำลังบันทึกงานของคุณก่อนที่ Macro จะรีสตาร์ทเพื่อติดตั้งอัปเดต',
     updatePreparingRestart: 'กำลังเตรียมรีสตาร์ท…',
   },
   settingsLanguage: {
@@ -683,7 +690,8 @@ export default {
     teamLanguageAdminOnly: 'เฉพาะผู้ดูแลทีมเท่านั้นที่เปลี่ยนภาษาของทีมได้',
     yourLanguage: 'ภาษาของคุณ',
     yourLanguageDescription: 'ใช้แทนภาษาของทีมสำหรับคุณเท่านั้น',
-    yourLanguageNoTeamDescription: `ภาษาที่ ${APP_NAME} แสดงสำหรับคุณ ตัวเลือกอัตโนมัติจะใช้ภาษาของเบราว์เซอร์`,
+    yourLanguageNoTeamDescription:
+      'ภาษาที่ Macro แสดงสำหรับคุณ ตัวเลือกอัตโนมัติจะใช้ภาษาของเบราว์เซอร์',
     useTeamLanguage: 'ใช้ภาษาของทีม ({{language}})',
     automatic: 'อัตโนมัติ ({{language}})',
     teamAutomatic: 'อัตโนมัติ (ภาษาของเบราว์เซอร์ของแต่ละคน)',
@@ -710,8 +718,10 @@ export default {
     tabShortcuts: 'แป้นพิมพ์ลัด',
     tabUsage: 'การใช้งาน',
     tabBilling: 'การเรียกเก็บเงิน',
+    tabDownloads: 'ดาวน์โหลด',
+    tabIosApp: 'แอป iOS',
+    tabAndroidApp: 'แอป Android',
     tabDesktopApp: 'แอปเดสก์ท็อป',
-    tabMobileApp: 'แอปบนอุปกรณ์เคลื่อนที่',
     tabTags: 'แท็ก',
     tabIntegrations: 'การผสานรวม',
     tabRuntimes: 'เครื่อง',
@@ -730,7 +740,6 @@ export default {
     searchNoResults: 'ไม่พบการตั้งค่า ลองค้นหา “ลายเซ็น” “ธีม” หรือ “ปฏิทิน”',
     backToSettings: 'กลับไปที่การตั้งค่า',
     closeSettings: 'ปิดการตั้งค่า',
-    goToTab: 'ไปที่แท็บการตั้งค่า {{number}}',
     editProfile: 'แก้ไขโปรไฟล์',
     logOut: 'ออกจากระบบ',
     yourAccount: 'บัญชีของคุณ',

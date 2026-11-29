@@ -1,15 +1,11 @@
 import { useAgentCodeExecutionQuery } from '@queries/agent-session/code-execution';
-import type { ExecutionActivity } from '@service-agent-harness/generated/schemas';
 import { type Accessor, createMemo } from 'solid-js';
 import type { ToolUsePart } from '../component/parts/shared';
 import {
   codeExecutionInput,
   codeExecutionReceipt,
-  isUnavailableSessionPreview,
   programEnded,
-  programFailures,
   programSteps,
-  timedOutAfterPreviewFailure,
 } from '../state/code-execution';
 import { isToolActive } from '../ui/types';
 
@@ -49,51 +45,12 @@ export function useCodeExecutionRecord(
       recordRunning: record()?.status === 'running',
       active: inFlight() && isToolActive(part().status),
     });
-  const activity = createMemo<ExecutionActivity[]>(() => {
-    const saved = record()?.activity;
-    if (saved) return saved;
-    return (receipt()?.activity ?? []).map((operation) => {
-      const status: unknown = operation.status;
-      return {
-        id: operation.id,
-        label: operation.label,
-        status:
-          status === 'running' || status === 'completed' || status === 'failed'
-            ? status
-            : 'unknown',
-      };
-    });
-  });
-  const additionalTimeout = () =>
-    Number(
-      timedOutAfterPreviewFailure(
-        record()?.status ?? receipt()?.status,
-        activity()
-      )
-    );
   const steps = () =>
     programSteps({
-      operations: activity().length,
+      operations: record()?.activity?.length ?? 0,
       calls: record()?.calls.length ?? 0,
       ended: ended(),
-    }) + additionalTimeout();
-  const failures = () => {
-    const saved = record();
-    return (
-      programFailures({
-        statuses: [
-          ...activity().map((operation) =>
-            isUnavailableSessionPreview(operation)
-              ? 'unavailable'
-              : operation.status
-          ),
-          ...(saved?.calls ?? []).map((call) => call.status),
-        ],
-        ended: ended(),
-        cancelled: (saved?.status ?? receipt()?.status) === 'cancelled',
-      }) + additionalTimeout()
-    );
-  };
+    });
 
   return {
     receipt,
@@ -102,10 +59,8 @@ export function useCodeExecutionRecord(
     query,
     source,
     record,
-    activity,
     error,
     ended,
     steps,
-    failures,
   };
 }

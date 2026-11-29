@@ -5,16 +5,9 @@ import {
 } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { aiChatTheme } from '@core/component/LexicalMarkdown/theme';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
-import { CALL_SUMMARY_GRACE_MS } from '@queries/call/call';
 import type { CallRecord } from '@service-call/client';
 import { Spinner, Tooltip } from '@ui';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  Show,
-} from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 
 export function CallRecordingSummarySection(props: {
   record: CallRecord;
@@ -27,25 +20,9 @@ export function CallRecordingSummarySection(props: {
     return trimmed.length > 0 ? trimmed : null;
   });
 
-  // A summary that has not come within the grace period never will, so the
-  // spinner stops instead of promising one forever.
-  const [graceOver, setGraceOver] = createSignal(false);
-  createEffect(() => {
-    const endedAt = props.record.endedAt;
-    if (!endedAt) return;
-    const remaining =
-      new Date(endedAt).getTime() + CALL_SUMMARY_GRACE_MS - Date.now();
-    setGraceOver(remaining <= 0);
-    if (remaining <= 0) return;
-    const timer = setTimeout(() => setGraceOver(true), remaining);
-    onCleanup(() => clearTimeout(timer));
-  });
   const isPending = createMemo(
     () =>
-      !summary() &&
-      !props.record.isActive &&
-      !graceOver() &&
-      props.record.transcript.length > 0
+      !summary() && !props.record.isActive && props.record.transcript.length > 0
   );
 
   const shouldShow = createMemo(() => summary() || isPending());

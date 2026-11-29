@@ -32,34 +32,16 @@ use tower_http::{
 use tracing::Span;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 
-/// Rewrites a request path before it is recorded, for paths that carry a
-/// credential.
-pub type RedactPath = fn(&str) -> String;
-
 /// Creates a safe HTTP request span and adopts an incoming W3C trace context.
 ///
 /// A valid `traceparent` makes the request span a child of that remote span.
 /// The global text-map propagator is registered by `macro_entrypoint`.
 #[derive(Debug, Clone, Default)]
-pub struct MakeSpanWithRemoteParent {
-    redact_path: Option<RedactPath>,
-}
-
-impl MakeSpanWithRemoteParent {
-    /// Record `url.path` as `redact_path` rewrites it.
-    pub fn with_redacted_path(redact_path: RedactPath) -> Self {
-        Self {
-            redact_path: Some(redact_path),
-        }
-    }
-}
+pub struct MakeSpanWithRemoteParent;
 
 impl<B> MakeSpan<B> for MakeSpanWithRemoteParent {
     fn make_span(&mut self, request: &Request<B>) -> Span {
-        let span = match self.redact_path {
-            Some(redact_path) => http_request_span(request, &redact_path(request.uri().path())),
-            None => MakeHttpRequestSpan.make_span(request),
-        };
+        let span = MakeHttpRequestSpan.make_span(request);
         let parent = opentelemetry::global::get_text_map_propagator(|propagator| {
             propagator.extract(&opentelemetry_http::HeaderExtractor(request.headers()))
         });
@@ -133,45 +115,40 @@ pub struct MakeHttpRequestSpan;
 
 impl<B> MakeSpan<B> for MakeHttpRequestSpan {
     fn make_span(&mut self, request: &Request<B>) -> Span {
-        let route = request
-            .extensions()
-            .get::<MatchedPath>()
-            .map(MatchedPath::as_str);
-        http_request_span(request, &redacted_path(request.uri().path(), route))
+        let request_id = request
+            .headers()
+            .get("x-request-id")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default();
+        let route = request.extensions().get::<MatchedPath>();
+        let url_path = redacted_path(request.uri().path(), route.map(MatchedPath::as_str));
+        let span = tracing::info_span!(
+            target: HTTP_REQUEST_SPAN_TARGET,
+            "http.request",
+            otel.kind = "server",
+            "http.request.method" = %request.method(),
+            "http.route" = tracing::field::Empty,
+            "url.path" = url_path.as_ref(),
+            "request.id" = request_id,
+            "http.response.status_code" = tracing::field::Empty,
+            latency_ms = tracing::field::Empty,
+            otel.status_code = tracing::field::Empty,
+            otel.status_description = tracing::field::Empty,
+        );
+        if let Some(route) = route {
+            span.record("http.route", route.as_str());
+        }
+        span
     }
-}
-
-fn http_request_span<B>(request: &Request<B>, path: &str) -> Span {
-    let request_id = request
-        .headers()
-        .get("x-request-id")
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or_default();
-    let span = tracing::info_span!(
-        target: HTTP_REQUEST_SPAN_TARGET,
-        "http.request",
-        otel.kind = "server",
-        "http.request.method" = %request.method(),
-        "http.route" = tracing::field::Empty,
-        "url.path" = path,
-        "request.id" = request_id,
-        "http.response.status_code" = tracing::field::Empty,
-        latency_ms = tracing::field::Empty,
-        otel.status_code = tracing::field::Empty,
-        otel.status_description = tracing::field::Empty,
-    );
-    if let Some(route) = request.extensions().get::<MatchedPath>() {
-        span.record("http.route", route.as_str());
-    }
-    span
 }
 
 /// Path parameters that carry a bearer credential (a sign-in session code, a
-/// one-time login or merge code, a meeting join or read-receipt token).
+/// one-time login or merge code, a meeting join or read-receipt token) or
+/// personal data (a Macro user id, which holds the user's email address).
 /// `url.path` shows the route's placeholder in their place.
-const CREDENTIAL_PATH_PARAMS: &[&str] = &["{session_code}", "{code}", "{token}"];
+const REDACTED_PATH_PARAMS: &[&str] = &["{session_code}", "{code}", "{token}", "{user_id}"];
 
-/// The request path for `url.path`, with each credential segment replaced by
+/// The request path for `url.path`, with each redacted segment replaced by
 /// its route placeholder. Segments are matched from the end, because a nested
 /// router sees the path without its prefix while `MatchedPath` keeps it.
 /// Without a matched route nothing is replaced; a wildcard route that holds a
@@ -180,7 +157,7 @@ fn redacted_path<'a>(path: &'a str, route: Option<&'a str>) -> std::borrow::Cow<
     let Some(route) = route.filter(|route| {
         route
             .split('/')
-            .any(|segment| CREDENTIAL_PATH_PARAMS.contains(&segment))
+            .any(|segment| REDACTED_PATH_PARAMS.contains(&segment))
     }) else {
         return path.into();
     };
@@ -190,7 +167,7 @@ fn redacted_path<'a>(path: &'a str, route: Option<&'a str>) -> std::borrow::Cow<
         return route.into();
     }
     for (segment, route_segment) in segments.iter_mut().rev().zip(route_segments.iter().rev()) {
-        if CREDENTIAL_PATH_PARAMS.contains(route_segment) {
+        if REDACTED_PATH_PARAMS.contains(route_segment) {
             *segment = route_segment;
         }
     }
@@ -340,26 +317,13 @@ impl MacroRequestIdAndTracingLayer {
     /// Also spawns a background [starvation detector](spawn_starvation_detector) that
     /// warns when the tokio runtime is not polling tasks promptly.
     pub fn new(warning_threshold: Duration) -> Self {
-        Self::with_span_maker(warning_threshold, MakeSpanWithRemoteParent::default())
-    }
-
-    /// Like [`Self::new`], recording `url.path` as `redact_path` rewrites it,
-    /// for routes whose paths carry a credential.
-    pub fn with_redacted_path(warning_threshold: Duration, redact_path: RedactPath) -> Self {
-        Self::with_span_maker(
-            warning_threshold,
-            MakeSpanWithRemoteParent::with_redacted_path(redact_path),
-        )
-    }
-
-    fn with_span_maker(warning_threshold: Duration, make_span: MakeSpanWithRemoteParent) -> Self {
         spawn_starvation_detector(Duration::from_millis(250));
 
         let svc_builder = ServiceBuilder::new()
             .set_x_request_id(RequestIdBuilder::default())
             .layer(
                 TraceLayer::new_for_http()
-                    .make_span_with(make_span)
+                    .make_span_with(MakeSpanWithRemoteParent)
                     .on_request(())
                     .on_response(CustomOnResponse::new_with_threshold(warning_threshold))
                     .on_failure(CustomOnFailure),

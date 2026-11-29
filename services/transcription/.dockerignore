@@ -71,12 +71,3 @@ GEMINI.md
 .github/copilot-instructions.md
 .github/personal-instructions.md
 .github/instructions/
-
-# Self-hosted STT helpers that the agent image does not need
-requirements-whisper.txt
-whisper_server.py
-Dockerfile.whisper
-eval_stt.py
-eval-results
-e2e
-*.md

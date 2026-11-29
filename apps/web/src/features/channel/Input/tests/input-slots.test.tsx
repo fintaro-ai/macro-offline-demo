@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 /**
  * @vitest-environment jsdom
  */
@@ -57,7 +56,11 @@ vi.mock('../../../dictation/composer-dictation', () => ({
       active,
       phase: () => (active() ? 'listening' : 'idle'),
       volumeHistory: () => [],
+      elapsedMs: () => 0,
+      limitReached: () => false,
       message: () => '',
+      messageTone: () => 'info',
+      clearMessage: () => {},
       label: () => 'Start dictation',
       disabled: () => false,
       start: async () => {
@@ -539,7 +542,7 @@ describe('Input slots', () => {
     ));
     const users = editorMocks.mentionUsers?.() ?? [];
     expect(
-      users.filter((user) => user.name === APP_NAME).map((user) => user.id)
+      users.filter((user) => user.name === 'Macro').map((user) => user.id)
     ).toEqual([MACRO_NEW_PRINCIPAL_ID]);
     expect(users.map((user) => user.id)).toEqual(
       expect.arrayContaining(['bot|owned', 'bot|team'])
@@ -549,12 +552,12 @@ describe('Input slots', () => {
   it('offers a single Macro mention aimed at the agent bot', () => {
     render(() => <ChannelInput input={baseInput} />);
     expect(
-      editorMocks.mentionUsers?.().filter((user) => user.name === APP_NAME)
+      editorMocks.mentionUsers?.().filter((user) => user.name === 'Macro')
     ).toEqual([
       {
         id: MACRO_NEW_PRINCIPAL_ID,
-        name: APP_NAME,
-        email: APP_NAME,
+        name: 'Macro',
+        email: 'Macro',
       },
     ]);
   });

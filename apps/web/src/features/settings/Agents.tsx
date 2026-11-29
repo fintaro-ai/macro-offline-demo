@@ -2,32 +2,34 @@ import { useOpenAgentDm } from '@app/features/agent-dms/open-agent-dm';
 import {
   type AgentKind,
   isCoderHarness,
+  isMacroHarness,
 } from '@app/features/agents-view/core/agent-kind';
 import { AGENTS_TOUR } from '@app/features/agents-view/tour';
 import { t } from '@app/lib/i18n';
 import { useSplitBackInterceptor } from '@components/app/split-layout/back-interceptor';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import { ModelCatalogPicker } from '@core/component/AI/component/input/ModelCatalogPicker';
-import { MODEL_PRETTYNAME, Model } from '@core/component/AI/constant/model';
+import {
+  currentModelId,
+  MODEL_PRETTYNAME,
+  Model,
+} from '@core/component/AI/constant/model';
 import {
   catalogModelLabel,
   modelLabel,
 } from '@core/component/AI/constant/model-label';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
-import {
-  ENABLE_AGENT_DMS,
-  ENABLE_UPSTREAM_BILLING,
-} from '@core/constant/featureFlags';
+import { ENABLE_AGENT_DMS } from '@core/constant/featureFlags';
 import {
   MACRO_AGENT_BOT_ID,
   MACRO_HARNESS_NAME,
 } from '@core/constant/macroAgent';
 import { MACRO_NEW_BOT_ID } from '@core/constant/macroNew';
-import { useChannelsContext } from '@core/context/channels';
+import { useChannelDirectory } from '@core/context/channels';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
+import MacroLogo from '@icon/macro-logo.svg';
 import ArrowLeftIcon from '@icon/system/regular/arrow-left.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import PencilIcon from '@icon/system/regular/pencil-simple.svg';
@@ -57,8 +59,8 @@ import {
   useAgentModelsQueries,
 } from '@queries/agents/models';
 import { useCursorApiKeyStatusQuery } from '@queries/auth/cursor-api-key';
+import { useConnectors } from '@queries/connectors';
 import { useRunnableHarnessesQuery } from '@queries/harnesses/harnesses';
-import { usePipedreamConnectedSlugs } from '@queries/pipedream-connectors';
 import {
   useCurrentTeamQuery,
   useIsTeamAdmin,
@@ -82,7 +84,6 @@ import {
   Switch,
   untrack,
 } from 'solid-js';
-import MacroLogo from '../../../branding/macro-logo.svg';
 import { botAssignableChannelOptions } from '../channel/Bots/botChannelOptions';
 import { canDeleteBot, canManageAgent } from '../channel/Bots/botPermissions';
 import { ChannelMultiSelect } from '../channel/Bots/ChannelMultiSelect';
@@ -90,6 +91,7 @@ import {
   agentSettingsRequest,
   consumeAgentSettingsRequest,
 } from './agentSettingsState';
+import { ConnectorAppPicker } from './ConnectorAppPicker';
 import { CursorConnectPage } from './CursorConnectPage';
 import { AgentSetupStrips } from './components/agent-setup-strips';
 import { AutoArchiveSetting } from './components/auto-archive-setting';
@@ -106,7 +108,6 @@ import {
   apiKeyProviderName,
   apiKeyProviderOf,
 } from './core/agent-api-key';
-import { PipedreamAppPicker } from './PipedreamAppPicker';
 import {
   ChoiceRow,
   SettingsCard,
@@ -160,10 +161,10 @@ const IN_MEMORY_HARNESS: ConnectedHarness = {
 
 const MACRO_AGENT: AgentSummary = {
   id: MACRO_AGENT_BOT_ID,
-  name: APP_NAME,
+  name: 'Macro',
   tag: 'macro',
   instructions: '',
-  whereItRuns: `In ${APP_NAME}`,
+  whereItRuns: 'In Macro',
   defaultModel: MODEL_PRETTYNAME[Model.sonnet55],
   channelSummary: 'All channels',
   share: 'Team',
@@ -205,7 +206,7 @@ export function Agents(props: {
   };
   const [editingAgent, setEditingAgent] = createSignal<AgentWithHarnessId>();
   const [deletingAgent, setDeletingAgent] = createSignal<AgentWithHarnessId>();
-  const channelsContext = useChannelsContext();
+  const channelDirectory = useChannelDirectory();
   const currentUserId = useUserId();
   const agentsQuery = useAgentsQuery();
   const createAgentMutation = useCreateAgentMutation();
@@ -273,7 +274,7 @@ export function Agents(props: {
     );
   };
   const channelOptions = createMemo(() =>
-    botAssignableChannelOptions(channelsContext.channels())
+    botAssignableChannelOptions(channelDirectory.channels())
   );
   const currentTeamId = () =>
     currentTeamQuery.isSuccess ? currentTeamQuery.data?.team.id : undefined;
@@ -562,8 +563,8 @@ function summarizeAgent(
     defaultModel:
       agent.default_model === DEFAULT_HARNESS_MODEL
         ? catalogModelLabel(agent.default_model, catalogFor(harnessKey))
-        : (MODEL_PRETTYNAME[agent.default_model as Model] ??
-          agent.default_model),
+        : (MODEL_PRETTYNAME[savedModelId(agent) as Model] ??
+          savedModelId(agent)),
     channelSummary,
     share: agent.bot.owner?.type === 'team' ? 'Team' : 'Private',
     persistedAgent: agent,
@@ -571,8 +572,17 @@ function summarizeAgent(
   };
 }
 
+/** An agent's saved model. A Macro agent saved on a retired model runs on its
+ * replacement, so it is shown and edited as that replacement. */
+function savedModelId(agent: AgentWithHarnessId): string {
+  const harness = agent.harness_id ?? agent.harness;
+  return isMacroHarness(harness)
+    ? currentModelId(agent.default_model)
+    : agent.default_model;
+}
+
 function whereItRunsLabel(id: string, harness?: ConnectedHarness): string {
-  if (id === 'in-memory') return `In ${APP_NAME}`;
+  if (id === 'in-memory') return 'In Macro';
   if (id === 'cursor') return 'In Cursor';
   // Any other id is a registered macrod harness uuid; if it is not in the
   // connected list any more, the harness has been removed.
@@ -801,7 +811,7 @@ function AgentEditorPage(props: {
     return data.models[0]?.id ?? '';
   };
   const [defaultModelId, setDefaultModelId] = createSignal(
-    props.agent?.default_model ?? ''
+    props.agent ? savedModelId(props.agent) : ''
   );
   const selectedDefaultModelId = () =>
     defaultModelId() || preferredModelId(harnessId());
@@ -812,9 +822,11 @@ function AgentEditorPage(props: {
     if (data?.status !== 'available') return [];
 
     const selected = selectedDefaultModelId();
+    const saved = props.agent;
     const savedModel =
-      props.agent?.default_model === selected &&
-      (props.agent.harness_id ?? props.agent.harness) === harnessId();
+      saved !== undefined &&
+      savedModelId(saved) === selected &&
+      (saved.harness_id ?? saved.harness) === harnessId();
     if (
       selected.length === 0 ||
       data.models.some((model) => model.id === selected)
@@ -853,7 +865,7 @@ function AgentEditorPage(props: {
   const [share, setShare] = createSignal<AgentShare>(
     props.agent?.bot.owner?.type === 'team' ? 'Team' : 'Private'
   );
-  const connections = usePipedreamConnectedSlugs();
+  const connections = useConnectors();
   const [mcp, setMcp] = createSignal<AgentMcpServers>(
     props.agent?.mcp ?? { scope: 'owner_connections' }
   );
@@ -1048,15 +1060,13 @@ function AgentEditorPage(props: {
   const apiKeyLocked = () => apiKeyData()?.planAllows === false;
   const apiKeyHelp = (provider: ApiKeyProvider) => {
     const saved = savedApiKey();
-    if (apiKeyLocked() && !ENABLE_UPSTREAM_BILLING)
-      return 'Agent API keys are unavailable for this account.';
     if (apiKeyLocked())
       return saved
-        ? `Agent API keys are part of the Premium and Max plans. This agent runs on ${APP_NAME} usage until you upgrade.`
+        ? 'Agent API keys are part of the Premium and Max plans. This agent runs on Macro usage until you upgrade.'
         : 'Agent API keys are part of the Premium and Max plans.';
     if (saved && saved.provider !== provider.id)
       return `The saved ${apiKeyProviderName(saved.provider)} key isn’t used with this model.`;
-    return `Bills this agent’s usage to your ${provider.name} account instead of ${APP_NAME}. Leave it empty to run on ${APP_NAME}.`;
+    return `Bills this agent’s usage to your ${provider.name} account instead of Macro. Leave it empty to run on Macro.`;
   };
   // Optional, so it stays a one-line offer until asked for or already set.
   const [apiKeyOpen, setApiKeyOpen] = createSignal(false);
@@ -1079,7 +1089,7 @@ function AgentEditorPage(props: {
                 <p class="mt-0.5 text-xs text-ink-extra-muted">
                   {apiKeyLocked()
                     ? apiKeyHelp(provider())
-                    : `Runs on ${APP_NAME} usage unless you add one.`}
+                    : 'Runs on Macro usage unless you add one.'}
                 </p>
               </div>
               <Show when={!apiKeyLocked()}>
@@ -1405,8 +1415,8 @@ function AgentEditorPage(props: {
                   <legend class="sr-only">Where it runs</legend>
                   <WhereItRunsOption
                     value="in-memory"
-                    title={`In ${APP_NAME}`}
-                    description={`Fast and built in. Uses ${APP_NAME} tools and your connected apps.`}
+                    title="In Macro"
+                    description="Fast and built in. Uses Macro tools and your connected apps."
                     icon={<MacroLogo />}
                     checked={harnessId() === IN_MEMORY_HARNESS.id}
                     onSelect={() => handleHarnessChange(IN_MEMORY_HARNESS.id)}
@@ -1666,10 +1676,10 @@ function AgentEditorPage(props: {
 
                       <Show when={mcp().scope === 'selected'}>
                         <div class="mt-3 border-t border-edge-muted pt-3">
-                          <PipedreamAppPicker
+                          <ConnectorAppPicker
                             selected={selectedMcpServers()}
                             onChange={setSelectedMcpServers}
-                            connectedSlugs={connections.slugs}
+                            connectedSlugs={connections.connectedApps}
                             connectionsReady={connections.ready}
                             connectContainer={() => pageContentRef}
                           />

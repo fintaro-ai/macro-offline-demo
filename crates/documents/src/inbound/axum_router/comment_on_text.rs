@@ -209,7 +209,6 @@ pub async fn comment_on_text_handler<
             mentions: request.mentions,
             quote: &request.quote,
             occurrence: request.occurrence,
-            bot_scope: super::caller_token_scope(&caller.authorization),
         },
     )
     .await?;

@@ -152,8 +152,6 @@ async fn channel_token_does_not_wait_for_media_or_recipient_notifications() {
         region: "test".into(),
         access_key: "test".into(),
         secret: "test".into(),
-        endpoint: None,
-        force_path_style: false,
     });
     configure_repository_clone(&service.repo, background_repo);
     let token = tokio::time::timeout(
@@ -248,7 +246,9 @@ async fn ended_call_does_not_ring_recipients() {
         .times(1)
         .returning(|_| Box::pin(async { Ok(None) }));
     let mut rtc = MockCallRtcClient::new();
-    rtc.expect_dispatch_transcription_agent().never();
+    rtc.expect_dispatch_transcription_agent()
+        .times(1)
+        .returning(|_| Box::pin(async { Ok(()) }));
     rtc.expect_start_room_composite_egress().never();
     let connection = RecordingConnectionService::default();
     let startup = super::super::channel_startup::ChannelCallStartup {

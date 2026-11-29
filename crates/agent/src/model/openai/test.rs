@@ -1,26 +1,32 @@
+use super::completion_model_id;
 use crate::model::types::Model;
 
 #[test]
-fn compatible_providers_keep_the_catalog_name() {
-    use rig_core::providers::openai;
-    use std::sync::Arc;
-
-    let client = Arc::new(
-        openai::CompletionsClient::builder()
-            .api_key("test")
-            .build()
-            .unwrap(),
+fn fireworks_short_name_becomes_the_account_path() {
+    let model = Model::try_from("fireworks/kimi-k3").expect("routable id");
+    assert_eq!(
+        completion_model_id(&model),
+        "accounts/fireworks/models/kimi-k3"
     );
-    for (routed, wire) in [
-        ("cerebras/gpt-oss-120b", "gpt-oss-120b"),
-        ("local/llama-3.3-70b", "llama-3.3-70b"),
-    ] {
-        let model = super::OpenAiChatCompletionsModel::new(
-            Model::try_from(routed).unwrap(),
-            client.clone(),
-        );
-        assert_eq!(model.completion().0.model, wire);
-    }
+}
+
+#[test]
+fn fireworks_account_path_is_sent_verbatim() {
+    let model = Model::try_from("fireworks/accounts/fireworks/models/kimi-k3")
+        .expect("full path is still one provider segment");
+    assert_eq!(
+        completion_model_id(&model),
+        "accounts/fireworks/models/kimi-k3"
+    );
+}
+
+#[test]
+fn other_compatible_providers_keep_the_catalog_name() {
+    let model = Model::try_from("cerebras/gpt-oss-120b").expect("routable id");
+    assert_eq!(completion_model_id(&model), "gpt-oss-120b");
+
+    let gemini = Model::try_from("google/gemini-3.8-flash").expect("routable id");
+    assert_eq!(completion_model_id(&gemini), "gemini-3.8-flash");
 }
 
 #[test]

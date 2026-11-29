@@ -53,21 +53,6 @@ export function codeExecutionId(part: MessagePart) {
   );
 }
 
-/** The operation catalog stores this label in both SDK records and receipts. */
-export function isUnavailableSessionPreview(step: {
-  label: string;
-  status: string;
-}): boolean {
-  return step.label === 'Present Session View' && step.status === 'failed';
-}
-
-export function timedOutAfterPreviewFailure(
-  status: string | undefined,
-  activity: readonly { label: string; status: string }[]
-): boolean {
-  return status === 'timed_out' && activity.some(isUnavailableSessionPreview);
-}
-
 /**
  * Whether a program ended badly. The error text is written for the agent,
  * which reads it and retries; the person only sees that the step failed.
@@ -91,19 +76,4 @@ export function programSteps(options: {
 }): number {
   const steps = options.operations + options.calls;
   return steps === 0 && options.ended ? 1 : steps;
-}
-
-/**
- * The failed steps among those a program shows: failed operations and
- * calls, or its one row when it ended without any, unless it was stopped.
- */
-export function programFailures(options: {
-  statuses: readonly string[];
-  ended: boolean;
-  cancelled: boolean;
-}): number {
-  if (options.statuses.length === 0) {
-    return options.ended && !options.cancelled ? 1 : 0;
-  }
-  return options.statuses.filter((status) => status === 'failed').length;
 }

@@ -14,11 +14,6 @@ consumer talks to.
 - `src/domain/model.rs`: the `AgentSession` entity shape.
 - `src/domain/turn_state.rs` + `src/domain/control.rs`: per-turn state and
   the control-plane commands (used by held tool-call approvals).
-- `src/inbound/routine_sessions.rs`: internal routine commands and bounded
-  request deadlines. Deadline diagnostics record only closed operation, phase and
-  failure classes, HTTP status and configured timeout; never request paths,
-  headers, credentials, commands or bodies. Prompt deadlines remain uncertain
-  and must not be replayed.
 - `src/inbound/axum_router.rs`: the HTTP surface. `GET /{id}/log` serves raw
   frames for the web client's wasm fold; `GET /{id}/log/folded` serves the
   same fold run server-side for the SDK and agents.
@@ -81,6 +76,8 @@ see goes through `close_session`.
 Internal action recovery uses `AgentSessionService::recorded_action`, which reads
 one durable log snapshot including pre-load frames. Keep this separate from the
 effective history served to transcript readers: replayed prompts lose action IDs.
+A prompt sent again after a disconnect reads as running; only a disconnect
+after its latest send makes it interrupted.
 
 `domain/notifications.rs` owns durable typed system-event production and the
 transaction-aware producer port. `outbound/notifications.rs` owns the outbox
@@ -92,7 +89,11 @@ Await rollback on empty or blocked claims so their session lock is released
 before the next real prompt attempts to attach quiet events.
 Discovery uses bounded cursor pages so callers can
 advance past unavailable sessions. Quiet batches bind to the actual prompt action ID;
-notification-only turns record `PrompterKind::System` and no human authority.
+notification-only turns record `PrompterKind::System` and no human authority,
+except a batch of only `app.connected` events after the owner's turn that
+offered those apps' connect buttons, which the harness records as `Program`
+for the owner (see
+`agent_harness`'s `continues_for_owner`).
 A prompt from a program (`ControlPrincipal::Program`, including a session
 created with a first prompt) or a routine's agent step, and a queued prompt a
 program rewrote, record `PrompterKind::Program`: the user's access, never the
@@ -174,7 +175,7 @@ Activity summaries: `domain/activity_summary.rs` is a turn observer the
 harness binds next to the queue. For each running turn it keeps one task that
 summarizes the newest activity rows of `TurnSignal::Progressed` (labels and
 details already shown to readers, never tool input or output) with
-`outbound/activity_summarizer.rs` (GPT-5.4 mini through the configured OpenAI gateway), resting 4s for the first 10 lines
+`outbound/activity_summarizer.rs` (Nemotron), resting 4s for the first 10 lines
 and 15s after, at most 120 per turn; calls made while it rests coalesce. Lines go
 to viewers only, through `AgentSessionRealtime::publish_activity_summarized`
 (`agent_session_activity`), and a `null` line clears it when the turn ends.

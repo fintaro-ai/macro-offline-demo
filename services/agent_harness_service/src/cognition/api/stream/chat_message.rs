@@ -18,9 +18,6 @@ use crate::cognition::service::notification::notify;
 use agent::types::{AssistantMessagePart, ChatMessage, ChatMessageContent};
 use agent::{AgentLoop, ModelSpeed, StreamAccumulator};
 use ai_billing::inbound::admission::admission_status;
-use analytics_client::{
-    UsageDetail, UsageDuration, UsageErrorClass, UsageModelFamily, UsageOutcome,
-};
 use async_stream::stream;
 use attachment::FormattedParts;
 use axum::Json;
@@ -187,17 +184,20 @@ async fn send_chat_message_inner(
     // Determine chat_id - use provided or we'll create a new chat
     let requested_chat_id = request.chat_id.clone().unwrap_or_default();
 
-    // The frontend selects the model; enforce the user's entitlement here.
-    // Free users get Haiku; professional users get everything.
-    if !model_access.has_access(&request.model) {
+    // The frontend selects the model; a client that has not reloaded since a
+    // model retired still sends the old id, which runs on its replacement.
+    // Enforce the user's entitlement here: free users get the free model;
+    // professional users get everything.
+    let model = chat::domain::models::current_model(&request.model).to_owned();
+    if !model_access.has_access(&model) {
         return Err(ChatMessageError {
-            error: format!("No access to model {}", request.model),
+            error: format!("No access to model {model}"),
             stream_id: Some(stream_id.clone()),
             status: Some(StatusCode::FORBIDDEN),
             code: None,
         });
     }
-    if !request.speed.supported(&request.model) {
+    if !request.speed.supported(&model) {
         return Err(ChatMessageError {
             error: "Speed is not supported by the selected model".to_owned(),
             stream_id: Some(stream_id),
@@ -205,7 +205,6 @@ async fn send_chat_message_inner(
             code: None,
         });
     }
-    let model = request.model.clone();
 
     if tools_refused_to_current_session(&request.toolset) {
         return Err(ChatMessageError {
@@ -307,13 +306,6 @@ async fn send_chat_message_inner(
             }
         })?;
     let user_message_id = resolved.message_id;
-
-    ctx.analytics.track_with_usage(
-        (*user_id).clone(),
-        "ai_message_sent",
-        serde_json::Map::new(),
-        vec![UsageDetail::Model(UsageModelFamily::from_model_id(&model))],
-    );
 
     if should_auto_rename_chat {
         spawn_initial_chat_rename(
@@ -422,7 +414,7 @@ async fn create_new_chat(
     stream_id: &str,
 ) -> Result<(crate::cognition::model::chats::ChatResponse, String), ChatMessageError> {
     // The owner's team default link-share preference decides the initial
-    // share permission; without a team link sharing stays off.
+    // share permission; without a team the chat default (public/view) applies.
     let team_default =
         share_permission_db_utils::get_team_default_link_share(&ctx.db, (**user_id).as_ref())
             .await
@@ -566,7 +558,7 @@ fn stream_and_save_message(
     tracing::trace!(request=?request, "streaming chat request");
     let tool_context = ctx.tool_service_context.clone();
     let static_tools = ctx.all_tools.clone();
-    let mcp_selector = ctx.mcp_selector.clone();
+    let connectors = ctx.connectors.clone();
 
     let ctx_outer = ctx.clone();
     // Pull the token out so the select below can reference it without moving
@@ -596,7 +588,7 @@ fn stream_and_save_message(
         let toolset = crate::cognition::api::tool_selection::service_tools(
             &tool_selection,
             static_tools,
-            &mcp_selector,
+            &connectors,
             &user_id,
         )
         .await;
@@ -635,17 +627,6 @@ fn stream_and_save_message(
                 if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                     yield json;
                 }
-                ctx.analytics.track_with_usage(
-                    user_id.clone(),
-                    "ai_run_finished",
-                    serde_json::Map::new(),
-                    vec![
-                        UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
-                        UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
-                        UsageDetail::Outcome(UsageOutcome::Failure),
-                        UsageDetail::ErrorClass(UsageErrorClass::ModelError),
-                    ],
-                );
                 return;
             }
         };
@@ -653,7 +634,6 @@ fn stream_and_save_message(
         let mut is_first_token = false;
         let idle_timeout = std::time::Duration::from_secs(3 * 60);
         let mut was_cancelled = false;
-        let mut error_class: Option<UsageErrorClass> = None;
         let mut accumulator = StreamAccumulator::new();
 
         loop {
@@ -667,7 +647,6 @@ fn stream_and_save_message(
                 _ = user_cancellsation.cancelled(), if !cancel.is_cancelled() => {
                     cancel.cancel();
                     was_cancelled = true;
-                    error_class = Some(UsageErrorClass::Cancelled);
                     continue;
                 }
                 timed = tokio::time::timeout(idle_timeout, ai_stream.next()) => {
@@ -682,7 +661,6 @@ fn stream_and_save_message(
                             if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                                 yield json;
                             }
-                            error_class = Some(UsageErrorClass::Timeout);
                             break
                         }
                     }
@@ -728,34 +706,12 @@ fn stream_and_save_message(
                     if let Ok(json) = serde_json::to_value(ChatStream::Error(stream_error)) {
                         yield json;
                     }
-                    error_class = Some(if e.is_tool_error() {
-                        UsageErrorClass::ToolError
-                    } else {
-                        UsageErrorClass::ModelError
-                    });
                     break;
                 }
             }
         }
 
         drop(ai_stream);
-
-        let mut run_details = vec![
-            UsageDetail::Model(UsageModelFamily::from_model_id(&model)),
-            UsageDetail::Duration(UsageDuration::from_millis(now.elapsed().as_millis())),
-            UsageDetail::Outcome(if error_class.is_some() {
-                UsageOutcome::Failure
-            } else {
-                UsageOutcome::Success
-            }),
-        ];
-        run_details.extend(error_class.map(UsageDetail::ErrorClass));
-        ctx.analytics.track_with_usage(
-            user_id.clone(),
-            "ai_run_finished",
-            serde_json::Map::new(),
-            run_details,
-        );
 
         // Send stream end message
         let end_msg = ChatStream::StreamEnd {

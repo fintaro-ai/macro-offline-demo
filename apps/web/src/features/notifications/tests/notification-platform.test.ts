@@ -27,15 +27,10 @@ vi.mock('../notification-resolvers', () => ({
   DefaultUserAvatarResolver: vi.fn(async () => undefined),
 }));
 
-vi.mock('../web-push-registration', () => ({
-  browserPushWorkerIsActive: vi.fn(async () => false),
-}));
-
 import {
   maybeHandlePlatformNotification,
   toPlatformNotificationData,
 } from '../notification-platform';
-import { browserPushWorkerIsActive } from '../web-push-registration';
 
 function baseNotification(
   overrides: Partial<UnifiedNotification>
@@ -199,6 +194,64 @@ describe('maybeHandlePlatformNotification', () => {
     expect(resolveDocumentName).not.toHaveBeenCalled();
   });
 
+  it('shows a ping like its push: who pinged, what about, their words', async () => {
+    const result = await toPlatformNotificationData(
+      baseNotification({
+        entity_id: 'task-1',
+        entity_type: 'document',
+        sender_id: 'macro|sender@macro.com',
+        notification_event_type: 'ping',
+        notification_metadata: {
+          tag: 'ping',
+          content: {
+            body: 'All 3 services are live.',
+            entityName: 'Deploy plan',
+            agent: {
+              id: '01a00000-0000-7000-8000-0000000000b7',
+              name: 'Deploy bot',
+              avatarUrl: 'https://example.com/bot.png',
+            },
+          },
+        },
+      }),
+      async () => 'Sender',
+      async () => 'Unexpected document',
+      async () => undefined
+    );
+
+    expect(result).toEqual({
+      title: 'Deploy bot pinged you — Deploy plan',
+      options: { body: 'All 3 services are live.', icon: 'favicon.ico' },
+      sender: {
+        id: 'macro|sender@macro.com',
+        name: 'Deploy bot pinged you',
+        avatarUrl: 'https://example.com/bot.png',
+      },
+      conversation: { id: 'task-1', name: 'Deploy plan' },
+    });
+  });
+
+  it('leaves out what a ping is about when it has no shared name', async () => {
+    const result = await toPlatformNotificationData(
+      baseNotification({
+        entity_id: 'dm-1',
+        entity_type: 'channel',
+        sender_id: 'macro|sender@macro.com',
+        notification_event_type: 'ping',
+        notification_metadata: {
+          tag: 'ping',
+          content: { body: 'Can you look?' },
+        },
+      }),
+      async () => 'Ada',
+      async () => 'Unexpected name',
+      async () => undefined
+    );
+
+    expect(result?.title).toBe('Ada pinged you');
+    expect(result?.options?.body).toBe('Can you look?');
+  });
+
   it('skips GitHub PR events so they do not render as browser notifications', async () => {
     const showNotification = vi.fn<
       PlatformNotificationState['showNotification']
@@ -229,68 +282,6 @@ describe('maybeHandlePlatformNotification', () => {
     expect(showNotification).not.toHaveBeenCalled();
   });
 
-  it('skips the rich notification when a hidden tab has an active push worker', async () => {
-    const visibility = vi
-      .spyOn(document, 'visibilityState', 'get')
-      .mockReturnValue('hidden');
-    vi.mocked(browserPushWorkerIsActive).mockResolvedValueOnce(true);
-    const showNotification = vi.fn<
-      PlatformNotificationState['showNotification']
-    >(async () => createNotificationHandle());
-    try {
-      await maybeHandlePlatformNotification(
-        createChannelInviteNotification(),
-        createNotificationInterface(showNotification),
-        {} as SplitManager
-      );
-      expect(showNotification).not.toHaveBeenCalled();
-    } finally {
-      visibility.mockRestore();
-    }
-  });
-
-  it('still renders from a hidden tab when no push worker is active', async () => {
-    const visibility = vi
-      .spyOn(document, 'visibilityState', 'get')
-      .mockReturnValue('hidden');
-    vi.mocked(browserPushWorkerIsActive).mockResolvedValueOnce(false);
-    const showNotification = vi.fn<
-      PlatformNotificationState['showNotification']
-    >(async () => createNotificationHandle());
-    try {
-      await maybeHandlePlatformNotification(
-        createChannelInviteNotification(),
-        createNotificationInterface(showNotification),
-        {} as SplitManager
-      );
-      expect(showNotification).toHaveBeenCalledOnce();
-    } finally {
-      visibility.mockRestore();
-    }
-  });
-
-  it('keeps the rich popup for a reminder handled by a hidden tab with an active worker', async () => {
-    const visibility = vi
-      .spyOn(document, 'visibilityState', 'get')
-      .mockReturnValue('hidden');
-    const worker = vi.mocked(browserPushWorkerIsActive);
-    worker.mockResolvedValue(true);
-    const showNotification = vi.fn<
-      PlatformNotificationState['showNotification']
-    >(async () => createNotificationHandle());
-    try {
-      await maybeHandlePlatformNotification(
-        createReminderNotification(),
-        createNotificationInterface(showNotification),
-        {} as SplitManager
-      );
-      expect(showNotification).toHaveBeenCalledOnce();
-    } finally {
-      worker.mockResolvedValue(false);
-      visibility.mockRestore();
-    }
-  });
-
   it('still renders non-GitHub browser notifications', async () => {
     const handle = createNotificationHandle();
     const showNotification = vi.fn<
@@ -310,7 +301,7 @@ describe('maybeHandlePlatformNotification', () => {
         title: 'Someone <General>',
         notificationId: 'notification-1',
         options: expect.objectContaining({
-          body: 'invited you to General',
+          body: 'invited you to',
         }),
       })
     );
@@ -436,7 +427,6 @@ describe('platform notification sender and conversation', () => {
           messageContent: 'Ship it',
           sender: 'macro|ada@example.com',
           channelType,
-          channelName: channelType === 'directMessage' ? 'Grace' : undefined,
           senderProfilePictureUrl,
         },
       },
@@ -485,21 +475,129 @@ describe('platform notification sender and conversation', () => {
     expect(resolveUserAvatar).not.toHaveBeenCalled();
   });
 
-  it('converts formatted channel messages to readable notification text', async () => {
-    const notification = channelMessage('public');
-    const metadata = notification.notification_metadata;
-    if (metadata.tag !== 'channel_message_send')
-      throw new Error('Expected a message');
-    metadata.content.messageContent = '**Ship** *it* with `code`';
+  it.each([
+    ['channel_mention', 'public', 'Ada <design>', 'design'],
+    ['channel_mention', 'directMessage', 'Ada', undefined],
+    ['channel_message_reply', 'private', 'Ada <design>', 'design'],
+    ['channel_message_reply', 'directMessage', 'Ada', undefined],
+  ] as const)(
+    'names the channel of a %s in a %s channel, and only the sender in a direct message',
+    async (tag, channelType, title, conversationName) => {
+      const result = await toPlatformNotificationData(
+        baseNotification({
+          entity_id: 'channel-1',
+          sender_id: 'macro|ada@example.com',
+          notification_event_type: tag,
+          notification_metadata: {
+            tag,
+            content: {
+              threadId: 'thread-1',
+              messageId: 'message-1',
+              messageContent: 'Ship it',
+              channelType,
+              channelName: 'design',
+            },
+          },
+        } as Partial<UnifiedNotification>),
+        async () => 'Ada',
+        async () => undefined,
+        async () => undefined
+      );
 
+      expect(result).toMatchObject({
+        title,
+        options: { body: 'Ship it' },
+        sender: { id: 'macro|ada@example.com', name: 'Ada' },
+        conversation: { id: 'channel-1', name: conversationName },
+      });
+    }
+  );
+
+  function reaction(
+    channelType: 'public' | 'directMessage',
+    messageContent = 'Ship it\n\non Friday'
+  ): UnifiedNotification {
+    return baseNotification({
+      entity_id: 'channel-1',
+      sender_id: 'macro|ada@example.com',
+      notification_event_type: 'channel_message_reaction',
+      notification_metadata: {
+        tag: 'channel_message_reaction',
+        content: {
+          messageId: 'message-1',
+          messageContent,
+          emoji: '🧑🏽‍💻',
+          channelType,
+          channelName: 'design',
+        },
+      },
+    } as Partial<UnifiedNotification>);
+  }
+
+  it('shows a reaction as who reacted, the reaction and message, then where', async () => {
     const result = await toPlatformNotificationData(
-      notification,
+      reaction('public'),
       async () => 'Ada',
       async () => 'design',
       async () => undefined
     );
 
-    expect(result?.options?.body).toBe('Ship it with code');
+    expect(result).toMatchObject({
+      title: 'Ada',
+      options: { body: 'Reacted 🧑🏽‍💻 to: Ship it on Friday\n#design' },
+      conversation: { id: 'channel-1', name: undefined },
+    });
+  });
+
+  it('names no place for a reaction in a direct message', async () => {
+    const result = await toPlatformNotificationData(
+      reaction('directMessage'),
+      async () => 'Ada',
+      async () => 'Ada',
+      async () => undefined
+    );
+
+    expect(result?.title).toBe('Ada');
+    expect(result?.options?.body).toBe('Reacted 🧑🏽‍💻 to: Ship it on Friday');
+  });
+
+  it('cuts a long reacted-to message so the channel stays in view', async () => {
+    const result = await toPlatformNotificationData(
+      reaction('public', `${'word '.repeat(30)}end`),
+      async () => 'Ada',
+      async () => 'design',
+      async () => undefined
+    );
+
+    expect(result?.options?.body).toBe(
+      `Reacted 🧑🏽‍💻 to: ${'word '.repeat(16)}…\n#design`
+    );
+  });
+
+  it('never cuts a flag in half when shortening the message', async () => {
+    const result = await toPlatformNotificationData(
+      reaction('public', `${'a'.repeat(79)}🇨🇦 and more`),
+      async () => 'Ada',
+      async () => 'design',
+      async () => undefined
+    );
+
+    expect(result?.options?.body).toBe(
+      `Reacted 🧑🏽‍💻 to: ${'a'.repeat(79)}🇨🇦…\n#design`
+    );
+  });
+
+  it('names a message with no text as your message', async () => {
+    const result = await toPlatformNotificationData(
+      reaction('public', ''),
+      async () => 'Ada',
+      async () => 'design',
+      async () => undefined
+    );
+
+    expect(result?.options?.body).toBe(
+      'Reacted 🧑🏽‍💻 to your message\n#design'
+    );
   });
 
   it('names the bot and the channel for a bot reply', async () => {

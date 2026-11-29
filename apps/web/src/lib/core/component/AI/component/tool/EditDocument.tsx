@@ -23,21 +23,3 @@ const handler = createToolRenderer({
 });
 
 export const editDocumentHandler = handler;
-
-export const applyDocumentEditsHandler = createToolRenderer({
-  name: 'ApplyDocumentEdits',
-  render: (ctx) => (
-    <BaseTool icon={PencilSimple} renderContext={ctx.renderContext} type="call">
-      <div class="min-w-0 flex-1">
-        Edit{' '}
-        <Suspense>
-          <ItemPreview
-            class="inline-flex align-middle ring-0"
-            id={ctx.tool.data.documentId}
-            type="document"
-          />
-        </Suspense>
-      </div>
-    </BaseTool>
-  ),
-});

@@ -12,72 +12,38 @@ export function LoginPicker(props: {
   onMicrosoft: () => void;
   onApple: () => void;
   onEmail: () => void;
-  /** Self-hosted sign-in provider: shown in place of Microsoft when set. */
-  idpLabel?: string;
-  onIdp?: () => void;
-  /**
-   * Self-hosted single sign-on: one button for the configured identity
-   * provider replaces every other option. It reuses `onGoogle`, which the
-   * auth context maps to that provider.
-   */
-  ssoLabel?: string;
 }) {
   return (
-    <Show
-      when={!props.ssoLabel}
-      fallback={
-        <div class="flex flex-col gap-3">
-          <AuthButton autofocus onClick={props.onGoogle}>
-            {props.ssoLabel}
-          </AuthButton>
-        </div>
-      }
-    >
-      <div class="flex flex-col gap-3">
-        <AuthButton autofocus onClick={props.onGoogle}>
-          <IconGoogle
+    <div class="flex flex-col gap-3">
+      <AuthButton autofocus onClick={props.onGoogle}>
+        <IconGoogle
+          viewBox="0 0 24 24"
+          class="size-5 shrink-0"
+          fill="currentColor"
+          stroke="none"
+          aria-hidden="true"
+        />
+        Continue with Google
+      </AuthButton>
+      <Show when={props.showMicrosoft}>
+        <AuthButton variant="secondary" onClick={props.onMicrosoft}>
+          <IconMicrosoft class="size-[18px] shrink-0" aria-hidden="true" />
+          Continue with Microsoft
+        </AuthButton>
+      </Show>
+      <Show when={props.showApple}>
+        <AuthButton variant="secondary" onClick={props.onApple}>
+          <IconApple
             viewBox="0 0 24 24"
             class="size-5 shrink-0"
-            fill="currentColor"
-            stroke="none"
             aria-hidden="true"
           />
-          Continue with Google
+          Continue with Apple
         </AuthButton>
-        <Show
-          when={props.idpLabel}
-          fallback={
-            <Show when={props.showMicrosoft}>
-              <AuthButton variant="secondary" onClick={props.onMicrosoft}>
-                <IconMicrosoft
-                  class="size-[18px] shrink-0"
-                  aria-hidden="true"
-                />
-                Continue with Microsoft
-              </AuthButton>
-            </Show>
-          }
-        >
-          {(label) => (
-            <AuthButton variant="secondary" onClick={() => props.onIdp?.()}>
-              {label()}
-            </AuthButton>
-          )}
-        </Show>
-        <Show when={props.showApple}>
-          <AuthButton variant="secondary" onClick={props.onApple}>
-            <IconApple
-              viewBox="0 0 24 24"
-              class="size-5 shrink-0"
-              aria-hidden="true"
-            />
-            Continue with Apple
-          </AuthButton>
-        </Show>
-        <AuthButton variant="secondary" onClick={props.onEmail}>
-          Continue with email
-        </AuthButton>
-      </div>
-    </Show>
+      </Show>
+      <AuthButton variant="secondary" onClick={props.onEmail}>
+        Continue with email
+      </AuthButton>
+    </div>
   );
 }

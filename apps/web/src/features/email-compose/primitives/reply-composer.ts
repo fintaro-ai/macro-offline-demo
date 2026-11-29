@@ -1,8 +1,10 @@
-import { attachmentLimitBytes } from '@app/features/email-compose/core/constants';
+import {
+  attachmentLimitBytes,
+  MACRO_EMAIL_SIGNATURE,
+} from '@app/features/email-compose/core/constants';
 import type { EmailMessage } from '@app/features/email-message/core/email-message';
 import type { UserMentionRecord } from '@core/component/LexicalMarkdown/utils/mentionsUtils';
 import { setEditorStateFromHtml } from '@core/component/LexicalMarkdown/utils/setEditorStateFromHtml';
-import { MACRO_EMAIL_SIGNATURE } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { $generateHtmlFromNodes } from '@lexical/html';
 import {

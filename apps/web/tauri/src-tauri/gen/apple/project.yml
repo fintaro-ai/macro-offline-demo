@@ -33,9 +33,6 @@ targets:
   app_iOS:
     type: application
     platform: iOS
-    configFiles:
-      debug: branding.xcconfig
-      release: branding.xcconfig
     sources:
       - path: Sources
       - path: Assets.xcassets
@@ -51,7 +48,6 @@ targets:
     info:
       path: app_iOS/Info.plist
       properties:
-        CFBundleDisplayName: $(IOS_APP_DISPLAY_NAME)
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
         UIRequiredDeviceCapabilities: [arm64, metal]
@@ -64,8 +60,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 2.0.19
-        CFBundleVersion: "200"
+        CFBundleShortVersionString: 2.0.21
+        CFBundleVersion: "202"
         # Exempt encryption only (HTTPS / OS crypto): answers App Store
         # Connect's export-compliance questionnaire for every build. Keep in
         # sync with src-tauri/Info.ios.plist.
@@ -95,9 +91,6 @@ targets:
       properties:
         aps-environment: production
         com.apple.developer.associated-domains:
-          - applinks:workspace.fintaro.ai
-          - applinks:macro.fintaro.ai
-          - applinks:macro.servas.ai
           - applinks:macro.com
           - applinks:dev.macro.com
           - applinks:staging.macro.com
@@ -154,8 +147,8 @@ targets:
       path: ShareExtension/Info.plist
       properties:
         CFBundleDisplayName: Share to Macro
-        CFBundleShortVersionString: 2.0.19
-        CFBundleVersion: "200"
+        CFBundleShortVersionString: 2.0.21
+        CFBundleVersion: "202"
         LSApplicationQueriesSchemes:
           - macro
         NSExtension:
@@ -189,8 +182,8 @@ targets:
       path: NotificationServiceExtension/Info.plist
       properties:
         CFBundleDisplayName: NotificationServiceExtension
-        CFBundleShortVersionString: 2.0.19
-        CFBundleVersion: "200"
+        CFBundleShortVersionString: 2.0.21
+        CFBundleVersion: "202"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService

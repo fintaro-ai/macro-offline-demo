@@ -1,32 +1,18 @@
 [package]
 edition = "2024"
-default-run = "search_upload_handler"
 name = "search_upload_handler"
 publish = false
 version = "0.1.0"
 
 [dependencies]
 anyhow = { workspace = true }
-aws-sdk-sqs = { workspace = true }
-aws_lambda_events = { workspace = true, features = ["eventbridge", "s3"] }
+aws_lambda_events = { workspace = true, features = ["eventbridge"] }
 document_storage_service_client = { path = "../../crates/document_storage_service_client" }
 lambda_runtime = { workspace = true }
-macro_aws_config = { path = "../../crates/macro_aws_config" }
 macro_entrypoint = { path = "../../crates/macro_entrypoint" }
 macro_env_var = { path = "../../crates/macro_env_var" }
 macro_service_urls = { path = "../../crates/macro_service_urls" }
-model = { path = "../../crates/model" }
 s3_key = { path = "../../crates/s3_key" }
-serde_json = { workspace = true }
-sqs_worker = { path = "../../crates/sqs_worker" }
 tokio = { workspace = true }
 tracing = { workspace = true }
-urlencoding = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
-
-[dev-dependencies]
-wiremock = { workspace = true }
-
-[[bin]]
-name = "search_upload_local_worker"
-path = "src/bin/local_worker.rs"

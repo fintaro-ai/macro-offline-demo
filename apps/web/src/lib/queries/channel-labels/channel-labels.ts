@@ -13,9 +13,6 @@ import type { ChannelLabelScopeSelection } from '@service-storage/generated/sche
 import type { ChannelLabelsList } from '@service-storage/generated/schemas/channelLabelsList';
 import { queryOptions, useMutation, useQuery } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
-import type { QueryAccount } from '../auth/account-scope';
-import { useQueryAccount } from '../auth/use-query-account';
-import { listChannelsQueryOptions } from '../channel/channels';
 import { queryClient } from '../client';
 import { withCallbacks } from '../utils';
 import { channelLabelKeys, channelSectionKeys } from './keys';
@@ -90,11 +87,10 @@ export function invalidateChannelLabels(
 function writeLabels(
   scope: ChannelLabelScopeSelection | undefined,
   actorId: string | undefined,
-  update: (labels: ChannelLabel[]) => ChannelLabel[],
-  sectionMode = false
+  update: (labels: ChannelLabel[]) => ChannelLabel[]
 ) {
   queryClient.setQueryData<ChannelLabelsList>(
-    keysForMode(sectionMode).list(scope, actorId).queryKey,
+    channelLabelKeys.list(scope, actorId).queryKey,
     (previous) =>
       previous ? { ...previous, labels: update(previous.labels) } : previous
   );
@@ -159,27 +155,6 @@ export function useSmartTagPreviewQuery(
       sectionsFlag().enabled
     );
   });
-}
-
-function availableSectionChannelsQueryOptions(
-  account: QueryAccount | undefined,
-  enabled: boolean
-) {
-  return queryOptions({
-    ...listChannelsQueryOptions(account, enabled),
-    reconcile: 'id',
-    staleTime: 0,
-  });
-}
-
-/** Full authorized channel membership, scoped to the current account. */
-export function useAvailableSectionChannelsQuery(
-  enabled: Accessor<boolean> = () => true
-) {
-  const account = useQueryAccount();
-  return useQuery(() =>
-    availableSectionChannelsQueryOptions(account(), enabled())
-  );
 }
 
 export type CreateChannelLabelArgs = {
@@ -399,34 +374,24 @@ export function useSetChannelLabelMutation(scope?: ChannelLabelScopeSelection) {
         if (args.actorId !== userId()) return;
         await cancelLabelFetch(scope, args.actorId);
         if (args.actorId !== userId()) return;
-        writeLabels(
-          scope,
-          args.actorId,
-          (labels) =>
-            labels.map((label) => {
-              if (label.rule) return label;
-              const channelIds = label.channelIds.filter(
-                (id) => id !== args.channelId
-              );
-              const removed = label.channelIds.length - channelIds.length;
-              if (label.id === args.labelId) channelIds.push(args.channelId);
-              const explicitChannelIds = label.explicitChannelIds?.filter(
-                (id) => id !== args.channelId
-              );
-              if (explicitChannelIds && label.id === args.labelId) {
-                explicitChannelIds.push(args.channelId);
-              }
-              return {
-                ...label,
-                channelIds,
-                ...(explicitChannelIds ? { explicitChannelIds } : {}),
-                channelCount:
-                  label.channelCount -
-                  removed +
-                  (label.id === args.labelId ? 1 : 0),
-              };
-            }),
-          args.sectionMode
+        if (args.sectionMode) return;
+        writeLabels(scope, args.actorId, (labels) =>
+          labels.map((label) => {
+            if (label.rule) return label;
+            const channelIds = label.channelIds.filter(
+              (id) => id !== args.channelId
+            );
+            const removed = label.channelIds.length - channelIds.length;
+            if (label.id === args.labelId) channelIds.push(args.channelId);
+            return {
+              ...label,
+              channelIds,
+              channelCount:
+                label.channelCount -
+                removed +
+                (label.id === args.labelId ? 1 : 0),
+            };
+          })
         );
       },
       onSettled: (_data, _error, args) => {

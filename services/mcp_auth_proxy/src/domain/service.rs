@@ -62,13 +62,6 @@ pub trait McpAuthProxyService: Clone + Send + Sync + 'static {
     fn authorization_server_metadata(&self) -> serde_json::Value;
     /// Returns protected-resource metadata for MCP clients.
     fn protected_resource_metadata(&self) -> serde_json::Value;
-    /// Metadata for a configured transport authority, retaining the stable broker.
-    fn protected_resource_metadata_for_authority(
-        &self,
-        authority: Option<&str>,
-    ) -> serde_json::Value;
-    /// Whether a request names a resource permitted by the deployment's policy.
-    fn accepts_resource(&self, resource: Option<&str>) -> bool;
     /// Registers a public MCP client dynamically.
     fn register_client(
         &self,
@@ -598,21 +591,10 @@ where
 
     /// Protected resource metadata for MCP clients.
     fn protected_resource_metadata(&self) -> serde_json::Value {
-        self.protected_resource_metadata_for_authority(None)
-    }
-
-    fn accepts_resource(&self, resource: Option<&str>) -> bool {
-        self.resources.accepts(resource)
-    }
-
-    fn protected_resource_metadata_for_authority(
-        &self,
-        authority: Option<&str>,
-    ) -> serde_json::Value {
         tracing::debug!("oauth-protected-resource metadata requested");
         let base = &self.public_url;
         serde_json::json!({
-            "resource": self.resources.harness_for_authority(authority),
+            "resource": self.resources.harness(),
             "authorization_server": base,
             "authorization_servers": [base],
         })
@@ -690,9 +672,6 @@ where
     ) -> impl Future<Output = Result<AuthorizationStart, StartAuthorizationError>> + Send {
         let service = self.clone();
         async move {
-            if !service.accepts_resource(params.resource.as_deref()) {
-                return Err(StartAuthorizationError::UnknownResource);
-            }
             if params.response_type != "code" {
                 return Err(StartAuthorizationError::UnsupportedResponseType);
             }
@@ -966,9 +945,6 @@ where
         &self,
         params: TokenRequest,
     ) -> Result<TokenResponse, TokenExchangeError> {
-        if !self.accepts_resource(params.resource.as_deref()) {
-            return Err(TokenExchangeError::UnknownResource);
-        }
         let resource = self.resources.resolve(params.resource.as_deref());
 
         match params.grant_type.as_str() {
@@ -1118,9 +1094,6 @@ pub enum RegisterClientError {
 /// Errors returned when starting authorization.
 #[derive(Debug, thiserror::Error)]
 pub enum StartAuthorizationError {
-    /// An explicit resource does not name a configured MCP server.
-    #[error("unknown resource")]
-    UnknownResource,
     /// Only authorization code flows are supported.
     #[error("unsupported response_type")]
     UnsupportedResponseType,
@@ -1199,9 +1172,6 @@ pub enum CompleteCallbackError {
 /// Errors returned when exchanging a broker-issued code for a bearer token.
 #[derive(Debug, thiserror::Error)]
 pub enum TokenExchangeError {
-    /// An explicit resource does not name a configured MCP server.
-    #[error("unknown resource")]
-    UnknownResource,
     /// Only authorization code exchanges are supported.
     #[error("unsupported grant_type")]
     UnsupportedGrantType,

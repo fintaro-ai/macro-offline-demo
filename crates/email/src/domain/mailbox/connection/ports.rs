@@ -57,9 +57,6 @@ pub trait ConnectionLinks: Send + Sync + 'static {
         owner: &str,
         email: &str,
     ) -> impl Future<Output = Result<Option<Uuid>, Self::Err>> + Send;
-    /// Whether the link syncs Gmail (it has a history cursor). A Google link
-    /// connected for its calendar alone does not.
-    fn link_has_mailbox(&self, link: Uuid) -> impl Future<Output = Result<bool, Self::Err>> + Send;
     fn account_fusion_id(
         &self,
         email: &str,
@@ -87,13 +84,13 @@ pub trait ConnectionTransactions: Send + Sync + 'static {
         email: &str,
         child: &str,
         link: Link,
-        cursor: Option<&str>,
+        cursor: &str,
     ) -> impl Future<Output = Result<Link, ConnectionError>> + Send;
     fn create(
         &self,
         actor: &str,
         link: Link,
-        cursor: Option<&str>,
+        cursor: &str,
     ) -> impl Future<Output = Result<Link, ConnectionError>> + Send;
     /// Refuses with `InboxBeingRemoved` when the link turned out departing
     /// inside the promotion's transaction.

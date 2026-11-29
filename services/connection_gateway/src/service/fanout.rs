@@ -22,7 +22,7 @@ use redis::AsyncCommands;
 
 async fn publish(ctx: &ConnectionContext<'_>, message: &FromGateway) -> Result<()> {
     let payload = postcard::to_stdvec(message).context("failed to encode fanout message")?;
-    let mut connection = ctx.api_context.get_connection_manager()?;
+    let mut connection = ctx.api_context.get_multiplexed_async_connection()?;
     connection
         .publish::<&str, &[u8], ()>(INBOUND_CHANNEL, &payload)
         .await
@@ -80,7 +80,7 @@ pub async fn disconnected(ctx: &ConnectionContext<'_>) {
 /// Liveness beacon so consumers can drop state for dead gateway instances.
 /// Spawned once at boot.
 pub async fn heartbeat_loop(
-    redis_connection: redis::aio::ConnectionManager,
+    redis_connection: redis::aio::MultiplexedConnection,
     gateway_id: std::sync::Arc<str>,
 ) {
     let mut tick = tokio::time::interval(std::time::Duration::from_secs(HEARTBEAT_INTERVAL_SECS));
@@ -104,28 +104,7 @@ pub async fn heartbeat_loop(
 /// Consume this instance's outbound fanout channel: frames published by
 /// backend consumers (the sync tier) addressed to connections whose sockets
 /// this instance holds. Mirrors [`crate::service::redis::poll_messages`].
-///
-/// Supervised: when the subscription fails or ends (Redis restart, failover),
-/// it is reopened with exponential backoff.
-pub async fn poll_outbound(ctx: ApiContext) {
-    const INITIAL_DELAY: std::time::Duration = std::time::Duration::from_secs(1);
-    const MAX_DELAY: std::time::Duration = std::time::Duration::from_secs(30);
-    const HEALTHY_AGE: std::time::Duration = std::time::Duration::from_secs(60);
-    let mut delay = INITIAL_DELAY;
-    loop {
-        let started = std::time::Instant::now();
-        if let Err(error) = poll_outbound_once(&ctx).await {
-            tracing::error!(error = ?error, "fanout outbound subscription failed; resubscribing");
-        }
-        if started.elapsed() >= HEALTHY_AGE {
-            delay = INITIAL_DELAY;
-        }
-        tokio::time::sleep(delay).await;
-        delay = (delay * 2).min(MAX_DELAY);
-    }
-}
-
-async fn poll_outbound_once(ctx: &ApiContext) -> Result<()> {
+pub async fn poll_outbound(ctx: ApiContext) -> Result<()> {
     let gateway_id = GatewayId(ctx.fanout_gateway_id.to_string());
     let channel = outbound_channel(&gateway_id);
 
@@ -182,6 +161,6 @@ async fn poll_outbound_once(ctx: &ApiContext) -> Result<()> {
         }
     }
 
-    tracing::warn!("fanout outbound subscription ended");
+    tracing::warn!("fanout outbound poller exited");
     Ok(())
 }

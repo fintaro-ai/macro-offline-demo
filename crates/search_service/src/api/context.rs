@@ -6,7 +6,6 @@ use entity_access::outbound::PgAccessRepository;
 use macro_authorization::{
     MacroAuthJwtValidator, MacroAuthorizationServiceImpl, MacroAuthorizationState,
 };
-use macro_user_id::user_id::MacroUserIdStr;
 use opensearch_client::OpensearchClient;
 use readonly_pool::ReadOnlyPool;
 use std::sync::Arc;
@@ -45,17 +44,15 @@ pub struct SearchHandlerState {
     pub calendar_event_labels: Arc<dyn CalendarEventLabelReader>,
     /// Which callers get dynamic multi-term matching on document content.
     pub term_matching_rollout: Arc<dyn crate::TermMatchingRollout>,
-    /// Observes completed searches when the host enables usage analytics.
-    pub search_observer: Option<Arc<dyn crate::SearchObserver>>,
+    /// How many unified searches each caller runs at once in this process.
+    /// One instance per process, shared by every router that mounts search.
+    pub search_lanes: Arc<crate::SearchLanes>,
+    /// The search allowance each account's user API keys share, counted in
+    /// buckets every process reads.
+    pub api_key_search_buckets: Arc<dyn crate::SearchTokenBuckets>,
 }
 
 impl SearchHandlerState {
-    pub(crate) fn record_search(&self, user_id: &MacroUserIdStr<'static>, hits: usize) {
-        if let Some(observer) = &self.search_observer {
-            observer.searched(user_id, hits);
-        }
-    }
-
     /// Assemble the email search scoping use case from read-only adapters.
     pub(crate) fn email_search(
         &self,
@@ -64,6 +61,22 @@ impl SearchHandlerState {
     > {
         crate::domain::email_search::EmailSearchService(
             crate::outbound::email_search::EmailSearchPgSource {
+                db: self.db.clone(),
+                favorites: favorites::outbound::pg_favorites_repo::PgFavoritesRepo::new(
+                    (*self.db).clone(),
+                ),
+            },
+        )
+    }
+
+    /// Assemble the lookup of the names typed into search operators.
+    pub(crate) fn operator_names(
+        &self,
+    ) -> crate::domain::operator_names::OperatorNamesService<
+        crate::outbound::operator_names::OperatorNamesPgSource,
+    > {
+        crate::domain::operator_names::OperatorNamesService(
+            crate::outbound::operator_names::OperatorNamesPgSource {
                 db: self.db.clone(),
             },
         )

@@ -498,7 +498,7 @@ service_url! {
         pub AppServiceUrl {
             local: "http://localhost:3000",
             dev: "https://dev.macro.com",
-            prod: "https://workspace.fintaro.ai",
+            prod: "https://macro.com",
         },
         /// Authentication service API URL.
         pub AuthServiceUrl {
@@ -548,14 +548,6 @@ service_url! {
             dev: "https://dev-gateway.macro.com/notification",
             prod: "https://gateway.macro.com/notification",
         },
-        /// Public notification endpoint embedded in links sent to users (such as
-        /// email unsubscribe links). [`NotificationServiceUrl`] is the address
-        /// services call and may be cluster-internal on self-hosted deployments.
-        pub NotificationPublicUrl {
-            local: "http://localhost:8089",
-            dev: "https://dev-gateway.macro.com/notification",
-            prod: "https://gateway.macro.com/notification",
-        },
         /// Static file service/CDN URL.
         pub StaticFileServiceUrl {
             local: "http://localhost:8100",
@@ -600,6 +592,14 @@ service_url! {
             local: "http://localhost:8102",
             dev: "https://dev-gateway.macro.com/agent-harness-egress",
             prod: "https://gateway.macro.com/agent-harness-egress",
+        },
+        /// OTLP/HTTP intake base for telemetry from outside Macro's network
+        /// (Macro computers, desktop): the analytics proxy, which adds the
+        /// Datadog key. Append `/v1/traces`. Locally, the OTLP collector.
+        pub TelemetryIntakeUrl {
+            local: "http://localhost:4318",
+            dev: "https://macro-prox-dev.macroverse.workers.dev/i/otlp",
+            prod: "https://macro-prox-prod.macroverse.workers.dev/i/otlp",
         },
         /// Macro MCP service base URL. Append `/mcp` for its transport endpoint.
         pub McpServiceUrl {
@@ -684,15 +684,6 @@ service_url! {
             local: "http://localhost:8787",
             dev: "https://sync-service-dev3.macroverse.workers.dev",
             prod: "https://sync-service-prod2.macroverse.workers.dev",
-        },
-        /// Host artifact pages are served under, one subdomain per artifact:
-        /// `<document_id>.` goes before the host. It sits on the preview
-        /// gateway's registrable domain, outside macro.com, because pages run
-        /// agent-written scripts. Served by document storage service.
-        pub ArtifactContentUrl {
-            local: "http://artifacts.localhost:8086",
-            dev: "https://artifacts.dev.macro-agent-gateway.com",
-            prod: "https://artifacts.macro-agent-gateway.com",
         },
         /// AI editing worker API URL.
         pub AiEditingWorkerUrl {
@@ -842,6 +833,17 @@ service_url! {
         local: "https://generativelanguage.googleapis.com",
         dev: "https://generativelanguage.googleapis.com",
         prod: "https://generativelanguage.googleapis.com",
+    }
+}
+
+service_url! {
+    /// CapSolver's task API, which the agent harness's CAPTCHA gateway
+    /// calls. CapSolver's host in every environment; override it to run
+    /// against `crates/capsolver_emulator`.
+    pub struct CapsolverApiUrl {
+        local: "https://api.capsolver.com",
+        dev: "https://api.capsolver.com",
+        prod: "https://api.capsolver.com",
     }
 }
 

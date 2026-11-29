@@ -1,5 +1,3 @@
-import { artifactSearch } from '@app/features/block-artifact/artifact-route';
-import { SCENE_PARAM } from '@app/features/block-artifact/core/scenes';
 import {
   DATABASE_LINK_PARAMS,
   databaseDetailSearch,
@@ -12,6 +10,7 @@ import {
 } from '@app/features/calendar-view/calendar-url';
 import { CALENDAR_VIEW_ID } from '@app/features/calendar-view/types';
 import { channelsSearch } from '@app/features/channels-view/channels-route';
+import { crmRecordSectionSearch } from '@app/features/crm/crm-record-block';
 import {
   crmPeopleSearch,
   crmRecordSearch,
@@ -99,15 +98,26 @@ function redirectLegacyRoutes(
   const isTouch = options.isTouchDevice();
   const isPhone = options.isMobile?.() ?? isTouch;
 
-  // Touch shows records on their own pages, as the Customers lists open them.
+  // Touch shows records on their own pages, as the Customers lists open them,
+  // on the section the link names.
   if (rootId === 'view-companies' && isTouch) {
-    const { recordType, recordId, itemId } = routeParams(route);
+    const { recordType, recordId, itemId, section } = routeParams(route);
     if (
       typeof recordType === 'string' &&
       typeof recordId === 'string' &&
       typeof itemId !== 'string'
     ) {
-      return redirect(`/${recordType}/${encodeURIComponent(recordId)}`);
+      const page = `/${recordType}/${encodeURIComponent(recordId)}`;
+      if (typeof section !== 'string') return redirect(page);
+      const query = new URLSearchParams();
+      // An explicit query replaces the entry's search, so keep what it carries.
+      replacePaneSearchParams(query, [
+        {
+          ...to.location.search,
+          [crmRecordSectionSearch.namespace]: { section: [section] },
+        },
+      ]);
+      return redirect(`${page}?${query}`);
     }
   }
 
@@ -148,9 +158,6 @@ function redirectLegacyRoutes(
     )
     // A pipeline opens in Customers, on touch too.
     .with({ type: 'pipeline' }, ({ id }) => crmPipelinePath(id))
-    .with({ type: 'md' }, ({ id }) =>
-      drivePath({ kind: 'tab', tab: 'owned' }, { type: 'md', id })
-    )
     .when(
       () => isTouch,
       () => undefined
@@ -228,13 +235,6 @@ function migrateLegacySearch({
         return PDF_URL_PARAMS.annotationId;
     }
   })();
-  const routeType = routeParams(to.location.route);
-  const artifactType =
-    leafId === 'home-preview'
-      ? routeType.blockType
-      : leafId === 'legacy-content'
-        ? routeType.type
-        : undefined;
   const homeDocumentMapping = commentKey
     ? {
         namespace: driveSearch.namespace,
@@ -260,14 +260,6 @@ function migrateLegacySearch({
           [CHANNEL_URL_PARAMS.message, 'messageId'],
           [CHANNEL_URL_PARAMS.thread, 'threadId'],
         ] as const,
-      })
-    )
-    // A shared artifact link names its scene as `?scene=`.
-    .when(
-      () => artifactType === 'artifact',
-      () => ({
-        namespace: artifactSearch.namespace,
-        fields: [[SCENE_PARAM, SCENE_PARAM]] as const,
       })
     )
     .when(

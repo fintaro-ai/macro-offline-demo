@@ -1,4 +1,3 @@
-import { usesDirectOidcSession } from '@core/auth/direct-oidc-session';
 import { ENABLE_BEARER_TOKEN_AUTH } from '@core/constant/featureFlags';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { fetchWithToken } from '@core/util/fetchWithToken';
@@ -10,10 +9,9 @@ import {
   safeFetch,
   statusError,
 } from '@core/util/safeFetch';
-import { Telemetry, type TraceContext } from '@macro-inc/observability';
-
+import { Telemetry } from '@macro-inc/observability';
 import { makePersisted } from '@solid-primitives/storage';
-import { err, ok } from 'neverthrow';
+import { ok } from 'neverthrow';
 import { createSignal } from 'solid-js';
 import type {
   AiCreditPurchaseResult,
@@ -23,7 +21,7 @@ import type {
   SubscriptionStatus,
   TeamMemberPlan,
 } from './ai-billing-types';
-import { fetchWithAuth as _fetchWithAuth, resetMacroApiToken } from './fetch';
+import { fetchWithAuth as _fetchWithAuth } from './fetch';
 import type {
   CheckoutSessionV2Response,
   CursorApiKeyStatus,
@@ -50,12 +48,10 @@ import type {
   TrialEligibility,
   UserQuota,
 } from './generated/schemas';
-import type { AcceptWorkspaceTerms } from './generated/schemas/acceptWorkspaceTerms';
 import type { AgentApiKey } from './generated/schemas/agentApiKey';
 import type { AgentSetupResponse } from './generated/schemas/agentSetupResponse';
 import type { AppleLoginRequest } from './generated/schemas/appleLoginRequest';
-import type { ConsentDecision } from './generated/schemas/consentDecision';
-import type { ConsentState } from './generated/schemas/consentState';
+import type { BillingInterval } from './generated/schemas/billingInterval';
 import type { CreatedTeamInviteLinkResponse } from './generated/schemas/createdTeamInviteLinkResponse';
 import type { CreateGtmInviteLinkRequest } from './generated/schemas/createGtmInviteLinkRequest';
 import type { CreateTeamRequest } from './generated/schemas/createTeamRequest';
@@ -73,7 +69,6 @@ import type { InviteToTeamRequest } from './generated/schemas/inviteToTeamReques
 import type { JoinTeamByInviteLinkResponse } from './generated/schemas/joinTeamByInviteLinkResponse';
 import type { MacroApiTokenResponse } from './generated/schemas/macroApiTokenResponse';
 import type { PasswordRequest } from './generated/schemas/passwordRequest';
-import type { PatchTaskStandardRequest } from './generated/schemas/patchTaskStandardRequest';
 import type { PatchTeamRequest } from './generated/schemas/patchTeamRequest';
 import type { PatchUserGroupRequest } from './generated/schemas/patchUserGroupRequest';
 import type { PatchUserOnboardingRequest } from './generated/schemas/patchUserOnboardingRequest';
@@ -86,7 +81,6 @@ import type { SendDomainNoticeResponse } from './generated/schemas/sendDomainNot
 import type { StatusUpdate } from './generated/schemas/statusUpdate';
 import type { SystemStatus } from './generated/schemas/systemStatus';
 import type { SystemStatusHistory } from './generated/schemas/systemStatusHistory';
-import type { TaskStandardResponse } from './generated/schemas/taskStandardResponse';
 import type { Team } from './generated/schemas/team';
 import type { TeamInviteLinkResponse } from './generated/schemas/teamInviteLinkResponse';
 import type { TeamInviteLinkTeam } from './generated/schemas/teamInviteLinkTeam';
@@ -100,7 +94,6 @@ import type { UserName } from './generated/schemas/userName';
 import type { UserNames } from './generated/schemas/userNames';
 import type { UserOrganizationResponse } from './generated/schemas/userOrganizationResponse';
 import type { UserTokensResponse } from './generated/schemas/userTokensResponse';
-import type { WorkspaceTermsStatus } from './generated/schemas/workspaceTermsStatus';
 
 const authHost = SERVER_HOSTS['auth-service'];
 
@@ -160,33 +153,8 @@ export function getExpiresAt(token: string) {
 
 // Promise to track ongoing refresh operations to prevent multiple concurrent refreshes
 let ongoingRefresh: Promise<string | null> | null = null;
-let storedTokenGeneration = 0;
-
-/** Clear local bearer state without calling an endpoint that may redirect. */
-export function clearStoredAuthTokens() {
-  storedTokenGeneration++;
-  ongoingRefresh = null;
-  setAccessTokenData(null);
-  resetMacroApiToken();
-}
-
-function replaceStoredAuthTokens(tokens: UserTokensResponse) {
-  clearStoredAuthTokens();
-  setAccessTokenData({
-    accessToken: tokens.access_token,
-    refreshToken: tokens.refresh_token,
-    expiresAt: getExpiresAt(tokens.access_token),
-  });
-}
 async function getAccessToken(): Promise<string | null> {
   const data = accessTokenData();
-  // The direct test session owns HttpOnly cookies. Never send a persisted
-  // legacy bearer/refresh pair into its rotating cookie endpoint.
-  if (usesDirectOidcSession()) {
-    if (data || ongoingRefresh) clearStoredAuthTokens();
-    return null;
-  }
-  const generation = storedTokenGeneration;
   if (!data) {
     return null;
   }
@@ -206,8 +174,6 @@ async function getAccessToken(): Promise<string | null> {
           refreshToken,
         });
 
-        if (generation !== storedTokenGeneration || accessTokenData() !== data)
-          return null;
         if (result.isOk()) {
           // After successful refresh, get the updated access token from storage
           setAccessTokenData({
@@ -227,7 +193,7 @@ async function getAccessToken(): Promise<string | null> {
         return null;
       } finally {
         // Clear the ongoing refresh promise so future calls can start a new refresh
-        if (generation === storedTokenGeneration) ongoingRefresh = null;
+        ongoingRefresh = null;
       }
     })();
 
@@ -395,7 +361,7 @@ export const authServiceClient = {
     );
   },
   async logout() {
-    clearStoredAuthTokens();
+    setAccessTokenData(null);
     return (
       await authApiFetch<EmptyResponse>(`/logout`, { method: 'POST' })
     ).map((result) => result);
@@ -422,7 +388,11 @@ export const authServiceClient = {
       { retry: { maxTries: 3, delay: 'exponential' } }
     );
     if (result.isOk()) {
-      replaceStoredAuthTokens(result.value);
+      setAccessTokenData({
+        accessToken: result.value.access_token,
+        refreshToken: result.value.refresh_token,
+        expiresAt: getExpiresAt(result.value.access_token),
+      });
     }
     return result;
   },
@@ -435,7 +405,7 @@ export const authServiceClient = {
     );
 
     if (result.isOk()) {
-      clearStoredAuthTokens();
+      setAccessTokenData(null);
     }
 
     return result;
@@ -467,20 +437,15 @@ export const authServiceClient = {
       }
     );
     if (result.isOk()) {
-      replaceStoredAuthTokens(result.value);
+      setAccessTokenData({
+        accessToken: result.value.access_token,
+        refreshToken: result.value.refresh_token,
+        expiresAt: getExpiresAt(result.value.access_token),
+      });
     }
     return result;
   },
   async refreshToken(args: { accessToken: string; refreshToken: string }) {
-    if (usesDirectOidcSession()) {
-      clearStoredAuthTokens();
-      return err([
-        {
-          code: 'UNAUTHORIZED' as const,
-          message: 'Direct sign-in uses cookie session refresh',
-        },
-      ]);
-    }
     return authApiFetch<UserTokensResponse>('/jwt/refresh', {
       method: 'POST',
       headers: {
@@ -558,39 +523,6 @@ export const authServiceClient = {
         body: JSON.stringify(args),
       })
     ).map((result) => result);
-  },
-  async getUserConsent() {
-    return (
-      await fetchWithAuth<ConsentState>(`${authHost}/user/consent`, {
-        method: 'GET',
-      })
-    ).map((result) => result);
-  },
-  async postUserConsent(args: ConsentDecision) {
-    return (
-      await fetchWithAuth<ConsentState>(`${authHost}/user/consent`, {
-        method: 'POST',
-        body: JSON.stringify(args),
-      })
-    ).map((result) => result);
-  },
-  async getWorkspaceTerms(signal: AbortSignal) {
-    return fetchWithToken<WorkspaceTermsStatus>(`${authHost}/user/terms`, {
-      method: 'GET',
-      sessionOnly: true,
-      signal,
-    });
-  },
-  async acceptWorkspaceTerms(
-    acceptance: AcceptWorkspaceTerms,
-    parentSpan: TraceContext
-  ) {
-    return fetchWithToken<WorkspaceTermsStatus>(`${authHost}/user/terms`, {
-      method: 'POST',
-      sessionOnly: true,
-      body: JSON.stringify(acceptance),
-      trace: { parentSpan },
-    });
   },
   async getUserNames(args: PostGetNamesRequestBody) {
     return (
@@ -911,8 +843,16 @@ export const authServiceClient = {
     successUrl: string;
     cancelUrl: string;
     discount?: string | null;
+    metadata?: {
+      gaClientId?: string | null;
+      fbp?: string | null;
+      fbc?: string | null;
+    };
     /** The plan to subscribe to. The backend defaults to Premium. */
     plan?: PaidPlan;
+    /** How often it bills; the backend defaults to monthly. Premium is
+     * monthly only. */
+    interval?: BillingInterval;
     /** Request the server-validated first-subscription trial. */
     onboardingTrial?: boolean;
   }) {
@@ -924,7 +864,9 @@ export const authServiceClient = {
           successUrl: args.successUrl,
           cancelUrl: args.cancelUrl,
           discount: args.discount ?? undefined,
+          metadata: args.metadata,
           plan: args.plan,
+          interval: args.interval,
           onboardingTrial: args.onboardingTrial,
         }),
         errorResponseHandler: async (response) => {
@@ -1469,26 +1411,6 @@ export const authServiceClient = {
         method: 'DELETE',
       })
     ).map(() => undefined);
-  },
-
-  /** The skill AI agents follow for the caller's team's tasks. */
-  async getTeamTaskStandard() {
-    return (
-      await fetchWithAuth<TaskStandardResponse>(
-        `${authHost}/team/task-standard`,
-        { method: 'GET' }
-      )
-    ).map((result) => result);
-  },
-
-  /** Set the team's task standard skill, or clear it with `null` (admins). */
-  async patchTeamTaskStandard(args: PatchTaskStandardRequest) {
-    return (
-      await fetchWithAuth<TaskStandardResponse>(
-        `${authHost}/team/task-standard`,
-        { method: 'PATCH', body: JSON.stringify(args) }
-      )
-    ).map((result) => result);
   },
 
   async patchTeam(args: PatchTeamRequest) {

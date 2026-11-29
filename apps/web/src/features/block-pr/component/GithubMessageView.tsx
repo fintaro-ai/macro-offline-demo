@@ -2,12 +2,12 @@ import { Message } from '@channel/Message/Message';
 import { Thread } from '@channel/Thread/Thread';
 import { ThreadReplyRail } from '@channel/Thread/ThreadReplyRail';
 import type { MessageData } from '@core/messages/types';
+import MacroLogo from '@icon/macro-logo.svg';
 import type { GithubPullRequestComment } from '@service-storage/generated/schemas';
 import { Key } from '@solid-primitives/keyed';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { Button, cn } from '@ui';
 import { createSignal, onMount, Show } from 'solid-js';
-import MacroLogo from '../../../../branding/macro-logo.svg';
 
 import { githubAvatarUrl, githubDisplayLogin } from '../util/githubMarkdown';
 
@@ -182,7 +182,7 @@ function GithubCommentMessage(props: {
             )}
           </Show>
           <div class="grow shrink-0 min-w-0 flex items-center gap-1.5 justify-end">
-            <Message.Timestamp class="ml-auto shrink-0" format="dateAndTime" />
+            <Message.Timestamp class="ml-auto shrink-0" />
           </div>
         </Message.Slot>
         <Message.Slot placement="content" class="ph-no-capture">

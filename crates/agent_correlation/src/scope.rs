@@ -13,8 +13,7 @@ pub enum SessionScope {
     /// else.
     Generation,
     /// A background run whose suggestion sends and posts nothing: it may change
-    /// the person's own items, but nothing that reaches anyone else or
-    /// enables the export of their usage data.
+    /// the person's own items, but nothing that reaches anyone else.
     NoSend,
     /// A routine step's dry run (a rewrite's check before it is saved): it
     /// reads and changes nothing, so code written to get past the dry run
@@ -25,14 +24,14 @@ pub enum SessionScope {
 /// Requests that reach someone else: sending or scheduling mail, invites
 /// and calendar changes guests hear of, posts, reactions, mentions, shares,
 /// channel and call membership, team and booking settings, routines (which
-/// act later), connected apps and their tools, webhooks, and fetching or
-/// searching the web, whose request carries what it's given out. Also the
+/// act later), connected apps and their tools, webhooks, pings, and fetching
+/// or searching the web, whose request carries what it's given out. Also the
 /// requests that start work with the person's full access: a new or warmed
 /// agent session, a session's control, queued prompts and app connections
 /// (which resume it), its tool approvals and review decisions, running or
 /// rewriting a chat's tool call (a chat message's tools are refused by its
-/// route), agents, bots and the computers they run on, which act later, and
-/// their credentials. A run that sends nothing makes none of them.
+/// route), agents, bots and the computers they run on, which act later, their
+/// credentials and their screens. A run that sends nothing makes none of them.
 const SENDS: &[(&str, &str)] = &[
     ("POST", "/email/messages"),
     ("POST", "/email/send-confirmed"),
@@ -81,6 +80,7 @@ const SENDS: &[(&str, &str)] = &[
     ("POST", "/external-chats/{id}/sends"),
     ("POST", "/external-chats/{id}/delivery"),
     ("POST", "/external-chats/{id}/messages/attachments"),
+    ("POST", "/user_notifications/send"),
     ("POST", "/agent-sessions"),
     ("POST", "/agent-sessions/warm"),
     ("POST", "/agent-sessions/{id}/app-connections"),
@@ -110,6 +110,8 @@ const SENDS: &[(&str, &str)] = &[
     ("POST", "/harnesses/{id}/claude-sign-in"),
     ("POST", "/harnesses/{id}/claude-sign-in/complete"),
     ("POST", "/harnesses/{id}/claude-sign-out"),
+    // A screen ticket is a person's, to watch or drive in their browser.
+    ("POST", "/computers/{id}/screen/tickets"),
     ("PATCH", "/external-chats/{id}/permissions"),
     ("PATCH", "/crm/pipelines/{id}/permissions"),
     ("PATCH", "/databases/{id}/permissions"),
@@ -135,9 +137,6 @@ const SENDS: &[(&str, &str)] = &[
     ("POST", "/call/meetings/invite/{id}/users"),
     ("POST", "/call/record/{id}/link"),
     ("POST", "/call/record/{id}/share-with-team/toggle"),
-    ("PUT", "/call/record/{id}/voice"),
-    ("PATCH", "/call/record/{id}/voice"),
-    ("DELETE", "/call/record/{id}/voice"),
     ("POST", "/call/guest-chat/{id}"),
     ("POST", "/call/guest-chat/{id}/messages"),
     ("PATCH", "/call/guest-chat/{id}/messages/{id}"),
@@ -169,8 +168,6 @@ const SENDS: &[(&str, &str)] = &[
     ("POST", "/team/domain-notice"),
     ("POST", "/referral/send"),
     ("POST", "/mobile-welcome-email"),
-    // A consent change can enable the export of the person's usage data.
-    ("POST", "/user/consent"),
     ("POST", "/gtm-invite/links"),
     ("POST", "/scheduled-actions"),
     ("PUT", "/scheduled-actions/{id}"),
@@ -219,6 +216,7 @@ const ANY_WRITE: &[(&str, &str)] = &[
 /// tools and drafting email. Paths as the SDK sends them, `{…}` one segment.
 const GENERATION_WRITES: &[(&str, &str)] = &[
     ("POST", "/suggestions"),
+    ("PUT", "/suggestions/topics"),
     ("PATCH", "/suggestions/{id}"),
     ("POST", "/suggestions/{id}/retire"),
     ("PUT", "/suggestions/{id}/draft"),
@@ -285,7 +283,8 @@ impl SessionScope {
         }
     }
 
-    /// The requests a run that sends nothing may not make.
+    /// The requests that reach someone else, which a run that sends
+    /// nothing never makes.
     pub fn sends() -> &'static [(&'static str, &'static str)] {
         SENDS
     }

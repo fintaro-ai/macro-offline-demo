@@ -7,7 +7,6 @@ import { EntityIcon } from '@core/component/EntityIcon';
 import { useItemPreviewData } from '@core/component/ItemPreview';
 import { toast } from '@core/component/Toast/Toast';
 import { resolveBlockAlias, verifyBlockName } from '@core/constant/allBlocks';
-import { APP_NAME } from '@core/constant/appName';
 import { ENABLE_BLOCK_IN_BLOCK } from '@core/constant/featureFlags';
 import { canNestBlock, createBlockInstance } from '@core/orchestrator';
 import { blockElementSignal } from '@core/signal/blockElement';
@@ -16,7 +15,6 @@ import { copyBranchNameToClipboard } from '@core/util/branchName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { matches } from '@core/util/match';
-import { getWebOrigin } from '@core/util/webOrigin';
 import Minimize from '@icon/system/regular/arrows-in.svg';
 import SplitIcon from '@icon/system/regular/columns.svg';
 import DotsThree from '@icon/system/regular/dots-three.svg';
@@ -39,7 +37,6 @@ import {
 import {
   type AccessiblePreviewItem,
   isAccessiblePreviewItem,
-  isPreviewItemFailed,
   isPreviewItemNoAccess,
 } from '@queries/preview';
 import { blockNameToItemType } from '@service-storage/client';
@@ -177,11 +174,7 @@ export function DocumentCard(props: DocumentCardDecoratorProps) {
           when={props.blockName === 'form' && pollBodyHeight(props.previewData)}
         >
           {(height) => (
-            <Card
-              variant="filled"
-              depth={2}
-              class="my-2 overflow-hidden rounded-xl"
-            >
+            <Card variant="raised" depth={2} class="my-2 overflow-hidden">
               <PollCardPlaceholder
                 name={props.documentName}
                 bodyHeight={height()}
@@ -264,48 +257,15 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
     });
   };
 
-  const previewContext = createMemo<
-    Partial<PreviewState & { showDraftSelectorButton: boolean }>
-  >(() => {
-    return {
-      onChangePreviewHeight: (h: string) => resizePreview(h),
-      showDraftSelectorButton: true,
-      canvas: {
-        onLocationChange: (location) => {
-          const currentEditor = editor();
-          if (!currentEditor) return;
-          const focused = document.activeElement;
-          const restoreFocus =
-            focused instanceof HTMLElement &&
-            currentEditor.getElementByKey(props.key)?.contains(focused);
-          currentEditor.update(
-            () => {
-              $addUpdateTag(HISTORY_MERGE_TAG);
-              const node = $getNodeByKey(props.key);
-              if (!$isDocumentCardNode(node)) return;
-              node.setPreviewData({
-                view: location,
-              });
-            },
-            {
-              onUpdate: () => {
-                if (
-                  restoreFocus &&
-                  focused instanceof HTMLElement &&
-                  focused.isConnected
-                )
-                  focused.focus({ preventScroll: true });
-              },
-            }
-          );
-        },
-      },
-    };
-  });
+  const previewContext: PreviewState = {
+    onChangePreviewHeight: resizePreview,
+    showDraftSelectorButton: true,
+  };
 
-  const previewData = () => {
+  const initialPreviewParams = () => {
     const data = props.previewData;
-    if (data && 'view' in data) {
+    // Legacy camera data is an initial position for this preview.
+    if (data && typeof data === 'object' && 'view' in data) {
       return { view: data.view };
     }
     return {};
@@ -372,8 +332,8 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
         resolveBlockAlias(verifyBlockName(props.blockName)),
         i.id,
         {
-          params: previewData(),
-          nested: { parentContext: previewContext() },
+          params: initialPreviewParams(),
+          nested: { parentContext: previewContext },
         }
       );
       if (!preview) return;
@@ -467,7 +427,11 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
 
   const handleCopy = async () => {
     try {
-      let link = `${getWebOrigin()}/app/${props.blockName}/${props.documentId}`;
+      let hostname = window.location.hostname.replace('www.', '').toLowerCase();
+      if (hostname === 'localhost') {
+        hostname = 'dev.macro.com';
+      }
+      let link = `https://${hostname}/app/${props.blockName}/${props.documentId}`;
 
       if (props.blockParams && Object.keys(props.blockParams).length > 0) {
         const queryParams = new URLSearchParams(props.blockParams).toString();
@@ -482,14 +446,20 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
     }
   };
 
-  // The node is shared, so only a preview with a name changes the one it has:
-  // "Deleted", like "No Access", is how it reads for this viewer alone.
   createEffect(() => {
     const i = item();
     if (!i || i.loading) return;
     if (i.access === 'access') {
       editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
         [props.documentId]: i.name,
+      });
+    } else if (i.access === 'no_access') {
+      editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
+        [props.documentId]: 'No Access',
+      });
+    } else if (i.access === 'does_not_exist') {
+      editor()?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
+        [props.documentId]: 'Deleted',
       });
     }
   });
@@ -629,7 +599,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                 <Show when={canOpenInChat()}>
                   <Dropdown.Item onSelect={handleOpenInChat}>
                     <Sparkle class="size-4 shrink-0" />
-                    <span class="flex-1 truncate">Ask {APP_NAME}</span>
+                    <span class="flex-1 truncate">Ask Macro</span>
                   </Dropdown.Item>
                 </Show>
                 <Dropdown.CopyItem
@@ -672,7 +642,7 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
 
   return (
     <Card
-      variant="filled"
+      variant="raised"
       depth={2}
       ref={(el) => {
         setContainerRef(el);
@@ -680,10 +650,8 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
       }}
       contentEditable={false}
       class={cn(
-        'my-2 rounded-xl no-select-children select-none overflow-hidden',
-        isSelectedAsNode() &&
-          !channelMessageId() &&
-          'border-[color-mix(in_oklch,var(--color-edge)_80%,var(--color-ink))] ring-2 ring-edge-muted',
+        'my-2 no-select-children select-none overflow-hidden',
+        isSelectedAsNode() && !channelMessageId() && 'outline-4 outline-edge',
         resizable() && 'resize-y shrink-0 min-h-80'
       )}
       style={{
@@ -789,14 +757,6 @@ function DocumentCardInner(props: DocumentCardDecoratorProps) {
                 : `This ${cardNoun()} was deleted`}
             </div>
           )}
-        </Match>
-        <Match when={isPreviewItemFailed(item())}>
-          <div
-            role="status"
-            class="flex flex-1 items-center justify-center p-4 text-sm text-ink-muted"
-          >
-            {`Couldn’t load this ${cardNoun()}`}
-          </div>
         </Match>
       </Switch>
     </Card>

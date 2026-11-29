@@ -83,35 +83,3 @@ fn document_comment_grants_write_only_comment_marks_and_surfaces_require_edit() 
         }
     }
 }
-
-#[test]
-fn an_empty_permissions_secret_decodes_no_token() {
-    let document = macro_sync_service_jwt::encode(
-        &serde_json::json!({"document_id": ID, "access_level": "edit", "exp": usize::MAX / 2}),
-        "",
-    )
-    .unwrap();
-    let surface = macro_sync_service_jwt::session::encode_surface(
-        &SurfaceClaims {
-            session_kind: SurfaceSessionKind::Surface,
-            surface_id: ID.parse().unwrap(),
-            user_id: Some("user".into()),
-            access_level: SurfaceAccessLevel::Edit,
-            actor: None,
-            exp: usize::MAX / 2,
-            iss: macro_sync_service_jwt::ISSUER.into(),
-        },
-        "",
-    )
-    .unwrap()
-    .into_inner();
-    let identity = SessionIdentity::new(SessionKind::Surface, ID).unwrap();
-
-    assert_eq!(
-        (
-            decode_document_token(document.as_str(), "").is_err(),
-            decode_surface_token(&surface, "", &identity).is_err(),
-        ),
-        (true, true)
-    );
-}

@@ -11,7 +11,6 @@ use macro_axum_utils::compose_layers;
 use macro_tower_layers::MacroRequestIdAndTracingLayer;
 use model::version::{ServiceNameState, VersionedApiServiceName, validate_api_version};
 use search_service::SearchHandlerState;
-use std::sync::Arc;
 use std::time::Duration;
 use tower::ServiceBuilder;
 use tower_http::compression::CompressionLayer;
@@ -22,6 +21,7 @@ use utoipa_swagger_ui::SwaggerUi;
 pub(crate) mod context;
 mod saved_views;
 mod sync;
+mod task_templates;
 pub(crate) mod util;
 
 // Middleware
@@ -53,17 +53,11 @@ pub const MACRO_INTERNAL_USER_ID: &str = "macro|INTERNAL@macro.com";
 
 pub(crate) async fn setup_and_serve(state: ApiContext) -> anyhow::Result<()> {
     let sync_sessions = state.sync_sessions.clone();
-    let artifact_content = state.artifact_content.clone();
     let correlation = agent_correlation::inbound::CorrelationState::new(
         state.db.clone(),
         state.jwt_validation_args.clone(),
     );
-    let usage_state = state.usage_state.clone();
-    let api = api_router(state.clone())
-        .layer(axum::middleware::from_fn_with_state(
-            usage_state,
-            macro_middleware::usage::track_api_usage,
-        ))
+    let app = api_router(state.clone())
         .layer(axum::middleware::from_fn_with_state(
             correlation,
             agent_correlation::inbound::propagate,
@@ -98,13 +92,6 @@ pub(crate) async fn setup_and_serve(state: ApiContext) -> anyhow::Result<()> {
             SwaggerUi::new("/dss/docs")
                 .url("/dss/api-doc/openapi.json", swagger::ApiDoc::openapi()),
         );
-    // Artifact pages run agent-written scripts on their own origin: requests
-    // for that host reach only the content router, and no other host reaches it.
-    let app = artifacts::inbound::content_router::dispatch_by_host(
-        api,
-        artifacts::inbound::content_router::content_router(artifact_content.state),
-        artifact_content.origin,
-    );
 
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{}", state.config.port))
         .await
@@ -213,8 +200,7 @@ fn api_router(state: ApiContext) -> Router {
             cal::inbound::cal_webhook_router::cal_webhook_router(state.cal_webhook_state.clone()),
         );
 
-    // Internal call routes authenticate transcription and voice workers with
-    // separate credentials; they never use browser account authentication.
+    // Internal call router — agent-authenticated via x-macro-internal-call header.
     let internal_call_router = Router::new().nest(
         "/call",
         call::inbound::axum_router::internal_call_router(state.call_internal_state.clone()),
@@ -231,10 +217,6 @@ fn api_router(state: ApiContext) -> Router {
             github::inbound::github_sync_router::github_sync_router(
                 github_sync_service_router_state,
             ),
-        )
-        .nest(
-            "/artifacts",
-            artifacts::inbound::axum_router::artifacts_router(state.artifacts_state.clone()),
         )
         .nest(
             "/documents",
@@ -321,9 +303,6 @@ fn api_router(state: ApiContext) -> Router {
             sync_service_hex::inbound::axum_router::sync_service_router(
                 sync_service_hex::inbound::axum_router::SyncServiceRouterState {
                     service: state.sync_service_client.clone(),
-                    access: Arc::new(crate::outbound::wakeup_access::EntityWakeupAccess(
-                        state.entity_access_service.clone(),
-                    )),
                     authorization_state: state.authorization_state.clone(),
                 },
             ),
@@ -384,6 +363,15 @@ fn api_router(state: ApiContext) -> Router {
             channel_labels::inbound::axum_router::channel_labels_router(
                 state.channel_labels_state.clone(),
             ),
+        )
+        .nest(
+            "/time",
+            time_tracking::inbound::axum_router::time_tracking_router(
+                state.time_tracking_state.clone(),
+            )
+            .merge(time_tracking::inbound::report_router::time_report_router(
+                state.time_report_state.clone(),
+            )),
         )
         .nest(
             "/channel-sections",
@@ -499,6 +487,9 @@ fn api_router(state: ApiContext) -> Router {
                 )
                 .merge(crm::inbound::pipeline_workflows::router(
                     state.pipeline_workflow_state.clone(),
+                ))
+                .merge(crm::inbound::record_merge::router(
+                    state.merge_state.clone(),
                 )),
         )
         .merge(
@@ -529,9 +520,6 @@ fn api_router(state: ApiContext) -> Router {
                     sync_service_hex::inbound::axum_router::sync_service_router(
                         sync_service_hex::inbound::axum_router::SyncServiceRouterState {
                             service: state.sync_service_client.clone(),
-                            access: Arc::new(crate::outbound::wakeup_access::EntityWakeupAccess(
-                                state.entity_access_service.clone(),
-                            )),
                             authorization_state: state.authorization_state.clone(),
                         },
                     ),
@@ -542,6 +530,7 @@ fn api_router(state: ApiContext) -> Router {
         )
         .nest("/recents", recents::router())
         .nest("/saved_views", saved_views::router())
+        .nest("/task_templates", task_templates::router())
         .nest(
             "/passwords",
             passwords::inbound::router::router(state.passwords_state.clone()).merge(

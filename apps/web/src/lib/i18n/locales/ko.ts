@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import type { PartialDictionary } from '../dictionary';
 
 export default {
@@ -116,7 +115,7 @@ export default {
     agentDescription: '에이전트 세션 만들기',
     agentHint: '전용 에이전트 세션',
     routineLabel: '루틴',
-    routineDescription: `일정 또는 ${APP_NAME} 활동에 따라 모델이나 에이전트 실행`,
+    routineDescription: '일정 또는 Macro 활동에 따라 모델이나 에이전트 실행',
     routineHint: '일정 및 활동 트리거',
     databaseLabel: '데이터베이스',
     databaseDescription: '데이터베이스 만들기',
@@ -321,7 +320,8 @@ export default {
     projectExample3: '마이그레이션',
     projectShortTagline: '관련 작업 정리',
     reminderTagline: '원하는 시간에 나에게 알림',
-    reminderDetails: `다시 확인하고 싶은 일에 리마인더를 설정합니다.\n시간을 선택하면 ${APP_NAME}가 다시 알려 줍니다.`,
+    reminderDetails:
+      '다시 확인하고 싶은 일에 리마인더를 설정합니다.\n시간을 선택하면 Macro가 다시 알려 줍니다.',
     reminderExample1: '다시 전화하기',
     reminderExample2: '금요일에 확인하기',
     reminderExample3: '라이선스 갱신',
@@ -399,7 +399,8 @@ export default {
     guideProject: '공동 목표를 중심으로 관련 작업을 묶습니다.',
     guideTag: '작업에 태그를 붙여 프로젝트 전반에서 정리하고 필터링합니다.',
     guideConversation: '기존 에이전트와 대화를 시작합니다.',
-    guideWorkAgent: `지침과 ${APP_NAME} 워크스페이스 접근 권한을 갖춘 어시스턴트를 만듭니다.`,
+    guideWorkAgent:
+      '지침과 Macro 워크스페이스 접근 권한을 갖춘 어시스턴트를 만듭니다.',
     guideCodingAgent: '연결된 코딩 환경에서 작동하는 에이전트를 만듭니다.',
     guideRoutine: '정기 일정에 따라 실행되는 에이전트를 설정합니다.',
     guideCompany: '조직과 소속 인물, 조직과의 관계를 추적합니다.',
@@ -505,6 +506,9 @@ export default {
       other: '항목 {{count}}개를 삭제했습니다',
     },
     toastDeleteFailed: '삭제하지 못했습니다',
+    toastPropertySet: {
+      other: '{{property}}: 항목 {{count}}개에 설정했습니다',
+    },
     toastAddedToFavorites: '즐겨찾기에 추가했습니다',
     toastAddedCountToFavorites: {
       other: '항목 {{count}}개를 즐겨찾기에 추가했습니다',
@@ -654,7 +658,7 @@ export default {
     more: '더보기',
     moreOptions: '옵션 더보기',
     create: '만들기',
-    getMobileApp: '모바일 앱 받기',
+    downloads: '다운로드',
     signedInAs: '{{name}}(으)로 로그인됨',
     customizeSidebar: '사이드바 맞춤 설정',
     customizeSidebarDescription:
@@ -665,16 +669,21 @@ export default {
     reorderItem: '{{label}} 순서 변경',
     updateAvailable: '업데이트 가능',
     updateNewVersionTitle: '새 버전 사용 가능',
-    updateWebDescription: `${APP_NAME}의 새 버전이 준비되었습니다. 페이지를 새로고침하면 사용할 수 있습니다.`,
-    updateWebFailedLoadDescription: `새 버전이 출시되어 ${APP_NAME}의 일부를 불러오지 못했습니다. 페이지를 새로고침하면 사용할 수 있습니다.`,
+    updateWebDescription:
+      'Macro의 새 버전이 준비되었습니다. 페이지를 새로고침하면 사용할 수 있습니다.',
+    updateWebFailedLoadDescription:
+      '새 버전이 출시되어 Macro의 일부를 불러오지 못했습니다. 페이지를 새로고침하면 사용할 수 있습니다.',
     updateReload: '새로고침',
     updateReadyTitle: '업데이트 준비 완료',
-    updateBundleDescription: `${APP_NAME} 데스크톱 앱의 새 버전을 다운로드했습니다. 업데이트하면 사용할 수 있습니다.`,
+    updateBundleDescription:
+      'Macro 데스크톱 앱의 새 버전을 다운로드했습니다. 업데이트하면 사용할 수 있습니다.',
     updateAction: '업데이트',
     updateDesktopReadyTitle: '데스크톱 앱 업데이트 준비 완료',
-    updateNativeDescription: `${APP_NAME}를 다시 시작해 설치하거나, 계속 작업하면 종료할 때 설치됩니다.`,
+    updateNativeDescription:
+      'Macro를 다시 시작해 설치하거나, 계속 작업하면 종료할 때 설치됩니다.',
     updateRestartAndUpdate: '다시 시작 및 업데이트',
-    updateNativePreparingDescription: `업데이트를 설치하기 위해 ${APP_NAME}를 다시 시작하기 전에 작업 내용을 저장하는 중입니다.`,
+    updateNativePreparingDescription:
+      '업데이트를 설치하기 위해 Macro를 다시 시작하기 전에 작업 내용을 저장하는 중입니다.',
     updatePreparingRestart: '다시 시작 준비 중…',
   },
   settingsLanguage: {
@@ -685,7 +694,8 @@ export default {
     teamLanguageAdminOnly: '팀 관리자만 팀 언어를 변경할 수 있습니다.',
     yourLanguage: '내 언어',
     yourLanguageDescription: '나에게만 팀 언어 대신 적용됩니다.',
-    yourLanguageNoTeamDescription: `${APP_NAME}가 나에게 표시되는 언어입니다. 자동으로 설정하면 브라우저 언어를 따릅니다.`,
+    yourLanguageNoTeamDescription:
+      'Macro가 나에게 표시되는 언어입니다. 자동으로 설정하면 브라우저 언어를 따릅니다.',
     useTeamLanguage: '팀 언어 사용({{language}})',
     automatic: '자동({{language}})',
     teamAutomatic: '자동(각 구성원의 브라우저 언어)',
@@ -712,8 +722,10 @@ export default {
     tabShortcuts: '키보드 단축키',
     tabUsage: '사용량',
     tabBilling: '결제',
+    tabDownloads: '다운로드',
+    tabIosApp: 'iOS 앱',
+    tabAndroidApp: 'Android 앱',
     tabDesktopApp: '데스크톱 앱',
-    tabMobileApp: '모바일 앱',
     tabTags: '태그',
     tabIntegrations: '통합',
     tabRuntimes: '머신',
@@ -733,7 +745,6 @@ export default {
       '설정을 찾을 수 없습니다. “서명”, “테마”, “캘린더”로 검색해 보세요.',
     backToSettings: '설정으로 돌아가기',
     closeSettings: '설정 닫기',
-    goToTab: '설정 탭 {{number}}(으)로 이동',
     editProfile: '프로필 편집',
     logOut: '로그아웃',
     yourAccount: '내 계정',

@@ -3,10 +3,7 @@ use std::time::Duration;
 use macro_env::Environment;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
-use super::{
-    ProbeOutcome, connect_options, connection_wait, primary_limits, readonly_limits,
-    session_access_pool,
-};
+use super::{ProbeOutcome, connect_options, connection_wait, primary_limits, readonly_limits};
 
 #[test]
 fn reader_limits_are_set_apart_from_the_primary() {
@@ -32,21 +29,6 @@ fn sessions_carry_the_service_name() {
         options.get_application_name(),
         Some("document_storage_service")
     );
-}
-
-#[tokio::test]
-async fn session_access_has_its_own_connection_budget() {
-    let primary = PgPoolOptions::new()
-        .max_connections(50)
-        .connect_lazy_with(connect_options("postgres://user@localhost/macrodb").unwrap());
-    let session_access = session_access_pool(&primary);
-
-    assert_eq!(session_access.options().get_max_connections(), 8);
-    assert_eq!(
-        session_access.connect_options().get_application_name(),
-        Some("document_storage_service_session_access")
-    );
-    assert_eq!(primary.options().get_max_connections(), 50);
 }
 
 #[sqlx::test(migrations = false)]

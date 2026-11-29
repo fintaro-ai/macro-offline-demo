@@ -1,7 +1,6 @@
 import { SearchBar } from '@app/components/view-shell';
 import { ViewSkeleton } from '@app/components/view-shell/ViewSkeleton';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { isMobile } from '@core/mobile/isMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
 import NotePencilIcon from '@phosphor/note-pencil.svg';
@@ -111,8 +110,8 @@ export function WhatsAppPage(props: {
     // the authority either way.
     toast.success(
       result.value.remoteUnlinkRequested
-        ? `Disconnected. ${APP_NAME} will disappear from WhatsApp → Linked devices on your phone shortly.`
-        : `Disconnected in ${APP_NAME}. To finish, remove ${APP_NAME} under WhatsApp → Linked devices on your phone.`
+        ? 'Disconnected. Macro will disappear from WhatsApp → Linked devices on your phone shortly.'
+        : 'Disconnected in Macro. To finish, remove Macro under WhatsApp → Linked devices on your phone.'
     );
   };
 
@@ -263,7 +262,7 @@ export function WhatsAppPage(props: {
                           <p class="px-4 py-2 text-sm text-ink-extra-muted">
                             {searching()
                               ? 'No chats or contacts match your search. To message someone else, start a new chat with their number.'
-                              : `Every WhatsApp chat you can add is already in ${APP_NAME}.`}
+                              : 'Every WhatsApp chat you can add is already in Macro.'}
                           </p>
                         </Show>
                         <Show when={sections().unsupported.length}>
@@ -296,7 +295,7 @@ export function WhatsAppPage(props: {
                 open={confirmingDisconnect()}
                 onOpenChange={setConfirmingDisconnect}
                 title="Disconnect WhatsApp?"
-                body={`${APP_NAME} stops syncing and sending from this account. Chats and their history stay in ${APP_NAME}.`}
+                body="Macro stops syncing and sending from this account. Chats and their history stay in Macro."
                 confirmLabel="Disconnect"
                 tone="danger"
                 pending={whatsapp.isDisconnecting()}

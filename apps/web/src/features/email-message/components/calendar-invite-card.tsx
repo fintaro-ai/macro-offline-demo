@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { openExternalUrl } from '@core/util/url';
 import CalendarBlank from '@icon/system/regular/calendar-blank.svg';
 import CalendarCheck from '@icon/system/regular/calendar-check.svg';
@@ -180,10 +179,7 @@ export function CalendarInviteCard(props: {
       );
   const fallbackStatus = () =>
     match(props.actions?.resolution?.kind)
-      .with(
-        'disconnected',
-        () => `Connect a calendar to respond from ${APP_NAME}.`
-      )
+      .with('disconnected', () => 'Connect a calendar to respond from Macro.')
       .with(
         'ambiguous',
         () =>

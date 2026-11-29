@@ -60,12 +60,7 @@ impl CompletionThinking {
     fn params(self, model: &str) -> Option<serde_json::Value> {
         match self {
             Self::Default => None,
-            Self::Low => {
-                // A provider without a key has no params; the completion that
-                // follows reports it.
-                let router = ModelRouter::shared().ok()?;
-                self.params_for(&router.route_or_default(model).ok()?)
-            }
+            Self::Low => self.params_for(&ModelRouter::shared().ok()?.route_or_default(model)),
         }
     }
 

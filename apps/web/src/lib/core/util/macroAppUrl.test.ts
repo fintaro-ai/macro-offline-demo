@@ -8,7 +8,6 @@ vi.mock('@core/util/platform', () => ({
 
 afterEach(() => {
   vi.mocked(isTauri).mockReturnValue(false);
-  vi.unstubAllEnvs();
 });
 
 // jsdom's window.location.hostname is 'localhost', which
@@ -112,17 +111,6 @@ describe('parseInternalAppLink', () => {
         value: original,
       });
     }
-  });
-
-  it('accepts the configured self-hosted origin under Tauri', () => {
-    vi.mocked(isTauri).mockReturnValue(true);
-    vi.stubEnv('VITE_APP_ORIGIN', 'https://app.example.test');
-    expect(parseInternalAppLink('https://app.example.test/app/md/abc')).toEqual(
-      { path: '/md/abc', query: '' }
-    );
-    expect(parseInternalAppLink('https://other.example.test/app/md/abc')).toBe(
-      null
-    );
   });
 
   it('rejects invalid urls', () => {

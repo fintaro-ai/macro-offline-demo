@@ -17,8 +17,6 @@ export interface CallTokenResponse {
   channelId?: CallTokenResponseChannelId;
   /** RTC participant identity. */
   participantId: string;
-  /** Whether this deployment records and transcribes calls. */
-  recordingEnabled: boolean;
   /** The RTC room name. */
   roomName: string;
   /** The RTC server URL for the frontend SDK to connect to. */

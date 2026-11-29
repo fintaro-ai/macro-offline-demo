@@ -1,3 +1,8 @@
+import { AGENT_SCREEN_ROUTE_ID } from '@app/features/agent-screen/core/route';
+import {
+  AGENTS_ARCHIVE_ROUTE_ID,
+  AGENTS_ARCHIVE_VIEW_ID,
+} from '@app/features/agents-view/archive-navigation';
 import { agentsRouteSegments } from '@app/features/agents-view/core/route';
 import { agentDetailSearch } from '@app/features/block-agent/agent-route';
 import {
@@ -68,7 +73,10 @@ import { pdfDetailSearch } from '@block-pdf/pdf-route';
 import { decodeLegacyPair } from '@components/app/split-layout/split-router/legacy-route';
 import { uuidRouteReference } from '@components/app/split-layout/split-router/mention-links';
 import { DEV_MODE_ENV, LOCAL_ONLY } from '@core/constant/featureFlags';
-import { settingsTabToSlug } from '@core/constant/settingsTabsConfig';
+import {
+  settingsSlugToTab,
+  settingsTabToSlug,
+} from '@core/constant/settingsTabsConfig';
 import { COMMENT_LINK_PARAM } from '@core/messages/comment-link';
 import { z } from 'zod';
 import { APP_ROUTE_ID, NOT_FOUND_ROUTE_ID } from './app-route';
@@ -168,6 +176,17 @@ export const loginPopupSuccessRoute = defineRoute({
   externalSearch: '*',
 });
 
+/**
+ * GitHub's connect step: starts the Macro GitHub account link, which is
+ * GitHub's connection, then returns to Settings → Integrations. Registered
+ * with the sign-in pages so `:documentType/:documentId` never claims it.
+ */
+export const githubConnectRoute = defineRoute({
+  id: 'github-connect',
+  path: 'connect/github',
+  externalSearch: '*',
+});
+
 export const loginRoute = defineRoute({
   id: 'login',
   path: 'login',
@@ -181,9 +200,8 @@ export const welcomeRoute = defineRoute({
 });
 
 /**
- * Mobile-web visitors can't sign up on a phone, so instead of pushing them
- * through Google SSO + onboarding we capture their email and email them a
- * link to open on desktop. The marketing site redirects mobile browsers here.
+ * The retired phone email capture. Phones now sign up like desktop, so old
+ * links forward to /signup with their query.
  */
 export const mobileEmailSignupRoute = defineRoute({
   id: 'mobile-email-signup',
@@ -420,7 +438,10 @@ export const settingsRoute = defineRoute({
   id: 'settings',
   path: 'settings/:tab?',
   params: z.object({
-    tab: z.string().default(settingsTabToSlug('Account')),
+    tab: z
+      .string()
+      .refine((tab) => settingsSlugToTab(tab) !== undefined)
+      .default(settingsTabToSlug('Account')),
   }),
   claim: () => ({ namespace: 'component', id: 'settings' }),
   externalSearch: ['pair', 'createAgent'],
@@ -430,6 +451,14 @@ export const settingsRoute = defineRoute({
 // a conversation swaps the pane beside the sidebar instead of rebuilding both.
 const AGENTS_WORKSPACE_MOUNT = 'agents-workspace';
 
+export const agentsArchiveRoute = defineRoute({
+  info: OPEN_TO_AGENTS,
+  id: AGENTS_ARCHIVE_ROUTE_ID,
+  path: 'agents/archive',
+  mountKey: AGENTS_WORKSPACE_MOUNT,
+  search: '*' as const,
+  claim: () => ({ namespace: 'component', id: AGENTS_ARCHIVE_VIEW_ID }),
+});
 export const agentsRoute = defineRoute({
   info: OPEN_TO_AGENTS,
   id: 'agents',
@@ -712,7 +741,7 @@ export const projectDetailRoute = defineRoute({
   path: 'projects/:projectId/:section',
   params: z.object({
     projectId: z.string().uuid(),
-    section: z.enum(['overview', 'tasks']),
+    section: z.enum(['overview', 'tasks', 'time']),
   }),
   remountKey: ({ projectId }) => projectId,
   claim: ({ projectId }) => ({
@@ -727,6 +756,26 @@ export const tasksProjectsRoute = defineRoute({
   id: 'tasks-projects',
   path: 'projects',
   params: z.object({}).transform(() => ({ projectsTab: 'projects' as const })),
+});
+
+/** Time across projects: the viewer's week, or their team's. */
+export const tasksTimeRoute = defineRoute({
+  info: OPEN_TO_AGENTS,
+  id: 'tasks-time',
+  path: 'time/:timeView',
+  params: z.object({ timeView: z.enum(['week', 'team']) }),
+});
+
+/** A task opened from My week or Team, shown in their place. */
+export const tasksTimeTaskRoute = defineRoute({
+  info: OPEN_TO_AGENTS,
+  id: 'tasks-time-task',
+  path: 'task/:taskId',
+  params: z.object({ taskId: z.string().min(1) }),
+  remountKey: ({ taskId }) => taskId,
+  claim: ({ taskId }) => ({ namespace: 'block', id: `md:${taskId}` }),
+  toReference: ({ taskId }) => uuidRouteReference(taskId, 'task'),
+  externalSearch: Object.values(MARKDOWN_URL_PARAMS),
 });
 
 export const tasksSplitRoute = defineRoute({
@@ -781,6 +830,17 @@ export const bookingLinksRoute = defineRoute({
   path: 'scheduling',
   search: [bookingLinksSearch.namespace],
 });
+// Native views use the view- prefix for the split-content round trip.
+export const calendarSearchRoute = defineRoute({
+  info: OPEN_TO_AGENTS,
+  id: 'view-calendar-search',
+  path: 'calendar/search',
+});
+export const calendarSettingsRoute = defineRoute({
+  info: OPEN_TO_AGENTS,
+  id: 'view-calendar-settings',
+  path: 'calendar/settings',
+});
 export const calendarSplitRoute = defineRoute({
   info: OPEN_TO_AGENTS,
   id: CALENDAR_ROUTE_ID,
@@ -823,6 +883,18 @@ export const callDetailRoute = defineRoute({
   externalSearch: [CALL_URL_PARAMS.transcriptId, CALL_URL_PARAMS.messageId],
   remountKey: ({ callId }) => callId,
   claim: ({ callId }) => ({ namespace: 'block', id: `call:${callId}` }),
+});
+
+/** An agent teammate's computer screen: watch it, and take over (`agent-screen`). */
+export const agentScreenRoute = defineRoute({
+  id: AGENT_SCREEN_ROUTE_ID,
+  path: 'screen/:harnessId',
+  params: z.object({ harnessId: z.string().min(1) }),
+  remountKey: ({ harnessId }) => harnessId,
+  claim: ({ harnessId }) => ({
+    namespace: 'component',
+    id: `${AGENT_SCREEN_ROUTE_ID}:${harnessId}`,
+  }),
 });
 
 export const companiesRoute = defineRoute({

@@ -19,7 +19,8 @@ env_vars! {
 }
 
 maybe_env_vars! {
-    /// PostHog project key the Outlook sync's feature flags are read with.
+    /// PostHog project key the Outlook sync's and the contacts list writes'
+    /// feature flags are read with.
     pub struct PosthogApiKey;
     /// PostHog host; defaults to the project's US region.
     pub struct PosthogHost;
@@ -48,14 +49,6 @@ pub struct Config {
     /// its own `ModifyMessageLabels`.
     #[macro_config_default(false)]
     pub gmail_label_write_batches_enabled: bool,
-    /// Sync Gmail mailboxes through the Google API. Off, Google accounts
-    /// connect for their calendar alone: `/email/init` provisions no Gmail
-    /// watch, history or backfill, sign-in provisions no inbox, and Gmail
-    /// watch renewal, contact sync and push notifications stop for every
-    /// Gmail link. Calendar sync is unaffected. Must match the authentication
-    /// service's `GMAIL_MAILBOX_ENABLED`, which decides what consent asks for.
-    #[macro_config_default(false)]
-    pub gmail_mailbox_enabled: bool,
     /// The connection URL for the macrodb instance this application should use.
     /// For deployed applications, this is a secret stored in AWS Secrets Manager.
     pub macro_db_url: MacroDbUrl,
@@ -172,8 +165,8 @@ pub struct Config {
     /// The internal api key
     pub internal_api_key: InternalApiKey,
 
-    /// PostHog project key (optional). Without one, the Outlook sync's
-    /// feature flags read off.
+    /// PostHog project key (optional). Without one, the Outlook sync's and
+    /// the contacts list writes' feature flags read off.
     pub posthog_api_key: PosthogApiKey,
 
     /// PostHog host (optional).

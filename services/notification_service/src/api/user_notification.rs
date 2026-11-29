@@ -1,11 +1,11 @@
 use std::{collections::HashSet, sync::LazyLock};
 
 use ::notification::domain::models::UserNotificationRow;
-use axum::{Json, extract::State, http::StatusCode};
+use axum::extract::State;
 use chrono::{DateTime, Utc};
 use email_formatting::EmailDigestNotification;
 use itertools::{Either, Itertools};
-use macro_authorization::{MacroAuthorizationExtractor, UserOnly, UserOrInternal};
+use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
 use macro_user_id::user_id::MacroUserIdStr;
 use model_entity::Entity;
 use model_error_response::ErrorResponse;
@@ -27,7 +27,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::api::context::{AuthorizationService, RecentNotifications};
+use crate::api::context::AuthorizationService;
 
 /// The types of notifications that are blockable
 pub(crate) static BLOCKABLE_NOTIFICATIONS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
@@ -64,6 +64,7 @@ pub(crate) static BLOCKABLE_NOTIFICATIONS: LazyLock<HashSet<&'static str>> = Laz
         model_notifications::RoutineRunFinishedMetadata::TYPE_NAME,
         model_notifications::AgentSignInExpiryMetadata::TYPE_NAME,
         model_notifications::ComputerSetupMetadata::TYPE_NAME,
+        model_notifications::PingMetadata::TYPE_NAME,
         model_notifications::RuntimeAccessRemovedMetadata::TYPE_NAME,
     ])
 });
@@ -144,54 +145,6 @@ pub struct GetAllUserNotificationsResponse {
     pub items: Vec<ApiUserNotification>,
     /// The next page cursor if it exists.
     pub next_cursor: Option<String>,
-}
-
-/// Read the authenticated user's latest notification rows for reconnect catch-up.
-#[utoipa::path(
-    get,
-    operation_id = "list_recent_notifications",
-    path = "/v1/user_notifications/recent",
-    responses(
-        (status = 200, body = [ApiUserNotification]),
-        (status = 401, body = ErrorResponse),
-        (status = 403, body = ErrorResponse),
-        (status = 500, body = ErrorResponse),
-    )
-)]
-pub(super) async fn list_recent_notifications(
-    State(service): State<RecentNotifications>,
-    user: MacroAuthorizationExtractor<AuthorizationService, UserOnly>,
-) -> Result<Json<Vec<ApiUserNotification>>, (StatusCode, Json<ErrorResponse<'static>>)> {
-    let rows = service
-        .list(user.authorization.macro_user_id)
-        .await
-        .map_err(|_| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(ErrorResponse {
-                    message: "failed to get recent notifications".into(),
-                }),
-            )
-        })?;
-
-    Ok(Json(typed_recent_notifications(rows)))
-}
-
-fn typed_recent_notifications(
-    rows: Vec<UserNotificationRow<serde_json::Value>>,
-) -> Vec<ApiUserNotification> {
-    rows.into_iter()
-        .filter_map(|row| {
-            let notification_id = row.notification_id;
-            match row.into_tagged().deserialize_metadata() {
-                Ok(row) => Some(ApiUserNotification::from_notification(row)),
-                Err(_) => {
-                    tracing::warn!(%notification_id, "skipping invalid recent notification metadata");
-                    None
-                }
-            }
-        })
-        .collect()
 }
 
 /// Convert a [`UserNotificationRow<serde_json::Value>`] into a

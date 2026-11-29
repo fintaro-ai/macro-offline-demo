@@ -18,11 +18,6 @@ where
     let link_id = request.attempt;
     tracing::info!(fusionauth_user_id = %request.actor_fusion_id, ?link_id, "Init called");
     let mut completed_google_grant = None;
-    // Whether the link this connect provisions syncs Gmail. False for a Google
-    // account connected for its calendar alone: its grant lacks the mailbox
-    // scope, or this deployment does not request it (`GMAIL_MAILBOX_ENABLED`).
-    // Such a link gets no Gmail watch, history cursor, backfill or contacts.
-    let mut syncs_mailbox = true;
     let link = if let Some(link_id) = link_id {
         let attempt = service
             .links
@@ -34,7 +29,6 @@ where
         }
         let completed_grant = CompletedGoogleGrant::from_attempt(&attempt);
         completed_google_grant = Some(completed_grant.clone());
-        syncs_mailbox = service.gmail_mailbox_enabled && completed_grant.grants_mailbox();
         if attempt.owner.to_string() != request.actor_fusion_id {
             return Err(ConnectionError::AttemptOwnerMismatch);
         }
@@ -99,7 +93,11 @@ where
                 .to_string();
             let provisional =
                 new_gmail_link(child_fusion_id, child_macro_id_owned, linked_email.clone())?;
-            let cursor = start_mailbox_sync(service, &provisional, syncs_mailbox).await?;
+            let cursor = service
+                .provider
+                .register_watch(&provisional)
+                .await
+                .map_err(classify_provider_init_error)?;
             service
                 .transactions
                 .bootstrap(
@@ -107,32 +105,17 @@ where
                     &linked_email,
                     child_macro_id,
                     provisional,
-                    cursor.as_deref(),
+                    &cursor,
                 )
                 .await?
         } else {
-            let existing_link = service
+            if let Some(existing_link_id) = service
                 .links
                 .link_for_grant(&request.actor_fusion_id, &linked_email)
                 .await
-                .map_err(|error| database(error, "Failed to check existing link by email"))?;
-            if let Some(existing_link_id) = existing_link {
+                .map_err(|error| database(error, "Failed to check existing link by email"))?
+            {
                 refuse_departing(&service.links, existing_link_id).await?;
-            }
-            // A calendar-only link whose new grant brings the mailbox continues
-            // below, where the mailbox is provisioned on the same row: the link
-            // upsert keys on account, address and provider.
-            let gains_mailbox = match existing_link {
-                Some(link) if syncs_mailbox => !service
-                    .links
-                    .link_has_mailbox(link)
-                    .await
-                    .map_err(|error| {
-                        database(error, "Failed to check whether the link syncs Gmail")
-                    })?,
-                _ => false,
-            };
-            if let Some(existing_link_id) = existing_link.filter(|_| !gains_mailbox) {
                 let applied = grants::apply_and_consume(
                     &service.grants,
                     existing_link_id,
@@ -202,10 +185,14 @@ where
                 request.actor_macro_id.clone(),
                 linked_email,
             )?;
-            let cursor = start_mailbox_sync(service, &provisional, syncs_mailbox).await?;
+            let cursor = service
+                .provider
+                .register_watch(&provisional)
+                .await
+                .map_err(classify_provider_init_error)?;
             service
                 .transactions
-                .create(&request.actor_id, provisional, cursor.as_deref())
+                .create(&request.actor_id, provisional, &cursor)
                 .await?
         }
     } else {
@@ -217,21 +204,20 @@ where
         if existing.is_some() {
             return Err(ConnectionError::AlreadyInitialized);
         }
-        // Signing in provisions the account's own address as a Gmail inbox. A
-        // deployment without the Gmail mailbox has no grant to provision from.
-        if !service.gmail_mailbox_enabled {
-            return Err(ConnectionError::NoGmailGrant);
-        }
         let email = service.identity.login_email(&request.actor_id)?;
         let provisional = new_gmail_link(
             request.actor_fusion_id.clone(),
             request.actor_macro_id.clone(),
             email,
         )?;
-        let cursor = start_mailbox_sync(service, &provisional, true).await?;
+        let cursor = service
+            .provider
+            .register_watch(&provisional)
+            .await
+            .map_err(classify_provider_init_error)?;
         service
             .transactions
-            .create(&request.actor_id, provisional, cursor.as_deref())
+            .create(&request.actor_id, provisional, &cursor)
             .await?
     };
     if let (Some(grant), Some(link_id)) = (completed_google_grant.as_ref(), link_id) {
@@ -239,42 +225,11 @@ where
     } else if completed_google_grant.is_none() {
         grants::discover(&service.grants, &service.provider, &link).await;
     }
-    // A calendar-only link is complete once its grant is applied: the calendar
-    // service syncs it from there, and there is no mail to backfill.
-    if !syncs_mailbox {
-        tracing::info!(link_id = %link.id, "Connected a Google account for its calendar alone");
-        return Ok(ConnectionOutcome {
-            link_id: link.id,
-            backfill_job_id: None,
-        });
-    }
     let job = service.backfill.start(&link).await?;
     Ok(ConnectionOutcome {
         link_id: link.id,
         backfill_job_id: Some(job),
     })
-}
-
-/// Starts the Gmail watch for a link that becomes a mailbox and returns the
-/// history cursor its sync starts from. A calendar-only link gets none: its
-/// grant cannot read mail.
-async fn start_mailbox_sync<L, T, P, G, I, B, N, O>(
-    service: &InboxConnectionService<L, T, P, G, I, B, N, O>,
-    link: &Link,
-    syncs_mailbox: bool,
-) -> Result<Option<String>, ConnectionError>
-where
-    P: ConnectionProvider,
-{
-    if !syncs_mailbox {
-        return Ok(None);
-    }
-    service
-        .provider
-        .register_watch(link)
-        .await
-        .map(Some)
-        .map_err(classify_provider_init_error)
 }
 
 /// A departing link is purged with everything attached to it, so nothing

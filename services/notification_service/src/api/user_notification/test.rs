@@ -49,6 +49,28 @@ fn to_typed_row_channel_mention() {
 }
 
 #[test]
+fn to_typed_row_ping() {
+    let metadata = serde_json::json!({
+        "body": "All 3 services are live.",
+        "entityName": "Deploy plan",
+        "agent": { "id": "00000000-0000-0000-0000-00000000a2a2", "name": "Macro" }
+    });
+    let row = make_row("ping", metadata);
+    let typed = to_typed_row(row).expect("should deserialize ping");
+    match typed.notification_metadata {
+        NotifEvent::Ping(ref meta) => {
+            assert_eq!(meta.body, "All 3 services are live.");
+            assert_eq!(meta.entity_name.as_deref(), Some("Deploy plan"));
+            assert_eq!(
+                meta.agent.as_ref().map(|agent| agent.name.as_str()),
+                Some("Macro")
+            );
+        }
+        _ => panic!("expected Ping variant"),
+    }
+}
+
+#[test]
 fn to_typed_row_document_mention() {
     let metadata = serde_json::json!({
         "channelName": "general",
@@ -520,27 +542,4 @@ fn realtime_notif_has_identical_serialization() {
     assert_eq!(tagged_content_json["content"]["threadId"], "threadid");
     assert_eq!(tagged_content_json["content"]["channelType"], "public");
     assert_eq!(tagged_content_json["content"]["channelName"], "my channel");
-}
-
-#[test]
-fn recent_notifications_skip_invalid_metadata_and_keep_valid_rows_in_order() {
-    let metadata = serde_json::json!({
-        "messageId": "msg-1",
-        "messageContent": "hello",
-        "channelType": "Public"
-    });
-    let mut newest = make_row("channel_mention", metadata.clone());
-    newest.notification_id = Uuid::from_u128(3);
-    let mut invalid = make_row("channel_mention", serde_json::json!({}));
-    invalid.notification_id = Uuid::from_u128(2);
-    let mut oldest = make_row("channel_mention", metadata);
-    oldest.notification_id = Uuid::from_u128(1);
-
-    let rows = typed_recent_notifications(vec![newest, invalid, oldest]);
-    assert_eq!(
-        rows.iter()
-            .map(|row| row.notification_id)
-            .collect::<Vec<_>>(),
-        vec![Uuid::from_u128(3), Uuid::from_u128(1)]
-    );
 }

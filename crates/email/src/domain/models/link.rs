@@ -49,6 +49,9 @@ pub enum EmailSyncStatus {
     Error,
     /// The provider grant must be reauthorized before synchronization can resume.
     NeedsReauth,
+    /// The provider serves no mailbox for the account (an Outlook account
+    /// without an Exchange Online mailbox); synchronization waits for one.
+    MailboxUnavailable,
     /// Synchronization is disabled for the inbox.
     Inactive,
 }
@@ -58,6 +61,7 @@ impl EmailSyncStatus {
     pub fn derive(
         is_sync_active: bool,
         needs_reauth: bool,
+        mailbox_unavailable: bool,
         latest_backfill_status: Option<EmailBackfillStatus>,
     ) -> Self {
         if !is_sync_active {
@@ -66,6 +70,10 @@ impl EmailSyncStatus {
 
         if needs_reauth {
             return Self::NeedsReauth;
+        }
+
+        if mailbox_unavailable {
+            return Self::MailboxUnavailable;
         }
 
         match latest_backfill_status {
@@ -105,6 +113,8 @@ pub struct EmailInboxDetails {
     pub is_sync_active: bool,
     /// Whether the provider grant must be reauthorized.
     pub needs_reauth: bool,
+    /// Whether the provider serves no mailbox for the account.
+    pub mailbox_unavailable: bool,
     /// Inbox signature settings.
     pub settings: UserEmailLinkSettings,
     /// Whether this is the owner's primary inbox.
@@ -117,9 +127,6 @@ pub struct EmailInboxDetails {
     pub calendar_disabled: bool,
     /// Whether a calendar account has been provisioned for the inbox.
     pub has_calendar_data: bool,
-    /// Whether the inbox syncs mail. False for a Google account connected for
-    /// its calendar alone.
-    pub has_mailbox: bool,
     /// Link creation timestamp.
     pub created_at: DateTime<Utc>,
     /// Link last-updated timestamp.
@@ -160,9 +167,6 @@ pub struct UserEmailLink {
     pub calendar_disabled: bool,
     /// Whether a calendar account has been provisioned for the inbox.
     pub has_calendar_data: bool,
-    /// Whether the inbox syncs mail. False for a Google account connected for
-    /// its calendar alone.
-    pub has_mailbox: bool,
     /// Link creation timestamp.
     pub created_at: DateTime<Utc>,
     /// Link last-updated timestamp.
@@ -184,6 +188,7 @@ impl UserEmailLink {
             sync_status: EmailSyncStatus::derive(
                 details.is_sync_active,
                 details.needs_reauth,
+                details.mailbox_unavailable,
                 details.latest_backfill_status,
             ),
             needs_reauth: details.needs_reauth,
@@ -192,7 +197,6 @@ impl UserEmailLink {
             needs_calendar_permission: details.needs_calendar_permission,
             calendar_disabled: details.calendar_disabled,
             has_calendar_data: details.has_calendar_data,
-            has_mailbox: details.has_mailbox,
             created_at: details.created_at,
             updated_at: details.updated_at,
         }

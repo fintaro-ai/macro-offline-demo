@@ -11,7 +11,6 @@ import {
   LORO_SNAPSHOT_DB_NAME,
 } from '@macro-inc/collaboration/collab/snapshot-store';
 import { z } from 'zod';
-import { currentQueryAccount } from '../../auth/account-scope';
 import { prefetchUserInfo } from '../../auth/user-info';
 import { queryClient } from '../../client';
 import {
@@ -58,12 +57,7 @@ function fetchBundle(documentId: string, session?: DocumentCacheSession) {
         // or an in-flight request belonging to a different signed-in user.
         staleTime: 0,
       })
-    : throwOnErr(() =>
-        fetchDocumentLoadBundle(
-          documentId,
-          currentQueryAccount() ? undefined : 'signed-out'
-        )
-      );
+    : throwOnErr(() => fetchDocumentLoadBundle(documentId));
 }
 
 function bindBundle(

@@ -2,11 +2,10 @@ import { t } from '@app/lib/i18n';
 import type { ReloadReason } from '@app/observability/generated/native-diagnostics';
 import { reloadApp } from '@app/observability/reload';
 import { toast } from '@core/component/Toast/Toast';
-import { APP_NAME } from '@core/constant/appName';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import MacroLogo from '@icon/macro-logo.svg';
 import { invoke } from '@tauri-apps/api/core';
 import { createSignal } from 'solid-js';
-import MacroLogo from '../../../../branding/macro-logo.svg';
 import { deviceLooksOffline } from './connectivity';
 import { fireAndForget } from './fireAndForget';
 import { isEditableInput } from './isEditableInput';
@@ -68,7 +67,7 @@ const browserPage: ReloadPage = {
     if (!isTouchDevice()) return;
     toast.custom(
       {
-        title: `A new version of ${APP_NAME} is ready`,
+        title: 'A new version of Macro is ready',
         icon: MacroLogo,
         color: 'var(--color-accent)',
         dismissLabel: t('common.maybeLater'),
@@ -228,14 +227,34 @@ export function recoverFromFailedLoad(
     page.reload('failed_load_recovery');
     return;
   }
-  promptReloadForFailedLoad({
-    ...page,
-    reload(reason) {
-      if (reason !== 'cache_replaced_automatic' || reloadOnce.claim(build)) {
-        page.reload(reason);
-      }
-    },
-  });
+  promptReloadForFailedLoad(reloadingOnce(page, reloadOnce, build));
+}
+
+/** `page`, which reloads by itself once per `build`. */
+const reloadingOnce = (
+  page: ReloadPage,
+  reloadOnce: ReloadOnce,
+  build: string
+): ReloadPage => ({
+  ...page,
+  reload(reason) {
+    if (reason !== 'cache_replaced_automatic' || reloadOnce.claim(build)) {
+      page.reload(reason);
+    }
+  },
+});
+
+/**
+ * A newer build of the app has the local cache, so the tab should move to that
+ * build. A server that still serves this build would bring the tab back to the
+ * same place, so it reloads by itself once per build per tab session.
+ */
+export function reloadForSupersededCache(
+  page: ReloadPage = browserPage,
+  reloadOnce: ReloadOnce = sessionReloadOnce,
+  build: string = currentBuild
+): void {
+  reloadForNewerBuild(reloadingOnce(page, reloadOnce, build));
 }
 
 /** Test seam: forget the scheduled reload and every hold. */

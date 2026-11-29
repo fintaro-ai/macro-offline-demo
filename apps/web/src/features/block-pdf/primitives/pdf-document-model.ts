@@ -47,19 +47,14 @@ export function createPdfDocumentModel() {
       return true;
     },
     removePlaceable(index: number) {
-      const current = modificationData.placeables.at(index);
-      if (index < 0 || !current) return false;
-
-      if (current.originalIndex >= 0) {
-        // The PDF's own annotation stays in the file, so saving and export
-        // need to know it is gone.
-        setModificationData('placeables', index, 'wasDeleted', true);
-      } else {
-        setModificationData('placeables', (previous) => [
-          ...previous.slice(0, index),
-          ...previous.slice(index + 1),
-        ]);
+      if (index < 0 || index >= modificationData.placeables.length) {
+        return false;
       }
+
+      setModificationData('placeables', (previous) => [
+        ...previous.slice(0, index),
+        ...previous.slice(index + 1),
+      ]);
       setRevision((previous) => previous + 1);
       return true;
     },

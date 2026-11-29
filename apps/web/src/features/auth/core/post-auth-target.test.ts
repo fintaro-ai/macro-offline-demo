@@ -46,16 +46,6 @@ describe('postAuthTarget', () => {
     ).toEqual({ t: 'navigate', to: '/team-invite?id=abc' });
   });
 
-  it.each(['/home?tag=a%26b#section', '/home/~/drive?layout=c2pp'])(
-    'returns an onboarded user to %s',
-    (redirect) => {
-      expect(postAuthTarget({ ...returningUser, redirect })).toEqual({
-        t: 'navigate',
-        to: redirect,
-      });
-    }
-  );
-
   it('lands an onboarded user on Home without a deep link', () => {
     expect(postAuthTarget({ ...returningUser, redirect: undefined })).toEqual({
       t: 'navigate',
@@ -67,7 +57,6 @@ describe('postAuthTarget', () => {
     ['https://evil.example/team-invite'],
     ['//evil.example/team-invite'],
     ['/\\evil.example'],
-    ['/\n/evil.example'],
     ['team-invite?id=abc'],
     [['/team-invite?id=abc']],
   ])('ignores an unsafe redirect %o', (redirect) => {

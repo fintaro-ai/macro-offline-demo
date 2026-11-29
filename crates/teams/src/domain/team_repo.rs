@@ -15,7 +15,7 @@ use crate::domain::model::{
     RemovedTeamMember, RestorePermissionsForTeamMembersError, RevokePermissionsForTeamMembersError,
     SeatPlan, SetTeamMemberPlanError, Team, TeamError, TeamInvite, TeamInviteDetails,
     TeamInviteLinkTeam, TeamInviteLinkToken, TeamMember, TeamMembers, TeamPlan, TeamRole,
-    TeamWithMembers, ToggleAutoJoinDomainError,
+    TeamWithMembers, ToggleAutoJoinDomainError, UserTeamSeat,
 };
 use crate::domain::owned_entity_cleanup::ClearedTeam;
 
@@ -28,6 +28,13 @@ pub trait TeamRepository: Clone + Send + Sync + 'static {
         team_id: &uuid::Uuid,
         user_id: &MacroUserIdStr<'_>,
     ) -> impl Future<Output = Result<bool, TeamError>> + Send;
+
+    /// The user's seat on a team that bills seats (enterprise, or paying with
+    /// an active subscription), without loading the rest of the team's roster.
+    fn get_user_billed_seat(
+        &self,
+        user_id: &MacroUserIdStr<'_>,
+    ) -> impl Future<Output = Result<Option<UserTeamSeat>, TeamError>> + Send;
 
     /// Gets the stripe customer id for a user
     fn get_stripe_customer_id(
@@ -153,11 +160,12 @@ pub trait TeamRepository: Clone + Send + Sync + 'static {
         paying: bool,
     ) -> impl Future<Output = Result<(), TeamError>> + Send;
 
-    /// Delete a cleared team and its grants, returning its committed feedback changes.
+    /// Deletes a team that owns nothing, with the access grants it and its
+    /// bots were given.
     fn delete_team(
         &self,
         cleared: &ClearedTeam,
-    ) -> impl Future<Output = Result<super::model::DeletedTeamFeedback, TeamError>> + Send;
+    ) -> impl Future<Output = Result<(), TeamError>> + Send;
 
     /// Gets all members of a team including the owner
     fn get_all_team_members(

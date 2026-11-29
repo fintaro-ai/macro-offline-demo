@@ -1,9 +1,6 @@
 use super::*;
 use crate::outbound::inbox_connection::grants::has_unrecorded_google_grant;
-use crate::outbound::inbox_connection::record_link;
 use email::domain::mailbox::connection::{CompletedGoogleGrant, GoogleConnectionAttempt};
-use macro_user_id::{email::EmailStr, user_id::MacroUserIdStr};
-use models_email::service::link::{Link, UserProvider};
 
 mod ports;
 
@@ -222,66 +219,6 @@ fn calendar_intent_follows_the_consent_request_not_the_grant() {
     ));
 }
 
-/// Only Google's grant decides whether the account can become a mailbox: a
-/// calendar consent hands back no Gmail scope.
-#[test]
-fn only_a_grant_with_gmail_provisions_a_mailbox() {
-    let calendar_scopes = calendar_events::domain::models::GOOGLE_CALENDAR_SCOPES
-        .map(str::to_owned)
-        .to_vec();
-    let gmail_scope = calendar_events::domain::models::GOOGLE_GMAIL_MAILBOX_SCOPE.to_owned();
-    let completed = |granted: Vec<String>| {
-        CompletedGoogleGrant::from_attempt(&GoogleConnectionAttempt {
-            provider: "GMAIL".into(),
-            owner: Uuid::now_v7(),
-            email: None,
-            requested_scopes: calendar_scopes.clone(),
-            granted_scopes: granted,
-        })
-    };
-
-    assert!(!completed(calendar_scopes.clone()).grants_mailbox());
-    assert!(completed([vec![gmail_scope], calendar_scopes.clone()].concat()).grants_mailbox());
-}
-
-/// A calendar-only link is recorded without the Gmail history cursor that
-/// would make it a mailbox; a mailbox link records it with the link.
-#[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
-async fn record_link_writes_a_history_cursor_only_for_a_mailbox(pool: PgPool) {
-    let link = |email: &str| Link {
-        id: Uuid::now_v7(),
-        macro_id: MacroUserIdStr::try_from_email("owner@example.com").unwrap(),
-        fusionauth_user_id: Uuid::now_v7().to_string(),
-        email_address: EmailStr::try_from(email.to_owned()).unwrap(),
-        provider: UserProvider::Gmail,
-        is_sync_active: true,
-        is_primary: false,
-        needs_reauth: false,
-        last_sync_error_at: None,
-        created_at: Default::default(),
-        updated_at: Default::default(),
-    };
-    let mut conn = pool.acquire().await.unwrap();
-
-    let calendar_only = record_link(&mut conn, link("calendar@example.com"), None)
-        .await
-        .unwrap();
-    let mailbox = record_link(&mut conn, link("mailbox@example.com"), Some("100"))
-        .await
-        .unwrap();
-
-    assert!(
-        !email_db_client::histories::link_has_gmail_history(&pool, calendar_only.id)
-            .await
-            .unwrap()
-    );
-    assert!(
-        email_db_client::histories::link_has_gmail_history(&pool, mailbox.id)
-            .await
-            .unwrap()
-    );
-}
-
 #[tokio::test]
 async fn typed_refusals_keep_the_legacy_payload_status_and_body() {
     for (refusal, message) in [
@@ -318,5 +255,52 @@ async fn typed_refusals_keep_the_legacy_payload_status_and_body() {
                 .unwrap(),
             "Bad request"
         );
+    }
+}
+
+#[tokio::test]
+async fn a_busy_inbox_is_a_503_never_a_sharing_conflict() {
+    // Web clients released before the coded 409s read every 409 from this
+    // route as a sharing conflict.
+    let response = InitError::from(ConnectionError::MailboxInitialization(
+        InitializationError::Contended,
+    ))
+    .into_response();
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[tokio::test]
+async fn a_share_conflict_is_coded_and_keeps_its_fields_at_the_top() {
+    let link = Uuid::now_v7();
+    let response = InitError::from(ConnectionError::SharedInboxConflict {
+        email_address: "team@example.com".into(),
+        existing_owner_email: "owner@example.com".into(),
+        existing_link_id: link,
+    })
+    .into_response();
+    assert_eq!(response.status(), StatusCode::CONFLICT);
+    let body = body_json(response).await;
+    assert_eq!(body["code"], "SHARED_INBOX_CONFLICT");
+    // Clients released before the codes read these fields where they were.
+    assert_eq!(body["email_address"], "team@example.com");
+    assert_eq!(body["existing_owner_email"], "owner@example.com");
+    assert_eq!(body["existing_link_id"], link.to_string());
+}
+
+#[tokio::test]
+async fn other_conflicts_carry_their_own_code_and_no_share_fields() {
+    for (error, code) in [
+        (
+            InitializationError::IdentityConflict,
+            "INBOX_IDENTITY_CONFLICT",
+        ),
+        (InitializationError::Changed, "INBOX_CHANGED"),
+    ] {
+        let response =
+            InitError::from(ConnectionError::MailboxInitialization(error)).into_response();
+        assert_eq!(response.status(), StatusCode::CONFLICT);
+        let body = body_json(response).await;
+        assert_eq!(body["code"], code);
+        assert!(body.get("email_address").is_none());
     }
 }

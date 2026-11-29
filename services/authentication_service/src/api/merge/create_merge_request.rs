@@ -149,10 +149,10 @@ pub async fn handler(
     if let Err(e) = ctx
         .ses_client
         .send_email(
-            &crate::config::AUTH_EMAIL_SENDER, // from email
-            &req.email,                        // to email
-            "Account Merge Request",           // subject
-            &content,                          // content
+            "auth@macro.com",        // from email
+            &req.email,              // to email
+            "Account Merge Request", // subject
+            &content,                // content
         )
         .await
     {

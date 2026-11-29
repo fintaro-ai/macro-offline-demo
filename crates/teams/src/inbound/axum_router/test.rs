@@ -45,7 +45,6 @@ use crate::domain::{
         TeamWithMembers, ToggleAutoJoinDomainError,
     },
     owned_entity_cleanup::OwnedEntityCleanupError,
-    task_standard::{TaskStandardError, TaskStandardService, TaskStandardSkill},
     team_repo::{TeamInviteLinkService, TeamService},
 };
 
@@ -157,27 +156,6 @@ async fn invite_to_team_customer_error_response_is_obfuscated_but_display_retain
 #[tokio::test]
 async fn join_team_customer_error_response_is_obfuscated() {
     assert_customer_error_is_obfuscated(JoinTeamError::CustomerError(customer_error())).await;
-}
-
-#[test]
-fn join_team_errors_map_to_their_statuses() {
-    assert_eq!(
-        JoinTeamError::TeamError(TeamError::TeamInviteDoesNotExist)
-            .into_response()
-            .status(),
-        StatusCode::NOT_FOUND
-    );
-    assert_eq!(
-        JoinTeamError::UserNotInvited.into_response().status(),
-        StatusCode::FORBIDDEN
-    );
-    let storage_error = TeamError::StorageLayerError(anyhow::anyhow!("storage failure"));
-    assert_eq!(
-        JoinTeamError::TeamError(storage_error)
-            .into_response()
-            .status(),
-        StatusCode::INTERNAL_SERVER_ERROR
-    );
 }
 
 #[tokio::test]
@@ -634,15 +612,12 @@ impl TeamInviteLinkService for FakeTeamService {
 #[derive(Clone, Default)]
 struct FakeEntityAccessService {
     membership: Option<(String, TeamRole)>,
-    /// The one document the member may view.
-    viewable_document: Option<String>,
 }
 
 impl FakeEntityAccessService {
     fn with_membership(user_id: &str, role: TeamRole) -> Self {
         Self {
             membership: Some((user_id.to_string(), role)),
-            viewable_document: None,
         }
     }
 }
@@ -650,20 +625,12 @@ impl FakeEntityAccessService {
 impl EntityAccessService for FakeEntityAccessService {
     async fn generate_entity_access_receipt<T: RequiredPermission>(
         &self,
-        user_id: &MacroUserId<Lowercase<'_>>,
+        _user_id: &MacroUserId<Lowercase<'_>>,
         _user_org_id: Option<i64>,
-        entity_id: &str,
-        entity_type: EntityType,
+        _entity_id: &str,
+        _entity_type: EntityType,
     ) -> Result<EntityAccessReceipt<T>, AccessError> {
-        assert_eq!(entity_type, EntityType::Document);
-        if self.viewable_document.as_deref() != Some(entity_id) {
-            return Err(AccessError::internal("no access"));
-        }
-        Ok(EntityAccessReceipt::dangerously_assert_authenticated_user(
-            MacroUserIdStr::try_from(user_id.as_ref().to_string()).expect("valid user id"),
-            entity_id,
-            entity_type,
-        ))
+        panic!("unexpected generate_entity_access_receipt call")
     }
 
     async fn generate_bot_entity_access_receipt<T: RequiredPermission>(
@@ -1060,183 +1027,6 @@ async fn get_team_invites_reads_the_named_current_team() {
             role: TeamRole::Admin,
         }]
     );
-}
-
-// --- Task standard ---
-
-const SKILL_ID: uuid::Uuid = uuid::Uuid::from_u128(77);
-
-/// Each `set_task_standard` call: the team and the skill it set.
-type TaskStandardSets = Arc<Mutex<Vec<(String, Option<uuid::Uuid>)>>>;
-
-#[derive(Clone, Default)]
-struct FakeTaskStandardService {
-    sets: TaskStandardSets,
-}
-
-impl TaskStandardService for FakeTaskStandardService {
-    async fn task_standard(
-        &self,
-        _receipt: EntityAccessReceipt<MemberTeamRole>,
-    ) -> Result<Option<TaskStandardSkill>, Report<TaskStandardError>> {
-        Ok(Some(TaskStandardSkill {
-            document_id: SKILL_ID,
-            name: "Task standard".to_string(),
-        }))
-    }
-
-    async fn set_task_standard(
-        &self,
-        receipt: EntityAccessReceipt<AdminTeamRole>,
-        document_id: Option<uuid::Uuid>,
-    ) -> Result<Option<TaskStandardSkill>, Report<TaskStandardError>> {
-        self.sets
-            .lock()
-            .unwrap()
-            .push((receipt.entity().entity_id.clone(), document_id));
-        Ok(document_id.map(|document_id| TaskStandardSkill {
-            document_id,
-            name: "Task standard".to_string(),
-        }))
-    }
-
-    async fn task_standard_for_team(
-        &self,
-        _team_id: &uuid::Uuid,
-    ) -> Result<Option<TaskStandardSkill>, Report<TaskStandardError>> {
-        panic!("unexpected task_standard_for_team call")
-    }
-}
-
-fn task_standard_router(
-    service: FakeTaskStandardService,
-    entity_access: FakeEntityAccessService,
-) -> Router {
-    super::task_standard::task_standard_router(super::task_standard::TaskStandardRouterState {
-        service: Arc::new(service),
-        entity_access_service: Arc::new(entity_access),
-        authorization_state: MacroAuthorizationState::new(Arc::new(FakeAuthorizationService)),
-    })
-}
-
-fn patch_task_standard(body: Value) -> Request<Body> {
-    Request::patch("/team/task-standard")
-        .header(header::AUTHORIZATION, "Bearer valid")
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(body.to_string()))
-        .expect("request should be valid")
-}
-
-#[tokio::test]
-async fn any_member_reads_the_task_standard() {
-    let response = task_standard_router(
-        FakeTaskStandardService::default(),
-        FakeEntityAccessService::with_membership(USER_ID, TeamRole::Member),
-    )
-    .oneshot(
-        Request::get("/team/task-standard")
-            .header(header::AUTHORIZATION, "Bearer valid")
-            .body(Body::empty())
-            .expect("request should be valid"),
-    )
-    .await
-    .expect("router should respond");
-    let (status, _, body) = response_parts(response).await;
-
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(
-        body,
-        json!({ "skill": { "documentId": SKILL_ID.to_string(), "name": "Task standard" } })
-    );
-}
-
-#[tokio::test]
-async fn members_cannot_change_the_task_standard() {
-    let service = FakeTaskStandardService::default();
-    let response = task_standard_router(
-        service.clone(),
-        FakeEntityAccessService::with_membership(USER_ID, TeamRole::Member),
-    )
-    .oneshot(patch_task_standard(json!({ "documentId": null })))
-    .await
-    .expect("router should respond");
-
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-    assert!(service.sets.lock().unwrap().is_empty());
-}
-
-#[tokio::test]
-async fn admins_set_a_skill_they_can_view_and_clear_it() {
-    let service = FakeTaskStandardService::default();
-    let entity_access = FakeEntityAccessService {
-        viewable_document: Some(SKILL_ID.to_string()),
-        ..FakeEntityAccessService::with_membership(USER_ID, TeamRole::Admin)
-    };
-
-    for body in [
-        json!({ "documentId": SKILL_ID }),
-        json!({ "documentId": null }),
-    ] {
-        let response = task_standard_router(service.clone(), entity_access.clone())
-            .oneshot(patch_task_standard(body))
-            .await
-            .expect("router should respond");
-        assert_eq!(response.status(), StatusCode::OK);
-    }
-
-    assert_eq!(
-        *service.sets.lock().unwrap(),
-        vec![
-            (TEAM_ID.to_string(), Some(SKILL_ID)),
-            (TEAM_ID.to_string(), None)
-        ]
-    );
-}
-
-#[tokio::test]
-async fn admins_cannot_pick_a_document_they_cannot_view() {
-    let service = FakeTaskStandardService::default();
-    let response = task_standard_router(
-        service.clone(),
-        FakeEntityAccessService::with_membership(USER_ID, TeamRole::Admin),
-    )
-    .oneshot(patch_task_standard(json!({ "documentId": SKILL_ID })))
-    .await
-    .expect("router should respond");
-
-    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-    assert!(service.sets.lock().unwrap().is_empty());
-}
-
-#[tokio::test]
-async fn a_document_that_is_not_a_skill_is_a_bad_request() {
-    let (status, body, _) = response_parts(super::task_standard::TaskStandardHttpError::Domain(
-        Report::new(TaskStandardError::NotASkill),
-    ))
-    .await;
-
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, r#"{"message":"the document is not an active skill"}"#);
-}
-
-#[tokio::test]
-async fn a_user_without_a_team_reads_no_task_standard() {
-    let response = task_standard_router(
-        FakeTaskStandardService::default(),
-        FakeEntityAccessService::default(),
-    )
-    .oneshot(
-        Request::get("/team/task-standard")
-            .header(header::AUTHORIZATION, "Bearer valid")
-            .body(Body::empty())
-            .expect("request should be valid"),
-    )
-    .await
-    .expect("router should respond");
-    let (status, _, body) = response_parts(response).await;
-
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(body, json!({ "skill": null }));
 }
 
 /// Inviting people, minting a lasting join link, changing roles or plans,

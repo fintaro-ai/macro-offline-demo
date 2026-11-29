@@ -20,7 +20,6 @@ export function CodeExecutionPart(props: {
     query,
     source,
     record,
-    activity,
     error,
   } = useCodeExecutionRecord(
     () => props.part,
@@ -64,13 +63,9 @@ export function CodeExecutionPart(props: {
     return {
       ...props.common,
       status: 'failed',
-      muted: true,
-      trailing:
-        outcome === 'cancelled'
-          ? 'Cancelled'
-          : outcome === 'timed_out'
-            ? 'Timed out'
-            : 'Failed',
+      unsuccessful: true,
+      // Nothing says who cancelled a program, so no outcome is named.
+      trailing: undefined,
     };
   };
 
@@ -84,8 +79,6 @@ export function CodeExecutionPart(props: {
         common={common()}
         context={props.context}
         record={record()}
-        receiptStatus={receipt()?.status}
-        activity={activity()}
         error={error()}
         loading={Boolean(executionId()) && query.isPending}
         unavailable={

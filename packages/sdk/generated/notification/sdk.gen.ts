@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { BulkDeleteUserNotificationsV2Data, BulkDeleteUserNotificationsV2Errors, BulkDeleteUserNotificationsV2Responses, BulkGetTypedNotificationsByEventItemIdsData, BulkGetTypedNotificationsByEventItemIdsErrors, BulkGetTypedNotificationsByEventItemIdsResponses, BulkMarkNotificationsDoneData, BulkMarkNotificationsDoneErrors, BulkMarkNotificationsDoneResponses, BulkMarkNotificationsSeenData, BulkMarkNotificationsSeenErrors, BulkMarkNotificationsSeenResponses, BulkMarkNotificationsUndoneData, BulkMarkNotificationsUndoneErrors, BulkMarkNotificationsUndoneResponses, DeleteUserNotificationV2Data, DeleteUserNotificationV2Errors, DeleteUserNotificationV2Responses, DeleteWebPushSubscriptionData, DeleteWebPushSubscriptionErrors, DeleteWebPushSubscriptionResponses, DisableNotificationTypeData, DisableNotificationTypeErrors, DisableNotificationTypeResponses, EnableNotificationTypeData, EnableNotificationTypeErrors, EnableNotificationTypeResponses, GetNotificationTypePreferencesData, GetNotificationTypePreferencesErrors, GetNotificationTypePreferencesResponses, GetTypedNotificationByIdData, GetTypedNotificationByIdErrors, GetTypedNotificationByIdResponses, GetTypedNotificationsByEventItemIdData, GetTypedNotificationsByEventItemIdErrors, GetTypedNotificationsByEventItemIdResponses, GetUnsubscribesData, GetUnsubscribesErrors, GetUnsubscribesResponses, GetWebPushVapidPublicKeyData, GetWebPushVapidPublicKeyErrors, GetWebPushVapidPublicKeyResponses, HealthHandlerData, HealthHandlerResponses, ListChannelNotificationSettingsData, ListChannelNotificationSettingsErrors, ListChannelNotificationSettingsResponses, ListRecentNotificationsData, ListRecentNotificationsErrors, ListRecentNotificationsResponses, ListSectionNotificationSettingsData, ListSectionNotificationSettingsErrors, ListSectionNotificationSettingsResponses, ListTypedNotificationsData, ListTypedNotificationsErrors, ListTypedNotificationsResponses, PutWebPushSubscriptionData, PutWebPushSubscriptionErrors, PutWebPushSubscriptionResponses, RemoveUnsubscribeAllData, RemoveUnsubscribeAllErrors, RemoveUnsubscribeAllResponses, RemoveUnsubscribeItemData, RemoveUnsubscribeItemErrors, RemoveUnsubscribeItemResponses, RemoveUnsubscribeItemsData, RemoveUnsubscribeItemsErrors, RemoveUnsubscribeItemsResponses, ResetChannelNotificationSettingsData, ResetChannelNotificationSettingsErrors, ResetChannelNotificationSettingsResponses, UnsubscribeAllData, UnsubscribeAllErrors, UnsubscribeAllResponses, UnsubscribeEmailData, UnsubscribeEmailErrors, UnsubscribeEmailResponses, UnsubscribeItemData, UnsubscribeItemErrors, UnsubscribeItemResponses, UnsubscribeItemsData, UnsubscribeItemsErrors, UnsubscribeItemsResponses, UpdateChannelNotificationSettingsData, UpdateChannelNotificationSettingsErrors, UpdateChannelNotificationSettingsResponses, UpdateSectionNotificationSettingsData, UpdateSectionNotificationSettingsErrors, UpdateSectionNotificationSettingsResponses } from './types.gen';
+import type { BulkDeleteUserNotificationsV2Data, BulkDeleteUserNotificationsV2Errors, BulkDeleteUserNotificationsV2Responses, BulkGetTypedNotificationsByEventItemIdsData, BulkGetTypedNotificationsByEventItemIdsErrors, BulkGetTypedNotificationsByEventItemIdsResponses, BulkMarkNotificationsDoneData, BulkMarkNotificationsDoneErrors, BulkMarkNotificationsDoneResponses, BulkMarkNotificationsSeenData, BulkMarkNotificationsSeenErrors, BulkMarkNotificationsSeenResponses, BulkMarkNotificationsUndoneData, BulkMarkNotificationsUndoneErrors, BulkMarkNotificationsUndoneResponses, DeleteUserNotificationV2Data, DeleteUserNotificationV2Errors, DeleteUserNotificationV2Responses, DisableNotificationTypeData, DisableNotificationTypeErrors, DisableNotificationTypeResponses, EnableNotificationTypeData, EnableNotificationTypeErrors, EnableNotificationTypeResponses, GetNotificationTypePreferencesData, GetNotificationTypePreferencesErrors, GetNotificationTypePreferencesResponses, GetTypedNotificationByIdData, GetTypedNotificationByIdErrors, GetTypedNotificationByIdResponses, GetTypedNotificationsByEventItemIdData, GetTypedNotificationsByEventItemIdErrors, GetTypedNotificationsByEventItemIdResponses, GetUnsubscribesData, GetUnsubscribesErrors, GetUnsubscribesResponses, HealthHandlerData, HealthHandlerResponses, ListChannelNotificationSettingsData, ListChannelNotificationSettingsErrors, ListChannelNotificationSettingsResponses, ListSectionNotificationSettingsData, ListSectionNotificationSettingsErrors, ListSectionNotificationSettingsResponses, ListTypedNotificationsData, ListTypedNotificationsErrors, ListTypedNotificationsResponses, RemoveUnsubscribeAllData, RemoveUnsubscribeAllErrors, RemoveUnsubscribeAllResponses, RemoveUnsubscribeItemData, RemoveUnsubscribeItemErrors, RemoveUnsubscribeItemResponses, RemoveUnsubscribeItemsData, RemoveUnsubscribeItemsErrors, RemoveUnsubscribeItemsResponses, ResetChannelNotificationSettingsData, ResetChannelNotificationSettingsErrors, ResetChannelNotificationSettingsResponses, SendPingData, SendPingErrors, SendPingResponses, UnsubscribeAllData, UnsubscribeAllErrors, UnsubscribeAllResponses, UnsubscribeEmailData, UnsubscribeEmailErrors, UnsubscribeEmailResponses, UnsubscribeItemData, UnsubscribeItemErrors, UnsubscribeItemResponses, UnsubscribeItemsData, UnsubscribeItemsErrors, UnsubscribeItemsResponses, UpdateChannelNotificationSettingsData, UpdateChannelNotificationSettingsErrors, UpdateChannelNotificationSettingsResponses, UpdateSectionNotificationSettingsData, UpdateSectionNotificationSettingsErrors, UpdateSectionNotificationSettingsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -298,10 +298,25 @@ export class Sdk extends HeyApiClient {
     }
 
     /**
-     * Read the authenticated user's latest notification rows for reconnect catch-up.
+     * Send a notification the caller wrote about an entity, to themselves or to
+     * people who can already see that entity. Recipients who cannot see it,
+     * whose inbox would not list it, or who have received 60 from others this
+     * hour are skipped and returned. Delivered like any other notification and
+     * subject to each recipient's notification preferences. The same notification
+     * sent again in the same ten-minute window of the clock is delivered once; a
+     * repeat that falls in the next window is delivered again. A sender can
+     * notify at most 1000 recipients an hour. Refused with 403 while the
+     * `enable-agent-notifications` flag is off for the caller.
      */
-    public listRecentNotifications<ThrowOnError extends boolean = false>(options?: Options<ListRecentNotificationsData, ThrowOnError>): RequestResult<ListRecentNotificationsResponses, ListRecentNotificationsErrors, ThrowOnError> {
-        return (options?.client ?? this.client).get<ListRecentNotificationsResponses, ListRecentNotificationsErrors, ThrowOnError>({ url: '/v1/user_notifications/recent', ...options });
+    public sendPing<ThrowOnError extends boolean = false>(options: Options<SendPingData, ThrowOnError>): RequestResult<SendPingResponses, SendPingErrors, ThrowOnError> {
+        return (options.client ?? this.client).post<SendPingResponses, SendPingErrors, ThrowOnError>({
+            url: '/v1/user_notifications/send',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
     }
 
     /**
@@ -316,40 +331,5 @@ export class Sdk extends HeyApiClient {
      */
     public getTypedNotificationById<ThrowOnError extends boolean = false>(options: Options<GetTypedNotificationByIdData, ThrowOnError>): RequestResult<GetTypedNotificationByIdResponses, GetTypedNotificationByIdErrors, ThrowOnError> {
         return (options.client ?? this.client).get<GetTypedNotificationByIdResponses, GetTypedNotificationByIdErrors, ThrowOnError>({ url: '/v1/user_notifications/{notification_id}', ...options });
-    }
-
-    /**
-     * Delete the signed-in user's browser push subscription.
-     */
-    public deleteWebPushSubscription<ThrowOnError extends boolean = false>(options: Options<DeleteWebPushSubscriptionData, ThrowOnError>): RequestResult<DeleteWebPushSubscriptionResponses, DeleteWebPushSubscriptionErrors, ThrowOnError> {
-        return (options.client ?? this.client).delete<DeleteWebPushSubscriptionResponses, DeleteWebPushSubscriptionErrors, ThrowOnError>({
-            url: '/v1/web_push/subscriptions',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-
-    /**
-     * Store the signed-in user's browser push subscription.
-     */
-    public putWebPushSubscription<ThrowOnError extends boolean = false>(options: Options<PutWebPushSubscriptionData, ThrowOnError>): RequestResult<PutWebPushSubscriptionResponses, PutWebPushSubscriptionErrors, ThrowOnError> {
-        return (options.client ?? this.client).put<PutWebPushSubscriptionResponses, PutWebPushSubscriptionErrors, ThrowOnError>({
-            url: '/v1/web_push/subscriptions',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
-        });
-    }
-
-    /**
-     * Return the public VAPID key, or 503 when the channel is off.
-     */
-    public getWebPushVapidPublicKey<ThrowOnError extends boolean = false>(options?: Options<GetWebPushVapidPublicKeyData, ThrowOnError>): RequestResult<GetWebPushVapidPublicKeyResponses, GetWebPushVapidPublicKeyErrors, ThrowOnError> {
-        return (options?.client ?? this.client).get<GetWebPushVapidPublicKeyResponses, GetWebPushVapidPublicKeyErrors, ThrowOnError>({ url: '/v1/web_push/vapid_public_key', ...options });
     }
 }

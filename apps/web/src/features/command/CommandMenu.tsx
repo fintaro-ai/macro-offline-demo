@@ -31,6 +31,7 @@ import { lazyNamed } from '@core/util/lazyNamed';
 import { createSelectionAnchor } from '@core/util/selection-anchor';
 import { type EntityData, isGithubPrEntity } from '@entity';
 import { EntitySelectionBadge } from '@entity/components/EntitySelectionBadge';
+import Macro from '@icon/macro-logo.svg';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import { useDatabaseDiscoverySync } from '@queries/storage/databases';
 import {
@@ -58,7 +59,6 @@ import {
   Suspense,
   Switch,
 } from 'solid-js';
-import Macro from '../../../branding/macro-logo.svg';
 import type { InputLayoutParts } from '../universal-input/context/capabilities';
 import { useUniversalInputEnabled } from '../universal-input/use-universal-input';
 import { actOnCurrentSelection } from './act-on-current-selection';

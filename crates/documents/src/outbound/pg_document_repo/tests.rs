@@ -9,8 +9,7 @@ use models_permissions::share_permission::channel_share_permission::{
     UpdateChannelSharePermission, UpdateOperation,
 };
 use models_permissions::share_permission::{
-    LinkShare, LinkShareState, SharePermissionV2, TeamLinkShareDefault,
-    UpdateSharePermissionRequestV2,
+    LinkShare, SharePermissionV2, TeamLinkShareDefault, UpdateSharePermissionRequestV2,
 };
 use sqlx::{Pool, Postgres, Row};
 
@@ -658,14 +657,10 @@ async fn count_entity_rows_for_id(pool: &Pool<Postgres>, document_id: &str) -> i
         .unwrap()
 }
 
-/// An explicit PUBLIC/edit permission for an md document. The repo persists whatever the domain
-/// layer resolved (an owner without a team resolves to link sharing off), so tests pass the state
-/// they exercise explicitly.
+/// The no-team default permission for an md document — the repo persists whatever
+/// the domain layer resolved, so tests pass it explicitly.
 fn md_share_permission() -> SharePermissionV2 {
-    SharePermissionV2::from_link_share_state(LinkShareState::On {
-        scope: LinkShare::Public,
-        level: AccessLevel::Edit,
-    })
+    SharePermissionV2::new_document_share_permission(Some(model::document::FileType::Md), None)
 }
 
 async fn create_task_for_team(
@@ -1136,6 +1131,52 @@ async fn test_update_document_modified(pool: Pool<Postgres>) {
         .updated_at
         .unwrap();
     assert!(after > before);
+}
+
+#[sqlx::test(
+    migrator = "MACRO_DB_MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("documents_test_data"))
+)]
+async fn initial_notion_ready_preserves_source_dates_and_ordinary_edit_advances_time(
+    pool: Pool<Postgres>,
+) {
+    use crate::domain::content::{DocumentContent, DocumentContentLocation};
+
+    let repo = test_repo(pool);
+    let document = "d0000000-0000-0000-0000-000000000001";
+    let source_edited = chrono::DateTime::parse_from_rfc3339("2019-03-02T12:00:00Z")
+        .unwrap()
+        .to_utc();
+    let created = repo
+        .get_document_metadata(document)
+        .await
+        .unwrap()
+        .created_at;
+    repo.set_document_content(document, DocumentContent::pending())
+        .await
+        .unwrap();
+
+    repo.ready_imported_document(document, source_edited)
+        .await
+        .unwrap();
+
+    let ready = repo.get_document_metadata(document).await.unwrap();
+    assert_eq!(ready.created_at, created);
+    assert_eq!(ready.updated_at, Some(source_edited));
+    assert_eq!(
+        repo.get_persisted_document_content(document).await.unwrap(),
+        Some(DocumentContent::ready(DocumentContentLocation::SyncService))
+    );
+
+    repo.update_document_modified(document).await.unwrap();
+    assert!(
+        repo.ready_imported_document(document, source_edited)
+            .await
+            .is_err()
+    );
+    let edited = repo.get_document_metadata(document).await.unwrap();
+    assert_eq!(edited.created_at, created);
+    assert!(edited.updated_at.unwrap() > source_edited);
 }
 
 #[sqlx::test(
@@ -3939,32 +3980,4 @@ async fn a_scoped_session_cant_file_an_unregistered_document_in_a_shared_folder(
     )
     .await
     .unwrap();
-}
-
-#[sqlx::test(
-    migrator = "MACRO_DB_MIGRATIONS",
-    fixtures(path = "../../../../macro_db_client/fixtures", scripts("docx_example"))
-)]
-async fn document_shas_list_the_parts_of_each_version_of_the_document(pool: Pool<Postgres>) {
-    let repo = test_repo(pool);
-    for (version, last) in [(1, "sha-3"), (2, "sha-4")] {
-        let mut shas = repo
-            .get_document_shas("document-one", version)
-            .await
-            .unwrap();
-        shas.sort();
-        assert_eq!(shas, ["sha-1", "sha-2", last]);
-    }
-}
-
-#[sqlx::test(
-    migrator = "MACRO_DB_MIGRATIONS",
-    fixtures(path = "../../../../macro_db_client/fixtures", scripts("docx_example"))
-)]
-async fn document_shas_list_parts_only_for_the_versions_document(pool: Pool<Postgres>) {
-    let repo = test_repo(pool);
-
-    let shas = repo.get_document_shas("document-two", 1).await.unwrap();
-
-    assert!(shas.is_empty());
 }

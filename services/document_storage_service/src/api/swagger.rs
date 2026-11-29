@@ -28,7 +28,7 @@ use crate::{
             self,
             recently_deleted::{RecentlyDeletedResponse, RecentlyDeletedResponseData},
         },
-        saved_views, threads, user_document_view_location,
+        saved_views, task_templates, threads, user_document_view_location,
     },
     model::{
         request::{
@@ -221,6 +221,18 @@ use soup::inbound::axum_router::{
     PostGroupedSoupAstRequest, PostSoupAstRequest, PostSoupRequest, PropertyBucketing,
     PropertyDateRange, PropertyDateRanges, SoupApiItem, SoupApiSort, SoupPage,
 };
+use time_tracking::domain::models::{
+    LoggedTime, RunningTimer, StartedTimer, StoppedTimer, TaskTimeTotal, TimeEntry,
+    TimeEntryCursor, TimeEntryPage, TimeEntrySource, TimerState,
+};
+use time_tracking::domain::report::{
+    TimeExport, TimeGroup, TimeGroupKey, TimeGrouping, TimeSummary, TimeTotal,
+};
+use time_tracking::inbound::axum_router::{
+    DiscardTimerRequest, LogTimeRequest, StartTimerRequest, StopTimerRequest, TimeTrackingApiError,
+    TimeTrackingErrorCode, UpdateTimeEntryRequest,
+};
+use time_tracking::inbound::report_router::TimeScopeName;
 use user_api_key::domain::models::{CreatedUserApiKey, UserApiKeyInfo};
 use user_api_key::inbound::axum_router::{CreateUserApiKeyRequest, UserApiKeysList};
 use utoipa::OpenApi;
@@ -491,10 +503,6 @@ use email_policy::EmailPolicySchemas;
         call::inbound::axum_router::get_or_create_call_handler,
         call::inbound::axum_router::start_call_handler,
         call::inbound::axum_router::join_call_handler,
-        call::inbound::axum_router::voice::get,
-        call::inbound::axum_router::voice::add,
-        call::inbound::axum_router::voice::update,
-        call::inbound::axum_router::voice::remove,
         call::inbound::axum_router::leave_call_handler,
         call::inbound::axum_router::get_live_calls_handler,
         call::inbound::axum_router::get_call_ring_state_handler,
@@ -567,6 +575,18 @@ use email_policy::EmailPolicySchemas;
         channel_labels::inbound::axum_router::update_channel_section_handler,
         channel_labels::inbound::axum_router::delete_channel_section_handler,
         channel_labels::inbound::axum_router::set_channel_section_handler,
+
+        // time tracking
+        time_tracking::inbound::axum_router::list_time_entries_handler,
+        time_tracking::inbound::axum_router::log_time_handler,
+        time_tracking::inbound::axum_router::update_time_entry_handler,
+        time_tracking::inbound::axum_router::delete_time_entry_handler,
+        time_tracking::inbound::axum_router::get_timer_handler,
+        time_tracking::inbound::axum_router::start_timer_handler,
+        time_tracking::inbound::axum_router::stop_timer_handler,
+        time_tracking::inbound::axum_router::discard_timer_handler,
+        time_tracking::inbound::report_router::time_summary_handler,
+        time_tracking::inbound::report_router::export_time_handler,
 
         // user api keys
         account_manager::inbound::axum_router::request_account_manager_handler,
@@ -693,6 +713,11 @@ use email_policy::EmailPolicySchemas;
         saved_views::definitions::appearance_handler,
         saved_views::definitions::delete_handler,
         saved_views::definitions::reorder_handler,
+        task_templates::list_task_templates,
+        task_templates::get_task_template,
+        task_templates::create_task_template,
+        task_templates::update_task_template,
+        task_templates::delete_task_template,
 
         // /github
         github::inbound::github_sync_router::install_sync_handler,
@@ -729,6 +754,8 @@ use email_policy::EmailPolicySchemas;
         crm::inbound::pipeline_workflows::import_companies,
         crm::inbound::pipeline_workflows::pipeline_csv,
         crm::inbound::pipeline_workflows::export_pipeline,
+        crm::inbound::record_merge::preview,
+        crm::inbound::record_merge::commit,
         crm::inbound::axum_router::set_email_sync::handler,
         crm::inbound::axum_router::email_policy::get_handler,
         crm::inbound::axum_router::email_policy::update_handler,
@@ -743,6 +770,8 @@ use email_policy::EmailPolicySchemas;
         crm::inbound::axum_router::email_privacy::update_handler,
         crm::inbound::axum_router::set_company_hidden::handler,
         crm::inbound::axum_router::set_company_name::handler,
+        crm::inbound::axum_router::company_domains::add_handler,
+        crm::inbound::axum_router::company_domains::remove_handler,
         crm::inbound::axum_router::set_contact_hidden::handler,
         crm::inbound::axum_router::set_contact_name::handler,
         crm::inbound::axum_router::set_contact_email::handler,
@@ -754,6 +783,7 @@ use email_policy::EmailPolicySchemas;
         crm::inbound::axum_router::list_company_contacts_page::handler,
         crm::inbound::axum_router::get_contact::handler,
         crm::inbound::axum_router::get_contact_by_email::handler,
+        crm::inbound::axum_router::get_company_by_domain::handler,
         crm::inbound::axum_router::search_contacts::handler,
         crm::inbound::axum_router::get_company::handler,
         crm::inbound::axum_router::previews::handler,
@@ -815,6 +845,11 @@ use email_policy::EmailPolicySchemas;
             documents_hex::domain::models::SkillDescriptionBody,
             documents_hex::domain::models::PropertyInput,
             models_properties::api::requests::SetPropertyValue,
+            ::task_templates::domain::TaskTemplateConfiguration,
+            ::task_templates::domain::PropertyDefault,
+            ::task_templates::domain::TaskTemplate,
+            ::task_templates::domain::CreateTaskTemplateRequest,
+            ::task_templates::domain::UpdateTaskTemplateRequest,
             models_properties::shared::EntityReference,
             models_properties::shared::EntityType, // Quick create task
             CreateBulkDocumentResponseData,
@@ -933,6 +968,31 @@ use email_policy::EmailPolicySchemas;
             CreateChannelLabelRequest,
             RenameChannelLabelRequest,
             SetChannelLabelRequest,
+            // time tracking
+            TimeEntry,
+            TimeEntrySource,
+            TimeEntryCursor,
+            TimeEntryPage,
+            LoggedTime,
+            TaskTimeTotal,
+            RunningTimer,
+            TimerState,
+            StartedTimer,
+            StoppedTimer,
+            LogTimeRequest,
+            UpdateTimeEntryRequest,
+            StartTimerRequest,
+            StopTimerRequest,
+            DiscardTimerRequest,
+            TimeTrackingApiError,
+            TimeTrackingErrorCode,
+            TimeScopeName,
+            TimeGrouping,
+            TimeGroupKey,
+            TimeTotal,
+            TimeGroup,
+            TimeSummary,
+            TimeExport,
             // databases
             Database,
             DatabaseTable,
@@ -1187,13 +1247,6 @@ use email_policy::EmailPolicySchemas;
             bots::domain::models::CreateChannelScopedBotResponse,
 
             // Calls
-            call::domain::voice_participant::VoiceParticipantStatus,
-            call::domain::voice_participant::VoiceParticipantAddRequest,
-            call::domain::voice_participant::VoiceParticipantUpdateRequest,
-            call::domain::voice_participant::VoiceParticipantRemoveRequest,
-            call::domain::voice_participant::VoiceDesiredStatus,
-            call::domain::voice_participant::VoiceParticipantPhase,
-            call::domain::voice_participant::VoiceFailure,
             call::domain::models::CallTokenResponse,
             call::domain::models::JoinCallRequest,
             call::domain::models::OnOtherCall,
@@ -1318,6 +1371,24 @@ use email_policy::EmailPolicySchemas;
             crm::inbound::axum_router::set_email_sync::SetEmailSyncRequest,
             crm::inbound::axum_router::set_company_hidden::SetCompanyHiddenRequest,
             crm::inbound::axum_router::set_company_name::SetCompanyNameRequest,
+            crm::inbound::axum_router::company_domains::CompanyDomainRequest,
+            crm::inbound::axum_router::company_domains::CompanyDomainTakenResponse,
+            crm::inbound::record_merge::MergePreviewRequest,
+            crm::inbound::record_merge::MergeCommitRequest,
+            crm::inbound::record_merge::MergeErrorResponse,
+            crm::domain::record_merge::MergePreview,
+            crm::domain::record_merge::MergeOutcome,
+            crm::domain::record_merge::MergeRecordType,
+            crm::domain::record_merge::SharingRulesChoice,
+            crm::domain::record_merge::MergedRecord,
+            crm::domain::record_merge::MergeMoves,
+            crm::domain::record_merge::SharedPipeline,
+            crm::domain::record_merge::FieldConflict,
+            crm::domain::record_merge::DroppedValue,
+            crm::domain::record_merge::MergeEmailSync,
+            crm::domain::record_merge::SharingRulesPreview,
+            crm::domain::record_merge::MergeBlock,
+            crm::domain::record_merge::SameAddressPerson,
             crm::inbound::axum_router::set_contact_hidden::SetContactHiddenRequest,
             crm::inbound::axum_router::set_contact_name::SetContactNameRequest,
             crm::inbound::axum_router::set_contact_email::SetContactEmailRequest,
@@ -1359,7 +1430,6 @@ impl utoipa::Modify for FormsApiAddon {
     fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
         openapi.merge(forms::inbound::axum_router::FormsApi::openapi());
         openapi.merge(database_webhooks::inbound::axum_router::DatabaseWebhooksApi::openapi());
-        openapi.merge(artifacts::inbound::axum_router::ArtifactsApi::openapi());
     }
 }
 

@@ -241,6 +241,31 @@ impl TeamRepository for TeamRepositoryImpl {
         Ok(seat_included.unwrap_or(false))
     }
 
+    #[tracing::instrument(skip_all, err)]
+    async fn get_user_billed_seat(
+        &self,
+        user_id: &MacroUserIdStr<'_>,
+    ) -> Result<Option<crate::domain::model::UserTeamSeat>, TeamError> {
+        let seat = sqlx::query!(
+            r#"
+            SELECT tu.plan AS "plan: SeatPlan", t.enterprise
+            FROM team_user tu
+            JOIN team t ON t.id = tu.team_id
+            WHERE tu.user_id = $1
+              AND (t.enterprise OR (t.paying AND t.subscription_id IS NOT NULL))
+            LIMIT 1
+            "#,
+            user_id.as_ref(),
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+
+        Ok(seat.map(|row| crate::domain::model::UserTeamSeat {
+            plan: row.plan,
+            enterprise: row.enterprise,
+        }))
+    }
+
     #[tracing::instrument(skip(self), err)]
     async fn get_stripe_customer_id(
         &self,
@@ -674,23 +699,16 @@ impl TeamRepository for TeamRepositoryImpl {
         team_id: &uuid::Uuid,
         user_id: &MacroUserIdStr<'_>,
     ) -> Result<RemovedTeamMember<'static>, RemoveUserFromTeamError> {
+        let owner_id = self.get_team_owner(team_id).await?;
+
+        if user_id.as_ref().eq(owner_id.as_ref()) {
+            return Err(RemoveUserFromTeamError::CannotRemoveOwner);
+        }
+
         let mut transaction = self.pool.begin().await?;
         sqlx::query!("SET LOCAL statement_timeout = '15s'")
             .execute(&mut *transaction)
             .await?;
-        // Team deletion takes the parent lock before locking membership rows.
-        let owner_id = sqlx::query_scalar!(
-            "SELECT owner_id FROM team WHERE id = $1 FOR UPDATE",
-            team_id
-        )
-        .fetch_one(&mut *transaction)
-        .await
-        .map_err(TeamError::from)?;
-        let owner_id = MacroUserIdStr::parse_from_str(&owner_id)
-            .map_err(|error| TeamError::StorageLayerError(error.into()))?;
-        if user_id.as_ref() == owner_id.as_ref() {
-            return Err(RemoveUserFromTeamError::CannotRemoveOwner);
-        }
 
         let row = sqlx::query!(
             r#"
@@ -710,11 +728,6 @@ impl TeamRepository for TeamRepositoryImpl {
 
         let removed_member = RemovedTeamMember {
             crm_access: row.crm_access,
-            feedback_memberships: super::feedback_channel_repo::suspend_feedback_memberships(
-                &mut transaction,
-                user_id,
-            )
-            .await?,
             member: TeamMember {
                 team_id: *team_id,
                 user_id: user_id.clone().into_owned(),
@@ -839,10 +852,7 @@ impl TeamRepository for TeamRepositoryImpl {
     }
 
     #[tracing::instrument(skip(self, cleared), fields(team_id = %cleared.team_id()), err)]
-    async fn delete_team(
-        &self,
-        cleared: &ClearedTeam,
-    ) -> Result<crate::domain::model::DeletedTeamFeedback, TeamError> {
+    async fn delete_team(&self, cleared: &ClearedTeam) -> Result<(), TeamError> {
         let team_id = cleared.team_id();
         let mut transaction = self.pool.begin().await?;
         team_share::acquire_guard(&mut transaction).await?;
@@ -862,12 +872,6 @@ impl TeamRepository for TeamRepositoryImpl {
             .await?;
         }
 
-        let mut revoked_feedback = super::feedback_channel_repo::suspend_deleting_team_memberships(
-            &mut transaction,
-            team_id,
-        )
-        .await?;
-
         sqlx::query!(
             r#"
             DELETE FROM team
@@ -877,15 +881,6 @@ impl TeamRepository for TeamRepositoryImpl {
         )
         .execute(&mut *transaction)
         .await?;
-
-        if let Some(channel_id) = revoked_feedback.channel_id {
-            revoked_feedback.participant_ids =
-                super::feedback_channel_repo::delete_team_feedback_channel(
-                    &mut transaction,
-                    channel_id,
-                )
-                .await?;
-        }
 
         sqlx::query!(
             r#"
@@ -900,7 +895,7 @@ impl TeamRepository for TeamRepositoryImpl {
 
         transaction.commit().await?;
 
-        Ok(revoked_feedback)
+        Ok(())
     }
 
     #[tracing::instrument(skip(self), err)]
@@ -969,9 +964,8 @@ impl TeamRepository for TeamRepositoryImpl {
         )
         .bind(team_invite_id)
         .bind(user_email.as_ref())
-        .fetch_optional(&mut *transaction)
-        .await?
-        .ok_or(TeamError::TeamInviteDoesNotExist)?;
+        .fetch_one(&mut *transaction)
+        .await?;
 
         let invite_snapshot = TeamInviteSnapshot {
             id: invite.try_get("id")?,
@@ -1051,15 +1045,6 @@ impl TeamRepository for TeamRepositoryImpl {
         accepted_invite: &AcceptedTeamInvite<'_>,
     ) -> Result<(), TeamError> {
         let mut transaction = self.pool.begin().await?;
-        sqlx::query!("SET LOCAL statement_timeout = '15s'")
-            .execute(&mut *transaction)
-            .await?;
-        sqlx::query_scalar!(
-            "SELECT id FROM team WHERE id = $1 FOR UPDATE",
-            accepted_invite.member.team_id
-        )
-        .fetch_optional(&mut *transaction)
-        .await?;
 
         let deleted = sqlx::query(
             r#"
@@ -1073,11 +1058,6 @@ impl TeamRepository for TeamRepositoryImpl {
         .await?;
 
         if deleted.rows_affected() > 0 {
-            super::feedback_channel_repo::suspend_feedback_memberships(
-                &mut transaction,
-                &accepted_invite.member.user_id,
-            )
-            .await?;
             TeamRepositoryImpl::bump_seat_count(
                 &mut transaction,
                 &accepted_invite.member.team_id,
@@ -1144,14 +1124,6 @@ impl TeamRepository for TeamRepositoryImpl {
                 1,
             )
             .await?;
-            if let Some(feedback) = &removed_member.feedback_memberships {
-                super::feedback_channel_repo::restore_feedback_memberships(
-                    &mut transaction,
-                    &removed_member.member.user_id,
-                    feedback,
-                )
-                .await?;
-            }
         }
 
         transaction.commit().await?;

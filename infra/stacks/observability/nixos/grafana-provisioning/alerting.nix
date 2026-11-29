@@ -1,11 +1,16 @@
-# Grafana alerting provisioning: contact points, the notification policy and
-# the rule groups, as the three provisioning documents Grafana reads.
+# Grafana alerting provisioning: contact points, the notification policy, the
+# rule groups and the mute timings, as the provisioning documents Grafana
+# reads.
 #
 # `goalertUrl` is where Grafana reaches GoAlert's API, without a trailing slash.
 # The contact points read `$GRAFANA_ALERT_TOPIC_ARN`, `$GOALERT_GRAFANA_KEY`
 # and `$GOALERT_GRAFANA_NOTIFY_KEY` from Grafana's environment.
 { lib, goalertUrl }:
 let
+  # Datadog's monitors, ported in shadow (datadog/default.nix).
+  datadog = import ./datadog { inherit lib; };
+  # A mute timing that covers all time: a route with it sends nothing.
+  muteAlways = "always";
   lokiQuery = expr: {
     refId = "A";
     datasourceUid = "loki";
@@ -123,34 +128,36 @@ let
       ++ expressions alert.reducer condition;
     };
   # Warning and critical are mutually exclusive bands, as in the dev rules.
+  #
+  # A window with no datapoints reduces to NaN, not to no data, and a
+  # comparison with NaN is NaN, which Grafana treats as firing; noDataState
+  # never sees it. So each condition holds only for a number, and an entry
+  # with `noData = "Alerting"` fires its critical rule on NaN too. An entry's
+  # optional `floor`, a math expression over its inputs, must also hold.
   prodRulePairWith =
     makeRule: alert:
     let
       critical = builtins.toJSON alert.critical;
       warning = builtins.toJSON alert.warning;
+      past = if alert.firesWhen == "above" then ">" else "<";
+      within = if alert.firesWhen == "above" then "<=" else ">=";
+      floor = lib.optionalString (alert ? floor) " && ${alert.floor}";
+      criticalBand = "$B ${past} ${critical}${floor}";
     in
-    if alert.firesWhen == "above" then
-      [
-        (makeRule alert {
-          severity = "critical";
-          condition = "$B > ${critical}";
-        })
-        (makeRule alert {
-          severity = "warning";
-          condition = "$B > ${warning} && $B <= ${critical}";
-        })
-      ]
-    else
-      [
-        (makeRule alert {
-          severity = "critical";
-          condition = "$B < ${critical}";
-        })
-        (makeRule alert {
-          severity = "warning";
-          condition = "$B < ${warning} && $B >= ${critical}";
-        })
-      ];
+    [
+      (makeRule alert {
+        severity = "critical";
+        condition =
+          if (alert.noData or "OK") == "Alerting" then
+            "!is_number($B) || ${criticalBand}"
+          else
+            "is_number($B) && ${criticalBand}";
+      })
+      (makeRule alert {
+        severity = "warning";
+        condition = "is_number($B) && $B ${past} ${warning} && $B ${within} ${critical}${floor}";
+      })
+    ];
   prodRules = lib.concatMap (
     row: lib.concatMap (prodRulePairWith prodRule) row.alerts
   ) prodAlerts.rows;
@@ -365,6 +372,33 @@ in
         group_interval = "5m";
         repeat_interval = "4h";
         routes = [
+          # Shadow rules (datadog/) notify and never page, whatever their
+          # severity; one whose Datadog monitor sends nothing (dev and
+          # staging) sends nothing either.
+          {
+            receiver = "GoAlert notify";
+            object_matchers = [
+              [
+                "shadow"
+                "="
+                "datadog"
+              ]
+            ];
+            repeat_interval = "1h";
+            routes = [
+              {
+                receiver = "GoAlert notify";
+                object_matchers = [
+                  [
+                    "datadog_route"
+                    "="
+                    "silent"
+                  ]
+                ];
+                mute_time_intervals = [ muteAlways ];
+              }
+            ];
+          }
           {
             receiver = "Macro team email";
             object_matchers = [
@@ -448,6 +482,27 @@ in
           (rule "dd-4876245-warning" "[DEV] Channel invite count warning" "4876245" invites "warning"
             "$B > 5 && $B <= 10"
           )
+        ];
+      }
+    ]
+    ++ datadog.groups;
+  };
+  inherit muteAlways;
+  muteTimings = {
+    apiVersion = 1;
+    muteTimes = [
+      {
+        orgId = 1;
+        name = muteAlways;
+        time_intervals = [
+          {
+            times = [
+              {
+                start_time = "00:00";
+                end_time = "24:00";
+              }
+            ];
+          }
         ];
       }
     ];

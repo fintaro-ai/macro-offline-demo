@@ -52,11 +52,6 @@ vi.mock('@app/features/agent-work/primitives/create-registered-work', () => ({
   }),
 }));
 
-vi.mock('@queries/call/call', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@queries/call/call')>()),
-  useLiveCallTranscriptQuery: () => ({ isSuccess: false }),
-}));
-
 vi.mock('@core/mobile/isMobile', () => ({
   isMobile: () => mocks.mobile,
 }));
@@ -219,7 +214,6 @@ function setUpCallState(
     isScreenSharing: screenSharing,
     toggleScreenShare: vi.fn(),
     isSharedWithTeam: () => false,
-    recordingEnabled: () => false,
     isVideoMuted: () => false,
     remoteParticipants: participants,
     room: () => ({

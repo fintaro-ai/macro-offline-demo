@@ -237,7 +237,7 @@ renotify hourly, and recover when their rolling count falls below the threshold:
 | Native MCP token exchange/provider rejection or Pipedream connection failure | 3 in 1 hour | Provider error, redirect URL, scopes, app configuration and organization permissions. Explicit `access_denied`, `user_cancelled` and `user_canceled` codes are excluded. |
 | OAuth client rejection codes in `error` or `reason` | 1 in 15 minutes | Client ID/secret, app status and allowed grant types for `invalid_client`, `unauthorized_client` or `incorrect_client_credentials`. |
 
-The first two read existing logs from `mcp_client` and `pipedream_mcp`;
+The first two read existing logs from the `connectors` crate's native and Pipedream stacks;
 the third is provider-independent. Log samples are not included in notifications;
 follow the filtered log links for investigation. The linked-token log was
 verified in production during the internal-key failure. Ordinary unlinked or
@@ -295,7 +295,7 @@ limitations and the post-deploy verification gates.
 
 ## AI provider coverage
 
-`monitors/ai-providers.ts` adds **two monitors, one dashboard, two log-based
+`monitors/ai-providers.ts` adds **four monitors, one dashboard, two log-based
 metrics and one span-based metric** for Macro's AI provider accounts. Its
 header lists every log and span field it reads; [the
 runbook](../../../docs/runbooks/ai-providers.md) covers each alert.
@@ -303,7 +303,10 @@ runbook](../../../docs/runbooks/ai-providers.md) covers each alert.
 - A provider refusing Macro's key as suspended or out of credit pages from the
   Rust services' `ai provider account unavailable` log, and notifies from the
   AI editing worker's `ai.provider_account_unavailable` span.
-- The dashboard shows daily priced spend by provider.
+- Month-to-date priced spend, from the `ai usage priced` log, warns at 50% and
+  80% of a provider's monthly cap and alerts at 100%. `MONTHLY_CAPS` lists only
+  documented caps: Fireworks ($30). The spend monitors use a calendar-month
+  cumulative window (`current_1mo`).
 
 Deploy the services that emit those logs and the span before these; until then
 the metrics are empty and the monitors do not alert.

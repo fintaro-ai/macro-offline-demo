@@ -41,10 +41,6 @@ mod test;
 /// left out the mailbox permissions.
 const GMAIL_NOT_GRANTED_ERROR: &str = "gmail_not_granted";
 
-/// The `email_link_error` query value the app reads when a calendar consent
-/// left out the calendar permissions.
-const CALENDAR_NOT_GRANTED_ERROR: &str = "calendar_not_granted";
-
 /// How a Google account-link callback ended.
 #[derive(Debug, PartialEq, Eq)]
 enum GoogleLinkOutcome {
@@ -55,27 +51,6 @@ enum GoogleLinkOutcome {
     /// account cannot become an inbox. Nothing was attached, and the grant was
     /// revoked at Google unless an inbox already works on it.
     MailboxNotGranted,
-    /// The consent asked for the calendar alone but Google's grant lacks it,
-    /// so the account has nothing to connect. Handled like
-    /// [`GoogleLinkOutcome::MailboxNotGranted`].
-    CalendarNotGranted,
-}
-
-impl GoogleLinkOutcome {
-    /// The `email_link_error` value and the explanation for a refused consent.
-    fn refusal(&self) -> Option<(&'static str, &'static str)> {
-        match self {
-            GoogleLinkOutcome::Linked => None,
-            GoogleLinkOutcome::MailboxNotGranted => Some((
-                GMAIL_NOT_GRANTED_ERROR,
-                "Gmail access was not granted; allow the Gmail permissions and try again",
-            )),
-            GoogleLinkOutcome::CalendarNotGranted => Some((
-                CALENDAR_NOT_GRANTED_ERROR,
-                "Calendar access was not granted; allow the calendar permissions and try again",
-            )),
-        }
-    }
 }
 
 /// What to do with the grant behind a refused consent.
@@ -100,25 +75,14 @@ fn partial_grant_disposition(existing_inbox_needs_reauth: Option<bool>) -> Parti
     }
 }
 
-/// Which capability a consent asked for and Google's grant left out, if any.
+/// Whether a consent that asked for the mailbox came back without it.
 ///
-/// Google's granular consent lets the user leave any box unchecked. A consent
-/// that asked for the mailbox needs it; one that asked for the calendar alone
-/// (`ConsentScopes::Calendar`: a calendar upgrade, or connecting a
-/// calendar-only account) needs the calendar. A mailbox consent whose calendar
-/// box was left unchecked still connects the mailbox.
-fn refused_grant(requested: &[String], granted: &[String]) -> Option<GoogleLinkOutcome> {
-    let mailbox_requested = requested.iter().any(|scope| scope == GMAIL_MAILBOX_SCOPE);
-    if mailbox_requested {
-        let mailbox_granted = granted.iter().any(|scope| scope == GMAIL_MAILBOX_SCOPE);
-        return (!mailbox_granted).then_some(GoogleLinkOutcome::MailboxNotGranted);
-    }
-
-    let calendar_requested =
-        GoogleScopeSet::from_scopes(requested.iter().cloned()).has_calendar_capability();
-    let calendar_granted =
-        GoogleScopeSet::from_scopes(granted.iter().cloned()).has_calendar_capability();
-    (calendar_requested && !calendar_granted).then_some(GoogleLinkOutcome::CalendarNotGranted)
+/// Google's granular consent lets the user leave any box unchecked. A
+/// calendar upgrade (`ConsentScopes::Calendar`) never asks for the mailbox, so
+/// its grant is not judged here.
+fn mailbox_grant_missing(requested: &[String], granted: &[String]) -> bool {
+    requested.iter().any(|scope| scope == GMAIL_MAILBOX_SCOPE)
+        && !granted.iter().any(|scope| scope == GMAIL_MAILBOX_SCOPE)
 }
 
 #[tracing::instrument(
@@ -176,9 +140,8 @@ async fn link_user(
         })?;
 
     // Google's actual grant may be a subset of what was requested. Without the
-    // mailbox scope `/email/init` cannot provision the inbox (and a
-    // calendar-only consent without the calendar has nothing to connect), so
-    // the grant is refused here, before it is attached to anyone's identity. Consent
+    // mailbox scope `/email/init` cannot provision the inbox, so the grant is
+    // refused here, before it is attached to anyone's identity. Consent
     // requests carry `include_granted_scopes=true`, so a partial grant left
     // behind would ride into every later consent and Google would stop
     // listing its scopes, leaving the user no way to add the mailbox on a
@@ -186,7 +149,7 @@ async fn link_user(
     // grant (see `partial_grant_disposition`).
     let requested_scopes = in_progress.requested_google_scopes;
     let granted_scopes = resolved_granted_scopes(&token_response.scope, requested_scopes.clone());
-    if let Some(refusal) = refused_grant(&requested_scopes, &granted_scopes) {
+    if mailbox_grant_missing(&requested_scopes, &granted_scopes) {
         let calendar_granted =
             GoogleScopeSet::from_scopes(granted_scopes.iter().cloned()).has_calendar_capability();
         // A failed lookup keeps the grant: refusing is still right, and a
@@ -209,16 +172,13 @@ async fn link_user(
         tracing::info!(
             calendar_granted,
             revoke = disposition == PartialGrantDisposition::Revoke,
-            ?refusal,
-            "Google consent left out a requested capability; refusing the link"
+            "Google consent left out the mailbox scope; refusing the link"
         );
         if disposition == PartialGrantDisposition::Revoke {
             revoke_partial_grant(ctx, &token_response).await;
         }
-        if let Some((error, _)) = refusal.refusal() {
-            tracing::Span::current().record("outcome", error);
-        }
-        return Ok(refusal);
+        tracing::Span::current().record("outcome", GMAIL_NOT_GRANTED_ERROR);
+        return Ok(GoogleLinkOutcome::MailboxNotGranted);
     }
 
     // The IdP link doubles as the linked email's LOGIN identity: a Google identity binds to
@@ -350,17 +310,13 @@ fn resolved_granted_scopes(returned: &str, requested: Vec<String>) -> Vec<String
 /// Sends a refused consent back to the page that started it, which explains
 /// the outcome and offers a retry. A link flow without a return URL gets the
 /// explanation as the response body instead.
-fn refused_consent_response(
-    original_url: Option<&str>,
-    link_id: &Uuid,
-    (error, message): (&'static str, &'static str),
-) -> Response {
+fn mailbox_not_granted_response(original_url: Option<&str>, link_id: &Uuid) -> Response {
     match original_url {
         Some(original_url) => build_return_redirect(
             original_url,
             &[
                 ("link_id", &link_id.to_string()),
-                ("email_link_error", error),
+                ("email_link_error", GMAIL_NOT_GRANTED_ERROR),
                 ("provider", provider_query_value(LinkProvider::Google)),
             ],
         )
@@ -368,7 +324,8 @@ fn refused_consent_response(
         None => (
             StatusCode::BAD_REQUEST,
             Json(ErrorResponse {
-                message: message.into(),
+                message: "Gmail access was not granted; allow the Gmail permissions and try again"
+                    .into(),
             }),
         )
             .into_response(),
@@ -401,12 +358,11 @@ pub(in crate::api::oauth2) async fn handler(
                 .into_response()
         })?;
 
-        if let Some(refusal) = outcome.refusal() {
+        if outcome == GoogleLinkOutcome::MailboxNotGranted {
             cleanup_pending_link(ctx, link_id).await;
-            return Ok(refused_consent_response(
+            return Ok(mailbox_not_granted_response(
                 state.original_url.as_deref(),
                 link_id,
-                refusal,
             ));
         }
 

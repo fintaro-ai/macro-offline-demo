@@ -1,11 +1,9 @@
-import { APP_NAME } from '@core/constant/appName';
-import { brandColor } from '@core/constant/brandColor';
 import type { ThemeV3 } from '../types/themeTypes';
 
 /** Neutral light surfaces with white controls and the shared Macro blue accent. */
 export const macroLightTheme = {
   id: 'Macro Light',
-  name: `${APP_NAME} Light`,
+  name: 'Macro Light',
   version: 3,
   mode: 'light',
   colorTokens: {
@@ -23,9 +21,7 @@ export const macroLightTheme = {
     'edge-muted': '#ededed',
     'edge-frame': 'var(--color-edge)',
     'edge-button': 'var(--color-edge-muted)',
-    accent:
-      brandColor(import.meta.env.VITE_APP_THEME_COLOR) ??
-      'oklch(0.7 0.12 250deg)',
+    accent: 'oklch(0.7 0.12 250deg)',
     red: 'oklch(63.7% 0.237 25.331)',
     orange: 'oklch(70.5% 0.213 47.604)',
     amber: 'oklch(76.9% 0.188 70.08)',

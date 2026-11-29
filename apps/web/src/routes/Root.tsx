@@ -1,6 +1,4 @@
 import { ROUTER_BASE } from '@app/constants/routerBase';
-import { useAnalyticsConsentSync } from '@app/features/analytics-consent/use-analytics-consent';
-import { WorkspaceTermsGate } from '@app/features/auth/workspace-terms-gate';
 import { usePendingInviteRedemption } from '@app/features/gtm-invite/usePendingInviteRedemption';
 import { GlobalShareInboxConflictDialog } from '@app/features/inbox/ShareInboxConflictDialog';
 import { MeetingSessionProvider } from '@app/features/meetings/meeting-session-provider';
@@ -9,9 +7,10 @@ import {
   AnalyticsContextProvider,
   useAnalytics,
 } from '@app/lib/analytics/analytics-context';
-import { CONSENT_REQUIRED } from '@app/lib/analytics/consent/config';
+import { rememberMetaClick } from '@app/lib/analytics/metaClickIds';
 import { PosthogProvider, usePosthog } from '@app/lib/analytics/posthog';
 import { rememberMobileEmailAttribution } from '@app/lib/analytics/signupAttribution';
+import { trackSignupCompletion } from '@app/lib/analytics/signupCompletion';
 import { setHotkeyRoot } from '@app/signal/hotkeyRoot';
 import { IncomingCallEvents } from '@block-call/sidebar/incoming-calls';
 import { CallProvider } from '@channel/Call/CallContext';
@@ -22,7 +21,7 @@ import { dismissBootShell } from '@components/app/boot-shell';
 import { RootFrame } from '@components/app/Layout';
 import { useSessionWebsockets } from '@core/auth/session-websockets';
 import { ToastRegion } from '@core/component/Toast/ToastRegion';
-import { ChannelsContextProvider } from '@core/context/channels';
+import { ChannelDirectoryProvider } from '@core/context/channels';
 import { EmailLinksContextProvider } from '@core/context/emailLinks';
 import { QuickAccessProvider } from '@core/context/quickAccess';
 import { UserContextProvider, useUserInfo } from '@core/context/user';
@@ -42,6 +41,7 @@ import { TauriRouteListener } from '@macro/tauri/TauriProvider';
 import { Telemetry } from '@macro-inc/observability';
 import { BrowserNotificationModal } from '@notifications';
 import { invalidateUserInfo, prefetchUserInfo } from '@queries/auth/user-info';
+import { createAppChannelDirectory } from '@queries/channel/directory';
 import { MetaProvider, Title } from '@solidjs/meta';
 import {
   HashRouter,
@@ -68,6 +68,7 @@ const rootPreload: RoutePreloadFunc = async (args) => {
   // Before any await: the desktop link's ad parameters have to be stored
   // before signup navigates away to the identity provider.
   rememberMobileEmailAttribution();
+  rememberMetaClick();
 
   await prefetchUserInfo();
 
@@ -85,6 +86,8 @@ const rootPreload: RoutePreloadFunc = async (args) => {
     'fbclid',
     'gclid',
     'twclid',
+    '_fbc',
+    '_fbp',
   ];
 
   const searchParams = new URLSearchParams(url.search);
@@ -128,12 +131,6 @@ function useUserInfoSideEffects() {
   // Keep the active theme following the OS color scheme when auto-detect is on.
   systemThemeEffect();
 
-  // With consent required, providers start only after a yes, and the person
-  // is known to them by the pseudonymous analytics id, never by id or email.
-  const consent = useAnalyticsConsentSync(
-    () => userInfo()?.authenticated === true
-  );
-
   let identified = false;
   let syncedPlanKey: string | undefined;
   createEffect(
@@ -149,9 +146,6 @@ function useUserInfoSideEffects() {
         syncedPlanKey = undefined;
         return;
       }
-
-      // With consent required the pseudonymous identity is set in the effect below.
-      if (CONSENT_REQUIRED) return;
 
       if (!posthog.instance._isIdentified() && !identified) {
         identified = true;
@@ -174,28 +168,11 @@ function useUserInfoSideEffects() {
         syncedPlanKey = planKey;
         analytics.setPlanProperties(user.licenseStatus);
       }
-    })
-  );
 
-  createEffect(
-    on(
-      () => [userInfo(), consent.analyticsId()] as const,
-      ([user, analyticsId]) => {
-        if (!CONSENT_REQUIRED || !user?.authenticated || !analyticsId) return;
-        if (!identified) {
-          identified = true;
-          const platform = detect(navigator.userAgent);
-          analytics.identify(analyticsId, {
-            os: platform?.os?.replaceAll(' ', ''),
-          });
-        }
-        const planKey = `${analyticsId}:${user.licenseStatus}`;
-        if (syncedPlanKey !== planKey) {
-          syncedPlanKey = planKey;
-          analytics.setPlanProperties(user.licenseStatus);
-        }
-      }
-    )
+      // Fires sign_up + ad conversions once when the auth service flagged this
+      // session as a freshly created account (signed_up=true redirect param).
+      trackSignupCompletion(analytics, { id: user.id });
+    })
   );
 }
 
@@ -224,11 +201,7 @@ function AppRouteFrame(props: RouteSectionProps) {
     }, BOOT_SHELL_MAX_WAIT_MS);
     onCleanup(() => clearTimeout(cap));
   });
-  return (
-    <RootFrame>
-      <WorkspaceTermsGate>{props.children}</WorkspaceTermsGate>
-    </RootFrame>
-  );
+  return <RootFrame>{props.children}</RootFrame>;
 }
 
 export function Root() {
@@ -266,7 +239,9 @@ export function Root() {
                   <IosPushNotificationModal />
                   <IpadUnsupportedDialog />
                   <GlobalShareInboxConflictDialog />
-                  <ChannelsContextProvider>
+                  <ChannelDirectoryProvider
+                    directory={createAppChannelDirectory()}
+                  >
                     <CallProvider>
                       <CallKitSync />
                       <CallStartedNotifier />
@@ -292,7 +267,7 @@ export function Root() {
                         <ToastRegion />
                       </QuickAccessProvider>
                     </CallProvider>
-                  </ChannelsContextProvider>
+                  </ChannelDirectoryProvider>
                 </EmailLinksContextProvider>
               </UserContextProvider>
             </EntityProvider>

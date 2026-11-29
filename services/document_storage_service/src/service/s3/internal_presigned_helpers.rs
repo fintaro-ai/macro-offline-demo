@@ -52,22 +52,3 @@ pub(in crate::service::s3) async fn get_presigned_url(
         .await?;
     Ok(macro_aws_config::transform_aws_url(presigned.uri()))
 }
-
-/// Generates a presigned GET URL for a stored document, valid for `expires_in`.
-/// Used instead of a CloudFront URL when the service runs against S3-compatible
-/// object storage (`is_local_aws`), where no CloudFront distribution exists and
-/// the store requires a signature.
-pub(in crate::service::s3) async fn get_document_presigned_url(
-    client: &s3::Client,
-    bucket: &str,
-    key: &str,
-    expires_in: Duration,
-) -> anyhow::Result<String> {
-    let presigned = client
-        .get_object()
-        .bucket(bucket)
-        .key(key)
-        .presigned(PresigningConfig::expires_in(expires_in)?)
-        .await?;
-    Ok(macro_aws_config::transform_aws_url(presigned.uri()))
-}

@@ -23,6 +23,7 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | [search.md](search.md) | Search |
 | [files.md](files.md) | Files (Drive) |
 | [calls.md](calls.md) | Calls, call links, guests, and sharing |
+| [agent-screen.md](agent-screen.md) | An agent teammate's computer screen: route, entry points, watching, take over and hand back |
 | [crm.md](crm.md) | Customers (CRM) |
 | [passwords.md](passwords.md) | Team vault, inline editing, sharing and recent sign-in |
 | [pull-requests.md](pull-requests.md) | Pull request review |
@@ -33,7 +34,6 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | [onboarding.md](onboarding.md) | Onboarding resume links, bypass, and setup plan |
 | [setup-cards.md](setup-cards.md) | Sidebar import and setup cards, the connector import dialog, and permanent dismissal |
 | [canvas.md](canvas.md) | Canvas colors and link paste |
-| [artifacts.md](artifacts.md) | Agent-published HTML artifacts: the view, scenes, versions and restore, placing them on a canvas |
 | [soup-live-updates.md](soup-live-updates.md) | Live updates in flat Soup lists |
 | [ui-conventions.md](ui-conventions.md) | Shared UI behavior: list loading, top bars, dialog actions, user cards, information panels |
 | [browser-technique.md](browser-technique.md) | Generic chrome-devtools MCP lessons learned on this app |
@@ -59,21 +59,13 @@ Email magic links retain the page's HTTP or HTTPS scheme and port.
 On allowed OAuth origins such as `https://localhost`, standalone Vite uses the
 session-code handoff to establish cookies on the local hostname after SSO.
 
-After signing in to the workspace without an acceptance of the current terms,
-expect a dialog before the workspace opens. The dialog links the terms and
-privacy notice, shows the current version, and offers **Accept** and
-**Sign out**. After accepting, reload and check that the workspace opens
-directly. A newly published version requires a fresh acceptance. The
-[auth browser fixture](../../apps/web/src/features/auth/browser-test/README.md)
-exercises this flow with synthetic accounts and versions.
-
 For the standalone marketing site, verify cold product-page navigation with the
 route module delayed: prerendered content must remain until the page is ready.
 On mobile, the single hamburger opens and closes navigation; there is no separate
 caret. Check Escape focus return and keyboard wrapping inside the open menu.
 Standalone marketing dev/preview servers hand `/app/*` navigation to
 `VITE_APP_BASE_URL` (`https://macro.com` by default); verify that signup leaves the local website instead of
-showing an empty header. Click both the hero and header signup links and confirm a document request to `/app/signup`, not only a client-side URL change. On touch phones, both should load `/mobile-signup`. Use an `apps/web` preview for local signup testing.
+showing an empty header. Click both the hero and header signup links and confirm a document request to `/app/signup`, not only a client-side URL change. Touch phones load `/app/signup` too. Use an `apps/web` preview for local signup testing.
 
 For the homepage, verify one opening section on desktop and mobile: the Macro
 logo surrounded by the 12 decorative app logos from the production welcome
@@ -120,9 +112,6 @@ On `/email`, verify both provider buttons hand off to the shared signup flow. On
 Main benefits starts with Replace 27+ apps (`/replace-apps`), followed by Company graph, AI tagging, Automatic permissions, Workspace events, and Unified search. The replacement page reuses the pricing savings calculator below a compact wall of app logos; check seat changes, tool toggles, and plan selection on desktop and mobile. The other benefit routes render centered feature-style overviews and annotated graphics on black with faint localized glow, without colored poster frames. Check all five on desktop and mobile, and confirm playing a demo replaces the diagram with a visible video. The original MDX remains available under Setup and reference. Verify the overview, expand the guide, and test a legacy heading fragment. Existing guide URLs remain valid; the event overview is at `/docs/concepts/event-system` and links to the routine trigger reference.
 
 On `/pricing`, verify Free ($0), Pro ($40), and Max ($200) prices, signup links, the expandable plan comparison, and shared FAQ keyboard toggles. Test calculator seats and tool selection on desktop and mobile. The customer story uses a native video with an accessible play button.
-
-Self-hosted web builds with `VITE_ENABLE_SCHEDULED_ACTIONS=false` hide For you
-and Routines. Old For you links open Home and old routine links open Agents.
 
 Agent API hosting: chat, routines, preview control, and public MCP share the
 agent harness service; browser gateway paths remain unchanged. See the

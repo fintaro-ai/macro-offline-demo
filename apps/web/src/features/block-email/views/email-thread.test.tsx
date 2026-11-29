@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import type { ComponentProps, JSX } from 'solid-js';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -17,6 +16,7 @@ vi.mock('@ui', async () => ({
   ButtonGroup: (await import('@app/components/ui/components/ButtonGroup'))
     .ButtonGroup,
   cn: (await import('@app/components/ui/utils/classname')).cn,
+  CountBadge: (await import('@app/components/ui/components/Badge')).CountBadge,
 }));
 vi.mock('@core/mobile/isTouchDevice', () => ({ isTouchDevice: () => false }));
 vi.mock('@core/constant/featureFlags', () => ({ ENABLE_EMAIL_SHARING: true }));
@@ -51,7 +51,7 @@ vi.mock('@components/app/side-panel', () => ({
   },
 }));
 vi.mock('@app/features/chat/ChatWithAgentButton', () => ({
-  AskMacroButton: () => <button>Ask {APP_NAME}</button>,
+  AskMacroButton: () => <button>Ask Macro</button>,
 }));
 vi.mock(
   '@app/features/email-thread/context/email-thread-state-context',
@@ -122,7 +122,7 @@ it('keeps email actions, sharing, and details available in the desktop header', 
   expect(actions.share).toHaveBeenCalledOnce();
   expect(actions.task).toHaveBeenCalledOnce();
   expect(actions.details).toHaveBeenCalledOnce();
-  expect(screen.getByRole('button', { name: `Ask ${APP_NAME}` })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Ask Macro' })).toBeTruthy();
   expect(
     screen.getByRole('button', { name: 'More email actions' })
   ).toBeTruthy();

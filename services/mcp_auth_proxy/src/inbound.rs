@@ -7,5 +7,3 @@ pub(crate) const GATEWAY_PATH_PREFIX: &str = "/mcp";
 pub mod axum_router;
 /// User API key and JWT bearer middleware for the protected MCP endpoint.
 pub mod middleware;
-
-mod metadata;

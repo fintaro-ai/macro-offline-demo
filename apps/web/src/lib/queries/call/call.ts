@@ -192,27 +192,6 @@ export function useLeaveCallMutation() {
   }));
 }
 
-/**
- * How long after a call ends its summary may still arrive. The summarizer stores
- * nothing when a transcript says too little, so past this the record is final.
- */
-export const CALL_SUMMARY_GRACE_MS = 5 * 60_000;
-const SETTLING_POLL_MS = 10_000;
-
-/** Whether a record is still changing: the call runs, or its summary may come. */
-export function isCallRecordSettling(record: CallRecord, now = Date.now()) {
-  if (record.isActive) return true;
-  if (record.summary?.trim()) return false;
-  if (!record.endedAt || record.transcript.length === 0) return false;
-  return now - new Date(record.endedAt).getTime() < CALL_SUMMARY_GRACE_MS;
-}
-
-// No realtime event announces new transcript segments or the summary.
-function refetchWhileSettling(query: { state: { data?: CallRecord } }) {
-  const record = query.state.data;
-  return record && isCallRecordSettling(record) ? SETTLING_POLL_MS : false;
-}
-
 function callRecordQueryOptions(callId: string) {
   return queryOptions({
     queryKey: callKeys.record(callId).queryKey,
@@ -223,7 +202,6 @@ function callRecordQueryOptions(callId: string) {
     // Mutations still invalidate, so sharing edits stay reactive.
     staleTime: 60_000,
     enabled: callId.length > 0,
-    refetchInterval: refetchWhileSettling,
   });
 }
 
@@ -243,20 +221,6 @@ function liveCallRecordQueryOptions(callId: string) {
 /** The call record with current participants, for presence in a live call. */
 export function useLiveCallRecordQuery(callId: Accessor<string>) {
   return useQuery(() => liveCallRecordQueryOptions(callId()));
-}
-
-/** Segments are stored as each utterance ends; poll while someone reads them. */
-const LIVE_TRANSCRIPT_POLL_MS = 4_000;
-
-/** The live call record, refreshed quickly while its transcript is on screen. */
-export function useLiveCallTranscriptQuery(
-  callId: Accessor<string>,
-  watching: Accessor<boolean>
-) {
-  return useQuery(() => ({
-    ...liveCallRecordQueryOptions(callId()),
-    refetchInterval: watching() ? LIVE_TRANSCRIPT_POLL_MS : 15_000,
-  }));
 }
 
 export function fetchCallRecord(

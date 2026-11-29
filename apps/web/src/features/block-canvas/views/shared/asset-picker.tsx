@@ -1,10 +1,8 @@
-import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { MentionsMenuItem } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/components/MentionsMenuItem';
 import { createMentionPageLoader } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/hooks/createMentionPageLoader';
 import { useEntityMention } from '@core/component/LexicalMarkdown/component/menu/MentionsMenu/hooks/useEntityMention';
 import type { MentionItem } from '@core/component/LexicalMarkdown/utils/mentionsUtils';
 import { fileTypeToBlockName } from '@core/constant/allBlocks';
-import { enableArtifacts } from '@core/constant/featureFlags';
 import { debouncedDependent } from '@core/util/debounce';
 import { fireAndForget } from '@core/util/fireAndForget';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
@@ -42,7 +40,6 @@ export function CanvasAssetPicker(props: {
   touch?: boolean;
   children?: JSX.Element;
 }) {
-  const artifacts = useFeatureFlag(enableArtifacts);
   const [search, setSearch] = createSignal('');
   const [index, setIndex] = createSignal(0);
   const searchTerm = debouncedDependent(search, 60);
@@ -60,11 +57,7 @@ export function CanvasAssetPicker(props: {
         (item) =>
           item.data.type === 'document' &&
           item.data.fileType &&
-          canInsertAsset(
-            props.mode,
-            fileTypeToBlockName(item.data.fileType),
-            artifacts().enabled
-          )
+          canInsertAsset(props.mode, fileTypeToBlockName(item.data.fileType))
       )
   );
   const selected = () => Math.min(index(), items().length - 1);
@@ -200,9 +193,9 @@ export function CanvasAssetPicker(props: {
                   selected={selected() === itemIndex()}
                   setIndex={setIndex}
                   itemAction={pick}
-                  // Picking closes the menu through onSelect, as Enter does;
-                  // an artifact still has its scene step to show.
-                  setOpen={() => {}}
+                  setOpen={(open) => {
+                    if (!open) props.onClose();
+                  }}
                 />
               </div>
             )}

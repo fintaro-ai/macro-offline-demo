@@ -1,7 +1,3 @@
-import {
-  directOidcSessionState,
-  usesDirectOidcSession,
-} from '@core/auth/direct-oidc-session';
 import { LOCAL_ONLY } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { ObjectLike, ResultError } from '@core/util/result';
@@ -14,11 +10,7 @@ import {
 } from '@core/util/safeFetch';
 import { Telemetry } from '@macro-inc/observability';
 import { err, ok, type Result } from 'neverthrow';
-import {
-  authServiceClient,
-  clearStoredAuthTokens,
-  getExpiresAt,
-} from './client';
+import { authServiceClient, getExpiresAt } from './client';
 
 function isExpired(token: string) {
   const expiresAt = getExpiresAt(token);
@@ -27,20 +19,6 @@ function isExpired(token: string) {
 
 let macroApiTokenPromise: Promise<string> | null = null;
 let tokenGeneration = 0;
-let observedDirectMode = false;
-let observedDirectEpoch: string | undefined;
-
-function syncDirectApiTokenSession() {
-  const direct = usesDirectOidcSession();
-  const state = direct ? directOidcSessionState() : undefined;
-  if (direct !== observedDirectMode || state?.epoch !== observedDirectEpoch) {
-    observedDirectMode = direct;
-    observedDirectEpoch = state?.epoch;
-    clearStoredAuthTokens();
-  }
-  if (direct && (!state?.epoch || state.ending))
-    throw new DOMException('Authentication session ended', 'AbortError');
-}
 
 /** Login/account replacement must not reuse the previous viewer's bearer token. */
 export function resetMacroApiToken() {
@@ -48,7 +26,6 @@ export function resetMacroApiToken() {
   macroApiTokenPromise = null;
 }
 function assertTokenGeneration(generation: number) {
-  syncDirectApiTokenSession();
   if (generation !== tokenGeneration)
     throw new DOMException('Authentication session changed', 'AbortError');
 }
@@ -73,7 +50,6 @@ function requestMacroApiToken() {
 }
 
 export async function getMacroApiToken(): Promise<string> {
-  syncDirectApiTokenSession();
   const parent = Telemetry.captureContext();
   const generation = tokenGeneration;
   if (LOCAL_ONLY) {
@@ -132,7 +108,6 @@ export async function fetchWithAuth<
   input: RequestInfo,
   init?: fetchWithAuthOptions<T, CustomErrorCode>
 ): Promise<Result<T, ResultError<BaseFetchErrorCode | CustomErrorCode>[]>> {
-  syncDirectApiTokenSession();
   const generation = tokenGeneration;
   init?.signal?.throwIfAborted();
   const parentSpan = init?.trace?.parentSpan ?? Telemetry.captureContext();

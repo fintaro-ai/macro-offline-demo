@@ -1,6 +1,5 @@
 import { ViewSidebar } from '@app/components/view-shell';
 import { ViewSkeleton } from '@app/components/view-shell/ViewSkeleton';
-import { APP_NAME } from '@core/constant/appName';
 import UserIcon from '@phosphor/user.svg';
 import UsersThreeIcon from '@phosphor/users-three.svg';
 import { Button, Tooltip } from '@ui';
@@ -114,7 +113,7 @@ export function InMacroChats(props: {
           >
             <div
               role="navigation"
-              aria-label={`${props.label} chats in ${APP_NAME}`}
+              aria-label={`${props.label} chats in Macro`}
               class="flex flex-col"
             >
               <ConversationSectionList

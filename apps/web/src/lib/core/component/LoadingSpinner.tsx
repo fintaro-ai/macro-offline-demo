@@ -1,6 +1,6 @@
+import MacroBrandLoader from '@icon/macro-brand-loader-2.svg';
 import { cn } from '@ui';
 import { createSignal, onMount } from 'solid-js';
-import MacroBrandLoader from '../../../../branding/macro-brand-loader-2.svg';
 
 export function LoadingSpinner(props: { class?: string }) {
   return (

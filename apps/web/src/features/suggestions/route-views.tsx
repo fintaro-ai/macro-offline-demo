@@ -1,6 +1,4 @@
-import { ViewShell, ViewSidebar } from '@app/components/view-shell';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
-import { t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
 import { TraceFlow, usePending } from '@app/observability/flow';
 import {
@@ -8,27 +6,25 @@ import {
   usePageViewTracking,
   withAuth,
 } from '@components/app/split-layout/split-router/app-route-shell';
-import {
-  ENABLE_SCHEDULED_ACTIONS,
-  enableSuggestions,
-} from '@core/constant/featureFlags';
+import { enableSuggestions } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { onCleanup, Show } from 'solid-js';
 import { forYouSearch } from './for-you-search';
 import { createSuggestionsFeed } from './primitives/feed';
 import { createRefresh } from './primitives/refresh';
 import { SUGGESTION_ITEM_PARTS } from './suggestion-items';
-import { useSuggestions } from './suggestions';
+import { useForYouRoutines, useSuggestions } from './suggestions';
 import { useSuggestionsFlag } from './use-suggestions-flag';
-import { ForYouRefresh, ForYouView } from './views/for-you-view';
+import { ForYouView } from './views/for-you-view';
 
 function ForYouPage() {
   usePageViewTracking('for-you');
-  const [search] = createSearchParams(forYouSearch);
+  const [search, setSearch] = createSearchParams(forYouSearch);
   const { source, generation, actions } = useSuggestions();
+  const routines = useForYouRoutines();
   const refresh = createRefresh(generation);
   const feed = createSuggestionsFeed(source, actions, { viewer: useUserId() });
-  usePending('suggestions.load', () => feed.view().kind === 'loading');
+  usePending('suggestions.load', () => feed.view('today').kind === 'loading');
   // Leaving the page is when the person has looked: what comes after is new.
   window.addEventListener('pagehide', source.viewed);
   onCleanup(() => {
@@ -37,31 +33,38 @@ function ForYouPage() {
   });
 
   return (
-    <ViewShell.Root aside={false}>
-      <ViewShell.Main>
-        <ViewShell.TopBar>
-          <ViewSidebar.Title caret={false}>{t('nav.forYou')}</ViewSidebar.Title>
-          <div class="ml-auto">
-            <ForYouRefresh refresh={refresh} />
-          </div>
-        </ViewShell.TopBar>
-        <ForYouView
-          feed={feed}
-          parts={SUGGESTION_ITEM_PARTS}
-          focusedId={search.suggestion}
-          onRetry={source.retry}
-        />
-      </ViewShell.Main>
-    </ViewShell.Root>
+    <ForYouView
+      feed={feed}
+      // A topic is of Today's rows, whatever list its link names.
+      list={search.topic ? 'today' : (search.view ?? 'today')}
+      onSelectList={(list) =>
+        setSearch(
+          {
+            view: list === 'today' ? undefined : list,
+            topic: undefined,
+            suggestion: undefined,
+          },
+          { history: 'replace' }
+        )
+      }
+      topicKey={search.topic}
+      onSelectTopic={(topic) =>
+        setSearch(
+          { view: undefined, topic, suggestion: undefined },
+          { history: 'replace' }
+        )
+      }
+      routines={routines}
+      parts={SUGGESTION_ITEM_PARTS}
+      refresh={refresh}
+      focusedId={search.suggestion}
+      onRetry={source.retry}
+    />
   );
 }
 
 /** `/app/for-you`: desktop only, behind `enable-suggestions`; otherwise Home. */
 export const ForYouRouteView = withAuth(() => {
-  if (!ENABLE_SCHEDULED_ACTIONS) {
-    return <RedirectSplit to={{ type: 'component', id: 'home' }} />;
-  }
-
   const enabled = useSuggestionsFlag();
   const flag = useFeatureFlag(enableSuggestions);
 

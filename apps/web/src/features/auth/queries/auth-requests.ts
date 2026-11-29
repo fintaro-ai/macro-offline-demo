@@ -1,4 +1,7 @@
-import { APP_NAME } from '@core/constant/appName';
+import {
+  appendMetaClickIds,
+  metaClickHeaders,
+} from '@app/lib/analytics/metaClickIds';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { platformFetch } from '@core/util/platformFetch';
 import { authServiceClient } from '@service-auth/client';
@@ -49,7 +52,10 @@ export async function sendEmailCode(input: {
     `${SERVER_HOSTS['auth-service']}/login/passwordless`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...metaClickHeaders(),
+      },
       body: JSON.stringify({
         redirect_uri: REDIRECT_URI,
         email,
@@ -58,8 +64,7 @@ export async function sendEmailCode(input: {
       }),
     }
   ).catch(() => undefined);
-  if (!response)
-    return { t: 'failed', message: `Unable to reach ${APP_NAME}.` };
+  if (!response) return { t: 'failed', message: 'Unable to reach Macro.' };
   if (!response.ok) return { t: 'failed', message: await response.text() };
 
   // 202: the address must sign in through its organization's identity provider.
@@ -80,6 +85,7 @@ export async function sendEmailCode(input: {
     sso.searchParams.set('idp_id', body.idp_id);
     sso.searchParams.set('login_hint', email);
     if (referral_code) sso.searchParams.set('referral_code', referral_code);
+    appendMetaClickIds(sso);
     window.location.href = sso.toString();
     return { t: 'redirected' };
   }

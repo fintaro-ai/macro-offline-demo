@@ -1,4 +1,3 @@
-import { APP_NAME } from '@core/constant/appName';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createAwareness } from '@macro-inc/collaboration/collab/awareness';
 import type { Chatter } from '@macro-inc/collaboration/collab/chatter';
@@ -192,7 +191,7 @@ export function createSpreadsheetSession(
     const version = manager.doc.getMap('spreadsheetMeta').get('formatVersion');
     if (version !== undefined && version !== SPREADSHEET_FORMAT_VERSION) {
       setError(
-        `This spreadsheet uses a newer format. Update ${APP_NAME} to open it.`
+        'This spreadsheet uses a newer format. Update Macro to open it.'
       );
       return;
     }

@@ -40,9 +40,6 @@ platforms = [
 # macro_sync_service_jwt and the sync-service packages must stay wasm-safe, so
 # they must not gain the workspace-hack dep, which pulls native-only features.
 workspace-members = [
-    # Test-only parallel OIDC binary. Its isolated dependency closure must not
-    # change the feature union or cache fingerprints of production services.
-    "authentication_service_next",
     # Standalone protocol library. Until a deployable service consumes it,
     # ACP's schema features must not alter unrelated service build/codegen closures.
     "agent_runtime_protocol",
@@ -58,6 +55,8 @@ workspace-members = [
     "xtask_graphql_schema_compat",
     "xtask_kafka_topics",
     "xtask_workflows",
+    # The workflow model xtask_workflows builds, vendored from gh-workflow.
+    "gh_workflow",
     "xtask_email_coverage",
     "xtask_local",
     "xtask_ports",

@@ -1,16 +1,10 @@
-use macro_env_var::{env_vars, maybe_env_vars};
+use macro_env_var::env_vars;
 use reqwest::header::HeaderMap;
 
 const ANTHROPIC_ROUTER_BASE_URL: &str = "https://api.anthropic.com";
 
 env_vars! {
     struct AnthropicApiKey;
-}
-
-maybe_env_vars! {
-    /// Optional Anthropic-compatible gateway origin, replacing
-    /// `https://api.anthropic.com`.
-    struct AnthropicBaseUrl;
 }
 
 #[derive(Debug, Clone, Default)]
@@ -29,8 +23,7 @@ impl Config {
             "2023-06-01".parse().expect("good version"),
         );
         Self {
-            api_base: AnthropicBaseUrl::new()
-                .map_or_else(|| ANTHROPIC_ROUTER_BASE_URL.into(), |url| url.to_string()),
+            api_base: ANTHROPIC_ROUTER_BASE_URL.into(),
             headers,
         }
     }

@@ -6,7 +6,6 @@ import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import TrayIcon from '@icon/system/regular/tray.svg';
 import { Combobox } from '@kobalte/core/combobox';
-import { useEmailProviderAvailability } from '@queries/auth/outlook-link';
 import { Button, cn } from '@ui';
 import { Show } from 'solid-js';
 import { useInboxPicker } from './inbox-picker';
@@ -14,7 +13,7 @@ import { SearchableMultiSelect } from './searchable-multi-select';
 
 /**
  * Scopes the list to a subset of the user's linked inboxes. Multi-select,
- * default = all (no clause). Shown whenever a mailbox can be connected (or
+ * default = all (no clause). Shown whenever the multi-inbox flag is on (or
  * the user already has multiple inboxes). With exactly one inbox connected
  * there is nothing to filter, so the dropdown is replaced by a "Connect
  * another account" button that jumps straight into the add-inbox flow.
@@ -28,9 +27,6 @@ export function InboxSelector() {
     setSelectedIds: setInboxFilter,
   });
   const addInbox = useAddInboxFlow();
-  const providers = useEmailProviderAvailability();
-  // No mailbox can be connected: only already connected inboxes remain.
-  const canConnect = () => !providers.mailboxUnavailable();
 
   const label = () => {
     const ids = inboxFilter();
@@ -52,17 +48,13 @@ export function InboxSelector() {
       onOnly={picker.selectOnly}
       placeholder={t('viewMenus.searchInboxes')}
       preserveOrder
-      action={
-        canConnect()
-          ? {
-              get label() {
-                return t('viewMenus.connectAnotherAccount');
-              },
-              icon: () => <PlusIcon class="size-4" />,
-              onSelect: () => addInbox(),
-            }
-          : undefined
-      }
+      action={{
+        get label() {
+          return t('viewMenus.connectAnotherAccount');
+        },
+        icon: () => <PlusIcon class="size-4" />,
+        onSelect: () => addInbox(),
+      }}
     >
       <Combobox.Trigger
         as={Button}
@@ -103,24 +95,22 @@ export function InboxSelector() {
     </Button>
   );
 
-  const showConnectButton = () => canConnect() && picker.options().length === 1;
+  const showConnectButton = () => picker.options().length === 1;
 
   return (
-    <Show when={canConnect() || picker.hasMultiple()}>
-      <CollapsibleHeaderItem
-        id="inbox-selector"
-        priority={3}
-        containerClass="h-full"
-      >
-        {(isCollapsed) => (
-          <Show
-            when={showConnectButton()}
-            fallback={<Selector hideLabel={isCollapsed()} />}
-          >
-            <ConnectAnotherAccount hideLabel={isCollapsed()} />
-          </Show>
-        )}
-      </CollapsibleHeaderItem>
-    </Show>
+    <CollapsibleHeaderItem
+      id="inbox-selector"
+      priority={3}
+      containerClass="h-full"
+    >
+      {(isCollapsed) => (
+        <Show
+          when={showConnectButton()}
+          fallback={<Selector hideLabel={isCollapsed()} />}
+        >
+          <ConnectAnotherAccount hideLabel={isCollapsed()} />
+        </Show>
+      )}
+    </CollapsibleHeaderItem>
   );
 }

@@ -59,10 +59,6 @@ impl<R: ConnectionLinkLookup> ConnectionLinks for PgConnectionLinks<R> {
             .map_err(anyhow::Error::new)?)
     }
 
-    async fn link_has_mailbox(&self, link: Uuid) -> Result<bool, Self::Err> {
-        Ok(email_db_client::histories::link_has_gmail_history(&self.db, link).await?)
-    }
-
     async fn account_fusion_id(&self, email: &str) -> Result<Option<Uuid>, Self::Err> {
         macro_db_client::user::get::get_macro_user_id_by_email(&self.db, email)
             .await

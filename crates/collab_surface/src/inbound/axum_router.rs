@@ -61,11 +61,6 @@ where
             authorization_state,
         }
     }
-
-    /// The surface service these routes use.
-    pub fn service(&self) -> &Arc<S> {
-        &self.service
-    }
 }
 
 impl<S, Eas, Auth> FromRef<CollabSurfaceRouterState<S, Eas, Auth>> for Arc<Eas> {

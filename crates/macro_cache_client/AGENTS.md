@@ -15,8 +15,7 @@ behind its own Cargo feature.
 - `src/passwordless_rate_limit.rs`, `src/create_user_rate_limit.rs`: the
   `auth_rate_limit` feature's two limiters.
 - `src/auth.rs`: shared auth-cache helpers (feature `auth`), including the
-  single-use mobile login sessions and the separate single-use signup support
-  marker shared by verified sign-in callbacks.
+  single-use mobile login sessions behind sign-in session codes.
 
 ## Scope
 
@@ -43,11 +42,6 @@ behind its own Cargo feature.
 
 - `cargo test -p macro_cache_client` (`SQLX_OFFLINE` unset). The `auth` tests
   need Redis: CI's on `127.0.0.1:6379`, or set `REDIS_URL`.
-
-- The auth feature admits SSO starts at most thirty times per minute per
-  rate key and stores the short-lived browser transaction in the same Redis
-  operation. It consumes the transaction atomically with GETDEL. Keep the
-  transaction keys and values out of logs.
 
 ## Related
 

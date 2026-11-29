@@ -112,31 +112,85 @@ let
       ];
     };
   };
-  muteAlways = "always";
+  # The cluster's own health. Critical without `pages`: GoAlert notify.
+  clusterGroup = {
+    orgId = 1;
+    name = "Observability cluster";
+    folder = "Macro";
+    interval = "1m";
+    rules = [
+      {
+        uid = "cluster-tempo-compaction-stalled";
+        title = "Tempo compaction stalled (observability cluster)";
+        condition = "C";
+        data = [
+          {
+            refId = "A";
+            datasourceUid = "prometheus";
+            relativeTimeRange = {
+              from = 600;
+              to = 0;
+            };
+            model = {
+              refId = "A";
+              # The cluster's compactor only (the host's Tempo reported
+              # under job "observability"). The counter disappears while no
+              # compactor stays up long enough to be scraped; no series
+              # counts as zero.
+              expr = ''sum(increase(tempodb_compaction_blocks_total{job="observability/tempo",component="compactor"}[1h])) or vector(0)'';
+              instant = true;
+            };
+          }
+          {
+            refId = "B";
+            datasourceUid = "__expr__";
+            relativeTimeRange = {
+              from = 0;
+              to = 0;
+            };
+            model = {
+              refId = "B";
+              type = "reduce";
+              expression = "A";
+              reducer = "last";
+            };
+          }
+          {
+            refId = "C";
+            datasourceUid = "__expr__";
+            relativeTimeRange = {
+              from = 0;
+              to = 0;
+            };
+            model = {
+              refId = "C";
+              type = "math";
+              expression = "$B < 1";
+            };
+          }
+        ];
+        for = "1h";
+        noDataState = "Alerting";
+        execErrState = "Error";
+        isPaused = false;
+        labels = {
+          severity = "critical";
+          pages = "false";
+        };
+        annotations = {
+          summary = "Tempo has compacted no blocks for two hours.";
+          description = "Unmerged blocks pile up, retention stops deleting, and trace queries slow down and fail. Check the tempo-compactor pods (kubectl -n observability get pods -l app.kubernetes.io/component=compactor): restarts with OOMKilled mean they need more memory (modules/backends/tempo.nix).";
+        };
+      }
+    ];
+  };
+  inherit (provisioning.alerting) muteAlways;
   rootPolicy = builtins.head provisioning.alerting.policies.policies;
   alerting = {
     "contact-points.yaml" = provisioning.alerting.contactPoints // {
       contactPoints = provisioning.alerting.contactPoints.contactPoints ++ [ watchdog.contactPoint ];
     };
-    "mute-timings.yaml" = {
-      apiVersion = 1;
-      muteTimes = [
-        {
-          orgId = 1;
-          name = muteAlways;
-          time_intervals = [
-            {
-              times = [
-                {
-                  start_time = "00:00";
-                  end_time = "24:00";
-                }
-              ];
-            }
-          ];
-        }
-      ];
-    };
+    "mute-timings.yaml" = provisioning.alerting.muteTimings;
     "policies.yaml" = provisioning.alerting.policies // {
       policies = [
         (
@@ -162,7 +216,10 @@ let
       ];
     };
     "rules.yaml" = provisioning.alerting.rules // {
-      groups = provisioning.alerting.rules.groups ++ [ watchdog.group ];
+      groups = provisioning.alerting.rules.groups ++ [
+        watchdog.group
+        clusterGroup
+      ];
     };
   };
 
@@ -289,6 +346,22 @@ let
       ha_advertise_address = "$__env{POD_IP}:9094";
       # A replaced pod's address never comes back.
       ha_reconnect_timeout = "2m";
+    };
+    # Rule state history: Grafana's database (annotations) for its own views,
+    # and Loki, where queries can compare rules' firing with Datadog's
+    # (grafana-provisioning/datadog/). Writes go through the query gateway's
+    # one push path, reads through its Loki query endpoints.
+    "unified_alerting.state_history" = {
+      enabled = true;
+      backend = "multiple";
+      primary = "annotations";
+      secondaries = "loki";
+      loki_remote_read_url = config.macro.edge.datasourceUrls.loki;
+      loki_remote_write_url = config.macro.edge.stateHistoryUrl;
+      # The gateway's push path checks it (edge.nix); Grafana sends it on
+      # reads too, which the query endpoints ignore.
+      loki_basic_auth_username = "state-history";
+      loki_basic_auth_password = secretFile "grafana" "otlp_token";
     };
   };
 
@@ -519,6 +592,8 @@ in
           "google_client_id"
           "google_client_secret"
           "grafana_secret_key"
+          # State history's basic auth on the query gateway.
+          "otlp_token"
         ];
       })
       (workload.externalSecret cluster {

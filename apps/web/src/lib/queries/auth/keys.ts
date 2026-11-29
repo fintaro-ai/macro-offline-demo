@@ -13,9 +13,7 @@ export const authKeys = createQueryKeys('auth', {
   githubLinkStatus: null,
   emailConnectionProviders: null,
   userInfo: null,
-  userConsent: null,
   userLanguage: null,
-  workspaceTerms: (userId: string, session: number) => [userId, session],
   userName: (
     viewerId: string,
     session: number,

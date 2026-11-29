@@ -20,14 +20,12 @@ use teams::domain::model::{
     PatchTeamRequest, PatchTeamUserRole, Team, TeamInviteDetails, TeamInviteLinkTeam,
     TeamInviteLinkToken, TeamMember, TeamPlan, TeamRole, TeamWithMembers,
 };
-use teams::domain::task_standard::TaskStandardSkill;
 use teams::inbound::axum_router::domain_notice::SendDomainNoticeResponse;
 use teams::inbound::axum_router::get_team_invites::TeamInvitesResponse as TeamTeamInvitesResponse;
 use teams::inbound::axum_router::get_user_invites::TeamInvitesResponse as UserTeamInvitesResponse;
 use teams::inbound::axum_router::invite_link::{
     CreatedTeamInviteLinkResponse, JoinTeamByInviteLinkResponse, TeamInviteLinkResponse,
 };
-use teams::inbound::axum_router::task_standard::{PatchTaskStandardRequest, TaskStandardResponse};
 use teams::inbound::axum_router::toggle_auto_join_domain::ToggleAutoJoinDomainResponse;
 use teams::inbound::axum_router::toggle_non_admin_invites::ToggleNonAdminInvitesResponse;
 use teams::inbound::axum_router::{
@@ -217,8 +215,6 @@ use model::user::{
                 team_agents::inbound::axum_router::get_team_agent_voice_handler::<crate::api::context::TeamAgentsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 team_agents::inbound::axum_router::set_team_agent_voice_handler::<crate::api::context::TeamAgentsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::domain_notice::handler::<crate::api::context::DomainNoticeServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
-                teams::inbound::axum_router::task_standard::get_handler::<crate::api::context::TaskStandardServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
-                teams::inbound::axum_router::task_standard::patch_handler::<crate::api::context::TaskStandardServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::toggle_non_admin_invites::handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::reject_invitation::handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::get_user_invites::handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
@@ -235,11 +231,6 @@ use model::user::{
                 /// /user/language
                 user_language::inbound::axum_router::get_user_language_handler::<crate::api::context::UserLanguageServiceType, crate::api::context::AuthorizationService>,
                 user_language::inbound::axum_router::put_user_language_handler::<crate::api::context::UserLanguageServiceType, crate::api::context::AuthorizationService>,
-                /// /user/consent
-                user_consent::inbound::axum_router::get_user_consent_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
-                user_consent::inbound::axum_router::post_user_consent_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
-                user_consent::inbound::axum_router::get_workspace_terms_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
-                user_consent::inbound::axum_router::accept_workspace_terms_handler::<crate::api::context::UserConsentServiceType, crate::api::context::AuthorizationService>,
                 /// /referral
                 referral::inbound::axum_router::get_referral_code_handler::<crate::api::context::ReferralServiceType, crate::api::context::RateLimiter, crate::api::context::AuthorizationService>,
                 referral::inbound::axum_router::post_referral_invite_handler::<crate::api::context::ReferralServiceType, crate::api::context::RateLimiter, crate::api::context::AuthorizationService>,
@@ -284,11 +275,6 @@ use model::user::{
                         PutUserNameQueryParams,
                         UserName,
                         UserLanguage,
-                        user_consent::domain::models::ConsentState,
-                        user_consent::domain::models::PurposeState,
-                        user_consent::domain::models::ConsentDecision,
-                        user_consent::domain::models::ConsentPurpose,
-                        user_consent::domain::models::ConsentSource,
                         Language,
                         UserNames,
                         GetNamesWithEmailRequestBody,
@@ -429,9 +415,6 @@ use model::user::{
                         hosted_runtimes::inbound::axum_router::PowerBody,
                         hosted_runtimes::inbound::axum_router::ReleaseBody,
                         SendDomainNoticeResponse,
-                        TaskStandardSkill,
-                        TaskStandardResponse,
-                        PatchTaskStandardRequest,
                         ToggleNonAdminInvitesResponse,
                         TeamInviteLinkResponse,
                         CreatedTeamInviteLinkResponse,

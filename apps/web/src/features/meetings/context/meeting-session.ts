@@ -11,7 +11,6 @@ export type MeetingCredentials = {
   participantId: string;
   shareToken: string | null;
   started: boolean;
-  recordingEnabled: boolean;
 };
 
 /** Live waiting-room capture tracks; whoever holds them must stop them. */
@@ -81,6 +80,4 @@ export type MeetingPageState =
       scheduledEnd: string | null;
       /** Channel-linked meetings are members-only; guests cannot join them. */
       channelId: string | null;
-      /** The service records and transcribes this call; shown before joining. */
-      recordingEnabled?: boolean;
     };

@@ -1,23 +1,18 @@
 import { NotificationSoundSettingsView } from '@app/features/notification-sounds/views/NotificationSoundSettingsView';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { toast } from '@core/component/Toast/Toast';
+import { enableAgentNotifications } from '@core/constant/featureFlags';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
   EMAIL_DIGEST_NOTIFICATION_TYPE,
+  listedNotificationEvents,
   NOTIFICATION_EVENT_GROUPS,
 } from '@notifications/notification-event-catalog';
 import { useNotificationSettings } from '@notifications/notification-settings';
 import { notificationsBlockedMessage } from '@notifications/notifications-blocked-message';
 import { openSnoozeNotifications } from '@notifications/SnoozeNotificationsDialog';
-import {
-  browserWebPushAvailable,
-  browserWebPushEnabled,
-  canUseBrowserWebPush,
-  prepareBrowserWebPushOptIn,
-  refreshBrowserWebPushState,
-} from '@notifications/web-push-browser';
-import { WEB_PUSH_STORAGE_KEY } from '@notifications/web-push-registration';
 import { useMacroComputersRollout } from '@queries/computers/computers';
 import { queryReadyGate } from '@queries/gate';
 import {
@@ -28,12 +23,9 @@ import {
   useMutedEntitiesQuery,
   useUnmuteItemMutation,
 } from '@queries/notification/unsubscribes';
-import { makeEventListener } from '@solid-primitives/event-listener';
 import { ToggleSwitch } from '@ui';
-import { createResource, createSignal, For, getOwner, Show } from 'solid-js';
-import { DesktopNotificationSettings } from './DesktopNotificationSettings';
+import { createSignal, For, getOwner, Show } from 'solid-js';
 import { MutedItemRow } from './MutedItemRow';
-import { NotificationToastSettingRow } from './NotificationToastSettingRow';
 import {
   SettingsCard,
   SettingsPage,
@@ -47,16 +39,8 @@ export function Notifications() {
   const macroComputers = useMacroComputersRollout();
   const platformSettings = useNotificationSettings();
   const [pushPending, setPushPending] = createSignal(false);
-  const [webPushAvailable] = createResource(
-    canUseBrowserWebPush(),
-    browserWebPushAvailable
-  );
-  if (canUseBrowserWebPush()) {
-    makeEventListener(window, 'storage', (event) => {
-      if (event.key === WEB_PUSH_STORAGE_KEY) refreshBrowserWebPushState();
-    });
-  }
   const preferencesQuery = useNotificationTypePreferencesQuery();
+  const agentNotifications = useFeatureFlag(enableAgentNotifications);
   const setTypeEnabled = useSetNotificationTypeEnabledMutation();
   const mutedEntitiesQuery = useMutedEntitiesQuery({ limit: 100 });
   const unmuteItem = useUnmuteItemMutation();
@@ -86,17 +70,12 @@ export function Notifications() {
 
   const togglePush = async (enabled: boolean) => {
     if (!platformSettings.isSupported || pushPending()) return;
-    const optIn =
-      enabled && webPushAvailable() ? prepareBrowserWebPushOptIn() : undefined;
     setPushPending(true);
     try {
       analytics.track('notifications_toggled');
       await platformSettings.toggle(enabled);
-      if (!enabled) return;
-      if (!platformSettings.isEnabled()) {
+      if (enabled && !platformSettings.isEnabled()) {
         toast.failure(notificationsBlockedMessage());
-      } else if (optIn && !(await optIn())) {
-        toast.failure('Could not enable browser push. Try again.');
       }
     } catch (error) {
       console.error('Could not update notification permission', error);
@@ -125,12 +104,9 @@ export function Notifications() {
   const pushLabel = isNativeMobilePlatform()
     ? 'Mobile notifications'
     : 'Desktop notifications';
-  const pushDescription = () => {
-    if (webPushAvailable()) return 'Also when this tab is closed';
-    return isNativeMobilePlatform()
-      ? 'Receive push notifications on this device'
-      : 'Receive notifications on this browser or desktop app';
-  };
+  const pushDescription = isNativeMobilePlatform()
+    ? 'Receive push notifications on this device'
+    : 'Receive notifications on this browser or desktop app';
 
   return (
     <SettingsPage
@@ -148,7 +124,7 @@ export function Notifications() {
           <Show
             when={platformSettings.isSupported && platformSettings}
             fallback={
-              <SettingsRow label={pushLabel} description={pushDescription()}>
+              <SettingsRow label={pushLabel} description={pushDescription}>
                 <span class="text-sm text-ink-muted">
                   Not supported on this device
                 </span>
@@ -156,16 +132,13 @@ export function Notifications() {
             }
           >
             {(settings) => (
-              <SettingsRow label={pushLabel} description={pushDescription()}>
+              <SettingsRow label={pushLabel} description={pushDescription}>
                 <ToggleSwitch
                   size="md"
                   label={pushLabel}
                   labelClass="sr-only"
-                  checked={
-                    settings().isEnabled() &&
-                    (!webPushAvailable() || browserWebPushEnabled())
-                  }
-                  disabled={pushPending() || webPushAvailable.loading}
+                  checked={settings().isEnabled()}
+                  disabled={pushPending()}
                   onChange={(enabled) =>
                     fireAndForget(togglePush(enabled), 'notification-settings')
                   }
@@ -173,8 +146,6 @@ export function Notifications() {
               </SettingsRow>
             )}
           </Show>
-          <NotificationToastSettingRow />
-          <DesktopNotificationSettings />
           <SettingsRow
             label="Email digest"
             description="A periodic email of unread notifications. Inbox items are unchanged."
@@ -198,9 +169,10 @@ export function Notifications() {
           <SettingsSection title={group.label}>
             <SettingsCard>
               <For
-                each={group.events.filter(
-                  (event) => !event.macroComputers || macroComputers().enabled
-                )}
+                each={listedNotificationEvents(group, {
+                  agentNotifications: agentNotifications().enabled,
+                  macroComputers: macroComputers().enabled,
+                })}
               >
                 {(event) => (
                   <SettingsRow

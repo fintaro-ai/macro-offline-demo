@@ -17,6 +17,7 @@ default = ["inbound", "outbound", "ports"]
 inbound = [
   "dep:axum",
   "dep:axum-extra",
+  "dep:channels",
   "dep:entity_access",
   "entity_access/inbound",
   "entity_access/ports",
