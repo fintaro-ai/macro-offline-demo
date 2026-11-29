@@ -20,8 +20,13 @@ import { DocumentPreviewSheet } from '@core/component/DocumentPreviewSheet';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { HoverCard } from '@core/component/HoverCard';
 import { InlineTaskProperties } from '@core/component/InlineTaskProperties';
+import { InlineTaskTitle } from '@core/component/InlineTaskTitle';
+import {
+  InlineTaskStatus,
+  InlineTaskStatusFallback,
+} from '@core/component/InlineTaskStatus';
+import { focusAdjacentTask, isPlainArrow } from '@core/component/inlineTaskNavigation';
 import { useItemPreviewData } from '@core/component/ItemPreview';
-import { TaskStatusIcon } from '@core/component/TaskStatusIcon';
 import {
   itemToBlockName,
   resolveBlockAlias,
@@ -67,8 +72,13 @@ import {
   $createTextNode,
   $getNodeByKey,
   COMMAND_PRIORITY_NORMAL,
+  COMMAND_PRIORITY_CRITICAL,
+  KEY_ARROW_LEFT_COMMAND,
+  KEY_ARROW_RIGHT_COMMAND,
+  type LexicalEditor,
   type EditorThemeClasses,
   KEY_ENTER_COMMAND,
+  SKIP_DOM_SELECTION_TAG,
 } from 'lexical';
 import type { Accessor, JSX } from 'solid-js';
 import {
@@ -119,6 +129,7 @@ export function MentionContainer(props: {
   collapsed?: boolean;
   /** Cut the name to one line. An email's name is a whole subject. */
   singleLine?: boolean;
+  isTask?: boolean;
 }) {
   return (
     <span
@@ -127,11 +138,23 @@ export function MentionContainer(props: {
         props.singleLine && 'inline-block max-w-full truncate align-bottom'
       )}
     >
-      <span class="relative top-[0.125em] size-[1em] inline-flex mx-[0.25em]">
+      <span
+        class="relative top-[0.125em] inline-flex ml-[0.25em]"
+        classList={{
+          'size-[1.125em] mr-[0.5em]': props.isTask,
+          'size-[1em] mr-[0.25em]': !props.isTask,
+        }}
+      >
         {props.icon}
       </span>
       <Show when={!props.collapsed}>
-        <span class="text-ink underline decoration-current/20 decoration-[max(1px,0.1em)] underline-offset-[0.125em]">
+        <span
+          class={cn(
+            'text-ink',
+            !props.isTask &&
+              'underline decoration-current/20 decoration-[max(1px,0.1em)] underline-offset-[0.125em]'
+          )}
+        >
           {props.text}
         </span>
       </Show>
@@ -235,6 +258,8 @@ function InlinePreview(props: {
   createdAt?: number;
   isRecentMention: () => boolean;
   onOpened?: () => void;
+  editor?: LexicalEditor;
+  nodeKey?: string;
 }) {
   const { item, ItemEntityIcon, documentProperties } = props.previewData;
 
@@ -253,6 +278,7 @@ function InlinePreview(props: {
           when={isSkill()}
           fallback={
             <MentionContainer
+              isTask={props.blockName === 'task'}
               icon={
                 <Show
                   when={props.blockName === 'task'}
@@ -264,7 +290,7 @@ function InlinePreview(props: {
                     />
                   }
                 >
-                  <TaskStatusIcon size="fill" />
+                  <InlineTaskStatusFallback />
                 </Show>
               }
               text={
@@ -275,9 +301,9 @@ function InlinePreview(props: {
                   data-document-name={props.documentName}
                   class="opacity-50"
                 >
-                  <Show when={props.documentName} fallback="Loading...">
-                    {(name) => name().replaceAll('\n', ' ').trim()}
-                  </Show>
+                  {props.blockName === 'task' && !props.documentName?.trim()
+                    ? 'Task name…'
+                    : (props.documentName || 'Loading...').replaceAll('\n', ' ').trim()}
                   <MentionAccessories
                     blockName={props.blockName}
                     blockParams={props.blockParams}
@@ -303,17 +329,15 @@ function InlinePreview(props: {
           when={isSkill()}
           fallback={
             <MentionContainer
+              isTask={props.blockName === 'task'}
               icon={
                 <Show
                   when={props.blockName === 'task'}
                   fallback={
-                    <EntityIcon
-                      targetType={props.blockName as any}
-                      size="fill"
-                    />
+                    <EntityIcon targetType={props.blockName as any} size="fill" />
                   }
                 >
-                  <TaskStatusIcon size="fill" />
+                  <InlineTaskStatusFallback />
                 </Show>
               }
               text={
@@ -323,9 +347,9 @@ function InlinePreview(props: {
                   data-block-name={props.blockName}
                   data-document-name={props.documentName}
                 >
-                  <Show when={props.documentName} fallback="Unknown">
-                    {(name) => name().replaceAll('\n', ' ').trim()}
-                  </Show>
+                  {props.blockName === 'task' && !props.documentName?.trim()
+                    ? 'Task name…'
+                    : (props.documentName || 'Unknown').replaceAll('\n', ' ').trim()}
                   <MentionAccessories
                     blockName={props.blockName}
                     blockParams={props.blockParams}
@@ -351,65 +375,89 @@ function InlinePreview(props: {
             when={isSkill()}
             fallback={
               <MentionContainer
+                isTask={props.blockName === 'task'}
                 icon={
-                  <ItemEntityIcon
-                    size="fill"
-                    theme={
-                      accessibleItem().type !== 'channel' &&
-                      props.theme?.['document-mention'] === 'chat-blue'
-                        ? 'monochrome'
-                        : undefined
+                  <Show
+                    when={props.blockName === 'task'}
+                    fallback={
+                      <ItemEntityIcon
+                        size="fill"
+                        theme={
+                          accessibleItem().type !== 'channel' &&
+                          props.theme?.['document-mention'] === 'chat-blue'
+                            ? 'monochrome'
+                            : undefined
+                        }
+                      />
                     }
-                  />
+                  >
+                    <InlineTaskStatus
+                      taskId={accessibleItem().id}
+                      previewProperties={documentProperties()}
+                    />
+                  </Show>
                 }
                 text={
-                  <span
-                    data-document-mention="true"
-                    data-document-id={accessibleItem().id}
-                    data-block-name={props.blockName}
-                    data-document-name={accessibleItem().name}
-                  >
-                    {accessibleItem().name.replaceAll('\n', ' ').trim()}
-                    <Show
-                      when={
-                        accessibleItem().type === 'call' &&
-                        accessibleItem().updatedAt
-                      }
-                    >
-                      {(timeStamp) => {
-                        return (
-                          <span class="text-current/50 text-[0.8em]">
-                            {` ${formatDate(timeStamp(), { showTime: true })}`}
-                          </span>
-                        );
-                      }}
-                    </Show>
-                    <Show when={matches(item(), isCalendarEventPreviewItem)}>
-                      {(calendarItem) => (
+                  <Show
+                    when={props.blockName === 'task'}
+                    fallback={
+                      <span
+                        data-document-mention="true"
+                        data-document-id={accessibleItem().id}
+                        data-block-name={props.blockName}
+                        data-document-name={accessibleItem().name}
+                      >
+                        {accessibleItem().name.replaceAll('\n', ' ').trim()}
                         <Show
-                          when={calendarMentionTimeLabel(calendarItem().event)}
+                          when={
+                            accessibleItem().type === 'call' &&
+                            accessibleItem().updatedAt
+                          }
                         >
-                          {(timeLabel) => (
+                          {(timeStamp) => (
                             <span class="text-current/50 text-[0.8em]">
-                              {` ${timeLabel()}`}
+                              {` ${formatDate(timeStamp(), { showTime: true })}`}
                             </span>
                           )}
                         </Show>
-                      )}
-                    </Show>
+                        <Show when={matches(item(), isCalendarEventPreviewItem)}>
+                          {(calendarItem) => (
+                            <Show
+                              when={calendarMentionTimeLabel(calendarItem().event)}
+                            >
+                              {(timeLabel) => (
+                                <span class="text-current/50 text-[0.8em]">
+                                  {` ${timeLabel()}`}
+                                </span>
+                              )}
+                            </Show>
+                          )}
+                        </Show>
+                        <MentionAccessories
+                          blockName={props.blockName}
+                          blockParams={props.blockParams}
+                        />
+                      </span>
+                    }
+                  >
+                    <InlineTaskTitle
+                      taskId={accessibleItem().id}
+                      name={accessibleItem().name}
+                      previewProperties={documentProperties()}
+                      editor={props.editor}
+                      nodeKey={props.nodeKey}
+                    />
                     <MentionAccessories
                       blockName={props.blockName}
                       blockParams={props.blockParams}
                     />
-                    <Show when={props.blockName === 'task'}>
-                      <Suspense>
-                        <InlineTaskProperties
-                          taskId={accessibleItem().id}
-                          previewProperties={documentProperties()}
-                        />
-                      </Suspense>
-                    </Show>
-                  </span>
+                    <Suspense>
+                      <InlineTaskProperties
+                        taskId={accessibleItem().id}
+                        previewProperties={documentProperties()}
+                      />
+                    </Suspense>
+                  </Show>
                 }
                 collapsed={props.collapsed}
                 singleLine={props.blockName === 'email'}
@@ -426,10 +474,18 @@ function InlinePreview(props: {
         )}
       </Match>
       <Match when={(item() as PreviewItemNoAccess).access === 'no_access'}>
-        <MentionContainer icon={<EyeSlashDuo />} text="No Access" />
+        <MentionContainer
+          icon={<EyeSlashDuo />}
+          text="No Access"
+          isTask={props.blockName === 'task'}
+        />
       </Match>
       <Match when={(item() as PreviewItemNoAccess).access === 'does_not_exist'}>
-        <MentionContainer icon={<TrashSimple />} text="Deleted" />
+        <MentionContainer
+          icon={<TrashSimple />}
+          text="Deleted"
+          isTask={props.blockName === 'task'}
+        />
       </Match>
     </Switch>
   );
@@ -971,14 +1027,13 @@ export function DocumentMentionStatic(props: DocumentMentionProps) {
   }
   return (
     <MentionContainer
+      isTask={props.blockName === 'task'}
       icon={
         <Show
           when={props.blockName === 'task'}
-          fallback={
-            <EntityIcon targetType={props.blockName as any} size="fill" />
-          }
+          fallback={<EntityIcon targetType={props.blockName as any} size="fill" />}
         >
-          <TaskStatusIcon size="fill" />
+          <InlineTaskStatusFallback />
         </Show>
       }
       collapsed={props.collapsed}
@@ -990,7 +1045,9 @@ export function DocumentMentionStatic(props: DocumentMentionProps) {
           data-block-name={props.blockName}
           data-document-name={props.documentName}
         >
-          {(props.documentName || 'Loading...').replaceAll('\n', ' ').trim()}
+          {props.blockName === 'task' && !props.documentName?.trim()
+            ? 'Task name…'
+            : (props.documentName || 'Loading...').replaceAll('\n', ' ').trim()}
           <MentionAccessories
             blockName={verifyBlockName(props.blockName)}
             blockParams={props.blockParams}
@@ -1134,13 +1191,33 @@ function DocumentMentionInner(props: DocumentMentionProps) {
     if (result && result.status !== 'unavailable') props.onOpened?.();
   });
 
+  if (editor && props.blockName === 'task') {
+    for (const [command, direction] of [
+      [KEY_ARROW_LEFT_COMMAND, 'previous'],
+      [KEY_ARROW_RIGHT_COMMAND, 'next'],
+    ] as const) {
+      autoRegister(editor.registerCommand(command, (event) => {
+        if (!isPlainArrow(event) || !focusAdjacentTask(editor, direction, props.key)) return false;
+        event.preventDefault();
+        return true;
+      }, COMMAND_PRIORITY_CRITICAL));
+    }
+  }
   if (editor) {
     autoRegister(
       editor.registerCommand(
         KEY_ENTER_COMMAND,
         (e) => {
           if (isSelectedAsNode()) {
-            open(e);
+            const title = props.blockName === 'task'
+              ? editor.getElementByKey(props.key)?.querySelector<HTMLElement>('[data-inline-task-title][tabindex="0"]')
+              : undefined;
+            if (title) {
+              e?.preventDefault();
+              title.focus();
+            } else {
+              open(e);
+            }
             return true;
           }
           return false;
@@ -1150,32 +1227,28 @@ function DocumentMentionInner(props: DocumentMentionProps) {
     );
   }
 
-  // The internal model of the LexicalNode needs the fresh state of the document
-  // name for serialization.
+  // Refresh serialized names without taking focus from an inline task input.
+  const updateMentionName = (name: string) => {
+    setTimeout(() => {
+      editor?.update(
+        () => {
+          editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
+            [props.documentId]: name,
+          });
+        },
+        { tag: SKIP_DOM_SELECTION_TAG }
+      );
+    });
+  };
   createEffect(() => {
     const i = item();
     if (i.loading) return;
     if (i.access === 'access') {
-      setTimeout(() => {
-        editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-          [props.documentId]: i.name,
-        });
-      });
+      updateMentionName(i.name);
     } else if (i.access === 'no_access') {
-      setTimeout(() => {
-        editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-          [props.documentId]: 'No Access',
-        });
-      });
-    } else if (i.access === 'does_not_exist') {
-      // Don't update to "Deleted" if this is a recent mention
-      if (!isRecentMention()) {
-        setTimeout(() => {
-          editor?.dispatchCommand(UPDATE_DOCUMENT_NAME_COMMAND, {
-            [props.documentId]: 'Deleted',
-          });
-        });
-      }
+      updateMentionName('No Access');
+    } else if (i.access === 'does_not_exist' && !isRecentMention()) {
+      updateMentionName('Deleted');
     }
   });
 
@@ -1209,9 +1282,16 @@ function DocumentMentionInner(props: DocumentMentionProps) {
   // Native listeners: inside an editable editor (the agent and chat
   // composers) the shell stops click propagation before Solid's delegated
   // handlers run, which left the chip inert there.
+  const isTaskTitleTarget = (target: EventTarget | null) =>
+    target instanceof Element && !!target.closest('[data-inline-task-title]');
+
   const openIfReady = (e: MouseEvent | KeyboardEvent) => {
-    e.preventDefault();
+    // An inline task's title is an input: only its title opens the task,
+    // and its mousedown must keep focus there.
+    if (props.blockName === 'task' && !isTaskTitleTarget(e.target)) return;
     e.stopPropagation();
+    if (props.blockName === 'task') return;
+    e.preventDefault();
     const i = item();
     if (
       isUnavailable() ||
@@ -1273,6 +1353,48 @@ function DocumentMentionInner(props: DocumentMentionProps) {
     },
   };
 
+  const handleMentionMouseDown: JSX.EventHandler<HTMLSpanElement, MouseEvent> = (event) => {
+    if (props.blockName === 'task' && !isTaskTitleTarget(event.target)) return;
+    navHandlers['on:mousedown'](event);
+  };
+
+  const MentionTrigger = () => (
+    <span class="relative inline">
+      <span
+        class="inline cursor-default rounded-xs"
+        classList={{
+          'size-full py-[0.125em] hover:bg-hover focus:bg-active': props.blockName !== 'task',
+          'bg-active text-ink': isSelectedAsNode(),
+        }}
+        style={{
+          'user-select': 'inherit',
+        }}
+        on:mousedown={handleMentionMouseDown}
+        on:click={navHandlers['on:click']}
+      >
+        <Switch>
+          <Match when={item()}>
+            <InlinePreview
+              previewData={previewData}
+              entity={itemEntity()}
+              blockName={verifyBlockName(props.blockName)}
+              blockParams={props.blockParams || {}}
+              theme={props.theme}
+              collapsed={isCollapsed()}
+              documentName={props.documentName}
+              createdAt={props.createdAt}
+              isRecentMention={isRecentMention}
+              onOpened={props.onOpened}
+              editor={editor}
+              nodeKey={props.key}
+            />
+          </Match>
+        </Switch>
+      </span>
+      <MentionTooltip show={isSelectedAsNode()} text="Open" />
+    </span>
+  );
+
   return (
     <>
       {/* The sheet stays up once open, so a share the viewer adds or is
@@ -1303,39 +1425,15 @@ function DocumentMentionInner(props: DocumentMentionProps) {
                 if (event.key === 'Enter') openIfReady(event);
               }
         }
-        triggerClass={editor ? undefined : 'rounded-xs focus-visible:bg-active'}
-        trigger={
-          <span class="relative">
-            <span
-              class="size-full py-[0.125em] cursor-default rounded-xs hover:bg-hover focus:bg-active"
-              classList={{
-                'bg-active text-ink': isSelectedAsNode(),
-              }}
-              style={{
-                'user-select': 'inherit',
-              }}
-              {...navHandlers}
-            >
-              <Switch>
-                <Match when={item()}>
-                  <InlinePreview
-                    previewData={previewData}
-                    entity={itemEntity()}
-                    blockName={verifyBlockName(props.blockName)}
-                    blockParams={props.blockParams || {}}
-                    theme={props.theme}
-                    collapsed={isCollapsed()}
-                    documentName={props.documentName}
-                    createdAt={props.createdAt}
-                    isRecentMention={isRecentMention}
-                    onOpened={props.onOpened}
-                  />
-                </Match>
-              </Switch>
-            </span>
-            <MentionTooltip show={isSelectedAsNode()} text="Open" />
-          </span>
+        triggerClass={
+          props.blockName === 'task'
+            ? 'inline-block w-fit max-w-full align-baseline'
+            : editor
+              ? undefined
+              : 'rounded-xs focus-visible:bg-active'
         }
+        triggerTabIndex={props.blockName === 'task' ? -1 : undefined}
+        trigger={<MentionTrigger />}
         content={
           <PopupPreview
             mouseEnter={() => {}}
