@@ -54,6 +54,7 @@ pub(super) fn pending(
     let mut mutation = queued(label);
     mutation.mutation.request.query = query.to_owned();
     mutation.optimistic.optimistic_data_json = encode_optimistic_source(&OptimisticSource {
+        task_dependency_recipe: None,
         client_metadata: None,
         identity_bindings: Vec::new(),
         mutation_data: data,

@@ -1081,6 +1081,16 @@ impl TursoStorage {
         self.connection.clone()
     }
 
+    /// Releases cached prepared statements and evicts clean pages from Turso's
+    /// page cache under OS memory pressure without affecting durable data.
+    pub fn shrink_memory(&self) {
+        if self.latched_reason().is_some() {
+            return;
+        }
+        self.connection
+            .shrink_memory(usize::try_from(NATIVE_PAGE_CACHE_PAGES).unwrap_or(2_000));
+    }
+
     /// Flushes the WAL with `flush` after each durable write, as the browser's
     /// connection does.
     #[cfg(test)]
