@@ -61,6 +61,7 @@ events to the `macro.properties` Kafka topic.
 - The `mock` feature exposes the mockall port mocks to other crates' tests.
 
 - `ExternalChat` currently has no property-storage mapping.
+- Read both DOCUMENT and TASK assignments for document search indexing, preserving each row's namespace; other entity index reads remain single-namespace.
 
 ## Gotchas
 

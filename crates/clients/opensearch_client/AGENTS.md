@@ -79,6 +79,8 @@ projects.
   emails index empty too.
 
 ## Gotchas
+- Compile document/property Soup expressions as required Boolean filters; OR requires `minimum_should_match: 1`, and neither an expression owner nor ID replaces authenticated access constraints. Reject unsupported predicates and property namespaces.
+- Keep property definition, namespace, and value predicates inside the same nested object; legacy entries without namespaces match only their canonical document subtype.
 
 - A top-level `range` on a date field fails the whole unified search
   (`unsupported_operation_exception` in the fetch phase) whenever the plain
