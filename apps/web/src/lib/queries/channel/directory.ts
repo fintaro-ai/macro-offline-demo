@@ -9,7 +9,11 @@
  * the channel on screen loads before the rest.
  */
 
-import { ENABLE_GRAPHQL_BACKFILL } from '@core/constant/featureFlags';
+import { useFeatureFlag } from '@app/lib/analytics/posthog';
+import {
+  ENABLE_GRAPHQL_BACKFILL,
+  enableStreamedCacheSync,
+} from '@core/constant/featureFlags';
 import {
   anyAbortSignal,
   firstOrAborted,
@@ -69,13 +73,7 @@ import {
   readContactCacheScope,
 } from '../contacts/cache-scope';
 import { queryReadyGate } from '../gate';
-import {
-  loadSoupBackfillCheckpoint,
-  type SoupBackfillCheckpoint,
-  soupBackfillLaneCompleted,
-  soupBackfillLaneFailed,
-  watchSoupBackfillCheckpoint,
-} from '../soup/backfill-checkpoint';
+import { isSyncHost } from '../soup/sync/host';
 import { subscribeToVisibleCacheChanges } from '../subscribe-to-visible-cache-changes';
 import {
   ACCOUNT_WIDE_REFRESH_INTERVAL_MS,
@@ -100,10 +98,16 @@ import {
   createDepartureRecheck,
   type RemoveUnreadableResult,
 } from './directory-departures';
+import { CHANNEL_DIRECTORY_INPUT } from './directory-lane';
 import {
-  CHANNEL_DIRECTORY_INPUT,
-  CHANNEL_DIRECTORY_LANE,
-} from './directory-lane';
+  checkpointLaneProgress,
+  eitherLaneProgress,
+  LANE_NOT_STARTED,
+  type LaneProgress,
+  type LaneProgressSource,
+  sameLaneProgress,
+  streamedLaneProgress,
+} from './directory-lane-progress';
 import {
   readableChannelsInput,
   removeChannelsGoneOnPrimary,
@@ -1598,6 +1602,10 @@ type CachedDirectoryDeps = {
    * epoch milliseconds; undefined while they do not. Only a pass that
    * started later shows removals as current. Never when left out. */
   updatesLiveSince?: () => number | undefined;
+  /** Whether the backfill that fills the cache has finished a pass: the
+   * paged channel lane's checkpoint when left out, or the streamed sync's
+   * lane (`streamedLaneProgress`). */
+  laneProgress?: LaneProgressSource;
 };
 
 /** The joined channels paged from the network once the channel lane gave
@@ -1625,62 +1633,6 @@ type FallbackReason =
   | 'retry'
   // The storage reset or the cache changed hands under it.
   | 'scope_changed';
-
-/** What the channel lane's checkpoint says of the current storage
- * generation. `viewsCurrent`: a pass that started at or after
- * `sessionStartedAt` has finished, so it reread every record.
- * `passStartedAt`: when the last finished pass started, in epoch
- * milliseconds. */
-type LaneProgress = {
-  complete: boolean;
-  failed: boolean;
-  viewsCurrent: boolean;
-  passStartedAt: number | undefined;
-};
-
-const LANE_NOT_STARTED: LaneProgress = {
-  complete: false,
-  failed: false,
-  viewsCurrent: false,
-  passStartedAt: undefined,
-};
-
-function readLaneProgress(
-  userId: string,
-  storageGeneration: string,
-  sessionStartedAt: number
-): LaneProgress {
-  const complete = soupBackfillLaneCompleted(
-    userId,
-    CHANNEL_DIRECTORY_LANE,
-    storageGeneration
-  );
-  const passStartedAt = complete
-    ? lanePassStartedAt(
-        loadSoupBackfillCheckpoint(userId, CHANNEL_DIRECTORY_LANE)
-      )
-    : undefined;
-  return {
-    complete,
-    failed:
-      !complete &&
-      soupBackfillLaneFailed(userId, CHANNEL_DIRECTORY_LANE, storageGeneration),
-    viewsCurrent:
-      passStartedAt !== undefined && passStartedAt >= sessionStartedAt,
-    passStartedAt,
-  };
-}
-
-/** When the lane's last finished pass started: a finished pass leaves its
- * own start as the watermark. */
-function lanePassStartedAt(
-  checkpoint: SoupBackfillCheckpoint
-): number | undefined {
-  if (checkpoint.completedAt === null || checkpoint.updatedSince === null)
-    return undefined;
-  const started = Date.parse(checkpoint.updatedSince);
-  return Number.isFinite(started) ? started : undefined;
-}
 
 /** A channel's record as the cache showed it after a change, or null once
  * the cache removed it. */
@@ -1877,6 +1829,8 @@ export function createCachedChannelDirectory(
   // The lane as the read `lastRead` came from found it.
   let publishedLane = LANE_NOT_STARTED;
   const sessionStartedAt = deps.sessionStartedAt ?? performance.timeOrigin;
+  const laneProgress =
+    deps.laneProgress ?? checkpointLaneProgress(userId, sessionStartedAt);
   // Written only by `render`, from the read shown: whether its views are
   // current, and when the pass it follows started, once they are.
   const [currency, setCurrency] = createSignal<{
@@ -2342,7 +2296,8 @@ export function createCachedChannelDirectory(
       // Read before the scan: a pass that finishes during it may have
       // written records the scan missed, and its save reads again. Past the
       // first await, calls run in the span only through `span.run`.
-      const readLane = readLaneProgress(userId, scope, sessionStartedAt);
+      const readLane = await span.run(() => laneProgress.read(scope));
+      signal.throwIfAborted();
       lane = readLane;
       const read = await span.run(() => index.refresh(scope, signal));
       // The cache may have changed hands while it was read.
@@ -2470,22 +2425,29 @@ export function createCachedChannelDirectory(
       refreshNow();
     })
   );
-  // Every page saves the checkpoint; only a finished pass, or the lane giving
-  // up, changes what the directory can answer.
+  // Every page saves progress; only a finished pass, or the lane giving up,
+  // changes what the directory can answer.
+  const readLaneChange = async () => {
+    const scope = generation;
+    if (scope === undefined) return;
+    const next: LaneProgress = await laneProgress.read(scope);
+    if (controller.signal.aborted || scope !== generation) return;
+    if (
+      !sameLaneProgress(next, lane) ||
+      // A pass since updates last resumed makes removals current again.
+      (next.passStartedAt !== lane.passStartedAt && !untrack(removalsCurrent))
+    )
+      refreshNow();
+  };
   onCleanup(
-    watchSoupBackfillCheckpoint(userId, CHANNEL_DIRECTORY_LANE, () => {
-      laneStalled();
-      if (generation === undefined) return;
-      const next = readLaneProgress(userId, generation, sessionStartedAt);
-      if (
-        next.complete !== lane.complete ||
-        next.failed !== lane.failed ||
-        next.viewsCurrent !== lane.viewsCurrent ||
-        // A pass since updates last resumed makes removals current again.
-        (next.passStartedAt !== lane.passStartedAt && !untrack(removalsCurrent))
-      )
-        refreshNow();
-    })
+    laneProgress.watch(
+      () => {
+        laneStalled();
+        fireAndForget(readLaneChange(), 'channel-directory-lane-progress');
+      },
+      // Polling may stop once a later pass can no longer change what shows.
+      () => lane.viewsCurrent && untrack(removalsCurrent)
+    )
   );
   laneStalled();
   refreshNow();
@@ -2724,6 +2686,10 @@ export function staticChannelDirectory(
 export function createAppChannelDirectory(): ChannelDirectory {
   const account = useQueryAccount();
   const queryClient = useQueryClient();
+  const streamedSyncFlag = useFeatureFlag(enableStreamedCacheSync);
+  // The backfill streams under the same condition (`runCacheSync`); only
+  // `enabled` counts, so PostHog finishing loading starts nothing over.
+  const streamedSync = createMemo(() => streamedSyncFlag().enabled);
   const accountKey = createMemo(() => {
     const current = account();
     return current ? `${current.session}:${current.userId}` : undefined;
@@ -2741,6 +2707,7 @@ export function createAppChannelDirectory(): ChannelDirectory {
     if (!current?.userId) return EMPTY_CHANNEL_DIRECTORY;
     const { userId, session } = current;
     const cache = host();
+    const streamed = streamedSync();
     if (!cache)
       return createMemoryChannelDirectory({
         userId,
@@ -2752,6 +2719,15 @@ export function createAppChannelDirectory(): ChannelDirectory {
       host: cache,
       userId,
       session,
+      laneProgress:
+        streamed && isSyncHost(cache)
+          ? eitherLaneProgress(
+              checkpointLaneProgress(userId, performance.timeOrigin, {
+                failures: false,
+              }),
+              streamedLaneProgress(cache, performance.timeOrigin)
+            )
+          : undefined,
       hydrate: (input, options) =>
         hydrateGraphqlSoup(
           SoupChannelDirectoryBackfillDocument,
