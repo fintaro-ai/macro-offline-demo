@@ -3,6 +3,7 @@ import agentAutoArchive from './en/agent-auto-archive';
 import agentControls from './en/agent-controls';
 import agentNavigation from './en/agent-navigation';
 import agentScreen from './en/agent-screen';
+import agentPermissions from './en/agent-permissions';
 import agentSetup from './en/agent-setup';
 import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
@@ -70,6 +71,7 @@ export default {
   agentControls,
   agentNavigation,
   agentScreen,
+  agentPermissions,
   accountManager,
   agentSetup,
   githubConnect,
