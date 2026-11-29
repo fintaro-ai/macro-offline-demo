@@ -97,6 +97,7 @@ export default {
   filterList: 'Filter list',
   clearFilters: 'Clear filters',
   showHiddenRoutineRuns: 'Show hidden routine runs',
+  showArchived: 'Show archived',
   retryOptions: 'Retry options',
 
   // Filter menu

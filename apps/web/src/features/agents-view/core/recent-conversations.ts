@@ -90,13 +90,26 @@ export function conversationMode(
       );
 }
 
+/** Whether the row is an agent session someone, or the runtime, archived. */
+export const isArchivedConversation = (conversation: AgentConversationEntity) =>
+  conversation.type === 'agent_session' && isSessionArchived(conversation);
+
+/** The rows the list shows: archived sessions only when asked for, in place. */
+export function listedConversations(
+  conversations: readonly AgentConversationEntity[],
+  showArchived: boolean
+): AgentConversationEntity[] {
+  if (showArchived) return [...conversations];
+
+  return conversations.filter(
+    (conversation) => !isArchivedConversation(conversation)
+  );
+}
+
 export type PartitionedConversations = {
   conversations: AgentConversationEntity[];
   archived: AgentConversationEntity[];
 };
-
-const isArchived = (conversation: AgentConversationEntity) =>
-  conversation.type === 'agent_session' && isSessionArchived(conversation);
 
 /** Splits archived agent sessions out, keeping the query's newest-first order. */
 export function partitionArchived(
@@ -104,9 +117,9 @@ export function partitionArchived(
 ): PartitionedConversations {
   return {
     conversations: conversations.filter(
-      (conversation) => !isArchived(conversation)
+      (conversation) => !isArchivedConversation(conversation)
     ),
-    archived: conversations.filter(isArchived),
+    archived: conversations.filter(isArchivedConversation),
   };
 }
 
