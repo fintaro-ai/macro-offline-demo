@@ -1,39 +1,39 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
-import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { defineTranslatedTour } from '@app/features/tours/core/view-tour';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const HOME_TOUR = defineTourTargets('home', ['list', 'filter']);
 
-export const homeTour = defineViewTour({
+export const homeTour = defineTranslatedTour({
   id: 'home',
-  title: 'Home',
+  title: 'tours.homeTitle',
   video: {
     youtubeId: 'Fn5hdzXsQQ8',
-    title: 'Macro Product Demo',
+    title: 'tours.homeVideo',
     duration: '4:45',
   },
   steps: [
     {
       target: HOME_TOUR.list,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show your Home list to continue',
-      title: 'See your work together',
+      entryLabel: 'tours.homeEntry',
+      title: 'tours.homeListTitle',
       description:
-        'Home brings docs, DMs, emails, tasks, files, agents, and group chats into one place.',
+        'tours.homeListBody',
     },
     {
       target: HOME_TOUR.filter,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show your Home list to continue',
-      title: 'Open the context',
+      entryLabel: 'tours.homeEntry',
+      title: 'tours.homeFilterTitle',
       description:
-        'Select an item to preview it beside your list. Use the filter to narrow what you see.',
+        'tours.homeFilterBody',
     },
     {
       target: VIEW_SHELL_TOUR.main,
-      title: 'Start something new',
+      title: 'tours.homeMainTitle',
       description:
-        'Choose New to work with an agent, or use Create in the sidebar to start a document, task, or conversation.',
+        'tours.homeMainBody',
     },
   ],
 });

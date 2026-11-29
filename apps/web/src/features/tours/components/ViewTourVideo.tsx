@@ -1,5 +1,6 @@
 import PlayIcon from '@icon/system/regular/play.svg';
 import XIcon from '@icon/system/regular/x.svg';
+import { t } from '@app/lib/i18n';
 import { Button } from '@ui';
 import { createSignal, Show } from 'solid-js';
 import type { ViewTourVideo as Video } from '../core/view-tour';
@@ -16,13 +17,15 @@ export function ViewTourVideo(props: { video: Video }) {
             type="button"
             onClick={() => setPlaying(true)}
             class="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover"
-            aria-label={`Watch ${props.video.title}`}
+            aria-label={t('tours.watchVideo', { title: props.video.title })}
           >
             <PlayIcon class="size-4 shrink-0" />
             <span class="min-w-0 flex-1">
               <span class="block text-xs text-ink">{props.video.title}</span>
               <span class="mt-0.5 block text-xs text-ink-muted">
-                Watch video · {props.video.duration}
+                {t('tours.watchVideoDuration', {
+                  duration: props.video.duration,
+                })}
               </span>
             </span>
           </button>
@@ -33,8 +36,8 @@ export function ViewTourVideo(props: { video: Video }) {
             {props.video.title}
           </span>
           <Button
-            aria-label="Close video"
-            tooltip="Close video"
+            aria-label={t('tours.closeVideo')}
+            tooltip={t('tours.closeVideo')}
             variant="ghost"
             size="icon-sm"
             onClick={() => setPlaying(false)}

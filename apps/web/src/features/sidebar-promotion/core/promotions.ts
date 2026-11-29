@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import IconGoogleCalendar from '@icon/import/google-calendar.svg';
 import IconGoogleDrive from '@icon/import/google-drive.svg';
 import IconJira from '@icon/import/jira.svg';
@@ -34,11 +35,18 @@ export const HOME_SETUP_PROMOTION = {
     logo('Google Drive', IconGoogleDrive),
     logo('Jira', IconJira),
   ],
-  headline: 'Make Macro your home base',
-  pitch:
-    'Connect the tools you use every day and invite teammates to work in Macro.',
-  action: 'Connect tools',
-  secondaryAction: 'Invite team',
+  get headline() {
+    return t('home.setupHeadline');
+  },
+  get pitch() {
+    return t('home.setupPitch');
+  },
+  get action() {
+    return t('home.setupAction');
+  },
+  get secondaryAction() {
+    return t('home.setupSecondaryAction');
+  },
 } satisfies PromotionCopy;
 
 const CALENDAR_ACCOUNTS_ID = 'calendar-accounts';

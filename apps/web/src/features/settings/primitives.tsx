@@ -269,15 +269,22 @@ export function SettingsRow(props: {
   stackOnNarrow?: boolean;
   /** Soften the label when the row is paused / disabled. */
   muted?: boolean;
+  /**
+   * The settings search target, when the label is translated or not a plain
+   * string. Defaults to the label.
+   */
+  target?: string;
   class?: string;
 }) {
   const inSheet = useContext(SettingsSheetContext);
   return (
     <div
       data-settings-target={
-        typeof props.label === 'string'
-          ? settingsTarget(props.label)
-          : undefined
+        props.target
+          ? settingsTarget(props.target)
+          : typeof props.label === 'string'
+            ? settingsTarget(props.label)
+            : undefined
       }
       tabIndex={-1}
       class={cn(

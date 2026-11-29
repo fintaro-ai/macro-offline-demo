@@ -58,6 +58,7 @@ export default {
   optionsIncomplete: 'Cached options or selected names may be incomplete.',
   noMatchingOptions: 'No matching options.',
   settings: 'Settings',
+  documentation: 'Documentation',
   timezone: 'Timezone',
   searchTimezones: 'Search timezones',
   noMatchingTimezones: 'No timezones match "{{query}}"',

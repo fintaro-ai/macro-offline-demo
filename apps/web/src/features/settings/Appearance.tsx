@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DEMO_MODE } from '@app/demo/mode';
 import { BrandingStudioSettingsLink } from '@app/demo/studio/settings-link';
 import { toast } from '@core/component/Toast/Toast';
@@ -62,10 +63,10 @@ function CopyThemeButton(props: {
 }) {
   return (
     <Button
-      aria-label={`Copy ${props.name}`}
+      aria-label={t('settingsAppearance.copyNamed', { name: props.name })}
       variant="ghost"
       size={props.size}
-      tooltip="Copy theme"
+      tooltip={t('settingsAppearance.copyTheme')}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
       onClick={(e) => {
@@ -88,10 +89,10 @@ function CopyThemeButton(props: {
 function EditThemeButton(props: { name: string; onEdit: () => void }) {
   return (
     <Button
-      aria-label={`Edit ${props.name}`}
+      aria-label={t('settingsAppearance.editNamed', { name: props.name })}
       variant="ghost"
       size="icon-md"
-      tooltip="Edit theme"
+      tooltip={t('settingsAppearance.editTheme')}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -213,7 +214,7 @@ function createThemeEditorController(onSelect: (id: string) => void) {
       setEditingThemeId(newId);
       onSelect(newId);
     }
-    toast.success('Theme saved');
+    toast.success(t('settingsAppearance.themeSaved'));
   };
 
   const deleteThemeById = (theme: ThemeV3) => {
@@ -326,14 +327,16 @@ function InterfaceThemeSelect(props: {
     >
       <span class="flex min-w-0 flex-1 items-center gap-2">
         <ThemeChips theme={theme} size="sm" />
-        <span class="truncate">{theme.name}</span>
+        <span class="truncate" title={theme.name}>
+          {theme.name}
+        </span>
       </span>
       <span class="ml-2 flex shrink-0 items-center gap-0.5 text-ink-extra-muted opacity-0 group-hover:opacity-100 touch:opacity-100">
         <CopyThemeButton themeId={theme.id} name={theme.name} size="icon-xs" />
         <Show when={editable}>
           <Button
-            aria-label={`Edit ${theme.name}`}
-            tooltip={`Edit ${theme.name}`}
+            aria-label={t('settingsAppearance.editNamed', { name: theme.name })}
+            tooltip={t('settingsAppearance.editNamed', { name: theme.name })}
             variant="ghost"
             size="icon-xs"
             onPointerDown={(e) => e.stopPropagation()}
@@ -348,8 +351,10 @@ function InterfaceThemeSelect(props: {
             <PencilIcon class="size-3 touch:size-3.5" />
           </Button>
           <Button
-            aria-label={`Delete ${theme.name}`}
-            tooltip={`Delete ${theme.name}`}
+            aria-label={t('settingsAppearance.deleteNamed', {
+              name: theme.name,
+            })}
+            tooltip={t('settingsAppearance.deleteNamed', { name: theme.name })}
             variant="ghost"
             size="icon-xs"
             onPointerDown={(e) => e.stopPropagation()}
@@ -381,14 +386,18 @@ function InterfaceThemeSelect(props: {
       >
         <KobalteDropdownMenu.Trigger
           as={ThemeChipPill}
-          class="h-9 w-52 gap-2 text-sm rounded-lg border-1 border-ink/8 bg-transparent px-1.5 hover:bg-ink/4 focus-visible:outline-2 focus-visible:outline-accent"
+          class={cn(
+            'h-9 gap-2 text-sm rounded-lg border-1 border-ink/8 bg-transparent px-1.5 hover:bg-ink/4 focus-visible:outline-2 focus-visible:outline-accent',
+            // Branding Studio kits name their themes after the brand.
+            DEMO_MODE ? 'w-72 max-w-full' : 'w-52'
+          )}
           caret
           maxLabelWidth="flex-1 text-left"
           // With no stored theme selected (e.g. the active theme was just
           // deleted), fall back to the live tokens so the swatch still reflects
           // the current colors and the label reads "Unsaved Theme".
           theme={current() ?? getLiveTheme()}
-          name={current()?.name ?? 'Unsaved Theme'}
+          name={current()?.name ?? t('settingsAppearance.unsavedTheme')}
         />
         <Dropdown.Content
           // Render as a plain div (not Surface) so the edge is a faint ink
@@ -429,7 +438,7 @@ function InterfaceThemeSelect(props: {
                   const item = e.key === 'ArrowDown' ? items[0] : items.at(-1);
                   item?.focus();
                 }}
-                placeholder="Filter themes…"
+                placeholder={t('settingsAppearance.filterThemes')}
                 spellcheck={false}
                 class="h-8 w-full rounded-md border border-edge-muted bg-transparent px-2.5 text-sm text-ink outline-none placeholder:text-ink-placeholder focus:border-accent"
               />
@@ -438,13 +447,17 @@ function InterfaceThemeSelect(props: {
             <div class="max-h-64 overflow-y-auto bg-surface">
               <Show when={defaults().length > 0}>
                 <Dropdown.Group>
-                  <Dropdown.GroupLabel>Default</Dropdown.GroupLabel>
+                  <Dropdown.GroupLabel>
+                    {t('settingsAppearance.groupDefault')}
+                  </Dropdown.GroupLabel>
                   <For each={defaults()}>{(theme) => themeItem(theme)}</For>
                 </Dropdown.Group>
               </Show>
               <Show when={customs().length > 0}>
                 <Dropdown.Group>
-                  <Dropdown.GroupLabel>Custom</Dropdown.GroupLabel>
+                  <Dropdown.GroupLabel>
+                    {t('settingsAppearance.groupCustom')}
+                  </Dropdown.GroupLabel>
                   <For each={customs()}>
                     {(theme) => themeItem(theme, true)}
                   </For>
@@ -452,7 +465,9 @@ function InterfaceThemeSelect(props: {
               </Show>
               <Show when={otherThemes().length > 0}>
                 <Dropdown.Group>
-                  <Dropdown.GroupLabel>Other themes</Dropdown.GroupLabel>
+                  <Dropdown.GroupLabel>
+                    {t('settingsAppearance.groupOther')}
+                  </Dropdown.GroupLabel>
                   <For each={otherThemes()}>
                     {(theme) =>
                       themeItem(
@@ -471,7 +486,7 @@ function InterfaceThemeSelect(props: {
                 }
               >
                 <div class="px-3 py-4 text-center text-xs text-ink-muted">
-                  No themes match “{filter()}”
+                  {t('settingsAppearance.noThemesMatch', { filter: filter() })}
                 </div>
               </Show>
             </div>
@@ -484,7 +499,7 @@ function InterfaceThemeSelect(props: {
               >
                 <span class="flex items-center gap-2 text-ink-muted">
                   <PlusIcon class="size-4" />
-                  New theme
+                  {t('settingsAppearance.newTheme')}
                 </span>
               </Dropdown.Item>
               <Dropdown.Item
@@ -494,7 +509,7 @@ function InterfaceThemeSelect(props: {
               >
                 <span class="flex items-center gap-2 text-ink-muted">
                   <DownloadIcon class="size-4" />
-                  Import from clipboard
+                  {t('settingsAppearance.importFromClipboard')}
                 </span>
               </Dropdown.Item>
             </Dropdown.Group>
@@ -504,7 +519,7 @@ function InterfaceThemeSelect(props: {
       <Show when={current()}>
         <ThemePillActions
           themeId={props.value()}
-          name={current()?.name ?? 'Theme'}
+          name={current()?.name ?? t('settingsAppearance.theme')}
           onEdit={() =>
             props.editorOpen?.()
               ? props.onCloseEditor?.()
@@ -524,10 +539,11 @@ export function Appearance() {
     ) ?? DEFAULT_THEMES.find((theme) => theme.mode === mode)!;
   return (
     <div class="h-full">
-      <SettingsPage title="Appearance">
+      <SettingsPage title={t('settingsAppearance.title')}>
         <SettingsSection
-          title="Color Theme"
-          description="Choose how Macro looks on your screen."
+          title={t('settingsAppearance.colorTheme')}
+          target="Color Theme"
+          description={t('settingsAppearance.colorThemeBody')}
         >
           <div
             class="mx-auto w-full max-w-lg py-2"
@@ -544,8 +560,10 @@ export function Appearance() {
             />
             <p class="mt-3 text-center text-sm text-ink-muted">
               {themeMode() === 'system'
-                ? 'Switches between your light and dark themes with your device.'
-                : `Always use your ${themeMode()} theme.`}
+                ? t('settingsAppearance.systemHint')
+                : themeMode() === 'dark'
+                  ? t('settingsAppearance.alwaysDark')
+                  : t('settingsAppearance.alwaysLight')}
             </p>
           </div>
           <SettingsCard class="@container">
@@ -554,8 +572,8 @@ export function Appearance() {
                 <>
                   <Show when={mode !== 'dark'}>
                     <ThemeSelectorRow
-                      label="Light theme"
-                      description="Colors and style for light mode."
+                      label={t('settingsAppearance.lightTheme')}
+                      description={t('settingsAppearance.lightThemeBody')}
                       value={lightModeTheme}
                       onSelect={setLightModeTheme}
                       preferredMode="light"
@@ -563,8 +581,8 @@ export function Appearance() {
                   </Show>
                   <Show when={mode !== 'light'}>
                     <ThemeSelectorRow
-                      label="Dark theme"
-                      description="Colors and style for dark mode."
+                      label={t('settingsAppearance.darkTheme')}
+                      description={t('settingsAppearance.darkThemeBody')}
                       value={darkModeTheme}
                       onSelect={setDarkModeTheme}
                       preferredMode="dark"
@@ -576,26 +594,31 @@ export function Appearance() {
           </SettingsCard>
         </SettingsSection>
 
-        <SettingsSection title="Interface">
+        <SettingsSection
+          title={t('settingsAppearance.interface')}
+          target="Interface"
+        >
           <SettingsCard>
             <SettingsRow
-              label="Monochrome icons"
-              description="Use single-color icons across the app."
+              label={t('settingsAppearance.monochromeIcons')}
+              target="Monochrome icons"
+              description={t('settingsAppearance.monochromeIconsBody')}
             >
               <ToggleSwitch
                 size="md"
-                aria-label="Monochrome icons"
+                aria-label={t('settingsAppearance.monochromeIcons')}
                 onChange={setMonochromeIcons}
                 checked={monochromeIcons()}
               />
             </SettingsRow>
             <SettingsRow
-              label="Show tooltips"
-              description="Show hover hints on buttons and controls."
+              label={t('settingsAppearance.showTooltips')}
+              target="Show tooltips"
+              description={t('settingsAppearance.showTooltipsBody')}
             >
               <ToggleSwitch
                 size="md"
-                aria-label="Show tooltips"
+                aria-label={t('settingsAppearance.showTooltips')}
                 onChange={setTooltipsEnabled}
                 checked={tooltipsEnabled()}
               />

@@ -349,11 +349,10 @@ export function ChatComposer(props: {
         placeholder={
           isTouchDevice()
             ? // Phones are too narrow for the full mention and skills hint.
-              'Message Macro AI'
-            : (props.placeholder ??
-              'Type @ to mention docs, people, or channels, / for skills')
+              t('agentComposer.placeholderPhone')
+            : (props.placeholder ?? t('agentComposer.placeholder'))
         }
-        ariaLabel="Message the agent"
+        ariaLabel={t('agentComposer.messageAgent')}
         autofocus={
           !isTouchDevice() &&
           (props.autoFocus ?? props.session?.autofocus ?? true)

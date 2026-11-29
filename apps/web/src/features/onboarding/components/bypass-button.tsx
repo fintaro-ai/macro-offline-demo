@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Button } from '@ui';
 
 /** Signup and onboarding escape hatch, pinned to the corner over each step. */
@@ -14,7 +15,7 @@ export function BypassButton(props: {
         disabled={props.disabled}
         onClick={() => props.onBypass()}
       >
-        Bypass
+        {t('onboarding.bypass')}
       </Button>
     </div>
   );

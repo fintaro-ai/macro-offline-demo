@@ -5,7 +5,8 @@ import {
   fontStack,
   getBundledFont,
 } from '../fonts';
-import { kitAppTheme } from './app-theme';
+import { kitAppTheme, kitThemeTokens } from './app-theme';
+import { withAlpha } from './color';
 import type { AppliedIdentity } from './identity';
 import type { BrandKit, FontRef, ThemeMode } from './types';
 
@@ -165,6 +166,73 @@ function declarations(vars: Record<string, string>): string {
     .join('\n');
 }
 
+const AUTH_SHELL = '.onboarding-flow';
+
+/** Heading weight on the sign-in and onboarding pages: the kit's, kept readable at 36px. */
+function authHeadingWeight(kit: BrandKit): number {
+  return Math.min(700, Math.max(500, kit.typography.headingWeight ?? 600));
+}
+
+/**
+ * The sign-in, sign-up and onboarding pages (`.onboarding-flow`) keep a
+ * palette of their own (onboarding.css). A kit gives them its background,
+ * ink, edges, fields and heading font, and its primary colour on their
+ * filled buttons when its buttons are brand-coloured. Selectors carry an
+ * extra `:root` so they outrank onboarding.css wherever it loads.
+ */
+function authShellRules(kit: BrandKit): string[] {
+  const rules: string[] = [];
+  for (const mode of ['light', 'dark'] as const) {
+    const theme = kit.themes[mode];
+    const tokens = kitThemeTokens(kit, mode);
+    const light = mode === 'light';
+    const scope = `:root:root:root[data-theme-light='${light}'] ${AUTH_SHELL}`;
+    const vars: Record<string, string> = {
+      '--color-surface': theme.background,
+      '--color-surface-0': theme.background,
+      '--color-surface-1': theme.surface,
+      '--color-surface-2': theme.surfaceRaised,
+      '--color-surface-3': tokens['surface-3'] ?? theme.surfaceRaised,
+      '--color-surface-4': tokens['surface-4'] ?? theme.surfaceRaised,
+      '--color-panel': theme.surface,
+      '--color-ink': theme.text,
+      '--color-ink-muted': tokens['content-1'] ?? theme.textMuted,
+      '--color-ink-extra-muted': tokens['content-3'] ?? theme.textMuted,
+      '--color-ink-placeholder': tokens['content-4'] ?? theme.textMuted,
+      '--color-edge': theme.border,
+      '--color-edge-muted': tokens['edge-muted'] ?? theme.border,
+      '--color-accent': 'var(--color-ink)',
+      '--color-accent-contrast': theme.background,
+      '--color-accent-contrast-muted': tokens['edge-muted'] ?? theme.border,
+      '--color-input': theme.surface,
+      '--color-control': 'var(--color-input)',
+      '--color-menu': theme.surfaceRaised,
+      '--color-menu-glass':
+        'color-mix(in oklch, var(--color-menu) 88%, transparent)',
+      '--onboarding-intro-background': light
+        ? `linear-gradient(145deg, ${theme.surfaceRaised}, ${theme.surface})`
+        : `linear-gradient(145deg, ${tokens['surface-4'] ?? theme.surfaceRaised}, ${theme.surface} 65%)`,
+      '--onboarding-intro-shadow': light
+        ? `0 8px 30px -12px ${withAlpha(theme.text, 0.18)}, 0 0 0 1px ${withAlpha(theme.border, 0.6)}`
+        : `inset .5px .5px 1px #ffffff1c, 0 0 0 1px ${theme.border}, 0 4px 10px #0005`,
+    };
+    rules.push(
+      `${scope} {\n  color-scheme: ${mode};\n${declarations(vars)}\n}`,
+      `${scope} :is(.onboarding-tool-icon, .feature-flow-icon, .feature-flow-core) {\n  background: ${theme.surfaceRaised};\n}`
+    );
+    if (kit.shape.primaryButton === 'brand') {
+      rules.push(
+        `${scope} :is(button, a).bg-ink {\n  background-color: ${theme.primary};\n  color: ${theme.onPrimary};\n}`
+      );
+    }
+  }
+  rules.push(
+    `:root:root:root ${AUTH_SHELL} :is(h1, h2, [class*='font-[Roboto_Slab']) {\n  color: var(--color-ink);\n  font-family: var(--brand-font-heading);\n  font-weight: ${authHeadingWeight(kit)};\n}`,
+    `:root:root:root ${AUTH_SHELL} [class*='font-[Inter_Variable]'] {\n  font-family: var(--font-sans);\n}`
+  );
+  return rules;
+}
+
 const CONTROL_RADIUS: Readonly<Record<'rounded' | 'square', string>> = {
   rounded: 'var(--radius-lg)',
   square: '0px',
@@ -213,6 +281,7 @@ export function kitStyleSheet(
       `:root:root button.rounded-full:not([role='switch'], [role='radio'], [role='checkbox']) {\n  border-radius: ${CONTROL_RADIUS[controls]};\n}`
     );
   }
+  rules.push(...authShellRules(kit));
   return rules.join('\n');
 }
 
@@ -231,9 +300,43 @@ export function kitPreviewStyle(
     ...themeCssVars(kitAppTheme(kit, mode)),
     ...shape,
     ...kitModeVars(kit, mode),
+    ...PREVIEW_GLASS[mode],
     'font-family': shape['--font-sans'] ?? 'inherit',
   };
 }
+
+/**
+ * The document owns the glass palette (index.css sets it on `<html>` only),
+ * so a preview in the other mode would draw the page's edges: a dark preview
+ * on a light page got white rims around its buttons and fields. These are
+ * index.css's values for each mode.
+ */
+const PREVIEW_GLASS: Readonly<Record<ThemeMode, Record<string, string>>> = {
+  light: {
+    '--glass-tint': 'white',
+    '--glass-shade-color': 'var(--color-content-0)',
+    '--glass-shadow-alpha': '0.28',
+    '--glass-highlight-base': '55%',
+    '--glass-shade-base': '8%',
+    '--glass-desktop-outline': 'var(--color-edge-frame)',
+    '--glass-desktop-inner-edge': 'rgb(255 255 255 / 0.6)',
+    '--glass-desktop-top-edge': 'rgb(255 255 255 / 0.9)',
+    '--glass-desktop-cast-alpha': 'var(--glass-shadow-alpha)',
+    '--elevated-control-scale': '1',
+  },
+  dark: {
+    '--glass-tint': 'var(--color-content-1)',
+    '--glass-shade-color': 'var(--color-surface-0)',
+    '--glass-shadow-alpha': '0.55',
+    '--glass-highlight-base': '6%',
+    '--glass-shade-base': '40%',
+    '--glass-desktop-outline': 'rgb(0 0 0 / 0.4)',
+    '--glass-desktop-inner-edge': 'rgb(255 255 255 / 0.08)',
+    '--glass-desktop-top-edge': 'rgb(255 255 255 / 0.12)',
+    '--glass-desktop-cast-alpha': '0',
+    '--elevated-control-scale': '0.4',
+  },
+};
 
 /** The identity a kit gives the app chrome. */
 export function kitIdentity(

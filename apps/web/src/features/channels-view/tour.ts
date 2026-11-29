@@ -1,6 +1,6 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
 import { CHANNEL_TOUR } from '@app/features/channel/tour';
-import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { defineTranslatedTour } from '@app/features/tours/core/view-tour';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const CHANNELS_TOUR = defineTourTargets('channels', [
@@ -13,55 +13,55 @@ export const CHANNELS_TOUR = defineTourTargets('channels', [
  * that shows the rail when the sidebar is collapsed. */
 const openConversation = {
   entry: [CHANNELS_TOUR.conversation, VIEW_SHELL_TOUR.sidebarToggle],
-  entryLabel: 'Open a channel or DM to continue',
-  missingHint: 'Select a channel or DM to see this feature highlighted.',
+  entryLabel: 'tours.channelsConversationEntry' as const,
+  missingHint: 'tours.channelsConversationHint' as const,
 };
 
-export const channelsTour = defineViewTour({
+export const channelsTour = defineTranslatedTour({
   id: 'channels',
-  title: 'Channels',
+  title: 'tours.channelsTitle',
   video: {
     youtubeId: '1gDOXUxHo0U',
-    title: 'What Macro learned from Slack/Superhuman',
+    title: 'tours.channelsVideo',
     duration: '5:56',
   },
   steps: [
     {
       target: CHANNELS_TOUR.list,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show the channel list to continue',
-      title: 'Channels and DMs, together',
+      entryLabel: 'tours.channelsListEntry',
+      title: 'tours.channelsListTitle',
       description:
-        'Browse your channels and direct messages, keep favorites close, and search for a conversation from the sidebar.',
+        'tours.channelsListBody',
     },
     {
       target: CHANNELS_TOUR.create,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show the channel list to continue',
-      title: 'Bring your team into the room',
+      entryLabel: 'tours.channelsListEntry',
+      title: 'tours.channelsCreateTitle',
       description:
-        'Use New to create a channel or start a direct message. Conversations you join appear in the sidebar.',
+        'tours.channelsCreateBody',
     },
     {
       target: CHANNEL_TOUR.messages,
       ...openConversation,
-      title: 'Follow a thread, keep the context',
+      title: 'tours.channelsThreadTitle',
       description:
-        'Open a conversation, then reply to a message in a thread. The discussion stays attached to the original message instead of getting lost in the channel.',
+        'tours.channelsThreadBody',
     },
     {
       target: CHANNEL_TOUR.composer,
       ...openConversation,
-      title: 'Bring agents and work into chat',
+      title: 'tours.channelsComposerTitle',
       description:
-        'Type @ to mention a teammate or agent, or link a document, task, or call. Everyone in the conversation can follow the shared context they have access to.',
+        'tours.channelsComposerBody',
     },
     {
       target: CHANNEL_TOUR.call,
       ...openConversation,
-      title: 'Go from messages to a call',
+      title: 'tours.channelsCallTitle',
       description:
-        'Use the phone button to start or join a call in this conversation. The call stays connected to the channel so the team can return to its context.',
+        'tours.channelsCallBody',
     },
   ],
 });

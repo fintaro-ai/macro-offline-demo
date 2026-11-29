@@ -1,5 +1,5 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
-import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { defineTranslatedTour } from '@app/features/tours/core/view-tour';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const CALENDAR_TOUR = defineTourTargets('calendar', [
@@ -17,44 +17,43 @@ export const CALENDAR_TOUR = defineTourTargets('calendar', [
  */
 const openSidebar = {
   entry: [CALENDAR_TOUR.sidebarToggle, VIEW_SHELL_TOUR.sidebarToggle],
-  entryLabel: 'Show the calendar sidebar to continue',
+  entryLabel: 'tours.calendarEntry' as const,
 };
 
-export const calendarTour = defineViewTour({
+export const calendarTour = defineTranslatedTour({
   id: 'calendar',
-  title: 'Calendar',
-  connector: { kind: 'email', label: 'account' },
+  title: 'tours.calendarTitle',
+  connector: { kind: 'email', label: 'tours.calendarConnector' },
   steps: [
     {
       // The Calendars list only appears with more than one calendar.
       target: [CALENDAR_TOUR.sources, VIEW_SHELL_TOUR.aside],
       ...openSidebar,
-      missingHint:
-        'Connect another account to choose which calendars to show here.',
-      title: 'All your calendars, one schedule',
+      missingHint: 'tours.calendarSourcesHint',
+      title: 'tours.calendarSourcesTitle',
       description:
-        'Connect multiple accounts and see work, personal, and shared calendars together. Expand an account here to toggle individual calendars.',
+        'tours.calendarSourcesBody',
     },
     {
       // Copy availability needs a connected calendar.
       target: [CALENDAR_TOUR.availability, CALENDAR_TOUR.upcoming],
       ...openSidebar,
-      missingHint: 'Connect a calendar to copy your availability.',
-      title: 'Copy your availability',
+      missingHint: 'tours.calendarAvailabilityHint',
+      title: 'tours.calendarAvailabilityTitle',
       description:
-        'Choose a date range to copy your open times, then paste them into a message or email. Busy events across your connected calendars are taken into account.',
+        'tours.calendarAvailabilityBody',
     },
     {
       target: CALENDAR_TOUR.period,
-      title: 'Choose how you see your week',
+      title: 'tours.calendarPeriodTitle',
       description:
-        'Switch between day, week, month, and agenda. Move through dates without losing your connected calendars.',
+        'tours.calendarPeriodBody',
     },
     {
       target: CALENDAR_TOUR.grid,
-      title: 'Keep the conversation with the event',
+      title: 'tours.calendarGridTitle',
       description:
-        'Open an event to see its participants and meeting details. Join the call from the event when it is time.',
+        'tours.calendarGridBody',
     },
   ],
 });

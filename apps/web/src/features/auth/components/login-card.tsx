@@ -1,13 +1,7 @@
-import { DEMO_MODE } from '@app/demo/mode';
-import { brandText } from '@app/demo/studio/engine/identity';
+import { t } from '@app/lib/i18n';
 import { MacroMarkIcon } from '@app/features/onboarding/components/macro-mark-icon';
 import { OnboardingShell } from '@app/features/onboarding/components/onboarding-shell';
 import { type JSX, Show } from 'solid-js';
-
-/** Demo builds welcome people to the applied Branding Studio kit. */
-function welcomeTitle(): string {
-  return DEMO_MODE ? brandText('Welcome to Macro') : 'Welcome to Macro';
-}
 
 /** The centered sign-in card, framed and styled like onboarding's slides. */
 export function LoginCard(props: {
@@ -37,12 +31,10 @@ export function LoginCard(props: {
             tabindex="-1"
             class="mt-8 font-[Roboto_Slab_Variable] text-[30px] font-[315] leading-[1.2] tracking-[-.025em] outline-none [text-wrap:balance] sm:text-[36px]"
           >
-            {props.agentSignup ? 'Sign up as an agent' : welcomeTitle()}
+            {props.agentSignup ? t('auth.agentSignupTitle') : t('auth.welcome')}
           </h1>
           <p class="mt-4 font-[Inter_Variable] text-sm leading-6 text-ink-muted sm:text-[15px]">
-            {props.agentSignup
-              ? 'Use your own Google account or email address. You get an SDK token next.'
-              : 'The open source workspace'}
+            {props.agentSignup ? t('auth.agentSignupBody') : t('auth.tagline')}
           </p>
         </Show>
         <div
@@ -51,21 +43,21 @@ export function LoginCard(props: {
           {props.children}
         </div>
         <p class="mt-8 text-xs leading-5 text-ink-extra-muted [text-wrap:balance]">
-          By continuing, you agree to our{' '}
+          {t('auth.termsBefore')}{' '}
           <a
             href="/terms"
             class="underline underline-offset-2 hover:text-ink-muted"
           >
-            terms
+            {t('auth.terms')}
           </a>{' '}
-          and{' '}
+          {t('auth.termsAnd')}{' '}
           <a
             href="/privacy"
             class="underline underline-offset-2 hover:text-ink-muted"
           >
-            privacy policy
+            {t('auth.privacy')}
           </a>
-          .
+          {t('auth.termsAfter')}
         </p>
       </div>
     </OnboardingShell>

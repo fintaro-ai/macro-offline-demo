@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
   autoUpdate,
@@ -493,7 +494,7 @@ function TourBeacon(props: { class?: string; inset?: number }) {
         </span>
         <span role="status" class="sr-only">
           {tour.current().entryLabel ??
-            `Tour continues: ${tour.current().title}`}
+            t('tours.tourContinues', { title: tour.current().title })}
         </span>
       </Portal>
     </Show>
@@ -587,8 +588,8 @@ function TourPrevious(props: TourButtonProps) {
   return (
     <Button
       variant="ghost"
-      aria-label="Previous step"
-      tooltip="Previous step"
+      aria-label={t('tours.previousStep')}
+      tooltip={t('tours.previousStep')}
       size="icon-sm"
       disabled={tour.isFirst()}
       {...others}
@@ -611,8 +612,8 @@ function TourNext(props: TourButtonProps & { doneLabel?: JSX.Element }) {
   return (
     <Button
       variant="primary"
-      aria-label={iconOnly() ? 'Next step' : undefined}
-      tooltip={iconOnly() ? 'Next step' : undefined}
+      aria-label={iconOnly() ? t('tours.nextStep') : undefined}
+      tooltip={iconOnly() ? t('tours.nextStep') : undefined}
       size="icon-sm"
       {...others}
       onClick={tour.next}
@@ -638,8 +639,10 @@ function TourClose(props: TourButtonProps) {
   return (
     <Button
       variant="ghost"
-      aria-label={local.children === undefined ? 'Dismiss tour' : undefined}
-      tooltip={local.children === undefined ? 'Dismiss tour' : undefined}
+      aria-label={
+        local.children === undefined ? t('tours.dismissTour') : undefined
+      }
+      tooltip={local.children === undefined ? t('tours.dismissTour') : undefined}
       size="icon-sm"
       {...others}
       onClick={tour.dismiss}

@@ -1,0 +1,1516 @@
+{
+  "upstream": {
+    "repo": "macro-inc/macro",
+    "commit": "1fd1528bef97d42aae49797d796c16c01aca9b7c",
+    "date": "2026-11-28"
+  },
+  "pullRequests": {
+    "total": 300,
+    "integrated": 252,
+    "scripted": 150,
+    "resolved": 102,
+    "skipped": 48,
+    "items": [
+      {
+        "number": 5521,
+        "title": "chore: remove supepowers spec file",
+        "status": "scripted"
+      },
+      {
+        "number": 5582,
+        "title": "fix(mcp): address review — preserve headers on re-add, show header-only servers as connected, validate headers",
+        "status": "skipped"
+      },
+      {
+        "number": 5663,
+        "title": "feat: implement first pass on new sync machine",
+        "status": "skipped"
+      },
+      {
+        "number": 5738,
+        "title": "test(email): cover null subject in reply-all regression test",
+        "status": "scripted"
+      },
+      {
+        "number": 5784,
+        "title": "fix(markdown): add fallback error message guard in getErrorDescription",
+        "status": "scripted"
+      },
+      {
+        "number": 6046,
+        "title": "Coderrabbit fixes",
+        "status": "scripted"
+      },
+      {
+        "number": 6290,
+        "title": "[wip]",
+        "status": "skipped"
+      },
+      {
+        "number": 6372,
+        "title": "fix(email): do not re-parse rendered snippet HTML as markdown",
+        "status": "scripted"
+      },
+      {
+        "number": 6598,
+        "title": "fix(ios): reconcile notification avatars with current main",
+        "status": "scripted"
+      },
+      {
+        "number": 6821,
+        "title": "feat(web): add ActionMenu compound component",
+        "status": "scripted"
+      },
+      {
+        "number": 7287,
+        "title": "docs(tours): describe account-backed tour progress",
+        "status": "skipped"
+      },
+      {
+        "number": 7414,
+        "title": "feat(email): use the primary inbox's Google photo as the profile picture",
+        "status": "resolved"
+      },
+      {
+        "number": 7525,
+        "title": "fix(ci): sync agent docs and drop the unused TOML parser",
+        "status": "skipped"
+      },
+      {
+        "number": 7641,
+        "title": "Merge origin/main into refactor/chat-spreadsheet-deblockification",
+        "status": "skipped"
+      },
+      {
+        "number": 7728,
+        "title": "Merge remote-tracking branch origin/main into fix-subagent",
+        "status": "scripted"
+      },
+      {
+        "number": 7754,
+        "title": "docs(tasks): describe inline task editing and draft shortcuts",
+        "status": "resolved"
+      },
+      {
+        "number": 7799,
+        "title": "feat(onboarding): tell Meta signups to finish on a computer",
+        "status": "skipped"
+      },
+      {
+        "number": 7905,
+        "title": "fix(ai): address workspace provider review feedback",
+        "status": "skipped"
+      },
+      {
+        "number": 7950,
+        "title": "feat(email): read prepared bodies with the thread page from the cache",
+        "status": "resolved"
+      },
+      {
+        "number": 8037,
+        "title": "fix(analytics): identify mobile signup before the submit event",
+        "status": "skipped"
+      },
+      {
+        "number": 8088,
+        "title": "fix(analytics): merge main and keep external referrer restore",
+        "status": "resolved"
+      },
+      {
+        "number": 8163,
+        "title": "fix(command-k): hide confusing theme commands from command menu",
+        "status": "resolved"
+      },
+      {
+        "number": 8168,
+        "title": "fix(setup): count only past contact in the first look",
+        "status": "resolved"
+      },
+      {
+        "number": 8189,
+        "title": "Merge branch 'main' into seamus/ai-buddy-mascot",
+        "status": "resolved"
+      },
+      {
+        "number": 8283,
+        "title": "docs(access-requests): record the named no-access screen",
+        "status": "resolved"
+      },
+      {
+        "number": 8294,
+        "title": "Merge remote-tracking branch 'origin/main' into deal-pipeline",
+        "status": "skipped"
+      },
+      {
+        "number": 8341,
+        "title": "fix(tasks): save due-date shortcuts at midnight",
+        "status": "skipped"
+      },
+      {
+        "number": 8352,
+        "title": "fix(marketing): stop Android in-app browser bridge crashes",
+        "status": "scripted"
+      },
+      {
+        "number": 8484,
+        "title": "fix(calendar): keep the docking preview above the editor",
+        "status": "skipped"
+      },
+      {
+        "number": 8520,
+        "title": "build(tags): prepare native releases for offline cache rebasing",
+        "status": "skipped"
+      },
+      {
+        "number": 8521,
+        "title": "test(cache): use test-only names for the @fromCache schema extension",
+        "status": "resolved"
+      },
+      {
+        "number": 8685,
+        "title": "docs(calls): point the chat walkthroughs at the top row sidebar",
+        "status": "skipped"
+      },
+      {
+        "number": 8771,
+        "title": "feat(desktop): reopen cached documents and identity offline",
+        "status": "resolved"
+      },
+      {
+        "number": 8787,
+        "title": "docs(tasks): keep the signed-out project prompt beside the new project links",
+        "status": "resolved"
+      },
+      {
+        "number": 8906,
+        "title": "chore(ai_tools): trim CRM search descriptions to what changed",
+        "status": "scripted"
+      },
+      {
+        "number": 8932,
+        "title": "fix(analytics): keep emails out of the Google Ads transaction id",
+        "status": "resolved"
+      },
+      {
+        "number": 9133,
+        "title": "style(marketing): format mobile signup attribution helpers",
+        "status": "skipped"
+      },
+      {
+        "number": 9261,
+        "title": "Merge remote-tracking branch 'origin/main' into synoet/public-entity-reads",
+        "status": "scripted"
+      },
+      {
+        "number": 9262,
+        "title": "Merge remote-tracking branch 'origin/main' into synoet/public-entity-reads-web",
+        "status": "skipped"
+      },
+      {
+        "number": 9375,
+        "title": "test(paywall): give the routine-limit fixture a stored program",
+        "status": "skipped"
+      },
+      {
+        "number": 9402,
+        "title": "fix(ui): use accent focus rings for view tabs",
+        "status": "skipped"
+      },
+      {
+        "number": 9416,
+        "title": "chore(sdk): regenerate the auth client after merging main",
+        "status": "resolved"
+      },
+      {
+        "number": 9428,
+        "title": "Merge branch 'chaitanya/crm-phones-imported-calls' into chaitanya/dialpad-call-import",
+        "status": "resolved"
+      },
+      {
+        "number": 9458,
+        "title": "test(agent): cover making a doc from a finished reply",
+        "status": "resolved"
+      },
+      {
+        "number": 9460,
+        "title": "fix(pr): show header actions in home previews",
+        "status": "resolved"
+      },
+      {
+        "number": 9579,
+        "title": "Merge origin/main into the agent mention branch",
+        "status": "resolved"
+      },
+      {
+        "number": 9586,
+        "title": "fix(sdk): tag the contact phone methods and give their calls verbs",
+        "status": "resolved"
+      },
+      {
+        "number": 9596,
+        "title": "Merge remote-tracking branch 'origin/main' into cursor/legacy-contact-mention-redirects-1f11",
+        "status": "resolved"
+      },
+      {
+        "number": 9598,
+        "title": "fix(mobile): say why the launch session check failed",
+        "status": "scripted"
+      },
+      {
+        "number": 9643,
+        "title": "Merge remote-tracking branch 'origin/main' into connect-org-setup",
+        "status": "scripted"
+      },
+      {
+        "number": 9722,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/sdk-lexical-dss",
+        "status": "scripted"
+      },
+      {
+        "number": 9736,
+        "title": "fix(sdk): keep the documents code-mode index under 16 KiB",
+        "status": "scripted"
+      },
+      {
+        "number": 9740,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/sv-notif-9740",
+        "status": "resolved"
+      },
+      {
+        "number": 9748,
+        "title": "Merge remote-tracking branch 'origin/main' into pr-9748",
+        "status": "scripted"
+      },
+      {
+        "number": 9749,
+        "title": "Merge remote-tracking branch 'origin/wolf/artifacts-backend' into pr-9749",
+        "status": "resolved"
+      },
+      {
+        "number": 9777,
+        "title": "Merge remote-tracking branch 'origin/wolf/artifacts-web' into pr-9777",
+        "status": "scripted"
+      },
+      {
+        "number": 9782,
+        "title": "Merge remote-tracking branch 'origin/main' into pr-9782",
+        "status": "scripted"
+      },
+      {
+        "number": 9838,
+        "title": "chore(sdk): regenerate the storage client after merging main",
+        "status": "resolved"
+      },
+      {
+        "number": 9850,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/optimistic-through-cache-rule",
+        "status": "resolved"
+      },
+      {
+        "number": 9888,
+        "title": "fix(home): keep entity icon colors in list rows",
+        "status": "resolved"
+      },
+      {
+        "number": 9893,
+        "title": "feat(onboarding): count down instead of Continue while tools load",
+        "status": "resolved"
+      },
+      {
+        "number": 9918,
+        "title": "docs(platform): describe the shared host's disk and load",
+        "status": "scripted"
+      },
+      {
+        "number": 9934,
+        "title": "Merge remote-tracking branch 'origin/main' into claude/fervent-babbage-038hgo",
+        "status": "resolved"
+      },
+      {
+        "number": 9947,
+        "title": "fix(onboarding): keep the team step usable when the domain lookup fails",
+        "status": "resolved"
+      },
+      {
+        "number": 9961,
+        "title": "test: fit main's new token and sender-name paths to client labels",
+        "status": "resolved"
+      },
+      {
+        "number": 9972,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/task-4313",
+        "status": "resolved"
+      },
+      {
+        "number": 9975,
+        "title": "chore(deps): refresh Cargo.lock after dropping ai_tools' thiserror",
+        "status": "skipped"
+      },
+      {
+        "number": 9976,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/bypass-from-permission-card",
+        "status": "resolved"
+      },
+      {
+        "number": 9977,
+        "title": "fix(agents): refuse agent memory writes to a run that sends nothing",
+        "status": "scripted"
+      },
+      {
+        "number": 9980,
+        "title": "fix(db): validate the agent workspace check in its own migration",
+        "status": "skipped"
+      },
+      {
+        "number": 9984,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/task-4358-sync",
+        "status": "scripted"
+      },
+      {
+        "number": 9985,
+        "title": "fix(sdk): keep the databases code-mode index under its 16 KiB budget again",
+        "status": "scripted"
+      },
+      {
+        "number": 10000,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/task-4235",
+        "status": "scripted"
+      },
+      {
+        "number": 10001,
+        "title": "feat(calendar): create a task due on the day being shown",
+        "status": "resolved"
+      },
+      {
+        "number": 10070,
+        "title": "test(routines): build location routines with main's new routine fields",
+        "status": "resolved"
+      },
+      {
+        "number": 10108,
+        "title": "fix(agent): keep no-send runs from creating or calling routine webhooks",
+        "status": "scripted"
+      },
+      {
+        "number": 10111,
+        "title": "fix(databases): retain dependencies used by inverse replay tests",
+        "status": "scripted"
+      },
+      {
+        "number": 10113,
+        "title": "Merge origin/main into claude/tutorials-routines-skills-benefits",
+        "status": "resolved"
+      },
+      {
+        "number": 10125,
+        "title": "fix(tasks): confirm deletion with enter",
+        "status": "resolved"
+      },
+      {
+        "number": 10127,
+        "title": "fix(editor): keep iOS sentence capitals in step with fast typing",
+        "status": "scripted"
+      },
+      {
+        "number": 10128,
+        "title": "feat(email): show Reply, Reply all, and Forward pills under a thread",
+        "status": "resolved"
+      },
+      {
+        "number": 10131,
+        "title": "fix(sdk): drop verbs for the retired chat create, copy, send and stop methods",
+        "status": "scripted"
+      },
+      {
+        "number": 10132,
+        "title": "fix(agent_trigger): give main's new thread-history test a visibility",
+        "status": "resolved"
+      },
+      {
+        "number": 10168,
+        "title": "fix(web): keep PostHog in control of GraphQL Soup on dev.macro.com",
+        "status": "scripted"
+      },
+      {
+        "number": 10170,
+        "title": "Merge remote-tracking branch 'upstream/main' into dev/html-code-mode",
+        "status": "resolved"
+      },
+      {
+        "number": 10213,
+        "title": "chore(editor): merge main into native integration",
+        "status": "skipped"
+      },
+      {
+        "number": 10230,
+        "title": "Merge remote-tracking branch 'upstream/main' into dev/simple-save-body",
+        "status": "scripted"
+      },
+      {
+        "number": 10243,
+        "title": "fix(channels): create team channels with no participants besides the owner",
+        "status": "resolved"
+      },
+      {
+        "number": 10261,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/approve-access-pending-state",
+        "status": "scripted"
+      },
+      {
+        "number": 10262,
+        "title": "docs(import): rewrap the reviewed-plan paragraph in AGENTS.md",
+        "status": "scripted"
+      },
+      {
+        "number": 10269,
+        "title": "fix(email): leave a thread with Escape once a reply is closed",
+        "status": "resolved"
+      },
+      {
+        "number": 10282,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/tool-history-schemas",
+        "status": "scripted"
+      },
+      {
+        "number": 10286,
+        "title": "feat(code-mode): hide ListCompanies and CreatePipeline behind the SDK",
+        "status": "scripted"
+      },
+      {
+        "number": 10297,
+        "title": "test(documents): use wiremock for the markdown route's fake editing worker",
+        "status": "scripted"
+      },
+      {
+        "number": 10301,
+        "title": "Merge remote-tracking branch 'origin/main' into eric.hayes/sdk-email-events",
+        "status": "scripted"
+      },
+      {
+        "number": 10362,
+        "title": "test(email-compose): load a browser fixture again when it comes up empty",
+        "status": "skipped"
+      },
+      {
+        "number": 10377,
+        "title": "fix(calendar): replace regenerated occurrence projections",
+        "status": "skipped"
+      },
+      {
+        "number": 10440,
+        "title": "fix(channels): record the prune batch's skipped field once",
+        "status": "scripted"
+      },
+      {
+        "number": 10443,
+        "title": "test(graphql-cache): fail when a channel request captures its trace late",
+        "status": "skipped"
+      },
+      {
+        "number": 10493,
+        "title": "refactor(agents): trim connections routing coverage",
+        "status": "resolved"
+      },
+      {
+        "number": 10496,
+        "title": "fix(block-md): give the format toolbar's More and Link buttons accessible names",
+        "status": "resolved"
+      },
+      {
+        "number": 10505,
+        "title": "docs(chat): regenerate session confirmation guidance",
+        "status": "scripted"
+      },
+      {
+        "number": 10514,
+        "title": "chore(tasks): remove new tab restoration test files",
+        "status": "resolved"
+      },
+      {
+        "number": 10568,
+        "title": "fix(side-panel): keep the main content mounted when the panel opens",
+        "status": "scripted"
+      },
+      {
+        "number": 10611,
+        "title": "fix(contracts): refuse non-PDF Drive documents before downloading them",
+        "status": "resolved"
+      },
+      {
+        "number": 10627,
+        "title": "test(notifications): mock the external chat provider flags in the password request test",
+        "status": "skipped"
+      },
+      {
+        "number": 10631,
+        "title": "fix(crm): refuse a denied member on GET /crm/companies, not an empty list",
+        "status": "scripted"
+      },
+      {
+        "number": 10634,
+        "title": "chore(agents): sync generated canvas tool guidance",
+        "status": "scripted"
+      },
+      {
+        "number": 10643,
+        "title": "feat(scheduling): derive no-show counts from call attendance",
+        "status": "scripted"
+      },
+      {
+        "number": 10661,
+        "title": "refactor(canvas): take a slide's size and pose from the same item",
+        "status": "resolved"
+      },
+      {
+        "number": 10666,
+        "title": "Merge remote-tracking branch 'origin/main' into dynamic-ui-data-panes",
+        "status": "resolved"
+      },
+      {
+        "number": 10669,
+        "title": "test(agent-harness): classify wake telemetry writes for the no-send scope",
+        "status": "resolved"
+      },
+      {
+        "number": 10675,
+        "title": "chore(deps): regenerate workspace dependency closures",
+        "status": "resolved"
+      },
+      {
+        "number": 10682,
+        "title": "Merge remote-tracking branch 'origin/main' into agent-panes",
+        "status": "resolved"
+      },
+      {
+        "number": 10696,
+        "title": "test(event_stream): set routine_id on the router test's acting user",
+        "status": "scripted"
+      },
+      {
+        "number": 10717,
+        "title": "fix(agents): keep the thread replies toggle through refetch errors and move its migration after main's",
+        "status": "scripted"
+      },
+      {
+        "number": 10757,
+        "title": "feat(reviews): retain merge and close attribution",
+        "status": "resolved"
+      },
+      {
+        "number": 10761,
+        "title": "feat(command): find the chat view by typing chat in Command-K",
+        "status": "scripted"
+      },
+      {
+        "number": 10769,
+        "title": "fix(entity): keep bulk action item chips inside the dialog",
+        "status": "scripted"
+      },
+      {
+        "number": 10798,
+        "title": "fix(sync-service): omit later descendants from version snapshots",
+        "status": "scripted"
+      },
+      {
+        "number": 10862,
+        "title": "Merge remote-tracking branch 'origin/main' into synoet/routines-webhook",
+        "status": "skipped"
+      },
+      {
+        "number": 10877,
+        "title": "test(editor): accept an omitted clean selection flag",
+        "status": "skipped"
+      },
+      {
+        "number": 10895,
+        "title": "chore(calls): refresh the SQLx cache for the summary and call list fixes",
+        "status": "scripted"
+      },
+      {
+        "number": 10952,
+        "title": "docs(web): point the cache bench at build-wasm cache-wasm",
+        "status": "skipped"
+      },
+      {
+        "number": 10955,
+        "title": "refactor(web): compile the cache engine through the shared wasm loader",
+        "status": "skipped"
+      },
+      {
+        "number": 10963,
+        "title": "docs(agent_code_mode): name every refused OCaml escape hatch in the tool text",
+        "status": "scripted"
+      },
+      {
+        "number": 10974,
+        "title": "test(channels): excuse channel motion only for keys that scroll it",
+        "status": "scripted"
+      },
+      {
+        "number": 10983,
+        "title": "fix(channels): stop a settling end scroll when the reader holds a disclosure",
+        "status": "scripted"
+      },
+      {
+        "number": 11019,
+        "title": "Merge branch 'eric/ocaml-harness-bundle' into ci/ocaml-code-mode-stack",
+        "status": "scripted"
+      },
+      {
+        "number": 11032,
+        "title": "Merge remote-tracking branch 'origin/wolf/bot-identity-gql-sub' into wolf/bot-identity-gql-web",
+        "status": "resolved"
+      },
+      {
+        "number": 11033,
+        "title": "Merge branch 'wolf/bot-identity-gql-web' into wolf/bot-identity-gql-web-lists",
+        "status": "resolved"
+      },
+      {
+        "number": 11089,
+        "title": "style(ci): format the deploy guard test",
+        "status": "skipped"
+      },
+      {
+        "number": 11092,
+        "title": "fix(users): wait for in-flight picture refetches, retry a failed reconnect refetch once",
+        "status": "scripted"
+      },
+      {
+        "number": 11098,
+        "title": "fix(lexical): only chip Macro links on the environment's own web app",
+        "status": "resolved"
+      },
+      {
+        "number": 11149,
+        "title": "Merge origin/main into wolf/route-policy-caller",
+        "status": "skipped"
+      },
+      {
+        "number": 11153,
+        "title": "docs(calendar): list the guest-invitation confirmation among program refusals",
+        "status": "scripted"
+      },
+      {
+        "number": 11156,
+        "title": "fix(calendar): refuse a program answering a join request",
+        "status": "scripted"
+      },
+      {
+        "number": 11193,
+        "title": "chore(generated): regenerate the cognition client for the tool-call 403",
+        "status": "scripted"
+      },
+      {
+        "number": 11199,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/native-calendar-invite-confirmation",
+        "status": "scripted"
+      },
+      {
+        "number": 11326,
+        "title": "fix(agent-permissions): reclassify sharing, sends and writes",
+        "status": "resolved"
+      },
+      {
+        "number": 11351,
+        "title": "chore(generated): regenerate the SDK storage index after merging main",
+        "status": "scripted"
+      },
+      {
+        "number": 11361,
+        "title": "chore(agent-permissions): classify the computer usage operation main added, and regenerate the OCaml SDK",
+        "status": "resolved"
+      },
+      {
+        "number": 11364,
+        "title": "fix(agent-permissions): label only the agent's own tightenings as set by the agent",
+        "status": "scripted"
+      },
+      {
+        "number": 11365,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/computers-drop-rollout-allowlist",
+        "status": "scripted"
+      },
+      {
+        "number": 11367,
+        "title": "docs(agent-guide): say which composers trim a draft's trailing blank lines",
+        "status": "scripted"
+      },
+      {
+        "number": 11371,
+        "title": "Merge branch 'eric/agent-permissions-gate' into eric/agent-permissions-page",
+        "status": "scripted"
+      },
+      {
+        "number": 11383,
+        "title": "Merge branch 'eric/agent-permissions-api' into eric/agent-permissions-gate",
+        "status": "scripted"
+      },
+      {
+        "number": 11392,
+        "title": "feat(calls): leave calls in an open conversation out of the stack",
+        "status": "resolved"
+      },
+      {
+        "number": 11394,
+        "title": "docs(web): say when the recipient field table is rebuilt per key",
+        "status": "scripted"
+      },
+      {
+        "number": 11401,
+        "title": "Merge branch 'eric/agent-permissions-page' into eric/agent-permissions-chat",
+        "status": "resolved"
+      },
+      {
+        "number": 11403,
+        "title": "chore(mobile): format the dock parking imports",
+        "status": "resolved"
+      },
+      {
+        "number": 11404,
+        "title": "fix(menus): match notification settings to dropdown hosts",
+        "status": "resolved"
+      },
+      {
+        "number": 11411,
+        "title": "fix(android): soften the calendar placeholder steps and harden the loader test",
+        "status": "scripted"
+      },
+      {
+        "number": 11426,
+        "title": "test(auth): say where a test ACL user's password is held",
+        "status": "scripted"
+      },
+      {
+        "number": 11427,
+        "title": "Merge branch 'synoet/session-code-binding' into synoet/desktop-sso-attempt",
+        "status": "resolved"
+      },
+      {
+        "number": 11454,
+        "title": "perf(email): leave threads the Inbox does not list out of the unread index",
+        "status": "resolved"
+      },
+      {
+        "number": 11499,
+        "title": "fix(calls): keep channel meeting links on the meeting page and never capture for native media",
+        "status": "scripted"
+      },
+      {
+        "number": 11504,
+        "title": "chore(web): shorten translations that clip in menus",
+        "status": "scripted"
+      },
+      {
+        "number": 11510,
+        "title": "fix(channels): send item drops to the composer that is showing",
+        "status": "scripted"
+      },
+      {
+        "number": 11516,
+        "title": "feat(email): toggle the reading pane with Space",
+        "status": "scripted"
+      },
+      {
+        "number": 11524,
+        "title": "fix(web): start the single sidebar expanded",
+        "status": "resolved"
+      },
+      {
+        "number": 11526,
+        "title": "test(markdown): cover prompt blocks in a backend-free browser fixture",
+        "status": "scripted"
+      },
+      {
+        "number": 11553,
+        "title": "Merge remote-tracking branch 'origin/main' into peterchinman/macro-6182-mobile-stop-writing-inset-and-keyboard-variables-on-html-during-animations",
+        "status": "resolved"
+      },
+      {
+        "number": 11586,
+        "title": "fix(email): go back to the list on Escape when a thread fails to load",
+        "status": "scripted"
+      },
+      {
+        "number": 11613,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/link-task-reference",
+        "status": "scripted"
+      },
+      {
+        "number": 11615,
+        "title": "fix(agents): empty the session composer after Enter sends",
+        "status": "resolved"
+      },
+      {
+        "number": 11622,
+        "title": "test(agents): keep the existing live-code row's detail",
+        "status": "resolved"
+      },
+      {
+        "number": 11632,
+        "title": "chore(sdk): regenerate the storage client and tool schemas for markdown edits",
+        "status": "scripted"
+      },
+      {
+        "number": 11633,
+        "title": "fix(sidebar): open the update tooltip towards the page, scroll by wheel units",
+        "status": "skipped"
+      },
+      {
+        "number": 11636,
+        "title": "fix(agent-cards): render the connect card's text through i18n keys",
+        "status": "skipped"
+      },
+      {
+        "number": 11638,
+        "title": "Merge origin/main into the Dock branch, fitting the rail along any dock",
+        "status": "resolved"
+      },
+      {
+        "number": 11640,
+        "title": "fix(soup): preserve indexed membership for explicit namespaces",
+        "status": "resolved"
+      },
+      {
+        "number": 11641,
+        "title": "fix(agents-view): keep the model's name readable in a narrow trigger",
+        "status": "skipped"
+      },
+      {
+        "number": 11642,
+        "title": "fix(code-mode): a job that never ran says so in its wake row too",
+        "status": "resolved"
+      },
+      {
+        "number": 11651,
+        "title": "fix(dynamic-ui): show Open in channel's tooltip only in its icon form",
+        "status": "scripted"
+      },
+      {
+        "number": 11662,
+        "title": "Merge branch 'claude/dock-sidebar-positioning-1jj9vm' into claude/dock-team-logo",
+        "status": "resolved"
+      },
+      {
+        "number": 11674,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/sdk-guessing-slice-1",
+        "status": "scripted"
+      },
+      {
+        "number": 11677,
+        "title": "fix: CI at the recheck head: a test-only helper, and the recheck route reviewed for code mode",
+        "status": "skipped"
+      },
+      {
+        "number": 11679,
+        "title": "refactor(team-agents): move the inbox web UI to its own branch",
+        "status": "scripted"
+      },
+      {
+        "number": 11680,
+        "title": "fix(agent-egress): keep the upstream's 409 on the span when answering reconnect",
+        "status": "resolved"
+      },
+      {
+        "number": 11682,
+        "title": "refactor(crm): open Ask Macro through the CRM context",
+        "status": "resolved"
+      },
+      {
+        "number": 11683,
+        "title": "fix(channels): load sidebar lists in bounded requests instead of paging effects",
+        "status": "resolved"
+      },
+      {
+        "number": 11685,
+        "title": "fix(agent-mailbox): order its migrations after main's again",
+        "status": "scripted"
+      },
+      {
+        "number": 11692,
+        "title": "fix(calendar): clear only the place Outlook set for the Teams meeting",
+        "status": "scripted"
+      },
+      {
+        "number": 11699,
+        "title": "fix(settings): drop three lines of small print from computer dialogs",
+        "status": "resolved"
+      },
+      {
+        "number": 11733,
+        "title": "fix(code-mode-sdk): refuse a client without an Excluded list",
+        "status": "skipped"
+      },
+      {
+        "number": 11762,
+        "title": "fix(calendar): translate the sidebar's color picker label",
+        "status": "scripted"
+      },
+      {
+        "number": 11792,
+        "title": "fix(editor): preserve legacy metadata through undo and redo",
+        "status": "scripted"
+      },
+      {
+        "number": 11796,
+        "title": "fix(agents): mark disconnected own and team agents offline in the mention list",
+        "status": "resolved"
+      },
+      {
+        "number": 11800,
+        "title": "fix(toasts): re-measure the phone prompt lift when the toast under it changes",
+        "status": "resolved"
+      },
+      {
+        "number": 11802,
+        "title": "fix(dynamic-ui): test the advertised example and name the wrapped-view mistake",
+        "status": "scripted"
+      },
+      {
+        "number": 11804,
+        "title": "fix(agents): keep send and stop inside a narrow session composer",
+        "status": "scripted"
+      },
+      {
+        "number": 11807,
+        "title": "fix(agents): end the phone session transcript above the composer",
+        "status": "scripted"
+      },
+      {
+        "number": 11811,
+        "title": "fix(agents): show a lost first prompt in the Agents pane too",
+        "status": "resolved"
+      },
+      {
+        "number": 11822,
+        "title": "Merge origin/main into wolf/phone-record",
+        "status": "scripted"
+      },
+      {
+        "number": 11823,
+        "title": "fix(agents): show no status on a PR chip GitHub hasn't synced",
+        "status": "scripted"
+      },
+      {
+        "number": 11833,
+        "title": "Merge remote-tracking branch 'origin/main' into wolf/imports-pill-rail",
+        "status": "scripted"
+      },
+      {
+        "number": 11834,
+        "title": "fix(agent-feedback): leave hosts unchanged where feedback is refused",
+        "status": "resolved"
+      },
+      {
+        "number": 11835,
+        "title": "chore(agent-feedback): regenerate the SDK's harness index after merging main",
+        "status": "scripted"
+      },
+      {
+        "number": 11844,
+        "title": "chore(tasks): merge main and preserve dependency recipes",
+        "status": "scripted"
+      },
+      {
+        "number": 11849,
+        "title": "docs(agent-permissions): keep the channel groups note out of the row sentence",
+        "status": "scripted"
+      },
+      {
+        "number": 11851,
+        "title": "chore(agent-permissions): regenerate the agent harness API clients",
+        "status": "resolved"
+      },
+      {
+        "number": 11852,
+        "title": "docs(agent-permissions): describe policies stored under stable ids",
+        "status": "scripted"
+      },
+      {
+        "number": 11853,
+        "title": "chore(agent-permissions): regenerate the cognition tool types for the action origin",
+        "status": "resolved"
+      },
+      {
+        "number": 11855,
+        "title": "Merge remote-tracking branch 'origin/main' into ci/agent-permissions-entity-rules-stack",
+        "status": "skipped"
+      },
+      {
+        "number": 11856,
+        "title": "fix(agent-permissions): keep a chat card's exception equal to the default",
+        "status": "skipped"
+      },
+      {
+        "number": 11858,
+        "title": "feat(agent-permissions): say held and refused operations as people do",
+        "status": "skipped"
+      },
+      {
+        "number": 11859,
+        "title": "fix(agent-permissions): stop a source check's follower walk at the room left",
+        "status": "scripted"
+      },
+      {
+        "number": 11860,
+        "title": "chore(agent-permissions): regenerate clients for the team scope's field name",
+        "status": "scripted"
+      },
+      {
+        "number": 11861,
+        "title": "fix(agent-permissions): show a follower's chat card read-only and reset only its own",
+        "status": "skipped"
+      },
+      {
+        "number": 11862,
+        "title": "docs(agent-permissions): say a source's restrictions on itself stay its own",
+        "status": "scripted"
+      },
+      {
+        "number": 11863,
+        "title": "feat(agent-permissions): team default permissions in settings",
+        "status": "skipped"
+      },
+      {
+        "number": 11947,
+        "title": "chore(ios): bump to 2.0.22 (205) with main's native changes",
+        "status": "scripted"
+      },
+      {
+        "number": 11956,
+        "title": "fix(calendar): settle a booking refusal only when no earlier send can still land",
+        "status": "scripted"
+      },
+      {
+        "number": 11970,
+        "title": "style(mobile): match touch glass to a real Liquid Glass tab bar",
+        "status": "skipped"
+      },
+      {
+        "number": 11995,
+        "title": "docs(channels): say a queue reset, not a storage reset, fails waiting writes",
+        "status": "skipped"
+      },
+      {
+        "number": 12027,
+        "title": "style(properties): format the tag-set loader import",
+        "status": "resolved"
+      },
+      {
+        "number": 12033,
+        "title": "fix(connectors): warn when a rotated refresh token may be lost",
+        "status": "resolved"
+      },
+      {
+        "number": 12039,
+        "title": "Merge branch 'wolf/imports-pill-rail' (with origin/main) into wolf/imports-open-destination",
+        "status": "scripted"
+      },
+      {
+        "number": 12056,
+        "title": "fix(search): a failed row search leaves the rest of the page",
+        "status": "resolved"
+      },
+      {
+        "number": 12074,
+        "title": "fix(agents): count only live placeholders and keep successful stepless programs",
+        "status": "scripted"
+      },
+      {
+        "number": 12090,
+        "title": "feat(canvas): link to and mention individual canvas elements",
+        "status": "scripted"
+      },
+      {
+        "number": 12104,
+        "title": "fix(connectors): record whether the consent tab was retired",
+        "status": "scripted"
+      },
+      {
+        "number": 12130,
+        "title": "fix(mobile): address PR review feedback and keep native teardown command in native PR",
+        "status": "resolved"
+      },
+      {
+        "number": 12133,
+        "title": "fix(mobile): harden pending bundle relocation and retired client teardown",
+        "status": "resolved"
+      },
+      {
+        "number": 12135,
+        "title": "test(connectors): a connect seen while the consent tab is cross-origin succeeds",
+        "status": "skipped"
+      },
+      {
+        "number": 12141,
+        "title": "Merge remote-tracking branch 'origin/main' into synoet/drive-redesign-core",
+        "status": "scripted"
+      },
+      {
+        "number": 12142,
+        "title": "Merge branch 'synoet/drive-redesign-core' into synoet/drive-redesign-workspace",
+        "status": "scripted"
+      },
+      {
+        "number": 12143,
+        "title": "fix(search): pass excluded_terms to simple_chat search_names test",
+        "status": "scripted"
+      },
+      {
+        "number": 12169,
+        "title": "Merge main into chore/tutorial-videos-remake",
+        "status": "scripted"
+      },
+      {
+        "number": 12171,
+        "title": "fix(team-agents): wait for a readable invite conversation",
+        "status": "resolved"
+      },
+      {
+        "number": 12172,
+        "title": "fix(booking): keep next-month days selectable on the guest calendar",
+        "status": "resolved"
+      },
+      {
+        "number": 12173,
+        "title": "Merge branch 'synoet/drive-redesign-mobile-and-tests' into synoet/drive-redesign-polish-and-filters",
+        "status": "scripted"
+      },
+      {
+        "number": 12181,
+        "title": "fix(mobile): undo only a pane's sideways slide when placing its column",
+        "status": "resolved"
+      },
+      {
+        "number": 12191,
+        "title": "fix(mobile): cancel mousedown on the chrome search buttons",
+        "status": "resolved"
+      },
+      {
+        "number": 12194,
+        "title": "perf(channels): require windowed section resolution and cap Jev triage",
+        "status": "scripted"
+      },
+      {
+        "number": 12195,
+        "title": "perf(channels): bound live sidebar fetches, directory search, and view windows",
+        "status": "scripted"
+      },
+      {
+        "number": 12196,
+        "title": "perf(channels): window mobile lists, sync lazy search, and document bounds",
+        "status": "scripted"
+      },
+      {
+        "number": 12200,
+        "title": "test(email): record the proof of the attachment download failure notice",
+        "status": "scripted"
+      },
+      {
+        "number": 12207,
+        "title": "fix(auth): answer an unreadable session request with the documented 400",
+        "status": "scripted"
+      },
+      {
+        "number": 12208,
+        "title": "fix(auth): keep an app-started sign-up's handoff behind a finished sign-out",
+        "status": "scripted"
+      },
+      {
+        "number": 12209,
+        "title": "Merge branch 'synoet/drive-redesign-polish-and-filters' into synoet/drive-redesign-shared-provenance",
+        "status": "scripted"
+      },
+      {
+        "number": 12215,
+        "title": "fix(notification-sounds): resume a cue that lands during a suspend",
+        "status": "scripted"
+      },
+      {
+        "number": 12223,
+        "title": "test(view-shell): hold the sheet's close so the second tap lands during it",
+        "status": "resolved"
+      },
+      {
+        "number": 12226,
+        "title": "test(markdown): read focus after late decorator writes are delivered and report the settled counterexample",
+        "status": "scripted"
+      },
+      {
+        "number": 12239,
+        "title": "feat(passwords): link a resumed vault setup to the write that asked for it",
+        "status": "scripted"
+      },
+      {
+        "number": 12241,
+        "title": "refactor(email): keep the read-on-open preference outside email features",
+        "status": "scripted"
+      },
+      {
+        "number": 12247,
+        "title": "fix(calendar): retain continuous projected all-day spans",
+        "status": "resolved"
+      },
+      {
+        "number": 12257,
+        "title": "test(database): fail the row check on a blank grid window",
+        "status": "scripted"
+      },
+      {
+        "number": 12258,
+        "title": "feat(database): report row-height mismatches in large tables",
+        "status": "scripted"
+      },
+      {
+        "number": 12264,
+        "title": "feat(imap): integrate mailbox work with email services",
+        "status": "scripted"
+      },
+      {
+        "number": 12265,
+        "title": "feat(imap): add web mailbox enrollment and settings",
+        "status": "resolved"
+      },
+      {
+        "number": 12268,
+        "title": "feat(connector-import): offer the Attio CRM import behind its flag",
+        "status": "skipped"
+      },
+      {
+        "number": 12269,
+        "title": "refactor(agent-code-mode): box the large review results",
+        "status": "scripted"
+      },
+      {
+        "number": 12270,
+        "title": "feat(connector-import): import Salesforce through the reviewed CRM importer",
+        "status": "scripted"
+      },
+      {
+        "number": 12294,
+        "title": "chore(passwords): refresh card transition API docs",
+        "status": "scripted"
+      },
+      {
+        "number": 12303,
+        "title": "fix(tasks): change task status from Gantt icons",
+        "status": "scripted"
+      },
+      {
+        "number": 12315,
+        "title": "fix(calendar): name Replace without meeting in the Outlook meeting note",
+        "status": "scripted"
+      },
+      {
+        "number": 12323,
+        "title": "feat(team-agents): add signed local mailbox reads",
+        "status": "scripted"
+      },
+      {
+        "number": 12332,
+        "title": "docs(channels): say history restores a reply without a draft; name test constants",
+        "status": "scripted"
+      },
+      {
+        "number": 12335,
+        "title": "docs(sync-service): say compact state is full when shallow would be slow",
+        "status": "scripted"
+      },
+      {
+        "number": 12337,
+        "title": "docs(search): say featured document check limits are per mounted surface",
+        "status": "scripted"
+      },
+      {
+        "number": 12338,
+        "title": "fix(md): preserve literal database answer text in Lexical JSON",
+        "status": "scripted"
+      },
+      {
+        "number": 12339,
+        "title": "test(md): hold the resync check until the client sees its socket open",
+        "status": "scripted"
+      },
+      {
+        "number": 12340,
+        "title": "fix(assignees): let accounts without a team assign themselves",
+        "status": "scripted"
+      },
+      {
+        "number": 12342,
+        "title": "test(soup): await the paging test's first request instead of polling",
+        "status": "scripted"
+      },
+      {
+        "number": 12349,
+        "title": "refactor(reviews): keep service calls in queries",
+        "status": "scripted"
+      },
+      {
+        "number": 12352,
+        "title": "fix(graphql-cache): record a hidden startup a newly opened tab takes over",
+        "status": "scripted"
+      },
+      {
+        "number": 12357,
+        "title": "fix(channels): restart soup liveness after a missed cache write instead of reattaching",
+        "status": "scripted"
+      },
+      {
+        "number": 12358,
+        "title": "fix(soup): use call lifecycle timestamps in list baselines",
+        "status": "scripted"
+      },
+      {
+        "number": 12361,
+        "title": "test(cache): mock the storage I/O totals in the channel invalidation test",
+        "status": "scripted"
+      },
+      {
+        "number": 12368,
+        "title": "feat(soup): index authoritative call membership",
+        "status": "scripted"
+      },
+      {
+        "number": 12369,
+        "title": "fix(cache): reconcile channel lists after Soup reattaches",
+        "status": "resolved"
+      },
+      {
+        "number": 12370,
+        "title": "fix(email): gate sender filter cap helpers with the pg adapter",
+        "status": "resolved"
+      },
+      {
+        "number": 12372,
+        "title": "fix(cache-turso): refuse a static inside a thread_local initializer",
+        "status": "resolved"
+      },
+      {
+        "number": 12373,
+        "title": "fix(soup): read joined, in-flight and paused lists right after a write",
+        "status": "scripted"
+      },
+      {
+        "number": 12374,
+        "title": "feat(pr): add isolated component state gallery",
+        "status": "resolved"
+      },
+      {
+        "number": 12378,
+        "title": "test(cache): preserve dependencies used by folder actions",
+        "status": "skipped"
+      },
+      {
+        "number": 12380,
+        "title": "test(cache-bench): stop the channel replay when a reader fails after a write",
+        "status": "scripted"
+      },
+      {
+        "number": 12381,
+        "title": "docs: describe the list-keyed Spam and Trash row",
+        "status": "resolved"
+      },
+      {
+        "number": 12382,
+        "title": "docs(cache-turso): note the plan of the batches' delete",
+        "status": "resolved"
+      },
+      {
+        "number": 12383,
+        "title": "refactor(crm): inject the live cache capability for create refresh",
+        "status": "resolved"
+      },
+      {
+        "number": 12384,
+        "title": "fix(cache): close reset-required when the close-time WAL flush fails",
+        "status": "scripted"
+      },
+      {
+        "number": 12386,
+        "title": "fix(cache): revalidate after mailbox recovery is exhausted",
+        "status": "scripted"
+      },
+      {
+        "number": 12387,
+        "title": "fix(crm): support durable settlement on older Safari",
+        "status": "resolved"
+      },
+      {
+        "number": 12391,
+        "title": "feat(crm): return committed rows from pipeline imports",
+        "status": "resolved"
+      },
+      {
+        "number": 12394,
+        "title": "fix(notification): mark failed notification writes on their spans",
+        "status": "scripted"
+      },
+      {
+        "number": 12399,
+        "title": "feat(computers): publish the anonymous computer catalog",
+        "status": "scripted"
+      },
+      {
+        "number": 12400,
+        "title": "test(quick-access): bench the channel index at 6,500 and 13,000 channels",
+        "status": "scripted"
+      },
+      {
+        "number": 12401,
+        "title": "fix(cache): list the channel-list rows command for the native command check",
+        "status": "scripted"
+      },
+      {
+        "number": 12405,
+        "title": "fix(channels): end a by-ID read whose page holds every ID",
+        "status": "skipped"
+      },
+      {
+        "number": 12406,
+        "title": "fix(graphql-cache): take a value equal to an absent source hint",
+        "status": "scripted"
+      },
+      {
+        "number": 12407,
+        "title": "fix(crm): stamp a CRM view only in the session that sent it",
+        "status": "resolved"
+      },
+      {
+        "number": 12408,
+        "title": "fix(graphql-cache): give each saved list one read after a write",
+        "status": "scripted"
+      },
+      {
+        "number": 12409,
+        "title": "fix(appearance): recover direct commits after enqueue rejection",
+        "status": "resolved"
+      },
+      {
+        "number": 12410,
+        "title": "fix(soup): show restored rows with missing ancestor effects",
+        "status": "scripted"
+      },
+      {
+        "number": 12412,
+        "title": "docs(entity): name the GraphQL Soup entity mapper for a new Soup kind",
+        "status": "resolved"
+      },
+      {
+        "number": 12413,
+        "title": "docs(soup): state that a by-ID refresh reads after the one out",
+        "status": "skipped"
+      },
+      {
+        "number": 12414,
+        "title": "fix(soup): reread saved lists after composer tag writes",
+        "status": "scripted"
+      },
+      {
+        "number": 12416,
+        "title": "test(soup): read touched stamps through the Arc-held service",
+        "status": "scripted"
+      }
+    ]
+  }
+}

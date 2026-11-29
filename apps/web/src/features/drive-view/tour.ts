@@ -1,31 +1,31 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
-import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { defineTranslatedTour } from '@app/features/tours/core/view-tour';
 
-export const documentsTour = defineViewTour({
+export const documentsTour = defineTranslatedTour({
   id: 'documents',
-  title: 'Documents',
-  connector: { kind: 'mcp', label: 'Notion', apps: ['notion'] },
-  video: { youtubeId: 'V8wE8Hq5_qw', title: 'Macro Docs', duration: '1:09' },
+  title: 'tours.documentsTitle',
+  connector: { kind: 'mcp', label: 'tours.documentsConnector', apps: ['notion'] },
+  video: { youtubeId: 'V8wE8Hq5_qw', title: 'tours.documentsVideo', duration: '1:09' },
   steps: [
     {
       target: VIEW_SHELL_TOUR.aside,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show the Documents sidebar to continue',
-      title: 'A place for your ideas',
+      entryLabel: 'tours.documentsEntry',
+      title: 'tours.documentsIdeasTitle',
       description:
-        'Create a document or bring your existing files into Macro. Search and filter to find them again.',
+        'tours.documentsIdeasBody',
     },
     {
       target: VIEW_SHELL_TOUR.main,
-      title: 'Connect the context',
+      title: 'tours.documentsContextTitle',
       description:
-        'In a document, type @ to mention people or link related work.',
+        'tours.documentsContextBody',
     },
     {
       target: VIEW_SHELL_TOUR.topBar,
-      title: 'Think together',
+      title: 'tours.documentsShareTitle',
       description:
-        'Share a document and use comments to keep feedback close to the work.',
+        'tours.documentsShareBody',
     },
   ],
 });

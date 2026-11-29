@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import IconApple from '@icon/macro-apple.svg';
 import IconGoogle from '@icon/macro-google.svg';
 import IconMicrosoft from '@icon/microsoft-color.svg';
@@ -23,12 +24,12 @@ export function LoginPicker(props: {
           stroke="none"
           aria-hidden="true"
         />
-        Continue with Google
+        {t('auth.continueWithGoogle')}
       </AuthButton>
       <Show when={props.showMicrosoft}>
         <AuthButton variant="secondary" onClick={props.onMicrosoft}>
           <IconMicrosoft class="size-[18px] shrink-0" aria-hidden="true" />
-          Continue with Microsoft
+          {t('auth.continueWithMicrosoft')}
         </AuthButton>
       </Show>
       <Show when={props.showApple}>
@@ -38,11 +39,11 @@ export function LoginPicker(props: {
             class="size-5 shrink-0"
             aria-hidden="true"
           />
-          Continue with Apple
+          {t('auth.continueWithApple')}
         </AuthButton>
       </Show>
       <AuthButton variant="secondary" onClick={props.onEmail}>
-        Continue with email
+        {t('auth.continueWithEmail')}
       </AuthButton>
     </div>
   );

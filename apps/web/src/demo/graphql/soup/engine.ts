@@ -6,6 +6,7 @@ import {
   type SoupSortMethod,
   soupEntityMapper,
   soupEntityMappers,
+  soupEntityMappersOf,
 } from './entities';
 import { type EntityFilters, entityName, matchesFilters } from './filter';
 
@@ -41,6 +42,9 @@ type GroupBy = {
 };
 
 type Cursor = { input: SoupInitialInput; offset: number };
+
+/** The mapper each selected entity came from (types may have several). */
+const MAPPER_OF = new WeakMap<SoupEntity, SoupEntityMapper>();
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 500;
@@ -146,12 +150,12 @@ function compareValues(
   return direction === 'ASC' ? order : -order;
 }
 
-function candidates(context: DemoGraphqlContext) {
+function candidates(context: DemoGraphqlContext, input?: SoupInitialInput) {
   const restriction = context.soupRestriction;
   return soupEntityMappers().flatMap((mapper) => {
     if (restriction && mapper.entityType !== restriction.entityType) return [];
     return mapper
-      .list(context)
+      .list(context, { emailView: input?.emailView ?? null })
       .filter((entity) => !restriction || restriction.ids.has(entity.id))
       .map((entity) => ({ entity, mapper }));
   });
@@ -167,17 +171,20 @@ export function selectSoupEntities(
   const propertyDefinitionId = input.sortPropertyDefinitionId ?? undefined;
 
   // A REST single-entity read names its entities; filters do not apply.
-  const selected = candidates(context).filter(
+  const selected = candidates(context, input).filter(
     ({ entity, mapper }) =>
       context.soupRestriction !== undefined ||
       matchesFilters(entity, mapper, input.filters, context)
   );
 
   return selected
-    .map(({ entity, mapper }) => ({
-      entity,
-      value: sortValue(entity, mapper, method, context, propertyDefinitionId),
-    }))
+    .map(({ entity, mapper }) => {
+      MAPPER_OF.set(entity, mapper);
+      return {
+        entity,
+        value: sortValue(entity, mapper, method, context, propertyDefinitionId),
+      };
+    })
     .sort(
       (a, b) =>
         compareValues(a.value, b.value, direction) ||
@@ -261,7 +268,7 @@ function groupKeysOf(
   context: DemoGraphqlContext,
   method: SoupSortMethod
 ): string[] {
-  const mapper = soupEntityMapper(entity.entityType);
+  const mapper = MAPPER_OF.get(entity) ?? soupEntityMapper(entity.entityType);
   if (groupBy.field === 'ENTITY_TYPE') {
     return [
       ENTITY_TYPE_GROUP_KEYS[entity.entityType] ??
@@ -314,11 +321,16 @@ function groupedBins(
 ): Bin[] {
   const method = initial.sortMethod ?? 'UPDATED_AT';
   const groups = new Map<string, SoupEntity[]>();
+  const labels = new Map<string, string | null>();
   for (const entity of selectSoupEntities(initial, context)) {
     for (const key of groupKeysOf(entity, groupBy, context, method)) {
       const members = groups.get(key) ?? [];
       members.push(entity);
       groups.set(key, members);
+      if (!labels.get(key)) {
+        const mapper = MAPPER_OF.get(entity);
+        labels.set(key, mapper?.groupLabel?.(key, groupBy, context) ?? null);
+      }
     }
   }
 
@@ -343,7 +355,7 @@ function groupedBins(
       const next = offset + limit;
       return {
         key,
-        label: null,
+        label: labels.get(key) ?? null,
         totalCount: members.length,
         displayOrder,
         nextCursor:
@@ -360,8 +372,11 @@ export function findSoupEntity(
   input: { entityType: string; entityId: string },
   context: DemoGraphqlContext
 ): SoupEntity | null {
-  const mapper = soupEntityMapper(input.entityType);
-  return (
-    mapper?.list(context).find((entity) => entity.id === input.entityId) ?? null
-  );
+  for (const mapper of soupEntityMappersOf(input.entityType)) {
+    const found = mapper
+      .list(context)
+      .find((entity) => entity.id === input.entityId);
+    if (found) return found;
+  }
+  return null;
 }

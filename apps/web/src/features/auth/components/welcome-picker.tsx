@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { Match, Switch } from 'solid-js';
 import { AuthButton } from './form-fields';
 
@@ -16,16 +17,15 @@ export function WelcomePicker(props: {
         disabled={props.signup === 'opening'}
         onClick={props.onCreateAccount}
       >
-        Create new account
+        {t('auth.createAccount')}
       </AuthButton>
       <AuthButton variant="secondary" onClick={props.onLogIn}>
-        Log in
+        {t('auth.logIn')}
       </AuthButton>
       <Switch>
         <Match when={props.signup === 'opened'}>
           <p class="pt-2 text-center text-sm leading-6 text-ink-muted [text-wrap:balance]">
-            Finish signing up in your browser. It brings you back here signed
-            in.
+            {t('auth.finishInBrowser')}
           </p>
         </Match>
         <Match when={props.signup === 'failed'}>
@@ -33,7 +33,7 @@ export function WelcomePicker(props: {
             role="alert"
             class="pt-2 text-center text-sm leading-6 text-ink-muted [text-wrap:balance]"
           >
-            Couldn't open your browser. Please try again.
+            {t('auth.browserFailed')}
           </p>
         </Match>
       </Switch>

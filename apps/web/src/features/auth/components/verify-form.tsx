@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import ArrowRight from '@icon/system/regular/arrow-right.svg';
 import { Show } from 'solid-js';
@@ -26,7 +27,7 @@ export function VerifyForm(props: {
       }}
     >
       <p class="text-xs text-ink-muted leading-snug">
-        Enter the 6-digit code we sent to{' '}
+        {t('auth.codeSentTo')}{' '}
         <span class="text-ink font-medium break-all">{props.email}</span>.
       </p>
       <OtpInput
@@ -36,26 +37,26 @@ export function VerifyForm(props: {
         onComplete={(code) => props.onVerify(code)}
       />
       <p class="text-center text-xs text-ink-muted" aria-live="polite">
-        Didn't receive a code?{' '}
+        {t('auth.noCode')}{' '}
         <button
           type="button"
           onClick={() => props.onResend()}
           disabled={props.resending || props.verifying || props.resendIn > 0}
           class="font-medium text-ink transition-colors hover:text-ink-muted disabled:text-ink-extra-muted"
         >
-          <Show when={props.resendIn > 0} fallback="Resend">
-            Resend ({props.resendIn})
+          <Show when={props.resendIn > 0} fallback={t('auth.resend')}>
+            {t('auth.resendIn', { seconds: props.resendIn })}
           </Show>
         </button>
       </p>
       <FormError message={props.error} />
       <AuthButton type="submit" disabled={!props.canVerify}>
-        Verify
+        {t('auth.verify')}
         <ArrowRight class="size-5 shrink-0" />
       </AuthButton>
       <AuthButton variant="secondary" onClick={props.onBack}>
         <ArrowLeft class="size-5 shrink-0" />
-        Change email
+        {t('auth.changeEmail')}
       </AuthButton>
     </form>
   );

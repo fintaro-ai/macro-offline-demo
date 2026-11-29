@@ -1,4 +1,4 @@
-import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { defineTranslatedTour } from '@app/features/tours/core/view-tour';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const EMAIL_TOUR = defineTourTargets('email', [
@@ -8,25 +8,25 @@ export const EMAIL_TOUR = defineTourTargets('email', [
   'search',
 ]);
 
-export const emailTour = defineViewTour({
+export const emailTour = defineTranslatedTour({
   id: 'mail',
-  title: 'Email',
-  connector: { kind: 'email', label: 'Google' },
-  video: { youtubeId: 'tnsxkywzTvY', title: 'Macro Mail', duration: '1:24' },
+  title: 'tours.emailTitle',
+  connector: { kind: 'email', label: 'tours.emailConnector' },
+  video: { youtubeId: 'tnsxkywzTvY', title: 'tours.emailVideo', duration: '1:24' },
   steps: [
     {
       target: EMAIL_TOUR.signalNoise,
       entry: EMAIL_TOUR.inbox,
-      entryLabel: 'Open Inbox to continue',
-      title: 'Find the signal in your inbox',
+      entryLabel: 'tours.emailEntry',
+      title: 'tours.emailSignalTitle',
       description:
-        'Signal keeps important conversations in focus. Noise gives lower-priority mail its own space, so you can catch up when it suits you.',
+        'tours.emailSignalBody',
     },
     {
       target: [EMAIL_TOUR.list, EMAIL_TOUR.search],
-      title: 'Move faster with shortcuts',
+      title: 'tours.emailShortcutsTitle',
       description:
-        'Select messages and press ⌘K (Ctrl+K on Windows) to see available actions and their shortcuts. Use ⌘F / Ctrl+F to search email, and Escape to clear your selection.',
+        'tours.emailShortcutsBody',
     },
   ],
 });

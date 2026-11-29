@@ -4707,6 +4707,252 @@ export default {
       'Die Demo läuft offline, daher verlässt nichts diese Seite.',
     switchingToGerman: 'Die deutschen Demo-Inhalte werden geladen…',
     switchingToEnglish: 'Die englischen Demo-Inhalte werden geladen…',
+    shellTrigger: 'Demo',
+    shellTriggerLabel: 'Demo-Steuerung öffnen',
+    shellMenuItem: 'Demo-Steuerung',
+    panelTitle: 'Macro Demo',
+    panelSubtitle: 'Alpenblick Software GmbH · läuft offline in diesem Browser',
+    panelLanguage: 'Sprache',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Marke',
+    panelOpenStudio: 'Branding Studio öffnen',
+    panelGuide: 'Geführte Tour',
+    panelGuideDescription: 'Zwölf Kapitel mit Geschichten aus dem Arbeitsalltag',
+    panelLiveEvents: 'Live-Ereignisse simulieren',
+    panelSession: 'Neu beginnen',
+    panelRestart: 'Demo neu starten',
+    panelOnboarding: 'Onboarding erneut starten',
+    panelSignOut: 'Abmelden und Login zeigen',
+    panelReset: 'Demo-Daten zurücksetzen',
+    panelAbout: 'Über diese Demo',
+    panelPreparing: 'Die Demo wird vorbereitet…',
+    resetConfirmTitle: 'Demo-Daten zurücksetzen?',
+    resetConfirmBody:
+      'Alle Änderungen in diesem Browser gehen verloren: Der Arbeitsbereich kehrt in beiden Sprachen zum Ausgangszustand zurück, angemeldet als Lena Hofer.',
+    resetConfirm: 'Zurücksetzen',
+    cancel: 'Abbrechen',
+    close: 'Schließen',
+    startTitle: 'Macro Demo · Alpenblick Software GmbH',
+    startDescription:
+      'Der vollständige Arbeitsbereich einer fiktiven Softwarefirma aus Wien. Wählen Sie Sprache, Einstieg und Marke.',
+    startLanguage: 'Sprache',
+    startMode: 'Einstieg',
+    startWorkspace: 'Arbeitsbereich ansehen',
+    startWorkspaceDescription:
+      'Angemeldet als Lena Hofer, Geschäftsführerin, mit der Arbeit des ganzen Teams.',
+    startOnboarding: 'Mit Onboarding starten',
+    startOnboardingDescription:
+      'Als neue Mitarbeiterin Clara Neumann durchlaufen Sie das echte Onboarding und landen danach im Team.',
+    startSignIn: 'Anmeldeseite zeigen',
+    startSignInDescription:
+      'Die echte Anmeldeseite: Jede E-Mail-Adresse und jeder sechsstellige Code melden Sie an.',
+    startBrand: 'Marke',
+    startBrandHint: 'Sie können sie jederzeit im Branding Studio ändern.',
+    startPrivacy:
+      'Alle Daten sind erfunden und bleiben in diesem Browser. Es werden keine Server kontaktiert.',
+    startConfirm: 'Demo starten',
+    startTipDesktop: 'Die geführte Tour finden Sie unten links unter „Demo“',
+    startTipTouch:
+      'Die geführte Tour finden Sie unter „Mehr“ bei „Demo-Steuerung“',
+    guideTitle: 'Demo-Leitfaden',
+    guideDescription:
+      'Zwölf kurze Geschichten zeigen, wie ein Unternehmen in Deutschland oder Österreich mit Macro arbeitet. Mit „Zeigen“ springen Sie zum passenden Bildschirm.',
+    guideShow: 'Zeigen',
+    guideChapterOf: 'Kapitel {{index}} von {{count}}',
+    guideProgress: { other: '{{seen}} von {{count}} gezeigt' },
+    guideSeen: 'Gezeigt',
+    guideNextChapter: 'Nächstes Kapitel',
+    guidePreviousChapter: 'Vorheriges Kapitel',
+    guideAllChapters: 'Alle Kapitel',
+    guideOpen: 'Demo-Leitfaden öffnen',
+    guideClose: 'Demo-Leitfaden schließen',
+    guideStartOver: 'Von vorn beginnen',
+    guideStepNext: 'Weiter',
+    guideStepBack: 'Zurück',
+    guideStepDone: 'Fertig',
+    guideStepClose: 'Kapitel beenden',
+    guideStepMissing:
+      'Dieser Bereich ist gerade nicht sichtbar. Öffnen Sie ihn wie beschrieben, die Markierung folgt dann.',
+    guideWaiting: 'Hier geht das Kapitel weiter',
+    guideShowSidebar: 'Blenden Sie die Seitenleiste ein, um fortzufahren',
+    guide1Title: 'Home: Was heute wichtig ist',
+    guide1Summary: 'Fokus, Erwähnungen, Termine',
+    guide1Story:
+      'Montagmorgen in Wien: Lena Hofer öffnet Macro und sieht auf einen Blick, was heute zählt – neue Erwähnungen, Kundenmails, fällige Aufgaben und die Termine des Tages. Statt fünf Werkzeuge nacheinander zu öffnen, beginnt der Tag an einem Ort.',
+    guide1Step1Title: 'Fokus statt Postfach-Chaos',
+    guide1Step1Body:
+      'Home sammelt Erwähnungen, Nachrichten, E-Mails und Aufgaben in einer Liste. Signal zeigt, was Ihre Aufmerksamkeit braucht; Noise wartet, bis Sie Zeit haben.',
+    guide1Step2Title: 'Der Tag im Überblick',
+    guide1Step2Body:
+      'Daneben sehen Sie die Termine des Tages und starten direkt mit dem KI-Assistenten, etwa: „Bereite mich auf das Gespräch mit Donautal vor.“',
+    guide2Title: 'Kanäle und Direktnachrichten',
+    guide2Summary: 'Teamkommunikation statt E-Mail-Pingpong',
+    guide2Story:
+      'Im Kanal #vertrieb stimmt Sophie Wagner aus München das Angebot für die Donautal Logistik AG mit dem Team ab. Fragen, Entscheidungen und Dokumente bleiben im Thread beim Thema – statt in langen Ketten aus „AW: AW: WG:“.',
+    guide2Step1Title: 'Alle Gespräche an einem Ort',
+    guide2Step1Body:
+      'Kanäle für Teams und Themen, Direktnachrichten für Absprachen unter vier Augen und Gruppen wie die GF-Runde.',
+    guide2Step2Title: 'Threads halten den Kontext',
+    guide2Step2Body:
+      'Öffnen Sie #vertrieb: Antworten zum Donautal-Angebot laufen im Thread, mit Reaktionen, Erwähnungen und verlinkten Dokumenten.',
+    guide2Step2Entry: 'Öffnen Sie #vertrieb, um fortzufahren',
+    guide2Step3Title: 'Schreiben, erwähnen, verknüpfen',
+    guide2Step3Body:
+      'Mit @ erwähnen Sie Kolleginnen, Agenten oder Dokumente. Tipp: Unter „Live-Ereignisse“ in der Demo-Steuerung schreibt Ihnen eine Kollegin in Echtzeit.',
+    guide3Title: 'E-Mail mit Signal und Noise',
+    guide3Summary: 'Kundenanfragen zuerst, Newsletter später',
+    guide3Story:
+      'Die Rückfrage der Donautal Logistik AG zum Angebot und die Ausschreibungsunterlagen der Stadtwerke Feldkirch landen oben in Signal; Branchen-Newsletter warten in Noise. Antworten entwirft der KI-Assistent im Kontext des Kunden – Sie prüfen und senden.',
+    guide3Step1Title: 'Kundenanfragen zuerst',
+    guide3Step1Body:
+      'Signal trennt, was eine Antwort braucht, von Newslettern und Benachrichtigungen. So geht keine Kundenanfrage im Rauschen unter.',
+    guide3Step1Entry: 'Öffnen Sie den Posteingang, um fortzufahren',
+    guide3Step2Title: 'Antwort mit KI-Entwurf',
+    guide3Step2Body:
+      'Öffnen Sie die Mail von Donautal und lassen Sie den Assistenten eine Antwort entwerfen – auf Basis des Angebots und des bisherigen Verlaufs.',
+    guide4Title: 'Dokumente gemeinsam bearbeiten',
+    guide4Summary: 'Angebot, DSGVO-Verzeichnis, Kommentare, Versionen',
+    guide4Story:
+      'Das Angebot an Donautal und das DSGVO-Verarbeitungsverzeichnis entstehen gemeinsam: Vertrieb, Technik und Geschäftsführung schreiben gleichzeitig, kommentieren Abschnitte und sehen jede Version. Kein „Angebot_final_v7_LH.docx“ mehr im Anhang.',
+    guide4Step1Title: 'Alles Wissen an einem Ort',
+    guide4Step1Body:
+      'Drive enthält Angebote, Protokolle, Richtlinien, Tabellen und PDFs – nach Abteilungen geordnet und durchsuchbar.',
+    guide4Step2Title: 'Kommentare und Versionen',
+    guide4Step2Body:
+      'Öffnen Sie das Angebot an Donautal: Kommentare stehen direkt am Text, frühere Versionen lassen sich jederzeit vergleichen.',
+    guide5Title: 'Aufgaben und Projekte',
+    guide5Summary: 'Release 4.3, ISO 27001, Board und Liste',
+    guide5Story:
+      'Release 4.3 „Gletscher“ und die ISO-27001-Zertifizierung laufen parallel. Jede Aufgabe hat eine Verantwortliche, ein Fälligkeitsdatum und einen Status – auf dem Board, in der Liste oder im Zeitplan.',
+    guide5Step1Title: 'Projekte im Blick',
+    guide5Step1Body:
+      'Projekte wie Release 4.3, Expansion Deutschland 2027 und ISO/IEC 27001 & NIS2 bündeln die Arbeit mehrerer Teams.',
+    guide5Step2Title: 'Zuständigkeiten und Fälligkeiten',
+    guide5Step2Body:
+      'Sortieren und filtern Sie nach Zuständigen, Priorität und Fälligkeit; überfällige Aufgaben fallen sofort auf.',
+    guide5Step3Title: 'Labels für Kunde, Bug, Compliance',
+    guide5Step3Body:
+      'Mit Labels und gespeicherten Ansichten bekommt jedes Team seinen eigenen Blick auf dieselben Aufgaben.',
+    guide6Title: 'CRM und Vertriebspipeline',
+    guide6Summary: 'Deals in Euro, Phasen, Kontakte, Mailverlauf',
+    guide6Story:
+      'Vertrieb DACH auf einen Blick: Donautal Logistik (113.760 €), Stadtwerke Feldkirch (84.000 €) und Hofmann Maschinenbau (66.000 €) in ihren Phasen. Am Kunden sehen Sie Kontakte, Termine und den gesamten Mailverlauf – ohne etwas ins CRM zu kopieren.',
+    guide6Step1Title: 'Unternehmen und Kontakte',
+    guide6Step1Body:
+      'Alle Kunden, Interessenten und Partner mit ihren Ansprechpersonen – von der Brauerei Kaltenbach bis zur Kanzlei Pichler & Partner.',
+    guide6Step2Title: 'Die ganze Kundenbeziehung',
+    guide6Step2Body:
+      'Öffnen Sie Donautal Logistik: Deal-Phase, Kontakte, E-Mails und Notizen stehen auf einer Seite.',
+    guide7Title: 'Kalender und Buchungslinks',
+    guide7Summary: 'Jour fixe, Kundentermine, Erstgespräch 30 min',
+    guide7Story:
+      'Jour fixe am Montag um 9:30, Sprint-Review am Donnerstag, der Videotermin mit Donautal und der Termin bei der Moser Steuerberatung: Alle Kalender in einer Ansicht. Neue Kundinnen buchen über den Link „Erstgespräch 30 min“ selbst einen freien Termin.',
+    guide7Step1Title: 'Die Woche im Griff',
+    guide7Step1Body:
+      'Termine mit Gästen, Videolink und Notizen; die Diskussion zu einem Termin bleibt beim Termin.',
+    guide7Step2Title: 'Verfügbarkeit teilen',
+    guide7Step2Body:
+      'Kopieren Sie freie Zeiten in eine E-Mail oder teilen Sie den Buchungslink „Erstgespräch 30 min“.',
+    guide7Step2Entry: 'Blenden Sie die Kalenderleiste ein, um fortzufahren',
+    guide8Title: 'KI-Assistent und Agenten',
+    guide8Summary: 'Protokolle, Angebotsvergleich, Support-Triage',
+    guide8Story:
+      'Der KI-Assistent fasst das Jour-fixe-Protokoll zusammen, vergleicht Angebote und entwirft Antworten – mit Quellen aus Ihren eigenen Dokumenten. Agenten wie der Vertriebsassistent und die Support-Triage übernehmen wiederkehrende Arbeit im Hintergrund.',
+    guide8Step1Title: 'Fragen in Ihrem Kontext',
+    guide8Step1Body:
+      'Wählen Sie Auto, Chat oder Code und fragen Sie etwa: „Fasse das Protokoll vom letzten Jour fixe zusammen.“',
+    guide8Step2Title: 'Agenten im Team',
+    guide8Step2Body:
+      'Vertriebsassistent, Support-Triage und Release-Checker arbeiten mit denselben Rechten wie Ihr Team.',
+    guide8Step2Entry: 'Öffnen Sie Agenten, um fortzufahren',
+    guide9Title: 'Routinen und Automationen',
+    guide9Summary: 'Wochenbericht, Posteingang, offene Angebote',
+    guide9Story:
+      'Jeden Montag um 8:00 liegt der Wochenbericht Vertrieb bereit, jeden Morgen um 7:30 eine Zusammenfassung des Posteingangs, und freitags prüft eine Routine offene Angebote. Wiederkehrende Arbeit läuft zuverlässig, ohne dass jemand daran denken muss.',
+    guide9Step1Title: 'Geplante Routinen',
+    guide9Step1Body:
+      'Jede Routine hat einen Zeitplan, einen Auftrag in Klartext und eine Liste ihrer Läufe mit Ergebnissen.',
+    guide10Title: 'Teams, Rechte und Datenschutz',
+    guide10Summary: 'Rollen, Freigaben, Gastzugang, DSGVO',
+    guide10Story:
+      'Rollen für Inhaberin, Admins und Mitglieder, Freigaben pro Dokument und Kanal sowie Gastzugang für Partner wie die Kanzlei Pichler & Partner. Für die DSGVO dokumentiert Alpenblick seine Verarbeitungen im Verarbeitungsverzeichnis. (Demo-Text, keine Rechtsberatung.)',
+    guide10Step1Title: 'Mitglieder und Rollen',
+    guide10Step1Body:
+      'Hier verwalten Admins Rollen, Lizenzen und Einladungen. Den Zugriff auf das CRM steuern Sie pro Person.',
+    guide11Title: 'Onboarding neuer Mitarbeitender',
+    guide11Summary: 'Einladung, Checkliste, Einstellungen',
+    guide11Story:
+      'Clara Neumann fängt am Montag an. Sie erhält eine Einladung, richtet in wenigen Schritten Postfach, Werkzeuge und Team ein und findet die Onboarding-Checkliste in Drive. Erleben Sie das Onboarding selbst – aus Claras Sicht.',
+    guide11Action: 'Onboarding als Clara starten',
+    guide11Step1Title: 'Kolleginnen einladen',
+    guide11Step1Body:
+      'Mit „Einladen“ erhalten neue Mitarbeitende ihren Zugang; ein Einladungslink funktioniert für eine ganze Abteilung.',
+    guide12Title: 'Experimentelle Funktionen',
+    guide12Summary: 'Feature-Flags und offene Upstream-Pull-Requests',
+    guide12Story:
+      'Diese Demo schaltet alle experimentellen Funktionen ein und enthält Upstream-Änderungen, die noch geprüft werden. „Über diese Demo“ listet jedes Feature-Flag und jeden integrierten Pull Request.',
+    guide12Action: 'Flags und Pull Requests anzeigen',
+    guide12Step1Title: 'Vorschläge für Sie',
+    guide12Step1Body:
+      'Die Seite „Für Sie“ ist eine der experimentellen Funktionen: Macro schlägt vor, was als Nächstes zu tun ist.',
+    liveEventsDescription:
+      'Was während Ihrer Präsentation passiert: Eine Kollegin schreibt, eine E-Mail kommt an, eine Aufgabe wird zugewiesen.',
+    liveMessage: 'Sophie schreibt in #vertrieb',
+    liveEmail: 'Donautal Logistik antwortet per E-Mail',
+    liveTask: 'Max weist Ihnen eine Aufgabe zu',
+    liveAll: 'Alle drei nacheinander',
+    liveUnavailable: 'In dieser Demo noch nicht verfügbar',
+    liveRunning: 'Läuft…',
+    livePlayed: 'Live-Ereignis abgespielt',
+    liveFailed: 'Das Live-Ereignis konnte nicht abgespielt werden',
+    liveView: 'Ansehen',
+    aboutTitle: 'Über diese Demo',
+    aboutIntro:
+      'Diese Demo zeigt Macro als Arbeitsbereich der Alpenblick Software GmbH, einer fiktiven Firma aus Wien. Sie läuft vollständig in diesem Browser: Ein eingebautes Demo-Backend beantwortet jede Anfrage mit erfundenen Daten, nichts verlässt die Seite.',
+    aboutTabOverview: 'Überblick',
+    aboutTabPullRequests: 'Pull Requests',
+    aboutTabFlags: 'Feature-Flags',
+    aboutVersion: 'App-Version',
+    aboutUpstream: 'Upstream-Stand',
+    aboutUpstreamValue: '{{repo}} main bei {{commit}}, {{date}}',
+    aboutPullRequests: 'Integrierte Pull Requests',
+    aboutPullRequestsValue: {
+      one: '{{count}} von {{total}} offenen Upstream-Pull-Requests',
+      other: '{{count}} von {{total}} offenen Upstream-Pull-Requests',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}} unverändert übernommen, {{resolved}} mit gelösten Konflikten, {{skipped}} übersprungen',
+    aboutPending: 'Ausstehend',
+    aboutPullRequestsPending:
+      'Die Liste der Pull Requests lag beim Erstellen dieser Version noch nicht vor.',
+    aboutFlags: 'Feature-Flags',
+    aboutFlagsValue: { other: '{{on}} von {{count}} aktiv' },
+    aboutStorage: 'Gespeichert in',
+    aboutStorageIndexedDb: 'IndexedDB in diesem Browser',
+    aboutStorageLocal: 'Lokaler Speicher dieses Browsers',
+    aboutStorageMemory: 'Nur im Arbeitsspeicher, beim Neuladen verloren',
+    aboutBackend: 'Demo-Backend',
+    aboutBackendValue: {
+      one: '{{count}} Route, {{gaps}} offene Lücken',
+      other: '{{count}} Routen, {{gaps}} offene Lücken',
+    },
+    aboutContent: 'Inhalte',
+    aboutContentGerman: 'Deutsch',
+    aboutContentEnglish: 'Englisch',
+    aboutFiction:
+      'Alle Firmen, Personen und Zahlen sind erfunden. Hinweise zur DSGVO und zu anderen Rechtsfragen sind Demo-Texte, keine Rechtsberatung.',
+    aboutIntegrated: 'Integriert',
+    aboutSkipped: 'Übersprungen',
+    aboutStatusScripted: 'Übernommen',
+    aboutStatusResolved: 'Konflikte gelöst',
+    aboutStatusSkipped: 'Übersprungen',
+    aboutFlagsFilter: 'Flags filtern',
+    aboutFlagsNote:
+      'Demo-Versionen entscheiden jedes Flag ohne PostHog: Namen mit enable sind an, Namen mit disable aus, bis auf wenige begründete Ausnahmen.',
+    aboutFlagOn: 'An',
+    aboutFlagOff: 'Aus',
+    aboutNoFlags: 'Kein Flag passt',
   },
   databaseSyncs: {
     syncFrom: 'Synchronisieren aus…',

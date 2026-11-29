@@ -112,22 +112,25 @@ const SHARED_LITERALS: Record<string, SoupLiteralEvaluator> = {
 
 function evaluateExpr(
   expr: FilterExpr | null | undefined,
-  literal: (key: string, value: unknown) => boolean
+  literal: (key: string, value: unknown) => boolean,
+  /** `propertiesFilter` literals are one object, passed whole as `property`. */
+  wholeLiteral = false
 ): boolean {
   if (!expr) return true;
   if (expr.and) {
     return (
-      evaluateExpr(expr.and.left, literal) &&
-      evaluateExpr(expr.and.right, literal)
+      evaluateExpr(expr.and.left, literal, wholeLiteral) &&
+      evaluateExpr(expr.and.right, literal, wholeLiteral)
     );
   }
   if (expr.or) {
     return (
-      evaluateExpr(expr.or.left, literal) ||
-      evaluateExpr(expr.or.right, literal)
+      evaluateExpr(expr.or.left, literal, wholeLiteral) ||
+      evaluateExpr(expr.or.right, literal, wholeLiteral)
     );
   }
-  if (expr.not) return !evaluateExpr(expr.not, literal);
+  if (expr.not) return !evaluateExpr(expr.not, literal, wholeLiteral);
+  if (expr.literal && wholeLiteral) return literal('property', expr.literal);
   if (expr.literal) {
     const [key, value] = Object.entries(expr.literal).find(
       ([, candidate]) => candidate !== undefined && candidate !== null
@@ -176,18 +179,26 @@ export function matchesFilters(
       ? Boolean(filters?.emailFilter)
       : expr !== undefined && expr !== null;
 
-  if (!present) return !mapper.optIn;
-  if (!evaluateExpr(expr, literalEvaluator(mapper, entity, context))) {
+  if (!present && mapper.optIn) return false;
+  if (
+    present &&
+    !evaluateExpr(expr, literalEvaluator(mapper, entity, context))
+  ) {
     return false;
   }
 
   if (filters?.propertiesFilter) {
     const properties = mapper.literals?.property;
-    if (properties) {
-      return evaluateExpr(filters.propertiesFilter, (_key, value) =>
-        properties(entity, value, context)
-      );
+    if (
+      properties &&
+      !evaluateExpr(
+        filters.propertiesFilter,
+        (_key, value) => properties(entity, value, context),
+        true
+      )
+    ) {
+      return false;
     }
   }
-  return true;
+  return mapper.matches?.(entity, filters, context) ?? true;
 }

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { cn } from '@ui';
 import {
   createEffect,
@@ -81,7 +82,7 @@ export function OtpInput(props: {
         onInput={(e) => handleInput(e.currentTarget)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        aria-label="One-time code"
+        aria-label={t('auth.oneTimeCode')}
         class="absolute inset-0 z-10 size-full cursor-text opacity-0"
       />
       <div class="flex justify-between gap-2">

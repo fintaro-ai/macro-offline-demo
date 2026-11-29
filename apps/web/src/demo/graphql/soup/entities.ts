@@ -39,6 +39,12 @@ export type SoupLiteralEvaluator = (
   context: DemoGraphqlContext
 ) => boolean;
 
+/** What a Soup page asks for beyond its filters (`list`'s second argument). */
+export type SoupListInput = {
+  /** `INBOX`, `SENT`, `DRAFTS`, `ALL`, `SPAM`, `TRASH`, …; null outside mail. */
+  emailView?: string | null;
+};
+
 export type SoupSortMethod =
   | 'VIEWED_AT'
   | 'CREATED_AT'
@@ -56,8 +62,16 @@ export type SoupEntityMapper = {
    * their filter is absent, as on the server.
    */
   optIn?: boolean;
-  /** Every entity of this type the viewer can see, trashed ones included. */
-  list(context: DemoGraphqlContext): readonly SoupEntity[];
+  /**
+   * Every entity of this type the viewer can see, trashed ones included.
+   * `input` carries what a Soup page asks for beyond its filters: mail
+   * lists pick their mailbox (`emailView`), which decides membership and
+   * the row each thread shows.
+   */
+  list(
+    context: DemoGraphqlContext,
+    input?: SoupListInput
+  ): readonly SoupEntity[];
   /** Literals beyond the shared ones (`id`, `owner`, dates, `nameContains`, …). */
   literals?: Record<string, SoupLiteralEvaluator>;
   /** Sort value for a method the shared fields cannot answer (PROPERTY, NOTIFIED_AT). */
@@ -73,6 +87,22 @@ export type SoupEntityMapper = {
     groupBy: { field: string; propertyDefinitionId?: string | null },
     context: DemoGraphqlContext
   ): string[];
+  /** The label of a group key (a project's name), else the client resolves it. */
+  groupLabel?(
+    key: string,
+    groupBy: { field: string; propertyDefinitionId?: string | null },
+    context: DemoGraphqlContext
+  ): string | null | undefined;
+  /**
+   * An extra check on the whole filter input, after the per-type expression
+   * and `propertiesFilter` passed (e.g. `githubPullRequestFilter`, which
+   * narrows foreign entities).
+   */
+  matches?(
+    entity: SoupEntity,
+    filters: Readonly<Record<string, unknown>> | null | undefined,
+    context: DemoGraphqlContext
+  ): boolean;
 };
 
 /** A registered mapper with the entity type it was registered for. */
@@ -84,23 +114,46 @@ const MAPPERS = new Map<string, RegisteredSoupEntity>();
  * Makes a domain's entities visible to `user.soup`, `user.groupSoup`,
  * `user.soupEntity` and the REST Soup endpoints. `entityType` is the
  * `GraphqlSoupEntityType` (`DOCUMENT`, `CHANNEL`, …) the entities carry.
+ * A second domain whose entities share a type (tasks are documents) passes
+ * its own `owner`: each mapper then lists, filters and groups its own.
  */
 export function registerSoupEntity(
   entityType: string,
-  mapper: SoupEntityMapper
+  mapper: SoupEntityMapper,
+  options: { owner?: string } = {}
 ): void {
-  if (MAPPERS.has(entityType)) {
-    throw new Error(`[demo] Soup entity ${entityType} is registered twice`);
+  const key = options.owner ? `${entityType}#${options.owner}` : entityType;
+  if (MAPPERS.has(key)) {
+    throw new Error(`[demo] Soup entity ${key} is registered twice`);
   }
-  MAPPERS.set(entityType, { ...mapper, entityType });
+  MAPPERS.set(key, { ...mapper, entityType });
 }
 
 export function soupEntityMappers(): RegisteredSoupEntity[] {
   return [...MAPPERS.values()];
 }
 
+/**
+ * The type's mapper. When several domains share the type, a view whose
+ * `list` returns every domain's entities (the rest is the first mapper's).
+ */
 export function soupEntityMapper(
   entityType: string
 ): RegisteredSoupEntity | undefined {
-  return MAPPERS.get(entityType);
+  const all = soupEntityMappersOf(entityType);
+  const primary = MAPPERS.get(entityType) ?? all[0];
+  if (!primary || all.length < 2) return primary;
+  return {
+    ...primary,
+    list: (context) => all.flatMap((mapper) => mapper.list(context)),
+  };
+}
+
+/** Every mapper registered for an entity type. */
+export function soupEntityMappersOf(
+  entityType: string
+): RegisteredSoupEntity[] {
+  return [...MAPPERS.values()].filter(
+    (mapper) => mapper.entityType === entityType
+  );
 }

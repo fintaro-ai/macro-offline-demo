@@ -1,0 +1,14 @@
+{
+  "package": "@mlc-ai/web-llm",
+  "version": "0.2.89",
+  "license": "Apache-2.0",
+  "tarball": "https://registry.npmjs.org/@mlc-ai/web-llm/-/web-llm-0.2.89.tgz",
+  "integrity": "sha512-DfWwDED9Lrdh3IspBvDiJypGqQ4KVrjz1FYNQc9fqNOyetpk8QvWj75mld8aEaGGWfU1/83yNZw5vFI6599Fxg==",
+  "file": "web-llm.mjs",
+  "sha256": "0cc6fd1f69741decedee580544cbf48bc414c46a8d6de0e781ee9c7d5d2bd5f3",
+  "bytes": 6822608,
+  "patches": [
+    "IndexedDB cache scopes webllm/config, webllm/model, webllm/wasm renamed to macro-demo-<scope>",
+    "source map comment removed"
+  ]
+}

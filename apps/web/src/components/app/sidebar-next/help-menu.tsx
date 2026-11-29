@@ -1,9 +1,13 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { requestViewTour } from '@app/features/tours/open-tour';
 import { createSupportLink } from '@app/features/video-tutorials/primitives/create-support-link';
 import { t } from '@app/lib/i18n';
+import { toast } from '@core/component/Toast/Toast';
 import { openExternalUrl } from '@core/util/url';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import EmailIcon from '@icon/system/regular/envelope-simple.svg';
+import TourIcon from '@icon/system/regular/presentation.svg';
 import QuestionIcon from '@icon/system/regular/question.svg';
 import { Dropdown } from '@ui';
 import { Show } from 'solid-js';
@@ -31,6 +35,21 @@ export function HelpMenu() {
         <QuestionIcon class="size-(--rail-help-icon-size)" />
       </Dropdown.Trigger>
       <Dropdown.Content class="min-w-56">
+        {/* Demo builds open view tours only from here and the demo guide. */}
+        <Show when={DEMO_MODE}>
+          <Dropdown.Group>
+            <Dropdown.Item
+              class="gap-2"
+              onSelect={() => {
+                if (!requestViewTour()) toast.alert(t('tours.noTourHere'));
+              }}
+            >
+              <TourIcon class="size-4 shrink-0 text-ink-muted" />
+              {t('tours.tourThisView')}
+            </Dropdown.Item>
+          </Dropdown.Group>
+          <Dropdown.Separator />
+        </Show>
         <Dropdown.Group>
           <Show when={support.channelId()}>
             {(channelId) => (

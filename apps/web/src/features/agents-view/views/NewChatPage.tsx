@@ -832,7 +832,9 @@ export function NewChatPage(props: {
         </div>
       }
       drawerOpen
-      placeholder={coding() ? 'Describe what you want to build' : undefined}
+      placeholder={
+        coding() ? t('agentComposer.placeholderCode') : undefined
+      }
       onSend={send}
       onMentionUser={selectMentionedAgent}
       modelName={catalogModelLabel(
@@ -854,7 +856,11 @@ export function NewChatPage(props: {
 
   return (
     <Show when={!props.compact} fallback={composer()}>
-      <section class="page newchat" data-active aria-label="New conversation">
+      <section
+        class="page newchat"
+        data-active
+        aria-label={t('agentComposer.newConversation')}
+      >
         <div ref={tourTarget(AGENTS_TOUR.composer)} class="col">
           <div class="greeting">
             <ComposerGreeting wireframe={coding()}>
@@ -862,8 +868,8 @@ export function NewChatPage(props: {
                 {(currentMode) => (
                   <span class="greeting-text">
                     {currentMode === 'code'
-                      ? 'What should we build?'
-                      : 'What should we work on?'}
+                      ? t('agentComposer.greetingBuild')
+                      : t('agentComposer.greetingWork')}
                   </span>
                 )}
               </Show>

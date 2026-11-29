@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useViewShell } from '@app/components/view-shell';
 import { SidebarCreateHeader } from '@app/components/view-shell/SidebarCreateButton';
 import { useInlinePreviewLayout } from '@app/components/view-shell/use-inline-preview-layout';
@@ -113,7 +114,9 @@ function HomeViewRoot() {
 
   // The touch nav item calls this "Notifications".
   onMount(() =>
-    panel.handle.setDisplayName(isTouchDevice() ? 'Notifications' : 'Home')
+    panel.handle.setDisplayName(
+      isTouchDevice() ? t('home.notifications') : t('home.title')
+    )
   );
 
   return (

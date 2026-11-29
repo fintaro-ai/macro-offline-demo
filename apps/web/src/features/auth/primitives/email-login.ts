@@ -1,3 +1,4 @@
+import { t, type TranslationKey } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, onCleanup } from 'solid-js';
 import type {
@@ -10,10 +11,10 @@ import { isCompleteCode, RESEND_AFTER_SECONDS } from '../core/email-code';
 export type LoginStep = 'choose' | 'email' | 'verify';
 
 const VERIFY_ERRORS = {
-  'invalid-code': 'Invalid code.',
-  'rate-limited': 'Too many attempts. Wait a minute, then try again.',
-  failed: 'Unable to perform verification.',
-} satisfies Record<Exclude<VerifyCodeResult['t'], 'verified'>, string>;
+  'invalid-code': 'auth.invalidCode',
+  'rate-limited': 'auth.rateLimited',
+  failed: 'auth.verifyFailed',
+} satisfies Record<Exclude<VerifyCodeResult['t'], 'verified'>, TranslationKey>;
 
 type EmailLoginCapabilities = Pick<
   AuthContext,
@@ -104,7 +105,7 @@ export function createEmailLogin(
         setVerifying(false);
         // A rejected code must not spend another attempt on Verify.
         if (result.t === 'invalid-code') setCode('');
-        setVerifyError(VERIFY_ERRORS[result.t]);
+        setVerifyError(t(VERIFY_ERRORS[result.t]));
         return;
       }
       // The one-time code is consumed even if local session cleanup fails.

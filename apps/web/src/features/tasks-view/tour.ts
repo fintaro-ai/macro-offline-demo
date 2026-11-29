@@ -1,34 +1,34 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
-import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { defineTranslatedTour } from '@app/features/tours/core/view-tour';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const TASKS_TOUR = defineTourTargets('tasks', ['filter']);
 
-export const tasksTour = defineViewTour({
+export const tasksTour = defineTranslatedTour({
   id: 'tasks',
-  title: 'Tasks',
-  connector: { kind: 'mcp', label: 'Linear', apps: ['linear'] },
-  video: { youtubeId: 'gxJquVXRX5A', title: 'Macro Tasks', duration: '1:35' },
+  title: 'tours.tasksTitle',
+  connector: { kind: 'mcp', label: 'tours.tasksConnector', apps: ['linear'] },
+  video: { youtubeId: 'gxJquVXRX5A', title: 'tours.tasksVideo', duration: '1:35' },
   steps: [
     {
       target: VIEW_SHELL_TOUR.aside,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show the task sidebar to continue',
-      title: 'Turn plans into progress',
+      entryLabel: 'tours.tasksEntry',
+      title: 'tours.tasksPlanTitle',
       description:
-        'Create a task with a clear next step, or connect Linear to bring your issues into Macro.',
+        'tours.tasksPlanBody',
     },
     {
       target: VIEW_SHELL_TOUR.main,
-      title: 'Give work an owner',
+      title: 'tours.tasksOwnerTitle',
       description:
-        'Open a task to set its assignee, due date, and status. Add context so the next step is clear.',
+        'tours.tasksOwnerBody',
     },
     {
       target: TASKS_TOUR.filter,
-      title: 'Keep tasks organized with tags',
+      title: 'tours.tasksTagsTitle',
       description:
-        'Tag tasks by project, team, or type of work, then use Filter to narrow your task list to the tags that matter now.',
+        'tours.tasksTagsBody',
     },
   ],
 });

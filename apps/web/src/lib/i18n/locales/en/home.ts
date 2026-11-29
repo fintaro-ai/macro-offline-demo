@@ -1,0 +1,46 @@
+export default {
+  title: 'Home',
+  notifications: 'Notifications',
+  signal: 'Signal',
+  noise: 'Noise',
+  noResults: 'No results for “{{search}}”',
+  noResultsBody:
+    'Search across messages, documents, tasks, and more. Try a different query or broaden your filters.',
+  noFilterMatch: 'No items matching the filters',
+  noFilterMatchBody:
+    'Try adjusting or clearing your filters to see more results.',
+  welcome: 'Welcome home',
+  welcomeBody:
+    'Your recent work and notifications will appear here. Connect email to include your inbox, too.',
+  connectEmail: 'Connect email',
+  noNoise: 'No noise',
+  noNoiseBody:
+    'Low-priority items like newsletters and notifications collect here.',
+  noNoiseBodyClear: 'Nothing to clear right now.',
+  noActivity: 'No activity yet',
+  noActivityBody:
+    'Your recent documents, sent emails, AI chats, and notifications will appear here.',
+  setupHeadline: 'Make Macro your home base',
+  setupPitch:
+    'Connect the tools you use every day and invite teammates to work in Macro.',
+  setupAction: 'Connect tools',
+  setupSecondaryAction: 'Invite team',
+  setupDismiss: 'Dismiss workspace setup',
+  filter: 'Filter Home',
+  filters: 'Home filters',
+  resetFilters: 'Reset filters',
+  filterStatus: 'Status',
+  filterUnread: 'Unread',
+  filterRead: 'Read',
+  filterAll: 'All',
+  filterType: 'Type',
+  filterDocuments: 'Documents',
+  filterTasks: 'Tasks',
+  filterEmail: 'Email',
+  filterChannels: 'Channels',
+  filterAgents: 'Agents',
+  filterFolders: 'Folders',
+  filterProjects: 'Projects',
+  filterGithub: 'GitHub',
+  filterCalendar: 'Calendar',
+};

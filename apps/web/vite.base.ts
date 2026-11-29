@@ -829,6 +829,22 @@ export const createAppViteConfig = (): UserConfigFn => {
               DEMO_MODE ? 'src/demo/install.ts' : 'src/demo/noop.ts'
             ),
           },
+          // Demo calls run in a LiveKit room faked in the page (local camera,
+          // drawn colleagues); the CDN-loaded noise filter and background blur
+          // answer "unsupported".
+          ...(DEMO_MODE
+            ? [
+                ['livekit-client', 'fake-livekit.ts'],
+                ['@livekit/krisp-noise-filter', 'fake-krisp.ts'],
+                ['@livekit/track-processors', 'fake-track-processors.ts'],
+              ].map(([module, file]) => ({
+                find: new RegExp(`^${module}$`),
+                replacement: resolve(
+                  __dirname,
+                  `src/demo/handlers/channels-calls-notifications/livekit/${file}`
+                ),
+              }))
+            : []),
           // Nix injects its Tauri API alias here inside the sandboxed build.
           // NIX_TAURI_ALIAS
         ],

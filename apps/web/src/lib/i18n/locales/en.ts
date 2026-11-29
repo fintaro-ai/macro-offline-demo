@@ -84,6 +84,12 @@ import teamMembers from './en/team-members';
 import timeTracking from './en/time-tracking';
 import tutorials from './en/tutorials';
 import viewMenus from './en/view-menus';
+import agentComposer from './en/agent-composer';
+import auth from './en/auth';
+import home from './en/home';
+import onboarding from './en/onboarding';
+import settingsAppearance from './en/settings-appearance';
+import tours from './en/tours';
 
 /**
  * English, the source catalog. Each namespace lives in its own file under
@@ -176,4 +182,10 @@ export default {
   timeTracking,
   tutorials,
   viewMenus,
+  agentComposer,
+  auth,
+  home,
+  onboarding,
+  settingsAppearance,
+  tours,
 };

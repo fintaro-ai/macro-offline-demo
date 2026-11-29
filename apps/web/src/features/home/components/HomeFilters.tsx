@@ -1,3 +1,4 @@
+import { t, type TranslationKey } from '@app/lib/i18n';
 import {
   ListFilterDropdown,
   type ListFilterGroup,
@@ -28,10 +29,26 @@ const FILTER_ICONS = new Map<string, () => JSX.Element>([
   ['calendar', () => <EntityIcon targetType="calendar" size="xs" />],
 ]);
 
+const TYPE_LABELS: Record<string, TranslationKey> = {
+  documents: 'home.filterDocuments',
+  tasks: 'home.filterTasks',
+  email: 'home.filterEmail',
+  channels: 'home.filterChannels',
+  agents: 'home.filterAgents',
+  folders: 'home.filterFolders',
+  initiatives: 'home.filterProjects',
+  github: 'home.filterGithub',
+  calendar: 'home.filterCalendar',
+};
+
 const FILTER_GROUPS = HOME_TYPE_FILTER_GROUPS.map((group) => ({
   ...group,
   options: group.options.map((option) => ({
-    ...option,
+    id: option.id,
+    get label() {
+      const key = TYPE_LABELS[option.id];
+      return key ? t(key) : option.label;
+    },
     icon: FILTER_ICONS.get(option.id),
   })),
 }));
@@ -96,16 +113,39 @@ function useHomeFilters() {
 const HOME_FILTER_GROUPS: ListFilterGroup<string, string>[] = [
   {
     id: 'read',
-    label: 'Status',
+    get label() {
+      return t('home.filterStatus');
+    },
     selectionMode: 'single',
     defaultOptionId: 'all',
     options: [
-      { id: 'unread', label: 'Unread' },
-      { id: 'read', label: 'Read' },
-      { id: 'all', label: 'All' },
+      {
+        id: 'unread',
+        get label() {
+          return t('home.filterUnread');
+        },
+      },
+      {
+        id: 'read',
+        get label() {
+          return t('home.filterRead');
+        },
+      },
+      {
+        id: 'all',
+        get label() {
+          return t('home.filterAll');
+        },
+      },
     ],
   },
-  ...FILTER_GROUPS.map((group) => ({ ...group, label: 'Type' })),
+  ...FILTER_GROUPS.map((group) => ({
+    id: group.id,
+    options: group.options,
+    get label() {
+      return t('home.filterType');
+    },
+  })),
 ];
 
 export function HomeFilterDropdown() {
@@ -125,11 +165,11 @@ export function HomeFilterDropdown() {
 
   return (
     <ListFilterDropdown
-      label="Filter Home"
+      label={t('home.filter')}
       customTrigger={
         <Dropdown.Trigger
-          aria-label="Filter Home"
-          tooltip="Filter Home"
+          aria-label={t('home.filter')}
+          tooltip={t('home.filter')}
           ref={tourTarget(HOME_TOUR.filter)}
           variant="ghost"
           size={filters.activeCount() ? 'xs' : 'icon-xs'}
@@ -146,7 +186,7 @@ export function HomeFilterDropdown() {
       isGroupActive={filters.isGroupActive}
       onSelectionChange={filters.setSelected}
       onClear={filters.clear}
-      clearLabel="Reset filters"
+      clearLabel={t('home.resetFilters')}
     />
   );
 }
@@ -156,8 +196,8 @@ export function HomeFilterDrawer() {
 
   return (
     <MobileFilterDrawer
-      triggerLabel="Filter Home"
-      label="Home filters"
+      triggerLabel={t('home.filter')}
+      label={t('home.filters')}
       activeCount={filters.activeCount()}
       onClear={filters.clear}
     >

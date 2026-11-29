@@ -1,59 +1,59 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
-import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { defineTranslatedTour } from '@app/features/tours/core/view-tour';
 import { defineTourTargets } from '@ui/components/Tour';
 
 /** Parts of the shared list view that tours can point at. */
 export const SOUP_TOUR = defineTourTargets('soup', ['list']);
 
-export const callsTour = defineViewTour({
+export const callsTour = defineTranslatedTour({
   id: 'calls',
-  title: 'Calls',
-  video: { youtubeId: 'MMG00RA7kU0', title: 'Macro Calls', duration: '1:15' },
+  title: 'tours.callsTitle',
+  video: { youtubeId: 'MMG00RA7kU0', title: 'tours.callsVideo', duration: '1:15' },
   steps: [
     {
       target: SOUP_TOUR.list,
-      title: 'Pick up the conversation',
+      title: 'tours.callsListTitle',
       description:
-        'Find your recent calls here, alongside the work they relate to.',
+        'tours.callsListBody',
     },
     {
       target: VIEW_SHELL_TOUR.main,
-      title: 'Revisit the details',
+      title: 'tours.callsMainTitle',
       description:
-        'Open a call to review its available transcript and catch up on what was discussed.',
+        'tours.callsMainBody',
     },
     {
       target: VIEW_SHELL_TOUR.aside,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show the sidebar to continue',
-      title: 'Keep momentum',
+      entryLabel: 'tours.callsEntry',
+      title: 'tours.callsAsideTitle',
       description:
-        'Bring decisions back into your documents, tasks, and team conversations.',
+        'tours.callsAsideBody',
     },
   ],
 });
 
-export const foldersTour = defineViewTour({
+export const foldersTour = defineTranslatedTour({
   id: 'folders',
-  title: 'Folders',
+  title: 'tours.foldersTitle',
   steps: [
     {
       target: [VIEW_SHELL_TOUR.aside, SOUP_TOUR.list],
-      title: 'Give a project a home',
+      title: 'tours.foldersHomeTitle',
       description:
-        'Group related work in a folder so it’s easy to find and return to.',
+        'tours.foldersHomeBody',
     },
     {
       target: VIEW_SHELL_TOUR.main,
-      title: 'Bring the pieces together',
+      title: 'tours.foldersMainTitle',
       description:
-        'Move items into folders and open them without losing the surrounding context.',
+        'tours.foldersMainBody',
     },
     {
       target: VIEW_SHELL_TOUR.topBar,
-      title: 'Find what you need',
+      title: 'tours.foldersSearchTitle',
       description:
-        'Use search and filters to narrow down the items in your workspace.',
+        'tours.foldersSearchBody',
     },
   ],
 });

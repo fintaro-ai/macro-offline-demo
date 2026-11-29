@@ -1,5 +1,5 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
-import { defineViewTour } from '@app/features/tours/core/view-tour';
+import { defineTranslatedTour } from '@app/features/tours/core/view-tour';
 import { defineTourTargets } from '@ui/components/Tour';
 
 export const COMPANIES_TOUR = defineTourTargets('companies', [
@@ -7,41 +7,41 @@ export const COMPANIES_TOUR = defineTourTargets('companies', [
   'create',
 ]);
 
-export const companiesTour = defineViewTour({
+export const companiesTour = defineTranslatedTour({
   id: 'companies',
-  title: 'Customers',
+  title: 'tours.companiesTitle',
   connector: {
     kind: 'mcp',
-    label: 'HubSpot or Attio',
+    label: 'tours.companiesConnector',
     apps: ['hubspot', 'attio'],
   },
   video: {
     youtubeId: '5d2K_NYs50k',
-    title: 'Teams and CRM in Macro',
+    title: 'tours.companiesVideo',
     duration: '2:33',
   },
   steps: [
     {
       target: COMPANIES_TOUR.records,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show the Customers sidebar to continue',
-      title: 'Companies and people',
+      entryLabel: 'tours.companiesEntry',
+      title: 'tours.companiesRecordsTitle',
       description:
-        'Companies lists every customer your team works with. People lists their contacts across your teams.',
+        'tours.companiesRecordsBody',
     },
     {
       target: VIEW_SHELL_TOUR.main,
-      title: 'See the whole relationship',
+      title: 'tours.companiesMainTitle',
       description:
-        'Open a company to view its contacts and details. Update properties as the relationship develops.',
+        'tours.companiesMainBody',
     },
     {
       target: COMPANIES_TOUR.create,
       entry: VIEW_SHELL_TOUR.sidebarToggle,
-      entryLabel: 'Show the Customers sidebar to continue',
-      title: 'Add your own records',
+      entryLabel: 'tours.companiesEntry',
+      title: 'tours.companiesCreateTitle',
       description:
-        'Use New to add a company, a contact, or a pipeline. Filters and saved views in the toolbar focus the list on the companies that matter.',
+        'tours.companiesCreateBody',
     },
   ],
 });
