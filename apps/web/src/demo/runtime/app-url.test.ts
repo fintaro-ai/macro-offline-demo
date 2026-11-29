@@ -18,6 +18,32 @@ describe('demo return URLs', () => {
     expect(toDemoAppUrl(page + '#/home')).toBe(page + '#/home');
   });
 
+  it('keeps Chromium file-origin returns inside the downloaded page', () => {
+    const page = 'file:///Downloads/Alpenblick%20Demo.html?demo-fast';
+    vi.stubGlobal('location', {
+      href: page + '#/home',
+      protocol: 'file:',
+      origin: 'file://',
+    });
+    expect(toDemoAppUrl(location.origin + '/app/settings/billing')).toBe(
+      page + '#/settings/billing'
+    );
+    expect(toDemoAppUrl(location.origin + '/app')).toBe(page + '#/');
+    expect(
+      toDemoAppUrl(location.origin + '/onboarding?subscriptionCancel=true')
+    ).toBe(page + '#/onboarding?subscriptionCancel=true');
+    expect(
+      toDemoAppUrl(location.origin + '/app/onboarding?subscriptionSuccess=true')
+    ).toBe(page + '#/onboarding?subscriptionSuccess=true');
+    for (const url of [
+      'file:///Downloads/another.html',
+      'file:///app/notes.txt',
+      'file://server/app/settings/billing',
+    ]) {
+      expect(toDemoAppUrl(url)).toBe(url);
+    }
+  });
+
   it('leaves unrelated URLs alone even when they also have opaque origins', () => {
     vi.stubGlobal('location', new URL('file:///Downloads/Demo.html'));
     for (const url of [

@@ -12,16 +12,32 @@ export function demoAppUrl(path: string): string {
   return `${page.href}#${route.startsWith('/') ? route : `/${route}`}`;
 }
 
+// Only these absolute file paths are generated as app returns by billing and
+// onboarding. Other file URLs can refer to actual files on disk.
+const FILE_RETURN_PATHS = new Set([
+  '/app',
+  '/app/settings/billing',
+  '/app/onboarding',
+  '/onboarding',
+]);
+
 /**
  * The demo form of an absolute app URL the app built for the web
  * (`${origin}/onboarding?subscriptionSuccess=true`); other URLs are returned
- * unchanged. A local file has an opaque origin. Keep its actual filename
+ * unchanged. Keep the local page filename
  * and query when a web-oriented caller supplies a root-relative return URL.
  */
 export function toDemoAppUrl(url: string): string {
   if (location.protocol === 'file:') {
-    // Billing and onboarding build return URLs from location.origin, which
-    // serializes to the literal "null" when the showcase is opened from disk.
+    // Chromium exposes file:// as location.origin; other engines return null.
+    if (location.origin === 'file://' && url.startsWith('file:///')) {
+      const route = url.slice('file://'.length);
+      if (FILE_RETURN_PATHS.has(route.split(/[?#]/, 1)[0])) {
+        return demoAppUrl(route);
+      }
+      return url;
+    }
+
     const route = url.replace(/^null(?=\/)/, '');
     if (/^\/(?![\/\\])/.test(route)) return demoAppUrl(route);
     if (url.startsWith('#/')) return new URL(url, location.href).href;

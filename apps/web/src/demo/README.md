@@ -357,7 +357,8 @@ no parked mobile dock views (a performance experiment).
   production demo build behaves like production.
 - File-mode checkout and onboarding return URLs keep the current HTML file,
   its query and the demo hash route. This also handles callers that build
-  return URLs with the opaque file origin (`null/app`).
+  return URLs from a file origin, such as `null/app` or Chromium's
+  `file:///app/settings/billing`. Other absolute file paths are preserved.
 - Script navigations are caught through the Navigation API (Chromium, recent
   Safari and Firefox); elsewhere only links, forms, popups and the CSP stop
   them. A window opened with a URL and navigated later by script, and
