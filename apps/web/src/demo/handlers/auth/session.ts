@@ -1,5 +1,6 @@
 import { isLanguage } from '@app/lib/i18n/languages';
-import { status } from '../../runtime/reply';
+import { demoAppUrl, toDemoAppUrl } from '../../runtime/app-url';
+import { redirect, status } from '../../runtime/reply';
 import { defineRoutes } from '../../runtime/router';
 import { freshNewHireRow } from '../../seed/auth';
 import { DEMO_NEW_HIRE, DEMO_VIEWER, findDemoPerson } from '../../seed/world';
@@ -173,6 +174,20 @@ defineRoutes(
     });
 
     r.post('/login/password', () => status(401, { error: 'unauthorized' }));
+
+    // The hosted SSO start (`redirectToEmailAuth`, `location.href = …`): the
+    // demo follows the redirect in the page. Signed in (linking an inbox),
+    // it returns to `original_url`; signed out, it signs in as useSsoLogin does.
+    r.get('/login/sso', (ctx) => {
+      const original = ctx.query.get('original_url');
+      if (currentUser(ctx)) {
+        return redirect(original ? toDemoAppUrl(original) : demoAppUrl('/'));
+      }
+      const idp = ctx.query.get('idp_name') ?? 'google_gmail';
+      return redirect(
+        demoAppUrl(`/login?token=demo-sso-login-${encodeURIComponent(idp)}`)
+      );
+    });
 
     r.get('/user/legacy_user_permissions', (ctx) => {
       const user = currentUser(ctx);

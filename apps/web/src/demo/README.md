@@ -17,8 +17,11 @@ cd apps/web
 VITE_DEMO_MODE=true VITE_DISABLE_BROWSER_TURSO_CACHE=true MACRO_DEV_HTTPS=false \
   bunx vite -c vite.config.ts --port 3005 --strictPort
 
-# Production demo build (reads .env.demo) into dist/
+# Production demo build (reads .env.demo) into dist/ (about 1.5 min, 385 MB
+# with source maps). Its base is /app: serve a folder whose app/ is the build.
 bunx vite build -c vite.config.ts --mode demo
+mkdir -p /tmp/demo-serve && ln -sfn "$PWD/dist" /tmp/demo-serve/app
+python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 
 # Smoke check: JSON report on stdout, screenshots in --out
 bun src/demo/scripts/smoke.ts http://localhost:3005/ \
@@ -51,8 +54,10 @@ packaging are a separate step; this README covers the dev server.
 to `install.ts` in demo builds and `noop.ts` otherwise. The installer, before
 any app module runs: applies URL parameters and pending wipes, sets the login
 and language hints from `localStorage['macro-demo:meta']`, replaces `fetch`,
-`XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `window.open`,
-media `src` setters and link clicks (`runtime/network.ts`, `runtime/media.ts`),
+`XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `window.open`
+(and the `location` of windows it opens empty), media `src` setters, link
+clicks, form posts and script navigations (`location.href = …`, through the
+Navigation API) (`runtime/network.ts`, `runtime/media.ts`),
 and exposes `window.__MACRO_DEMO__`. It then loads every domain
 (`handlers/*/index.ts`) and seed (`seed/*.ts`) with `import.meta.glob` and
 loads the world. Every route waits for that (`store.ready`).
@@ -111,7 +116,9 @@ defineRoutes('dss', (r) => {
 - Return a value (JSON 200), `undefined` (204), or a helper from
   `runtime/reply.ts`: `json(body, status?, headers?)`, `noContent()`,
   `status(code, body?)`, `text(body)`, `bytes(blob, contentType)`,
-  `sse(iterable)` (strings, objects, `sseEvent(name, data)`), `ndjson(iterable)`.
+  `sse(iterable)` (strings, objects, `sseEvent(name, data)`), `ndjson(iterable)`,
+  `redirect(location)`. Streams stop when the app aborts the request or
+  closes its `EventSource`.
   Use `delay(ms)` from `runtime/timing.ts` for realism; `?demo-fast` skips it.
 - A thrown error answers 500 and is recorded as `handler-error`.
 - Two domains defining the same route throw at load. The boot placeholders
@@ -122,7 +129,11 @@ defineRoutes('dss', (r) => {
 - Navigations the app takes from a response (checkout, OAuth
   `authorization_url`, connector `openUrl`) must stay in the page: answer with
   `demoAppUrl('/onboarding?step=plan')` or `toDemoAppUrl(successUrl)`
-  (`runtime/app-url.ts`); the demo routes in the hash.
+  (`runtime/app-url.ts`); the demo routes in the hash. A demo URL the app
+  navigates to itself (`location.href = …/auth/login/sso?…`) is fetched from
+  the router: answer it with `redirect(demoAppUrl(…))` and the page follows;
+  a file answer opens beside the app; anything else, and every third-party
+  destination, is blocked with a toast and recorded as `blocked-navigation`.
 
 ### Seeds and the store
 
@@ -334,3 +345,8 @@ transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint.
   production demo build behaves like production.
 - Under file:// `location.origin` is `null`: URLs the app builds from it need
   the packaging step's fix (`toDemoAppUrl` handles served pages only).
+- Script navigations are caught through the Navigation API (Chromium, recent
+  Safari and Firefox); elsewhere only links, forms, popups and the CSP stop
+  them. A window opened with a URL and navigated later by script, and
+  classes that extend `WebSocket`, are not covered.
+- The CSP is a `<meta>` tag: it does not bind workers started from URLs.

@@ -1,4 +1,5 @@
 import { trackDemoWork } from './activity';
+import { toDemoAppUrl } from './app-url';
 import { classifyUrl } from './classify';
 import { notifyBlockedNavigation } from './notify';
 import { DemoEventSource, DemoWebSocket } from './realtime';
@@ -392,7 +393,8 @@ function patchBeaconAndPopups(): void {
 
   window.open = (url?: string | URL, target?: string, features?: string) => {
     if (url === undefined || url === '' || classifyUrl(url).kind === 'local') {
-      return NATIVE_OPEN(url, target, features);
+      const child = NATIVE_OPEN(url, target, features);
+      return child ? guardChildWindow(child) : child;
     }
     const href = String(url);
     if (classifyUrl(href).kind === 'demo') {
@@ -417,11 +419,159 @@ async function openDemoResource(
   const blobUrl = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
   link.href = blobUrl;
-  if (download !== false) link.download = typeof download === 'string' ? download : '';
+  if (download !== false)
+    link.download = typeof download === 'string' ? download : '';
   else link.target = '_blank';
   link.rel = 'noopener';
   link.click();
   setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+}
+
+/**
+ * Where a navigation to a demo URL lands: a redirect answer (`redirect()`
+ * in `reply.ts`, e.g. an SSO start that returns to the app) is followed
+ * into the page; a file is shown from a blob URL; anything else is blocked.
+ */
+async function demoNavigationTarget(href: string): Promise<string | undefined> {
+  const response = await fetchInPage(new Request(href));
+  const location = response.headers.get('location');
+  if (response.status >= 300 && response.status < 400 && location) {
+    const next = toDemoAppUrl(new URL(location, href).href);
+    if (classifyUrl(next).kind === 'local') return next;
+    notifyBlockedNavigation('NAVIGATE', next);
+    return undefined;
+  }
+  if (!response.ok) {
+    notifyBlockedNavigation('NAVIGATE', href);
+    return undefined;
+  }
+  const blobUrl = URL.createObjectURL(await response.blob());
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+  return blobUrl;
+}
+
+/** Sends `win` to `href` if it stays in the demo; `onBlocked` otherwise. */
+function navigateWithin(
+  win: Window,
+  href: string,
+  onBlocked: () => void
+): void {
+  const { kind } = classifyUrl(href);
+  if (kind === 'local') {
+    win.location.assign(href);
+    return;
+  }
+  if (kind === 'external') {
+    notifyBlockedNavigation('NAVIGATE', href);
+    onBlocked();
+    return;
+  }
+  detach(
+    demoNavigationTarget(href).then((next) => {
+      if (next) win.location.assign(next);
+      else onBlocked();
+    }),
+    'demo navigation'
+  );
+}
+
+type DemoNavigateEvent = Event & {
+  readonly destination: { readonly url: string };
+  readonly hashChange: boolean;
+};
+
+/**
+ * Script navigations (`location.href = …`, `location.assign`, checkout and
+ * OAuth redirects) never leave the page: the Navigation API cancels those
+ * to other hosts. Link clicks and form posts are stopped earlier, by
+ * `guardLinks` and `guardForms`. Browsers without the Navigation API rely
+ * on the handlers answering with in-app URLs (`demoAppUrl`).
+ */
+function guardNavigations(): void {
+  const navigation = (window as { navigation?: EventTarget }).navigation;
+  navigation?.addEventListener('navigate', (event) => {
+    const navigate = event as DemoNavigateEvent;
+    const href = navigate.destination.url;
+    const { kind } = classifyUrl(href);
+    if (kind === 'local' || !navigate.cancelable) return;
+    navigate.preventDefault();
+    if (kind === 'external') {
+      notifyBlockedNavigation('NAVIGATE', href);
+      return;
+    }
+    // A redirect into the app is followed; a file opens beside the app.
+    detach(
+      demoNavigationTarget(href).then((next) => {
+        if (!next) return;
+        if (!next.startsWith('blob:')) {
+          window.location.assign(next);
+          return;
+        }
+        const link = document.createElement('a');
+        link.href = next;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.click();
+      }),
+      'demo navigation'
+    );
+  });
+}
+
+/**
+ * A window the app opened empty to navigate later (`window.open('')`, then
+ * `tab.location.href = url`, so popup blockers allow it). The new window's
+ * first document fires no navigate event, so its `location` is wrapped:
+ * demo and third-party destinations go through `navigateWithin`, and a
+ * blocked one closes the window.
+ */
+function guardChildWindow(child: Window): Window {
+  const send = (url: unknown) =>
+    navigateWithin(child, new URL(String(url), document.baseURI).href, () =>
+      child.close()
+    );
+  const bound = (target: object, property: PropertyKey) => {
+    const value: unknown = Reflect.get(target, property);
+    return typeof value === 'function' ? value.bind(target) : value;
+  };
+  // Location's own members cannot be proxied (they are unforgeable), so the
+  // window hands out a stand-in that reads through to the real one.
+  const location = new Proxy(
+    {
+      assign: send,
+      replace: send,
+      get href() {
+        return child.location.href;
+      },
+      set href(value: string) {
+        send(value);
+      },
+      toString: () => child.location.href,
+    },
+    {
+      get(target, property) {
+        return property in target
+          ? Reflect.get(target, property)
+          : bound(child.location, property);
+      },
+      set(_target, property, value) {
+        if (property === 'href') send(value);
+        else Reflect.set(child.location, property, value);
+        return true;
+      },
+    }
+  );
+  return new Proxy(child, {
+    get(target, property) {
+      if (property === 'location') return location;
+      return bound(target, property);
+    },
+    set(target, property, value) {
+      if (property === 'location') send(value);
+      else Reflect.set(target, property, value);
+      return true;
+    },
+  });
 }
 
 function anchorOf(
@@ -471,4 +621,5 @@ export function installDemoNetwork(): void {
   document.addEventListener('click', guardLinks, true);
   document.addEventListener('auxclick', guardLinks, true);
   document.addEventListener('submit', guardForms, true);
+  guardNavigations();
 }

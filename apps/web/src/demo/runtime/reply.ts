@@ -52,6 +52,15 @@ export function bytes(
   });
 }
 
+/**
+ * A redirect, for endpoints the app navigates to (`location.href = …`):
+ * the demo follows it in the page when it leads back into the app, so
+ * answer with `redirect(demoAppUrl('/login?token=…'))`.
+ */
+export function redirect(location: string, statusCode = 302): Response {
+  return new Response(null, { status: statusCode, headers: { location } });
+}
+
 /** One named server-sent event; plain values in `sse` are sent as `data:`. */
 export class SseEvent {
   constructor(
