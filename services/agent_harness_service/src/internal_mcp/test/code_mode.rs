@@ -126,6 +126,7 @@ async fn authenticated_mcp_runs_javascript_and_persists_source_and_result(pool: 
             gate: Arc::new(agent_inmem::domain::tool_gate::UngatedNativeTools),
             agent_memory: Arc::new(super::FakeAgentMemory::default()),
             app_url: "https://macro.com".into(),
+            permissions: None,
         },
     );
     assert_eq!(
