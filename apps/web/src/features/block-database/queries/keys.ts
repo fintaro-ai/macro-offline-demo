@@ -30,3 +30,8 @@ export const databaseSyncKeys = createQueryKeys('database-syncs', {
   /** A database's synced tables. */
   list: (databaseId: string) => ({ queryKey: [databaseId] }),
 });
+
+export const databaseRowSearchKeys = createQueryKeys('database-row-search', {
+  /** Rows matching a typed term, every other kind of result left out. */
+  term: (term: string, pageSize: number) => ({ queryKey: [term, pageSize] }),
+});
