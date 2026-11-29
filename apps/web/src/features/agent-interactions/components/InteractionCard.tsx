@@ -1,10 +1,14 @@
 import { fireAndForget } from '@core/util/fireAndForget';
-import type { MessagePart } from '@service-agent-fold/generated/types';
+import type {
+  MessagePart,
+  PendingPermission,
+} from '@service-agent-fold/generated/types';
 import { Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import type {
   AgentInteraction,
   InteractionController,
+  StopAskingAction,
 } from '../context/interaction';
 import { ElicitationCard, type ElicitationSummary } from './ElicitationCard';
 import {
@@ -27,6 +31,8 @@ export function InteractionCard(props: {
   tool?: Extract<MessagePart, { kind: 'tool_use' }>;
   /** Who is asking, for a question's title. */
   agentName?: string;
+  /** Stopping the runtime asking, where the viewer may. */
+  stopAsking?: (request: PendingPermission) => StopAskingAction | undefined;
 }) {
   const locked = () =>
     !props.controller.canAnswer() || props.controller.answering(props.request);
@@ -37,6 +43,7 @@ export function InteractionCard(props: {
           options={request.options}
           canAnswer={props.controller.canAnswer()}
           disabled={locked()}
+          stopAsking={props.stopAsking?.(request)}
           action={
             props.tool?.name.kind === 'native'
               ? props.tool.name.name
