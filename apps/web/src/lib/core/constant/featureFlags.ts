@@ -925,6 +925,12 @@ export const enableUniversalInput = defineFlag({
   default: DEV_MODE_ENV || import.meta.env.DEV || undefined,
 });
 
+// Preset mascots and recoloring in the agent profile editor. Off until enabled.
+export const enableAiBuddyMascot = defineFlag({
+  key: 'enable-ai-buddy-mascot',
+  env: 'ENABLE_AI_BUDDY_MASCOT',
+});
+
 // Private conversations with agent personas. On in dev; there is no PostHog
 // flag. Override with VITE_ENABLE_AGENT_DMS.
 export const ENABLE_AGENT_DMS = defineFlag({

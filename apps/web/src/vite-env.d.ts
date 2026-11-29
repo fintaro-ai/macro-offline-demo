@@ -39,6 +39,7 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_CHANNEL_NOTIFICATION_SETTINGS?: string;
   readonly VITE_ENABLE_CHAT_SIDEBAR_SECTION_RESIZE?: string;
   readonly VITE_ENABLE_CHANNEL_NOTIFICATION_GUTTER?: string;
+  readonly VITE_ENABLE_AI_BUDDY_MASCOT?: string;
   readonly VITE_DISABLE_BROWSER_TURSO_CACHE?: string;
   readonly VITE_DISABLE_CRM_CONTACT_SEARCH?: string;
   readonly VITE_ENABLE_CONTACT_LISTS?: string;
