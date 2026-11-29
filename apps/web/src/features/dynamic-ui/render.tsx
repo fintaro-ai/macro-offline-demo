@@ -11,6 +11,10 @@ import type {
 } from './view';
 import { AgentUpdates } from './widgets/AgentUpdates';
 import { BotCredential } from './widgets/BotCredential';
+import { Activity } from './widgets/agent-panes/Activity';
+import { Routines } from './widgets/agent-panes/Routines';
+import { Sessions } from './widgets/agent-panes/Sessions';
+import { Spend } from './widgets/agent-panes/Spend';
 import { Cards } from './widgets/Cards';
 import { ChannelMessage } from './widgets/ChannelMessage';
 import { Chart } from './widgets/Chart';
@@ -56,6 +60,10 @@ export function Render(props: {
     .with({ type: 'chart' }, (n) => <Chart {...n} />)
     .with({ type: 'table' }, (n) => <Table {...n} />)
     .with({ type: 'savedView' }, (n) => <SavedView {...n} />)
+    .with({ type: 'sessions' }, (n) => <Sessions {...n} />)
+    .with({ type: 'activity' }, (n) => <Activity {...n} />)
+    .with({ type: 'routines' }, (n) => <Routines {...n} />)
+    .with({ type: 'spend' }, (n) => <Spend {...n} />)
     .exhaustive();
 }
 
@@ -78,6 +86,9 @@ const FULL_WIDTH_TYPES: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'tabs',
   'table',
   'savedView',
+  'sessions',
+  'activity',
+  'routines',
 ]);
 
 /**

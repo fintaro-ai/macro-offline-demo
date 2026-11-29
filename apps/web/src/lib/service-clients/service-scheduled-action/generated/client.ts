@@ -9,6 +9,7 @@ import type {
   AcceptSuggestionRequest,
   ActionConfiguration,
   ActionConfigurationUpdate,
+  AgentRoutines,
   AiAdmissionErrorBody,
   AttachDraft,
   CatalogEntry,
@@ -278,6 +279,64 @@ export const createScheduledAction = async (
     status: res.status,
     headers: res.headers,
   } as createScheduledActionResponse;
+};
+
+export type listAgentRoutinesResponse200 = {
+  data: AgentRoutines;
+  status: 200;
+};
+
+export type listAgentRoutinesResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listAgentRoutinesResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type listAgentRoutinesResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type listAgentRoutinesResponseSuccess = listAgentRoutinesResponse200 & {
+  headers: Headers;
+};
+export type listAgentRoutinesResponseError = (
+  | listAgentRoutinesResponse401
+  | listAgentRoutinesResponse404
+  | listAgentRoutinesResponse500
+) & {
+  headers: Headers;
+};
+
+export type listAgentRoutinesResponse =
+  | listAgentRoutinesResponseSuccess
+  | listAgentRoutinesResponseError;
+
+export const getListAgentRoutinesUrl = (agentId: string) => {
+  return `/scheduled-actions/agents/${agentId}`;
+};
+
+export const listAgentRoutines = async (
+  agentId: string,
+  options?: RequestInit
+): Promise<listAgentRoutinesResponse> => {
+  const res = await fetch(getListAgentRoutinesUrl(agentId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAgentRoutinesResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listAgentRoutinesResponse;
 };
 
 export type routineCatalogResponse200 = {
@@ -2153,24 +2212,16 @@ export type listScheduledActionUnusableItemsResponse200 = {
 };
 
 export type listScheduledActionUnusableItemsResponse401 = {
-export type getRoutineWebhookResponse200 = {
-  data: RoutineWebhook;
-  status: 200;
-};
-
-export type getRoutineWebhookResponse401 = {
   data: string;
   status: 401;
 };
 
 export type listScheduledActionUnusableItemsResponse404 = {
-export type getRoutineWebhookResponse404 = {
   data: string;
   status: 404;
 };
 
 export type listScheduledActionUnusableItemsResponse500 = {
-export type getRoutineWebhookResponse500 = {
   data: string;
   status: 500;
 };
@@ -2183,13 +2234,6 @@ export type listScheduledActionUnusableItemsResponseError = (
   | listScheduledActionUnusableItemsResponse401
   | listScheduledActionUnusableItemsResponse404
   | listScheduledActionUnusableItemsResponse500
-export type getRoutineWebhookResponseSuccess = getRoutineWebhookResponse200 & {
-  headers: Headers;
-};
-export type getRoutineWebhookResponseError = (
-  | getRoutineWebhookResponse401
-  | getRoutineWebhookResponse404
-  | getRoutineWebhookResponse500
 ) & {
   headers: Headers;
 };
@@ -2207,6 +2251,53 @@ export const listScheduledActionUnusableItems = async (
   options?: RequestInit
 ): Promise<listScheduledActionUnusableItemsResponse> => {
   const res = await fetch(getListScheduledActionUnusableItemsUrl(id), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listScheduledActionUnusableItemsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listScheduledActionUnusableItemsResponse;
+};
+
+export type getRoutineWebhookResponse200 = {
+  data: RoutineWebhook;
+  status: 200;
+};
+
+export type getRoutineWebhookResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getRoutineWebhookResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type getRoutineWebhookResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type getRoutineWebhookResponseSuccess = getRoutineWebhookResponse200 & {
+  headers: Headers;
+};
+export type getRoutineWebhookResponseError = (
+  | getRoutineWebhookResponse401
+  | getRoutineWebhookResponse404
+  | getRoutineWebhookResponse500
+) & {
+  headers: Headers;
+};
+
 export type getRoutineWebhookResponse =
   | getRoutineWebhookResponseSuccess
   | getRoutineWebhookResponseError;
@@ -2226,7 +2317,6 @@ export const getRoutineWebhook = async (
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
-  const data: listScheduledActionUnusableItemsResponse['data'] = body
   const data: getRoutineWebhookResponse['data'] = body ? JSON.parse(body) : {};
   return {
     data,
@@ -2299,7 +2389,6 @@ export const createRoutineWebhook = async (
     data,
     status: res.status,
     headers: res.headers,
-  } as listScheduledActionUnusableItemsResponse;
   } as createRoutineWebhookResponse;
 };
 
