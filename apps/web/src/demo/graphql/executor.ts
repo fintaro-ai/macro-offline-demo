@@ -2,12 +2,14 @@ import {
   type DocumentNode,
   type ExecutionResult,
   execute,
+  GraphQLError,
   type GraphQLFieldResolver,
   type GraphQLTypeResolver,
   parse,
   subscribe,
   validate,
 } from 'graphql';
+import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { recordDemoIssue } from '../runtime/diagnostics';
 import { getDemoStore } from '../store/current';
 import { emptyValueFor } from './defaults';
@@ -16,6 +18,7 @@ import {
   type DemoGraphqlContext,
   findResolver,
   findSubscriptionSource,
+  registeredResolverFields,
 } from './resolvers';
 import { getDemoSchema } from './schema';
 import './root';
@@ -28,7 +31,12 @@ export type DemoGraphqlRequest = {
 };
 
 /** Root types whose defaulted fields are worth reporting as gaps. */
-const REPORTED_PARENTS = new Set(['Query', 'Mutation', 'Subscription', 'GraphqlUser']);
+const REPORTED_PARENTS = new Set([
+  'SoupQueryRoot',
+  'CompleteMutationRoot',
+  'CompleteSubscriptionRoot',
+  'GraphqlUser',
+]);
 
 const DOCUMENTS = new Map<string, DocumentNode | ExecutionResult>();
 
@@ -79,12 +87,10 @@ const typeResolver: GraphQLTypeResolver<unknown, DemoGraphqlContext> = (
   return possible[0]?.name;
 };
 
-const subscribeFieldResolver: GraphQLFieldResolver<unknown, DemoGraphqlContext> = (
-  _source,
-  args,
-  context,
-  info
-) => {
+const subscribeFieldResolver: GraphQLFieldResolver<
+  unknown,
+  DemoGraphqlContext
+> = (_source, args, context, info) => {
   const source = findSubscriptionSource(info.fieldName);
   if (!source) return subscribeTopic(info.fieldName, args);
   return wrapEvents(info.fieldName, source(args, context));
@@ -97,8 +103,30 @@ async function* wrapEvents(
   for await (const payload of payloads) yield { [field]: payload };
 }
 
+let resolversChecked = false;
+
+/** Reports resolvers for types or fields the schema does not have (typos). */
+function checkResolvers(): void {
+  if (resolversChecked) return;
+  resolversChecked = true;
+  const schema = getDemoSchema();
+  for (const { typeName, fieldName, owner } of registeredResolverFields()) {
+    const type = schema.getType(typeName);
+    const fields = type && 'getFields' in type ? type.getFields() : undefined;
+    if (fields?.[fieldName]) continue;
+    recordDemoIssue(
+      'graphql-error',
+      'RESOLVER',
+      `${typeName}.${fieldName}`,
+      owner,
+      'resolver for a field the schema does not have'
+    );
+  }
+}
+
 /** Parsed and validated once per query text. */
 function prepare(query: string): DocumentNode | ExecutionResult {
+  checkResolvers();
   const cached = DOCUMENTS.get(query);
   if (cached) return cached;
 
@@ -110,21 +138,24 @@ function prepare(query: string): DocumentNode | ExecutionResult {
   } catch (error) {
     prepared = {
       errors: [
-        {
-          message: error instanceof Error ? error.message : String(error),
-        },
+        new GraphQLError(error instanceof Error ? error.message : String(error)),
       ],
-    } as ExecutionResult;
+    };
   }
   DOCUMENTS.set(query, prepared);
   return prepared;
 }
 
-function isDocument(value: DocumentNode | ExecutionResult): value is DocumentNode {
+function isDocument(
+  value: DocumentNode | ExecutionResult
+): value is DocumentNode {
   return 'kind' in value;
 }
 
-function createContext(operationName: string | undefined): DemoGraphqlContext {
+function createContext(
+  operationName: string | undefined,
+  extra?: Partial<DemoGraphqlContext>
+): DemoGraphqlContext {
   const store = getDemoStore();
   return {
     store,
@@ -132,6 +163,7 @@ function createContext(operationName: string | undefined): DemoGraphqlContext {
     locale: store.locale,
     now: new Date(),
     operationName,
+    ...extra,
   };
 }
 
@@ -176,6 +208,36 @@ export async function executeDemoGraphql(
 }
 
 /**
+ * Executes one of the app's own documents (e.g. `SoupDocument` from the
+ * generated client) against the demo store. The REST Soup endpoints use it to
+ * answer through the same resolvers and fragments as GraphQL.
+ */
+export async function executeDemoDocument<
+  TData,
+  TVariables extends Record<string, unknown>,
+>(request: {
+  document: TypedDocumentNode<TData, TVariables>;
+  variables: TVariables;
+  operationName: string;
+  context?: Partial<DemoGraphqlContext>;
+}): Promise<ExecutionResult<TData>> {
+  checkResolvers();
+  const result = await execute({
+    schema: getDemoSchema(),
+    document: request.document,
+    rootValue: {},
+    contextValue: createContext(request.operationName, request.context),
+    variableValues: request.variables,
+    operationName: request.operationName,
+    fieldResolver,
+    typeResolver,
+  });
+  reportErrors(request.operationName, result);
+  // graphql-js returns untyped data; the document's own type describes it.
+  return result as ExecutionResult<TData>;
+}
+
+/**
  * Starts a subscription: an async stream of results, or one result when the
  * operation is invalid (graphql-js `subscribe`).
  */
@@ -203,9 +265,7 @@ export async function subscribeDemoGraphql(
 }
 
 /** Whether a document's selected operation is a subscription. */
-export function isSubscriptionOperation(
-  request: DemoGraphqlRequest
-): boolean {
+export function isSubscriptionOperation(request: DemoGraphqlRequest): boolean {
   const prepared = prepare(request.query);
   if (!isDocument(prepared)) return false;
   const operations = prepared.definitions.filter(

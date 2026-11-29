@@ -7,13 +7,16 @@ defineRoutes(
   'dss',
   (r) => {
     r.post('/items/soup/graphql', async (ctx) => {
-      if (!ctx.store.session.signedIn) return status(401, { error: 'unauthorized' });
+      if (!ctx.store.session.signedIn)
+        return status(401, { error: 'unauthorized' });
       const request = await ctx.json<DemoGraphqlRequest>();
       const { executeDemoGraphql } = await import('./executor');
       return json(await executeDemoGraphql(request));
     });
     // The server serves GraphiQL here; the app only ever POSTs.
-    r.get('/items/soup/graphql', () => status(405, { error: 'method_not_allowed' }));
+    r.get('/items/soup/graphql', () =>
+      status(405, { error: 'method_not_allowed' })
+    );
   },
   'graphql'
 );

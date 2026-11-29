@@ -10,6 +10,11 @@ export type DemoGraphqlContext = {
   locale: DemoLocale;
   now: Date;
   operationName: string | undefined;
+  /**
+   * Set by the REST `POST /items/soup` endpoint: Soup selects only these
+   * entities, whatever the filters say.
+   */
+  soupRestriction?: { entityType: string; ids: ReadonlySet<string> };
 };
 
 export type DemoResolver = (
@@ -19,7 +24,11 @@ export type DemoResolver = (
   info: GraphQLResolveInfo
 ) => unknown;
 
-/** Resolvers by GraphQL type, then field: `{ GraphqlUser: { soup: … } }`. */
+/**
+ * Resolvers by GraphQL type, then field: `{ GraphqlUser: { soup: … } }`.
+ * `Query`, `Mutation`, `Subscription` and `User` name the schema's roots
+ * (`SoupQueryRoot`, `CompleteMutationRoot`, …) and `GraphqlUser`.
+ */
 export type DemoResolverMap = Record<string, Record<string, DemoResolver>>;
 
 /**
@@ -30,6 +39,22 @@ export type DemoSubscriptionSource = (
   args: Record<string, unknown>,
   context: DemoGraphqlContext
 ) => AsyncIterable<unknown>;
+
+/**
+ * The schema's root and user type names. Resolver maps may use the short
+ * names (`Query`, `Mutation`, `Subscription`, `User`); they are stored under
+ * the schema's own.
+ */
+export const GRAPHQL_TYPE_ALIASES: Readonly<Record<string, string>> = {
+  Query: 'SoupQueryRoot',
+  Mutation: 'CompleteMutationRoot',
+  Subscription: 'CompleteSubscriptionRoot',
+  User: 'GraphqlUser',
+};
+
+function schemaTypeName(name: string): string {
+  return GRAPHQL_TYPE_ALIASES[name] ?? name;
+}
 
 type RegisteredResolver = {
   owner: string;
@@ -45,8 +70,10 @@ function addResolvers(
   owner: string,
   placeholder: boolean
 ): void {
-  for (const [typeName, fields] of Object.entries(map)) {
-    const byField = RESOLVERS.get(typeName) ?? new Map<string, RegisteredResolver>();
+  for (const [alias, fields] of Object.entries(map)) {
+    const typeName = schemaTypeName(alias);
+    const byField =
+      RESOLVERS.get(typeName) ?? new Map<string, RegisteredResolver>();
     for (const [fieldName, resolve] of Object.entries(fields)) {
       const existing = byField.get(fieldName);
       if (existing && placeholder) continue;
@@ -87,11 +114,26 @@ export function findResolver(
   typeName: string,
   fieldName: string
 ): DemoResolver | undefined {
-  return RESOLVERS.get(typeName)?.get(fieldName)?.resolve;
+  return RESOLVERS.get(schemaTypeName(typeName))?.get(fieldName)?.resolve;
 }
 
 export function findSubscriptionSource(
   field: string
 ): DemoSubscriptionSource | undefined {
   return SUBSCRIPTIONS.get(field);
+}
+
+/** Every `Type.field` with a resolver, for checking against the schema. */
+export function registeredResolverFields(): {
+  typeName: string;
+  fieldName: string;
+  owner: string;
+}[] {
+  return [...RESOLVERS.entries()].flatMap(([typeName, fields]) =>
+    [...fields.entries()].map(([fieldName, { owner }]) => ({
+      typeName,
+      fieldName,
+      owner,
+    }))
+  );
 }

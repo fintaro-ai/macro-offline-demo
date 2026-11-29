@@ -107,7 +107,12 @@ function sortValue(
   context: DemoGraphqlContext,
   propertyDefinitionId: string | undefined
 ): string | number | null {
-  const custom = mapper?.sortValue?.(entity, method, context, propertyDefinitionId);
+  const custom = mapper?.sortValue?.(
+    entity,
+    method,
+    context,
+    propertyDefinitionId
+  );
   if (custom !== undefined) return custom;
 
   return match(method)
@@ -142,9 +147,14 @@ function compareValues(
 }
 
 function candidates(context: DemoGraphqlContext) {
-  return soupEntityMappers().flatMap((mapper) =>
-    mapper.list(context).map((entity) => ({ entity, mapper }))
-  );
+  const restriction = context.soupRestriction;
+  return soupEntityMappers().flatMap((mapper) => {
+    if (restriction && mapper.entityType !== restriction.entityType) return [];
+    return mapper
+      .list(context)
+      .filter((entity) => !restriction || restriction.ids.has(entity.id))
+      .map((entity) => ({ entity, mapper }));
+  });
 }
 
 /** Every entity the input selects, sorted, before paging. */
@@ -156,8 +166,11 @@ export function selectSoupEntities(
   const direction = input.sortDirection ?? (method === 'NAME' ? 'ASC' : 'DESC');
   const propertyDefinitionId = input.sortPropertyDefinitionId ?? undefined;
 
-  const selected = candidates(context).filter(({ entity, mapper }) =>
-    matchesFilters(entity, mapper, input.filters, context)
+  // A REST single-entity read names its entities; filters do not apply.
+  const selected = candidates(context).filter(
+    ({ entity, mapper }) =>
+      context.soupRestriction !== undefined ||
+      matchesFilters(entity, mapper, input.filters, context)
   );
 
   return selected
@@ -191,7 +204,8 @@ export function runSoup(
     initial = {
       ...cursor.input,
       emailView: input.continuation.emailView ?? cursor.input.emailView,
-      sortDirection: input.continuation.sortDirection ?? cursor.input.sortDirection,
+      sortDirection:
+        input.continuation.sortDirection ?? cursor.input.sortDirection,
     };
     offset = cursor.offset;
   } else {
@@ -204,7 +218,8 @@ export function runSoup(
   const next = offset + limit;
   return {
     items,
-    nextCursor: next < all.length ? encodeCursor({ input: initial, offset: next }) : null,
+    nextCursor:
+      next < all.length ? encodeCursor({ input: initial, offset: next }) : null,
   };
 }
 
@@ -218,7 +233,11 @@ function dateBucket(time: number | null, now: Date): string {
   const weekday = (startOfDay.getDay() + 6) % 7;
   const thisWeek = today - weekday * day;
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+  const lastMonth = new Date(
+    now.getFullYear(),
+    now.getMonth() - 1,
+    1
+  ).getTime();
 
   if (time >= today) return 'today';
   if (time >= today - day) return 'yesterday';
@@ -244,7 +263,10 @@ function groupKeysOf(
 ): string[] {
   const mapper = soupEntityMapper(entity.entityType);
   if (groupBy.field === 'ENTITY_TYPE') {
-    return [ENTITY_TYPE_GROUP_KEYS[entity.entityType] ?? entity.entityType.toLowerCase()];
+    return [
+      ENTITY_TYPE_GROUP_KEYS[entity.entityType] ??
+        entity.entityType.toLowerCase(),
+    ];
   }
   if (groupBy.field === 'DATE') {
     return [dateBucket(timeValue(entity, dateField(method)), context.now)];
@@ -268,7 +290,9 @@ export function runGroupedSoup(
   context: DemoGraphqlContext
 ): { bins: Bin[] } {
   if (input.continuation) {
-    const cursor = decodeCursor<Cursor & { groupKey: string }>(input.continuation.cursor);
+    const cursor = decodeCursor<Cursor & { groupKey: string }>(
+      input.continuation.cursor
+    );
     if (!cursor) return { bins: [] };
     return {
       bins: groupedBins(cursor.input, input.continuation.groupBy, context, {
@@ -301,8 +325,10 @@ function groupedBins(
   const limit = pageLimit(initial.limit);
   const keys = [...groups.keys()].sort((a, b) => {
     if (groupBy.field === 'DATE') {
-      return DATE_BUCKETS.indexOf(a as (typeof DATE_BUCKETS)[number]) -
-        DATE_BUCKETS.indexOf(b as (typeof DATE_BUCKETS)[number]);
+      return (
+        DATE_BUCKETS.indexOf(a as (typeof DATE_BUCKETS)[number]) -
+        DATE_BUCKETS.indexOf(b as (typeof DATE_BUCKETS)[number])
+      );
     }
     if (a === NOT_SET_GROUP_KEY) return 1;
     if (b === NOT_SET_GROUP_KEY) return -1;
@@ -335,5 +361,7 @@ export function findSoupEntity(
   context: DemoGraphqlContext
 ): SoupEntity | null {
   const mapper = soupEntityMapper(input.entityType);
-  return mapper?.list(context).find((entity) => entity.id === input.entityId) ?? null;
+  return (
+    mapper?.list(context).find((entity) => entity.id === input.entityId) ?? null
+  );
 }

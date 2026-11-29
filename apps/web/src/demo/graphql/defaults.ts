@@ -16,7 +16,11 @@ const TIMESTAMP_FIELD = /(?:At|Now|Time|Timestamp|Date)$/;
 
 function responsePath(info: GraphQLResolveInfo): string {
   const keys: (string | number)[] = [];
-  for (let path: GraphQLResolveInfo['path'] | undefined = info.path; path; path = path.prev) {
+  for (
+    let path: GraphQLResolveInfo['path'] | undefined = info.path;
+    path;
+    path = path.prev
+  ) {
     keys.unshift(path.key);
   }
   return keys.join('.');
@@ -30,7 +34,9 @@ function scalarValue(
   if (typeName === 'ID') {
     return info.fieldName === 'id' && info.parentType.name === 'GraphqlUser'
       ? context.viewerId
-      : ids.uuid(`graphql-default:${context.operationName}:${responsePath(info)}`);
+      : ids.uuid(
+          `graphql-default:${context.operationName}:${responsePath(info)}`
+        );
   }
   if (typeName === 'Int' || typeName === 'Float') return 0;
   if (typeName === 'Boolean') return false;

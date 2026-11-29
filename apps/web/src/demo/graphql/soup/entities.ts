@@ -49,8 +49,6 @@ export type SoupSortMethod =
   | 'NAME';
 
 export type SoupEntityMapper = {
-  /** `GraphqlSoupEntityType`, e.g. `DOCUMENT`. */
-  entityType: string;
   filterKey: SoupFilterKey;
   /**
    * Opt-in types (initiatives, CRM contacts, agent sessions, database rows)
@@ -77,23 +75,32 @@ export type SoupEntityMapper = {
   ): string[];
 };
 
-const MAPPERS = new Map<string, SoupEntityMapper>();
+/** A registered mapper with the entity type it was registered for. */
+export type RegisteredSoupEntity = SoupEntityMapper & { entityType: string };
+
+const MAPPERS = new Map<string, RegisteredSoupEntity>();
 
 /**
  * Makes a domain's entities visible to `user.soup`, `user.groupSoup`,
- * `user.soupEntity` and the REST Soup endpoints.
+ * `user.soupEntity` and the REST Soup endpoints. `entityType` is the
+ * `GraphqlSoupEntityType` (`DOCUMENT`, `CHANNEL`, …) the entities carry.
  */
-export function registerSoupEntity(type: string, mapper: SoupEntityMapper): void {
-  if (MAPPERS.has(type)) {
-    throw new Error(`[demo] Soup entity ${type} is registered twice`);
+export function registerSoupEntity(
+  entityType: string,
+  mapper: SoupEntityMapper
+): void {
+  if (MAPPERS.has(entityType)) {
+    throw new Error(`[demo] Soup entity ${entityType} is registered twice`);
   }
-  MAPPERS.set(type, mapper);
+  MAPPERS.set(entityType, { ...mapper, entityType });
 }
 
-export function soupEntityMappers(): SoupEntityMapper[] {
+export function soupEntityMappers(): RegisteredSoupEntity[] {
   return [...MAPPERS.values()];
 }
 
-export function soupEntityMapper(type: string): SoupEntityMapper | undefined {
-  return MAPPERS.get(type);
+export function soupEntityMapper(
+  entityType: string
+): RegisteredSoupEntity | undefined {
+  return MAPPERS.get(entityType);
 }
