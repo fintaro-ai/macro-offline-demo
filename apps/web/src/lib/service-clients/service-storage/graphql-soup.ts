@@ -1488,7 +1488,7 @@ export function mapGraphqlProperties(
   }));
 }
 
-function mapDocumentSubType(
+export function mapDocumentSubType(
   subType: GraphqlSoupDocument['subType'],
   taskState?: TaskDependencyStateFieldsFragment | null
 ) {
@@ -1551,7 +1551,7 @@ function mcpClientKindFromGraphql(
   return kind ? (MCP_CLIENT_KINDS[kind] ?? null) : null;
 }
 
-function normalizeChannelType(channelType: string) {
+export function normalizeChannelType(channelType: string) {
   return channelType.toLowerCase();
 }
 
@@ -2476,7 +2476,7 @@ export function mapGraphqlNotification(
   };
 }
 
-function mapGraphqlNotifications(
+export function mapGraphqlNotifications(
   notifications: GraphqlNotification[] | undefined
 ) {
   return notifications?.map(mapGraphqlNotification);
