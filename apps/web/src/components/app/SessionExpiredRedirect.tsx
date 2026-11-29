@@ -1,9 +1,8 @@
-import { ROUTER_BASE } from '@app/constants/routerBase';
+import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
 import { reloadApp } from '@app/observability/reload';
 import { clearLocalAuthSession } from '@core/auth/logout';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { confirmSessionExpired } from '@core/util/fetchWithToken';
-import { isTauri } from '@core/util/platform';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import { authKeys, invalidateUserInfo } from '@queries/auth/user-info';
 import { queryClient } from '@queries/client';
@@ -47,7 +46,7 @@ export function SessionExpiredRedirect() {
     // can never reopen in it, so signing back in here would leave email
     // locked. The clear can unmount this component, so this cannot wait for
     // an effect.
-    if (isTauri()) {
+    if (HASH_ROUTING) {
       navigate(destination, { replace: true });
       reloadApp('logout');
     } else {

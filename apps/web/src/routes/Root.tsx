@@ -1,4 +1,4 @@
-import { ROUTER_BASE } from '@app/constants/routerBase';
+import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
 import { usePendingInviteRedemption } from '@app/features/gtm-invite/usePendingInviteRedemption';
 import { GlobalShareInboxConflictDialog } from '@app/features/inbox/ShareInboxConflictDialog';
 import { MeetingSessionProvider } from '@app/features/meetings/meeting-session-provider';
@@ -32,7 +32,6 @@ import { formatTabTitle, tabTitleSignal } from '@core/signal/tabTitle';
 import { setCookie } from '@core/util/cookies';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { licenseChannel } from '@core/util/licenseUpdateBroadcastChannel';
-import { isTauri } from '@core/util/platform';
 import { transformShortIdInUrlPathname } from '@core/util/url';
 import { EntityProvider } from '@entity';
 import { MaybeTauriProvider } from '@macro/tauri';
@@ -280,7 +279,7 @@ export function Root() {
 
 // A router component that correctly handles both the web and tauri routing
 function IsomorphicRouter(props: RouterProps): JSX.Element {
-  if (isTauri()) {
+  if (HASH_ROUTING) {
     return <HashRouter {...props} />;
   }
   return <Router {...props} />;

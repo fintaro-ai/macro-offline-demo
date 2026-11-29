@@ -1,8 +1,15 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { isTauri } from '@core/util/platform';
 
-export const ROUTER_BASE = isTauri() ? '/' : '/app';
+/**
+ * Tauri and demo builds route in the URL hash: their page is served from the
+ * app bundle (or a file), where only `index.html` exists.
+ */
+export const HASH_ROUTING = isTauri() || DEMO_MODE;
 
-export const ROUTER_BASE_CONCAT = isTauri() ? '/' : '/app/';
+export const ROUTER_BASE = HASH_ROUTING ? '/' : '/app';
+
+export const ROUTER_BASE_CONCAT = HASH_ROUTING ? '/' : '/app/';
 
 /**
  * Strip the router base from a `location.pathname` (which includes it, e.g.
