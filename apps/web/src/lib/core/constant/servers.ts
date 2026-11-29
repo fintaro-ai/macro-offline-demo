@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_SERVER_HOSTS, DEMO_SYNC_SERVICE_HOSTS } from '@app/demo/servers';
 import { developmentProxyUrl } from './developmentProxy';
 
 const serverHostLocal: Servers = {
@@ -102,8 +104,10 @@ function resolveProxyOrigin(configured: string | undefined) {
   }
 }
 
-export const SERVER_HOSTS: Servers =
-  import.meta.env.MODE === 'development'
+// Demo builds answer every service inside the page (src/demo/README.md).
+export const SERVER_HOSTS: Servers = DEMO_MODE
+  ? DEMO_SERVER_HOSTS
+  : import.meta.env.MODE === 'development'
     ? selectLocalServers()
     : serverHostRemote;
 
@@ -206,6 +210,7 @@ function selectSyncServiceHost():
   | typeof syncServiceHostRemote
   | typeof syncServiceHostLocal
   | { worker: string; ws: string } {
+  if (DEMO_MODE) return DEMO_SYNC_SERVICE_HOSTS;
   const overrideHost: string | undefined = import.meta.env
     .VITE_SYNC_SERVICE_HOST;
   if (overrideHost) {

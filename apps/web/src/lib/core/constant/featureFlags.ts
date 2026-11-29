@@ -1,3 +1,5 @@
+import { demoFlagValue } from '@app/demo/flags';
+import { DEMO_MODE } from '@app/demo/mode';
 import { analytics } from '@app/lib/analytics';
 
 /**
@@ -84,15 +86,17 @@ function envOverride(env: string | undefined): boolean | undefined {
 export function defineFlag(config: RemoteFlagConfig): RemoteFlag;
 export function defineFlag(config: EnvFlagConfig): EnvFlag;
 export function defineFlag(config: RemoteFlagConfig | EnvFlagConfig): Flag {
+  // Demo builds decide every flag without PostHog (src/demo/flags.ts).
+  const forced = DEMO_MODE ? demoFlagValue(config) : envOverride(config.env);
   if (config.key !== undefined) {
     return {
       key: config.key,
-      override: envOverride(config.env) ?? config.default,
+      override: forced ?? config.default,
     };
   }
 
   return {
-    enabled: envOverride(config.env) ?? config.default ?? false,
+    enabled: forced ?? config.default ?? false,
   };
 }
 
