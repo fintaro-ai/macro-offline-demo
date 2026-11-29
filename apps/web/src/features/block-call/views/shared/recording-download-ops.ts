@@ -40,7 +40,7 @@ export function createRecordingDownloadOps(
       if (!record().recordingUrl) return [];
       return [
         {
-          group: 'file',
+          group: 'share-export',
           get label() {
             return t('entityActions.download');
           },
@@ -54,7 +54,7 @@ export function createRecordingDownloadOps(
       if (!record().sessions[index]?.recordingUrl) return [];
       return [
         {
-          group: 'file',
+          group: 'share-export',
           get label() {
             return t('calls.detailDownloadPart', { number: index + 1 });
           },

@@ -127,7 +127,7 @@ function DatabaseTitleMenu(
     {
       label: t('entityActions.askMacro'),
       icon: ChatWithAgentIcon,
-      group: 'macro',
+      group: 'most-used',
       disabledReason: props.openingChat ? 'Opening the chat…' : undefined,
       action: props.onOpenChat,
     },
@@ -142,7 +142,7 @@ function DatabaseTitleMenu(
           id: row,
           label: t('entityActions.duplicate'),
           icon: DuplicateIcon,
-          group: 'file',
+          group: 'modify',
           action: () => {
             if (!actions.duplicating) actions.onDuplicate();
           },
@@ -156,7 +156,7 @@ function DatabaseTitleMenu(
           id: row,
           label: t('entityActions.rename'),
           icon: RenameIcon,
-          group: 'file',
+          group: 'modify',
           action: () => {
             // iOS raises the keyboard only for a focus inside the tap.
             triggerFocusNewElement(RENAME_FIELD_SELECTOR, { touchOnly: true });
@@ -175,7 +175,7 @@ function DatabaseTitleMenu(
           id: row,
           label: 'Import CSV',
           icon: UploadIcon,
-          group: 'file',
+          group: 'modify',
           action: transfers.chooseCsv,
         };
 
@@ -184,7 +184,7 @@ function DatabaseTitleMenu(
           id: row,
           label: 'Webhooks',
           icon: WebhookIcon,
-          group: 'file',
+          group: 'modify',
           action: transfers.openWebhooks,
         };
 
@@ -193,7 +193,7 @@ function DatabaseTitleMenu(
           id: row,
           label: t('databaseSyncs.syncFrom'),
           icon: ArrowsClockwiseIcon,
-          group: 'file',
+          group: 'modify',
           action: transfers.openSync,
         };
 
@@ -201,7 +201,7 @@ function DatabaseTitleMenu(
         id: row,
         label: 'Download table as CSV',
         icon: DownloadIcon,
-        group: 'file',
+        group: 'share-export',
         action: transfers.exportCsv,
       };
     });

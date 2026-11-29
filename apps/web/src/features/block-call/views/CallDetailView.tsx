@@ -129,7 +129,7 @@ function CallDetailMoreMenu(props: { data: CallDetailData }) {
             icon: ShareIcon,
             action: openShare,
             focusTarget: getShareDrawerRecipientInput,
-            group: 'sharing',
+            group: 'most-used',
           },
         ]}
       />

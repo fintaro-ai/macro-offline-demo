@@ -39,6 +39,7 @@ export function useCallRecordingHeaderTools(record: () => CallRecord) {
   ];
 
   const askMacro: BlockTool = {
+    group: 'most-used',
     label: () => t('entityActions.askMacro'),
     icon: ChatWithAgentIcon,
     action: () =>

@@ -1,3 +1,4 @@
+import type { MenuGroup } from '@core/menu/group-menu-items';
 import { type Component, createContext, useContext } from 'solid-js';
 import type { ColumnTypeMenuProps } from '../components/column-type-menu';
 import type { DatabaseViewColumn } from '../core/database-view';
@@ -6,7 +7,7 @@ import type { DatabaseViewColumn } from '../core/database-view';
 export type ColumnMenuAction = {
   label: string;
   icon: Component<{ class?: string }>;
-  group: string;
+  group: MenuGroup;
   disabled?: boolean;
   /** A field the action shows, focused inside the tap so a phone raises its keyboard. */
   focuses?: string;
