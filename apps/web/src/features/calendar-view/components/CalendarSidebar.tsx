@@ -20,6 +20,7 @@ import {
 import { miniMonthMarkers } from '@app/features/calendar/primitives/mini-month-markers';
 import {
   DEFAULT_CALENDAR_SOURCE,
+  TASKS_CALENDAR_COLOR,
   TEAM_OOO_SOURCE_ID,
 } from '@app/features/calendar/types';
 import { calendarMonthLabel } from '@app/features/calendar/utils/calendar-label';
@@ -52,6 +53,7 @@ import {
   CalendarCreateBookingLinkItem,
   CalendarCreateCallItem,
   CalendarCreateEventItem,
+  CalendarCreateTaskItem,
 } from './CalendarCreateItems';
 import { CalendarCreateMenu } from './CalendarCreateMenu';
 import { ConnectCalendarsPromotion } from './ConnectCalendarsPromotion';
@@ -155,41 +157,68 @@ function UpcomingEventsSection() {
   );
 }
 
+function CalendarTasksToggle() {
+  const calendarView = useCalendarView();
+
+  return (
+    <Checkbox
+      size="sm"
+      checked={calendarView.showDueTasks}
+      onChange={calendarView.setShowDueTasks}
+      title="Show tasks with due dates"
+      class="flex h-(--sidebar-row-height) w-full min-w-0 gap-3 rounded-lg px-(--sidebar-item-inset) text-sm text-ink-muted hover:bg-hover hover:text-ink touch:h-11"
+    >
+      <Checkbox.Control />
+      <Checkbox.Label class="flex min-w-0 flex-1 items-center gap-2">
+        <span
+          aria-hidden="true"
+          class="size-2.5 shrink-0 rounded-sm"
+          style={{ 'background-color': TASKS_CALENDAR_COLOR }}
+        />
+        <span class="min-w-0 flex-1 truncate">Tasks</span>
+      </Checkbox.Label>
+    </Checkbox>
+  );
+}
+
 function CalendarSourcesSection() {
   const calendarView = useCalendarView();
   const setCalendarColor = useSetCalendarColor();
   const [open, setOpen] = createSignal(true);
+  const showAccounts = () =>
+    calendarView
+      .sources()
+      .some((source) => source.id !== DEFAULT_CALENDAR_SOURCE.id);
 
   return (
-    <Show
-      when={calendarView
-        .sources()
-        .some((source) => source.id !== DEFAULT_CALENDAR_SOURCE.id)}
+    <CollapsibleSection.Root
+      sectionId="calendars"
+      sectionLabel="Calendars"
+      open={open()}
+      onOpenChange={setOpen}
     >
-      <CollapsibleSection.Root
-        sectionId="calendars"
-        sectionLabel="Calendars"
-        open={open()}
-        onOpenChange={setOpen}
-      >
-        <CollapsibleSection.Header>
-          <CollapsibleSection.Trigger>
-            <span class="min-w-0 truncate">Calendars</span>
-            <CollapsibleSection.Indicator />
-          </CollapsibleSection.Trigger>
-        </CollapsibleSection.Header>
-        <CollapsibleSection.Content>
-          <SourceControls
-            ref={tourTarget(CALENDAR_TOUR.sources)}
-            sources={calendarView.sources()}
-            isVisible={calendarView.isSourceVisible}
-            onVisibilityChange={calendarView.setSourceVisibility}
-            onGroupVisibilityChange={calendarView.setSourcesVisibility}
-            onColorChange={setCalendarColor}
-          />
-        </CollapsibleSection.Content>
-      </CollapsibleSection.Root>
-    </Show>
+      <CollapsibleSection.Header>
+        <CollapsibleSection.Trigger>
+          <span class="min-w-0 truncate">Calendars</span>
+          <CollapsibleSection.Indicator />
+        </CollapsibleSection.Trigger>
+      </CollapsibleSection.Header>
+      <CollapsibleSection.Content>
+        <div class="flex min-w-0 flex-col gap-(--sidebar-row-gap)">
+          <Show when={showAccounts()}>
+            <SourceControls
+              ref={tourTarget(CALENDAR_TOUR.sources)}
+              sources={calendarView.sources()}
+              isVisible={calendarView.isSourceVisible}
+              onVisibilityChange={calendarView.setSourceVisibility}
+              onGroupVisibilityChange={calendarView.setSourcesVisibility}
+              onColorChange={setCalendarColor}
+            />
+          </Show>
+          <CalendarTasksToggle />
+        </div>
+      </CollapsibleSection.Content>
+    </CollapsibleSection.Root>
   );
 }
 
@@ -410,6 +439,7 @@ function DesktopCalendarSidebar() {
           presentation="sidebar"
         >
           <CalendarCreateEventItem onSelect={closeOverlay} />
+          <CalendarCreateTaskItem onSelect={closeOverlay} />
           <CalendarCreateCallItem onSelect={closeOverlay} />
           <CalendarCreateBookingLinkItem onSelect={closeOverlay} />
         </CalendarCreateMenu>

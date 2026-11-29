@@ -1,4 +1,6 @@
 import { CreateMenuItem } from '@app/components/view-shell/CreateMenuItem';
+import { useCalendarPager } from '@app/features/calendar/components/CalendarPagerContext';
+import { useCalendarView } from '@app/features/calendar/components/CalendarViewContext';
 import {
   bookingLinksSearch,
   bookingLinksSearchCodec,
@@ -6,11 +8,14 @@ import {
 import { t } from '@app/lib/i18n';
 import { useNavigate as useSplitNavigate } from '@app/lib/split-router';
 import { bookingLinksRoute } from '@app/routes/routes';
+import { useSplitLayout } from '@components/app/split-layout/layout';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
+import CheckSquareIcon from '@icon/system/regular/check-square.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
 import PhoneIcon from '@icon/system/regular/phone.svg';
 import { useNavigate } from '@solidjs/router';
+import { startOfDay } from 'date-fns';
 import { useOpenEventComposer } from './use-open-event-composer';
 
 type CreateItemProps = { onSelect?: () => void };
@@ -27,6 +32,33 @@ export function CalendarCreateEventItem(props: CreateItemProps) {
       onSelect={() => {
         props.onSelect?.();
         fireAndForget(openEventComposer(), 'calendar');
+      }}
+    />
+  );
+}
+
+export function CalendarCreateTaskItem(props: CreateItemProps) {
+  const calendarPager = useCalendarPager();
+  const calendarView = useCalendarView();
+  const { popoverSplit } = useSplitLayout();
+
+  return (
+    <CreateMenuItem
+      icon={CheckSquareIcon}
+      title={t('create.taskLabel')}
+      description={t('create.guideTask')}
+      closeOnSelect
+      onSelect={() => {
+        props.onSelect?.();
+        const due = startOfDay(calendarPager.navigationDate() ?? new Date());
+        popoverSplit({
+          type: 'component',
+          id: 'task-compose',
+          params: {
+            initialDueDate: due,
+            onSuccess: () => calendarView.setShowDueTasks(true),
+          },
+        });
       }}
     />
   );
