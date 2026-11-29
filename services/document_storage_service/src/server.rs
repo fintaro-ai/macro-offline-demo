@@ -2574,6 +2574,11 @@ async fn run_server() -> anyhow::Result<()> {
             macro_service_urls::AppServiceUrl::new()?,
         ),
     ));
+    let dashboard_service = Arc::new(dashboards::domain::service::DashboardServiceImpl::new(
+        dashboards::outbound::pg_dashboard_repo::PgDashboardRepo::new(db.clone()),
+        dashboards::outbound::access::EntityDashboardAccess(entity_access_service.clone()),
+        dashboards::outbound::gate::FlaggedDashboards(flags.clone()),
+    ));
     let user_api_key_service = Arc::new(UserApiKeyServiceImpl::new(PgUserApiKeysRepo::new(
         db.clone(),
     )));
@@ -2965,6 +2970,10 @@ async fn run_server() -> anyhow::Result<()> {
         time_report_state,
         account_manager_state: AccountManagerRouterState::new(
             account_manager_service,
+            authorization_state.clone(),
+        ),
+        dashboard_state: dashboards::inbound::axum_router::DashboardRouterState::new(
+            dashboard_service,
             authorization_state.clone(),
         ),
         user_api_key_state: UserApiKeyRouterState::new(

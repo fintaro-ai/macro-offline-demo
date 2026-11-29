@@ -43,6 +43,7 @@ import { BasePathComponent } from './BasePath';
 import {
   ActivityRouteView,
   AgentScreenRouteView,
+  AgentDashboardRouteView,
   AgentsRouteView,
   BookingLinksRouteView,
   CalendarRouteView,
@@ -54,6 +55,7 @@ import {
   ChannelDetailRouteView,
   ChannelsRouteView,
   CompaniesRouteView,
+  DashboardRouteView,
   DriveCallRouteView,
   DriveDetailView,
   DriveRouteView,
@@ -104,6 +106,7 @@ import {
   agentChatsRoute,
   agentConnectRoute,
   agentScreenRoute,
+  agentDashboardRoute,
   agentSetupDoneRoute,
   agentSetupRoute,
   agentSignupRoute,
@@ -139,6 +142,7 @@ import {
   crmRecordRoute,
   crmRetiredDatabaseRoute,
   crmRetiredRecordDatabasesRoute,
+  dashboardRoute,
   debugRoutes,
   driveCallRoute,
   driveFolderDocumentRoute,
@@ -404,6 +408,11 @@ export function appRouteElements(): JSX.Element {
         <Route definition={forYouRoute} component={ForYouRouteView} />
         <Route definition={activityRoute} component={ActivityRouteView} />
         <Route definition={passwordsRoute} component={PasswordsRouteView} />
+        <Route
+          definition={agentDashboardRoute}
+          component={AgentDashboardRouteView}
+        />
+        <Route definition={dashboardRoute} component={DashboardRouteView} />
         <Route
           definition={notificationsRoute}
           component={NotificationsRouteView}

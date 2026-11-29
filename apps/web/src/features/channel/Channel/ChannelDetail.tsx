@@ -8,6 +8,7 @@ import {
 } from '@app/components/priority-collapse/PriorityCollapseOverflowSensor';
 import { useViewTabHotkeys, ViewShell } from '@app/components/view-shell';
 import { AccountManagerRequestButton } from '@app/features/account-manager/account-manager-request-button';
+import { AgentDashboardButton } from '@app/features/agent-dashboards/agent-dashboard-button';
 import {
   DmScreenButton,
   useDmScreenHarnessId,
@@ -270,6 +271,9 @@ export function ChannelDetailActions(
         </DebugSuspense>
       </Show>
       <Show when={channelType() === ChannelType.direct_message}>
+        <DebugSuspense name="ChannelDetail.agent-dashboard">
+          <AgentDashboardButton channelId={props.channelId} />
+        </DebugSuspense>
         <DebugSuspense name="ChannelDetail.account-manager">
           <AccountManagerRequestButton channelId={props.channelId} />
         </DebugSuspense>

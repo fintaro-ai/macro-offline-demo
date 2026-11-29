@@ -26,6 +26,7 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | [agent-screen.md](agent-screen.md) | An agent teammate's computer screen: route, entry points, watching, take over and hand back |
 | [crm.md](crm.md) | Customers (CRM) |
 | [passwords.md](passwords.md) | Team vault, inline editing, sharing and recent sign-in |
+| [agent-dashboards.md](agent-dashboards.md) | Agent account pages and dashboards: routes, states, the DM entry point, and how an agent sets one up |
 | [pull-requests.md](pull-requests.md) | Pull request review |
 | [activity.md](activity.md) | Activity |
 | [notifications.md](notifications.md) | Notifications |

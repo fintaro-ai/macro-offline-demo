@@ -4350,6 +4350,7 @@ export type Widget_Deserialize =
    */
   | ({ type: 'md'; markdown: string } & {
       agentId?: never;
+  | ({ type: 'md'; id?: string; markdown: string } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4385,6 +4386,7 @@ export type Widget_Deserialize =
   /**  A chronological sequence of events. Great for "what happened" answers. */
   | ({
       type: 'timeline';
+      id?: string;
       title?: string;
       events: TimelineEvent_Deserialize[];
     } & {
@@ -4426,6 +4428,7 @@ export type Widget_Deserialize =
    */
   | ({
       type: 'list';
+      id?: string;
       title?: string;
       source: ListSource_Deserialize;
       /**  Group rows by a facet. */
@@ -4466,6 +4469,7 @@ export type Widget_Deserialize =
   /**  A single channel message with surrounding context. */
   | ({
       type: 'channelMessage';
+      id?: string;
       /**  The channel the message belongs to. */
       channelId: string;
       /**  The message to render. */
@@ -4510,6 +4514,12 @@ export type Widget_Deserialize =
    */
   | ({ type: 'events'; title?: string; events: AgendaEvent_Deserialize[] } & {
       agentId?: never;
+  | ({
+      type: 'events';
+      id?: string;
+      title?: string;
+      events: AgendaEvent_Deserialize[];
+    } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4550,6 +4560,7 @@ export type Widget_Deserialize =
    */
   | ({ type: 'cards'; title?: string; items: CardItem[] } & {
       agentId?: never;
+  | ({ type: 'cards'; id?: string; title?: string; items: CardItem[] } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4589,6 +4600,12 @@ export type Widget_Deserialize =
    */
   | ({ type: 'tags'; title?: string; tags: TagNode_Deserialize[] } & {
       agentId?: never;
+  | ({
+      type: 'tags';
+      id?: string;
+      title?: string;
+      tags: TagNode_Deserialize[];
+    } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4628,6 +4645,7 @@ export type Widget_Deserialize =
    */
   | ({ type: 'agentUpdates'; items: AgentUpdateItem[] } & {
       agentId?: never;
+  | ({ type: 'agentUpdates'; id?: string; items: AgentUpdateItem[] } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4708,6 +4726,7 @@ export type Widget_Deserialize =
   /**  A nestable flex container of widgets. */
   | ({
       type: 'container';
+      id?: string;
       direction?: Direction;
       /**  Tailwind-ish gap step, 0-8. Defaults to 3. */
       gap?: Gap;
@@ -5129,6 +5148,7 @@ export type Widget_Serialize =
    */
   | ({ type: 'md'; markdown: string } & {
       agentId?: never;
+  | ({ type: 'md'; id?: string; markdown: string } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5164,6 +5184,12 @@ export type Widget_Serialize =
   /**  A chronological sequence of events. Great for "what happened" answers. */
   | ({ type: 'timeline'; title?: string; events: TimelineEvent_Serialize[] } & {
       agentId?: never;
+  | ({
+      type: 'timeline';
+      id?: string;
+      title?: string;
+      events: TimelineEvent_Serialize[];
+    } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5201,6 +5227,7 @@ export type Widget_Serialize =
    */
   | ({
       type: 'list';
+      id?: string;
       title?: string;
       source: ListSource_Serialize;
       /**  Group rows by a facet. */
@@ -5241,6 +5268,7 @@ export type Widget_Serialize =
   /**  A single channel message with surrounding context. */
   | ({
       type: 'channelMessage';
+      id?: string;
       /**  The channel the message belongs to. */
       channelId: string;
       /**  The message to render. */
@@ -5285,6 +5313,12 @@ export type Widget_Serialize =
    */
   | ({ type: 'events'; title?: string; events: AgendaEvent_Serialize[] } & {
       agentId?: never;
+  | ({
+      type: 'events';
+      id?: string;
+      title?: string;
+      events: AgendaEvent_Serialize[];
+    } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5325,6 +5359,7 @@ export type Widget_Serialize =
    */
   | ({ type: 'cards'; title?: string; items: CardItem[] } & {
       agentId?: never;
+  | ({ type: 'cards'; id?: string; title?: string; items: CardItem[] } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5364,6 +5399,12 @@ export type Widget_Serialize =
    */
   | ({ type: 'tags'; title?: string; tags: TagNode_Serialize[] } & {
       agentId?: never;
+  | ({
+      type: 'tags';
+      id?: string;
+      title?: string;
+      tags: TagNode_Serialize[];
+    } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5403,6 +5444,7 @@ export type Widget_Serialize =
    */
   | ({ type: 'agentUpdates'; items: AgentUpdateItem[] } & {
       agentId?: never;
+  | ({ type: 'agentUpdates'; id?: string; items: AgentUpdateItem[] } & {
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5483,6 +5525,7 @@ export type Widget_Serialize =
   /**  A nestable flex container of widgets. */
   | ({
       type: 'container';
+      id?: string;
       direction?: Direction;
       /**  Tailwind-ish gap step, 0-8. Defaults to 3. */
       gap?: Gap;
