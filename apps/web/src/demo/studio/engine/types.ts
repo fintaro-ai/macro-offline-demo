@@ -61,7 +61,13 @@ export type BrandKit = {
     scaleRatio?: number;      // modular scale for headings
     headingWeight?: number; bodyWeight?: number;
   };
-  shape: { radius: number /* px, base control radius */; density: 'compact' | 'default' | 'comfortable'; borderWidth?: number; shadow?: 'none' | 'soft' | 'default' | 'strong' };
+  shape: {
+    radius: number /* px, base control radius */; density: 'compact' | 'default' | 'comfortable'; borderWidth?: number; shadow?: 'none' | 'soft' | 'default' | 'strong';
+    /** Engine extension: corners of buttons and single-line inputs. The app's own are pills (default). */
+    controls?: 'pill' | 'rounded' | 'square';
+    /** Engine extension: primary buttons in the brand colour instead of the app's solid neutral (default). */
+    primaryButton?: 'neutral' | 'brand';
+  };
   voice?: { tone?: { de?: string; en?: string }; doList?: string[]; dontList?: string[] };
   /** free-form extras the importer found (raw CSS vars, detected fonts) */
   extras?: Record<string, unknown>;
@@ -73,4 +79,39 @@ export type ContrastResult = {
   ratio: number;            // WCAG 2.x contrast ratio 1…21
   apcaLc: number;           // APCA lightness contrast (signed)
   aaNormal: boolean; aaLarge: boolean; aaaNormal: boolean; aaaLarge: boolean; uiComponent: boolean; // >= 3:1
+};
+
+// ---------------------------------------------------------------------------
+// Engine types (additive; everything above is the shared contract).
+
+/** One appearance of a kit; matches the app theme's `mode`. */
+export type ThemeMode = 'light' | 'dark';
+
+export type ScaleStep = keyof ColorScale;
+
+/** The generated scales of a kit; `secondary` and `accent` only when the kit has those colours. */
+export type BrandScales = {
+  primary: ColorScale;
+  neutral: ColorScale;
+  secondary?: ColorScale;
+  accent?: ColorScale;
+};
+
+/**
+ * A font file someone uploaded in the studio (TTF, OTF, WOFF, WOFF2). Kept in
+ * the brand state; a kit names it through `FontRef.fileIds` with `source: 'uploaded'`.
+ */
+export type UploadedFont = {
+  id: string;
+  /** The CSS family name the face registers under. */
+  family: string;
+  fileName: string;
+  format: 'woff2' | 'woff' | 'truetype' | 'opentype';
+  /** CSS `font-weight` descriptor, e.g. `'400'` or `'100 900'`. */
+  weight: string;
+  style: 'normal' | 'italic';
+  /** The file, base64 without a `data:` prefix. */
+  base64: string;
+  size: number;
+  createdAt: string;
 };
