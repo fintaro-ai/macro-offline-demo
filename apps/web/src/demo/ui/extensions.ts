@@ -37,6 +37,8 @@ export type DemoLiveEvent = {
   label: () => string;
   /** False greys the event out, e.g. while the domain's data is missing. */
   available?: () => boolean;
+  /** Holds a slot until a domain registers an event of the same kind. */
+  fallback?: boolean;
   run: () =>
     | DemoLiveEventResult
     | undefined
@@ -84,18 +86,23 @@ export function registerDemoLiveEvent(event: DemoLiveEvent): () => void {
 }
 
 /**
- * The registered live events, in order (reactive). For the built-in kinds
- * the last registered event wins, so a domain replaces the shell's default.
+ * The registered live events, in order (reactive). Each built-in kind shows
+ * one event: the last registered one, a domain's before the shell's
+ * fallback, whichever loaded first.
  */
 export function demoLiveEvents(): readonly DemoLiveEvent[] {
   const events = liveEvents();
-  const latestOfKind = new Map<DemoLiveEventKind, DemoLiveEvent>();
+  const shown = new Map<DemoLiveEventKind, DemoLiveEvent>();
   for (const event of events) {
-    if (event.kind !== 'other') latestOfKind.set(event.kind, event);
+    if (event.kind === 'other') continue;
+    const current = shown.get(event.kind);
+    if (!current || current.fallback || !event.fallback) {
+      shown.set(event.kind, event);
+    }
   }
   return byOrder(
     events.filter(
-      (event) => event.kind === 'other' || latestOfKind.get(event.kind) === event
+      (event) => event.kind === 'other' || shown.get(event.kind) === event
     )
   );
 }

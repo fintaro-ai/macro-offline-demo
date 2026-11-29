@@ -35,6 +35,7 @@ for (const [index, kind] of LIVE_EVENT_SLOTS.entries()) {
     kind,
     order: index + 1,
     label: SLOT_LABELS[kind],
+    fallback: true,
     available: () => false,
     run: () => undefined,
   });
