@@ -13,6 +13,7 @@ pub mod connection;
 pub mod control;
 pub mod error;
 pub mod events;
+pub mod launch;
 pub mod lifecycle;
 /// Lifecycle events as their owner's activity.
 pub mod lifecycle_activity;

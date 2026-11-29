@@ -845,37 +845,6 @@ export type BookingEventTypeId = string;
  * The supported meaning of qualification at the booking step.
  */
 export type Qualification = 'advisory' | 'required';
-export type SessionAwareSearchResult =
-  | (DocumentSearchResponseItemWithMetadata & {
-      type: 'document';
-    })
-  | (ChatSearchResponseItemWithMetadata & {
-      type: 'chat';
-    })
-  | (EmailSearchResponseItemWithMetadata & {
-      type: 'email';
-    })
-  | (ChannelMessageSearchResponseItem & {
-      type: 'channelMessage';
-    })
-  | (ChannelNameSearchResponseItem & {
-      type: 'channel';
-    })
-  | (ProjectSearchResponseItemWithMetadata & {
-      type: 'project';
-    })
-  | (CallRecordSearchResponseItemWithMetadata & {
-      type: 'call';
-    })
-  | (CrmCompanySearchResponseItem & {
-      type: 'company';
-    })
-  | (CalendarEventSearchResponseItemWithMetadata & {
-      type: 'calendarEvent';
-    })
-  | (AgentSessionSearchResponseItem & {
-      type: 'agentSession';
-    });
 /**
  * Outcome describes actual completion, including uncertain interrupted work.
  */
@@ -5133,6 +5102,37 @@ export type ToolActivityAction =
       };
       type: 'unknown';
     };
+export type SessionAwareSearchResult =
+  | (DocumentSearchResponseItemWithMetadata & {
+      type: 'document';
+    })
+  | (ChatSearchResponseItemWithMetadata & {
+      type: 'chat';
+    })
+  | (EmailSearchResponseItemWithMetadata & {
+      type: 'email';
+    })
+  | (ChannelMessageSearchResponseItem & {
+      type: 'channelMessage';
+    })
+  | (ChannelNameSearchResponseItem & {
+      type: 'channel';
+    })
+  | (ProjectSearchResponseItemWithMetadata & {
+      type: 'project';
+    })
+  | (CallRecordSearchResponseItemWithMetadata & {
+      type: 'call';
+    })
+  | (CrmCompanySearchResponseItem & {
+      type: 'company';
+    })
+  | (CalendarEventSearchResponseItemWithMetadata & {
+      type: 'calendarEvent';
+    })
+  | (AgentSessionSearchResponseItem & {
+      type: 'agentSession';
+    });
 
 /**
  * Add another web domain an organization uses (a school's .edu and .com, say) to an existing CRM company, so its mail and new contacts are filed under that company instead of a separate one. The company keeps its name and primary domain. Refused for personal email providers, and for a domain another company of the team already tracks: the error names that company. Safe to repeat.
@@ -7169,6 +7169,7 @@ export interface DispatchedCodingAgent {
 }
 /**
  * Create a reusable booking page, not a calendar meeting. First use ListBookingLinks to discover a suitable existing link or reuse availability. Supply a full draft with all seven weekdays (Sunday=0), IANA time zone, and real host IDs; personal links use the authenticated user and individual mode. For a team use a real team ID and collective or roundRobin mode. Set enabled only when the user wants to accept bookings. No invitations are sent by creating a link. Repeating an identical draft with the same slug reuses the saved link; a different draft at that slug conflicts. Create or edit booking links only after conversational confirmation, with no review card or interactive form. First explain all proposed details clearly in your reply: personal or team ownership, named hosts and who attends, meeting name, description, duration, location, Macro call, or Google Meet, the calendar account bookings land on (when not the primary one), time zone, weekly hours and date exceptions, link name, buffers, minimum notice, booking window, slot interval, daily limit, guest questions and whether bookings are enabled. Ask whether to proceed and stop. Only in a later turn after the user approves that specific proposal, call this tool with their approving reply quoted verbatim in userConfirmation. The original request is not confirmation; never invent or paraphrase approval. Never ask the user for teamId, host IDs, schedule IDs, revisions or JSON: discover IDs with ListBookingLinks and ListTeamMembers. Default to personal ownership unless a team is requested, and clarify ambiguous choices by name. After execution, share the saved URL with an <m-booking-link-mention> chip (profileId/slug/url from the result), not a bare URL. Returns actual saved IDs, revision, full draft and shareable URL. Manual approval must be false; guest booking requires a connected, synced writable calendar. For video, set macroCall (preferred) or googleMeet, never both. Booking a macroCall link creates the call and attaches its join link to the invitation.
+ * Create a reusable booking page, not a calendar meeting. First use ListBookingLinks to discover a suitable existing link or reuse availability. Supply a full draft with all seven weekdays (Sunday=0), IANA time zone, and real host IDs; personal links use the authenticated user and individual mode. For a team use a real team ID and collective or roundRobin mode. Set enabled only when the user wants to accept bookings. No invitations are sent by creating a link. Repeating an identical draft with the same slug reuses the saved link; a different draft at that slug conflicts. Create or edit booking links only after conversational confirmation, with no review card or interactive form. First explain all proposed details clearly in your reply: personal or team ownership, named hosts and who attends, meeting name, description, duration, location, Macro call, or Google Meet, time zone, weekly hours and date exceptions, link name, buffers, minimum notice, booking window, slot interval, daily limit, guest questions and whether bookings are enabled. Ask whether to proceed and stop. Only in a later turn after the user approves that specific proposal, call this tool with their approving reply quoted verbatim in userConfirmation. The original request is not confirmation; never invent or paraphrase approval. Never ask the user for teamId, host IDs, schedule IDs, revisions or JSON: discover IDs with ListBookingLinks and ListTeamMembers. Default to personal ownership unless a team is requested, and clarify ambiguous choices by name. After execution, share the saved URL with an <m-booking-link-mention> chip (profileId/slug/url from the result), not a bare URL. Returns actual saved IDs, revision, full draft and shareable URL. Manual approval must be false; guest booking requires a connected, synced writable calendar. For video, set macroCall (preferred) or googleMeet, never both. Booking a macroCall link creates the call and attaches its join link to the invitation.
  */
 export interface CreateBookingLink {
   /**
@@ -7877,66 +7878,17 @@ export interface BookingTarget {
   eventTypeId: BookingEventTypeId;
 }
 /**
- * ChatSearchResponse object with channel metadata we fetch from macrodb. we don't store these
- * timestamps in opensearch as they would require us to update each chat message record for the chat
- * every time the chat updates (specifically for updated_at and viewed_at)
+ * Start a new session with a coding or chat agent from ListAgents. Provide the agent botId and a self-contained initial prompt. Retired in favor of StartAgentSession.
  */
-export interface ChatSearchResponseItemWithMetadata {
+export interface CreateAgentSession {
   /**
-   * Metadata from the database. None if the chat doesn't exist in the database.
+   * Agent persona botId from ListAgents.
    */
-  metadata?: ChatMetadata | null;
+  agentId: string;
   /**
-   * Standardized fields that all item types will share.
-   * These field names are being aligned across all item types
-   * for consistency in our data model.
+   * Complete initial task and relevant context.
    */
-  id: string;
-  name: string;
-  owner_id: string;
-  /**
-   * The id of the chat
-   */
-  chat_id: string;
-  /**
-   * The id of the creator of the chat
-   */
-  user_id: string;
-  /**
-   * The search results for the chat
-   * This may be empty if the search result match was on the chat title only
-   */
-  chat_search_results: ChatMessageSearchResult[];
-}
-/**
- * Metadata for a chat fetched from the database
- */
-export interface ChatMetadata {
-  created_at: string;
-  updated_at: string;
-  viewed_at?: string | null;
-  project_id?: string | null;
-  deleted_at?: string | null;
-}
-/**
- * A chat match for a given message id
- */
-export interface ChatMessageSearchResult {
-  /**
-   * The chat message id for the chat
-   * This is only present if the search match was on the chat message content
-   */
-  chat_message_id?: string | null;
-  /**
-   * The role of the chat message
-   * This is only present if the search match was on the chat message content
-   */
-  role?: string | null;
-  highlight: SearchHighlight;
-  /**
-   * The score of the result
-   */
-  score?: number | null;
+  prompt: string;
 }
 /**
  * Every mutation reports its result; no execution history is retained.
@@ -9222,19 +9174,6 @@ export interface ConnectorTool {
    * What the action supports.
    */
   description: string;
-}
-/**
- * Start a new coding agent session for a task using an agent returned by ListCodingAgents. Pass a self-contained task with the relevant repository, requirements, findings, and acceptance criteria; the coding agent does not inherit this conversation. Returns a live session reference after its first prompt is accepted, not completed code. Dispatch once per task and do not retry automatically after an uncertain failure.
- */
-export interface DispatchCodingAgent {
-  /**
-   * The id of the best-suited coding agent from ListCodingAgents
-   */
-  agent_id: string;
-  /**
-   * Self-contained coding task, including the repository, relevant context, requirements, and desired outcome
-   */
-  prompt: string;
 }
 /**
  * Make a copy of a document (including a task) or a database, owned by the user, as the Duplicate action in the app does. A database copy has every table, column, view and row, except relation columns into other databases the user cannot view, which it leaves out; its sharing, forms and history stay with the original. Requires view access to the original. Returns the copy's id.
@@ -12499,6 +12438,7 @@ export interface CodingAgent {
 }
 /**
  * List the CRM companies tracked by the authenticated user's team, sorted by most recent interaction. Each row includes the company id, name, domains, last interaction time, and the company's own Stage / Owner / Revenue properties when set (not a pipeline deal's). Use the filters to narrow results: `search` for name/domain text, `stage` for the company's own Stage property, `owner_user_id` for companies owned by a user. Use GetCompany for one company's full details (contacts + all properties), and SetEntityProperty with entity_type=company to change the company's own Stage / Owner / Revenue or custom properties. Deals in a pipeline have their own stage and fields, separate from these: use FindPipelineEntries and UpdatePipelineEntries for them. Where GetCompany, SetEntityProperty or the pipeline tools are absent, do the same through ExecuteCode: macro.crm.companyById(), the company's properties() and setProperty(), and the macro.crm.pipelines handles.
+ * List the CRM companies tracked by the authenticated user's team, sorted by most recent interaction. Each row includes the company id, name, domains, last interaction time, and the company's own Stage / Owner / Revenue properties when set (not a pipeline deal's). Use the filters to narrow results: `search` for name/domain text, `stage` for the company's own Stage property, `owner_user_id` for companies owned by a user. Use GetCompany for one company's full details (contacts + all properties), and SetEntityProperty with entity_type=company to change the company's own Stage / Owner / Revenue or custom properties. Deals in a pipeline have their own stage and fields, separate from these: use FindPipelineEntries and UpdatePipelineEntries for them.
  */
 export interface ListCompanies {
   /**
@@ -16520,6 +16460,120 @@ export interface ShareWithChannelResponse {
   summary: string;
 }
 /**
+ * Start an agent session with a self-contained task. Select a saved agent by its exact name, mention handle, or bot id (use ListAgents for configuration), or use cursor for the Cursor integration. Omit agent to start an in-memory session with an optional model. Saved agents retain their instructions and connected apps. Returns a live session reference once the first prompt is accepted, not the completed task. Do not automatically retry an uncertain launch.
+ */
+export interface StartAgentSession {
+  /**
+   * Exact agent name, mention handle, or bot UUID. Omit for an in-memory model session.
+   */
+  agent?: string | null;
+  /**
+   * Complete task and context; the child does not inherit the conversation.
+   */
+  prompt: string;
+  /**
+   * Optional model override; otherwise use the persona's configured model.
+   */
+  model?: string | null;
+  /**
+   * Explicit GitHub repository URL for Cursor; task text does not select a repository.
+   */
+  repo_url?: string | null;
+  /**
+   * Starting branch; requires repo_url and a runtime that supports branch selection.
+   */
+  repo_branch?: string | null;
+}
+/**
+ * A newly opened session whose first prompt has been accepted.
+ */
+export interface DispatchedCodingAgent {
+  /**
+   * Session to show in a magic chip.
+   */
+  agent_session_id: string;
+  /**
+   * Persona that owns the session's identity.
+   */
+  agent_id: string;
+  /**
+   * Persona display name.
+   */
+  agent_name: string;
+}
+/**
+ * Use a text editor in a sandboxed environment using Claude's built-in code execution tool. Its files live only in the sandbox: to create a document or file for the user, use CreateDocument.
+ */
+export interface TextEditorCodeExecution {
+  /**
+   * The text editing instruction.
+   */
+  input: string;
+}
+/**
+ * Response from text_editor_code_execution tool
+ */
+export interface TextEditorCodeExecutionResponse {
+  tool_use_id: string;
+  content: TextEditorCodeExecutionContent;
+}
+/**
+ * Result from text editor operations (view, create, str_replace)
+ * Fields are optional as different operations return different fields
+ */
+export interface TextEditorCodeExecutionResult {
+  /**
+   * Type of file (e.g., "text")
+   */
+  file_type?: string | null;
+  /**
+   * File content (for view operations)
+   */
+  content?: string | null;
+  /**
+   * Number of lines returned
+   */
+  numLines?: number | null;
+  /**
+   * Starting line number
+   */
+  startLine?: number | null;
+  /**
+   * Total lines in file
+   */
+  totalLines?: number | null;
+  /**
+   * Whether the file already existed (true = update, false = create)
+   */
+  is_file_update?: boolean | null;
+  /**
+   * Old content start line
+   */
+  oldStart?: number | null;
+  /**
+   * Number of old lines changed
+   */
+  oldLines?: number | null;
+  /**
+   * New content start line
+   */
+  newStart?: number | null;
+  /**
+   * Number of new lines
+   */
+  newLines?: number | null;
+  /**
+   * Diff lines (prefixed with +/-)
+   */
+  lines?: string[] | null;
+}
+/**
+ * Error from text editor code execution
+ */
+export interface TextEditorCodeExecutionToolError {
+  error_code: CodeExecutionErrorCode;
+}
+/**
  * Change an agent session's link, team, or channel sharing as its owner. Omitted settings remain unchanged; off revokes that grant. Requires an explicit user request to change sharing. Private persona conversations cannot be shared. Returns the resulting settings.
  */
 export interface UpdateAgentSessionSharing {
@@ -17385,6 +17439,75 @@ export interface MessageWithAttachments {
   attachmentIds: string[];
 }
 export interface Subagent {
+/**
+ * Metadata for a chat fetched from the database
+ */
+export interface ChatMetadata {
+  created_at: string;
+  updated_at: string;
+  viewed_at?: string | null;
+  project_id?: string | null;
+  deleted_at?: string | null;
+}
+/**
+ * A chat match for a given message id
+ */
+export interface ChatMessageSearchResult {
+  /**
+   * The chat message id for the chat
+   * This is only present if the search match was on the chat message content
+   */
+  chat_message_id?: string | null;
+  /**
+   * The role of the chat message
+   * This is only present if the search match was on the chat message content
+   */
+  role?: string | null;
+  highlight: SearchHighlight;
+  /**
+   * The score of the result
+   */
+  score?: number | null;
+}
+/**
+ * ChatSearchResponse object with channel metadata we fetch from macrodb. we don't store these
+ * timestamps in opensearch as they would require us to update each chat message record for the chat
+ * every time the chat updates (specifically for updated_at and viewed_at)
+ */
+export interface ChatSearchResponseItemWithMetadata {
+  /**
+   * Metadata from the database. None if the chat doesn't exist in the database.
+   */
+  metadata?: ChatMetadata | null;
+  /**
+   * Standardized fields that all item types will share.
+   * These field names are being aligned across all item types
+   * for consistency in our data model.
+   */
+  id: string;
+  name: string;
+  owner_id: string;
+  /**
+   * The id of the chat
+   */
+  chat_id: string;
+  /**
+   * The id of the creator of the chat
+   */
+  user_id: string;
+  /**
+   * The search results for the chat
+   * This may be empty if the search result match was on the chat title only
+   */
+  chat_search_results: ChatMessageSearchResult[];
+}
+/**
+ * Delegate a task to a subagent that can independently use tools to research and complete it. The subagent has access to search, documents, properties, calls, and channel tools. Use this for tasks that require multiple tool calls or independent research.
+ */
+export interface Subagent {
+  /**
+   * A detailed description of the task for the subagent to complete. Be specific about what information to find or what action to take.
+   */
   task: string;
 }
 export interface SubagentResponse {
@@ -17555,4 +17678,58 @@ export interface ToolActivityEvent {
    * When the action occurred.
    */
   occurredAt: string;
+/**
+ * Start a new coding agent session for a task using an agent returned by ListCodingAgents. Pass a self-contained task with the relevant repository, requirements, findings, and acceptance criteria; the coding agent does not inherit this conversation. Returns a live session reference after its first prompt is accepted, not completed code. Dispatch once per task and do not retry automatically after an uncertain failure.
+ */
+export interface DispatchCodingAgent {
+  /**
+   * The id of the best-suited coding agent from ListCodingAgents
+   */
+  agent_id: string;
+  /**
+   * Self-contained coding task, including the repository, relevant context, requirements, and desired outcome
+   */
+  prompt: string;
+}
+/**
+ * Find the coding agents available to the current user. Call this before delegating coding work. Choose an agent using its name, description, instructions, runtime, and model, preferring the user's requested agent or the persona best suited to the repository and task. Returns only available coding agents. If none are available, explain that the user needs to connect or configure a coding agent.
+ */
+export type ListCodingAgents = {};
+/**
+ * Available coding personas and their task-selection context.
+ */
+export interface ListCodingAgentsResponse {
+  /**
+   * Personas the user can currently dispatch.
+   */
+  agents: CodingAgent[];
+}
+/**
+ * Information used to choose a persona for a task.
+ */
+export interface CodingAgent {
+  /**
+   * Persona id to pass to dispatch.
+   */
+  id: string;
+  /**
+   * User-facing persona name.
+   */
+  name: string;
+  /**
+   * What the persona is intended to do.
+   */
+  description?: string | null;
+  /**
+   * Saved guidance describing the persona's repositories and specialties.
+   */
+  instructions: string;
+  /**
+   * Runtime configured for the persona.
+   */
+  harness: string;
+  /**
+   * Persona's configured default model, absent when the provider chooses it.
+   */
+  model?: string | null;
 }
