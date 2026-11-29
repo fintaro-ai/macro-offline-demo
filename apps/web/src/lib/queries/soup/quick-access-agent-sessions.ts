@@ -4,8 +4,8 @@ import {
   queryStateFrom,
 } from '@app/features/next-soup/filters/filter-store';
 import type { AgentSessionEntity } from '@entity';
-import { useBotsQuery } from '../bots/bots';
 import { firstPartyBotName } from '../bots/first-party-bot-name';
+import { createBotIdentities } from '../bots/graphql-bots';
 import { queryReadyGate } from '../gate';
 import {
   QUICK_ACCESS_FEED_OPTIONS,
@@ -29,26 +29,29 @@ export function useQuickAccessAgentSessionsQuery() {
     () => QUICK_ACCESS_AGENT_SESSIONS_ARGS,
     () => ({ ...QUICK_ACCESS_FEED_OPTIONS, staleTime: 60_000 })
   );
-  const botsQuery = useBotsQuery();
-  // Optional persona enrichment never holds up the session list or other entities.
-  const sessions = (): AgentSessionEntity[] => {
-    if (!queryReadyGate(query)) return [];
-    const bots = new Map(
-      (botsQuery.isSuccess ? botsQuery.data : []).map((bot) => [bot.id, bot])
-    );
-    return query.data.entities
-      .filter((entity) => entity.type === 'agent_session')
-      .map((session) => {
-        if (session.bot?.name) return session;
-        const bot = bots.get(session.botId);
-        const name = firstPartyBotName(session.botId) ?? bot?.name;
-        return name
-          ? {
-              ...session,
-              bot: { id: session.botId, name, avatarUrl: bot?.avatar_url },
-            }
-          : session;
-      });
-  };
+  const agentSessions = (): AgentSessionEntity[] =>
+    queryReadyGate(query)
+      ? query.data.entities.filter((entity) => entity.type === 'agent_session')
+      : [];
+  // Optional persona enrichment never holds up the session list or other
+  // entities: a session shows its bot as it is now once that is read.
+  const identity = createBotIdentities(() =>
+    agentSessions()
+      .map((session) => session.botId)
+      .filter((botId) => !firstPartyBotName(botId))
+  );
+  const sessions = (): AgentSessionEntity[] =>
+    agentSessions().map((session) => {
+      const systemName = firstPartyBotName(session.botId);
+      const bot = systemName ? undefined : identity(session.botId);
+      if (bot) {
+        return {
+          ...session,
+          bot: { id: bot.id, name: bot.name, avatarUrl: bot.avatarUrl },
+        };
+      }
+      if (session.bot?.name || !systemName) return session;
+      return { ...session, bot: { id: session.botId, name: systemName } };
+    });
   return { query, sessions };
 }
