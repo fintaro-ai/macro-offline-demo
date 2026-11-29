@@ -980,10 +980,10 @@ lines is cut with an ellipsis, on desktop and phones, and the **Show full subjec
 button in the title's bottom corner shows the rest (on desktop a very long one
 scrolls in place) until **Show less** or another thread. The subject shown, including
 its last word beside the title action, supports text selection. Pressing `Escape`
-in the open thread with focus outside any input returns to the originating list
-once there is nothing left to unwind (an open reply, an expanded body, or a
-focused message each take one `Escape` first). In the reading pane, it restores
-list focus without closing the thread. The list keeps the row you came from
+in the open thread with focus outside any input returns to the originating list;
+only an open reply takes an `Escape` first (a selected or expanded message does
+not, and `o` collapses a message). In the reading pane, it restores list focus
+without closing the thread. The list keeps the row you came from
 focused and comes back at the same
 scroll position, scrolling only if j/k in the thread moved focus off screen. If
 the focused row leaves the list without a list `e` (a reply in Signal marks it
@@ -1160,7 +1160,11 @@ Shift+Tab outdents while there is something to outdent and otherwise leaves.
 `apps/web`) checks both shortcuts and both buttons in all four composers, and
 the Tab order (`tab-order.app.e2e.ts`).
 While an editable field is focused, Escape is handled by that field before the
-close-reply shortcut.
+close-reply shortcut. In the desktop reply editor, an open emoji, mention or
+format menu takes the first Escape; otherwise one Escape closes an empty reply,
+or moves a written one's focus back to its message (the draft is kept), instead
+of only blurring the editor; the thread's own Escape takes it from there.
+`reply-escape.app.e2e.ts` in the same suite checks this.
 An edited reply remains a draft when navigating away and returning. Standalone
 compose also flushes pending edits when leaving through app navigation. Switch
 views immediately after typing, before the 500 ms autosave debounce: the old

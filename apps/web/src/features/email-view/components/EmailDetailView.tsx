@@ -124,10 +124,9 @@ export function EmailDetailView(props: {
   // back to the list when the thread failed to load and never rendered.
   registerScopeSignalHotkey(hotkeyScope, {
     hotkey: 'escape',
-    description: 'Collapse message or back to list',
-    // Escape unwinds thread state first (reply, expanded body, focused
-    // message). Once nothing is left to unwind it goes back to the list
-    // this thread was opened from.
+    description: 'Close reply or back to list',
+    // Escape closes an open reply first; otherwise it goes back to the
+    // list this thread was opened from.
     keyDownHandler: () => {
       if (cancelThread?.()) return true;
       (pane?.focusList ?? closeThread)();
