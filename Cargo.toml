@@ -34,6 +34,7 @@ members = [
   "crates/artifacts",
   "crates/agent_code_mode",
   "crates/agent_correlation",
+  "crates/agent_permission_registry",
   "crates/code_mode_assets",
   "crates/dashboards",
   "crates/dynamic_ui",

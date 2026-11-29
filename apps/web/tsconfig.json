@@ -3,7 +3,8 @@
     "./src/**/*",
     "./src/lib/core/component/Emoji/cldr-tags.json",
     "../../crates/agents/agent_harness/sandbox_sizes.json",
-    "../marketing/seo/download-redirects.json"
+    "../marketing/seo/download-redirects.json",
+    "../../crates/agent_permission_registry/registry.json"
   ],
   "exclude": [
     "./tests/**/*",
@@ -50,6 +51,9 @@
       ],
       "@download-redirects": [
         "../marketing/seo/download-redirects.json"
+      ],
+      "@agent-permission-registry": [
+        "../../crates/agent_permission_registry/registry.json"
       ],
       "@graphql-cache/*": [
         "./src/lib/graphql-cache/*"
