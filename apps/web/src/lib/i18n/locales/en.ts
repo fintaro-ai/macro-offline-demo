@@ -38,6 +38,7 @@ import githubConnect from './en/github-connect';
 import imap from './en/imap';
 import importJobs from './en/import-jobs';
 import htmlPreview from './en/html-preview';
+import hotkeyProfiles from './en/hotkey-profiles';
 import localRuntime from './en/local-runtime';
 import markdownEditor from './en/markdown-editor';
 import mobile from './en/mobile';
@@ -60,6 +61,8 @@ import settingsLanguage from './en/settings-language';
 import settingsNativeApp from './en/settings-native-app';
 import settingsNav from './en/settings-nav';
 import settingsTeams from './en/settings-teams';
+import settingsShortcuts from './en/settings-shortcuts';
+import shortcuts from './en/shortcuts';
 import splitMenu from './en/split-menu';
 import subRoutines from './en/sub-routines';
 import suggestions from './en/suggestions';
@@ -116,6 +119,7 @@ export default {
   imap,
   suggestions,
   htmlPreview,
+  hotkeyProfiles,
   localRuntime,
   markdownEditor,
   mobile,
@@ -138,6 +142,8 @@ export default {
   settingsDownloads,
   settingsNav,
   settingsTeams,
+  settingsShortcuts,
+  shortcuts,
   splitMenu,
   subRoutines,
   tabs,

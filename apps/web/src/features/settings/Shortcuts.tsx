@@ -1,3 +1,5 @@
+import { HotkeyProfilesSettings } from '@app/features/hotkey-profiles/views/hotkey-profiles-settings';
+import { inEnglish, t } from '@app/lib/i18n';
 import { IS_MAC } from '@core/constant/isMac';
 import { cn, Hotkey } from '@ui';
 import { createMemo, createSignal, For, Index, type JSX, Show } from 'solid-js';
@@ -1047,12 +1049,7 @@ const shortcutSections: ShortcutSection[] = [
       { keys: ['f'], codes: ['KeyF'], description: 'Open filter menu' },
       { keys: ['x'], codes: ['KeyX'], description: 'Select items' },
       { keys: ['e'], codes: ['KeyE'], description: 'Mark done' },
-      { keys: ['u'], codes: ['KeyU'], description: 'Mark unread' },
-      {
-        keys: ['shift+u'],
-        codes: ['ShiftLeft', 'KeyU'],
-        description: 'Mark read',
-      },
+      { keys: ['u'], codes: ['KeyU'], description: 'Mark read or unread' },
       {
         keys: ['#'],
         codes: ['ShiftLeft', 'Digit3'],
@@ -1202,10 +1199,16 @@ function ShortcutRow(props: { item: ShortcutItem; spacer?: string }) {
 
 function ShortcutSectionComponent(props: { section: ShortcutSection }) {
   return (
-    <SettingsSection title={props.section.title}>
+    // Settings search targets sections by their English title.
+    <SettingsSection
+      title={props.section.title}
+      target={inEnglish(() => props.section.title)}
+    >
       <div class="divide-y divide-ink/5">
         <For each={props.section.items}>
-          {(item) => <ShortcutRow item={item} spacer="or" />}
+          {(item) => (
+            <ShortcutRow item={item} spacer={t('shortcuts.sheetOr')} />
+          )}
         </For>
       </div>
     </SettingsSection>
@@ -1215,12 +1218,15 @@ function ShortcutSectionComponent(props: { section: ShortcutSection }) {
 export function Shortcuts() {
   return (
     <SettingsPage
-      title="Keyboard shortcuts"
-      description="Quick ways to navigate, search, and work in Macro."
+      title={t('settingsNav.tabShortcuts')}
+      description={t('settingsShortcuts.pageDescription')}
     >
+      <HotkeyProfilesSettings />
       <SettingsSurface class="px-5 py-4">
         <details>
-          <summary class="text-sm text-ink/60">Keyboard preview</summary>
+          <summary class="text-sm text-ink/60">
+            {t('settingsShortcuts.keyboardPreview')}
+          </summary>
           <div class="pt-4">
             <Keyboard keys={hoveredCodes()} />
           </div>

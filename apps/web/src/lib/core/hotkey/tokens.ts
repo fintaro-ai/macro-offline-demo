@@ -56,6 +56,7 @@ export const TOKENS = {
       priority: 'entity.action.priority',
       status: 'entity.action.status',
       assignee: 'entity.action.assignee',
+      addToProject: 'entity.action.addToProject',
       stage: 'entity.action.stage',
       owner: 'entity.action.owner',
       revenue: 'entity.action.revenue',

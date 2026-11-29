@@ -80,6 +80,7 @@ import {
   useUnscheduleMessageMutation,
 } from '@queries/email/thread';
 import { invalidateSoupEntity, refetchSoupEntity } from '@queries/soup/cache';
+import { useMutationUndoContext } from '@queries/undo';
 import { confirmDialog } from '@ui';
 import { getOwner } from 'solid-js';
 import { createMessageOperationSource } from '../email-message/queries/message-operation';
@@ -154,6 +155,7 @@ export function createEmailComposeContext(): EmailComposeContext {
   const removeAttachment = useRemoveDraftAttachmentMutation();
   const removeForwarded = useRemoveForwardedAttachmentMutation();
   const unschedule = useUnscheduleMessageMutation();
+  const undoList = useMutationUndoContext();
   const notice = (options?: ComposeNoticeOptions) => {
     const hasUndo = options?.actions?.some(({ kind }) => kind === 'undo');
     const hasNavigation = options?.actions?.some(({ kind }) => kind === 'open');
@@ -300,6 +302,7 @@ export function createEmailComposeContext(): EmailComposeContext {
         alert: (message, options) => toast.alert(message, notice(options)),
         dismiss: toast.dismiss,
       },
+      pushUndo: (undo) => undoList.pushUndo({ undo }),
       async blockingNotice({ title, body }) {
         await confirmDialog(
           { title, body, confirmLabel: 'OK' },

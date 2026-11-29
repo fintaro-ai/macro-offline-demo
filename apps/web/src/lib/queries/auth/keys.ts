@@ -16,6 +16,7 @@ export const authKeys = createQueryKeys('auth', {
     session,
   ],
   userInfo: null,
+  userHotkeyProfiles: null,
   userLanguage: null,
   userName: (
     viewerId: string,

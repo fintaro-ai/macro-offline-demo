@@ -28,6 +28,7 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_TIME_TRACKING?: string;
   readonly VITE_ENABLE_ENTITY_APPEARANCE?: string;
   readonly VITE_ENABLE_AGENT_NOTIFICATIONS?: string;
+  readonly VITE_ENABLE_HOTKEY_PROFILES?: string;
   readonly VITE_ENABLE_ROUTINE_SHARING?: string;
   readonly VITE_ENABLE_EVENT_ROUTINES?: string;
   readonly VITE_ENABLE_ROUTINE_STARTER_TEMPLATES?: string;

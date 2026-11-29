@@ -193,6 +193,7 @@ const context: EmailComposeContext = {
       alert: () => undefined,
       dismiss: () => {},
     },
+    pushUndo: () => ({ dispose: () => {} }),
     blockingNotice: async () => {},
     confirm: async () => false,
     reportError: () => {},

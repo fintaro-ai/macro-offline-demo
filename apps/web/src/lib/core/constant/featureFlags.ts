@@ -627,6 +627,14 @@ export const enableEmailWideSearch = defineFlag({
   default: onInDev,
 });
 
+// Shortcut profiles: another app's keyboard shortcuts in one view (Superhuman
+// keys in Email, Linear keys in Tasks), chosen in Settings → Keyboard shortcuts.
+export const enableHotkeyProfiles = defineFlag({
+  key: 'enable-hotkey-profiles',
+  env: 'ENABLE_HOTKEY_PROFILES',
+  default: onInDev,
+});
+
 // The Focus tab in Mail: signal threads the email focus worker classified as
 // worth the owner's attention. The worker reads this same flag for each inbox
 // owner and classifies only theirs, so a rollout step changes both together.

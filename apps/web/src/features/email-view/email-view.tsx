@@ -68,6 +68,7 @@ import {
   READING_PANE_LIST_WIDTH,
   useReadingPaneListWidth,
 } from './use-reading-pane-list-width';
+import { useSuperhumanHotkeys } from './use-superhuman-hotkeys';
 import {
   EmailSavedViewUnavailable,
   EmailSavedViewWarning,
@@ -477,20 +478,28 @@ function EmailViewRoot() {
     readerHasKeyboard: () => listPane()?.readerHasKeyboard() ?? false,
   });
 
+  // Beside the reading pane the list stays on screen with a thread open;
+  // without it a thread replaces the list, as a new email always does.
+  const listHasKeyboard = () => {
+    const pane = listPane();
+    if (pane) return !pane.readerHasKeyboard();
+    return selectedThread() === undefined && !composing();
+  };
+
   useEmailViewHotkeys({
     scopeId: panel.splitHotkeyScope,
     enabled: () => panel.isPanelActive() && !isTouchDevice(),
     tab: () => state.tab,
     setTab,
-    // Beside the reading pane the list stays on screen with a thread open;
-    // without it a thread replaces the list, as a new email always does.
-    listHasKeyboard: () => {
-      const pane = listPane();
-      if (pane) return !pane.readerHasKeyboard();
-      return selectedThread() === undefined && !composing();
-    },
+    listHasKeyboard,
     hasSelection: () => listController.selection.count() > 0,
     hasSearch: searchOpen,
+  });
+
+  useSuperhumanHotkeys({
+    scopeId: panel.splitHotkeyScope,
+    enabled: () => panel.isPanelActive() && !isTouchDevice(),
+    listHasKeyboard,
   });
 
   const savedViewKind = () => savedViews?.view().kind;

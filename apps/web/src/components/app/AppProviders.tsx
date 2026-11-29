@@ -1,6 +1,7 @@
 import { useAccessRequestInvalidations } from '@app/features/access-requests/use-access-request-invalidations';
 import { AgentNavigationProvider } from '@app/features/agent-navigation/views/agent-navigation';
 import { useUploadBrowserCalendarColors } from '@app/features/calendar/hooks/use-calendar-color';
+import { AppHotkeyProfilesProvider } from '@app/features/hotkey-profiles/hotkey-profiles';
 import { IncomingMeetingInvitationsProvider } from '@app/features/meetings/incoming-meeting-invitations';
 import { quietHoursMute } from '@app/features/notification-sounds/core/quiet-hours';
 import { readNotificationSoundSettings } from '@app/features/notification-sounds/primitives/sound-settings';
@@ -144,13 +145,15 @@ export function AppProviders(props: ParentProps) {
       <ConfiguredGlobalAppStateProvider>
         <MutationUndoProvider>
           <SearchProvider>
-            <IncomingMeetingInvitationsProvider>
-              {/* Ownerless dialogs inherit app state, not a transient menu owner. */}
-              <ImperativeDialogHost />
-              <AgentNavigationProvider>
-                <RoutineDraftsHost>{props.children}</RoutineDraftsHost>
-              </AgentNavigationProvider>
-            </IncomingMeetingInvitationsProvider>
+            <AppHotkeyProfilesProvider>
+              <IncomingMeetingInvitationsProvider>
+                {/* Ownerless dialogs inherit app state, not a transient menu owner. */}
+                <ImperativeDialogHost />
+                <AgentNavigationProvider>
+                  <RoutineDraftsHost>{props.children}</RoutineDraftsHost>
+                </AgentNavigationProvider>
+              </IncomingMeetingInvitationsProvider>
+            </AppHotkeyProfilesProvider>
           </SearchProvider>
         </MutationUndoProvider>
       </ConfiguredGlobalAppStateProvider>
