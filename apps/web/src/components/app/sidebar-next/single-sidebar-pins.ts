@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
 import { makePersistedState } from '@app/lib/persistence';
 import { useUserId } from '@core/context/user';
 import { createUserScopedStorage } from '@core/util/userScopedStorage';
@@ -5,13 +7,17 @@ import { createMemo, createSignal } from 'solid-js';
 import { z } from 'zod';
 import { SIDEBAR_NEXT_NAV_ITEMS } from './nav-items';
 
-/** Pinned until someone changes them: Email, Calendar, Tasks, Drive. */
-export const DEFAULT_SINGLE_SIDEBAR_PINS = [
+/**
+ * Pinned until someone changes them: Email, Calendar, Tasks, Drive. Demo
+ * builds pin Home and the Branding Studio first (src/demo/studio).
+ */
+export const DEFAULT_SINGLE_SIDEBAR_PINS: readonly string[] = [
+  ...(DEMO_MODE ? ['home', BRANDING_STUDIO_VIEW_ID] : []),
   'mail',
   'calendar',
   'tasks',
   'documents',
-] as const;
+];
 
 const pinsSchema = z.array(z.string());
 const storage = createUserScopedStorage('macro:single-sidebar:pins');

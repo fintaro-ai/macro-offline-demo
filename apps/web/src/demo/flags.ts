@@ -30,6 +30,9 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   ENABLE_SCRIPTING: false,
   // Vestigial: the generate callback never completes and Space opens it.
   ENABLE_MARKDOWN_AI_GENERATE: false,
+  // A performance experiment, off everywhere until measured: Android keeps
+  // hidden dock views mounted. Not a feature to show.
+  'enable-mobile-parked-dock-views': false,
 };
 
 type DemoFlagConfig = {

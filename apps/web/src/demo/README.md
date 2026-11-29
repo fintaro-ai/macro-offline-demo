@@ -334,6 +334,7 @@ section and control on the same helpers, on desktop and phone, in DE and EN.
 | `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
+| `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
 | `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`). |
 
 ## Feature flags
@@ -341,7 +342,8 @@ section and control on the same helpers, on desktop and phone, in DE and EN.
 `flags.ts`: an explicit `VITE_<ENV>` wins, then `DEMO_FLAG_OVERRIDES`, then
 the name (`enable-*`, `ENABLE_*`, `USE_*`, `SHOW_*`, `UNIFIED_*` on,
 `disable-*`, `DISABLE_*` off). Overrides: browser cache off, one sync
-transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint.
+transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint,
+no parked mobile dock views (a performance experiment).
 
 ## Known gaps
 
