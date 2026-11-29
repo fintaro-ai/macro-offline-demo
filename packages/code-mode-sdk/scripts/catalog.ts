@@ -37,6 +37,7 @@ export const entityDirectories: readonly string[] = [
   'crm-merges',
   'databases',
   'documents',
+  'artifacts',
   'email',
   'favorites',
   'foreign',
