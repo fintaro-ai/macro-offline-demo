@@ -283,6 +283,15 @@ export async function refreshProfilePicture(userId: string): Promise<void> {
   await enqueue(userId);
 }
 
+/**
+ * Refetches a user's profile picture after the server changed it, whether or
+ * not it is cached. The current picture stays on screen until the new one
+ * arrives.
+ */
+export function refetchProfilePicture(id: string): void {
+  fireAndForget(enqueue(id), 'profile-picture-server-change');
+}
+
 /** Retries of a reconnect refetch whose request failed. */
 const RECONNECT_REFETCH_RETRIES = 1;
 
