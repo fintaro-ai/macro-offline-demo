@@ -7,7 +7,6 @@ publish = false
 [dependencies]
 notification_state = { workspace = true, features = ["graphql"] }
 async-graphql = { workspace = true, features = ["dataloader"] }
-mcp_client_label = { path = "../mcp_client_label" }
 async-stream = { workspace = true }
 graphql_common = { workspace = true }
 macro_user_id = { workspace = true }
