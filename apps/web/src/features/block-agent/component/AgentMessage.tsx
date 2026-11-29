@@ -45,6 +45,7 @@ import {
 import { match } from 'ts-pattern';
 import { useOptionalAgentSession } from '../context/AgentSessionContext';
 import { useOpenPromptOrigin } from '../open-prompt-origin';
+import { activityRuns } from '../state/code-execution';
 import { isCodeModeSupportCall } from '../state/code-mode-support';
 import { isControlMessage } from '../state/control-message';
 import { documentFromAgentProse } from '../state/document-from-message';
@@ -234,7 +235,7 @@ function ToolGroupPart(props: {
         .exhaustive();
     });
   const programSteps = (program: ReturnType<typeof programs>[number]) =>
-    program.steps() || receiptRows(program.id).length;
+    program.steps() || activityRuns(receiptRows(program.id)).length;
   const count = () =>
     programs().reduce(
       (total, program) => total + programSteps(program),

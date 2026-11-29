@@ -2,6 +2,7 @@ import { useAgentCodeExecutionQuery } from '@queries/agent-session/code-executio
 import { type Accessor, createMemo } from 'solid-js';
 import type { ToolUsePart } from '../component/parts/shared';
 import {
+  activityRuns,
   codeExecutionInput,
   codeExecutionReceipt,
 } from '../state/code-execution';
@@ -29,7 +30,8 @@ export function useCodeExecutionRecord(
     query.isSuccess && query.data.source === source() ? query.data : undefined;
   // A program that ended without a step shows nothing, so counts nothing.
   const steps = () =>
-    (record()?.activity?.length ?? 0) + (record()?.calls.length ?? 0);
+    activityRuns(record()?.activity ?? []).length +
+    (record()?.calls.length ?? 0);
 
   return {
     receipt,
