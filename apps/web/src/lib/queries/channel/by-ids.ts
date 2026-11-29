@@ -4,14 +4,12 @@ import {
   queryStateFrom,
 } from '@app/features/next-soup/filters/filter-store';
 import { arrayEquals } from '@core/util/compareUtils';
-import { fireAndForget } from '@core/util/fireAndForget';
 import { type ChannelEntity, isChannelEntity } from '@entity';
 import { getGraphqlSoupClient } from '@service-storage/graphql-soup';
 import {
   type Accessor,
   batch,
   createComputed,
-  createEffect,
   createMemo,
   createRoot,
   createSignal,
@@ -28,14 +26,23 @@ import {
 } from '../soup/items';
 import { registerChannelNotificationRefresh } from './register-notification-refresh';
 
-const BATCH_SIZE = 500;
+/** The most rows Soup returns in one page. */
+const SOUP_PAGE_LIMIT = 500;
+
+/**
+ * IDs one lookup request resolves. Soup returns a continuation cursor whenever
+ * a page is full, so each request asks for one row more than it has IDs: its
+ * answer is then always a short page, complete without a second request.
+ */
+export const CHANNEL_LOOKUP_BATCH_SIZE = SOUP_PAGE_LIMIT - 1;
+const BATCH_SIZE = CHANNEL_LOOKUP_BATCH_SIZE;
 
 export function channelsByIdsQueryArgs(
   channelIds: readonly string[]
 ): SoupAstItemsQueryArgs {
   return {
     params: {
-      limit: Math.min(BATCH_SIZE, Math.max(1, channelIds.length)),
+      limit: channelIds.length + 1,
       sort_method: 'created_at',
     },
     body: compileToAst(
@@ -79,7 +86,10 @@ export function registerChannelListNotificationRefresh(
   }));
 }
 
-/** One Soup owner supplies local rows, missing-record fetches, and unread updates. */
+/**
+ * One bounded lookup: cached channels render at once and one request fetches
+ * the missing ones. The same Soup owner keeps their unread state current.
+ */
 export function useChannelsByIdsQuery(
   channelIds: Accessor<readonly string[]>,
   options: Accessor<{ cacheFirst?: boolean }> = () => ({})
@@ -113,18 +123,6 @@ export function useChannelsByIdsQuery(
     undefined,
     () => membership().idSet
   );
-  createEffect(() => {
-    if (
-      !query.isEnabled ||
-      query.isPending ||
-      query.isFetching ||
-      query.fetchError ||
-      query.error ||
-      !query.hasNextPage
-    )
-      return;
-    fireAndForget(query.fetchNextPage(), 'channels-by-id');
-  });
   return query;
 }
 
@@ -141,7 +139,10 @@ type ChannelBatch = {
   dispose: () => void;
 };
 
-/** Resolve an authoritative ID set without loading unrelated list pages. */
+/**
+ * Resolve an authoritative ID set without loading unrelated list pages. Each
+ * batch of IDs is one request that never paginates, however many IDs there are.
+ */
 export function useCachedChannelsByIds(
   ids: Accessor<readonly string[]>,
   enabled: Accessor<boolean>
@@ -181,7 +182,6 @@ export function useCachedChannelsByIds(
       const rawLoading = () =>
         query.isPending ||
         query.isFetching ||
-        query.hasNextPage ||
         query.cacheStatus === 'loading';
       const loading = () => !error() && rawLoading();
       // A refresh must not empty sections that already resolved their members.
@@ -418,6 +418,17 @@ export function useCachedChannelsByIds(
       source().some(
         (entry) => entry.loading() && entry.unresolved().length > 0
       ),
+    /** A batch is reading the network. */
+    isFetching: () => source().some((entry) => entry.query.isFetching),
+    /** Every ID is resolved, known to be unavailable, or failed. */
+    isSettled: () =>
+      source().every((entry) => {
+        if (entry.error()) return true;
+        if (entry.loading()) return false;
+        return entry.unresolved().length === 0 || entry.query.hasPageData;
+      }),
+    /** Requests the lookup can make: one per batch of IDs, never more. */
+    batchCount: () => source().length,
     error: () =>
       source()
         .find((entry) => entry.error() && entry.unresolved().length)
