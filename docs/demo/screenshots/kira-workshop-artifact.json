@@ -1,0 +1,23 @@
+{
+  "time": "2026-11-29T23:03:50.793Z",
+  "browser": "146.0.7680.177",
+  "htmlBytes": 4971552,
+  "htmlSha256": "f30b304105410110350184ad04ee98c92b7f860bc4170d091b66f1472c1d876d",
+  "sourceSha256": "09c3b1f83897c1d90b9af316c8b5c65735794d7c58f34ed9ab240816a3cd4110",
+  "artifactId": "ko-pilot-01-proposal-de",
+  "version": 1,
+  "library": "macro-openui-v1",
+  "fileHash": "#/demo-artifact/ko-pilot-01-proposal-de/v1",
+  "explicitSave": true,
+  "repeatedSaveCount": 1,
+  "reload": true,
+  "savedList": true,
+  "secondTab": true,
+  "separateReviewReset": true,
+  "englishReload": true,
+  "externalRequests": 0,
+  "sockets": 0,
+  "pageErrors": 0,
+  "networkCanaryBlocked": true,
+  "screenshotSha256": "5262180e265375332d96ead698c8df225fb488bec8cf78d8f0d0d67424ba286e"
+}

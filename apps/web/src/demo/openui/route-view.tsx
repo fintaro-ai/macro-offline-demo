@@ -1,13 +1,13 @@
 import { fireAndForget } from '@core/util/fireAndForget';
 import { onCleanup, onMount } from 'solid-js';
 import { readDemoMeta } from '../store/meta';
-import { mountDemoOpenUI } from './preview';
+import { mountDemoWorkspace } from './workspace';
 
 export function OpenUIPreviewRouteView() {
   let host: HTMLDivElement | undefined;
   onMount(() => {
     if (!host) return;
-    const preview = mountDemoOpenUI(host, readDemoMeta().locale);
+    const preview = mountDemoWorkspace(host, readDemoMeta().locale);
     fireAndForget(preview.ready, 'demo OpenUI preview');
     onCleanup(preview.dispose);
   });
