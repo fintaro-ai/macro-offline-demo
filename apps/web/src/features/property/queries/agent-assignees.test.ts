@@ -15,6 +15,7 @@ const fixture = vi.hoisted(() => ({
     string,
     { name: string; handle: string; avatarUrl?: string }
   >,
+  offline: new Set<string>(),
   pending: false,
   codexRollout: false,
   cursorRollout: false,
@@ -44,6 +45,9 @@ vi.mock('@queries/agents/agents', () => ({
       return fixture.agents;
     },
   }),
+}));
+vi.mock('@queries/agents/offline-runtimes', () => ({
+  useOfflineAgentBotIds: () => () => fixture.offline,
 }));
 vi.mock('@queries/bots/bots', () => ({
   useBotsQuery: () => ({
@@ -86,6 +90,7 @@ beforeEach(() => {
   fixture.agents = [];
   fixture.bots = [];
   fixture.identities = {};
+  fixture.offline = new Set();
   fixture.pending = false;
   fixture.codexRollout = false;
   fixture.cursorRollout = false;
