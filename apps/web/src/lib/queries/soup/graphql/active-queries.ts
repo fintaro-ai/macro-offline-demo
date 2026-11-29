@@ -100,7 +100,7 @@ export function registerGraphqlSoupRevalidations(
 export function getActiveGraphqlSoupRevalidations(
   client?: Pick<Client, 'query'>,
   options: {
-    unmaintainedOnly?: boolean;
+    unmaintainedOnly?: boolean | ((query: QueryRevalidation) => boolean);
     where?: (filters: unknown) => boolean;
   } = {}
 ): QueryRevalidation[] {
@@ -109,10 +109,17 @@ export function getActiveGraphqlSoupRevalidations(
   const queries = new Map<number, QueryRevalidation>();
   for (const source of revalidationSources) {
     if (client && source.client && source.client() !== client) continue;
-    if (options.unmaintainedOnly && source.cacheMaintained?.()) continue;
+    const maintained = options.unmaintainedOnly && source.cacheMaintained?.();
+    if (maintained && options.unmaintainedOnly === true) continue;
     if (options.where && (!source.filters || !options.where(source.filters())))
       continue;
     for (const query of source.queries()) {
+      if (
+        maintained &&
+        typeof options.unmaintainedOnly === 'function' &&
+        options.unmaintainedOnly(query)
+      )
+        continue;
       queries.set(createRequest(query.document, query.variables).key, query);
     }
   }
@@ -122,6 +129,25 @@ export function getActiveGraphqlSoupRevalidations(
 /** The pages a write that updates the normalized cache still reads again. */
 export const getUnmaintainedGraphqlSoupRevalidations = () =>
   getActiveGraphqlSoupRevalidations(undefined, { unmaintainedOnly: true });
+
+/** Check coverage of a pushed row's mounted page without invalidating other reads. */
+export function cacheMaintainsGraphqlSoupPage(
+  client: Pick<Client, 'query'>,
+  query: QueryRevalidation
+): boolean {
+  const key = createRequest(query.document, query.variables).key;
+  let found = false;
+  for (const source of revalidationSources) {
+    if (source.client && source.client() !== client) continue;
+    const ownsPage = source
+      .queries()
+      .some((page) => createRequest(page.document, page.variables).key === key);
+    if (!ownsPage) continue;
+    if (!source.cacheMaintained?.()) return false;
+    found = true;
+  }
+  return found;
+}
 
 /** Registers a mounted GraphQL Soup query for mutation-driven revalidation. */
 export function registerActiveGraphqlSoupQuery(
