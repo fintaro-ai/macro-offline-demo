@@ -2,6 +2,7 @@ import accountManager from './en/account-manager';
 import agentAutoArchive from './en/agent-auto-archive';
 import agentCards from './en/agent-cards';
 import agentControls from './en/agent-controls';
+import agentJobs from './en/agent-jobs';
 import agentNavigation from './en/agent-navigation';
 import agentScreen from './en/agent-screen';
 import agentPermissions from './en/agent-permissions';
@@ -83,6 +84,7 @@ export default {
   agentCards,
   appearance,
   agentControls,
+  agentJobs,
   agentNavigation,
   agentScreen,
   agentPermissions,

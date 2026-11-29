@@ -29,6 +29,7 @@ import type {
   DiscoverAgentCapabilitiesResponse,
   DocumentBuildResponse,
   ExecutionRecord,
+  JobCancel,
   LoadAgentModelsRequest,
   LoadAgentModelsResponse,
   PreviewAgentSessionsResponse,
@@ -649,6 +650,14 @@ export const agentHarnessServiceClient = {
         signal,
         errorResponseHandler: documentProgramError,
       }
+    );
+  },
+
+  /** Stop a background job; it settles as cancelled within about a second. */
+  cancelCodeExecutionJob(sessionId: string, executionId: string) {
+    return fetchWithToken<JobCancel>(
+      `${agentHarnessHost}/agent-sessions/${sessionId}/code-executions/${executionId}/cancel`,
+      { method: 'POST', errorResponseHandler: sessionError }
     );
   },
 

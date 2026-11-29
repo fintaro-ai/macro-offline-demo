@@ -55,6 +55,7 @@ const MACRO_TOOLS: Record<MacroToolName, Wording | null> = {
   DeleteTag: (whose) => `delete tags in ${whose} workspace`,
   DescribeDatabase: (whose) => `read ${whose} databases`,
   DiscoverConnectors: null,
+  CancelJob: null,
   DescribeCodeTools: null,
   StartAgentSession: (whose) => `start an agent session with ${whose} access`,
   DispatchCodingAgent: (whose) => `start a coding agent with ${whose} access`,

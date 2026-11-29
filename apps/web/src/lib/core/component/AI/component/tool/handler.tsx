@@ -79,6 +79,7 @@ import {
   shareWithChannelHandler,
 } from './ChannelMutations';
 import {
+  cancelJobHandler,
   describeCodeToolsHandler,
   executeCodeHandler,
   readCodeDocsHandler,
@@ -228,6 +229,7 @@ const toolHandlers: ToolHandlerMap<RenderContext> = {
   DescribeCodeTools: describeCodeToolsHandler,
   ReadCodeDocs: readCodeDocsHandler,
   StartAgentSession: startAgentSessionHandler,
+  CancelJob: cancelJobHandler,
   DispatchCodingAgent: dispatchCodingAgentHandler,
   ListCodingAgents: listCodingAgentsHandler,
   ListAgentUpdates: listAgentUpdatesHandler,

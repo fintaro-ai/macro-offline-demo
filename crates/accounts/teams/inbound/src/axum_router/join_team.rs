@@ -1,6 +1,8 @@
 use axum::extract::{Path, State};
 use entity_access::domain::ports::EntityAccessService;
-use macro_authorization::{MacroAuthorizationExtractor, MacroAuthorizationService, UserOrInternal};
+use macro_authorization::{
+    AccountHolderOrInternal, MacroAuthorizationExtractor, MacroAuthorizationService,
+};
 use model_error_response::ErrorResponse;
 
 use crate::sdk_domain::{model::JoinTeamError, team_repo::TeamService};
@@ -36,7 +38,7 @@ pub async fn handler<
     Auth: MacroAuthorizationService,
 >(
     State(state): State<TeamRouterState<T, Eas, Auth>>,
-    authorization: MacroAuthorizationExtractor<Auth, UserOrInternal>,
+    authorization: MacroAuthorizationExtractor<Auth, AccountHolderOrInternal>,
     Path(TeamInvitePathParam { team_invite_id }): Path<TeamInvitePathParam>,
 ) -> Result<(), crate::axum_router::TeamHttpError<JoinTeamError>> {
     state
