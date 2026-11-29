@@ -1,4 +1,6 @@
 /** Top-aligned agent messages with end-following for overflowing transcripts. */
+
+import type { FeedbackSurface } from '@app/features/agent-feedback/core/subject';
 import { ScrollToBottomOverlay } from '@channel/Channel/ScrollToBottomOverlay';
 import {
   ThreadList,
@@ -32,7 +34,11 @@ import { ReplyToSelection } from './ReplyToSelection';
 /** Space between the touch jump-to-latest button and the composer below it. */
 const JUMP_BUTTON_GAP_PX = 12;
 
-export function Transcript(props: { searchTarget?: AgentMessageTarget }) {
+export function Transcript(props: {
+  searchTarget?: AgentMessageTarget;
+  /** Where the host shows the session; agent replies get thumbs when set. */
+  feedbackSurface?: FeedbackSurface;
+}) {
   const {
     messages,
     metadata,
@@ -249,6 +255,7 @@ export function Transcript(props: { searchTarget?: AgentMessageTarget }) {
                   <Message
                     message={message()}
                     inFlight={isLiveTurn(message(), liveTurn())}
+                    feedbackSurface={props.feedbackSurface}
                   />
                 </div>
               )}

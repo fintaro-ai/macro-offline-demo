@@ -1,3 +1,5 @@
+import { AgentFeedbackScope } from '@app/features/agent-feedback/agent-feedback';
+import { MessageFeedbackDrawerRows } from '@app/features/agent-feedback/views/message-feedback-drawer-rows';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { EmojiSelector } from '@core/component/Emoji/EmojiSelector';
 import { recordEmojiUsage } from '@core/component/Emoji/emojiUsage';
@@ -29,6 +31,10 @@ import {
   type MessageMenuActionId,
   messageMenuGroups,
 } from '../core/message-menu';
+import {
+  messageFeedbackSubject,
+  messageFeedbackSurface,
+} from '../Message/agent-feedback-subject';
 import { renderIcon } from '../Message/render-icon';
 import { useMessageActionDrawer } from './message-action-drawer-context';
 
@@ -194,143 +200,157 @@ export function ActionDrawer() {
   const groupedActions = () => messageMenuGroups(actionItems());
   const hasReactAction = () => actions()?.onReact !== undefined;
 
+  const feedbackSubject = () => {
+    const msg = message();
+    return msg ? messageFeedbackSubject(msg, drawerState.parent()) : undefined;
+  };
+  const feedbackSurface = () => {
+    const msg = message();
+    return msg ? messageFeedbackSurface(msg) : 'message_timeline';
+  };
+
   return (
-    <MobileDrawer
-      side="bottom"
-      open={drawerState.isOpen()}
-      closeOnOutsidePointerStrategy="pointerdown"
-      onOpenChange={(v) => {
-        if (!v) {
-          drawerState.close();
-          setShowEmojiSearch(false);
-        }
-      }}
-      preventScroll={false}
-      preventScrollbarShift={false}
-      restoreFocus={false}
-    >
-      <MobileDrawer.Portal>
-        <MobileDrawer.Overlay />
-        <MobileDrawer.Content
-          aria-label="Message actions"
-          class={showEmojiSearch() ? 'h-[80vh]' : undefined}
-        >
-          {/* Drag handle */}
-          <MobileDrawer.Handle />
-
-          <Show
-            when={!showEmojiSearch()}
-            fallback={
-              <EmojiSearchView
-                onSelect={(emoji) => handleReaction(emoji)}
-                onBack={() => setShowEmojiSearch(false)}
-              />
-            }
+    // The scope sits outside the sheet so the note it opens after a rating
+    // outlives the sheet closing.
+    <AgentFeedbackScope subject={feedbackSubject()} surface={feedbackSurface()}>
+      <MobileDrawer
+        side="bottom"
+        open={drawerState.isOpen()}
+        closeOnOutsidePointerStrategy="pointerdown"
+        onOpenChange={(v) => {
+          if (!v) {
+            drawerState.close();
+            setShowEmojiSearch(false);
+          }
+        }}
+        preventScroll={false}
+        preventScrollbarShift={false}
+        restoreFocus={false}
+      >
+        <MobileDrawer.Portal>
+          <MobileDrawer.Overlay />
+          <MobileDrawer.Content
+            aria-label="Message actions"
+            class={showEmojiSearch() ? 'h-[80vh]' : undefined}
           >
-            {/* Emoji reaction row */}
-            <Show when={hasReactAction()}>
-              <div class="flex flex-row items-center justify-between px-3 pb-4 gap-1 shrink-0">
-                <For each={QUICK_REACTION_EMOJIS}>
-                  {(emoji) => (
-                    <button
-                      type="button"
-                      title={`React ${emoji}`}
-                      aria-label={`React ${emoji}`}
-                      class="size-12 flex items-center justify-center bg-edge rounded-full text-[28px]"
-                      onClick={(event) => {
-                        recordEmojiUsage(emoji);
-                        handleReaction(emoji, event);
-                      }}
-                    >
-                      {emoji}
-                    </button>
-                  )}
-                </For>
-                <button
-                  type="button"
-                  title="More reactions"
-                  aria-label="More reactions"
-                  class="size-12 bg-edge rounded-full flex items-center justify-center text-ink-muted"
-                  onClick={() => setShowEmojiSearch(true)}
-                >
-                  {renderIcon(SmileyIcon, 'size-[28px]')}
-                </button>
-              </div>
-            </Show>
-
-            {/* Action sections scroll; the handle and reaction row stay pinned */}
-            <MobileDrawer.ScrollBody>
-              <For each={groupedActions()}>
-                {(group, index) => (
-                  <MobileDrawer.Section
-                    class={
-                      index() > 0
-                        ? 'mt-3 flex flex-col shrink-0'
-                        : 'flex flex-col shrink-0'
-                    }
+            {/* Drag handle */}
+            <MobileDrawer.Handle />
+  
+            <Show
+              when={!showEmojiSearch()}
+              fallback={
+                <EmojiSearchView
+                  onSelect={(emoji) => handleReaction(emoji)}
+                  onBack={() => setShowEmojiSearch(false)}
+                />
+              }
+            >
+              {/* Emoji reaction row */}
+              <Show when={hasReactAction()}>
+                <div class="flex flex-row items-center justify-between px-3 pb-4 gap-1 shrink-0">
+                  <For each={QUICK_REACTION_EMOJIS}>
+                    {(emoji) => (
+                      <button
+                        type="button"
+                        title={`React ${emoji}`}
+                        aria-label={`React ${emoji}`}
+                        class="size-12 flex items-center justify-center bg-edge rounded-full text-[28px]"
+                        onClick={(event) => {
+                          recordEmojiUsage(emoji);
+                          handleReaction(emoji, event);
+                        }}
+                      >
+                        {emoji}
+                      </button>
+                    )}
+                  </For>
+                  <button
+                    type="button"
+                    title="More reactions"
+                    aria-label="More reactions"
+                    class="size-12 bg-edge rounded-full flex items-center justify-center text-ink-muted"
+                    onClick={() => setShowEmojiSearch(true)}
                   >
-                    <For each={group.items}>
-                      {(action) => (
-                        <Show
-                          when={
-                            action.id !== 'copy-link' &&
-                            action.id !== 'copy-message-text'
-                          }
-                          fallback={
-                            <CopyButton
-                              as={MobileDrawer.Item}
-                              data-message-action={action.id}
-                              onClick={async (event) => {
-                                const msg = message();
-                                if (!msg || !action.onClick) return false;
-                                return action.onClick({
-                                  message: msg,
-                                  event,
-                                  silent: true,
-                                });
-                              }}
-                              icon={
-                                <span class="size-5 flex items-center justify-center shrink-0">
-                                  {renderIcon(action.icon)}
-                                </span>
-                              }
-                            >
-                              {action.label}
-                            </CopyButton>
-                          }
-                        >
-                          <MobileDrawer.Item
-                            type="button"
-                            class={
-                              action.destructive
-                                ? 'text-failure-ink'
-                                : undefined
+                    {renderIcon(SmileyIcon, 'size-[28px]')}
+                  </button>
+                </div>
+              </Show>
+  
+              {/* Action sections scroll; the handle and reaction row stay pinned */}
+              <MobileDrawer.ScrollBody>
+                <MessageFeedbackDrawerRows onDone={() => drawerState.close()} />
+                <For each={groupedActions()}>
+                  {(group, index) => (
+                    <MobileDrawer.Section
+                      class={
+                        index() > 0
+                          ? 'mt-3 flex flex-col shrink-0'
+                          : 'flex flex-col shrink-0'
+                      }
+                    >
+                      <For each={group.items}>
+                        {(action) => (
+                          <Show
+                            when={
+                              action.id !== 'copy-link' &&
+                              action.id !== 'copy-message-text'
                             }
-                            data-message-action={action.id}
-                            ref={(el) => {
-                              const getTarget = action.getFocusTarget;
-                              if (getTarget)
-                                focusInput(el, () => ({ getTarget }));
-                            }}
-                            onClick={(event) =>
-                              handleAction(action.onClick, event)
+                            fallback={
+                              <CopyButton
+                                as={MobileDrawer.Item}
+                                data-message-action={action.id}
+                                onClick={async (event) => {
+                                  const msg = message();
+                                  if (!msg || !action.onClick) return false;
+                                  return action.onClick({
+                                    message: msg,
+                                    event,
+                                    silent: true,
+                                  });
+                                }}
+                                icon={
+                                  <span class="size-5 flex items-center justify-center shrink-0">
+                                    {renderIcon(action.icon)}
+                                  </span>
+                                }
+                              >
+                                {action.label}
+                              </CopyButton>
                             }
                           >
-                            <span class="size-5 flex items-center justify-center shrink-0">
-                              {renderIcon(action.icon)}
-                            </span>
-                            {action.label}
-                          </MobileDrawer.Item>
-                        </Show>
-                      )}
-                    </For>
-                  </MobileDrawer.Section>
-                )}
-              </For>
-            </MobileDrawer.ScrollBody>
-          </Show>
-        </MobileDrawer.Content>
-      </MobileDrawer.Portal>
-    </MobileDrawer>
+                            <MobileDrawer.Item
+                              type="button"
+                              class={
+                                action.destructive
+                                  ? 'text-failure-ink'
+                                  : undefined
+                              }
+                              data-message-action={action.id}
+                              ref={(el) => {
+                                const getTarget = action.getFocusTarget;
+                                if (getTarget)
+                                  focusInput(el, () => ({ getTarget }));
+                              }}
+                              onClick={(event) =>
+                                handleAction(action.onClick, event)
+                              }
+                            >
+                              <span class="size-5 flex items-center justify-center shrink-0">
+                                {renderIcon(action.icon)}
+                              </span>
+                              {action.label}
+                            </MobileDrawer.Item>
+                          </Show>
+                        )}
+                      </For>
+                    </MobileDrawer.Section>
+                  )}
+                </For>
+              </MobileDrawer.ScrollBody>
+            </Show>
+          </MobileDrawer.Content>
+        </MobileDrawer.Portal>
+      </MobileDrawer>
+    </AgentFeedbackScope>
   );
 }

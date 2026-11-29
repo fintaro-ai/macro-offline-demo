@@ -14,6 +14,7 @@ import {
   createMemo,
   createUniqueId,
   For,
+  type JSX,
   Match,
   on,
   Show,
@@ -135,6 +136,8 @@ export function ForYouView(props: {
   parts: SuggestionItemParts;
   refresh: Refresh;
   focusedId?: string;
+  /** Rating one suggestion, for the production page; fixtures leave it out. */
+  feedback?: (suggestionId: string) => JSX.Element;
   onRetry(): void;
 }) {
   const view = () => props.feed.view(props.list);
@@ -257,58 +260,63 @@ export function ForYouView(props: {
   createEffect(() => {
     if (props.focusedId !== scrolledTo) scrolledTo = undefined;
   });
-  const row = (entry: Accessor<FeedEntry>) => (
-    <li
-      class="scroll-mt-4"
-      ref={(element) => {
-        const { id } = untrack(entry).suggestion;
-        if (id !== props.focusedId) return;
+  const row = (entry: Accessor<FeedEntry>) => {
+    // Keyed by id, so the row's thumbs stay one control across feed reads.
+    const feedback = props.feedback?.(untrack(entry).suggestion.id);
+    return (
+      <li
+        class="scroll-mt-4"
+        ref={(element) => {
+          const { id } = untrack(entry).suggestion;
+          if (id !== props.focusedId) return;
 
-        onElementConnect(element, () => {
-          if (id !== props.focusedId || id === scrolledTo) return;
+          onElementConnect(element, () => {
+            if (id !== props.focusedId || id === scrolledTo) return;
 
-          scrolledTo = id;
-          element.scrollIntoView({ block: 'start' });
-        });
-      }}
-    >
-      <SuggestionRow
-        entry={entry()}
-        parts={props.parts}
-        hue={hueOf(entry())}
-        routineEnabled={(() => {
-          const routineId = savedRoutineId(entry().suggestion);
-          return routineId ? props.routines.enabled(routineId) : undefined;
-        })()}
-        onAccept={() => fireAndForget(accept(entry()), 'suggestions.accept')}
-        onLook={() =>
-          fireAndForget(props.feed.look(entry().suggestion), 'suggestions')
-        }
-        onOpen={() =>
-          fireAndForget(props.feed.open(entry().suggestion), 'suggestions')
-        }
-        onMarkDone={() =>
-          fireAndForget(markDone(entry().suggestion), 'suggestions.done')
-        }
-        onUndoDone={() =>
-          fireAndForget(props.feed.undoDone(entry().suggestion), 'suggestions')
-        }
-        onStop={() =>
-          fireAndForget(props.feed.stop(entry().suggestion), 'suggestions')
-        }
-        onDismiss={() =>
-          fireAndForget(props.feed.dismiss(entry().suggestion), 'suggestions')
-        }
-        onUndoDismiss={() =>
-          fireAndForget(
-            props.feed.undoDismiss(entry().suggestion),
-            'suggestions'
-          )
-        }
-        onRoutineEnabled={(enabled) => setRoutineEnabled(entry(), enabled)}
-      />
-    </li>
-  );
+            scrolledTo = id;
+            element.scrollIntoView({ block: 'start' });
+          });
+        }}
+      >
+        <SuggestionRow
+          entry={entry()}
+          parts={props.parts}
+          feedback={feedback}
+          hue={hueOf(entry())}
+          routineEnabled={(() => {
+            const routineId = savedRoutineId(entry().suggestion);
+            return routineId ? props.routines.enabled(routineId) : undefined;
+          })()}
+          onAccept={() => fireAndForget(accept(entry()), 'suggestions.accept')}
+          onLook={() =>
+            fireAndForget(props.feed.look(entry().suggestion), 'suggestions')
+          }
+          onOpen={() =>
+            fireAndForget(props.feed.open(entry().suggestion), 'suggestions')
+          }
+          onMarkDone={() =>
+            fireAndForget(markDone(entry().suggestion), 'suggestions.done')
+          }
+          onUndoDone={() =>
+            fireAndForget(props.feed.undoDone(entry().suggestion), 'suggestions')
+          }
+          onStop={() =>
+            fireAndForget(props.feed.stop(entry().suggestion), 'suggestions')
+          }
+          onDismiss={() =>
+            fireAndForget(props.feed.dismiss(entry().suggestion), 'suggestions')
+          }
+          onUndoDismiss={() =>
+            fireAndForget(
+              props.feed.undoDismiss(entry().suggestion),
+              'suggestions'
+            )
+          }
+          onRoutineEnabled={(enabled) => setRoutineEnabled(entry(), enabled)}
+        />
+      </li>
+    );
+  };
 
   // Rows with no topic have a heading only where others have one. A topic
   // shown alone is named by the page.

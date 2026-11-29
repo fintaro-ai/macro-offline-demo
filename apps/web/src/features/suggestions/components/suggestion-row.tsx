@@ -5,6 +5,7 @@ import WarningCircleIcon from '@icon/system/regular/warning-circle.svg';
 import CloseIcon from '@icon/system/regular/x.svg';
 import { Button, cn, Item, Spinner, ToggleSwitch } from '@ui';
 import {
+  children,
   createContext,
   createEffect,
   type JSX,
@@ -28,6 +29,8 @@ import { ageLabel } from './waiting';
 export type SuggestionRowProps = {
   entry: FeedEntry;
   parts: SuggestionItemParts;
+  /** Rating the suggestion, shown with the row's buttons. */
+  feedback?: JSX.Element;
   /**
    * The colour of the topic it is grouped under, or `none` for a row under
    * none where others are; absent where nothing is grouped, and its kind
@@ -370,11 +373,19 @@ function pressAction(props: SuggestionRowProps): (() => void) | undefined {
  * the time stands where they are at rest; without one, `children` stay in
  * view after them.
  */
+/** Resolved children that put something on screen; a control that is off renders none. */
+export function rendersSomething(resolved: unknown[]): boolean {
+  return resolved.some((child) => child != null && child !== false);
+}
+
 function RowEnd(props: {
   time?: string;
   hover?: JSX.Element;
   children?: JSX.Element;
 }) {
+  const hover = children(() => props.hover);
+  // Without hover controls (thumbs off or refused) the row is as it was.
+  const hasHover = () => rendersSomething(hover.toArray());
   const reveal =
     'opacity-0 transition-opacity group-focus-within/suggestion:opacity-100 not-touch:group-hover/suggestion:opacity-100';
 
@@ -384,12 +395,14 @@ function RowEnd(props: {
         when={props.time}
         fallback={
           <>
-            <span
-              class={cn('flex items-center gap-0.5', reveal)}
-              data-suggestion-hover
-            >
-              {props.hover}
-            </span>
+            <Show when={hasHover()}>
+              <span
+                class={cn('flex items-center gap-0.5', reveal)}
+                data-suggestion-hover
+              >
+                {hover()}
+              </span>
+            </Show>
             {props.children}
           </>
         }
@@ -400,7 +413,7 @@ function RowEnd(props: {
               class={cn('flex items-center gap-2', reveal)}
               data-suggestion-hover
             >
-              <span class="flex items-center gap-0.5">{props.hover}</span>
+              <span class="flex items-center gap-0.5">{hover()}</span>
               {props.children}
             </span>
             <span
@@ -541,7 +554,7 @@ function StateEnd(props: SuggestionRowProps) {
   return (
     <Switch>
       <Match when={props.entry.state === 'done'}>
-        <RowEnd>
+        <RowEnd hover={props.feedback}>
           <span
             class="text-xs leading-4 font-medium whitespace-nowrap text-ink-placeholder"
             data-suggestion-time
@@ -620,7 +633,14 @@ function StateEnd(props: SuggestionRowProps) {
         </RowEnd>
       </Match>
       <Match when={props.entry.state === 'running'}>
-        <RowEnd hover={<DismissButton {...props} />}>
+        <RowEnd
+          hover={
+            <>
+              {props.feedback}
+              <DismissButton {...props} />
+            </>
+          }
+        >
           <Button
             variant="secondary"
             size="sm"
@@ -639,7 +659,12 @@ function StateEnd(props: SuggestionRowProps) {
       <Match when={suggestion().kind === 'entity'}>
         <RowEnd
           time={ageLabel(suggestion())}
-          hover={<WaitingHover {...props} />}
+          hover={
+            <>
+              {props.feedback}
+              <WaitingHover {...props} />
+            </>
+          }
         >
           <Button
             variant="secondary"
@@ -653,7 +678,14 @@ function StateEnd(props: SuggestionRowProps) {
         </RowEnd>
       </Match>
       <Match when={true}>
-        <RowEnd hover={<WaitingHover {...props} />}>
+        <RowEnd
+          hover={
+            <>
+              {props.feedback}
+              <WaitingHover {...props} />
+            </>
+          }
+        >
           <Button
             variant="secondary"
             size="sm"
