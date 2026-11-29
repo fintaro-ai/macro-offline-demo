@@ -4,6 +4,7 @@ import agentControls from './en/agent-controls';
 import agentNavigation from './en/agent-navigation';
 import agentScreen from './en/agent-screen';
 import agentSetup from './en/agent-setup';
+import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
 import calendar from './en/calendar';
@@ -72,6 +73,7 @@ export default {
   accountManager,
   agentSetup,
   githubConnect,
+  agentThreadReplies,
   agentWork,
   calendar,
   calendarPrompt,
