@@ -4908,7 +4908,12 @@ export type WebSearchTopic = 'general' | 'news';
 /**
  * Available SDK workflow guides.
  */
-export type CodeGuideTopic = 'search' | 'ai' | 'templates' | 'examples';
+export type CodeGuideTopic =
+  | 'search'
+  | 'ai'
+  | 'templates'
+  | 'examples'
+  | 'about_macro';
 /**
  * How the Jev relevance pass ended.
  */
@@ -5135,6 +5140,57 @@ export type SessionAwareSearchResult =
   | (AgentSessionSearchResponseItem & {
       type: 'agentSession';
     });
+/**
+ * Search by app name, then inspect a returned slug before recommending auth.
+ */
+export type DiscoveryRequest =
+  | {
+      /**
+       * App name, e.g. "Notion" or "Linear", not a task description.
+       */
+      query: string;
+      operation: 'search';
+    }
+  | {
+      /**
+       * Exact app slug from search results.
+       */
+      app_slug: string;
+      operation: 'inspect';
+    };
+/**
+ * Discovery results never execute tools or change connections.
+ */
+export type DiscoveryResult =
+  | {
+      /**
+       * Matching apps.
+       */
+      apps: DiscoveredApp[];
+      /**
+       * Narrow the app name if this is true.
+       */
+      more_results: boolean;
+      operation: 'search';
+    }
+  | {
+      app: DiscoveredApp;
+      /**
+       * Whether this caller has an enabled connection. For an app that
+       * connects through its own MCP server, that connection is checked
+       * there, not in Pipedream.
+       */
+      connected: boolean;
+      /**
+       * Advertised tools. Use SearchTools after connecting to load them.
+       */
+      tools: ConnectorTool[];
+      /**
+       * True when some advertised tools were omitted.
+       */
+      tools_truncated: boolean;
+      operation: 'inspect';
+    };
 
 /**
  * Add another web domain an organization uses (a school's .edu and .com, say) to an existing CRM company, so its mail and new contacts are filed under that company instead of a separate one. The company keeps its name and primary domain. Refused for personal email providers, and for a domain another company of the team already tracks: the error names that company. Safe to repeat.
@@ -9177,6 +9233,17 @@ export interface ConnectorTool {
    * What the action supports.
    */
   description: string;
+ * Start a new coding agent session for a task using an agent returned by ListCodingAgents. Pass a self-contained task with the relevant repository, requirements, findings, and acceptance criteria; the coding agent does not inherit this conversation. Returns a live session reference after its first prompt is accepted, not completed code. Dispatch once per task and do not retry automatically after an uncertain failure.
+ */
+export interface DispatchCodingAgent {
+  /**
+   * The id of the best-suited coding agent from ListCodingAgents
+   */
+  agent_id: string;
+  /**
+   * Self-contained coding task, including the repository, relevant context, requirements, and desired outcome
+   */
+  prompt: string;
 }
 /**
  * Make a copy of a document (including a task) or a database, owned by the user, as the Duplicate action in the app does. A database copy has every table, column, view and row, except relation columns into other databases the user cannot view, which it leaves out; its sharing, forms and history stay with the original. Requires view access to the original. Returns the copy's id.
@@ -11832,7 +11899,7 @@ export interface ImportPipelineCsvResponse {
  */
 export interface IssueBotCredential {
   /**
-   * Bot id from CreateBot or ListBots.
+   * Bot id from CreateBot or ListBots (macro.bots.list() in ExecuteCode).
    */
   botId: string;
   /**
@@ -15725,7 +15792,7 @@ export interface RenameItemResponse {
   name: string;
 }
 /**
- * See a read-only PNG photo of a Macro canvas using the actual Canvas shape/text renderer. Returns a native image plus an immutable revision, source clock, world crop bounds and object IDs. Use for visual/layout understanding and to review edits. Optional item_ids fit a selection; crop requests precise world bounds. No UI, cursors or ghosts are included. Referenced media not accessible to this scoped renderer is explicitly marked unavailable; this tool never fetches arbitrary URLs or expands reference permissions. Image pixels map linearly across crop bounds; use ReadCanvas for exact geometry.
+ * See a read-only PNG photo of a Macro canvas using the actual Canvas shape/text renderer. Returns a native image plus an immutable revision, source clock, world crop bounds and object IDs. Use for visual/layout understanding and to review edits. Optional item_ids fit a selection; crop requests precise world bounds. No UI, cursors or ghosts are included. Referenced media not accessible to this scoped renderer is explicitly marked unavailable; this tool never fetches arbitrary URLs or expands reference permissions. Image pixels map linearly across crop bounds; use ReadCanvas (macro.documents.byId(id).canvas().scene() in ExecuteCode) for exact geometry.
  */
 export interface RenderCanvas {
   /**
@@ -16006,7 +16073,7 @@ export interface SearchToolsResponse {
   already_available?: string[];
 }
 /**
- * Learn what Macro is and how it works. Call this whenever the user asks an open-ended question about Macro itself — what it is, what it's for, what it can do, or how to do something in Macro — instead of answering from memory (your training data may be stale). Takes no arguments. Returns an overview of Macro and a map of links into the official docs at macro.com/docs; every docs page is readable as Markdown (append `.md` to its URL), so follow up with WebFetch on the relevant page for details and cite it.
+ * Learn what Macro is and how it works. Call this whenever the user asks an open-ended question about Macro itself — what it is, what it's for, what it can do, or how to do something in Macro — instead of answering from memory (your training data may be stale). Takes no arguments. Returns an overview of Macro and a map of links into the official docs at macro.com/docs; every docs page is readable as Markdown (append `.md` to its URL), so follow up with WebFetch (macro.web.fetch() in ExecuteCode) on the relevant page for details and cite it.
  */
 export type SelfKnowledge = {};
 /**
@@ -17797,4 +17864,50 @@ export interface CodingAgent {
    * Persona's configured default model, absent when the provider chooses it.
    */
   model?: string | null;
+}
+/**
+ * Find an integration when an external app is missing or a workflow requires an unconnected account. Search by app name, then inspect a returned app_slug to see its actual tools and connection status.
+ */
+export interface DiscoverConnectors {
+  request: DiscoveryRequest;
+}
+/**
+ * Discovery metadata and optional markup for a user-controlled auth flow.
+ */
+export interface DiscoverConnectorsResponse {
+  result: DiscoveryResult;
+  /**
+   * Include verbatim only if an advertised tool supports the requested task.
+   */
+  connect_markup?: string | null;
+}
+/**
+ * A verified app identity from the directory.
+ */
+export interface DiscoveredApp {
+  /**
+   * Exact identity to inspect or connect.
+   */
+  app_slug: string;
+  /**
+   * Human-readable app name.
+   */
+  name: string;
+  /**
+   * Directory description; inspect tools to verify specific capabilities.
+   */
+  description?: string | null;
+}
+/**
+ * An advertised action, not a tool loaded into the current turn.
+ */
+export interface ConnectorTool {
+  /**
+   * Upstream tool name.
+   */
+  name: string;
+  /**
+   * What the action supports.
+   */
+  description: string;
 }

@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:crates/ai/agent_tools/src/self_knowledge/test.rs
 use agent_code_mode::domain::about_macro;
+========
+use super::DOCS_GUIDE as ABOUT_MACRO;
+>>>>>>>> b6ecdfcec2 (Merge 3c931d78b7977d5a3c636566cce6ed14970310d9 into 989fafb6e074432d6c91b4f9b01a2b2ec0ebe5c3):crates/prompt/src/about_macro/test.rs
 
 /// A cached copy of an older docs page once taught the model a webhook
 /// design that no longer exists; the about page must give the current steps.
