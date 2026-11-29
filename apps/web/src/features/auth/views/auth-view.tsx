@@ -51,6 +51,8 @@ export function AuthView(props: {
   token?: string;
   /** Native apps: the browser sign-up that handed `token` back. */
   appHandoffId?: string;
+  /** The sign-in attempt that return names (`sign_in_attempt`). */
+  signInAttempt?: string;
   onVerified?: () => void;
   /** Desktop sign-up: onboarding's slides host Google and the email form. */
   signupJourney?: (slots: SignupJourneySlots) => JSX.Element;
@@ -78,6 +80,7 @@ export function AuthView(props: {
   redeemSessionToken(
     context,
     () => props.token,
+    () => props.signInAttempt,
     () => props.appHandoffId
   );
   onMount(() => context.pageView(props.intent));

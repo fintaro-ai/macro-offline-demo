@@ -170,7 +170,7 @@ export function createFakeAuth(
       signIn(email);
       return { t: 'verified' };
     },
-    redeemSessionToken: async (token, appHandoffId) => {
+    redeemSessionToken: async (token, _attempt, appHandoffId) => {
       call(
         appHandoffId ? `redeem:${token}:${appHandoffId}` : `redeem:${token}`
       );

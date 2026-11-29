@@ -88,7 +88,7 @@ export function createAppAuthContext(): AuthContext {
     },
     sendEmailCode,
     verifyEmailCode,
-    redeemSessionToken: async (token, appHandoffId) => {
+    redeemSessionToken: async (token, attempt, appHandoffId) => {
       // A code a browser sign-up handed back redeems only with the verifier
       // this app kept when it started that sign-up. Without it (another
       // install, or the sign-up was forgotten) the code cannot sign in.
@@ -103,7 +103,7 @@ export function createAppAuthContext(): AuthContext {
             verifier,
           }));
       } else {
-        redeemed = await exchangeSessionCode(token);
+        redeemed = await exchangeSessionCode(token, attempt);
       }
       if (!redeemed) return false;
       if (appHandoffId) finishAppSignups();

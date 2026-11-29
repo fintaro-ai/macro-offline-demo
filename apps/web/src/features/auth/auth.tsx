@@ -13,6 +13,7 @@ import {
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { endSessionInPlace } from '@core/auth/logout';
+import { SIGN_IN_ATTEMPT_PARAM } from '@core/auth/sign-in-attempt';
 import { LoadingBlock } from '@core/component/LoadingBlock';
 import { enableMicrosoftSignup } from '@core/constant/featureFlags';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
@@ -29,7 +30,7 @@ import { ResultAsync } from 'neverthrow';
 import { createMemo, createSignal, onMount, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import { AuthProvider, type AuthUser } from './context/auth-context';
-import { sessionTokenParam } from './core/email-code';
+import { sessionTokenParam, signInAttemptParam } from './core/email-code';
 import {
   AGENT_SETUP_PATH,
   DEFAULT_POST_AUTH_PATH,
@@ -119,6 +120,7 @@ function LoginView(props: {
             ? sessionTokenParam(params[APP_HANDOFF_PARAMS.handoffId])
             : undefined
         }
+        signInAttempt={signInAttemptParam(params[SIGN_IN_ATTEMPT_PARAM])}
         ssoFallbackNotice={ssoFallbackNotice(
           typeof params.sso_error === 'string' ? params.sso_error : undefined
         )}
@@ -181,6 +183,7 @@ export function AgentSignup() {
         showApple={false}
         compact={virtualKeyboardVisible()}
         token={sessionTokenParam(params.token)}
+        signInAttempt={signInAttemptParam(params[SIGN_IN_ATTEMPT_PARAM])}
         signedIn={(user) => (
           <PostLoginRedirect
             target={agentSignupDestination(user(), teamInvite())}
