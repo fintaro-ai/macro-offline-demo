@@ -1,3 +1,8 @@
+> **Offline-Demo (Branch `demo/offline-showcase`):** der echte Macro-Webclient ohne Backend und ohne Cloud, mit Kira-Branding, Deutsch und Englisch, allen experimentellen Funktionen und 252 integrierten offenen Upstream-PRs.
+> **[Übersicht mit Screenshots, Branding-Auswahl und Funktionen →](docs/demo/README.md)**
+>
+> <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/kira-editorial/home-klein.jpg" width="250" alt="Home im Kira-Branding"></a> <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/kira-bento/studio-hell-klein.jpg" width="250" alt="Branding Studio"></a> <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/alpenblick/login-klein.jpg" width="250" alt="Login"></a>
+
 <div align="center">
   <a href="https://macro.com">
     <img width="256" height="35" alt="Macro" src=".github/readme/logo.png" />
