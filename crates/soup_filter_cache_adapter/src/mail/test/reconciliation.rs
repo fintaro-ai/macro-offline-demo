@@ -268,7 +268,7 @@ fn other_mail_views_use_their_own_timestamp_and_membership() {
     });
 }
 
-async fn begin_pending<S: PredicateIndexStorage>(
+pub(super) async fn begin_pending<S: PredicateIndexStorage>(
     engine: &mut Engine<S>,
     uuid: &str,
     data: &Value,
@@ -300,6 +300,7 @@ async fn begin_pending<S: PredicateIndexStorage>(
         .begin_optimistic_write_with_projections(
             None,
             BeginOptimisticWrite {
+                task_dependency_recipe: None,
                 client_metadata: None,
                 uuid,
                 query: PARTIAL,

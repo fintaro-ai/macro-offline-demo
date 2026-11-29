@@ -616,6 +616,23 @@ await routine.update({
 });
 ```
 
+A webhook trigger runs the routine with whatever text someone POSTs to its
+secret URL. `routine.createWebhook()` makes the URL (shown only then; any
+earlier one stops working), `routine.webhook()` reads its prefix and date, and
+`routine.deleteWebhook()` turns it off. `match` tests a JSON body:
+
+```ts
+await routine.update({
+  ...options,
+  trigger: {
+    type: 'events',
+    filters: [{ events: ['webhook'], match: [{ path: ['status'], equals: 'failed' }] }],
+  },
+});
+const { url } = await routine.createWebhook();
+await fetch(url, { method: 'POST', body: JSON.stringify({ status: 'failed' }) });
+```
+
 ### Agents, conversations and hosts
 
 `macro.agents.list/create/byId` manage agent configuration; listed agents read
@@ -844,6 +861,17 @@ parent. Cursors are opaque; pass the returned cursor on the next request.
 reads activity handles. `ChannelPicture.byId(uploadId)` references an uploaded
 picture for `channel.setPicture(picture)`; omit it to clear the picture.
 
+### Subteams
+
+A team holds subteams, such as Engineering or Design, nested one level.
+`team.subteams()` lists them with their members, and
+`team.createSubteam({ name, color, members, parent })` creates one that the
+caller manages. On a `Subteam`, `update(changes)`, `nestUnder(parent | null)`,
+`addMember(user, role)`, `removeMember(user)` and `delete()` follow the
+server's rules: managers and team admins change a subteam, and anyone may add
+themselves to an open one or leave. Both work only on the caller's current
+team (`macro.teams.current()`).
+
 ### Meetings and calendar browsing
 
 `macro.meetings.create/list/active/lookup` returns meeting handles. `list()` contains
@@ -903,6 +931,30 @@ It returns the new revision, not a diff; read `content()` to see what changed.
 refused edit throws `DocumentEditRefusedError` with the editor's reason;
 `EditOutcomeUnknownError` means read the document before retrying.
 
+For exact edits with no AI, `document.lexical()` loads the document into a
+headless Lexical editor. Edit it with the ordinary Lexical API and Macro's nodes
+from `@macro-inc/sdk/lexical`, then commit. Install the optional peers first:
+`@lexical/{code,headless,link,list,mark,markdown,rich-text,table,utils}`,
+all at `0.45.0`. The SDK installs core `lexical` for its public types.
+
+```ts
+import { $getRoot } from 'lexical';
+import { $isListItemNode, $isTaskListNode } from '@macro-inc/sdk/lexical';
+
+const lexical = await document.lexical();
+lexical.update(() => {
+  for (const block of $getRoot().getChildren()) {
+    if (!$isTaskListNode(block)) continue;
+    for (const item of block.getChildren())
+      if ($isListItemNode(item)) item.setChecked(true);
+  }
+});
+await lexical.commit();
+```
+
+`commit()` sends only the top-level blocks that changed and merges them with
+concurrent edits. It throws `DocumentEditConflictError` when someone else
+changed the same node; read again with `document.lexical()` and redo the edit.
 ### Canvases
 
 `document.canvas()` reads and edits a native canvas's live, shared scene:
@@ -953,8 +1005,9 @@ throws `DocumentEditRefusedError` with the writer's reason when it can't do it.
 ### Document lifecycle and other resources
 
 `documents.createUpload(options)` reserves a binary document and returns upload
-instructions. `document.prepareSave(parts)`, `save(options)` and `simpleSave()` expose
-the existing content lifecycle; upload bytes before committing. Version handles
+instructions. `document.prepareSave(parts)`, `save(options)` and `simpleSave(content)`
+expose the existing content lifecycle; upload bytes before committing, or
+pass `simpleSave` the new content to save it as the next version. Version handles
 come from `document.version(number)`. PDF highlights and comment anchors are scoped
 handles from `anchors()` / `createHighlight(options)`, with kind-checked edits and
 deletion. `documents.byTeamSlug('ENG-42')` resolves a task reference.
@@ -972,10 +1025,9 @@ agent's program (ExecuteCode, a routine), whose results reach the model. `list()
 `tokenForEmail(email)` exchanges credentials subject to ordinary server authorization;
 an agent's program is refused.
 
-`chat.send({ content, model, attachments, toolset })` starts a generation and returns
-its chat, response message and cancellable stream handle. Use
-`generation.message.refresh()` after it changes; reading an unfinished response
-may report that it is not yet available. Tools can perform writes unless disabled.
+AI chats are read-only history: `macro.chats` finds them and `chat.history()`
+reads them, but nothing creates, copies or sends to one. Continue a chat in
+Agents instead.
 `macro.ai.usage({ from, until, users, features })` reads AI usage.
 
 # Events
@@ -1008,14 +1060,14 @@ replay if you disconnect. Reconnecting sends `Last-Event-ID`, but the service
 replays only for clients that also ask `resume=true`, which `listen()` does
 not, so a reconnected listener gets the live stream as before.
 
-Handlers receive the same hydrated payloads as webhook deliveries — ORM
-handles for every entity the event names.
+Handlers receive the same hydrated payloads as webhook deliveries, with entity
+handles attached where the event names a readable entity.
 
-Five families are delivered: `document.*`, `channel.*`, `message.*`, `user.*`,
-and `agent_session.*`. Message events (`posted`, `patched`, `deleted`, `mentioned`,
-`attachment_created`, `attachment_removed`) cover channel messages and document
-comments alike: `metadata.parent` names the channel or document, and the
-hydrated `target` carries a `Channel` plus `Message` (and the `Thread` for a
+Event families include `document.*`, `channel.*`, `call.*`, `message.*`,
+`user.*`, `agent_session.*`, and `email.*`. Message events (`posted`, `patched`,
+`deleted`, `mentioned`, `attachment_created`, `attachment_removed`) cover channel
+messages and document comments alike: `metadata.parent` names the channel or
+document. The hydrated `target` carries a `Channel` plus `Message` (and the `Thread` for a
 reply) or a `Document` plus `Comment`. `macro.events.onSelfMention` subscribes to
 `message.mentioned` deliveries that name the caller.
 `user.picture_changed` tells you a user's own profile picture changed (set or
@@ -1036,6 +1088,47 @@ macro.events.on('agent_session.settled', async ({ metadata, session, thread }) =
   await thread?.reply(msg`Done — see ${session}`);
 });
 ```
+
+Email events cover inbox connections (`email.link_connected`,
+`email.link_disconnected`, `email.link_reauth_required`), messages
+(`email.message_received`, `email.message_draft_synced`, `email.message_sent`,
+`email.message_deleted`, `email.message_send_queued`,
+`email.message_send_cancelled`), and thread state (`email.thread_archived`,
+`email.thread_trashed`, `email.thread_read`, `email.thread_starred`,
+`email.thread_spam_changed`, `email.thread_project_changed`,
+`email.thread_labels_updated`). These 16 events are delivered to the inbox
+owner only: a personal (`scope: 'user'`) stream or personal-workspace webhook.
+Team-scoped streams and team webhooks never receive them. Spam or trash arrivals
+are not delivered as `email.message_received`.
+
+Opening a stream with an `email.*` filter, creating a webhook with one, or
+changing anything on a webhook that has one, requires the owner's own token or
+API key, or an internal service acting for the owner. Bot credentials, including `requestedAs(user)`, and
+harness credentials receive HTTP 403 with
+`email events require the inbox owner's own credential`. `listen()`
+rejects with `MacroForbiddenError` in that case; it rejects with `MacroApiError`
+for any other subscription the server refuses on the first connection, such as
+invalid filters. A 401 is retried like a network failure, so a token source can
+supply a fresh token.
+
+```ts
+macro.events.on('email.message_received', async ({ metadata, thread, message }) => {
+  console.log(metadata.subject, thread.id, message.id);
+});
+```
+
+The `event_type` and `metadata` envelope is delivered unchanged. Email message
+payloads contain only header-level data, such as subject and addresses when
+present, never bodies. Read content through the `message` or `draft` handle.
+Every email event has `inbox` and `owner` handles. Events with a thread id also
+have `thread`; events with a message id have `message`, except
+`email.message_draft_synced` (which has `draft`) and `email.message_deleted`
+(whose message is gone).
+Events whose metadata has `actor` carry a `User` handle or `undefined`.
+Where present, `metadata.origin` is `user_action` or `provider_sync`.
+An event filter's `ids` selects thread ids; for `email.link_*`, it selects inbox
+ids. Internal email sync signals are not public events, so they are neither
+typed nor delivered.
 
 ### Persisted webhooks
 

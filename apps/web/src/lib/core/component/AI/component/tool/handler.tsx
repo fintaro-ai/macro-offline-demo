@@ -79,6 +79,7 @@ import {
   shareWithChannelHandler,
 } from './ChannelMutations';
 import {
+  cancelJobHandler,
   describeCodeToolsHandler,
   executeCodeHandler,
   readCodeDocsHandler,
@@ -123,10 +124,12 @@ import { getThreadHandler } from './GetThread';
 import {
   createImportEntityHandler,
   deleteImportEntityHandler,
+  importFromFusionHandler,
   importFromHubspotHandler,
   importFromJiraHandler,
   importFromLinearHandler,
   importFromNotionHandler,
+  importFromSalesforceHandler,
   importNotionPageHandler,
   listImportEntitiesHandler,
 } from './ImportTools';
@@ -197,6 +200,7 @@ import {
   editSpreadsheetHandler,
   readSpreadsheetHandler,
 } from './Spreadsheet';
+import { startAgentSessionHandler } from './StartAgentSession';
 import { subagentHandler } from './Subagent';
 import { getTeamAvailabilityHandler } from './TeamAvailability';
 import { textEditorCodeExecutionHandler } from './TextEditorCodeExecution';
@@ -209,6 +213,7 @@ import {
   type ToolHandlerMap,
   type ToolRenderContext,
 } from './ToolRenderer';
+import { UnknownToolCall } from './UnknownToolCall';
 import { updateThreadLabelsHandler } from './UpdateThreadLabels';
 import { uploadFileHandler } from './UploadFile';
 import { webFetchHandler } from './WebFetch';
@@ -224,6 +229,8 @@ const toolHandlers: ToolHandlerMap<RenderContext> = {
   ExecuteCode: executeCodeHandler,
   DescribeCodeTools: describeCodeToolsHandler,
   ReadCodeDocs: readCodeDocsHandler,
+  StartAgentSession: startAgentSessionHandler,
+  CancelJob: cancelJobHandler,
   DispatchCodingAgent: dispatchCodingAgentHandler,
   ListCodingAgents: listCodingAgentsHandler,
   ListAgentUpdates: listAgentUpdatesHandler,
@@ -273,9 +280,11 @@ const toolHandlers: ToolHandlerMap<RenderContext> = {
   CreateImportEntity: createImportEntityHandler,
   DeleteImportEntity: deleteImportEntityHandler,
   ImportFromNotion: importFromNotionHandler,
+  ImportFromFusion: importFromFusionHandler,
   ImportFromLinear: importFromLinearHandler,
   ImportFromJira: importFromJiraHandler,
   ImportFromHubspot: importFromHubspotHandler,
+  ImportFromSalesforce: importFromSalesforceHandler,
   ImportNotionPage: importNotionPageHandler,
   ConnectMcpServer: connectMcpServerHandler,
   GetCompany: getCompanyHandler,
@@ -417,7 +426,29 @@ export function RenderTool(props: ToolProps) {
     json: props.json,
     name: props.name as ToolName,
   });
-  if (maybeTool.isErr()) return null;
+  if (maybeTool.isErr()) {
+    // A tool deleted without a retired schema still shows by name; a known
+    // tool whose saved call no longer parses stays hidden.
+    if (!maybeTool.error.some((error) => error.code === 'not_found')) {
+      return null;
+    }
+    return (
+      <ToolErrorContext.Provider
+        value={(): ToolEnding | undefined => {
+          if (props.error !== undefined) {
+            return { kind: 'failed', reason: props.error };
+          }
+          if (props.stopped) return { kind: 'stopped' };
+          return undefined;
+        }}
+      >
+        <UnknownToolCall
+          name={props.name}
+          renderContext={props.renderContext}
+        />
+      </ToolErrorContext.Provider>
+    );
+  }
 
   const tool = maybeTool.value;
   const handler = toolHandlers[tool.name] as ToolHandler<

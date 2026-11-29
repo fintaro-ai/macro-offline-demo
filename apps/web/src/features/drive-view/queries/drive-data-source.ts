@@ -23,9 +23,10 @@ import {
 import { useDatabasesQuery } from '@queries/storage/databases';
 import { useFormsQuery } from '@queries/storage/forms';
 import type { TagSetResponse } from '@service-properties/generated/schemas/tagSetResponse';
+import { startOfDay } from 'date-fns';
 import { type Accessor, createMemo } from 'solid-js';
 import type { DriveListSource, DriveSelection } from '../context/drive-source';
-import { DRIVE_FACETS } from '../filters/drive-facets';
+import { DRIVE_FACETS, type DriveFacetContext } from '../filters/drive-facets';
 import { selectDriveDatabases } from './drive-databases';
 import { hiddenFormDatabases, selectDriveForms } from './drive-forms';
 import { buildDriveQuery } from './drive-query';
@@ -47,7 +48,7 @@ function driveInsertFilter(current: DriveSelection): SoupApiItemFilter {
 function driveItemFilter(
   current: DriveSelection,
   viewer: string | undefined,
-  context: ReturnType<typeof createTagFacetContext>
+  context: DriveFacetContext
 ): SoupApiItemFilter {
   return (item) => {
     if (!isDisplayableSoupItem(item)) return false;
@@ -66,6 +67,8 @@ export function createDriveDataSource(options: {
   databasesEnabled: Accessor<boolean>;
   formsEnabled: Accessor<boolean>;
   userId: Accessor<string | undefined>;
+  myAgentIds?: Accessor<readonly string[]>;
+  teamAgentIds?: Accessor<readonly string[]>;
   tagSets: Accessor<readonly TagSetResponse[]>;
   tagSetsReady: Accessor<boolean>;
   notificationSource: NotificationSource;
@@ -82,7 +85,9 @@ export function createDriveDataSource(options: {
     const { location, scope } = selection();
     if (scope === 'attachments') return false;
     return location.kind === 'tab'
-      ? location.tab !== 'recent'
+      ? location.tab !== 'recent' &&
+          location.tab !== 'starred' &&
+          location.tab !== 'trash'
       : Boolean(location.id);
   };
   const includesDatabases = () =>
@@ -107,9 +112,15 @@ export function createDriveDataSource(options: {
       ? selectDriveForms(formsQuery.data, selection(), userId())
       : [];
 
-  const facetContext = createMemo(() =>
-    createTagFacetContext(options.tagSets())
-  );
+  const todayAnchor = startOfDay(new Date());
+
+  const facetContext = createMemo<DriveFacetContext>(() => ({
+    ...createTagFacetContext(options.tagSets()),
+    userId: userId(),
+    myAgentIds: options.myAgentIds?.(),
+    teamAgentIds: options.teamAgentIds?.(),
+    now: todayAnchor,
+  }));
 
   const facetsReady = () =>
     tagFacetReady(selection().facets, options.tagSetsReady());
@@ -129,8 +140,17 @@ export function createDriveDataSource(options: {
 
       const context = facetContext();
 
+      const isDedicatedTab =
+        current.location.kind === 'tab' &&
+        (current.location.tab === 'starred' ||
+          current.location.tab === 'trash');
+
       return {
-        enabled: Boolean(viewer) && facetsReady() && !current.search.trim(),
+        enabled:
+          Boolean(viewer) &&
+          facetsReady() &&
+          !current.search.trim() &&
+          !isDedicatedTab,
         // Folder contents mix email with indexed project members. Seed the
         // latter locally without narrowing the authoritative server request.
         graphqlLocalReconciliation:
@@ -174,11 +194,16 @@ export function createDriveDataSource(options: {
     });
   });
 
+  const isDedicatedTab = () => {
+    const loc = selection().location;
+    return loc.kind === 'tab' && (loc.tab === 'starred' || loc.tab === 'trash');
+  };
+
   const search = createSearchState({
     surface: () => 'drive',
     text: () => selection().search,
 
-    enabled: facetsReady,
+    enabled: () => facetsReady() && !isDedicatedTab(),
     localPool,
 
     buildRequest: (request) =>

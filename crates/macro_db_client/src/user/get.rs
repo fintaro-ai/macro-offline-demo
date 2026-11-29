@@ -8,7 +8,7 @@ pub mod get_user_permissions;
 mod get_legacy_user_info;
 pub use get_legacy_user_info::{LegacyUserInfo, get_legacy_user_info};
 use macro_user_id::{lowercased::Lowercase, user_id::MacroUserId};
-use model::user::{UserInfo, UserInfoWithMacroUserId};
+use shared_types::user::{UserInfo, UserInfoWithMacroUserId};
 
 /// Gets the stripe customer id for a given user id
 #[tracing::instrument(skip(db))]
@@ -211,7 +211,7 @@ pub async fn get_user_profile(
 }
 
 /// Gets the user's macro_user_id (UUID) and id (MacroUserIdStr) by email
-#[tracing::instrument(skip(db), err)]
+#[tracing::instrument(skip_all, err)]
 pub async fn get_user_macro_user_id_and_id_by_email(
     db: &sqlx::Pool<sqlx::Postgres>,
     email: &str,

@@ -17,13 +17,12 @@ use email::domain::scheduled_delivery::{
     attachments::{ApprovedAttachments, AttachmentSnapshotMismatch},
 };
 use email::domain::send_attempt::{PreparedSendContentUnavailable, SendSnapshot};
-use email_api_client::domain::models::{EmailApiError, PreparedSendMessage, SendRequest, SentIds};
+use email_api_client_core::models::{EmailApiError, PreparedSendMessage, SendRequest, SentIds};
+use email_types::service::{attachment::AttachmentDraft, link::Link, message::MessageToSend};
 use macro_event_broker::{KafkaEventPublisher, MacroEventBroker, MacroEventBrokerService};
 use macro_user_id::cowlike::CowLike as _;
 use macro_user_id::user_id::MacroUserIdStr;
-use models_email::service::{attachment::AttachmentDraft, link::Link, message::MessageToSend};
 use std::time::Instant;
-use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
 use email::domain::scheduled_delivery::identity::process_sent_message;
@@ -41,7 +40,8 @@ pub struct ScheduledDeliveryAdapter {
         std::sync::Arc<dyn email::domain::attachment_access::AuthorizedAttachmentBytes>,
     pub s3_client: s3_client::S3,
     pub attachment_bucket: String,
-    pub macro_event_broker: MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
+    pub macro_event_broker:
+        MacroEventBrokerService<KafkaEventPublisher, macro_event_broker::TrackedSpawner>,
     pub read_receipts: email::domain::read_receipts::ReadReceiptService<
         email::outbound::read_receipts_pg::ReadReceiptPgRepository,
     >,
@@ -99,7 +99,7 @@ impl ScheduledDeliveryRepo for ScheduledDeliveryAdapter {
         // legacy adapter must never claim it or release an uncertain send.
         if !matches!(
             link.provider,
-            models_email::service::link::UserProvider::Gmail
+            email_types::service::link::UserProvider::Gmail
         ) {
             return Ok(None);
         }

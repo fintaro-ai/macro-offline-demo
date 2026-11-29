@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use document_sub_type::DocumentSubType;
 use macro_user_id::user_id::MacroUserIdStr;
-use model::document::{
+use shared_types::document::{
     DocumentPreviewData, DocumentPreviewDataSubType, DocumentPreviewV2, WithDocumentId,
 };
 use system_properties::{StatusOption, SystemPropertyKey};
@@ -10,7 +10,7 @@ use system_properties::{StatusOption, SystemPropertyKey};
 /// Intermediate struct for SQL row mapping with compile-time validation.
 #[derive(sqlx::FromRow)]
 struct PreviewQueryResult {
-    appearance: Option<sqlx::types::Json<model_entity::EntityAppearance>>,
+    appearance: Option<sqlx::types::Json<entity_kind::EntityAppearance>>,
     document_id: String,
     file_type: Option<String>,
     document_name: String,

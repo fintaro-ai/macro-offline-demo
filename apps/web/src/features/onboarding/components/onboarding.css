@@ -11,7 +11,12 @@
   --color-accent-contrast: #000;
   --color-accent-contrast-muted: #292929;
   --color-input: #171717;
+  /* Shared @ui inputs (the demo booking picker) match onboarding's own fields. */
+  --color-control: var(--color-input);
   --color-ink-placeholder: #737373;
+  /* Menus opened in the flow mount inside it and take these. */
+  --color-menu: #141414;
+  --color-menu-glass: color-mix(in oklch, var(--color-menu) 88%, transparent);
   --glass-tint: #fff;
   --glass-shade-color: #000;
   --glass-highlight-base: 6%;
@@ -37,6 +42,9 @@ html[data-theme-light='true'] .onboarding-flow {
   --color-accent-contrast: #f5f1e8;
   --color-accent-contrast-muted: #e6e1d7;
   --color-input: #faf8f3;
+  --color-control: var(--color-input);
+  --color-menu: #fcfbf8;
+  --color-menu-glass: color-mix(in oklch, var(--color-menu) 88%, transparent);
   --glass-highlight-base: 18%;
   --glass-shade-base: 3%;
 }

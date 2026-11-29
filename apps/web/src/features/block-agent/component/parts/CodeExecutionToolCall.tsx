@@ -1,59 +1,51 @@
+import { t } from '@app/lib/i18n';
 import type {
   ExecutionActivity,
   ExecutionRecord,
   RecordedToolCall,
 } from '@service-agent-harness/generated/schemas';
+import { Key } from '@solid-primitives/keyed';
 import { For, Show } from 'solid-js';
-import { programEnded } from '../../state/code-execution';
+import { activityRuns } from '../../state/code-execution';
 import { isToolActive, ToolCard, type ToolStatus } from '../../ui';
 import { MacroToolCall } from './MacroToolCall';
 import type { ToolCallCommon, ToolCallContext } from './shared';
 
 /**
  * A program's steps, as rows of the tool group it belongs to: each observed
- * operation, historical calls with their registered Macro result components,
- * or one failed row when it ended without any. The program itself is never
- * shown.
+ * operation and historical calls with their registered Macro result
+ * components. The program itself is never shown, so one that ended without a
+ * step shows nothing: the agent explains a failure in its reply.
  */
 export function CodeExecutionToolCall(props: {
   common: ToolCallCommon;
   context: ToolCallContext;
   record?: ExecutionRecord;
-  error?: string | null;
   loading: boolean;
   unavailable: boolean;
 }) {
   const calls = () => props.record?.calls ?? [];
   const activity = () => props.record?.activity ?? [];
-  const ended = () =>
-    programEnded({
-      error: props.error,
-      recordRunning: props.record?.status === 'running',
-      active: isToolActive(props.common.status),
-    });
+  const runs = () => activityRuns(activity());
 
   return (
     <div
       class="flex min-w-0 flex-col"
       data-code-execution={props.record?.executionId}
     >
-      <Show when={activity().length === 0 && calls().length === 0 && ended()}>
-        <ToolCard
-          title="Workspace activity"
-          status={props.common.status}
-          trailing={props.common.trailing}
-        />
-      </Show>
-      <For each={activity()}>
-        {(item) => (
+      {/* Runs are new objects with every poll. Keyed by their first step, a
+          row updates its count in place. */}
+      <Key each={runs()} by={(run) => run.item.id}>
+        {(run) => (
           <div class="min-h-8 shrink-0">
             <ActivityRow
-              item={item}
+              item={run().item}
+              count={run().count}
               turnActive={isToolActive(props.common.status)}
             />
           </div>
         )}
-      </For>
+      </Key>
       <Show when={props.record?.activityTruncated}>
         <p class="text-xs text-ink-extra-muted">
           Only the first 128 steps are listed.
@@ -88,7 +80,11 @@ export function CodeExecutionToolCall(props: {
   );
 }
 
-function ActivityRow(props: { item: ExecutionActivity; turnActive: boolean }) {
+function ActivityRow(props: {
+  item: ExecutionActivity;
+  count: number;
+  turnActive: boolean;
+}) {
   const status = (): ToolStatus => {
     if (props.item.status === 'failed') return 'failed';
     if (props.item.status === 'running' && props.turnActive) return 'running';
@@ -99,12 +95,27 @@ function ActivityRow(props: { item: ExecutionActivity; turnActive: boolean }) {
   const uncertain = () =>
     props.item.status === 'unknown' ||
     (props.item.status === 'running' && !props.turnActive);
+  // The permission backstop refused it: nothing broke, it never ran.
+  const refused = () => props.item.status === 'refused';
+  // A count replaces the card's own "Failed", so a folded run says it again.
+  const outcome = () => {
+    if (refused()) return t('agentPermissionsChat.blockedStep');
+    if (uncertain()) return 'Outcome unknown';
+    if (props.item.status === 'failed' && props.count > 1) return 'Failed';
+    return undefined;
+  };
+  const trailing = () => {
+    const times = props.count > 1 ? `×${props.count}` : undefined;
+    const said = outcome();
+    if (!times) return said;
+    return said ? `${times} · ${said}` : times;
+  };
   return (
     <ToolCard
       title={props.item.label}
       status={status()}
-      muted={uncertain()}
-      trailing={uncertain() ? 'Outcome unknown' : undefined}
+      muted={uncertain() || refused()}
+      trailing={trailing()}
     />
   );
 }

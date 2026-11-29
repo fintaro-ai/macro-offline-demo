@@ -1,0 +1,114 @@
+# github
+
+## What it is
+
+Backs the GitHub integration used by agent sessions and document storage:
+GitHub account linking, the GitHub App install/webhook sync, and the OAuth
+link flow, following the hexagonal architecture pattern.
+
+## Start here
+
+- `README.md` and `app-webhooks.json`: the GitHub App's reviewed webhook
+  subscriptions, minimum read permissions, full event inventory, and manual
+  registration steps. The JSON is a manifest fragment, not live configuration.
+- `core/src/models.rs`: re-exports pull request domain types from
+  `github_pull_requests` alongside this crate's own link/installation/sync
+  models — most "GitHub" domain types actually live in that crate.
+- `inbound/src/github_sync_router.rs`: GitHub App install redirect, OAuth
+  callback, and the webhook handler.
+- `inbound/src/pull_request_index_router.rs`: the HTTP surface for indexed PRs.
+- `core/src/broker.rs` + `core/src/models/webhook_delivery.rs`: every verified
+  delivery, whatever its event, published to `macro.github_webhooks` for
+  subscribers such as routines.
+- `outbound/src/github_sync_client.rs`, `outbound/src/github_auth_client.rs`:
+  GitHub's own REST/App API clients.
+- `outbound/src/pg_github_repo.rs`, `outbound/src/pg_github_sync_repo.rs`: the
+  Postgres adapters for links and sync state.
+
+## Scope
+
+- Owns: account linking (`link` feature), the App installation/webhook sync
+  (`sync` feature), and the Axum router/webhook verification for both.
+  The `installation_claims` feature exposes whether a user has linked GitHub
+  and who may see an installation's deliveries, without the rest of the sync
+  stack. A personal installation counts only while the account that installed
+  it is the one linked.
+- Not here: the pull request model, merge rules, and PR listing/service →
+  `crates/integrations/github_pull_requests`, which this crate re-exports and calls into.
+
+## Boundaries
+
+- Depends on: `github_pull_requests` (ports/schema), `foreign_entity`,
+  `documents_core` (sync models/ports), `fusionauth`, `connection_gateway_client`, `app_service_url`,
+  `notification_core` and `github_pr_notification_types`.
+- The composition facade retains the existing normal `documents[ports]`
+  request under `sync`; moving the core edge must not silently remove its
+  facade dependency activation. Core defaults are disabled on the new edge;
+  this source change does not prove transitive purity or a resolved graph.
+- Used by: `agent_harness_service`, `agent_harness`, `agent_egress`,
+  `document_storage_service`, `authentication_service`, `scheduled_action`.
+
+## Recipes
+
+- Add a routine webhook event: review `app-webhooks.json` and `README.md`, then
+  apply the registration settings manually after approval. Ingestion already
+  publishes any verified installation event; only new PR/installation sync
+  behavior needs domain handlers or persistence changes.
+- Add a new GitHub API call: `outbound/src/github_sync_client.rs` or
+  `github_auth_client.rs` → the domain service that needs it.
+- PR enrichment reads GitHub opening time, requested reviewer users, and the base
+  repository's default branch without extra API calls. Webhook fallback uses the
+  payload repository's default branch only when the base repository omits it.
+- Submitted reviews remain timeline comments even with empty bodies and carry
+  their review state; pending reviews remain excluded. Comment author ids stay numeric.
+
+## Checks
+
+- `cargo test -p github --all-features` (`SQLX_OFFLINE` unset).
+- `cargo test -p github_core --all-features` for domain policy.
+- `cargo test -p github_inbound --all-features` for HTTP and webhook contracts.
+- `cargo test -p github_outbound --all-features` for database/provider adapters
+  using the isolated test services below.
+- Start local PostgreSQL and Redis first (`docs/development/database.md`);
+  `REDIS_URL` overrides the Redis test endpoint. Keep the token-cache race test
+  enabled in CI, which provisions Redis.
+- `just check` (from this directory) runs `cargo check --all-features`.
+
+## Gotchas
+
+- Missing FusionAuth identities/grants require reauthentication; infrastructure
+  errors remain errors (outages as `GithubError::Upstream`, below). After OAuth proves GitHub identity, refresh the grant
+  before returning an existing link. Reassign every sharer when its grant owner
+  is gone, using the old owner as a compare-and-swap condition. Hold the user
+  guard then the GitHub account guard through OAuth grant writes and DB changes;
+  disconnect follows the same order. Cache tokens by identity and GitHub account.
+- A link token GitHub's `/user` accepted is handed out without asking again for
+  60 s (`TOKEN_VALIDATION_WINDOW`, per process); rejected tokens are never
+  remembered. Connected-app calls read the token on every request.
+- Keep lock-pool acquisition and advisory waits bounded at five seconds; only
+  the dedicated lock connections use the five-second lock and ten-second
+  statement timeouts. Never expire idle transactions while grant writes run.
+- Grant replacement is unlink/relink with best-effort restoration. A timeout
+  leaves the remote result uncertain; a crash can leave no grant. Preserve
+  Macro links so a later verified OAuth attempt can recreate it.
+
+- Webhook signature verification uses `hmac`/`subtle` for constant-time
+  comparison — don't swap in a plain `==` when touching
+  `github_sync_router.rs`.
+- Preserve merge/close actors and timestamps in PR metadata; take `closedBy` only from the closing webhook sender and clear closing details on reopen.
+- Keep webhook, PR-sync, and gateway-publish spans connected, with the PR record ID and outcome at publication.
+- A GitHub or sign-in outage is `GithubError::Upstream`, answered 502/503 by
+  `inbound.rs`. Outbound adapters classify it (`github_oauth_client.rs`
+  `throttling`/`unexpected_response`, `github_auth_client.rs`
+  `fusionauth_error`); everything else they cannot explain stays `Internal`.
+  Port errors reach the service as `GithubError`, so map them with
+  `.map_err(Into::into)`, never `GithubError::Internal(e.into())`, which turns
+  an outage back into a 500. A GitHub 403 is a refusal only after
+  `throttling` rules out a rate limit.
+- `GithubError::Forbidden`, `SetupUserNotLinked`, and `RepositoryUnavailable`
+  all map to the same 403 deliberately — don't let a response distinguish
+  "app not installed" from "installed somewhere you have no claim to".
+
+## Related
+
+- Rules: `.agents/rules/rust/architecture.md`, `.agents/rules/rust/security.md`

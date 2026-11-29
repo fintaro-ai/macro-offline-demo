@@ -9,6 +9,7 @@ import { Spreadsheet } from '../spreadsheets/spreadsheet';
 import type { Team } from '../teams/team';
 import { User } from '../users/user';
 import { Document } from './document';
+import { type FileContent, toBlob } from './file-content';
 import { SystemSkill } from './system-skill';
 
 /** One skill found by {@link DocumentNamespace.skills}. */
@@ -24,13 +25,6 @@ export interface SkillListing {
   description: string | undefined;
   /** When the skill document was last updated (ISO 8601); built-in skills have none. */
   updatedAt: string | undefined;
-}
-
-/** A file's content: its bytes, or text stored as UTF-8. */
-export type FileContent = Uint8Array<ArrayBuffer> | ArrayBuffer | Blob | string;
-
-function toBlob(content: FileContent): Blob {
-  return content instanceof Blob ? content : new Blob([content]);
 }
 
 /**
@@ -61,7 +55,7 @@ function toBlob(content: FileContent): Blob {
  *
  * `<m-document-mention>{"documentId":"{id}","documentName":"","blockName":"md","blockParams":{}}</m-document-mention>`
  *
- * The same Markdown parser also renders the other in-app chip tags: `<m-date-mention>` for a day or time, `<m-agent-session-mention>` for an agent session (add `"expanded":true` for the card that follows the latest turn), `<m-user-mention>` / `<m-contact-mention>` / `<m-group-mention>` for people and groups, `<m-pr-mention>` for a pull request, and `<m-booking-link-mention>` for a booking link. Use those tags in document content the same way you would in a chat reply.
+ * The same Markdown parser also renders the other in-app chip tags: `<m-date-mention>` for a day or time, `<m-agent-session-mention>` for an agent session (add `"expanded":true` for the card that follows the latest turn), `<m-user-mention>` / `<m-group-mention>` for Macro users and groups (a CRM contact is `<m-document-mention>` with `"blockName":"contact"` and the contact's id), `<m-pr-mention>` for a pull request, and `<m-booking-link-mention>` for a booking link. Use those tags in document content the same way you would in a chat reply.
  *
  * Reference a GitHub pull request with a PR chip rather than a Markdown link or bare URL: `<m-pr-mention>{"url":"https://github.com/{owner}/{repo}/pull/{number}","label":""}</m-pr-mention>`. Put the PR's github.com URL in `url`; no Macro id is needed. This applies to Markdown document content and to `SendChannelMessage` content, which uses the same Markdown syntax. The chip shows the PR's number, title, and live status and opens it in Macro, so leave `label` empty and do not repeat the number or title beside it. Issues, commits, and other GitHub pages stay Markdown links. Your own chat replies to the MCP client still link pull requests as plain Markdown URLs.
  *

@@ -3,20 +3,21 @@
 //! DSS is the one place that legitimately knows every domain, so it declares
 //! which topics feed activity and dispatches each decoded event to the
 //! owning domain's mapping. All semantics live in the domain crates; all
-//! machinery lives in the `activity` crate. These arms are pure wiring.
+//! machinery lives in the `activity` crate. This module also composes the
+//! shared activity and channel-log writes into one transaction.
 
 use activity::Ingest;
 use agent_session::domain::events::AgentSessionLifecycleMacroEvent;
+use ai_chat::domain::events::ChatMacroEvent;
 use call::domain::events::CallMacroEvent;
 use channels::domain::broker_events::ChannelMacroEvent;
-use chat::domain::events::ChatMacroEvent;
 use databases::domain::events::DatabaseMacroEvent;
 use documents_hex::domain::events::DocumentMacroEvent;
 use email::domain::events::EmailMacroEvent;
 use forms::domain::events::FormMacroEvent;
-use initiative::domain::events::InitiativeMacroEvent;
 use macro_event_broker::MacroEvent as _;
 use messages::outbound::broker::MessageMacroEvent;
+use project::domain::events::InitiativeMacroEvent;
 use projects_hex::domain::events::ProjectMacroEvent;
 use properties::domain::events::PropertyMacroEvent;
 use time_tracking::domain::events::TimeEntryMacroEvent;
@@ -43,6 +44,9 @@ mod source {
     );
 }
 pub(crate) use source::ActivitySourceEvent;
+
+mod persistence;
+pub(crate) use persistence::PgChannelActivityRepo;
 
 mod timeline;
 pub(crate) use timeline::TimelinePublisher;

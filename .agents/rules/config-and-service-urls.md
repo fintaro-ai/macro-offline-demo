@@ -32,19 +32,21 @@ startup loudly.
 
 ## Service URLs
 
-- Stable service URLs and public OAuth/callback/app origins are typed in
-  `crates/macro_service_urls` (`service_url!` with `local`/`dev`/`prod`), chosen by `ENVIRONMENT`. Call
+- Stable service URLs and public OAuth/callback/app origins are typed, one
+  crate per URL, in `crates/platform/service_urls/` (`service_url!` with
+  `local`/`dev`/`prod`), chosen by `ENVIRONMENT`. Depend on the URL's own crate
+  (`app_service_url`), not the `macro_service_urls` re-export, and call
   `XServiceUrl::new()`. Never declare a `FOO_SERVICE_URL` env var or match on
   `Environment` to build a URL. Queue names follow the same pattern in
-  `crates/macro_queues`.
+  `crates/platform/macro_queues`.
 - Third-party hosts our code calls are typed the same way when a test double
   exists for them (`GmailApiUrl`, `GoogleCalendarApiUrl`, `GooglePeopleApiUrl`,
   `GoogleOauthCertsUrl`, `GoogleOauthAuthorizationUrl`, `GoogleOauthTokenUrl`,
-  `GoogleOauthRevokeUrl`, `GoogleOauthTokenInfoUrl` for `crates/gmail_emulator`;
-  `MicrosoftGraphUrl` for `crates/outlook_emulator`;
-  `GoogleGenerativeAiApiUrl` for `crates/model_emulator`; `CapsolverApiUrl`
-  for `crates/capsolver_emulator`; `TypesafeApiUrl` for
-  the model stand-in of `crates/email_e2e`): the provider's host in
+  `GoogleOauthRevokeUrl`, `GoogleOauthTokenInfoUrl` for `crates/testing/gmail_emulator`;
+  `MicrosoftGraphUrl` for `crates/testing/outlook_emulator`;
+  `GoogleGenerativeAiApiUrl` for `crates/testing/model_emulator`; `CapsolverApiUrl`
+  for `crates/testing/capsolver_emulator`; `TypesafeApiUrl` for
+  the model stand-in of `crates/testing/email_e2e`): the provider's host in
   every environment, with the override as the only way to point elsewhere.
   They are not part of the hand-copied table below.
 - A third-party host a browser also opens gets two types, because a container
@@ -56,10 +58,11 @@ startup loudly.
   `xtask_local`'s `local_env.rs`; `local` defaults are host ports and do not
   work inside Docker.
 - The URL table is hand-copied. A new or changed service URL updates every copy:
-  `macro_service_urls` and `infra/packages/shared/src/service_urls.ts`, plus each
+  the URL's crate and `infra/packages/shared/src/service_urls.ts`, plus each
   consuming runtime (`apps/web/src/lib/core/constant/servers.ts`,
-  `packages/sdk/src/config.ts`, and worker `[env.*.vars]`). Do not add unused
-  public OAuth identities to API transport maps.
+  `packages/sdk/src/config.ts`, `packages/sdk-ocaml/runtime/config.ml`, and
+  worker `[env.*.vars]`). Do not add unused public OAuth identities to API
+  transport maps.
 - Keep registered public OAuth identities separate from internal gateway API
   routes. Do not store stable URLs in Doppler; reserve it for secrets and
   infrastructure-generated addresses (such as preview DNS and SSH hosts).

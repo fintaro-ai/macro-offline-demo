@@ -7,6 +7,7 @@
 import type { TeamAutoJoinDomain } from './teamAutoJoinDomain';
 import type { TeamDefaultLinkShare } from './teamDefaultLinkShare';
 import type { TeamLanguage } from './teamLanguage';
+import type { TeamLogoFileId } from './teamLogoFileId';
 
 /**
  * The Team struct
@@ -15,8 +16,8 @@ export interface Team {
   /** Whether non-admin members may invite users to the team. Defaults to
 true; admins can turn it off so only admins/owners may invite. */
   allow_non_admin_invites: boolean;
-  /** The email domain new users are automatically joined to this team
-with, when automatic domain joining is enabled (None otherwise). */
+  /** The email domain whose users may join this team without an invite,
+once they accept it (None when domain joining is off). */
   auto_join_domain?: TeamAutoJoinDomain;
   /** CRM record availability, always true for teams. This compatibility
 field does not indicate whether any mailbox contributes emails. */
@@ -28,7 +29,12 @@ bookkeeping (no seat counts, no subscription backfill, no paying check). */
   enterprise: boolean;
   id: string;
   language?: TeamLanguage;
+  /** The static file id of the team's logo, an image every member sees in
+place of the app rail's create button. `None` when the team has none. */
+  logo_file_id?: TeamLogoFileId;
   name: string;
   owner_id: string;
+  /** Whether tasks owned by this team cannot complete while blocked. */
+  prevent_completing_blocked_tasks: boolean;
   slug: string;
 }

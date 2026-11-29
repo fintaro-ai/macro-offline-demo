@@ -1,12 +1,18 @@
 import { TextShimmer } from '@app/features/block-agent/ui';
+import { t } from '@app/lib/i18n';
 import { useSessionActivity } from '@core/agent-session/session-activity';
 import { openExternalUrl } from '@core/util/url';
 import type { AgentSessionEntity } from '@entity';
 import FilledSparkleIcon from '@icon/system/fill/sparkle-fill.svg?component-solid';
+import ArchiveIcon from '@icon/system/regular/archive.svg';
 import RoutineIcon from '@icon/system/regular/clock-clockwise.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
+import { isSessionArchived } from '@service-agent-harness/session-archive';
 import { children, type JSX, Show } from 'solid-js';
-import { AgentSessionCodeDetails } from '../components/AgentSessionCodeDetails';
+import {
+  AgentSessionCodeDetails,
+  AgentSessionPullRequestStatus,
+} from '../components/AgentSessionCodeDetails';
 import {
   AgentSessionRow,
   AgentSessionStatusIndicator,
@@ -48,23 +54,12 @@ export function AgentSessionListItem(props: Props) {
   const details = () =>
     mode() === 'code' ? conversationCodeDetails(props.entity) : undefined;
 
-  const hideLeading = () => props.surface === 'agents';
-  const codeStatusIndicator = () =>
-    props.surface === 'agents' && mode() === 'code' ? (
-      <AgentSessionStatusIndicator
-        state={state()}
-        unread={props.unread}
-        failed={failed()}
-      />
-    ) : undefined;
-  const workStatusIndicator = () =>
-    props.surface === 'agents' && (mode() !== 'code' || !details()) ? (
-      <AgentSessionStatusIndicator
-        state={state()}
-        unread={props.unread}
-        failed={failed()}
-      />
-    ) : undefined;
+  const agents = () => props.surface === 'agents';
+  // PRs open on GitHub for now, not in the PR split.
+  const openPullRequest = () => {
+    const url = details()?.pullRequest?.url;
+    if (url) openExternalUrl(url);
+  };
 
   return (
     <AgentSessionRow
@@ -77,24 +72,16 @@ export function AgentSessionListItem(props: Props) {
       active={props.active}
       focused={props.focused}
       unread={props.unread}
-      hideLeading={hideLeading()}
+      hideLeading={agents()}
       onOpen={props.onOpen}
       hoverAction={hoverAction()}
       timestamp={compactAge(conversationTimestamp(props.entity))}
       leading={
         <Show
-          when={props.surface === 'home'}
-          fallback={
-            <AgentSessionStatusIndicator
-              state={state()}
-              unread={props.unread}
-              failed={failed()}
-            />
-          }
+          when={mode() === 'code'}
+          fallback={<SparkleIcon class="text-chat" />}
         >
-          <Show when={mode() === 'code'} fallback={<SparkleIcon />}>
-            <FilledSparkleIcon />
-          </Show>
+          <FilledSparkleIcon class="text-chat" />
         </Show>
       }
       trailing={
@@ -106,18 +93,48 @@ export function AgentSessionListItem(props: Props) {
               class="size-3.5 shrink-0 text-ink-extra-muted"
             />
           </Show>
-          <Show when={props.surface === 'home' && (props.unread || failed())}>
-            <span
-              aria-label={props.unread ? 'Unread' : 'Last turn failed'}
-              class="size-1.5 shrink-0 rounded-full"
-              classList={{
-                'bg-failure': failed(),
-                'bg-accent': !failed(),
-                'group-hover/agent-session:hidden': Boolean(hoverAction()),
-              }}
+          <Show when={agents() && isSessionArchived(props.entity)}>
+            <ArchiveIcon
+              aria-hidden={false}
+              aria-label={t('viewMenus.archived')}
+              class="size-3.5 shrink-0 text-ink-extra-muted"
             />
           </Show>
-          {workStatusIndicator()}
+          <Show when={agents() && details()}>
+            {(details) => (
+              <Show when={details().pullRequest}>
+                {(pullRequest) => (
+                  <AgentSessionPullRequestStatus
+                    details={details()}
+                    pullRequest={pullRequest()}
+                    onOpenPullRequest={openPullRequest}
+                  />
+                )}
+              </Show>
+            )}
+          </Show>
+          <Show
+            when={agents()}
+            fallback={
+              <Show when={props.unread || failed()}>
+                <span
+                  aria-label={props.unread ? 'Unread' : 'Last turn failed'}
+                  class="size-1.5 shrink-0 rounded-full"
+                  classList={{
+                    'bg-failure': failed(),
+                    'bg-accent': !failed(),
+                    'group-hover/agent-session:hidden': Boolean(hoverAction()),
+                  }}
+                />
+              </Show>
+            }
+          >
+            <AgentSessionStatusIndicator
+              state={state()}
+              unread={props.unread}
+              failed={failed()}
+            />
+          </Show>
         </>
       }
     >
@@ -128,16 +145,11 @@ export function AgentSessionListItem(props: Props) {
           </span>
         )}
       </Show>
-      <Show when={details()}>
+      <Show when={!agents() && details()}>
         {(details) => (
           <AgentSessionCodeDetails
             details={details()}
-            statusIndicator={codeStatusIndicator()}
-            onOpenPullRequest={() => {
-              // PRs open on GitHub for now, not in the PR split.
-              const url = details().pullRequest?.url;
-              if (url) openExternalUrl(url);
-            }}
+            onOpenPullRequest={openPullRequest}
           />
         )}
       </Show>

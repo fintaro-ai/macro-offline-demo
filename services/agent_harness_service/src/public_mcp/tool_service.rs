@@ -58,7 +58,7 @@ pub trait CalledBy {
     fn called_by(self, caller: &ToolCaller) -> impl Future<Output = Self> + Send;
 }
 
-impl CalledBy for ai_tools::ToolServiceContext {
+impl CalledBy for agent_tools::ToolServiceContext {
     async fn called_by(self, caller: &ToolCaller) -> Self {
         self.for_caller(caller).await
     }
@@ -243,9 +243,11 @@ const HIDDEN_FROM_CHATGPT: [&str; 3] = [
 /// the same data the SDK does, and loses the tools above.
 fn may_be_chatgpt(caller: &ToolCaller) -> bool {
     match caller {
-        ToolCaller::McpClient { name: None } => true,
-        ToolCaller::McpClient { name: Some(name) } => name.eq_ignore_ascii_case("chatgpt"),
-        ToolCaller::Agent(_) | ToolCaller::ApiKey => false,
+        ToolCaller::McpClient { client: None } => true,
+        ToolCaller::McpClient {
+            client: Some(client),
+        } => client.name.eq_ignore_ascii_case("chatgpt"),
+        ToolCaller::Agent(_) | ToolCaller::ApiKey | ToolCaller::Document => false,
     }
 }
 
@@ -257,7 +259,7 @@ mod test;
 fn mcp_instructions(base_url: &str) -> String {
     format!(
         "{}{}",
-        prompt::mcp_instructions(base_url),
+        agent_prompts::mcp_instructions(base_url),
         agent_code_mode::domain::mcp_guides()
     )
 }

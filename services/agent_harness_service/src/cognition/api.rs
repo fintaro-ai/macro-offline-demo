@@ -3,7 +3,7 @@ use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::post;
 use context::GLOBAL_CONTEXT;
-use model::version::{ServiceNameState, VersionedApiServiceName, validate_api_version};
+use shared_types::version::{ServiceNameState, VersionedApiServiceName, validate_api_version};
 use tower::ServiceBuilder;
 use tower_http::limit::RequestBodyLimitLayer;
 use utoipa::OpenApi;
@@ -20,7 +20,6 @@ mod id_mapping;
 mod preview;
 pub mod stream;
 pub(crate) mod swagger;
-pub mod utils;
 
 mod attachments;
 mod chats;
@@ -158,6 +157,16 @@ fn api_router(api_context: ApiContext) -> Router {
                 authorization_state: authorization_state.clone(),
             },
         ))
+        .nest(
+            "/databases",
+            database_syncs::inbound::axum_router::database_syncs_router(
+                database_syncs::inbound::axum_router::DatabaseSyncsRouterState::new(
+                    api_context.database_syncs_service.clone(),
+                    api_context.entity_access_service.clone(),
+                    authorization_state.clone(),
+                ),
+            ),
+        )
         .merge(onboarding::inbound::axum_router::onboarding_router(
             onboarding::inbound::axum_router::OnboardingRouterState {
                 service: onboarding_service,

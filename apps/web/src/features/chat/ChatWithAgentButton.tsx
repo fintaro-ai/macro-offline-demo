@@ -3,6 +3,7 @@ import { openAgentComposer } from '@app/features/agents-view/primitives/open-com
 import { startPendingSession } from '@app/features/block-agent/context/pending-session';
 import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
+import type { BlockTool } from '@components/app/block-tool';
 import { HeaderActionButton } from '@components/app/HeaderActionButton';
 import type { SplitHandle } from '@components/app/split-layout/layoutManager';
 import {
@@ -14,6 +15,7 @@ import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import { fireAndForget } from '@core/util/fireAndForget';
 import AgentIcon from '@icon/system/regular/sparkle.svg';
 import { buildMentionMarkdownString } from '@macro-inc/lexical-core/utils/mentions';
+import { cachedUserId } from '@queries/auth/user-info';
 import type { ChannelType } from '@service-cognition/generated/schemas/channelType';
 import type { ButtonSize } from '@ui';
 import { createSignal } from 'solid-js';
@@ -32,6 +34,8 @@ type ChatWithAgentEntity =
   | { type: 'project'; id: string; name: string }
   | { type: 'chat'; id: string; name: string }
   | { type: 'channel'; id: string; name: string; channelType: ChannelType }
+  | { type: 'company'; id: string; name: string }
+  | { type: 'contact'; id: string; name: string }
   | { type: 'pr'; id: string; url: string };
 
 type ChatWithAgentAttachment = Exclude<ChatWithAgentEntity, { type: 'pr' }>;
@@ -88,6 +92,8 @@ async function createAndOpenAgent(seed: {
   }
 
   const id = startPendingSession({
+    // Called from menus outside any component: the cached signed-in user.
+    userId: cachedUserId(),
     prompt: seed.message,
     initialInput: seed.message ? undefined : seed.input,
     ...(seed.model ? { modelOverride: seed.model } : {}),
@@ -233,4 +239,16 @@ export function AskMacroButton(props: {
       }
     />
   );
+}
+
+/** Ask Macro as a block header tool: a toolbar button and a title menu row. */
+export function askMacroTool(entity: () => ChatWithAgentEntity): BlockTool {
+  return {
+    label: () => t('entityActions.askMacro'),
+    icon: AgentIcon,
+    action: () => fireAndForget(openChatWithAgent(entity()), 'ask-macro-tool'),
+    buttonComponent: (control) => (
+      <AskMacroButton grouped={control.grouped} entity={entity()} />
+    ),
+  };
 }

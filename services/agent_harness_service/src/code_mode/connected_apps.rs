@@ -14,7 +14,7 @@ use agent_code_mode::domain::connected_apps::{
 };
 use agent_egress::domain::error::EgressError;
 use agent_egress::domain::model::{
-    CustomMcpServerKey, McpDestination, McpServerSlug, SessionGrant,
+    CustomMcpServerKey, McpDestination, McpServerSlug, SessionGrant, owner_reconnect_text,
 };
 use agent_egress::domain::service::SessionMcpExchange;
 use agent_harness::outbound::egress::EgressProvisioner;
@@ -26,7 +26,7 @@ use async_trait::async_trait;
 use connectors::McpConnectionsService;
 use connectors::inbound::toolset::{
     ConnectMcpServer, ConnectMcpServerResponse, ConnectorToolError, DiscoverConnectors,
-    DiscoverConnectorsResponse, DiscoveryRequest,
+    DiscoverConnectorsResponse, DiscoveryRequest, connect_mcp_server,
 };
 use macro_user_id::user_id::MacroUserIdStr;
 use serde_json::{Value, json};
@@ -46,7 +46,7 @@ pub struct SessionConnectedApps<Egress, S, Sessions> {
     pub gate: Arc<dyn NativeToolGate>,
     /// The `DiscoverConnectors` and `ConnectMcpServer` tools a program's
     /// `discover` and `addServer` run.
-    pub connector_tools: ai_tools::ToolConnectorToolContext,
+    pub connector_tools: agent_tools::ToolConnectorToolContext,
 }
 
 /// A use settled against the session: its grant, the account it spends and
@@ -191,7 +191,7 @@ where
                 .egress
                 .exchange_as(&settled.grant, &settled.user, &destination, request)
                 .await
-                .map_err(egress_error)?;
+                .map_err(|error| listing_error(&settled.grant, &destination, error))?;
             tools.extend(listed_tools(&result));
 
             cursor = result
@@ -255,8 +255,7 @@ where
     ) -> Result<ConnectMcpServerResponse, CodeModeError> {
         let arguments = json!({ "url": &server.url, "serverName": &server.server_name });
         self.gate(usage, "ConnectMcpServer", arguments).await?;
-        server
-            .run(&self.connector_tools, &usage.user)
+        connect_mcp_server(&server, &self.connector_tools, &usage.user)
             .await
             .map_err(connector_tool_error)
     }
@@ -294,13 +293,32 @@ fn listed_tools(result: &Value) -> Vec<ConnectedTool> {
         .collect()
 }
 
+/// A failed `tools/list`. A connected app whose grant expired says so with
+/// the reconnect text a call gets as a tool result (a listing has no result
+/// to carry it), naming the owner, whose catalog every listing reads.
+fn listing_error(
+    grant: &SessionGrant,
+    destination: &McpDestination,
+    error: EgressError,
+) -> CodeModeError {
+    if matches!(error, EgressError::NeedsReconnect)
+        && let McpDestination::Connected(slug) = destination
+    {
+        return CodeModeError::ConnectedAppNeedsReconnect(owner_reconnect_text(
+            slug,
+            &grant.display_name(slug),
+        ));
+    }
+    egress_error(error)
+}
+
 fn egress_error(error: EgressError) -> CodeModeError {
     match error {
         EgressError::Unauthenticated(_) | EgressError::SessionClosed => CodeModeError::Forbidden,
         EgressError::UnknownServer(_)
         | EgressError::UnknownCustomServer(_)
         | EgressError::Unroutable(_) => CodeModeError::NotFound,
-        EgressError::Upstream(_) => {
+        EgressError::Upstream(_) | EgressError::NeedsReconnect => {
             tracing::warn!(%error, "a connected app could not be reached");
             CodeModeError::ConnectedAppUnreachable
         }

@@ -9,11 +9,13 @@ import type {
   AcceptSuggestionRequest,
   ActionConfiguration,
   ActionConfigurationUpdate,
+  AgentRoutines,
   AiAdmissionErrorBody,
   AttachDraft,
   CatalogEntry,
   CheckRoutineRequest,
   CodeUpgrade,
+  CreatedRoutineWebhook,
   CreateScheduledActionParams,
   Draft,
   DraftJob,
@@ -21,18 +23,22 @@ import type {
   EmptyResponse,
   EntityAppearance,
   ExecutionRecordResponse,
+  FenceList,
   GenerationOverview,
   GenerationStarted,
   InProgressExecution,
   ListRoutineSuggestionsParams,
   ListScheduledActionsParams,
   ListSuggestionsParams,
+  LocationReport,
+  LocationReportOutcome,
   NameTopic,
   NewSuggestion,
   RecordSuggestionsSeenParams,
   RegenerateSuggestionsParams,
   RegenerationCooldown,
   RegenerationRunning,
+  RegisteredDevice,
   RetireSuggestion,
   RetireSuggestionRequest,
   RewriteSuggestion,
@@ -41,6 +47,8 @@ import type {
   RoutineLimitErrorBody,
   RoutineSuggestions,
   RoutineTemplate,
+  RoutineWebhook,
+  RoutineWebhookDeliveryResponse,
   RunReport,
   ScheduledActionResponse,
   SetScheduledActionEnabled,
@@ -275,6 +283,64 @@ export const createScheduledAction = async (
     status: res.status,
     headers: res.headers,
   } as createScheduledActionResponse;
+};
+
+export type listAgentRoutinesResponse200 = {
+  data: AgentRoutines;
+  status: 200;
+};
+
+export type listAgentRoutinesResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listAgentRoutinesResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type listAgentRoutinesResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type listAgentRoutinesResponseSuccess = listAgentRoutinesResponse200 & {
+  headers: Headers;
+};
+export type listAgentRoutinesResponseError = (
+  | listAgentRoutinesResponse401
+  | listAgentRoutinesResponse404
+  | listAgentRoutinesResponse500
+) & {
+  headers: Headers;
+};
+
+export type listAgentRoutinesResponse =
+  | listAgentRoutinesResponseSuccess
+  | listAgentRoutinesResponseError;
+
+export const getListAgentRoutinesUrl = (agentId: string) => {
+  return `/scheduled-actions/agents/${agentId}`;
+};
+
+export const listAgentRoutines = async (
+  agentId: string,
+  options?: RequestInit
+): Promise<listAgentRoutinesResponse> => {
+  const res = await fetch(getListAgentRoutinesUrl(agentId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAgentRoutinesResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listAgentRoutinesResponse;
 };
 
 export type routineCatalogResponse200 = {
@@ -748,6 +814,246 @@ export const draftRoutine = async (
   } as draftRoutineResponse;
 };
 
+export type registerLocationDeviceResponse201 = {
+  data: RegisteredDevice;
+  status: 201;
+};
+
+export type registerLocationDeviceResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type registerLocationDeviceResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type registerLocationDeviceResponseSuccess =
+  registerLocationDeviceResponse201 & {
+    headers: Headers;
+  };
+export type registerLocationDeviceResponseError = (
+  | registerLocationDeviceResponse401
+  | registerLocationDeviceResponse500
+) & {
+  headers: Headers;
+};
+
+export type registerLocationDeviceResponse =
+  | registerLocationDeviceResponseSuccess
+  | registerLocationDeviceResponseError;
+
+export const getRegisterLocationDeviceUrl = () => {
+  return `/scheduled-actions/location/devices`;
+};
+
+export const registerLocationDevice = async (
+  options?: RequestInit
+): Promise<registerLocationDeviceResponse> => {
+  const res = await fetch(getRegisterLocationDeviceUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: registerLocationDeviceResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as registerLocationDeviceResponse;
+};
+
+export type removeLocationDeviceResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type removeLocationDeviceResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type removeLocationDeviceResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type removeLocationDeviceResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type removeLocationDeviceResponseSuccess =
+  removeLocationDeviceResponse204 & {
+    headers: Headers;
+  };
+export type removeLocationDeviceResponseError = (
+  | removeLocationDeviceResponse401
+  | removeLocationDeviceResponse404
+  | removeLocationDeviceResponse500
+) & {
+  headers: Headers;
+};
+
+export type removeLocationDeviceResponse =
+  | removeLocationDeviceResponseSuccess
+  | removeLocationDeviceResponseError;
+
+export const getRemoveLocationDeviceUrl = (deviceId: string) => {
+  return `/scheduled-actions/location/devices/${deviceId}`;
+};
+
+export const removeLocationDevice = async (
+  deviceId: string,
+  options?: RequestInit
+): Promise<removeLocationDeviceResponse> => {
+  const res = await fetch(getRemoveLocationDeviceUrl(deviceId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: removeLocationDeviceResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as removeLocationDeviceResponse;
+};
+
+export type listLocationFencesResponse200 = {
+  data: FenceList;
+  status: 200;
+};
+
+export type listLocationFencesResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listLocationFencesResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type listLocationFencesResponseSuccess =
+  listLocationFencesResponse200 & {
+    headers: Headers;
+  };
+export type listLocationFencesResponseError = (
+  | listLocationFencesResponse401
+  | listLocationFencesResponse500
+) & {
+  headers: Headers;
+};
+
+export type listLocationFencesResponse =
+  | listLocationFencesResponseSuccess
+  | listLocationFencesResponseError;
+
+export const getListLocationFencesUrl = () => {
+  return `/scheduled-actions/location/fences`;
+};
+
+export const listLocationFences = async (
+  options?: RequestInit
+): Promise<listLocationFencesResponse> => {
+  const res = await fetch(getListLocationFencesUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listLocationFencesResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listLocationFencesResponse;
+};
+
+/**
+ * @summary Authorized by the phone's device token (`Authorization: Bearer mloc_…`),
+not a session: the phone reports from the background, without the app.
+ */
+export type reportLocationCrossingResponse202 = {
+  data: LocationReportOutcome;
+  status: 202;
+};
+
+export type reportLocationCrossingResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type reportLocationCrossingResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type reportLocationCrossingResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type reportLocationCrossingResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type reportLocationCrossingResponseSuccess =
+  reportLocationCrossingResponse202 & {
+    headers: Headers;
+  };
+export type reportLocationCrossingResponseError = (
+  | reportLocationCrossingResponse400
+  | reportLocationCrossingResponse401
+  | reportLocationCrossingResponse404
+  | reportLocationCrossingResponse500
+) & {
+  headers: Headers;
+};
+
+export type reportLocationCrossingResponse =
+  | reportLocationCrossingResponseSuccess
+  | reportLocationCrossingResponseError;
+
+export const getReportLocationCrossingUrl = () => {
+  return `/scheduled-actions/location/reports`;
+};
+
+export const reportLocationCrossing = async (
+  locationReport: LocationReport,
+  options?: RequestInit
+): Promise<reportLocationCrossingResponse> => {
+  const res = await fetch(getReportLocationCrossingUrl(), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(locationReport),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: reportLocationCrossingResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as reportLocationCrossingResponse;
+};
+
 export type listRoutineSuggestionsResponse200 = {
   data: RoutineSuggestions;
   status: 200;
@@ -1096,6 +1402,88 @@ export const retireRoutineSuggestion = async (
     status: res.status,
     headers: res.headers,
   } as retireRoutineSuggestionResponse;
+};
+
+export type deliverRoutineWebhookResponse202 = {
+  data: RoutineWebhookDeliveryResponse;
+  status: 202;
+};
+
+export type deliverRoutineWebhookResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type deliverRoutineWebhookResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type deliverRoutineWebhookResponse409 = {
+  data: string;
+  status: 409;
+};
+
+export type deliverRoutineWebhookResponse413 = {
+  data: string;
+  status: 413;
+};
+
+export type deliverRoutineWebhookResponse429 = {
+  data: string;
+  status: 429;
+};
+
+export type deliverRoutineWebhookResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type deliverRoutineWebhookResponseSuccess =
+  deliverRoutineWebhookResponse202 & {
+    headers: Headers;
+  };
+export type deliverRoutineWebhookResponseError = (
+  | deliverRoutineWebhookResponse400
+  | deliverRoutineWebhookResponse404
+  | deliverRoutineWebhookResponse409
+  | deliverRoutineWebhookResponse413
+  | deliverRoutineWebhookResponse429
+  | deliverRoutineWebhookResponse500
+) & {
+  headers: Headers;
+};
+
+export type deliverRoutineWebhookResponse =
+  | deliverRoutineWebhookResponseSuccess
+  | deliverRoutineWebhookResponseError;
+
+export const getDeliverRoutineWebhookUrl = (token: string) => {
+  return `/scheduled-actions/webhooks/${token}`;
+};
+
+export const deliverRoutineWebhook = async (
+  token: string,
+  deliverRoutineWebhookBody: string,
+  options?: RequestInit
+): Promise<deliverRoutineWebhookResponse> => {
+  const res = await fetch(getDeliverRoutineWebhookUrl(token), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain', ...options?.headers },
+    body: deliverRoutineWebhookBody,
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deliverRoutineWebhookResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deliverRoutineWebhookResponse;
 };
 
 export type getScheduledActionResponse200 = {
@@ -2060,6 +2448,192 @@ export const activateScheduledActionTemplate = async (
     status: res.status,
     headers: res.headers,
   } as activateScheduledActionTemplateResponse;
+};
+
+export type getRoutineWebhookResponse200 = {
+  data: RoutineWebhook;
+  status: 200;
+};
+
+export type getRoutineWebhookResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getRoutineWebhookResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type getRoutineWebhookResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type getRoutineWebhookResponseSuccess = getRoutineWebhookResponse200 & {
+  headers: Headers;
+};
+export type getRoutineWebhookResponseError = (
+  | getRoutineWebhookResponse401
+  | getRoutineWebhookResponse404
+  | getRoutineWebhookResponse500
+) & {
+  headers: Headers;
+};
+
+export type getRoutineWebhookResponse =
+  | getRoutineWebhookResponseSuccess
+  | getRoutineWebhookResponseError;
+
+export const getGetRoutineWebhookUrl = (id: string) => {
+  return `/scheduled-actions/${id}/webhook`;
+};
+
+export const getRoutineWebhook = async (
+  id: string,
+  options?: RequestInit
+): Promise<getRoutineWebhookResponse> => {
+  const res = await fetch(getGetRoutineWebhookUrl(id), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getRoutineWebhookResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getRoutineWebhookResponse;
+};
+
+export type createRoutineWebhookResponse201 = {
+  data: CreatedRoutineWebhook;
+  status: 201;
+};
+
+export type createRoutineWebhookResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type createRoutineWebhookResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type createRoutineWebhookResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type createRoutineWebhookResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type createRoutineWebhookResponseSuccess =
+  createRoutineWebhookResponse201 & {
+    headers: Headers;
+  };
+export type createRoutineWebhookResponseError = (
+  | createRoutineWebhookResponse400
+  | createRoutineWebhookResponse401
+  | createRoutineWebhookResponse404
+  | createRoutineWebhookResponse500
+) & {
+  headers: Headers;
+};
+
+export type createRoutineWebhookResponse =
+  | createRoutineWebhookResponseSuccess
+  | createRoutineWebhookResponseError;
+
+export const getCreateRoutineWebhookUrl = (id: string) => {
+  return `/scheduled-actions/${id}/webhook`;
+};
+
+export const createRoutineWebhook = async (
+  id: string,
+  options?: RequestInit
+): Promise<createRoutineWebhookResponse> => {
+  const res = await fetch(getCreateRoutineWebhookUrl(id), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createRoutineWebhookResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as createRoutineWebhookResponse;
+};
+
+export type deleteRoutineWebhookResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteRoutineWebhookResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type deleteRoutineWebhookResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type deleteRoutineWebhookResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type deleteRoutineWebhookResponseSuccess =
+  deleteRoutineWebhookResponse204 & {
+    headers: Headers;
+  };
+export type deleteRoutineWebhookResponseError = (
+  | deleteRoutineWebhookResponse401
+  | deleteRoutineWebhookResponse404
+  | deleteRoutineWebhookResponse500
+) & {
+  headers: Headers;
+};
+
+export type deleteRoutineWebhookResponse =
+  | deleteRoutineWebhookResponseSuccess
+  | deleteRoutineWebhookResponseError;
+
+export const getDeleteRoutineWebhookUrl = (id: string) => {
+  return `/scheduled-actions/${id}/webhook`;
+};
+
+export const deleteRoutineWebhook = async (
+  id: string,
+  options?: RequestInit
+): Promise<deleteRoutineWebhookResponse> => {
+  const res = await fetch(getDeleteRoutineWebhookUrl(id), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteRoutineWebhookResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteRoutineWebhookResponse;
 };
 
 export type listScheduledActionUnusableItemsResponse200 = {

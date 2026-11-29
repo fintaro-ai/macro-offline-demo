@@ -55,7 +55,9 @@ const MACRO_TOOLS: Record<MacroToolName, Wording | null> = {
   DeleteTag: (whose) => `delete tags in ${whose} workspace`,
   DescribeDatabase: (whose) => `read ${whose} databases`,
   DiscoverConnectors: null,
+  CancelJob: null,
   DescribeCodeTools: null,
+  StartAgentSession: (whose) => `start an agent session with ${whose} access`,
   DispatchCodingAgent: (whose) => `start a coding agent with ${whose} access`,
   DuplicateItem: (whose) => `duplicate items in ${whose} workspace`,
   EditBookingLink: (whose) => `edit ${whose} booking links`,
@@ -87,10 +89,12 @@ const MACRO_TOOLS: Record<MacroToolName, Wording | null> = {
   GetUserActivity: (whose) => `read activity with ${whose} access`,
   GetThread: (whose) => `read ${whose} email`,
   ImportCompaniesCsv: (whose) => `import companies into ${whose} CRM`,
+  ImportFromFusion: (whose) => `import Fusion designs into ${whose} Drive`,
   ImportFromLinear: (whose) =>
     `import a Linear workspace into ${whose} workspace`,
   ImportFromJira: (whose) => `import a Jira workspace into ${whose} workspace`,
   ImportFromHubspot: (whose) => `import a HubSpot CRM into ${whose} CRM`,
+  ImportFromSalesforce: (whose) => `import a Salesforce CRM into ${whose} CRM`,
   ImportFromNotion: (whose) =>
     `import a Notion workspace into ${whose} workspace`,
   ImportNotionPage: (whose) => `import a Notion page into ${whose} workspace`,

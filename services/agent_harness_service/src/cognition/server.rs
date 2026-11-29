@@ -49,20 +49,15 @@ use macro_authorization::{
 };
 use macro_service_urls::{
     AppServiceUrl, AuthServiceUrl, CalendarServiceUrl, ConnectionGatewayUrl,
-    DocumentStorageServiceUrl, EmailServiceUrl, LexicalServiceUrl, StaticFileServiceUrl,
-    SyncServiceUrl,
+    DocumentStorageServiceUrl, EmailServiceUrl, LexicalServiceUrl, SyncServiceUrl,
 };
-use notification::domain::service::{
-    NotificationReaderService, PlatformArnConfig, SqsNotificationIngress,
-};
+use notification::domain::service::{NotificationReaderService, PlatformArnConfig};
 use notification::outbound::queue::SqsQueue;
 use notification::outbound::repository::DbNotificationRepository;
-use notification::outbound::websocket::ConnectionGatewayClient;
 use readonly_pool::ReadOnlyPool;
 use search_service_client::SearchServiceClient;
 
 use std::sync::Arc;
-use stream::outbound::redis_pg::RedisPostgresStreamRepo;
 use sync_service_client::SyncServiceClient;
 use tokio_util::task::TaskTracker;
 
@@ -116,7 +111,6 @@ pub async fn build(
         .await
         .context("failed to resolve cognition secrets")?;
     let non_user_owners = config.non_user_owners()?;
-    let dynamodb_client = aws_sdk_dynamodb::Client::new(&aws_config);
     let queue_aws_client = aws_sdk_sqs::Client::new(&aws_config);
 
     let document_text_extractor_queue = macro_queues::DocumentTextExtractorQueue::new();
@@ -199,29 +193,6 @@ pub async fn build(
             })
             .context("failed to connect to redis")?,
     );
-    let stream_repo = RedisPostgresStreamRepo::new((*redis_client).clone(), db.clone()).obj();
-
-    tracing::info!("initialized stream repo");
-
-    let connection_manager =
-        connection_gateway::service::dynamodb::create_dynamo_db_connection_manager(dynamodb_client)
-            .await
-            .context("failed to create connection manager")?;
-
-    tracing::info!("initialized connection repo");
-    let connection_gateway_client = Arc::new(ConnectionGatewayClient::new(
-        internal_api_key.clone(),
-        ConnectionGatewayUrl::new()?.to_string(),
-    ));
-
-    let ingress_queue = SqsQueue::new(
-        aws_sdk_sqs::Client::new(&aws_config),
-        notification_queue.to_string(),
-    );
-    let notification_ingress_service = Arc::new(SqsNotificationIngress {
-        queue: ingress_queue,
-    });
-
     let notification_reader_queue = SqsQueue::new(
         aws_sdk_sqs::Client::new(&aws_config),
         notification_queue.to_string(),
@@ -284,7 +255,8 @@ pub async fn build(
             crm::domain::service::NoOpCrmService,
             github_pull_request_service,
         )
-        .with_favorites(favorites_service.clone()),
+        .with_favorites(favorites_service.clone())
+        .with_project_access(entity_access_service.clone()),
     );
 
     tracing::info!("initialized soup service");
@@ -397,41 +369,6 @@ pub async fn build(
 
     tracing::info!("initialized document tool context");
 
-    let attachment_provider = attachment::provider::AttachmentProvider {
-        document: documents::inbound::attachment::DocumentAttachmentService::new(
-            document_tool_context.service.clone(),
-            document_tool_context.entity_access_service.clone(),
-            document_tool_context.lexical_client.clone(),
-        ),
-        email_thread: email::inbound::attachment::EmailAttachmentService::new(
-            email_service_for_tools.clone(),
-            entity_access_service.clone(),
-        ),
-        chat: chat::inbound::attachment::ChatAttachmentService::new(
-            Arc::new(chat::outbound::postgres::PgChatRepo::new(
-                db.clone(),
-                owned_entity_registrar.clone(),
-            )),
-            entity_access_service.clone(),
-        ),
-        channel: channels::inbound::attachment::ChannelAttachmentService::new(
-            Arc::new(PgChannelsRepo::new(db.clone())),
-            entity_access_service.clone(),
-        ),
-        static_file: static_file::inbound::attachment::StaticFileAttachmentService::new(Arc::new(
-            static_file::outbound::CdnStaticFileRepo::new(StaticFileServiceUrl::new()?.to_string()),
-        )),
-    };
-    let message_service = Arc::new(
-        chat::domain::service::MessageServiceImpl::new(
-            chat::outbound::postgres::PgChatRepo::new(db.clone(), owned_entity_registrar.clone()),
-            attachment_provider,
-        )
-        .with_event_broker(macro_event_broker.clone()),
-    );
-
-    tracing::info!("initialized attachment provider");
-
     let email_service_client_external = Arc::new(EmailServiceClientExternal::new(
         email_service_client.url().to_owned(),
     ));
@@ -512,8 +449,6 @@ pub async fn build(
     let chat_tool_context = chat::inbound::toolset::ChatToolContext::new(
         chat::domain::service::ChatServiceImpl::new(
             chat::outbound::postgres::PgChatRepo::new(db.clone(), owned_entity_registrar.clone()),
-            Arc::new(ai_toolset::AsyncToolCollection::new()),
-            (),
             entity_access_management::domain::service::EntityAccessManagementServiceImpl::new(
                 entity_access_management::outbound::PgRepository::new(db.clone()),
             ),
@@ -602,26 +537,6 @@ pub async fn build(
     let granola_signing_key = *mcp_encryption_key.as_bytes();
     let connections = Arc::new(composed.connectors.clone());
 
-    let granola_sync: Option<Arc<dyn granola_sync::domain::service::SyncService>> =
-        Some(Arc::new(granola_sync::domain::service::Service {
-            repo: granola_sync::outbound::pg_repo::PgSyncRepository::new(
-                db.clone(),
-                &granola_signing_key,
-            ),
-            granola: granola_sync::outbound::api::GranolaApi(Arc::clone(&connections)),
-            accounts: granola_sync::outbound::accounts::ConnectedAccounts(Arc::clone(&connections)),
-            verifier: granola_sync::outbound::signature::StandardWebhooks,
-            calls: Arc::new(call::domain::imports::CallImportServiceImpl(
-                call::outbound::pg_imported_call_repo::PgImportedCallRepository::new(db.clone()),
-                macro_event_broker.clone(),
-            )),
-            public_url: public_url.to_string(),
-        })
-            as Arc<dyn granola_sync::domain::service::SyncService>);
-    let granola_worker = granola_sync
-        .as_ref()
-        .map(|service| tokio::spawn(granola_sync::inbound::run_worker(service.clone())));
-
     // Nudges the user's connected clients when import rows flip, so setup
     // sections and chat surfaces update immediately instead of on the next
     // poll (see import::outbound::gateway_notifier).
@@ -657,6 +572,58 @@ pub async fn build(
         ),
         ai_tools::MaybeToolEventBroker::Real(macro_event_broker.clone()),
     );
+    // Synced tables: Granola meetings and Notion data sources kept in sync
+    // with database tables by the worker below. Granola imports mark their
+    // owner's syncs due, so the call import granola_sync uses is wrapped.
+    let imported_calls: Arc<dyn call::domain::imports::CallImportService> =
+        Arc::new(call::domain::imports::CallImportServiceImpl(
+            call::outbound::pg_imported_call_repo::PgImportedCallRepository::new(db.clone()),
+            macro_event_broker.clone(),
+        ));
+    let database_syncs_service = Arc::new(database_syncs::wiring::build_service(
+        db.clone(),
+        databases_tool_context.service.clone(),
+        entity_access_service.clone(),
+        database_syncs::wiring::SyncSources {
+            calls: imported_calls.clone(),
+            granola_accounts: Arc::new(granola_sync::outbound::accounts::ConnectedAccounts(
+                Arc::clone(&connections),
+            )),
+            notion: import_notion::outbound::connected::ConnectedNotion::new(Arc::clone(
+                &connections,
+            )),
+            teams: ai_tools::build_team_repository(db.clone()),
+        },
+    ));
+    import_jobs
+        .tracker
+        .spawn(database_syncs::inbound::worker::run_worker(
+            database_syncs_service.clone(),
+            import_jobs.shutdown.clone(),
+        ));
+
+    let granola_sync: Option<Arc<dyn granola_sync::domain::service::SyncService>> =
+        Some(Arc::new(granola_sync::domain::service::Service {
+            repo: granola_sync::outbound::pg_repo::PgSyncRepository::new(
+                db.clone(),
+                &granola_signing_key,
+            ),
+            granola: granola_sync::outbound::api::GranolaApi(Arc::clone(&connections)),
+            accounts: granola_sync::outbound::accounts::ConnectedAccounts(Arc::clone(&connections)),
+            verifier: granola_sync::outbound::signature::StandardWebhooks,
+            calls: Arc::new(
+                database_syncs::inbound::call_imports::SyncOnCallImport::new(
+                    imported_calls.clone(),
+                    database_syncs_service.clone(),
+                ),
+            ),
+            public_url: public_url.to_string(),
+        })
+            as Arc<dyn granola_sync::domain::service::SyncService>);
+    let granola_worker = granola_sync
+        .as_ref()
+        .map(|service| tokio::spawn(granola_sync::inbound::run_worker(service.clone())));
+
     let project_tool_context = ai_tools::build_project_tool_context(
         db.clone(),
         macro_event_broker.clone(),
@@ -719,16 +686,17 @@ pub async fn build(
         .with_notion_connections(Arc::new(
             import_notion::outbound::connected::ConnectedNotion::new(Arc::clone(&connections)),
         ))
-        .with_hubspot(
-            Arc::new(import_hubspot::outbound::client::HubspotApi::new(
-                Arc::clone(&connections),
-            )),
-            Arc::new(ai_tools::HubspotCrmWriter::new(
-                &crm_tool_context,
-                &pipeline_tool_context,
-                entity_creator,
-            )),
-        )
+        .with_hubspot(Arc::new(import_hubspot::outbound::client::HubspotApi::new(
+            Arc::clone(&connections),
+        )))
+        .with_import_rollout(ai_tools::import_rollout(
+            side_effect_clients.feature_flags.clone(),
+        ))
+        .with_crm_writer(Arc::new(ai_tools::CrmRecordWriter::new(
+            &crm_tool_context,
+            &pipeline_tool_context,
+            entity_creator,
+        )))
         .with_admission(admission.clone())
         .with_notifier(import_notify)
         .with_job_shutdown(import_jobs.shutdown.clone(), import_jobs.tracker.clone()),
@@ -836,6 +804,15 @@ pub async fn build(
         import_tool_context: import::inbound::toolset::ImportToolContext::wired(
             import_service.clone(),
         ),
+        agent_setup_tool_context: ai_tools::ToolAgentSetupToolContext::unavailable(),
+        agent_setup_parts: None,
+        fusion_tool_context: ai_tools::build_fusion_tool_context(
+            db.clone(),
+            Some(composed),
+            &document_tool_context,
+            config.environment,
+            side_effect_clients.feature_flags.clone(),
+        ),
         chat_tool_context,
         channel_tool_context,
         channel_media_upload_tool_context: ai_tools::build_channel_media_upload_tool_context()?,
@@ -916,7 +893,13 @@ pub async fn build(
         composed.catalog.clone(),
         authorization_state.clone(),
     )
-    .with_importable(importable_apps()?)
+    .with_importable(importable_apps()?);
+    // Imports still being rolled out show as importable only where their
+    // flag is on (`Importable::with_flagged`).
+    let connectors_state = match side_effect_clients.feature_flags.clone() {
+        Some(flags) => connectors_state.with_import_flags(Arc::new(flags)),
+        None => connectors_state,
+    }
     .with_connected_hook(connectors::inbound::each_of(
         std::iter::once(integration_analytics.hook(IntegrationChange::Connected))
             .chain(
@@ -972,12 +955,8 @@ pub async fn build(
         ai_billing,
         internal_api_key: config.internal_api_key.clone(),
         config: Arc::new(config),
-        notification_ingress_service,
-        connection_repo: connection_manager.persistence,
-        connection_gateway_client,
         soup_service,
         email_service: email_service_for_tools,
-        stream_repo,
         document_tool_context,
         memory_service,
         usage_service,
@@ -988,7 +967,6 @@ pub async fn build(
         all_tools: all_tools_toolset,
         all_tools_prompt,
         entity_access_service,
-        message_service,
         ai_stream_registry: service::ai_stream_registry::AiStreamRegistry::new(
             redis_client.clone(),
         ),
@@ -1002,6 +980,7 @@ pub async fn build(
         connectors: composed.connectors.clone(),
         granola_sync,
         import_service,
+        database_syncs_service,
         onboarding_service,
         macro_event_broker: macro_event_broker.clone(),
     });
@@ -1016,8 +995,8 @@ pub async fn build(
     })
 }
 
-/// The apps Macro imports from, and what each import reads: Linear, Jira and
-/// Notion through the app's REST API, Slack's channels and the agent-led
+/// The apps Macro imports from, and what each import reads: Linear, Jira,
+/// Notion and Autodesk through the app's REST API, Slack's channels and the agent-led
 /// imports (the web's connector-import catalog) through the app's MCP tools.
 fn importable_apps() -> anyhow::Result<connectors::inbound::dto::Importable> {
     use connectors::ConnectorId;
@@ -1028,6 +1007,7 @@ fn importable_apps() -> anyhow::Result<connectors::inbound::dto::Importable> {
         ("linear", ImportSurface::Api),
         ("jira", ImportSurface::Api),
         ("notion", ImportSurface::Api),
+        ("autodesk", ImportSurface::Api),
         ("slack", ImportSurface::Mcp),
         ("airtable_oauth", ImportSurface::Mcp),
         ("asana", ImportSurface::Mcp),

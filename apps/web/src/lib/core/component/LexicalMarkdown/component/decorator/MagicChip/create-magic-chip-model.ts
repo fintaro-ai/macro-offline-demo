@@ -10,7 +10,10 @@ import {
   toolCallDetail,
   toolLabel,
 } from '@app/features/block-agent/component/parts/shared';
-import { issueSessionAction } from '@app/features/block-agent/queries/issue-session-action';
+import {
+  issueSessionAction,
+  NOT_A_PROMPT,
+} from '@app/features/block-agent/queries/issue-session-action';
 import { shownSessionModel } from '@app/features/block-agent/state/session-model';
 import { describeToolCall } from '@app/features/block-agent/state/tool-approval-wording';
 import { AgentSession } from '@core/agent-session/AgentSession';
@@ -187,7 +190,7 @@ export function createMagicChipModel(props: MagicChipData): {
     sessionId: () => props.agentSessionId,
     pending: pendingForTurn,
     canEdit,
-    issue: (action) => issueSessionAction(live, action),
+    issue: (action) => issueSessionAction(live, action, NOT_A_PROMPT),
     onFailure: toast.failure,
   });
   const asking = (): MagicChipInteraction | undefined => {

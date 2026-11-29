@@ -3,6 +3,10 @@ import {
   AGENTS_ARCHIVE_ROUTE_ID,
   AGENTS_ARCHIVE_VIEW_ID,
 } from '@app/features/agents-view/archive-navigation';
+import {
+  AGENT_DASHBOARD_ROUTE_ID,
+  DASHBOARD_ROUTE_ID,
+} from '@app/features/agent-dashboards/dashboard-navigation';
 import { agentsRouteSegments } from '@app/features/agents-view/core/route';
 import { agentDetailSearch } from '@app/features/block-agent/agent-route';
 import {
@@ -102,6 +106,13 @@ export const publicBookingRoute = defineRoute({
 export const formRespondRoute = defineRoute({
   id: 'form-respond',
   path: 'form/:formId/respond',
+  externalSearch: '*',
+});
+
+/** A recipient's signing link, outside the split layout so signers skip login. */
+export const contractSigningRoute = defineRoute({
+  id: 'contract-signing',
+  path: 'sign/:token',
   externalSearch: '*',
 });
 
@@ -206,6 +217,16 @@ export const welcomeRoute = defineRoute({
 export const mobileEmailSignupRoute = defineRoute({
   id: 'mobile-email-signup',
   path: 'mobile-email-signup',
+  externalSearch: '*',
+});
+
+/**
+ * Connect one tool during agent-led setup: the link a person's own AI agent
+ * gives them from Macro's `SetupConnect` MCP tool.
+ */
+export const agentConnectRoute = defineRoute({
+  id: 'agent-connect',
+  path: 'connect/:app',
   externalSearch: '*',
 });
 
@@ -404,7 +425,7 @@ export const driveTabRoute = defineRoute({
   id: 'drive-tab',
   path: ':tab',
   aliases: ['tab/:tab'],
-  params: z.object({ tab: z.enum(['recent', 'shared']) }),
+  params: z.object({ tab: z.enum(['recent', 'shared', 'starred', 'trash']) }),
   state: driveDetailTrailSchema,
 });
 
@@ -620,6 +641,12 @@ export const passwordsRoute = defineRoute({
   claim: () => ({ namespace: 'component', id: 'passwords' }),
 });
 
+export const contractsRoute = defineRoute({
+  id: 'view-contracts',
+  path: 'contracts',
+  claim: () => ({ namespace: 'component', id: 'contracts' }),
+});
+
 export const activityRoute = defineRoute({
   info: OPEN_TO_AGENTS,
   id: 'view-activity',
@@ -671,6 +698,29 @@ export const routineDetailRoute = defineRoute({
   toReference: ({ routineId }) => uuidRouteReference(routineId, 'routine'),
 });
 
+/**
+ * An agent account's page: its identity and its home dashboard. Not under
+ * `agent/`, which legacy agent-session links own, nor the Agents workspace.
+ */
+export const agentDashboardRoute = defineRoute({
+  info: OPEN_TO_AGENTS,
+  id: AGENT_DASHBOARD_ROUTE_ID,
+  path: 'agent-accounts/:userId',
+  params: z.object({ userId: z.string().min(1) }),
+  remountKey: ({ userId }) => userId,
+  claim: ({ userId }) => ({ namespace: 'agent-account', id: userId }),
+});
+
+/** Any dashboard by id, read-only. */
+export const dashboardRoute = defineRoute({
+  info: OPEN_TO_AGENTS,
+  id: DASHBOARD_ROUTE_ID,
+  path: 'dashboard/:dashboardId',
+  params: z.object({ dashboardId: z.string().min(1) }),
+  remountKey: ({ dashboardId }) => dashboardId,
+  claim: ({ dashboardId }) => ({ namespace: 'dashboard', id: dashboardId }),
+});
+
 export const agentsViewRoute = defineRoute({
   info: OPEN_TO_AGENTS,
   id: 'view-agents',
@@ -679,6 +729,14 @@ export const agentsViewRoute = defineRoute({
   search: '*' as const,
   externalSearch: ['createAgent'],
   claim: () => ({ namespace: 'component', id: 'agents' }),
+});
+
+export const connectionsRoute = defineRoute({
+  info: OPEN_TO_AGENTS,
+  id: 'view-connections',
+  path: 'connections',
+  mountKey: AGENTS_WORKSPACE_MOUNT,
+  claim: () => ({ namespace: 'component', id: 'connections' }),
 });
 
 /** A new email, composed beside the list on desktop. */

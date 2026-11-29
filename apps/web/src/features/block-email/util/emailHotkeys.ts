@@ -7,6 +7,17 @@ export function registerEmailHotkeys(
   scopeId: string,
   handlers: EmailThreadKeyboardHandlers
 ) {
+  if (handlers.replyAllToFocusedMessage) {
+    registerHotkey({
+      hotkey: 'shift+r',
+      scopeId: scopeId,
+      description: 'Reply all to message',
+      keyDownHandler: handlers.replyAllToFocusedMessage,
+      hotkeyToken: TOKENS.email.replyAll,
+      displayPriority: 8,
+    });
+  }
+
   registerHotkey({
     hotkey: 'r',
     scopeId: scopeId,
@@ -65,14 +76,17 @@ export function registerEmailHotkeys(
     displayPriority: 9,
     condition: () => !handlers.isThreadMarkedUnread(),
   });
+  // u toggles: it shares the key with Mark as unread, whose condition is the
+  // opposite of this one.
   registerHotkey({
-    hotkey: 'shift+u',
+    hotkey: 'u',
     scopeId,
     description: 'Mark as read',
     keyDownHandler: handlers.markRead,
     hotkeyToken: TOKENS.entity.action.markRead,
     displayPriority: 9,
     condition: () => handlers.isThreadMarkedUnread(),
+    registrationType: 'add',
   });
   registerHotkey({
     scopeId: scopeId,

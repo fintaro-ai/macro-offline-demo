@@ -1,4 +1,4 @@
-//! Agent teammates' workspace repos (`crates/agent_git`): smart HTTP and the
+//! Agent teammates' workspace repos (`crates/agents/agent_git`): smart HTTP and the
 //! internal create/ensure/delete API, under the `/agent-git` gateway prefix.
 //!
 //! The bare repos live under `REPO_STORAGE_ROOT`, the EFS volume every
@@ -20,9 +20,9 @@ use agent_git::outbound::pg_repo_repository::PgRepoRepository;
 use agent_git::outbound::push_rate_limiter::PgPushRateLimiter;
 use agent_git::outbound::repo_directories::RepoDirectories;
 use agent_git::outbound::team_admins::TeamRepositoryAdmins;
+use agent_git_service_url::AgentGitServiceUrl;
 use axum::Router;
 use macro_authorization::{MacroAuthorizationService, MacroAuthorizationState};
-use macro_service_urls::AgentGitServiceUrl;
 use sqlx::PgPool;
 use tokio_util::task::TaskTracker;
 use tower_http::trace::TraceLayer;
@@ -96,7 +96,7 @@ where
     // No compression layer: pack streams are already compressed.
     Ok(Router::new().nest(GATEWAY_PATH_PREFIX, routes).layer(
         TraceLayer::new_for_http()
-            .make_span_with(macro_tower_layers::MakeSpanWithRemoteParent)
+            .make_span_with(macro_tower_layers::MakeSpanWithRemoteParent::default())
             .on_request(())
             .on_response(macro_tower_layers::CustomOnResponse::new_with_threshold(
                 std::time::Duration::from_millis(200),

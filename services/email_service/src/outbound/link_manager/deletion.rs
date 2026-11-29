@@ -10,12 +10,12 @@ use email::domain::mailbox::link_manager::deletion::{
     LinkDeletionAuth, LinkDeletionGmail, LinkDeletionRefresh, LinkDeletionRepository,
     PromotedMailboxCleanup,
 };
-use email_api_client::domain::models::EmailApiError;
-use macro_user_id::user_id::MacroUserIdStr;
-use models_email::{
+use email_api_client_core::models::EmailApiError;
+use email_types::{
     api::refresh::RefreshEmailEvent,
     service::{cache::TokenCacheKey, link::Link},
 };
+use macro_user_id::user_id::MacroUserIdStr;
 use sqlx::{PgPool, Postgres, pool::PoolConnection};
 use std::sync::Arc;
 use uuid::Uuid;

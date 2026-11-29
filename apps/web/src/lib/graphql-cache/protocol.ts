@@ -1,3 +1,4 @@
+import type { TaskDependencyRecipe } from './authority.generated';
 /** Explicit local entities resolved atomically from a committed mutation response. */
 export type IdentityBindingWire = {
   deleteRecord?: boolean;
@@ -18,6 +19,7 @@ import type {
   PeopleSearch,
   PeopleSqlRequest,
 } from './people/generated';
+import type { SyncStartArgs } from './sync-protocol';
 
 /**
  * Wire protocol between page contexts and the cache worker (the `CacheHost`
@@ -156,6 +158,9 @@ export type SearchCachePage = {
   nextCursor: SearchCursor | null;
 };
 
+/** The live-view row names a host with `liveQueryRows` shapes. */
+export const CHANNEL_LIST_ROW_NAME = 'channel-list';
+
 /** Maximum server-page membership evidence in one reconciliation request. */
 export const MAX_RECONCILIATION_BASELINE = 5_000;
 
@@ -168,6 +173,11 @@ export type EntityFilterCacheArgs = {
     fragmentName: string;
     since?: CacheRevision;
     release?: boolean;
+    /**
+     * A row shape the engine sends instead of the selected record
+     * (`live_row_shape`); only on hosts with `liveQueryRows`.
+     */
+    row?: typeof CHANNEL_LIST_ROW_NAME;
   };
   filters: Record<string, unknown>;
   sortMethod: 'CREATED_AT' | 'UPDATED_AT' | 'VIEWED_AT' | 'VIEWED_UPDATED';
@@ -240,7 +250,22 @@ export type LiveQueryUpdate = {
   removed: string[];
   retainedKeys: string[];
   optimistic: boolean;
+  /**
+   * The row shape the records are in, when the engine shaped them. The page's
+   * host sets it from the request it sent; no engine sends it.
+   */
+  row?: typeof CHANNEL_LIST_ROW_NAME;
 };
+
+/** Marks a live-view reply to a request that named a row shape as shaped. */
+export function withLiveRowShape<T extends EntityFilterCacheResult>(
+  result: T,
+  row: typeof CHANNEL_LIST_ROW_NAME | undefined
+): T {
+  return row !== undefined && result.kind === 'live-query'
+    ? { ...result, row }
+    : result;
+}
 
 /** Unit of a calendar span: UTC milliseconds, or local days since 1970-01-01. */
 export type CalendarSpanKind = 'timed' | 'allDay';
@@ -538,6 +563,66 @@ export function isValidCalendarCommitArgs(
   );
 }
 
+/** Lanes one sync request may skip; the server refuses more. */
+const MAX_SKIPPED_SYNC_LANES = 256;
+const SYNC_LANE_ID = /^[a-z0-9-]{1,64}$/;
+
+const isSyncLaneId = (value: unknown): value is string =>
+  typeof value === 'string' && SYNC_LANE_ID.test(value);
+
+const isValidSyncCalendar = (value: unknown): boolean =>
+  value === undefined ||
+  (isRecord(value) &&
+    hasOnlyCalendarKeys(value, ['timeZone']) &&
+    typeof value.timeZone === 'string' &&
+    value.timeZone.length > 0);
+
+/** Lane documents one sync request may carry; the server refuses more. */
+const MAX_SYNC_LANE_QUERIES = 64;
+
+const isValidSyncLaneQueries = (value: unknown): boolean =>
+  isRecord(value) &&
+  Object.keys(value).length <= MAX_SYNC_LANE_QUERIES &&
+  Object.values(value).every((query) => typeof query === 'string');
+
+const isValidSkipLanes = (value: unknown): boolean =>
+  value === undefined ||
+  (Array.isArray(value) &&
+    value.length <= MAX_SKIPPED_SYNC_LANES &&
+    value.every(isSyncLaneId));
+
+/** Non-throwing sync argument validation for wire ingress; the engine re-checks it. */
+export function isValidSyncStartArgs(value: unknown): value is SyncStartArgs {
+  return (
+    isRecord(value) &&
+    hasOnlyCalendarKeys(value, [
+      'url',
+      'headers',
+      'pass',
+      'maxPages',
+      'calendar',
+      'completedSince',
+      'skipLanes',
+      'queries',
+    ]) &&
+    typeof value.url === 'string' &&
+    /^https?:\/\//.test(value.url) &&
+    isRecord(value.headers) &&
+    Object.values(value.headers).every(
+      (header) => typeof header === 'string'
+    ) &&
+    (value.pass === 'first' || value.pass === 'second') &&
+    (value.maxPages === undefined ||
+      (Number.isSafeInteger(value.maxPages) &&
+        (value.maxPages as number) >= 0)) &&
+    isValidSyncCalendar(value.calendar) &&
+    (value.completedSince === undefined ||
+      typeof value.completedSince === 'string') &&
+    isValidSkipLanes(value.skipLanes) &&
+    isValidSyncLaneQueries(value.queries)
+  );
+}
+
 export function validateRecordSelectionKeys(keys: string[]): string[] {
   if (keys.length > MAX_RECORD_SELECTION_PAGE_SIZE) {
     throw new RangeError(
@@ -694,6 +779,10 @@ export type WriteResult = CacheChangeHints & {
    */
   unwritableResponse?: string;
   mutationUuid?: string;
+  /** How long proving `unchangedViews` took, on browser writes that ran the proof. */
+  proofMs?: number;
+  /** Set on a browser write whose proof failed: every live view reads again. */
+  proofFailed?: true;
   /** Effective-view revision installed by this logical mutation. */
   revision: CacheRevision;
   /** Whether this write advanced `revision`. */
@@ -913,6 +1002,7 @@ export type CacheRequest = {
       operationName?: string;
       variables?: Record<string, unknown>;
       data: unknown;
+      taskDependencyRecipe?: TaskDependencyRecipe;
       linkPatches?: OptimisticLinkPatchWire[];
       revalidations?: QueryRevalidationWire[];
       clientMetadata?: Record<string, unknown>;
@@ -1006,6 +1096,16 @@ export type CacheRequest = {
   /** Apply explicit server-provided cache-deletion effects. */
   | { kind: 'delete-records'; keys: string[] }
   | { kind: 'clear' }
+  /**
+   * Streamed cache sync: the engine worker opens the stream and writes it.
+   * Replies with a `SyncRunOutcome` when the run ends; never replayed.
+   */
+  | { kind: 'sync-start'; args: SyncStartArgs }
+  /** Stops the run in progress, if any, after its current write. */
+  | { kind: 'sync-stop' }
+  | { kind: 'sync-fence'; keys: string[] }
+  /** Saved lane state (`SyncLaneState[]`). */
+  | { kind: 'sync-state' }
 );
 
 /** Stable machine-readable cache RPC rejection codes. */

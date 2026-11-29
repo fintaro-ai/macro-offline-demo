@@ -20,6 +20,7 @@ use crate::api::email::labels::create::CreateLabelResponse;
 use crate::api::email::links::list::ListLinksResponse;
 use crate::api::email::links::resync::ResyncResponse;
 use crate::api::email::messages::labels::{UpdateLabelBatchRequest, UpdateLabelBatchResponse};
+use crate::api::email::senders::{SenderDomainCountsRequest, SenderDomainCountsResponse};
 use crate::api::email::settings::patch::{PatchSettingsRequest, PatchSettingsResponse};
 use crate::api::email::threads::archived::{
     ArchiveThreadRequest, ArchiveThreadsRequest, ArchiveThreadsResponse,
@@ -34,7 +35,8 @@ use ::email::inbound::axum::api_types::{
 };
 use ::email::inbound::axum::axum_impls::GetPreviewsCursorParams;
 use ::email::inbound::axum::email_filter_router::{
-    ApiEmailFilter, ListEmailFiltersResponse, UpsertEmailFilterRequest, UpsertEmailFilterResponse,
+    ApiEmailFilter, EmailFilterDeletePushStatus, ListEmailFiltersResponse,
+    UpsertEmailFilterRequest, UpsertEmailFilterResponse,
 };
 use ::email::inbound::axum::list_labels_router::ListLabelsResponse as HexListLabelsResponse;
 use ::email::inbound::axum::thread_labels_router::{
@@ -43,18 +45,18 @@ use ::email::inbound::axum::thread_labels_router::{
 use ::email::inbound::axum::thread_project_router::{
     UpdateThreadProjectRequest, UpdateThreadProjectResponse,
 };
-use model::response::EmptyResponse;
-use models_email::api::link::SyncStatus;
-use models_email::api::refresh::{BackfillStatus, RefreshEmailEvent};
-use models_email::api::settings::Settings;
-use models_email::email::service;
-use models_email::email::service::address::ContactInfoWithInteraction;
-use models_email::email::service::backfill::BackfillJob;
-use models_email::email::service::link::Link;
-use models_email::email::service::thread::{PreviewView, PreviewViewStandardLabel};
-use models_email::service::label::Label;
-use models_email::service::message::ParsedMessage;
-use models_email::service::thread::ThreadPreviewCursor;
+use email_types::api::link::SyncStatus;
+use email_types::api::refresh::{BackfillStatus, RefreshEmailEvent};
+use email_types::api::settings::Settings;
+use email_types::email::service;
+use email_types::email::service::address::ContactInfoWithInteraction;
+use email_types::email::service::backfill::BackfillJob;
+use email_types::email::service::link::Link;
+use email_types::email::service::thread::{PreviewView, PreviewViewStandardLabel};
+use email_types::service::label::Label;
+use email_types::service::message::ParsedMessage;
+use email_types::service::thread::ThreadPreviewCursor;
+use shared_types::response::EmptyResponse;
 use utoipa::OpenApi;
 
 #[derive(OpenApi)]
@@ -63,12 +65,22 @@ use utoipa::OpenApi;
         terms_of_service = "https://macro.com/terms",
     ),
     paths(
+        agent_mailbox::inbound::axum_router::get_own_mailbox,
+        agent_mailbox::inbound::axum_router::list_messages,
+        agent_mailbox::inbound::axum_router::read_message,
+        agent_mailbox::inbound::axum_router::send_message,
+        agent_mailbox::inbound::axum_router::reply_to_message,
         crate::api::calendar_invitations::handler,
         crate::api::calendar_invitations::copy_handler,
         crate::api::calendar_event_forward::handler,
         crate::api::read_receipts::pixel,
         crate::api::read_receipts::thread,
         health::health_handler,
+        crate::api::imap::suggestion,
+        crate::api::imap::discover,
+        crate::api::imap::connect,
+        crate::api::imap_settings::get_settings,
+        crate::api::imap_settings::update_settings,
         email::attachments::get::handler,
         email::attachments::get_document_id::handler,
         email::backfill::cancel::handler,
@@ -120,6 +132,7 @@ use utoipa::OpenApi;
         email::contacts::block_sender::handler,
         email::contacts::unblock_sender::handler,
         email::contacts::list_blocked::handler,
+        email::senders::domain_counts_handler,
         email::sync::disable::disable_handler,
         email::settings::patch::patch_settings_handler,
         email::settings::operations::handler,
@@ -127,6 +140,13 @@ use utoipa::OpenApi;
     components(
         schemas(
             EmptyResponse,
+            agent_mailbox::wire::AgentMailboxResponse,
+            agent_mailbox::wire::AgentMailboxErrorBody,
+            agent_mailbox::wire::SendAgentMessageRequest,
+            agent_mailbox::wire::ReplyAgentMessageRequest,
+            agent_mailbox::domain::models::MessageList,
+            agent_mailbox::domain::models::MailMessage,
+            agent_mailbox::domain::models::SentMessage,
             // Backfill types
             CancelBackfillParams,
             GetBackfillJobResponse,
@@ -191,9 +211,14 @@ use utoipa::OpenApi;
             BlockSenderRequest,
             UnblockSenderRequest,
             ListBlockedResponse,
+            // Sender types
+            SenderDomainCountsRequest,
+            SenderDomainCountsResponse,
+            ::email::domain::sender_domain_counts::SenderDomainCount,
             // Email filter types
             UpsertEmailFilterRequest,
             UpsertEmailFilterResponse,
+            EmailFilterDeletePushStatus,
             ListEmailFiltersResponse,
             ApiEmailFilter,
             // Sort/filter types

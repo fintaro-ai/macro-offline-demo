@@ -63,7 +63,7 @@ export function TopBar(props: DatabaseHeaderProps) {
                 entityActions={entityActions(detail())}
                 onRename={() => editTitle?.()}
                 onDelete={props.onDelete}
-                onImported={props.onSelectTable}
+                onTableAdded={props.onSelectTable}
               />
               <div class="ml-2 min-w-0 max-w-xl shrink">
                 <TableTabs
@@ -96,12 +96,11 @@ export function TopBar(props: DatabaseHeaderProps) {
               size="sm"
               class="gap-1.5"
               disabled={props.openingChat}
-              aria-label="Database AI"
               aria-busy={props.openingChat}
               onClick={props.onOpenChat}
             >
               <SparkleIcon class="size-4" />
-              <span>AI</span>
+              <span>{t('entityActions.askMacro')}</span>
             </ButtonGroup.Button>
           </HeaderActionGroup>
         </SplitHeaderRight>

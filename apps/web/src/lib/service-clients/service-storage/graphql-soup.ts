@@ -11,7 +11,7 @@ import { firstOrAborted } from '@core/util/abort-signal';
 import { hasLoginCookie } from '@core/util/cookies';
 import { fetchToken } from '@core/util/fetchWithToken';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { isTauri } from '@core/util/platform';
+import { isPlatform, isTauri } from '@core/util/platform';
 import { platformFetch } from '@core/util/platformFetch';
 import { reloadForSupersededCache } from '@core/util/reloadForNewerBuild';
 import { timeResponseBody } from '@core/util/responseBodyTiming';
@@ -33,6 +33,11 @@ import {
   createCacheSessionExchange,
   sessionSubscriptionExchange,
 } from '@graphql-cache/exchange/session-exchange';
+import {
+  hasClientDirectives,
+  transportDocument,
+} from '@graphql-cache/exchange/transport-document';
+import { withFromCacheFallback } from '@graphql-cache/host/from-cache-fallback';
 import { CacheNavigationError } from '@graphql-cache/host/navigation-error';
 import { createRetirableCacheHost } from '@graphql-cache/host/retirable-host';
 import { NativeCacheUpgradeRequiredError } from '@graphql-cache/host/tauri-host';
@@ -62,8 +67,13 @@ import { classifyCacheError } from '@graphql-cache/telemetry';
 import { TauriWebSocketWrapper } from '@macro-inc/collaboration/websocket/platform/tauri-websocket';
 import { type Span, Telemetry } from '@macro-inc/observability';
 import { notificationStateFromGraphql } from '@notifications/notification-state';
+import {
+  PROPERTY_OPTION_IDS,
+  SYSTEM_PROPERTY_IDS,
+} from '@property/identifiers';
 import { localDraftQueueLifecycle } from '@queries/email/local-drafts';
 import { getMacroApiToken } from '@service-auth/fetch';
+import type { AgentTurnStopReason } from '@service-notification/generated/schemas/agentTurnStopReason';
 import type { ApiUserNotification } from '@service-notification/generated/schemas/apiUserNotification';
 import type { ChannelType } from '@service-notification/generated/schemas/channelType';
 import type { ExternalChatProvider } from '@service-notification/generated/schemas/externalChatProvider';
@@ -73,6 +83,7 @@ import type { GithubPrEventAction } from '@service-notification/generated/schema
 import type { GithubPrEventStatus } from '@service-notification/generated/schemas/githubPrEventStatus';
 import type { GithubPrMentionLocation } from '@service-notification/generated/schemas/githubPrMentionLocation';
 import type { GithubPrReviewState } from '@service-notification/generated/schemas/githubPrReviewState';
+import type { McpClientKind } from '@service-notification/generated/schemas/mcpClientKind';
 import type { NotifEvent } from '@service-notification/generated/schemas/notifEvent';
 import type { NotificationDocumentSubType } from '@service-notification/generated/schemas/notificationDocumentSubType';
 import { raceTimeout } from '@solid-primitives/promise';
@@ -85,13 +96,7 @@ import {
   type Operation,
   type RequestPolicy,
 } from '@urql/core';
-import {
-  type DocumentNode,
-  getOperationAST,
-  parse,
-  print,
-  visit,
-} from 'graphql';
+import { getOperationAST, parse, print, visit } from 'graphql';
 import {
   createClient as createGraphqlWsClient,
   type Client as GraphqlWsClient,
@@ -114,12 +119,17 @@ import {
   canReopenCache,
   createCacheRecovery,
 } from './cache-recovery';
+import { channelListWitnessExchange } from './channel-list-witnesses';
 import { channelMembershipReceiptExchange } from './channel-membership';
 import {
   initializeCrmCacheOwner,
   installCrmCacheHost,
 } from './crm-access-cache';
 import { emailCacheDeletionKeys } from './email-cache-deletions';
+import {
+  createEmailMailboxEffectsExchange,
+  emailMailboxEffectsExchange,
+} from './email-mailbox-effects-exchange';
 import { emailThreadSortTs } from './email-thread-sort';
 import type { SoupApiItem } from './generated/schemas/soupApiItem';
 import type { SoupCalendarEventSoupPropertiesField } from './generated/schemas/soupCalendarEventSoupPropertiesField';
@@ -129,12 +139,15 @@ import type { SoupProperty } from './generated/schemas/soupProperty';
 import {
   type ChannelListItemFieldsFragment,
   type ChannelListNotificationFieldsFragment,
+  type GraphqlAgentTurnStopReason,
   type GraphqlEmailView,
   type GraphqlNotificationChannelType,
+  type GraphqlMcpClientKind,
   type GroupedSoupInput,
   type GroupSoupQuery,
   GroupSoupDocument as GroupSoupQueryDocument,
   type GroupSoupQueryVariables,
+  type MailFolderSoupQuery,
   type SoupAgentSessionFieldsFragment,
   type SoupBackfillResult,
   type SoupInitialInput,
@@ -144,6 +157,7 @@ import {
   type SoupNotificationNavigationMetadataFieldsFragment,
   type SoupPropertyFieldsFragment,
   type SoupQuery,
+  type TaskDependencyStateFieldsFragment,
 } from './graphql/generated/graphql';
 import { isActivityUpdatesSubscription } from './graphql-activity-updates';
 import { shouldRetryGraphqlMutation } from './graphql-mutation-retry';
@@ -219,19 +233,9 @@ export function graphqlSoupProjectionSupported(): boolean {
   return soupProjectionServerSupported;
 }
 
-function stripGraphqlSoupClientDirectives(
-  document: DocumentNode
-): DocumentNode {
-  return visit(document, {
-    Directive(node) {
-      return node.name.value === 'cacheOnly' ? null : undefined;
-    },
-  });
-}
-
-/** Removes client-only directives from a document before network transport. */
+/** The document text the server receives; see {@link transportDocument}. */
 export function graphqlSoupTransportDocument(query: string): string {
-  return print(stripGraphqlSoupClientDirectives(parse(query)));
+  return print(transportDocument(parse(query)));
 }
 
 function graphqlSoupTransportRequest(
@@ -245,7 +249,7 @@ function graphqlSoupTransportRequest(
       typeof payload !== 'object' ||
       !('query' in payload) ||
       typeof payload.query !== 'string' ||
-      !payload.query.includes('@cacheOnly')
+      !hasClientDirectives(payload.query)
     ) {
       return init;
     }
@@ -496,6 +500,7 @@ const graphqlSoupClient = createClient({
     cacheSessionExchange,
     captureTraceParentExchange,
     networkRevalidationExchange(),
+    emailMailboxEffectsExchange,
     traceParentExchange,
     fetchExchange,
   ],
@@ -512,7 +517,35 @@ export function getGraphqlSoupNetworkClient(): Client {
   return graphqlSoupClient;
 }
 
+// The subscriptions of the cached client: the only ones that write the cache.
+const [cacheUpdates, setCacheUpdates] = createSignal<
+  ReturnType<typeof createGraphqlSoupSubscriptionsLifecycle> | undefined
+>();
+
+/**
+ * Since when, in epoch milliseconds, Soup updates have reached this page's
+ * cache without a break: its websocket stayed open and the subscriptions
+ * that write the cache stayed attached. Undefined while they do not (no
+ * cache, a socket not yet connected or closed, a subscription that ended,
+ * a cache that takes no updates). A record the cache read before then may
+ * miss a removal published meanwhile.
+ */
+export function graphqlSoupCacheUpdatesLiveSince(): number | undefined {
+  return cacheUpdates()?.updatesLiveSince();
+}
+
 const reconnectListeners = new Set<() => void>();
+type SoupUpdateConnection = () => boolean;
+let captureCachedSoupConnection:
+  | (() => SoupUpdateConnection | undefined)
+  | undefined;
+
+/** Test whether the same cache-backed Soup subscription stayed connected through a write. */
+export function captureGraphqlSoupUpdateConnection():
+  | SoupUpdateConnection
+  | undefined {
+  return captureCachedSoupConnection?.();
+}
 
 /**
  * Hear every reconnect of the Soup GraphQL websocket after its first
@@ -540,7 +573,10 @@ function notifyReconnected(): void {
 }
 
 function createGraphqlSoupWebSocketClient(
-  onConnected: () => void,
+  subscriptions: Pick<
+    ReturnType<typeof createGraphqlSoupSubscriptionsLifecycle>,
+    'socketConnected' | 'socketClosed'
+  >,
   onState: (state: MutationQueueEnvironment['websocket']) => void = () =>
     undefined
 ): GraphqlWsClient {
@@ -574,12 +610,13 @@ function createGraphqlSoupWebSocketClient(
       closed: () => {
         liveness.closed();
         onState('disconnected');
+        subscriptions.socketClosed();
       },
       pong: liveness.pong,
       connected: (socket) => {
         liveness.connected(socket);
         onState('connected');
-        onConnected();
+        subscriptions.socketConnected();
         connections += 1;
         if (connections === 1) return;
         notifyReconnected();
@@ -607,7 +644,7 @@ function getUncachedRealtimeClient(): Client {
     suspendOnPagehide: !isTauri(),
   });
   const websocketClient = createGraphqlSoupWebSocketClient(
-    subscriptionsLifecycle.connected
+    subscriptionsLifecycle
   );
   const client = createClient({
     url: `${dssHost}/items/soup/graphql`,
@@ -620,8 +657,9 @@ function getUncachedRealtimeClient(): Client {
       channelMembershipReceiptExchange(),
       sessionSubscriptionExchange(
         websocketClient,
-        stripGraphqlSoupClientDirectives
+        transportDocument
       ),
+      emailMailboxEffectsExchange,
       traceParentExchange,
       fetchExchange,
     ],
@@ -820,6 +858,7 @@ export function graphqlCacheEnabled(): boolean {
 }
 
 let cachedClient: Client | undefined;
+const channelPushReceivers = new WeakMap<Client, () => boolean>();
 let cachedCacheHost: CacheHost | undefined;
 let cachedCacheCleanup: (() => void) | undefined;
 let browserCacheClientActivated = false;
@@ -963,6 +1002,11 @@ export async function initializeGraphqlSoupCache(): Promise<void> {
 export const hasGraphqlCacheHost = (): boolean =>
   graphqlCacheEnabled() && getGraphqlCacheHost() !== undefined;
 
+/** Whether this client's channel list can consume changes through the browser cache. */
+export function channelListPushesAvailable(client: Client): boolean {
+  return channelPushReceivers.get(client)?.() ?? false;
+}
+
 /**
  * Resolves the urql client, lazily assembling the cached client on first
  * use. The cache scope is an anonymous client uuid — no identity lookup is
@@ -1035,6 +1079,7 @@ export function getGraphqlSoupClient(): Client {
     const subscriptionsLifecycle = createGraphqlSoupSubscriptionsLifecycle({
       suspendOnPagehide: !native,
     });
+    setCacheUpdates(subscriptionsLifecycle);
     const lifetime = new AbortController();
     /** Whether the host still served this page's client once they could start. */
     const startSubscriptions = async (target: CacheHost): Promise<boolean> => {
@@ -1076,6 +1121,8 @@ export function getGraphqlSoupClient(): Client {
       // Unsubscribing emits urql teardown operations; keep the cache host
       // available until those best-effort registration removals are issued.
       subscriptionsLifecycle.dispose();
+      if (untrack(cacheUpdates) === subscriptionsLifecycle)
+        setCacheUpdates(undefined);
       lifetime.abort();
       // Retires the host: operations still running on this client, and any
       // caller that captured the host, fall back to the network from here.
@@ -1137,39 +1184,63 @@ export function getGraphqlSoupClient(): Client {
     };
     try {
       const scope = getOrCreateCacheScope();
+      // Match BROWSER_HOT_CAPACITY (2,500 vs desktop's 10,000): 10,000 decoded
+      // records hold ~50 MB in the native host process under iOS Jetsam limits,
+      // while cache misses fall back to Turso's page cache. Passing it here
+      // ships over the air to deployed mobile binaries immediately.
+      const mobileHotCapacity = isPlatform(['ios', 'android'])
+        ? 2_500
+        : undefined;
       // Cleanup recovery is bound to this exact backend/scope, independent of
       // user-info boot. It never creates a client or starts its mutation queue.
       const createHost = (reportInitialization: boolean) =>
         createRetirableCacheHost(
-          native
-            ? createTauriCacheHost({
-                scope,
-                onInitializationError: reportInitialization
-                  ? onInitializationError
-                  : undefined,
-              })
-            : createWorkerCacheHost({
-                scope,
-                onInitializationError: reportInitialization
-                  ? onInitializationError
-                  : undefined,
-                rolloutCohort: rollout.cohort,
-                // A newer deploy took the local cache over: move to it.
-                onSuperseded: reportInitialization
-                  ? () => reloadForSupersededCache()
-                  : undefined,
-                onUnavailable: reportInitialization ? onUnavailable : undefined,
-                onAvailable: reportInitialization ? onAvailable : undefined,
-              })
+          // A native engine ships with its app, so it can predate `@fromCache`.
+          withFromCacheFallback(
+            native
+              ? createTauriCacheHost({
+                  scope,
+                  ...(mobileHotCapacity !== undefined
+                    ? { hotCapacity: mobileHotCapacity }
+                    : {}),
+                  onInitializationError: reportInitialization
+                    ? onInitializationError
+                    : undefined,
+                })
+              : createWorkerCacheHost({
+                  scope,
+                  onInitializationError: reportInitialization
+                    ? onInitializationError
+                    : undefined,
+                  rolloutCohort: rollout.cohort,
+                  // A newer deploy took the local cache over: move to it.
+                  onSuperseded: reportInitialization
+                    ? () => reloadForSupersededCache()
+                    : undefined,
+                  onUnavailable: reportInitialization
+                    ? onUnavailable
+                    : undefined,
+                  onAvailable: reportInitialization ? onAvailable : undefined,
+                })
+          )
         );
       host = createHost(true);
       let websocketState: MutationQueueEnvironment['websocket'] = 'none';
       const graphqlWsClient = createGraphqlSoupWebSocketClient(
-        subscriptionsLifecycle.connected,
+        subscriptionsLifecycle,
         (state) => {
           websocketState = state;
         }
       );
+      // The same unbroken run of cache updates: the socket stayed open and
+      // the Soup subscriptions stayed attached since the capture.
+      captureCachedSoupConnection = () => {
+        const since = untrack(() => subscriptionsLifecycle.updatesLiveSince());
+        if (since === undefined || lifetime.signal.aborted) return undefined;
+        return () =>
+          !lifetime.signal.aborted &&
+          untrack(() => subscriptionsLifecycle.updatesLiveSince()) === since;
+      };
       websocketClient = graphqlWsClient;
       const mutationQueueTelemetry = createMutationQueueTelemetry({
         environment: () => ({
@@ -1230,18 +1301,27 @@ export function getGraphqlSoupClient(): Client {
               };
             },
           }),
+          ...(native ? [] : [channelListWitnessExchange]),
           notificationReceiptExchange(publishNotificationPatch),
           channelMembershipReceiptExchange(),
           sessionSubscriptionExchange(
             graphqlWsClient,
-            stripGraphqlSoupClientDirectives
+            transportDocument
           ),
+          createEmailMailboxEffectsExchange(host, refetchMissed),
           traceParentExchange,
           fetchExchange,
         ],
         fetch: (input, init) => dssGraphqlFetch(input, init, host),
       });
       // Publish both resources before observing the owner's baseline.
+      if (!native)
+        channelPushReceivers.set(
+          client,
+          () =>
+            websocketState === 'connected' &&
+            subscriptionsLifecycle.receivesSoupUpdates()
+        );
       cachedClient = client;
       cachedCacheHost = host;
       // A replacement stays blocked until its persisted queue is readable.
@@ -1300,6 +1380,9 @@ export type GraphqlGroupedSoupPage = {
 
 export type GraphqlSoupItem =
   | SoupQuery['user']['soup']['items'][number]
+  | (MailFolderSoupQuery['user']['soup']['items'][number] & {
+      notifications?: never;
+    })
   | (ChannelListItemFieldsFragment & { notifications?: never })
   | (SoupItemPreviewFieldsFragment & { notifications?: never });
 type GraphqlSoupEntity = GraphqlSoupItem;
@@ -1379,9 +1462,19 @@ function mapGraphqlPropertyValue(
 
 /** Maps GraphQL property fragments to the shared Soup property shape. */
 export function mapGraphqlProperties(
-  properties: SoupPropertyFieldsFragment[]
+  properties: SoupPropertyFieldsFragment[],
+  taskProperties?: SoupPropertyFieldsFragment[]
 ): SoupProperty[] {
-  return properties.map((property) => ({
+  const overrides = new Set(
+    taskProperties?.map((property) => property.propertyDefinitionId)
+  );
+  const merged = [
+    ...properties.filter(
+      (property) => !overrides.has(property.propertyDefinitionId)
+    ),
+    ...(taskProperties ?? []),
+  ];
+  return merged.map((property) => ({
     id: property.id,
     definition: {
       id: property.propertyDefinitionId,
@@ -1399,13 +1492,25 @@ export function mapGraphqlProperties(
   }));
 }
 
-function mapDocumentSubType(subType: GraphqlSoupDocument['subType']) {
+export function mapDocumentSubType(
+  subType: GraphqlSoupDocument['subType'],
+  taskState?: TaskDependencyStateFieldsFragment | null
+) {
   if (!subType) return undefined;
   return match(subType)
-    .with({ __typename: 'GraphqlTaskSubType' }, ({ isCompleted }) => ({
-      type: 'task' as const,
-      is_completed: isCompleted,
-    }))
+    .with({ __typename: 'GraphqlTaskSubType' }, ({ isCompleted }) => {
+      let completed = isCompleted;
+      if (taskState) {
+        const status = taskState.properties.find(
+          (property) =>
+            property.propertyDefinitionId === SYSTEM_PROPERTY_IDS.STATUS
+        )?.value;
+        completed =
+          status?.__typename === 'GraphqlSelectOptionPropertyValue' &&
+          status.optionIds.includes(PROPERTY_OPTION_IDS.STATUS.COMPLETED);
+      }
+      return { type: 'task' as const, is_completed: completed };
+    })
     .with({ __typename: 'GraphqlSnippetSubType' }, () => ({
       type: 'snippet' as const,
     }))
@@ -1434,7 +1539,23 @@ function mapChannelMessage(
   };
 }
 
-function normalizeChannelType(channelType: string) {
+const MCP_CLIENT_KINDS: Record<GraphqlMcpClientKind, McpClientKind> = {
+  CLAUDE: 'claude',
+  CLAUDE_CODE: 'claude_code',
+  CHATGPT: 'chatgpt',
+  CURSOR: 'cursor',
+  CODEX: 'codex',
+  OPENCODE: 'opencode',
+};
+
+/** A kind this build does not know yet maps to none, which draws a letter. */
+function mcpClientKindFromGraphql(
+  kind: GraphqlMcpClientKind | null | undefined
+): McpClientKind | null {
+  return kind ? (MCP_CLIENT_KINDS[kind] ?? null) : null;
+}
+
+export function normalizeChannelType(channelType: string) {
   return channelType.toLowerCase();
 }
 
@@ -1465,6 +1586,24 @@ function toNotificationDocumentSubType(
   return subType
     ? ({ type: subType.toLowerCase() } as NotificationDocumentSubType)
     : null;
+}
+
+/**
+ * A turn's stop reason, from GraphQL's enum to the REST spelling. A reason
+ * a newer server adds reads as `other`, as the backend reads one ACP adds.
+ */
+function agentTurnStopReason(
+  stopReason: GraphqlAgentTurnStopReason
+): AgentTurnStopReason {
+  return match<GraphqlAgentTurnStopReason, AgentTurnStopReason>(stopReason)
+    .with('END_TURN', () => 'end_turn')
+    .with('MAX_TOKENS', () => 'max_tokens')
+    .with('MAX_TURN_REQUESTS', () => 'max_turn_requests')
+    .with('REFUSAL', () => 'refusal')
+    .with('CANCELLED', () => 'cancelled')
+    .with('ERROR', () => 'error')
+    .with('OTHER', () => 'other')
+    .exhaustive(() => 'other');
 }
 
 /** The flattened session block every agent-session kind carries. */
@@ -1541,6 +1680,9 @@ function mapGraphqlNotificationMetadata(
             hasAttachments: metadata.channelMentionHasAttachments,
             threadId: metadata.channelMentionThreadId,
             senderDisplayName: metadata.channelMentionSenderDisplayName,
+            senderClientKind: mcpClientKindFromGraphql(
+              metadata.channelMentionSenderClientKind
+            ),
             channelType: notificationChannelType(
               metadata.channelMentionChannelType
             ),
@@ -1596,6 +1738,9 @@ function mapGraphqlNotificationMetadata(
               metadata.mentionedInDocumentCommentSenderProfilePictureUrl,
             senderDisplayName:
               metadata.mentionedInDocumentCommentSenderDisplayName,
+            senderClientKind: mcpClientKindFromGraphql(
+              metadata.mentionedInDocumentCommentSenderClientKind
+            ),
           },
         }) satisfies NotifEventMember<'mentioned_in_document_comment'>
     )
@@ -1618,6 +1763,9 @@ function mapGraphqlNotificationMetadata(
               metadata.repliedToDocumentCommentThreadSenderProfilePictureUrl,
             senderDisplayName:
               metadata.repliedToDocumentCommentThreadSenderDisplayName,
+            senderClientKind: mcpClientKindFromGraphql(
+              metadata.repliedToDocumentCommentThreadSenderClientKind
+            ),
           },
         }) satisfies NotifEventMember<'replied_to_document_comment_thread'>
     )
@@ -1685,6 +1833,9 @@ function mapGraphqlNotificationMetadata(
             senderProfilePictureUrl:
               metadata.commentedOnDocumentSenderProfilePictureUrl,
             senderDisplayName: metadata.commentedOnDocumentSenderDisplayName,
+            senderClientKind: mcpClientKindFromGraphql(
+              metadata.commentedOnDocumentSenderClientKind
+            ),
           },
         }) satisfies NotifEventMember<'commented_on_document'>
     )
@@ -1706,6 +1857,9 @@ function mapGraphqlNotificationMetadata(
             threadId: metadata.initiativeDiscussionThreadId,
             text: metadata.initiativeDiscussionText,
             senderDisplayName: metadata.initiativeDiscussionSenderDisplayName,
+            senderClientKind: mcpClientKindFromGraphql(
+              metadata.initiativeDiscussionSenderClientKind
+            ),
             senderProfilePictureUrl:
               metadata.initiativeDiscussionSenderProfilePictureUrl,
           },
@@ -1727,6 +1881,9 @@ function mapGraphqlNotificationMetadata(
             threadId: metadata.crmDiscussionThreadId,
             text: metadata.crmDiscussionText,
             senderDisplayName: metadata.crmDiscussionSenderDisplayName,
+            senderClientKind: mcpClientKindFromGraphql(
+              metadata.crmDiscussionSenderClientKind
+            ),
             senderProfilePictureUrl:
               metadata.crmDiscussionSenderProfilePictureUrl,
           },
@@ -1754,6 +1911,9 @@ function mapGraphqlNotificationMetadata(
           content: {
             sender: metadata.channelMessageSendSender,
             senderDisplayName: metadata.channelMessageSendSenderDisplayName,
+            senderClientKind: mcpClientKindFromGraphql(
+              metadata.channelMessageSendSenderClientKind
+            ),
             messageContent: metadata.channelMessageSendMessageContent,
             messageId: metadata.channelMessageSendMessageId,
             hasAttachments: metadata.channelMessageSendHasAttachments,
@@ -1811,6 +1971,9 @@ function mapGraphqlNotificationMetadata(
             messageId: metadata.channelReplyMessageId,
             userId: metadata.channelReplyUserId,
             senderDisplayName: metadata.channelReplySenderDisplayName,
+            senderClientKind: mcpClientKindFromGraphql(
+              metadata.channelReplySenderClientKind
+            ),
             messageContent: metadata.channelReplyMessageContent,
             hasAttachments: metadata.channelReplyHasAttachments,
             threadParentSenderId: metadata.channelReplyThreadParentSenderId,
@@ -2242,7 +2405,9 @@ function mapGraphqlNotificationMetadata(
             ...agentSessionContent(metadata.agentSessionSettledSession),
             turn: metadata.agentSessionSettledTurn,
             actor: metadata.agentSessionSettledActor ?? undefined,
-            stopReason: metadata.agentSessionSettledStopReason,
+            stopReason: agentTurnStopReason(
+              metadata.agentSessionSettledStopReason
+            ),
             excerpt: metadata.agentSessionSettledExcerpt ?? undefined,
           },
         }) satisfies NotifEventMember<'agent_session_settled'>
@@ -2315,7 +2480,7 @@ export function mapGraphqlNotification(
   };
 }
 
-function mapGraphqlNotifications(
+export function mapGraphqlNotifications(
   notifications: GraphqlNotification[] | undefined
 ) {
   return notifications?.map(mapGraphqlNotification);
@@ -2353,7 +2518,11 @@ export function mapGraphqlAgentSessionRow(
       .exhaustive(() => null),
     pullRequestId: entity.pullRequestId,
     turnState: entity.turnState,
-    bot: entity.bot,
+    bot: entity.botProfile && {
+      id: entity.botProfile.id,
+      name: entity.botProfile.name,
+      avatarUrl: entity.botProfile.avatarUrl,
+    },
     threadId: entity.threadId,
     source: match(entity.source)
       .with('USER', () => 'user' as const)
@@ -2376,6 +2545,7 @@ export function mapGraphqlAgentSessionRow(
 /** GraphQL rows carry Mail facts alongside the legacy Soup row shape. */
 export type SoupItemWithCalendarInvite = SoupApiItem & {
   hasCalendarInvite?: boolean;
+  taskDependencies?: TaskDependencyStateFieldsFragment | null;
 };
 
 export function mapGraphqlSoupItem(
@@ -2415,6 +2585,7 @@ export function mapGraphqlSoupItem(
       (entity) =>
         ({
           tag: 'document',
+          taskDependencies: entity.taskDependencies,
           frecency_score: frecency,
           is_favorited: entity.isFavorited,
           data: {
@@ -2429,8 +2600,14 @@ export function mapGraphqlSoupItem(
             viewedAt: entity.viewedAt ?? undefined,
             deletedAt: entity.deletedAt ?? undefined,
             documentVersionId: 0,
-            properties: mapGraphqlProperties(entity.properties),
-            subType: mapDocumentSubType(entity.subType),
+            properties: mapGraphqlProperties(
+              entity.properties,
+              entity.taskDependencies?.properties
+            ),
+            subType: mapDocumentSubType(
+              entity.subType,
+              entity.taskDependencies
+            ),
             notifications: mapGraphqlNotifications(entity.notifications),
           },
         }) as SoupApiItem
@@ -2492,73 +2669,84 @@ export function mapGraphqlSoupItem(
           },
         }) as SoupApiItem
     )
-    .with(
-      { __typename: 'GraphqlSoupEmailThread' },
-      (entity) =>
-        ({
-          tag: 'emailThread',
-          frecency_score: frecency,
-          is_favorited: entity.isFavorited,
-          // Native invitations can arrive as calendar parts without attachments.
-          hasCalendarInvite:
-            'mailDraftState' in entity &&
-            (entity.mailDraftState?.baseline.hasCalendarAttachment === true ||
-              entity.mailDraftState?.drafts.some(
-                (draft) => draft.facts.hasCalendarAttachment
-              ) === true),
-          data: {
-            id: entity.id,
-            providerId: entity.providerId ?? undefined,
-            ownerId: entity.ownerId,
-            inboxVisible: entity.inboxVisible,
-            hasReceivedMail: entity.hasReceivedMail,
-            name: entity.emailName ?? undefined,
-            snippet: entity.snippet ?? undefined,
-            senderEmail: entity.senderEmail ?? undefined,
-            senderName: entity.senderName ?? undefined,
-            senderPhotoUrl: entity.senderPhotoUrl ?? undefined,
-            isRead: entity.isRead,
+    .with({ __typename: 'GraphqlSoupEmailThread' }, (entity) => {
+      // Spam and Trash rows show the message and date their own page picked:
+      // opening the thread or reading another view rewrites the shared fields.
+      const page = 'pagePreview' in entity ? entity.pagePreview : undefined;
+      const preview = page
+        ? { ...page, emailName: page.subject }
+        : {
+            emailName: entity.emailName,
+            snippet: entity.snippet,
             isDraft: entity.isDraft,
-            isImportant: entity.isImportant,
-            isSignal: entity.isSignal,
-            projectId: entity.projectId ?? undefined,
+            senderEmail: entity.senderEmail,
+            senderName: entity.senderName,
+            senderPhotoUrl: entity.senderPhotoUrl,
             sortTs: emailThreadSortTs(entity, options?.emailView),
-            createdAt: entity.createdAt,
-            updatedAt: entity.updatedAt,
-            viewedAt: entity.viewedAt ?? undefined,
-            participants: entity.participants.map((participant) => ({
-              id: participant.contactId,
-              linkId: participant.linkId,
-              name: participant.name ?? undefined,
-              emailAddress: participant.email ?? undefined,
-              sfsPhotoUrl: participant.sfsPhotoUrl ?? undefined,
-            })),
-            attachments: entity.attachments.map((attachment) => ({
-              id: attachment.id,
-              messageId: attachment.messageId,
-              providerAttachmentId:
-                attachment.providerAttachmentId ?? undefined,
-              filename: attachment.filename ?? undefined,
-              mimeType: attachment.mimeType ?? undefined,
-              sizeBytes: attachment.sizeBytes ?? undefined,
-              contentId: attachment.contentId ?? undefined,
-              createdAt: attachment.createdAt,
-            })),
-            labels: entity.labels.map((label) => ({
-              id: label.id,
-              linkId: label.linkId,
-              providerLabelId: label.providerLabelId,
-              name: label.name,
-              createdAt: label.createdAt,
-              messageListVisibility: label.messageListVisibility,
-              labelListVisibility: label.labelListVisibility,
-              type: label.type,
-            })),
-            properties: mapGraphqlProperties(entity.properties),
-            notifications: mapGraphqlNotifications(entity.notifications),
-          },
-        }) as SoupItemWithCalendarInvite
-    )
+          };
+      return {
+        tag: 'emailThread',
+        frecency_score: frecency,
+        is_favorited: entity.isFavorited,
+        // Native invitations can arrive as calendar parts without attachments.
+        hasCalendarInvite:
+          'mailDraftState' in entity &&
+          (entity.mailDraftState?.baseline.hasCalendarAttachment === true ||
+            entity.mailDraftState?.drafts.some(
+              (draft) => draft.facts.hasCalendarAttachment
+            ) === true),
+        data: {
+          id: entity.id,
+          providerId: entity.providerId ?? undefined,
+          ownerId: entity.ownerId,
+          inboxVisible: entity.inboxVisible,
+          hasReceivedMail: entity.hasReceivedMail,
+          name: preview.emailName ?? undefined,
+          snippet: preview.snippet ?? undefined,
+          senderEmail: preview.senderEmail ?? undefined,
+          senderName: preview.senderName ?? undefined,
+          senderPhotoUrl: preview.senderPhotoUrl ?? undefined,
+          isRead: entity.isRead,
+          isDraft: preview.isDraft,
+          isImportant: entity.isImportant,
+          isSignal: entity.isSignal,
+          projectId: entity.projectId ?? undefined,
+          sortTs: preview.sortTs,
+          createdAt: entity.createdAt,
+          updatedAt: entity.updatedAt,
+          viewedAt: entity.viewedAt ?? undefined,
+          participants: entity.participants.map((participant) => ({
+            id: participant.contactId,
+            linkId: participant.linkId,
+            name: participant.name ?? undefined,
+            emailAddress: participant.email ?? undefined,
+            sfsPhotoUrl: participant.sfsPhotoUrl ?? undefined,
+          })),
+          attachments: entity.attachments.map((attachment) => ({
+            id: attachment.id,
+            messageId: attachment.messageId,
+            providerAttachmentId: attachment.providerAttachmentId ?? undefined,
+            filename: attachment.filename ?? undefined,
+            mimeType: attachment.mimeType ?? undefined,
+            sizeBytes: attachment.sizeBytes ?? undefined,
+            contentId: attachment.contentId ?? undefined,
+            createdAt: attachment.createdAt,
+          })),
+          labels: entity.labels.map((label) => ({
+            id: label.id,
+            linkId: label.linkId,
+            providerLabelId: label.providerLabelId,
+            name: label.name,
+            createdAt: label.createdAt,
+            messageListVisibility: label.messageListVisibility,
+            labelListVisibility: label.labelListVisibility,
+            type: label.type,
+          })),
+          properties: mapGraphqlProperties(entity.properties),
+          notifications: mapGraphqlNotifications(entity.notifications),
+        },
+      } as SoupItemWithCalendarInvite;
+    })
     .with(
       { __typename: 'GraphqlSoupChannel' },
       (entity) =>
@@ -2942,12 +3130,25 @@ export async function fetchGraphqlSoup<
   const useCache = graphqlCacheEnabled();
   const requestPolicy =
     options.requestPolicy ?? (useCache ? 'cache-and-network' : undefined);
-  const result = await client
-    .query<Data, Variables>(document, variables, {
-      ...(requestPolicy ? { requestPolicy } : {}),
-      ...(options.signal ? { fetchOptions: { signal: options.signal } } : {}),
-    })
-    .toPromise();
+  const source = client.query<Data, Variables>(document, variables, {
+    ...(requestPolicy ? { requestPolicy } : {}),
+  });
+  const read = async () => {
+    if (!options.signal) return source.toPromise();
+    // Leaving the operation's source cancels urql's own fetch signal.
+    const settled = await firstOrAborted(
+      pipe(
+        source,
+        filter((result) => !result.stale && !result.hasNext)
+      ),
+      options.signal
+    );
+    options.signal.throwIfAborted();
+    if (settled.kind === 'value') return settled.value;
+    throw new Error('GraphQL Soup query ended without an answer');
+  };
+  options.signal?.throwIfAborted();
+  const result = await read();
 
   if (result.error) {
     // Offline replay: a network failure falls back to the last cached page.

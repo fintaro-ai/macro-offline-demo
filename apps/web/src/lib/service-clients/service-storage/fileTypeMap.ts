@@ -1,6 +1,6 @@
 // TODO: auto-generate this file
 // Copied from the Rust workspace's generated type.
-// See: crates/model/src/bin/generate_typescript_types.rs
+// See: crates/types/shared_types/src/bin/generate_typescript_types.rs
 
 export const FileTypeMap = {
   docx: {
@@ -19,6 +19,11 @@ export const FileTypeMap = {
     extension: 'canvas',
     mime: 'application/x-macro-canvas',
     app: 'canvas',
+  },
+  artifact: {
+    extension: 'artifact',
+    mime: 'application/x-macro-artifact',
+    app: 'artifact',
   },
   coffee: { extension: 'coffee', mime: 'text/plain', app: 'code' },
   cson: { extension: 'cson', mime: 'text/plain', app: 'code' },
@@ -567,6 +572,12 @@ export const FileTypeMap = {
   threeds: { extension: '3ds', mime: 'application/x-3ds', app: '3d' },
   gltf: { extension: 'gltf', mime: 'model/gltf+json', app: '3d' },
   glb: { extension: 'glb', mime: 'model/gltf-binary', app: '3d' },
+  f3d: { extension: 'f3d', mime: 'application/octet-stream', app: '3d' },
+  f3z: { extension: 'f3z', mime: 'application/octet-stream', app: '3d' },
+  step: { extension: 'step', mime: 'model/step', app: '3d' },
+  stp: { extension: 'stp', mime: 'model/step', app: '3d' },
+  iges: { extension: 'iges', mime: 'model/iges', app: '3d' },
+  igs: { extension: 'igs', mime: 'model/iges', app: '3d' },
   vhd: { extension: 'vhd', mime: 'application/x-virtualbox-vhd', app: 'vm' },
   vhdx: { extension: 'vhdx', mime: 'application/x-virtualbox-vhdx', app: 'vm' },
   vmdk: { extension: 'vmdk', mime: 'application/x-vmdk', app: 'vm' },

@@ -13,6 +13,8 @@ import { registerHotkey, useHotkeyDOMScope } from '@core/hotkey/hotkeys';
 import { TOKENS } from '@core/hotkey/tokens';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { useTouchOutsideToDismissKeyboard } from '@core/mobile/useTouchOutsideToDismissKeyboard';
+import { followKeyboardViewport } from '@core/mobile/viewport-insets';
+import { isEditableInput } from '@core/util/isEditableInput';
 import DotsThree from '@icon/system/regular/dots-three.svg';
 import Paperclip from '@icon/system/regular/paperclip.svg';
 import Trash from '@icon/system/regular/trash.svg';
@@ -20,7 +22,13 @@ import { ToggleButton as KToggleButton } from '@kobalte/core/toggle-button';
 import { isIOS } from '@solid-primitives/platform';
 import { Button, cn, SendButton, Surface, Tooltip } from '@ui';
 import type { LexicalEditor } from 'lexical';
-import { $getRoot, COMMAND_PRIORITY_CRITICAL, KEY_TAB_COMMAND } from 'lexical';
+import {
+  $getRoot,
+  COMMAND_PRIORITY_CRITICAL,
+  COMMAND_PRIORITY_LOW,
+  KEY_ESCAPE_COMMAND,
+  KEY_TAB_COMMAND,
+} from 'lexical';
 import {
   type Accessor,
   children,
@@ -49,9 +57,13 @@ import { getOrInitEmailFormContext } from '../context/email-form-context';
 import { draftEditorHtml } from '../core/draft-editor-html';
 import { proposesMeeting } from '../core/meeting-intent';
 import { plainTextToHtml } from '../core/plain-text-to-html';
-import { registerCcBccHotkeys } from '../primitives/cc-bcc-hotkeys';
+import {
+  registerCcBccHotkeys,
+  revealRecipientField,
+} from '../primitives/cc-bcc-hotkeys';
 import { registerDraftActionHotkeys } from '../primitives/draft-action-hotkeys';
 import { createDraftSyncStatus } from '../primitives/draft-sync-status';
+import { fieldOwnsEscape } from '../primitives/field-owns-escape';
 import { EMAIL_FORMAT_SHORTCUTS } from '../primitives/format-shortcuts';
 import { registerToggleAppendedThread } from '../primitives/prepare-email-body';
 import { createWrittenText } from '../primitives/written-text';
@@ -154,6 +166,9 @@ function LoadedReplyInputView(
   let composeContainerRef: HTMLDivElement | undefined;
   let bottomBarRef: HTMLDivElement | undefined;
   const [editor, setEditor] = createSignal<LexicalEditor>();
+  // A reply keeps its thread's subject until someone chooses to edit it.
+  const [showSubject, setShowSubject] = createSignal(!!props.isEditingExisting);
+  let subjectInput: HTMLInputElement | undefined;
   const state = createReplyComposer(
     {
       drafts: composeContext.drafts,
@@ -260,6 +275,9 @@ function LoadedReplyInputView(
       setDraftBackMenuOpen(false);
       return;
     }
+    // Back is a composer action even before the user types. A newer draft
+    // snapshot must not replace the composer while its close flow is active.
+    props.onEngaged?.();
     if (collectDraft()) setDraftBackMenuOpen(true);
     else fireAndForget(deleteDraftAndReset(), 'email-compose');
   };
@@ -284,6 +302,14 @@ function LoadedReplyInputView(
   };
   onMount(() => props.mobileCompose?.registerClose(requestClose));
   const isMobileCompose = () => props.mobileCompose !== undefined;
+  /** Escape discards an empty reply, and hands a written one back to its thread. */
+  const closeReply = () => {
+    if (collectDraft() === null) {
+      fireAndForget(deleteDraftAndReset(), 'email-compose');
+      return true;
+    }
+    return ctx.exitToThread('selected') || ctx.exitToThread('last');
+  };
   const composePortalScope = () =>
     isMobileCompose() ? ('local' as const) : undefined;
   // File sharing and editor plugin wiring belong to this view. The controller only
@@ -309,6 +335,19 @@ function LoadedReplyInputView(
     .withFloatingFormatMenu()
     .use(keyboardShortcutsPlugin({ shortcuts: EMAIL_FORMAT_SHORTCUTS }))
     .use(registerToggleAppendedThread)
+    // Below the editor menus, which close themselves first, and above the
+    // rich-text Escape, which would only blur the editor and cost a press.
+    .use((editor) =>
+      editor.registerCommand(
+        KEY_ESCAPE_COMMAND,
+        (event) => {
+          if (isMobileCompose() || !closeReply()) return false;
+          event?.preventDefault();
+          return true;
+        },
+        COMMAND_PRIORITY_LOW
+      )
+    )
     .onChange(state.onContentChange)
     // Shift+Tab outdents while there is something to outdent, and otherwise
     // keeps its default so focus moves back to the recipients. A plugin, not
@@ -386,6 +425,36 @@ function LoadedReplyInputView(
       });
 
       const recipients = state.recipients;
+      registerHotkey({
+        hotkey: 'shift+cmd+o',
+        scopeId: composeHotkeyScope,
+        description: 'Edit "To" recipients',
+        keyDownHandler: () => {
+          if (recipients.disabled()) return false;
+          revealRecipientField({
+            reveal: () => recipients.setShowExpandedRecipients(true),
+            input: recipients.toRef,
+          });
+          return true;
+        },
+        runWithInputFocused: true,
+        hotkeyToken: TOKENS.email.compose.edit.recipients,
+        shouldReturnFocusOnClose: false,
+      });
+      registerHotkey({
+        hotkey: 'shift+cmd+s',
+        scopeId: composeHotkeyScope,
+        description: 'Edit subject',
+        keyDownHandler: () => {
+          if (editingDisabled()) return false;
+          setShowSubject(true);
+          subjectInput?.focus();
+          return true;
+        },
+        runWithInputFocused: true,
+        hotkeyToken: TOKENS.email.compose.edit.subject,
+        shouldReturnFocusOnClose: false,
+      });
       registerCcBccHotkeys({
         scopeId: composeHotkeyScope,
         disabled: recipients.disabled,
@@ -431,24 +500,19 @@ function LoadedReplyInputView(
         scopeId: composeHotkeyScope,
         description: 'Close reply',
         keyDownHandler: () => {
+          if (fieldOwnsEscape(editor())) return false;
           if (isMobileCompose()) {
+            // The full-screen composer's fields close it themselves.
+            if (isEditableInput(document.activeElement)) return false;
             requestClose();
             return true;
           }
-          const draft = collectDraft();
-          const isEmpty = draft === null;
-
-          if (isEmpty) {
-            // Delete draft and close reply
-            deleteDraftAndReset().catch(() => {});
-          } else {
-            // Move focus back to the message
-            ctx.exitToThread('selected');
-          }
+          closeReply();
           return true;
         },
-        // Let editable fields handle Escape before closing the reply.
-        runWithInputFocused: false,
+        // Escape in the body or a field closes the reply too; the editor
+        // would otherwise only blur, leaving no keys working.
+        runWithInputFocused: true,
         hotkeyToken: TOKENS.email.cancelReply,
         displayPriority: 8,
       });
@@ -661,7 +725,10 @@ function LoadedReplyInputView(
             form.setSubject(subject);
             scheduleDraftSave();
           }}
-          showSubject={!!props.isEditingExisting}
+          showSubject={showSubject()}
+          subjectRef={(el) => {
+            subjectInput = el;
+          }}
           mobile={isMobileCompose}
           portalScope={composePortalScope}
           replyType={state.replyType}
@@ -678,7 +745,10 @@ function LoadedReplyInputView(
           <div
             data-composer-scroll={isMobileCompose() ? undefined : ''}
             ref={(el) => {
-              if (!isMobileCompose()) setScrollContainer(el);
+              // The mobile compose sheet doesn't cap this by the keyboard.
+              if (isMobileCompose()) return;
+              followKeyboardViewport(el);
+              setScrollContainer(el);
             }}
             class={cn(
               'relative min-h-8 w-full flex flex-col placeholder:text-ink-placeholder placeholder:opacity-50 px-0 py-1',

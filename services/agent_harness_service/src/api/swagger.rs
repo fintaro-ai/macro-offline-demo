@@ -20,6 +20,13 @@ use agent_harness::inbound::tool_approvals::{
     self, AnswerToolApprovalRequest, AnswerToolApprovalResponse, ToolApprovalAnswerDto,
     ToolApprovalStatusDto,
 };
+use agent_permissions::domain::model::{
+    PermissionsView, SourceCandidates, TeamPermissionsView, Tightened, ToolPermissionCatalog,
+};
+use agent_permissions::inbound::axum_router::{
+    self as tool_permissions_router, DetachToolPermissions, SetToolPermissionSource,
+    SourceScopeQuery, ToolPermissionChanges, ToolPermissionError,
+};
 use agent_runtime_protocol::domain::action::{AgentAction, AgentActionId, PromptAttachment};
 use agent_session::domain::coding_agents::CodingAgent;
 use agent_session::domain::model::{ArchiveCause, SandboxSize, SessionBot};
@@ -35,6 +42,9 @@ use agent_session::inbound::axum_router::pull_requests::{
     SessionPullRequestsResponse,
 };
 use agent_session::inbound::axum_router::task::{LinkTaskRequest, LinkedTaskResponse};
+use agent_session::inbound::axum_router::thread_replies::{
+    SessionThreadRepliesResponse, SetSessionThreadRepliesRequest,
+};
 use agent_session::inbound::axum_router::work_registration::WorkRegistrationResponse;
 use agent_session::inbound::axum_router::{
     self, AgentSessionFoldedLogResponse, AgentSessionLogEntryDto, AgentSessionLogResponse,
@@ -64,9 +74,18 @@ impl Modify for SecurityAddon {
     }
 }
 
+/// The routes of crates that keep their own OpenAPI document.
+struct CrateRoutes;
+
+impl Modify for CrateRoutes {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        openapi.merge(agent_feedback::swagger::AgentFeedbackApiDoc::openapi());
+    }
+}
+
 #[derive(OpenApi)]
 #[openapi(
-    modifiers(&SecurityAddon),
+    modifiers(&SecurityAddon, &CrateRoutes),
     info(terms_of_service = "https://macro.com/terms"),
     paths(
         crate::voice_gateway::catalog,
@@ -74,6 +93,7 @@ impl Modify for SecurityAddon {
         universal_input::inbound::axum_router::classify,
         universal_input::inbound::axum_router::extract,
         agent_code_mode::inbound::axum_router::get_code_execution,
+        agent_code_mode::inbound::axum_router::cancel_job,
         agent_session::inbound::axum_router::activity::get_agent_session_activity,
         agent_code_mode::inbound::axum_router::create_review,
         agent_code_mode::inbound::axum_router::present_view,
@@ -119,6 +139,8 @@ impl Modify for SecurityAddon {
         axum_router::auto_archive::put_auto_archive_preferences,
         axum_router::auto_archive::get_session_auto_archive,
         axum_router::auto_archive::put_session_auto_archive,
+        axum_router::thread_replies::get_session_thread_replies,
+        axum_router::thread_replies::put_session_thread_replies,
         axum_router::work_registration::register_work,
         axum_router::work_registration::unregister_work,
         axum_router::work_registration::list_own_work,
@@ -135,6 +157,19 @@ impl Modify for SecurityAddon {
         changes_router::get_agent_session_changes_patch_handler,
         changes_router::refresh_agent_session_changes_handler,
         tool_approvals::answer_tool_approval_handler,
+        tool_permissions_router::get_catalog_handler,
+        tool_permissions_router::get_agent_handler,
+        tool_permissions_router::get_session_handler,
+        tool_permissions_router::set_handler,
+        tool_permissions_router::tighten_handler,
+        tool_permissions_router::reset_handler,
+        tool_permissions_router::set_source_handler,
+        tool_permissions_router::detach_handler,
+        tool_permissions_router::get_sources_handler,
+        tool_permissions_router::get_policy_handler,
+        tool_permissions_router::get_team_handler,
+        tool_permissions_router::set_team_handler,
+        tool_permissions_router::reset_team_handler,
         app_connections::app_connected_handler,
         crate::computers::claude::claude_sign_in_handler,
         crate::computers::claude::claude_sign_in_complete_handler,
@@ -143,6 +178,17 @@ impl Modify for SecurityAddon {
         crate::computers::screen::ticket_handler,
     ),
     components(schemas(
+        // What the chat renders for an OCaml program its permissions
+        // stopped, and for ShowPermissions.
+        agent_code_mode::domain::ExecutionReceipt,
+        agent_permissions::domain::model::ExecutionPermission,
+        agent_permissions::domain::model::GatedOperation,
+        agent_permissions::domain::model::DeclinedStatus,
+        agent_permissions::inbound::toolset::ShowPermissionsResult,
+        agent_permissions::inbound::toolset::ShowPermissionsSelection,
+        agent_permissions::inbound::toolset::ShownPermission,
+        agent_permissions::inbound::toolset::GroupSelection,
+        agent_permissions::inbound::toolset::ToolSelection,
         team_agents::domain::voice::Voice,
         CodingAgent,
         CodingAgentsResponse,
@@ -194,6 +240,8 @@ impl Modify for SecurityAddon {
         AutoArchiveOverridesBody,
         ArchiveCause,
         SessionAutoArchiveResponse,
+        SessionThreadRepliesResponse,
+        SetSessionThreadRepliesRequest,
         WorkRegistrationResponse,
         LoadAgentModelsRequest,
         LoadAgentModelsResponse,
@@ -221,6 +269,16 @@ impl Modify for SecurityAddon {
         AnswerToolApprovalResponse,
         ToolApprovalAnswerDto,
         ToolApprovalStatusDto,
+        ToolPermissionChanges,
+        SetToolPermissionSource,
+        DetachToolPermissions,
+        SourceScopeQuery,
+        SourceCandidates,
+        TeamPermissionsView,
+        ToolPermissionError,
+        ToolPermissionCatalog,
+        PermissionsView,
+        Tightened,
         crate::computers::claude::ClaudeSignInStarted,
         crate::computers::claude::ClaudeSignInError,
         crate::computers::claude::SignInRecoveryCode,
@@ -237,7 +295,8 @@ impl Modify for SecurityAddon {
         (name = "agent-repositories", description = "Repositories a coding session can work on"),
         (name = "agent-mode-choice", description = "Whether a composer prompt goes to a chat or a coding agent"),
         (name = "computers", description = "Claude sign-in on Macro computers"),
-        (name = "voices", description = "Voices agent teammates speak with on calls")
+        (name = "voices", description = "Voices agent teammates speak with on calls"),
+        (name = "agent-tool-permissions", description = "Which SDK operations an agent's code may call: always, after asking, or never")
     )
 )]
 pub struct ApiDoc;

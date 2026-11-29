@@ -1001,7 +1001,7 @@ export type CalendarMutationApiError = {
 /**
  * Machine-readable failure category for calendar mutations.
  */
-export type CalendarMutationErrorCode = 'not_found' | 'occurrence_not_found' | 'read_only' | 'no_writable_calendar' | 'not_attendee' | 'not_organizer' | 'guests_cannot_invite' | 'guest_list_hidden' | 'guests_cannot_modify' | 'already_on_calendar' | 'join_request_open' | 'copy_refused' | 'snapshot' | 'invalid_input' | 'reauth_required' | 'provider_rejected' | 'retryable' | 'persist_failed' | 'macro_call_failed' | 'copy_choice_required' | 'confirmation_required';
+export type CalendarMutationErrorCode = 'not_found' | 'occurrence_not_found' | 'read_only' | 'no_writable_calendar' | 'not_attendee' | 'not_organizer' | 'guests_cannot_invite' | 'guest_list_hidden' | 'guests_cannot_modify' | 'already_on_calendar' | 'join_request_open' | 'copy_refused' | 'snapshot' | 'invalid_input' | 'reauth_required' | 'provider_rejected' | 'retryable' | 'persist_failed' | 'macro_call_failed' | 'copy_choice_required' | 'confirmation_required' | 'person_must_decide';
 
 /**
  * Provider selected from the persisted calendar account and email binding.
@@ -1455,6 +1455,12 @@ export type InviteCalendarEventGuestsRequest = {
      */
     recurrenceId?: string | null;
     scope?: null | CalendarUpdateScopeParam;
+    /**
+     * The user's own reply approving these invitations, quoted verbatim.
+     * Required from an agent's program, because the calendar emails each
+     * new guest; never the request that asked for the change. Not stored.
+     */
+    userConfirmation?: string | null;
 };
 
 /**
@@ -1609,6 +1615,16 @@ export type RsvpCalendarEventRequest = {
 export type SchedulingMode = 'individual' | 'collective' | 'roundRobin';
 
 /**
+ * The requester's own color for one of their calendars.
+ */
+export type SetCalendarColorBody = {
+    /**
+     * `#rrggbb`, or `null` to show the provider's color again.
+     */
+    color?: string | null;
+};
+
+/**
  * Available start times.
  */
 export type SlotsResponse = {
@@ -1687,6 +1703,12 @@ export type UpdateCalendarEventRequest = {
      */
     title?: string | null;
     transparency?: null | EventTransparency;
+    /**
+     * The user's own reply approving a change to the guest list, quoted verbatim.
+     * Required from an agent's program, because the calendar emails each
+     * new guest; never the request that asked for the change. Not stored.
+     */
+    userConfirmation?: string | null;
     visibility?: null | EventVisibility;
 };
 
@@ -1740,6 +1762,12 @@ export type VisibleCalendar = {
      * access role only says what they may do, on a colleague's calendar too.
      */
     contributesToAvailability?: boolean;
+    /**
+     * The requester's own color for this calendar, as lowercase `#rrggbb`,
+     * shown instead of [`Self::color`]. Each viewer chooses their own, and
+     * provider sync never changes it.
+     */
+    customColor?: string | null;
     /**
      * Default reminders applied to events that keep `useDefault`.
      */
@@ -1842,6 +1870,48 @@ export type ListCalendarsResponses = {
 };
 
 export type ListCalendarsResponse2 = ListCalendarsResponses[keyof ListCalendarsResponses];
+
+export type SetCalendarColorData = {
+    body: SetCalendarColorBody;
+    path: {
+        /**
+         * Calendar id
+         */
+        calendar_id: string;
+    };
+    query?: never;
+    url: '/calendars/{calendar_id}/color';
+};
+
+export type SetCalendarColorErrors = {
+    /**
+     * The color is not #rrggbb
+     */
+    400: CalendarMutationApiError;
+    /**
+     * Authentication required
+     */
+    401: unknown;
+    /**
+     * Calendar not found
+     */
+    404: CalendarMutationApiError;
+    /**
+     * Transient failure
+     */
+    503: CalendarMutationApiError;
+};
+
+export type SetCalendarColorError = SetCalendarColorErrors[keyof SetCalendarColorErrors];
+
+export type SetCalendarColorResponses = {
+    /**
+     * The color was saved
+     */
+    204: void;
+};
+
+export type SetCalendarColorResponse = SetCalendarColorResponses[keyof SetCalendarColorResponses];
 
 export type CreateCalendarEventData = {
     body: CreateCalendarEventRequest;
@@ -1973,7 +2043,7 @@ export type UpdateCalendarEventErrors = {
      */
     401: unknown;
     /**
-     * Calendar is read-only or needs reauthorization, or the event is a snapshot of a shared meeting
+     * Calendar is read-only or needs reauthorization, the event is a snapshot of a shared meeting, or an agent's program changed attendees without userConfirmation (code confirmation_required)
      */
     403: CalendarMutationApiError;
     /**
@@ -2073,7 +2143,7 @@ export type InviteCalendarEventGuestsErrors = {
      */
     401: unknown;
     /**
-     * Calendar is read-only, only the organizer can invite guests, the event is a snapshot of a shared meeting, or the calendar needs reauthorization
+     * Calendar is read-only, only the organizer can invite guests, the event is a snapshot of a shared meeting, the calendar needs reauthorization, or an agent's program invited without userConfirmation (code confirmation_required)
      */
     403: CalendarMutationApiError;
     /**
@@ -2232,7 +2302,7 @@ export type RespondToJoinRequestErrors = {
      */
     401: unknown;
     /**
-     * Calendar is read-only, the organizer doesn't let guests invite others, or the calendar needs reauthorization
+     * Calendar is read-only, the organizer doesn't let guests invite others, the calendar needs reauthorization, or a program answered (code person_must_decide)
      */
     403: CalendarMutationApiError;
     /**

@@ -1,10 +1,15 @@
 /** The desktop tray listing background imports (Notion, Linear, Jira, Slack). */
 export default {
   trayLabel: 'Imports',
+  heading: { other: 'Imports · {{count}}' },
   summary: { one: '{{count}} import', other: '{{count}} imports' },
   showImports: 'Show imports',
   hideImports: 'Hide imports',
-  openImport: 'Open the {{source}} import',
+  somethingFailed: 'An import failed',
+  failedAnnouncement: '{{source}} import failed',
+  openImportChat: 'Open import chat',
+  openImportChatLabel: 'Open the {{source}} import chat',
+  inThisChat: 'You’re in this chat',
   dismissImport: 'Dismiss the {{source}} import',
   scanningPages: {
     one: 'Scanning {{count}} page',
@@ -49,8 +54,8 @@ export default {
   failedAccessLost: 'Failed: {{source}} access lost',
   failedConnectionUnavailable: 'Failed: couldn’t use {{source}}',
   failedNotConnected: 'Failed: {{source}} not connected',
-  failedNotFound: 'Failed: something isn’t shared',
-  failedForbidden: 'Failed: no access to part of {{source}}',
+  failedNotFound: 'Failed: not shared with Macro',
+  failedForbidden: 'Failed: {{source}} denied access',
   failedRateLimited: 'Failed: {{source}} rate limit',
   failedUnreachable: 'Failed: {{source}} unreachable',
   failedUsageRefused: 'Failed: AI usage refused',

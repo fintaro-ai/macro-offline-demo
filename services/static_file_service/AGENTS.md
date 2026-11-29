@@ -23,7 +23,7 @@ handle upload.
 - Owns: file metadata (DynamoDB), file bytes (S3), presigned upload URLs, and
   the S3-event-driven "mark uploaded" transition.
 - Not here: what entity a file is attached to (document, chat, etc.) — callers
-  pass `models_sfs` references; this service doesn't know its callers' domains.
+  pass `sfs_types` references; this service doesn't know its callers' domains.
 
 ## Upload size
 
@@ -39,9 +39,10 @@ handle upload.
 - A file is "pending" in DynamoDB until the S3 create event
   (`src/api/event/s3_create.rs`) marks it uploaded — a client finishing a
   presigned PUT does not itself update file state.
-- Every route runs behind `agent_correlation::inbound::enforce_signed_scope`:
-  a code-mode or routine dry-run credential is refused (403) outside the
-  scope it signs (`agent_scope`). This service has no database, so it checks the signed
+- Every route runs behind `agent_correlation::inbound::enforce_signed_scope_serving`
+  (specs `["static-files"]`): a code-mode or routine dry-run credential is
+  refused (403) outside the scope it signs (`agent_scope`), and a background
+  job only on its `static-files` list entries. This service has no database, so it checks the signed
   claim, not the stored correlation; keep new routes inside `app`.
 - `tree_trace` and `dynamodb_client_test` are test-only Cargo features; don't
   enable them in a deployed build.

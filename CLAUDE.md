@@ -24,7 +24,7 @@ patterns in older code.
 | `apps/web/` | Web frontend; its own agent guide covers Bun, UI patterns, and browser verification. |
 | `apps/`, `packages/` | Other apps and shared frontend packages. |
 | `services/` | Deployable services and workers; Rust package names come from each `Cargo.toml`. |
-| `crates/` | Reusable backend libraries, domain services, and adapters. |
+| `crates/` | Reusable backend libraries, domain services, and adapters, grouped by feature (`crates/<group>/<crate>`); [the index](crates/AGENTS.md) lists the groups. |
 | `crates/macro_db_client/migrations/` | MacroDB PostgreSQL migrations. |
 | `infra/` | Deployment definitions and local infrastructure. |
 | `agent-teammates/` | Agents that work in Macro as their own users: the `muppet` library and a `starter-agent` template. Outside the root workspace and its checks. |
@@ -65,6 +65,7 @@ Real files live in `.agents/`; tool-specific directories only symlink to it.
 | Running CI on a pull request | [CI on pull requests](docs/development/ci.md), `run-ci` skill |
 | Email body rendering or snapshots | [Standalone renderer](packages/email-renderer/README.md) |
 | Running the frontend or backend on a local machine | [Running locally](docs/development/running-locally.md) |
+| Running Macro on the local k3s cluster, declared in Nix | [`infra/platform`](infra/platform/AGENTS.md), [design](docs/design/kubernetes-platform.md) |
 | Giving the user a local preview link | `local-preview` skill |
 | Working inside Cursor Cloud | [Cursor Cloud](docs/development/cursor-cloud.md) |
 | Driving the app through a browser | [App agent guide](docs/agent-guide/README.md) |

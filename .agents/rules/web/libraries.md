@@ -45,7 +45,7 @@ under `services/` throw and validate with zod; elsewhere in `apps/web` and
 - **FE-38** Server state is TanStack Query: `queryOptions` factories at module
   scope, called as `useQuery(() => xQueryOptions(id()))`; keys come from the
   module's `keys.ts` built with `createQueryKeys`, never inline arrays;
-  optimistic mutations use `onMutate` (cancel, snapshot, patch, return context).
+  optimistic updates go through the normalized cache queue (FE-70), not `onMutate`.
   GraphQL reads go through `src/lib/urql-solid` / `createLiveQuery`.
 - **FE-39** Check `@solid-primitives/*` before writing a reactive utility, and
   declare the package you import in `package.json`. Debounce and throttle
@@ -73,6 +73,6 @@ under `services/` throw and validate with zod; elsewhere in `apps/web` and
 - **FE-46** Reuse the house helpers instead of re-implementing them: `deepEqual`
   (`@core/util/compareUtils`), `structuredClone` for copies, and
   `@tanstack/pacer` (`AsyncBatcher`, `Queuer`) for request coalescing. `effect`
-  stays inside `lib/graphql-cache/worker/**` and `lib/queries/soup/backfill.ts`
-  and is never mixed with neverthrow in one module. Don't add lodash, immer,
-  axios, ky, or another validator.
+  stays inside `lib/graphql-cache/worker/**`, `lib/queries/soup/backfill.ts` and
+  `lib/queries/soup/sync/stream.ts` and is never mixed with neverthrow in one
+  module. Don't add lodash, immer, axios, ky, or another validator.

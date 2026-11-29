@@ -3,6 +3,7 @@ import { createSignal, onCleanup } from 'solid-js';
 
 /**
  * Resume only the agent turn that initiated a successful connection.
+ * `connect` resolves whether the app ended up connected, resumed or not.
  *
  * Connecting never waits for the agent: a reply often asks for an app and
  * keeps working, and a chip that ignores clicks until the turn ends reads as
@@ -26,26 +27,37 @@ export function createConnectorContinuation(deps: {
   });
   const disabled = () => pending() || deps.disabled();
 
-  async function connect(app: { appSlug: string; name: string }) {
-    if (disposed || disabled()) return;
+  async function connect(app: {
+    appSlug: string;
+    name: string;
+  }): Promise<boolean> {
+    if (disposed || disabled()) return false;
     const revision = deps.revision();
     setPending(true);
+    let connected = false;
     try {
       const outcome = await deps.connect({ appSlug: app.appSlug });
-      if (disposed) return;
-      if (outcome !== 'connected') return;
+      if (disposed) return false;
+      if (outcome !== 'connected') return false;
+      connected = true;
       if (deps.disabled() || deps.busy() || revision !== deps.revision()) {
         deps.notify(
           `${app.name} connected. Send a message when you are ready to continue.`
         );
-        return;
+        return true;
       }
       await deps.resume(app);
+      return true;
     } catch {
-      if (!disposed)
+      if (disposed) return connected;
+      if (connected) {
+        deps.notify(`${app.name} connected. Send a message to continue.`);
+      } else {
         deps.notify(
           `Could not connect ${app.name} and continue. Please try again.`
         );
+      }
+      return connected;
     } finally {
       setPending(false);
     }

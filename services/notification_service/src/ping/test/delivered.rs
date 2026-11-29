@@ -14,12 +14,12 @@ use attention_feed::inbound::viewers::EntityAccessFeedViewers;
 use attention_feed::outbound::notifications::ReaderFeedNotifications;
 use attention_feed::test_support::{FakeMail, FakeSignals};
 use chrono::Utc;
+use entity_kind::{Entity, EntityType};
 use macro_db_migrator::MACRO_DB_MIGRATIONS;
 use macro_user_id::user_id::MacroUserIdStr;
 use messages::domain::ports::NoMessageEventPublisher;
 use messages::domain::service::MessageService;
 use messages::outbound::pg_message_repo::PgMessageRepository;
-use model_entity::{Entity, EntityType};
 use model_notifications::NotifEvent;
 use notification::domain::models::UserNotificationRow;
 use notification::domain::models::email_notification_digest::{
@@ -32,11 +32,11 @@ use notification::domain::ports::{
 use notification::domain::service::{
     NotificationIngressService, NotificationReaderService, PlatformArnConfig,
 };
-use notification::outbound::bulk_action::PgBulkActions;
-use notification::outbound::repository::DbNotificationRepository;
 use notification_inbox::domain::models::{ClearAction, InboxQuery, InboxScope};
 use notification_inbox::domain::ports::ClearUpdates;
 use notification_inbox::domain::service::{NotificationInboxService, NotificationInboxServiceImpl};
+use notification_outbound::bulk_action::PgBulkActions;
+use notification_outbound::repository::DbNotificationRepository;
 use rootcause::Report;
 use serde::Serialize;
 use sqlx::postgres::PgPoolOptions;
@@ -181,7 +181,7 @@ fn draft(recipient: Option<&str>, link: Entity<'static>) -> PingDraft {
 }
 
 type Access = entity_access::domain::service::EntityAccessServiceImpl<
-    entity_access::outbound::PgAccessRepository,
+    entity_access_outbound::PgAccessRepository,
 >;
 
 type Notifications = Pings<
@@ -197,7 +197,7 @@ type Notifications = Pings<
 /// The service as `main.rs` wires it, with a database ingress in place of SQS.
 fn notifications(pool: &Pool<Postgres>) -> Notifications {
     let access = entity_access::domain::service::EntityAccessServiceImpl::new(
-        entity_access::outbound::PgAccessRepository::new(pool.clone()),
+        entity_access_outbound::PgAccessRepository::new(pool.clone()),
     );
     Pings {
         flags: SenderFlag::On,

@@ -57,15 +57,19 @@ import type {
   ActionConfigurationUpdate,
   CatalogEntry,
   CodeUpgrade,
+  CreatedRoutineWebhook,
   Draft,
   DraftJob,
   DraftRoutineRequest,
   ExecutionRecordResponse,
+  FenceList,
   GenerationOverview,
   InProgressExecution,
   RegenerationCooldown,
+  RegisteredDevice,
   RoutineSuggestions,
   RoutineTemplate,
+  RoutineWebhook,
   ScheduledAction,
   ScheduledActionResponse,
   SetScheduledActionEnabled,
@@ -89,6 +93,11 @@ export type RegenerateAnswer =
   | { kind: 'cooldown'; availableAt: string };
 
 const scheduledActionHost: string = SERVER_HOSTS['scheduled-action'];
+
+/** The URL a routine's webhook token is POSTed to; the token is the whole credential. */
+export function routineWebhookUrl(token: string) {
+  return `${scheduledActionHost}/scheduled-actions/webhooks/${token}`;
+}
 
 function scheduledActionFetch(
   url: string,
@@ -327,6 +336,44 @@ export const scheduledActionClient = {
       }
     ),
 
+  /** The routine's webhook URL, without its token; NOT_FOUND when it has none. */
+  getWebhook: (scheduleId: string) =>
+    scheduledActionFetch<RoutineWebhook>(
+      `/scheduled-actions/${scheduleId}/webhook`,
+      { method: 'GET' }
+    ),
+
+  /** A new webhook URL for the routine; its token is shown only in this response. */
+  createWebhook: (scheduleId: string) =>
+    scheduledActionFetch<CreatedRoutineWebhook>(
+      `/scheduled-actions/${scheduleId}/webhook`,
+      { method: 'POST' }
+    ),
+
+  deleteWebhook: (scheduleId: string) =>
+    scheduledActionFetch(`/scheduled-actions/${scheduleId}/webhook`, {
+      method: 'DELETE',
+    }),
+
+  /** Mint this phone's token for reporting place crossings; returned only here. */
+  registerLocationDevice: () =>
+    scheduledActionFetch<RegisteredDevice>(
+      '/scheduled-actions/location/devices',
+      { method: 'POST' }
+    ),
+
+  removeLocationDevice: (args: { deviceId: string }) =>
+    scheduledActionFetch(
+      `/scheduled-actions/location/devices/${encodeURIComponent(args.deviceId)}`,
+      { method: 'DELETE' }
+    ),
+
+  /** The places the caller's enabled routines watch. */
+  listLocationFences: () =>
+    scheduledActionFetch<FenceList>('/scheduled-actions/location/fences', {
+      method: 'GET',
+    }),
+
   /**
    * The caller's feed of suggestions. `timezone` is the IANA zone they are
    * in. With `limit`, only that many open ones, best first, and no done ones.
@@ -431,3 +478,6 @@ export const scheduledActionClient = {
       keepalive: args.keepalive,
     }),
 };
+
+/** Where a phone reports crossings, with its device token rather than a session. */
+export const LOCATION_REPORT_URL = `${scheduledActionHost}/scheduled-actions/location/reports`;

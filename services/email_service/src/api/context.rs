@@ -17,8 +17,9 @@ use email::{
 
 use crate::config::Config;
 use crate::outbound::mailbox_init::{MicrosoftGrantSource, PgMailboxInitialization};
-use entity_access::{domain::service::EntityAccessServiceImpl, outbound::PgAccessRepository};
+use entity_access::domain::service::EntityAccessServiceImpl;
 use entity_access_management::domain::service::EntityAccessManagementServiceImpl;
+use entity_access_outbound::PgAccessRepository;
 use frecency::{domain::services::FrecencyQueryServiceImpl, outbound::postgres::FrecencyPgStorage};
 use macro_auth::InternalApiKey;
 use macro_authorization::{
@@ -26,7 +27,6 @@ use macro_authorization::{
 };
 use macro_event_broker::{KafkaEventPublisher, MacroEventBrokerService};
 use std::sync::Arc;
-use tokio_util::task::TaskTracker;
 
 pub(crate) type AuthorizationService = MacroAuthorizationServiceImpl<MacroAuthJwtValidator>;
 pub(crate) type CalendarGrantService = CalendarService<PgCalendarRepository>;
@@ -34,7 +34,7 @@ pub(crate) type CalendarMutationSvc = CalendarMutationServiceImpl<
     PgCalendarRepository,
     calendar_events::domain::providers::CalendarProviders<
         GoogleCalendarClient<RedisCalendarRequestGate>,
-        email_api_client::OutlookApiClientRepository,
+        email_api_client_outbound::OutlookApiClientRepository,
     >,
     CalendarTokenProviderAdapter,
     EmailEventBroker,
@@ -43,12 +43,19 @@ pub(crate) type CalendarMutationSvc = CalendarMutationServiceImpl<
 pub(crate) type EmailEntityAccessService = EntityAccessServiceImpl<PgAccessRepository>;
 pub(crate) type EmailEntityAccessManagementService =
     EntityAccessManagementServiceImpl<entity_access_management::outbound::PgRepository>;
-pub(crate) type EmailEventBroker = MacroEventBrokerService<KafkaEventPublisher, TaskTracker>;
+pub(crate) type EmailEventBroker =
+    MacroEventBrokerService<KafkaEventPublisher, macro_event_broker::TrackedSpawner>;
 pub(crate) type MailboxInitializer =
     email::domain::mailbox::initialization::MailboxInitializationService<
         PgMailboxInitialization,
         MicrosoftGrantSource,
     >;
+pub(crate) type ImapConnectionSvc = email::domain::mailbox::imap_connection::ImapConnectionService<
+    crate::outbound::imap_connection::PgImapConnections,
+    crate::outbound::imap_connection::ImapConnectionClient,
+    crate::outbound::imap_connection::ImapEnrollment,
+>;
+
 pub(crate) type EmailSvc = EmailServiceImpl<
     EmailPgRepo,
     FrecencyQueryServiceImpl<FrecencyPgStorage>,
@@ -78,18 +85,18 @@ pub(crate) type MicrosoftTokens = email::domain::mailbox::credentials::MailboxCr
     crate::outbound::email_api::MicrosoftCredentialsClient,
 >;
 
-pub(crate) type OutlookApi = email_api_client::domain::service::mailbox::MailboxApiService<
-    email_api_client::OutlookApiClientRepository,
+pub(crate) type OutlookApi = email_api_client_core::service::mailbox::MailboxApiService<
+    email_api_client_outbound::OutlookApiClientRepository,
     MicrosoftTokens,
-    email_api_client::domain::ports::AlwaysAllowRateLimiter,
+    email_api_client_core::ports::AlwaysAllowRateLimiter,
 >;
 pub(crate) type AttachmentReadSvc = email::domain::attachment_access::AttachmentReadService<
     EmailPgRepo,
     crate::outbound::attachment_access::ProviderAttachmentBytes<
         crate::outbound::email_api::ProviderMailboxGateway<
-            email_api_client::OutlookApiClientRepository,
+            email_api_client_outbound::OutlookApiClientRepository,
             MicrosoftTokens,
-            email_api_client::domain::ports::AlwaysAllowRateLimiter,
+            email_api_client_core::ports::AlwaysAllowRateLimiter,
         >,
     >,
     crate::outbound::attachment_access::MailAttachmentFiles,
@@ -99,9 +106,9 @@ pub(crate) type AttachmentReadSvc = email::domain::attachment_access::Attachment
 pub(crate) type MessageSourceSvc = email::domain::message_source::MessageSourceService<
     EmailPgRepo,
     crate::outbound::message_source::ProviderMessageSource<
-        email_api_client::OutlookApiClientRepository,
+        email_api_client_outbound::OutlookApiClientRepository,
         MicrosoftTokens,
-        email_api_client::domain::ports::AlwaysAllowRateLimiter,
+        email_api_client_core::ports::AlwaysAllowRateLimiter,
     >,
     EmailEntityAccessService,
 >;
@@ -109,9 +116,9 @@ pub(crate) type MessageSourceSvc = email::domain::message_source::MessageSourceS
 pub(crate) type RecentInboxSvc = email::domain::recent_inbox::RecentInboxService<
     crate::outbound::recent_inbox::PgRecentInboxes,
     crate::outbound::recent_inbox::ProviderRecentInbox<
-        email_api_client::OutlookApiClientRepository,
+        email_api_client_outbound::OutlookApiClientRepository,
         MicrosoftTokens,
-        email_api_client::domain::ports::AlwaysAllowRateLimiter,
+        email_api_client_core::ports::AlwaysAllowRateLimiter,
     >,
 >;
 
@@ -179,7 +186,14 @@ pub(crate) type InvitationSvc = email::domain::invitations::InvitationService<
 
 #[derive(Clone, FromRef)]
 pub(crate) struct ApiContext {
+    pub imap_notifications: Arc<
+        email::domain::mailbox::imap_notifications::ImapNotificationService<
+            email::outbound::mailbox_pg::PgMailboxSync,
+        >,
+    >,
+    pub imap_connections: Arc<ImapConnectionSvc>,
     pub gmail_push: Arc<GmailPushSvc>,
+    pub agent_mailboxes: Arc<crate::composition::agent_mailboxes::AgentMailboxSvc>,
     pub user_inbox_deletion: Arc<UserInboxDeletionSvc>,
     pub inbox_connection: Arc<InboxConnectionSvc>,
     pub backfill_jobs: Arc<BackfillJobSvc>,
@@ -197,9 +211,9 @@ pub(crate) struct ApiContext {
         email::domain::mailbox::settings::MailboxSettingsService<
             email::outbound::mailbox_pg::PgMailboxSync,
             crate::outbound::mailbox_settings::ProviderMailboxSettings<
-                email_api_client::OutlookApiClientRepository,
+                email_api_client_outbound::OutlookApiClientRepository,
                 MicrosoftTokens,
-                email_api_client::domain::ports::AlwaysAllowRateLimiter,
+                email_api_client_core::ports::AlwaysAllowRateLimiter,
             >,
         >,
     >,
@@ -248,4 +262,19 @@ pub(crate) struct ApiContext {
         EmailThreadRouterState<EmailSvc, EmailEntityAccessService, AuthorizationService>,
     pub gmail_token_state: GmailTokenState<GmailTokenProviderImpl>,
     pub calendar_service: Arc<CalendarGrantService>,
+}
+
+impl ApiContext {
+    /// The agent mailbox routes' state: its service and request authorization.
+    pub(crate) fn agent_mailbox_router_state(
+        &self,
+    ) -> agent_mailbox::inbound::axum_router::AgentMailboxRouterState<
+        crate::composition::agent_mailboxes::AgentMailboxSvc,
+        AuthorizationService,
+    > {
+        agent_mailbox::inbound::axum_router::AgentMailboxRouterState {
+            service: self.agent_mailboxes.clone(),
+            authorization_state: self.authorization_state.clone(),
+        }
+    }
 }

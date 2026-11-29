@@ -92,6 +92,8 @@ export function RoutinesList(props: {
   onTemplate?: (template: RoutineTemplate) => void;
   /** Suggestions and the Discover tab; absent where they are off. */
   discover?: RoutinesDiscover;
+  /** Pinned at the top of the list, above the templates: the tutorial row. */
+  listStart?: JSX.Element;
 }) {
   const [search, setSearch] = createSignal('');
   const [show, setShowState] = createSignal<ListTab>('all');
@@ -284,6 +286,7 @@ export function RoutinesList(props: {
         </div>
       </Show>
       <div class="@container/routines min-h-0 min-w-0 flex-1 overflow-auto">
+        {props.listStart}
         <Show
           when={showing() === 'discover' && props.discover}
           fallback={

@@ -11,15 +11,18 @@ import DesktopIcon from '@icon/system/regular/desktop.svg';
 import MobileIcon from '@icon/system/regular/device-mobile-speaker.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import EmailIcon from '@icon/system/regular/envelope-simple.svg';
+import ArtifactIcon from '@icon/system/regular/file-html.svg';
 import GaugeIcon from '@icon/system/regular/gauge.svg';
 import HardDrivesIcon from '@icon/system/regular/hard-drives.svg';
 import KeyIcon from '@icon/system/regular/key.svg';
 import KeyboardIcon from '@icon/system/regular/keyboard.svg';
 import PlugIcon from '@icon/system/regular/plug.svg';
 import BotIcon from '@icon/system/regular/robot.svg';
+import SidebarIcon from '@icon/system/regular/sidebar-simple.svg';
 import AgentIcon from '@icon/system/regular/sparkle.svg';
 import SwatchesIcon from '@icon/system/regular/swatches.svg';
 import TagIcon from '@icon/system/regular/tag-simple.svg';
+import TreeStructureIcon from '@icon/system/regular/tree-structure.svg';
 import UserIconPhosphor from '@icon/system/regular/user.svg';
 import UserGearIcon from '@icon/system/regular/user-gear.svg';
 import UsersIcon from '@icon/system/regular/users.svg';
@@ -165,6 +168,11 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
           'seats',
         ],
       }),
+      tabItem('tabTeamTeams', {
+        tab: 'Teams',
+        icon: TreeStructureIcon,
+        keywords: ['teams', 'groups', 'departments', 'subteams', 'nested'],
+      }),
     ],
   },
   {
@@ -193,6 +201,11 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
         icon: RoutineIcon,
         keywords: ['automation', 'schedule', 'scheduled', 'recurring'],
       }),
+      tabItem('tabArtifacts', {
+        tab: 'Artifacts',
+        icon: ArtifactIcon,
+        keywords: ['html', 'pages', 'published', 'agent'],
+      }),
       tabItem('tabCrm', {
         tab: 'CRM',
         icon: BuildingsIcon,
@@ -215,6 +228,26 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
         tab: 'Appearance',
         icon: SwatchesIcon,
         keywords: ['theme', 'dark', 'light', 'color'],
+      }),
+      tabItem('tabDock', {
+        tab: 'Dock',
+        icon: SidebarIcon,
+        keywords: [
+          'sidebar',
+          'rail',
+          'taskbar',
+          'toolbar',
+          'position',
+          'left',
+          'right',
+          'top',
+          'bottom',
+          'size',
+          'small',
+          'large',
+          'logo',
+          'branding',
+        ],
       }),
       tabItem('tabNotifications', {
         tab: 'Notifications',
@@ -350,6 +383,7 @@ const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   Subscription: 'subscription',
   Organization: 'organization',
   Appearance: 'appearance',
+  Dock: 'dock',
   Mobile: 'mobile',
   'AI Memory': 'ai-memory',
   Inbox: 'inbox',
@@ -359,10 +393,12 @@ const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   Agent: 'mcp-server',
   Agents: 'agents',
   Routines: 'routines',
+  Artifacts: 'artifacts',
   Harness: 'runtimes',
   Bots: 'bots',
   Team: 'team',
   'Team Members': 'team-members',
+  Teams: 'teams',
   Calendar: 'calendar',
   Tags: 'tags',
   CRM: 'crm',
@@ -436,11 +472,14 @@ export const useSettingsTabAvailable = () => {
         return true;
       case 'Team':
       case 'Team Members':
+      case 'Teams':
       case 'Tags':
       case 'CRM':
         return true;
       case 'Connected':
         return true;
+      // The dock is the desktop rail; touch devices have their own dock.
+      case 'Dock':
       case 'Shortcuts':
         return !isTouchDevice();
       // Phones, tablets and the mobile apps have no Downloads page: the
@@ -456,9 +495,10 @@ export const useSettingsTabAvailable = () => {
       case 'Harness':
       case 'Agents':
         return true;
-      // Touch hides the Agents sidebar that lists Routines on desktop, so
-      // phones and tablets reach the list here, beside Agents.
+      // Touch hides the Agents sidebar that lists Routines and Artifacts on
+      // desktop, so phones and tablets reach those lists here, beside Agents.
       case 'Routines':
+      case 'Artifacts':
         return isTouchDevice();
       case 'Bots':
         return true;

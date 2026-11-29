@@ -49,3 +49,19 @@ export const agentSessionAutoArchiveKeys = createQueryKeys(
     detail: (sessionId: string) => ({ queryKey: [sessionId] }),
   }
 );
+
+/** Whether a session answers unmentioned replies in its thread. */
+export const agentSessionThreadRepliesKeys = createQueryKeys(
+  'agentSessionThreadReplies',
+  {
+    detail: (sessionId: string) => ({ queryKey: [sessionId] }),
+  }
+);
+
+/** What stopping a session's permission requests on its runtime would change. */
+export const agentSessionRuntimeBypassKeys = createQueryKeys(
+  'agentSessionRuntimeBypass',
+  {
+    offer: (sessionId: string) => ({ queryKey: [sessionId] }),
+  }
+);

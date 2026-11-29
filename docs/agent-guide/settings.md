@@ -44,6 +44,9 @@ confirms access. Verify counters, errors and skip
 reasons at narrow widths, using synthetic exports and a test backend rather than
 importing customer data into hosted dev.
 
+Committed import changes reach joined channel lists in other connected browser
+sessions for current participants. Reconnect refreshes lists after missed updates.
+
 For a release check, inspect the actual create request and then reload the server
 receipt: both must contain exactly the selected Slack IDs and history option.
 Select two rows with the same display name, filter both out, and confirm the
@@ -144,6 +147,13 @@ entry are absent there. The backend-free desktop, tablet and phone
 regression, which also covers the sample (`?view=settings` in the fixture), is
 `bunx playwright test --config src/features/email-view/browser-test/playwright.config.ts row-styles.browser.e2e.ts`.
 
+### Mark email as read when opened
+
+**Settings → Email → Reading → Mark as read when opened** is on by default and
+saves immediately on this device, on desktop and phone. Turned off, opening a
+thread leaves it unread until **Mark as read** is chosen; see
+[reading a thread](email.md).
+
 ### Notification permission prompt
 
 After onboarding, eligible desktop, Android, and web users see **Enable
@@ -199,7 +209,7 @@ Macro applies the temporary pause per entity and keeps the entity visible.
 ### Team membership
 
 Team membership has no size cap, including free teams. Invitations and domain
-auto-join must keep working beyond five members and the former stage-plan limits.
+joins must keep working beyond five members and the former stage-plan limits.
 Free-team joins do not create a paid subscription, bill a seat, or grant premium
 roles. Teams with an existing paid subscription retain their per-seat billing;
 enterprise teams retain their billing bypass.
@@ -385,9 +395,28 @@ Under **Team → Members** (**Invite settings**), owners/admins can turn
 **Members can invite**. These controls still apply.
 To verify the membership flow, use a local free team with five members: invite
 and accept a sixth member, then sign up another user on its enabled auto-join
-domain. Both should appear in the team's member list and configured auto-join
-channels without an upgrade prompt. Repeat with auto-join disabled to verify a
-same-domain signup is not added automatically.
+domain and click **Join** on the offered team (onboarding's team step or
+**Settings → Team**). Both should appear in the team's member list and
+configured auto-join channels without an upgrade prompt. Signing up never adds
+the user by itself. Repeat with auto-join disabled to verify a same-domain
+signup is not offered the team.
+
+### Teams
+
+**Team → Teams** lists the team's subteams (called teams in the UI, e.g.
+Engineering, with Platform nested under it). Teams nest one level, indented
+under their parent; a lock marks invite-only ones, and **Not on a team** shows
+members on none. **New team** names a team, picks its color and people; the
+creator becomes its manager and its page opens. A team's page has an editable
+name and description, color swatches, **Join** (open teams) or **Leave**,
+**Members** with **Add people** and a Manager/Member role menu, **Who can
+join** (anyone in the workspace or invite only), **Nested in** (top-level
+teams the viewer manages; disabled for a team with teams of its own), its
+nested teams, and **Delete team** (members stay; nested teams move to the
+top). Only the team's managers and workspace owners/admins see the editing
+controls; everyone else sees it read-only. Verify with two members: one
+creates a team, the other joins it, then the manager makes it invite only and
+the other member no longer sees **Join** after leaving.
 
 ### Team subscription breakdown
 
@@ -420,7 +449,8 @@ previous scroll position. `API Keys` is desktop-only and has no row here; `Accou
 access can be revoked from a phone.
 **Close settings** at the top right, Escape, an
 outside tap, or a downward swipe dismisses the sheet. A tap that dismisses a
-menu opened inside the sheet leaves the sheet itself open. Opening Settings again
+menu opened inside the sheet leaves the sheet itself open. Tapping controls in a
+dialog opened from Settings also keeps the current settings page behind it. Opening Settings again
 starts at the main page; explicit links (for example Account) open their
 section directly. Existing settings URLs open the requested section in the sheet
 and restore the underlying app route. The header stays visible while forms
@@ -504,8 +534,8 @@ Left nav (feature and platform gates still apply):
 - **Team · <team name>** (just **Team** without a team): General (name, slug,
   GitHub autolink, default link sharing, Delete Team), Members (member list,
   roles and seat plans, **Invite**, pending invites, auto-join and
-  members-can-invite). Without a team only General shows, with pending
-  invitations or **Create Team**. Search finds these by `invite`, `members`,
+  members-can-invite), Teams (`/app/settings/teams`). Without a team only
+  General shows, with pending invitations or **Create Team**. Search finds these by `invite`, `members`,
   `teammates`, and similar terms; results name their group, e.g.
   **Team · Members**. The team Slack export import and the GitHub App live in
   Integrations; `/app/settings/team-connections` opens Integrations.
@@ -563,11 +593,17 @@ Search checks individual setting titles and keywords, tolerates common typos,
 and shows the parent page below each control result. Selecting a result opens
 that page, scrolls to its section or row, and briefly highlights it. Each
 built-in integration is a result that highlights its Integrations row. Try
-`singature`, `email digest`, `calendar color`, `granola`, or `cursor`. Arrow Down from search
+`singature`, `email digest`, `calendar color`, `granola`, `dialpad`, or `cursor`. Arrow Down from search
 focuses the first result; Tab moves through controls normally. Escape in the
 search field clears the query. Clearing search restores the grouped navigation. Keyboard shortcuts are listed
 by category with the action on the left and keys on the right; expand **Keyboard
-preview** for the visual key map.
+preview** for the visual key map. **Shortcut profiles** at the top (flag
+`enable-hotkey-profiles`) turn on Superhuman's keys in Email or Linear's in
+Tasks, saved to the account so every device follows. Each toggle's **Show
+shortcuts** lists every vendor key that works in Macro, including the ones that
+already match, in two columns of the vendor's sections, each key on its own cap
+and each takeover marked with the Macro shortcut it replaces. **Search
+shortcuts** above it filters by name or by the replaced shortcut.
 Appearance starts with visual **System**, **Light**, and **Dark** mode choices.
 The previews use the saved themes; System follows the device and exposes both
 per-mode theme selectors. Light or Dark shows its own theme selector. Each selector
@@ -842,8 +878,12 @@ consent in the system browser, which returns to the waiting app on its own after
 authorization (**Return to Macro** is the fallback link). Unconnected picks never block
 saving; each teammate connects their own account. An agent session that calls a picked
 but unconnected app gets a tool result saying so, and the agent's reply renders a
-`Connect <app>` chip that opens Agents → Connections for that app. The same page
-is also available as Settings → Integrations.
+`Connect <app>` chip that opens Agents → Connections for that app. A call to a
+connected app whose connection has expired (Macro Connect asks for consent again)
+does not run: the agent gets a tool result saying so, and its reply renders a
+`Reconnect <app>` chip, clickable although the app still counts as connected,
+that runs the same connection flow and then reads `<app> reconnected`. The same
+page is also available as Settings → Integrations.
 
 Reference captures from an isolated browser fixture: [native waiting dialog](media/pipedream/native-waiting.png)
 and [browser return page](media/pipedream/browser-return.png). The fixture uses
@@ -882,6 +922,14 @@ dot sits beside the name.
   opening the provider page and **Import** beside it. Slack's Import opens the
   Slack export importer for team admins with archive import enabled, otherwise
   the connector import dialog.
+- **Dialpad** (only with `enable-dialpad` on and Macro Connect configured): **Connect** opens a
+  menu of how far back to import (new calls only, or the last 7, 30 or 90
+  days), then opens Macro Connect in a new tab. The row reads **Connecting**
+  until setup finishes; it polls, so it flips to connected without a reload.
+  **Disconnect** stops syncing; imported calls stay and the grant at Dialpad is
+  not revoked. A lost grant shows **Reconnect needed** with **Reconnect**.
+  With the flag off, the row and its search result are hidden and no Dialpad
+  requests run.
 - **Granola**, **Claude Code, Codex, and ChatGPT** (Macro MCP setup), and
   **Coding agents on your computer** (Claude Code, Codex, OpenCode, OpenClaw,
   Hermes; opens Machines within Integrations and follows the Machines
@@ -929,10 +977,11 @@ access; channel import is a separate action where the user chooses channels.
 Provider Back returns to the combined integrations overview; navigation
 is local to each mounted Integrations page.
 
-Macro agents and external AI clients using Macro's MCP server can run
-`ImportNotionPage`, `ImportFromNotion`, `ImportFromLinear`, `ImportFromJira`
-and the shared import ledger tools against the user's
-connections saved in Macro.
+Macro agents and external AI clients using Macro's MCP server import through
+code mode's `macro.imports` (`notion`, `linear` and `jira` plan, status and
+cancel, approved through `DecideReview` or the review card; `importNotionPage`; and the ledger's `list`, `track` and
+`recordImported`) against the user's
+connections saved in Macro. Code mode hides the direct import tools.
 Verify a Notion import returns a document and a repeated import returns the
 existing document. For Linear/Jira workspace imports, verify planning writes no
 Macro tasks before approval, source-specific reviews show task/project totals,
@@ -990,6 +1039,14 @@ agent's own setting and always saved: a new form starts from the selected runtim
 different runtime resets it to that default, but only the saved choice counts.
 The model list is loaded live and independently for Macro Agent, connected Cursor, and every
 registered macrod harness. The selected harness stays selected when the list refreshes.
+Under **Thread privacy**, **Ephemeral agent** makes new @mentions start private
+threads visible only to the person who mentions the agent. The mentioning message,
+agent replies, and further messages in the thread stay saved in that person's
+history. This checkbox is the only privacy setting; the composer has no
+per-message audience control on desktop or phone. Turning this off affects future threads;
+existing private threads keep their audience. Verify create, reopen, and edit,
+including an unrelated agent update that must preserve this checkbox.
+
 A paired macrod connects on startup, so models can load before any agents are bound.
 A harness can show `Loading models…`, an unsupported message, or
 a retryable error without hiding the other harnesses. Editing preserves a saved model that
@@ -1037,9 +1094,8 @@ Macro computers are hosted machines a team buys for its agents, billed on the
 team subscription. They never sleep. They sit in `Machines`, behind the
 `enable-macro-computers` flag for purchases and Claude account controls, and
 need a team: without one the page shows nothing about them. The web asks the
-backend (`GET /team/computers/rollout`), which evaluates the PostHog flag and,
-in dev only, `COMPUTERS_ROLLOUT_ALLOWLIST`. With the
-flag off, the computer UI is hidden (the Macro computers section, Billing,
+backend (`GET /team/computers/rollout`), which evaluates the PostHog flag. With
+the flag off, the computer UI is hidden (the Macro computers section, Billing,
 Agents and settings search show nothing about computers; a team owner or admin
 still sees an existing computer under Your machines as an ordinary machine
 they can rename), while existing computers keep running and billing. Turning the flag off is a sales kill switch, not a way to manage
@@ -1048,6 +1104,12 @@ missing or unavailable. If the environment has no computer prices configured,
 offers and purchases answer 503 with `computers are not available in
 this environment`; partial price configuration prevents the authentication
 service from starting.
+
+For anonymous computer selection, `GET /auth/computers/catalog` serves current
+versioned size IDs, labels, and CPU, memory, and total disk specs. Public
+pricing is unavailable. Use a fresh successful response to identify a size
+that has left the catalog. A failed or invalid response means the catalog is
+unavailable. Signed team offers govern purchase terms.
 
 **Macro computers** lists every team computer once; its runtime is not listed
 again under **Your machines**. Each row uses the same layout as a Your machines
@@ -1307,6 +1369,34 @@ replacing the earlier ones it overtook, and none arrive after switching to
 Macro credits. Opening one lands on this section, where **Sign in with Claude**
 starts over. People can turn them off under **Settings → Notifications →
 Computer Claude sign-ins**.
+
+### Agent permissions
+
+Behind `enable-agent-permissions` and `enable-ocaml-code-mode` (both on in
+dev), an agent's edit form has a **Permissions** section between `Who can use
+it` and `Advanced`: `All allowed` or `<n> restrictions` with the first two
+(`Asks before sending · Email`) and `Manage`, which opens the **Permissions**
+page in place; Back returns to the form with its unsaved edits. The Macro row
+in the agent list has a shield button (`Macro's permissions`) that opens the
+same page for the Macro persona (the new Macro bot id), and
+`requestAgentPermissions(agentId, focus?)` opens it from elsewhere, scrolled
+to a group, action or tool. The section and button are absent while either
+flag is off or the API answers 404, and on the create form.
+
+The page lists every permission group as a collapsible row whose summary says
+what is restricted (`⊘ Never deletes · ✋ Asks before sending · 2 tools
+customized`). Expanded, each of the five actions (Create, Read, Update,
+Delete, Send) has an `Allow · Ask · Never` segmented control (radio group
+named `<Group>: <Action>`; full state names are the tooltips), and
+`Individual tools` lists the group's tools with an `All` / `Differs` filter,
+each with its own control and a ↺ (`Use the <Action> setting`) that clears its
+own rule. Every click saves at once (one `PUT`, queued per agent); a failure
+puts the control back and shows a toast. The search field matches group,
+action and tool names and `service.operation`, and opens matching groups.
+`Reset permissions` asks for confirmation (a drawer on phones) and puts every
+saved setting back to Always allow. People who can't edit the agent see the
+controls disabled and no Reset. On phones the rows stack and controls go full
+width.
 
 ### GitHub reconnect recovery
 

@@ -8,7 +8,11 @@ aliased or mocked, and nothing touches the network.
 SSO is a real round trip. Google and Apple reload the page with the `?token=` the
 auth service would append, and the view redeems it. Both fake backends persist in
 sessionStorage across these reloads. When a signed-in user would enter the app,
-the fixture renders a `landed` marker instead.
+the fixture renders a `landed` marker instead. The fake redeems any `?token=` it
+minted and checks no `sign_in_attempt`. The client refusing a code no pending
+attempt asked for is covered by the unit tests of `exchangeSessionCode` and
+`@core/auth/sign-in-attempt`; the auth service binding a code to its verifier,
+by its own tests; both together, on a local stack (`docs/agent-guide/login.md`).
 
 Run the suite from `apps/web` (the config starts or reuses the fixture server).
 Add `--ui` to watch and step through each test, or `--headed` to see the browser:
@@ -23,6 +27,11 @@ To click through by hand, run
 
 - `/?page=login` is sign-in. Use `returning@acme.com` with code `424242`; any
   other address signs up as a first-time user.
+- `/?page=welcome` is the native apps' first screen: Create new account (which
+  opens the web sign-up in the system browser) or Log in. Add `&apple` on
+  `/?page=login` for the iOS sign-in.
+- `/?page=login&token=<code>&app_handoff=<id>` is the app's return from a
+  browser sign-up, redeemed with that sign-up's verifier.
 - `/?page=signup` is the web sign-up through onboarding's opening slides.
   Add `&sso_error=admin_consent_required` (or `cancelled`, `failed`) for the
   email fallback after a Google or Microsoft sign-in comes back without a code.

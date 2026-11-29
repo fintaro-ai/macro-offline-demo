@@ -1,8 +1,7 @@
 use super::*;
 use agent_fold::domain::service::FoldedMessageService;
 use agent_harness::domain::model::SandboxEgress;
-use agent_harness::outbound::daytona::AnthropicApiKey;
-use agent_harness::outbound::local::{LocalContainerManager, LocalSettings};
+use agent_harness::outbound::local::{AnthropicApiKey, LocalContainerManager, LocalSettings};
 use agent_harness::testing::helpers::egress::test_egress;
 use agent_inmem::domain::engine::{TurnEngine, TurnRequest};
 use agent_inmem::domain::mcp::NoMcpServers;
@@ -74,7 +73,7 @@ impl TurnEngine for IdleEngine {
     fn run_turn(
         &self,
         _request: TurnRequest,
-    ) -> tokio::sync::mpsc::Receiver<Result<agent::StreamPart, agent::AgentError>> {
+    ) -> tokio::sync::mpsc::Receiver<Result<agent_loop::StreamPart, agent_loop::AgentError>> {
         tokio::sync::mpsc::channel(1).1
     }
 }
@@ -360,6 +359,34 @@ async fn an_in_process_session_releases_only_while_its_log_rebuilds_it() {
     );
 }
 
+#[tokio::test]
+async fn preflight_allows_in_memory_sessions_without_a_sandbox_provider() {
+    let (_, sessions) = sessions_with(bot_id::MACRO_NEW_BOT_ID);
+    let containers = RoutedContainers::new(HarnessContainers::Unavailable, None, sessions);
+    let owner = MacroUserIdStr::try_from_email("owner@example.com").expect("valid owner");
+
+    let blocker = containers
+        .preflight(AgentKind::InMemory, &owner)
+        .await
+        .expect("preflight");
+
+    assert!(blocker.is_none());
+}
+
+#[tokio::test]
+async fn preflight_blocks_sandboxed_sessions_without_a_sandbox_provider() {
+    let (_, sessions) = sessions_with(bot_id::MACRO_CODER_BOT_ID);
+    let containers = RoutedContainers::new(HarnessContainers::Unavailable, None, sessions);
+    let owner = MacroUserIdStr::try_from_email("owner@example.com").expect("valid owner");
+
+    let blocker = containers
+        .preflight(AgentKind::SandboxedCoder, &owner)
+        .await
+        .expect("preflight");
+
+    assert!(matches!(blocker, Some(SessionBlocker::SandboxUnavailable)));
+}
+
 /// A session whose row is gone (deleted elsewhere while this process still
 /// held its conversation) has no log to rebuild from, so nothing is lost by
 /// dropping what is held: the check says so rather than failing on every
@@ -403,4 +430,43 @@ fn only_a_background_session_with_instructions_goes_unread() {
 
     session.visibility = agent_session::domain::model::SessionVisibility::Listed;
     assert_eq!(reply_delivery(&session), ReplyDelivery::Streamed);
+}
+
+/// Only a session its owner opened and works in reads their memory as the
+/// person; a hidden run, an unlisted routine run, a thread's reply or a
+/// session someone else started reads it as a program.
+#[test]
+fn only_the_owners_own_session_reads_memory_as_the_person() {
+    use agent_session::domain::model::{SessionSource, SessionVisibility};
+    use memory::domain::MemoryReader;
+    let owner = macro_user_id::user_id::MacroUserIdStr::parse_from_str("macro|someone@example.com")
+        .expect("a user id");
+    let other = macro_user_id::user_id::MacroUserIdStr::parse_from_str("macro|other@example.com")
+        .expect("a user id");
+    let mut session = test_agent_session(AgentSessionId::new());
+    session.owner_id = model_owner::Owner::User(owner.clone());
+    session.source = SessionSource::User;
+    session.visibility = SessionVisibility::Listed;
+    session.thread_id = None;
+    session.origin = trigger_context::TriggerOrigin::Requested { by: owner.clone() };
+    assert_eq!(memory_reader(&session), MemoryReader::Person);
+
+    for change in [
+        |s: &mut agent_session::domain::model::AgentSession| {
+            s.visibility = SessionVisibility::Hidden
+        },
+        |s: &mut agent_session::domain::model::AgentSession| {
+            s.visibility = SessionVisibility::Unlisted
+        },
+        |s: &mut agent_session::domain::model::AgentSession| {
+            s.thread_id = Some(uuid::Uuid::from_u128(1))
+        },
+    ] {
+        let mut changed = session.clone();
+        change(&mut changed);
+        assert_eq!(memory_reader(&changed), MemoryReader::Program);
+    }
+    let mut started_by_another = session.clone();
+    started_by_another.origin = trigger_context::TriggerOrigin::Requested { by: other };
+    assert_eq!(memory_reader(&started_by_another), MemoryReader::Program);
 }

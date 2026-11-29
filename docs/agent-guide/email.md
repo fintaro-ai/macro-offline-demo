@@ -1,6 +1,6 @@
 # Email
 
-Email paints its touch top fade within the email-list pane only. Above 720px on touch, the list stays left of an empty or selected reading pane. Show sidebar opens mailbox navigation in a sheet that slides over the email list.
+Email paints its touch top fade within the email-list pane only. Above 720px on touch, the list stays left of an empty or selected reading pane. Show sidebar opens mailbox navigation in a sheet that slides over the email list. With a thread open, **Hide side pane** in the list's title row gives the thread the width, and **Show side pane** brings the list back (see [navigation](navigation.md)).
 
 Fold with a thread open to verify the same thread and its draft stay mounted.
 The thread fills the pane and its top-left Back button returns to the current
@@ -738,8 +738,11 @@ The desktop sidebar and mobile tabs include **Spam** and **Trash**. Spam reads
 Gmail Spam or Outlook Junk; Trash reads Gmail Trash or Outlook Deleted Items.
 Account, alias, and facet filters stay within the selected folder. Mixed threads
 show their latest message in that folder, and folder membership is checked before
-pagination. These views load server pages; full-text search and offline predicate
-filtering are not available for them yet.
+pagination. These views read GraphQL server pages that the cache does not
+maintain: a page already read can show offline, but full-text search, offline
+membership and pages not yet read are not available for them. Rows share read state with the thread, so a
+read/unread change shows in the open folder without a reload, but keep their
+folder message and date: opening a mixed thread does not change its folder row.
 
 Opening a row loads the thread by id. A thread whose every message is in Spam or
 Trash renders as its folder row does, while All Mail lists and previews still leave
@@ -762,15 +765,29 @@ spam on Gmail files the thread under Spam, then takes it out of the inbox. The
 assistant adding or removing the SPAM label does the same.
 Gmail restores update the canonical preview and ordering immediately, before the
 queued provider write completes.
+Trash, Undo and folder restores use the same bounded GraphQL mailbox mutation.
+Each thread has its own write acknowledgement and Mail row. A committed write
+whose row cannot be loaded keeps its acknowledgement and reads the thread by ID
+within a fixed time budget. The durable queue can settle and retry that read
+afterward. If the retry misses too, the cache revalidates mounted queries. Each
+offline replayed trash write settles independently by thread.
+A rejected thread keeps its state and other acknowledged threads stay in Trash.
+Returned and recovered rows update Inbox and other locally maintained Mail lists.
+Spam and Trash still get membership and their list-specific preview from the
+server. The mutation queues those reads once per batch, including after offline
+replay. An offline trash removes the thread from locally maintained Mail as
+soon as the write is queued. A restore uses the server's returned previews
+to place the thread back in the right Mail views.
 Outlook uses pending mailbox operations, and the thread's operation notice shows
 provider confirmation or failure. Gmail uses the existing queued label-sync path
 and does not expose those operation notices. A success toast means the request was
-accepted, not that the provider has confirmed it. Read/unread actions and provider
-sync events refresh the isolated folder lists. Outlook operation polling runs
+accepted, not that the provider has confirmed it. Read/unread actions, provider
+sync events, inbox backfill and inbox removal read the open folder list again. Outlook operation polling runs
 while the thread is open; otherwise
 folder refresh follows the provider sync event. The unread facet remains
 thread-level, so an unread reply outside Spam can make its Spam row unread.
-Bulk restores limit concurrent requests. Failed requests remain retryable, and a partial
+Bulk restores send one write at a time through the durable cache queue and
+bound parallel requests when the cache is unavailable. Failed requests remain retryable, and a partial
 bulk failure does not undo successful restores. While a restore is pending, switch
 folders and select another row; completing the old restore must preserve the new
 selection. The same applies to selecting different rows in the original folder.
@@ -897,14 +914,14 @@ must still refresh affected lists after commit. Scroll across a retained row and
 check that the next page remains ordered; a baseline beyond 5,000 rows returns to
 the live server list instead of freezing local membership.
 Tag selections use cached property postings;
-attachment filters list from the server, which has the thread flags this local
-profile lacks. Sender/recipient filters and
+attachment filters use the `mail-attachment` facts projected from each thread's
+attachment types, by the MIME prefixes of the server's thread flags. Sender/recipient filters and
 non-created/updated sorts remain outside this local profile. Grouping and sort-selector
 coverage are separate from the filter-selection matrix. No cache-format wipe is required: Mail uses a separate versioned profile
 and a new backfill checkpoint, preserving existing queued work. Deploy the backend
 schema additions before the client: it selects canonical message eligibility/recency
 fields, body-free canonical preview references, and viewer-relative share facts.
-The `soup-mail-v3` property-aware profile and new backfill checkpoint rebuild Mail proof without
+The property-aware profile (`soup-mail-v6` now) and new backfill checkpoint rebuild Mail proof without
 changing the persisted mutation queue format. Native Tauri maintains the same
 predicate projections and local page contract as the browser.
 Checkpoint v14 restarts older scans to populate property-aware indexes without wiping
@@ -966,10 +983,10 @@ lines is cut with an ellipsis, on desktop and phones, and the **Show full subjec
 button in the title's bottom corner shows the rest (on desktop a very long one
 scrolls in place) until **Show less** or another thread. The subject shown, including
 its last word beside the title action, supports text selection. Pressing `Escape`
-in the open thread with focus outside any input returns to the originating list
-once there is nothing left to unwind (an open reply, an expanded body, or a
-focused message each take one `Escape` first). In the reading pane, it restores
-list focus without closing the thread. The list keeps the row you came from
+in the open thread with focus outside any input returns to the originating list;
+only an open reply takes an `Escape` first (a selected or expanded message does
+not, and `o` collapses a message). In the reading pane, it restores list focus
+without closing the thread. The list keeps the row you came from
 focused and comes back at the same
 scroll position, scrolling only if j/k in the thread moved focus off screen. If
 the focused row leaves the list without a list `e` (a reply in Signal marks it
@@ -997,6 +1014,12 @@ filters preserved. Pressing `u` with focus in the desktop reading pane keeps
 the thread open. Its envelope then offers **Mark as read**, including after
 the unread write reaches the mailbox. Mark as not done and Mark as read stay
 on the current thread.
+
+Opening a thread marks it read unless **Settings → Email → Reading → Mark as
+read when opened** is off (a per-device preference). With it off, neither the
+list row nor the opened thread marks it read, and an unread thread's envelope
+offers **Mark as read** from the start. Opening still clears the thread's
+notifications, so the Mail badge drops while the thread stays unread.
 
 On desktop, Mail returns to the list immediately and shows the unread
 write's success or failure once the mailbox answers. An unread write
@@ -1140,7 +1163,11 @@ Shift+Tab outdents while there is something to outdent and otherwise leaves.
 `apps/web`) checks both shortcuts and both buttons in all four composers, and
 the Tab order (`tab-order.app.e2e.ts`).
 While an editable field is focused, Escape is handled by that field before the
-close-reply shortcut.
+close-reply shortcut. In the desktop reply editor, an open emoji, mention or
+format menu takes the first Escape; otherwise one Escape closes an empty reply,
+or moves a written one's focus back to its message (the draft is kept), instead
+of only blurring the editor; the thread's own Escape takes it from there.
+`reply-escape.app.e2e.ts` in the same suite checks this.
 An edited reply remains a draft when navigating away and returning. Standalone
 compose also flushes pending edits when leaving through app navigation. Switch
 views immediately after typing, before the 500 ms autosave debounce: the old
@@ -1194,6 +1221,12 @@ before suggestions loaded. Name-word prefixes outrank substring matches;
 `jo sm` and `sm jo` both find John Smith. A domain (`gmail.com`) or a local part
 unlike the name finds the contact, below name matches. Within each name tier, and on empty
 input, personal suggestions are recent-first rather than domain/brevity-weighted.
+While the contact read for newly typed text is pending, the contacts already
+listed who still match it stay listed and no other contact shows before it
+lands (thread participants and a typed address can); none stay unless every
+listed contact was read in the contact cache's current generation. Enter on a
+pasted address adds the recipient the picker lists with that address as their
+chip, and the address alone when it lists none.
 A chip shows the name followed by the address in muted ink.
 A quick click or tap in the message body moves the caret where it lands; check
 it by tapping mid-word and on another line of a two-line body, then typing.
@@ -2071,3 +2104,12 @@ the view and confirm results stay within it.
 Opening a row clears its unread state immediately; direct details mark read when
 ready. See [reading items](notifications.md#reading-items) for failure, keyboard,
 mobile, and email inbox checks.
+
+
+## Signed local Brain Email
+
+The isolated Brain Email fixture reads a teammate's verified address and
+synthetic inbound messages through Auth. Use a personal session for the
+fixture owner or admin, then check the selected teammate's address, filter
+inbox rows and open a thread directly. Fixture setup and the read contract
+are in [Agent mailboxes](../design/agent-mailboxes.md#human-mailbox-reads).

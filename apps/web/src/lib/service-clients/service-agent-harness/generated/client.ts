@@ -7,6 +7,12 @@
 import type {
   AgentActivityPage,
   AgentConversationsDto,
+  AgentFeedbackExportEventsParams,
+  AgentFeedbackMySuggestionFeedbackParams,
+  AgentFeedbackRetractMessageParams,
+  AgentFeedbackRetractRunParams,
+  AgentFeedbackRetractSuggestionParams,
+  AgentFeedbackRetractTurnParams,
   AgentModeChoiceRequest,
   AgentModeChoiceResponse,
   AgentRepositoriesResponse,
@@ -17,7 +23,10 @@ import type {
   AgentSessionLogResponse,
   AgentSessionQueueResponse,
   AgentSessionResponse,
+  AgentToolPermissions,
   AgentUpdates,
+  AgentWake,
+  AgentWakesPage,
   AiAdmissionErrorBody,
   AnswerToolApprovalRequest,
   AnswerToolApprovalResponse,
@@ -47,21 +56,30 @@ import type {
   CreateAgentSessionResponse,
   CreateReview,
   CredentialRejectedResponse,
+  DetachToolPermissions,
   DiscoverAgentCapabilitiesRequest,
   DiscoverAgentCapabilitiesResponse,
   DiscoverConnectorsResponse,
   DiscoveryRequest,
+  DocumentBuildResponse,
   EditQueuedActionRequest,
   ErrorResponse,
   ExecutionRecord,
+  ExportPage,
   ExtractInputRequest,
   ExtractInputResponse,
+  FeedbackErrorBody,
+  FeedbackState,
   GetAgentSessionActivityParams,
+  GetAgentToolPermissionSourcesParams,
+  JobCancel,
   LinkedTaskResponse,
   LinkTaskRequest,
   ListAgentRepositoryBranchesParams,
+  ListAgentWakesParams,
   LoadAgentModelsRequest,
   LoadAgentModelsResponse,
+  MyFeedbackResponse,
   OpenInApp,
   PresentView,
   PreviewAgentSessionsRequest,
@@ -70,23 +88,39 @@ import type {
   PullRequestsSessionsResponse,
   PullRequestUrl,
   PullRequestUrls,
+  RateFeedbackBody,
   RenameAgentSessionRequest,
   RetryAgentConversationTurnRequest,
   ReviewDecision,
   ReviewRecord,
+  RunDocumentProgram,
+  RuntimeBypassOfferResponse,
   SandboxSizeBody,
   ScreenTicket,
   ScreenTicketRequest,
   SearchConnectedAppToolsParams,
   SessionAutoArchiveResponse,
   SessionPullRequestsResponse,
+  SessionThreadRepliesResponse,
   SetAgentSessionArchivedRequest,
+  SetSessionThreadRepliesRequest,
+  SetToolPermissionSource,
   SharePermissionV2,
   StartFreshAgentConversationRequest,
+  StoppedAskingDto,
+  TeamToolPermissions,
+  TightenToolPermissionsResponse,
+  ToolPermissionCatalog,
+  ToolPermissionChanges,
+  ToolPermissionError,
+  ToolPermissionSourceCandidates,
   UiCommandOutcome,
   UnlinkAgentSessionPullRequestParams,
   UpdateSharePermissionRequestV2,
+  UserExecutionReceipt,
   Voice,
+  WakeRecord,
+  WakeTrace,
   WarmAgentSessionRequest,
   WarmAgentSessionResponse,
   WorkRegistrationResponse,
@@ -616,6 +650,1100 @@ export const retryAgentConversationTurn = async (
 };
 
 /**
+ * @summary The caller's current ratings of a session's replies.
+ */
+export type agentFeedbackMyTurnFeedbackResponse200 = {
+  data: MyFeedbackResponse;
+  status: 200;
+};
+
+export type agentFeedbackMyTurnFeedbackResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackMyTurnFeedbackResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type agentFeedbackMyTurnFeedbackResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackMyTurnFeedbackResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackMyTurnFeedbackResponseSuccess =
+  agentFeedbackMyTurnFeedbackResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackMyTurnFeedbackResponseError = (
+  | agentFeedbackMyTurnFeedbackResponse401
+  | agentFeedbackMyTurnFeedbackResponse403
+  | agentFeedbackMyTurnFeedbackResponse404
+  | agentFeedbackMyTurnFeedbackResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackMyTurnFeedbackResponse =
+  | agentFeedbackMyTurnFeedbackResponseSuccess
+  | agentFeedbackMyTurnFeedbackResponseError;
+
+export const getAgentFeedbackMyTurnFeedbackUrl = (sessionId: string) => {
+  return `/agent-feedback/agent-sessions/${sessionId}/mine`;
+};
+
+export const agentFeedbackMyTurnFeedback = async (
+  sessionId: string,
+  options?: RequestInit
+): Promise<agentFeedbackMyTurnFeedbackResponse> => {
+  const res = await fetch(getAgentFeedbackMyTurnFeedbackUrl(sessionId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackMyTurnFeedbackResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackMyTurnFeedbackResponse;
+};
+
+/**
+ * @summary Rate the agent's reply in one turn of a session.
+ */
+export type agentFeedbackRateTurnResponse200 = {
+  data: FeedbackState;
+  status: 200;
+};
+
+export type agentFeedbackRateTurnResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackRateTurnResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackRateTurnResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type agentFeedbackRateTurnResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackRateTurnResponse409 = {
+  data: FeedbackErrorBody;
+  status: 409;
+};
+
+export type agentFeedbackRateTurnResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackRateTurnResponseSuccess =
+  agentFeedbackRateTurnResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackRateTurnResponseError = (
+  | agentFeedbackRateTurnResponse400
+  | agentFeedbackRateTurnResponse401
+  | agentFeedbackRateTurnResponse403
+  | agentFeedbackRateTurnResponse404
+  | agentFeedbackRateTurnResponse409
+  | agentFeedbackRateTurnResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackRateTurnResponse =
+  | agentFeedbackRateTurnResponseSuccess
+  | agentFeedbackRateTurnResponseError;
+
+export const getAgentFeedbackRateTurnUrl = (
+  sessionId: string,
+  turn: number
+) => {
+  return `/agent-feedback/agent-sessions/${sessionId}/turns/${turn}`;
+};
+
+export const agentFeedbackRateTurn = async (
+  sessionId: string,
+  turn: number,
+  rateFeedbackBody: RateFeedbackBody,
+  options?: RequestInit
+): Promise<agentFeedbackRateTurnResponse> => {
+  const res = await fetch(getAgentFeedbackRateTurnUrl(sessionId, turn), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(rateFeedbackBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackRateTurnResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackRateTurnResponse;
+};
+
+/**
+ * @summary Retract the caller's rating of the agent's reply in one turn.
+ */
+export type agentFeedbackRetractTurnResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type agentFeedbackRetractTurnResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackRetractTurnResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackRetractTurnResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type agentFeedbackRetractTurnResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackRetractTurnResponse409 = {
+  data: FeedbackErrorBody;
+  status: 409;
+};
+
+export type agentFeedbackRetractTurnResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackRetractTurnResponseSuccess =
+  agentFeedbackRetractTurnResponse204 & {
+    headers: Headers;
+  };
+export type agentFeedbackRetractTurnResponseError = (
+  | agentFeedbackRetractTurnResponse400
+  | agentFeedbackRetractTurnResponse401
+  | agentFeedbackRetractTurnResponse403
+  | agentFeedbackRetractTurnResponse404
+  | agentFeedbackRetractTurnResponse409
+  | agentFeedbackRetractTurnResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackRetractTurnResponse =
+  | agentFeedbackRetractTurnResponseSuccess
+  | agentFeedbackRetractTurnResponseError;
+
+export const getAgentFeedbackRetractTurnUrl = (
+  sessionId: string,
+  turn: number,
+  params: AgentFeedbackRetractTurnParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/agent-feedback/agent-sessions/${sessionId}/turns/${turn}?${stringifiedParams}`
+    : `/agent-feedback/agent-sessions/${sessionId}/turns/${turn}`;
+};
+
+export const agentFeedbackRetractTurn = async (
+  sessionId: string,
+  turn: number,
+  params: AgentFeedbackRetractTurnParams,
+  options?: RequestInit
+): Promise<agentFeedbackRetractTurnResponse> => {
+  const res = await fetch(
+    getAgentFeedbackRetractTurnUrl(sessionId, turn, params),
+    {
+      ...options,
+      method: 'DELETE',
+    }
+  );
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackRetractTurnResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackRetractTurnResponse;
+};
+
+/**
+ * @summary Rate an agent's message in a channel, DM, thread or discussion.
+ */
+export type agentFeedbackRateMessageResponse200 = {
+  data: FeedbackState;
+  status: 200;
+};
+
+export type agentFeedbackRateMessageResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackRateMessageResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackRateMessageResponse403 = {
+  data: FeedbackErrorBody;
+  status: 403;
+};
+
+export type agentFeedbackRateMessageResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackRateMessageResponse409 = {
+  data: FeedbackErrorBody;
+  status: 409;
+};
+
+export type agentFeedbackRateMessageResponse422 = {
+  data: FeedbackErrorBody;
+  status: 422;
+};
+
+export type agentFeedbackRateMessageResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackRateMessageResponseSuccess =
+  agentFeedbackRateMessageResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackRateMessageResponseError = (
+  | agentFeedbackRateMessageResponse400
+  | agentFeedbackRateMessageResponse401
+  | agentFeedbackRateMessageResponse403
+  | agentFeedbackRateMessageResponse404
+  | agentFeedbackRateMessageResponse409
+  | agentFeedbackRateMessageResponse422
+  | agentFeedbackRateMessageResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackRateMessageResponse =
+  | agentFeedbackRateMessageResponseSuccess
+  | agentFeedbackRateMessageResponseError;
+
+export const getAgentFeedbackRateMessageUrl = (
+  parentType: string,
+  parentId: string,
+  messageId: string
+) => {
+  return `/agent-feedback/messages/${parentType}/${parentId}/items/${messageId}`;
+};
+
+export const agentFeedbackRateMessage = async (
+  parentType: string,
+  parentId: string,
+  messageId: string,
+  rateFeedbackBody: RateFeedbackBody,
+  options?: RequestInit
+): Promise<agentFeedbackRateMessageResponse> => {
+  const res = await fetch(
+    getAgentFeedbackRateMessageUrl(parentType, parentId, messageId),
+    {
+      ...options,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...options?.headers },
+      body: JSON.stringify(rateFeedbackBody),
+    }
+  );
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackRateMessageResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackRateMessageResponse;
+};
+
+/**
+ * @summary Retract the caller's rating of an agent's message.
+ */
+export type agentFeedbackRetractMessageResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type agentFeedbackRetractMessageResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackRetractMessageResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackRetractMessageResponse403 = {
+  data: FeedbackErrorBody;
+  status: 403;
+};
+
+export type agentFeedbackRetractMessageResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackRetractMessageResponse409 = {
+  data: FeedbackErrorBody;
+  status: 409;
+};
+
+export type agentFeedbackRetractMessageResponse422 = {
+  data: FeedbackErrorBody;
+  status: 422;
+};
+
+export type agentFeedbackRetractMessageResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackRetractMessageResponseSuccess =
+  agentFeedbackRetractMessageResponse204 & {
+    headers: Headers;
+  };
+export type agentFeedbackRetractMessageResponseError = (
+  | agentFeedbackRetractMessageResponse400
+  | agentFeedbackRetractMessageResponse401
+  | agentFeedbackRetractMessageResponse403
+  | agentFeedbackRetractMessageResponse404
+  | agentFeedbackRetractMessageResponse409
+  | agentFeedbackRetractMessageResponse422
+  | agentFeedbackRetractMessageResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackRetractMessageResponse =
+  | agentFeedbackRetractMessageResponseSuccess
+  | agentFeedbackRetractMessageResponseError;
+
+export const getAgentFeedbackRetractMessageUrl = (
+  parentType: string,
+  parentId: string,
+  messageId: string,
+  params: AgentFeedbackRetractMessageParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/agent-feedback/messages/${parentType}/${parentId}/items/${messageId}?${stringifiedParams}`
+    : `/agent-feedback/messages/${parentType}/${parentId}/items/${messageId}`;
+};
+
+export const agentFeedbackRetractMessage = async (
+  parentType: string,
+  parentId: string,
+  messageId: string,
+  params: AgentFeedbackRetractMessageParams,
+  options?: RequestInit
+): Promise<agentFeedbackRetractMessageResponse> => {
+  const res = await fetch(
+    getAgentFeedbackRetractMessageUrl(parentType, parentId, messageId, params),
+    {
+      ...options,
+      method: 'DELETE',
+    }
+  );
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackRetractMessageResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackRetractMessageResponse;
+};
+
+/**
+ * @summary The caller's current ratings of agents' messages on one parent.
+ */
+export type agentFeedbackMyMessageFeedbackResponse200 = {
+  data: MyFeedbackResponse;
+  status: 200;
+};
+
+export type agentFeedbackMyMessageFeedbackResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackMyMessageFeedbackResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackMyMessageFeedbackResponse403 = {
+  data: FeedbackErrorBody;
+  status: 403;
+};
+
+export type agentFeedbackMyMessageFeedbackResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackMyMessageFeedbackResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackMyMessageFeedbackResponseSuccess =
+  agentFeedbackMyMessageFeedbackResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackMyMessageFeedbackResponseError = (
+  | agentFeedbackMyMessageFeedbackResponse400
+  | agentFeedbackMyMessageFeedbackResponse401
+  | agentFeedbackMyMessageFeedbackResponse403
+  | agentFeedbackMyMessageFeedbackResponse404
+  | agentFeedbackMyMessageFeedbackResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackMyMessageFeedbackResponse =
+  | agentFeedbackMyMessageFeedbackResponseSuccess
+  | agentFeedbackMyMessageFeedbackResponseError;
+
+export const getAgentFeedbackMyMessageFeedbackUrl = (
+  parentType: string,
+  parentId: string
+) => {
+  return `/agent-feedback/messages/${parentType}/${parentId}/mine`;
+};
+
+export const agentFeedbackMyMessageFeedback = async (
+  parentType: string,
+  parentId: string,
+  options?: RequestInit
+): Promise<agentFeedbackMyMessageFeedbackResponse> => {
+  const res = await fetch(
+    getAgentFeedbackMyMessageFeedbackUrl(parentType, parentId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackMyMessageFeedbackResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackMyMessageFeedbackResponse;
+};
+
+/**
+ * @summary The caller's current ratings of a routine's runs.
+ */
+export type agentFeedbackMyRunFeedbackResponse200 = {
+  data: MyFeedbackResponse;
+  status: 200;
+};
+
+export type agentFeedbackMyRunFeedbackResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackMyRunFeedbackResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type agentFeedbackMyRunFeedbackResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackMyRunFeedbackResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackMyRunFeedbackResponseSuccess =
+  agentFeedbackMyRunFeedbackResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackMyRunFeedbackResponseError = (
+  | agentFeedbackMyRunFeedbackResponse401
+  | agentFeedbackMyRunFeedbackResponse403
+  | agentFeedbackMyRunFeedbackResponse404
+  | agentFeedbackMyRunFeedbackResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackMyRunFeedbackResponse =
+  | agentFeedbackMyRunFeedbackResponseSuccess
+  | agentFeedbackMyRunFeedbackResponseError;
+
+export const getAgentFeedbackMyRunFeedbackUrl = (id: string) => {
+  return `/agent-feedback/routines/${id}/mine`;
+};
+
+export const agentFeedbackMyRunFeedback = async (
+  id: string,
+  options?: RequestInit
+): Promise<agentFeedbackMyRunFeedbackResponse> => {
+  const res = await fetch(getAgentFeedbackMyRunFeedbackUrl(id), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackMyRunFeedbackResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackMyRunFeedbackResponse;
+};
+
+/**
+ * @summary Rate one run of a routine.
+ */
+export type agentFeedbackRateRunResponse200 = {
+  data: FeedbackState;
+  status: 200;
+};
+
+export type agentFeedbackRateRunResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackRateRunResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackRateRunResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type agentFeedbackRateRunResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackRateRunResponse409 = {
+  data: FeedbackErrorBody;
+  status: 409;
+};
+
+export type agentFeedbackRateRunResponse422 = {
+  data: FeedbackErrorBody;
+  status: 422;
+};
+
+export type agentFeedbackRateRunResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackRateRunResponseSuccess =
+  agentFeedbackRateRunResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackRateRunResponseError = (
+  | agentFeedbackRateRunResponse400
+  | agentFeedbackRateRunResponse401
+  | agentFeedbackRateRunResponse403
+  | agentFeedbackRateRunResponse404
+  | agentFeedbackRateRunResponse409
+  | agentFeedbackRateRunResponse422
+  | agentFeedbackRateRunResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackRateRunResponse =
+  | agentFeedbackRateRunResponseSuccess
+  | agentFeedbackRateRunResponseError;
+
+export const getAgentFeedbackRateRunUrl = (id: string, runId: string) => {
+  return `/agent-feedback/routines/${id}/runs/${runId}`;
+};
+
+export const agentFeedbackRateRun = async (
+  id: string,
+  runId: string,
+  rateFeedbackBody: RateFeedbackBody,
+  options?: RequestInit
+): Promise<agentFeedbackRateRunResponse> => {
+  const res = await fetch(getAgentFeedbackRateRunUrl(id, runId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(rateFeedbackBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackRateRunResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackRateRunResponse;
+};
+
+/**
+ * @summary Retract the caller's rating of a routine run.
+ */
+export type agentFeedbackRetractRunResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type agentFeedbackRetractRunResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackRetractRunResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackRetractRunResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type agentFeedbackRetractRunResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackRetractRunResponse409 = {
+  data: FeedbackErrorBody;
+  status: 409;
+};
+
+export type agentFeedbackRetractRunResponse422 = {
+  data: FeedbackErrorBody;
+  status: 422;
+};
+
+export type agentFeedbackRetractRunResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackRetractRunResponseSuccess =
+  agentFeedbackRetractRunResponse204 & {
+    headers: Headers;
+  };
+export type agentFeedbackRetractRunResponseError = (
+  | agentFeedbackRetractRunResponse400
+  | agentFeedbackRetractRunResponse401
+  | agentFeedbackRetractRunResponse403
+  | agentFeedbackRetractRunResponse404
+  | agentFeedbackRetractRunResponse409
+  | agentFeedbackRetractRunResponse422
+  | agentFeedbackRetractRunResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackRetractRunResponse =
+  | agentFeedbackRetractRunResponseSuccess
+  | agentFeedbackRetractRunResponseError;
+
+export const getAgentFeedbackRetractRunUrl = (
+  id: string,
+  runId: string,
+  params: AgentFeedbackRetractRunParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/agent-feedback/routines/${id}/runs/${runId}?${stringifiedParams}`
+    : `/agent-feedback/routines/${id}/runs/${runId}`;
+};
+
+export const agentFeedbackRetractRun = async (
+  id: string,
+  runId: string,
+  params: AgentFeedbackRetractRunParams,
+  options?: RequestInit
+): Promise<agentFeedbackRetractRunResponse> => {
+  const res = await fetch(getAgentFeedbackRetractRunUrl(id, runId, params), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackRetractRunResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackRetractRunResponse;
+};
+
+/**
+ * @summary The caller's current ratings of some of their suggestions.
+ */
+export type agentFeedbackMySuggestionFeedbackResponse200 = {
+  data: MyFeedbackResponse;
+  status: 200;
+};
+
+export type agentFeedbackMySuggestionFeedbackResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackMySuggestionFeedbackResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackMySuggestionFeedbackResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackMySuggestionFeedbackResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackMySuggestionFeedbackResponseSuccess =
+  agentFeedbackMySuggestionFeedbackResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackMySuggestionFeedbackResponseError = (
+  | agentFeedbackMySuggestionFeedbackResponse400
+  | agentFeedbackMySuggestionFeedbackResponse401
+  | agentFeedbackMySuggestionFeedbackResponse404
+  | agentFeedbackMySuggestionFeedbackResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackMySuggestionFeedbackResponse =
+  | agentFeedbackMySuggestionFeedbackResponseSuccess
+  | agentFeedbackMySuggestionFeedbackResponseError;
+
+export const getAgentFeedbackMySuggestionFeedbackUrl = (
+  params: AgentFeedbackMySuggestionFeedbackParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/agent-feedback/suggestions/mine?${stringifiedParams}`
+    : `/agent-feedback/suggestions/mine`;
+};
+
+export const agentFeedbackMySuggestionFeedback = async (
+  params: AgentFeedbackMySuggestionFeedbackParams,
+  options?: RequestInit
+): Promise<agentFeedbackMySuggestionFeedbackResponse> => {
+  const res = await fetch(getAgentFeedbackMySuggestionFeedbackUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackMySuggestionFeedbackResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackMySuggestionFeedbackResponse;
+};
+
+/**
+ * @summary Rate one of the caller's suggestions.
+ */
+export type agentFeedbackRateSuggestionResponse200 = {
+  data: FeedbackState;
+  status: 200;
+};
+
+export type agentFeedbackRateSuggestionResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackRateSuggestionResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackRateSuggestionResponse403 = {
+  data: FeedbackErrorBody;
+  status: 403;
+};
+
+export type agentFeedbackRateSuggestionResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackRateSuggestionResponse409 = {
+  data: FeedbackErrorBody;
+  status: 409;
+};
+
+export type agentFeedbackRateSuggestionResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackRateSuggestionResponseSuccess =
+  agentFeedbackRateSuggestionResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackRateSuggestionResponseError = (
+  | agentFeedbackRateSuggestionResponse400
+  | agentFeedbackRateSuggestionResponse401
+  | agentFeedbackRateSuggestionResponse403
+  | agentFeedbackRateSuggestionResponse404
+  | agentFeedbackRateSuggestionResponse409
+  | agentFeedbackRateSuggestionResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackRateSuggestionResponse =
+  | agentFeedbackRateSuggestionResponseSuccess
+  | agentFeedbackRateSuggestionResponseError;
+
+export const getAgentFeedbackRateSuggestionUrl = (suggestionId: string) => {
+  return `/agent-feedback/suggestions/${suggestionId}`;
+};
+
+export const agentFeedbackRateSuggestion = async (
+  suggestionId: string,
+  rateFeedbackBody: RateFeedbackBody,
+  options?: RequestInit
+): Promise<agentFeedbackRateSuggestionResponse> => {
+  const res = await fetch(getAgentFeedbackRateSuggestionUrl(suggestionId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(rateFeedbackBody),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackRateSuggestionResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackRateSuggestionResponse;
+};
+
+/**
+ * @summary Retract the caller's rating of one of their suggestions.
+ */
+export type agentFeedbackRetractSuggestionResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type agentFeedbackRetractSuggestionResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackRetractSuggestionResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackRetractSuggestionResponse403 = {
+  data: FeedbackErrorBody;
+  status: 403;
+};
+
+export type agentFeedbackRetractSuggestionResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type agentFeedbackRetractSuggestionResponse409 = {
+  data: FeedbackErrorBody;
+  status: 409;
+};
+
+export type agentFeedbackRetractSuggestionResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackRetractSuggestionResponseSuccess =
+  agentFeedbackRetractSuggestionResponse204 & {
+    headers: Headers;
+  };
+export type agentFeedbackRetractSuggestionResponseError = (
+  | agentFeedbackRetractSuggestionResponse400
+  | agentFeedbackRetractSuggestionResponse401
+  | agentFeedbackRetractSuggestionResponse403
+  | agentFeedbackRetractSuggestionResponse404
+  | agentFeedbackRetractSuggestionResponse409
+  | agentFeedbackRetractSuggestionResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackRetractSuggestionResponse =
+  | agentFeedbackRetractSuggestionResponseSuccess
+  | agentFeedbackRetractSuggestionResponseError;
+
+export const getAgentFeedbackRetractSuggestionUrl = (
+  suggestionId: string,
+  params: AgentFeedbackRetractSuggestionParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/agent-feedback/suggestions/${suggestionId}?${stringifiedParams}`
+    : `/agent-feedback/suggestions/${suggestionId}`;
+};
+
+export const agentFeedbackRetractSuggestion = async (
+  suggestionId: string,
+  params: AgentFeedbackRetractSuggestionParams,
+  options?: RequestInit
+): Promise<agentFeedbackRetractSuggestionResponse> => {
+  const res = await fetch(
+    getAgentFeedbackRetractSuggestionUrl(suggestionId, params),
+    {
+      ...options,
+      method: 'DELETE',
+    }
+  );
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackRetractSuggestionResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackRetractSuggestionResponse;
+};
+
+/**
  * @summary Choose whether a composer prompt goes to a chat or a coding agent.
  */
 export type chooseAgentModeResponse200 = {
@@ -1081,8 +2209,13 @@ export type createAgentSessionResponse500 = {
   status: 500;
 };
 
-export type createAgentSessionResponse503 = {
+export type createAgentSessionResponse503ApplicationJson = {
   data: AiAdmissionErrorBody;
+  status: 503;
+};
+
+export type createAgentSessionResponse503TextPlain = {
+  data: string;
   status: 503;
 };
 
@@ -1097,7 +2230,8 @@ export type createAgentSessionResponseError = (
   | createAgentSessionResponse404
   | createAgentSessionResponse422
   | createAgentSessionResponse500
-  | createAgentSessionResponse503
+  | createAgentSessionResponse503ApplicationJson
+  | createAgentSessionResponse503TextPlain
 ) & {
   headers: Headers;
 };
@@ -2202,6 +3336,79 @@ export const getCodeExecution = async (
     status: res.status,
     headers: res.headers,
   } as getCodeExecutionResponse;
+};
+
+/**
+ * @summary Stop a background job: a person with edit access to its session, never
+a program (see [`is_program_run`]). The job settles as cancelled within
+about a second and wakes the session.
+ */
+export type cancelCodeExecutionJobResponse200 = {
+  data: JobCancel;
+  status: 200;
+};
+
+export type cancelCodeExecutionJobResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type cancelCodeExecutionJobResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type cancelCodeExecutionJobResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type cancelCodeExecutionJobResponseSuccess =
+  cancelCodeExecutionJobResponse200 & {
+    headers: Headers;
+  };
+export type cancelCodeExecutionJobResponseError = (
+  | cancelCodeExecutionJobResponse401
+  | cancelCodeExecutionJobResponse403
+  | cancelCodeExecutionJobResponse404
+) & {
+  headers: Headers;
+};
+
+export type cancelCodeExecutionJobResponse =
+  | cancelCodeExecutionJobResponseSuccess
+  | cancelCodeExecutionJobResponseError;
+
+export const getCancelCodeExecutionJobUrl = (
+  sessionId: string,
+  executionId: string
+) => {
+  return `/agent-sessions/${sessionId}/code-executions/${executionId}/cancel`;
+};
+
+export const cancelCodeExecutionJob = async (
+  sessionId: string,
+  executionId: string,
+  options?: RequestInit
+): Promise<cancelCodeExecutionJobResponse> => {
+  const res = await fetch(
+    getCancelCodeExecutionJobUrl(sessionId, executionId),
+    {
+      ...options,
+      method: 'POST',
+    }
+  );
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: cancelCodeExecutionJobResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as cancelCodeExecutionJobResponse;
 };
 
 /**
@@ -3828,6 +5035,156 @@ export const decideSessionReview = async (
 };
 
 /**
+ * @summary What stopping this session's permission requests would change - its
+runtime's bypass, and the agent's own choice when that asks too - when
+the caller may make every change.
+ */
+export type getAgentSessionRuntimeBypassResponse200 = {
+  data: RuntimeBypassOfferResponse;
+  status: 200;
+};
+
+export type getAgentSessionRuntimeBypassResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentSessionRuntimeBypassResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type getAgentSessionRuntimeBypassResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type getAgentSessionRuntimeBypassResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type getAgentSessionRuntimeBypassResponseSuccess =
+  getAgentSessionRuntimeBypassResponse200 & {
+    headers: Headers;
+  };
+export type getAgentSessionRuntimeBypassResponseError = (
+  | getAgentSessionRuntimeBypassResponse401
+  | getAgentSessionRuntimeBypassResponse403
+  | getAgentSessionRuntimeBypassResponse404
+  | getAgentSessionRuntimeBypassResponse500
+) & {
+  headers: Headers;
+};
+
+export type getAgentSessionRuntimeBypassResponse =
+  | getAgentSessionRuntimeBypassResponseSuccess
+  | getAgentSessionRuntimeBypassResponseError;
+
+export const getGetAgentSessionRuntimeBypassUrl = (sessionId: string) => {
+  return `/agent-sessions/${sessionId}/runtime-bypass`;
+};
+
+export const getAgentSessionRuntimeBypass = async (
+  sessionId: string,
+  options?: RequestInit
+): Promise<getAgentSessionRuntimeBypassResponse> => {
+  const res = await fetch(getGetAgentSessionRuntimeBypassUrl(sessionId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentSessionRuntimeBypassResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentSessionRuntimeBypassResponse;
+};
+
+/**
+ * @summary Turn on the session's runtime bypass, and the agent's own choice to
+bypass when that asks too. The session stops asking once a person answers
+the request in front of them, or from its next turn.
+ */
+export type stopAgentSessionRuntimeAskingResponse200 = {
+  data: StoppedAskingDto;
+  status: 200;
+};
+
+export type stopAgentSessionRuntimeAskingResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type stopAgentSessionRuntimeAskingResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type stopAgentSessionRuntimeAskingResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type stopAgentSessionRuntimeAskingResponse409 = {
+  data: string;
+  status: 409;
+};
+
+export type stopAgentSessionRuntimeAskingResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type stopAgentSessionRuntimeAskingResponseSuccess =
+  stopAgentSessionRuntimeAskingResponse200 & {
+    headers: Headers;
+  };
+export type stopAgentSessionRuntimeAskingResponseError = (
+  | stopAgentSessionRuntimeAskingResponse401
+  | stopAgentSessionRuntimeAskingResponse403
+  | stopAgentSessionRuntimeAskingResponse404
+  | stopAgentSessionRuntimeAskingResponse409
+  | stopAgentSessionRuntimeAskingResponse500
+) & {
+  headers: Headers;
+};
+
+export type stopAgentSessionRuntimeAskingResponse =
+  | stopAgentSessionRuntimeAskingResponseSuccess
+  | stopAgentSessionRuntimeAskingResponseError;
+
+export const getStopAgentSessionRuntimeAskingUrl = (sessionId: string) => {
+  return `/agent-sessions/${sessionId}/runtime-bypass`;
+};
+
+export const stopAgentSessionRuntimeAsking = async (
+  sessionId: string,
+  options?: RequestInit
+): Promise<stopAgentSessionRuntimeAskingResponse> => {
+  const res = await fetch(getStopAgentSessionRuntimeAskingUrl(sessionId), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: stopAgentSessionRuntimeAskingResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as stopAgentSessionRuntimeAskingResponse;
+};
+
+/**
  * @summary Resize this session's sandbox and remember the size as the owner's default.
  */
 export type putAgentSessionSandboxSizeResponse200 = {
@@ -3975,6 +5332,156 @@ export const linkAgentSessionTask = async (
 };
 
 /**
+ * @summary Read whether a session answers unmentioned replies in its thread.
+ */
+export type getAgentSessionThreadRepliesResponse200 = {
+  data: SessionThreadRepliesResponse;
+  status: 200;
+};
+
+export type getAgentSessionThreadRepliesResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentSessionThreadRepliesResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type getAgentSessionThreadRepliesResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type getAgentSessionThreadRepliesResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type getAgentSessionThreadRepliesResponseSuccess =
+  getAgentSessionThreadRepliesResponse200 & {
+    headers: Headers;
+  };
+export type getAgentSessionThreadRepliesResponseError = (
+  | getAgentSessionThreadRepliesResponse401
+  | getAgentSessionThreadRepliesResponse403
+  | getAgentSessionThreadRepliesResponse404
+  | getAgentSessionThreadRepliesResponse500
+) & {
+  headers: Headers;
+};
+
+export type getAgentSessionThreadRepliesResponse =
+  | getAgentSessionThreadRepliesResponseSuccess
+  | getAgentSessionThreadRepliesResponseError;
+
+export const getGetAgentSessionThreadRepliesUrl = (sessionId: string) => {
+  return `/agent-sessions/${sessionId}/thread-replies`;
+};
+
+export const getAgentSessionThreadReplies = async (
+  sessionId: string,
+  options?: RequestInit
+): Promise<getAgentSessionThreadRepliesResponse> => {
+  const res = await fetch(getGetAgentSessionThreadRepliesUrl(sessionId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentSessionThreadRepliesResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentSessionThreadRepliesResponse;
+};
+
+/**
+ * @summary Pause or resume a session's unmentioned replies in its thread. While paused, the agent
+answers only messages that mention it. Edit access.
+ */
+export type putAgentSessionThreadRepliesResponse200 = {
+  data: SetSessionThreadRepliesRequest;
+  status: 200;
+};
+
+export type putAgentSessionThreadRepliesResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type putAgentSessionThreadRepliesResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type putAgentSessionThreadRepliesResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type putAgentSessionThreadRepliesResponse409 = {
+  data: string;
+  status: 409;
+};
+
+export type putAgentSessionThreadRepliesResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type putAgentSessionThreadRepliesResponseSuccess =
+  putAgentSessionThreadRepliesResponse200 & {
+    headers: Headers;
+  };
+export type putAgentSessionThreadRepliesResponseError = (
+  | putAgentSessionThreadRepliesResponse401
+  | putAgentSessionThreadRepliesResponse403
+  | putAgentSessionThreadRepliesResponse404
+  | putAgentSessionThreadRepliesResponse409
+  | putAgentSessionThreadRepliesResponse500
+) & {
+  headers: Headers;
+};
+
+export type putAgentSessionThreadRepliesResponse =
+  | putAgentSessionThreadRepliesResponseSuccess
+  | putAgentSessionThreadRepliesResponseError;
+
+export const getPutAgentSessionThreadRepliesUrl = (sessionId: string) => {
+  return `/agent-sessions/${sessionId}/thread-replies`;
+};
+
+export const putAgentSessionThreadReplies = async (
+  sessionId: string,
+  setSessionThreadRepliesRequest: SetSessionThreadRepliesRequest,
+  options?: RequestInit
+): Promise<putAgentSessionThreadRepliesResponse> => {
+  const res = await fetch(getPutAgentSessionThreadRepliesUrl(sessionId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(setSessionThreadRepliesRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putAgentSessionThreadRepliesResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as putAgentSessionThreadRepliesResponse;
+};
+
+/**
  * @summary Answer a tool call the agent made in a turn somebody other than the
 session's owner prompted. Approve and deny are the owner's; cancel is
 anyone's with edit access. Agent runs may deny or cancel, but never approve.
@@ -4066,6 +5573,72 @@ export const answerAgentSessionToolApproval = async (
     status: res.status,
     headers: res.headers,
   } as answerAgentSessionToolApprovalResponse;
+};
+
+/**
+ * @summary The tool permissions that apply in a session: its agent's (for a built-in
+persona, the session owner's) and the agent's restrictions on itself for
+this session (`sessionRules`).
+ */
+export type getAgentSessionToolPermissionsResponse200 = {
+  data: AgentToolPermissions;
+  status: 200;
+};
+
+export type getAgentSessionToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentSessionToolPermissionsResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type getAgentSessionToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type getAgentSessionToolPermissionsResponseSuccess =
+  getAgentSessionToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type getAgentSessionToolPermissionsResponseError = (
+  | getAgentSessionToolPermissionsResponse401
+  | getAgentSessionToolPermissionsResponse403
+  | getAgentSessionToolPermissionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type getAgentSessionToolPermissionsResponse =
+  | getAgentSessionToolPermissionsResponseSuccess
+  | getAgentSessionToolPermissionsResponseError;
+
+export const getGetAgentSessionToolPermissionsUrl = (sessionId: string) => {
+  return `/agent-sessions/${sessionId}/tool-permissions`;
+};
+
+export const getAgentSessionToolPermissions = async (
+  sessionId: string,
+  options?: RequestInit
+): Promise<getAgentSessionToolPermissionsResponse> => {
+  const res = await fetch(getGetAgentSessionToolPermissionsUrl(sessionId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentSessionToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentSessionToolPermissionsResponse;
 };
 
 /**
@@ -4319,6 +5892,410 @@ export const unregisterAgentSessionWork = async (
 };
 
 /**
+ * @summary Every group, action and SDK operation an agent permission can name.
+ */
+export type getAgentToolPermissionCatalogResponse200 = {
+  data: ToolPermissionCatalog;
+  status: 200;
+};
+
+export type getAgentToolPermissionCatalogResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentToolPermissionCatalogResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type getAgentToolPermissionCatalogResponseSuccess =
+  getAgentToolPermissionCatalogResponse200 & {
+    headers: Headers;
+  };
+export type getAgentToolPermissionCatalogResponseError = (
+  | getAgentToolPermissionCatalogResponse401
+  | getAgentToolPermissionCatalogResponse404
+) & {
+  headers: Headers;
+};
+
+export type getAgentToolPermissionCatalogResponse =
+  | getAgentToolPermissionCatalogResponseSuccess
+  | getAgentToolPermissionCatalogResponseError;
+
+export const getGetAgentToolPermissionCatalogUrl = () => {
+  return `/agent-tool-permissions/catalog`;
+};
+
+export const getAgentToolPermissionCatalog = async (
+  options?: RequestInit
+): Promise<getAgentToolPermissionCatalogResponse> => {
+  const res = await fetch(getGetAgentToolPermissionCatalogUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentToolPermissionCatalogResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentToolPermissionCatalogResponse;
+};
+
+/**
+ * @summary A policy by id, read only: the caller's own Macro policy, or an agent's
+they may edit. The form shows it before the agent that will follow it
+exists.
+ */
+export type getAgentToolPermissionPolicyResponse200 = {
+  data: AgentToolPermissions;
+  status: 200;
+};
+
+export type getAgentToolPermissionPolicyResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentToolPermissionPolicyResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type getAgentToolPermissionPolicyResponseSuccess =
+  getAgentToolPermissionPolicyResponse200 & {
+    headers: Headers;
+  };
+export type getAgentToolPermissionPolicyResponseError = (
+  | getAgentToolPermissionPolicyResponse401
+  | getAgentToolPermissionPolicyResponse404
+) & {
+  headers: Headers;
+};
+
+export type getAgentToolPermissionPolicyResponse =
+  | getAgentToolPermissionPolicyResponseSuccess
+  | getAgentToolPermissionPolicyResponseError;
+
+export const getGetAgentToolPermissionPolicyUrl = (policyId: string) => {
+  return `/agent-tool-permissions/policies/${policyId}`;
+};
+
+export const getAgentToolPermissionPolicy = async (
+  policyId: string,
+  options?: RequestInit
+): Promise<getAgentToolPermissionPolicyResponse> => {
+  const res = await fetch(getGetAgentToolPermissionPolicyUrl(policyId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentToolPermissionPolicyResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentToolPermissionPolicyResponse;
+};
+
+/**
+ * @summary The policies an agent may follow, for the picker: the caller's own Macro
+first (private agents only), then agents. With `agentId`, those it can't
+follow say why (`unavailable`) and the one it follows is `current`.
+ */
+export type getAgentToolPermissionSourcesResponse200 = {
+  data: ToolPermissionSourceCandidates;
+  status: 200;
+};
+
+export type getAgentToolPermissionSourcesResponse400 = {
+  data: ToolPermissionError;
+  status: 400;
+};
+
+export type getAgentToolPermissionSourcesResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentToolPermissionSourcesResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type getAgentToolPermissionSourcesResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type getAgentToolPermissionSourcesResponseSuccess =
+  getAgentToolPermissionSourcesResponse200 & {
+    headers: Headers;
+  };
+export type getAgentToolPermissionSourcesResponseError = (
+  | getAgentToolPermissionSourcesResponse400
+  | getAgentToolPermissionSourcesResponse401
+  | getAgentToolPermissionSourcesResponse403
+  | getAgentToolPermissionSourcesResponse404
+) & {
+  headers: Headers;
+};
+
+export type getAgentToolPermissionSourcesResponse =
+  | getAgentToolPermissionSourcesResponseSuccess
+  | getAgentToolPermissionSourcesResponseError;
+
+export const getGetAgentToolPermissionSourcesUrl = (
+  params?: GetAgentToolPermissionSourcesParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/agent-tool-permissions/sources?${stringifiedParams}`
+    : `/agent-tool-permissions/sources`;
+};
+
+export const getAgentToolPermissionSources = async (
+  params?: GetAgentToolPermissionSourcesParams,
+  options?: RequestInit
+): Promise<getAgentToolPermissionSourcesResponse> => {
+  const res = await fetch(getGetAgentToolPermissionSourcesUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentToolPermissionSourcesResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentToolPermissionSourcesResponse;
+};
+
+/**
+ * @summary A team's default tool permissions: what its agents follow unless they
+pick another source. Its members read them.
+ */
+export type getTeamToolPermissionsResponse200 = {
+  data: TeamToolPermissions;
+  status: 200;
+};
+
+export type getTeamToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getTeamToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type getTeamToolPermissionsResponseSuccess =
+  getTeamToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type getTeamToolPermissionsResponseError = (
+  | getTeamToolPermissionsResponse401
+  | getTeamToolPermissionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type getTeamToolPermissionsResponse =
+  | getTeamToolPermissionsResponseSuccess
+  | getTeamToolPermissionsResponseError;
+
+export const getGetTeamToolPermissionsUrl = (teamId: string) => {
+  return `/agent-tool-permissions/teams/${teamId}`;
+};
+
+export const getTeamToolPermissions = async (
+  teamId: string,
+  options?: RequestInit
+): Promise<getTeamToolPermissionsResponse> => {
+  const res = await fetch(getGetTeamToolPermissionsUrl(teamId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getTeamToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getTeamToolPermissionsResponse;
+};
+
+/**
+ * @summary Change a team's default tool permissions in either direction, as `PUT
+/agents/{agent_id}/tool-permissions` does for an agent. Only a team admin
+or owner signed in to Macro; every agent following it takes the change
+on its next call.
+ */
+export type setTeamToolPermissionsResponse200 = {
+  data: TeamToolPermissions;
+  status: 200;
+};
+
+export type setTeamToolPermissionsResponse400 = {
+  data: ToolPermissionError;
+  status: 400;
+};
+
+export type setTeamToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type setTeamToolPermissionsResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type setTeamToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type setTeamToolPermissionsResponseSuccess =
+  setTeamToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type setTeamToolPermissionsResponseError = (
+  | setTeamToolPermissionsResponse400
+  | setTeamToolPermissionsResponse401
+  | setTeamToolPermissionsResponse403
+  | setTeamToolPermissionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type setTeamToolPermissionsResponse =
+  | setTeamToolPermissionsResponseSuccess
+  | setTeamToolPermissionsResponseError;
+
+export const getSetTeamToolPermissionsUrl = (teamId: string) => {
+  return `/agent-tool-permissions/teams/${teamId}`;
+};
+
+export const setTeamToolPermissions = async (
+  teamId: string,
+  toolPermissionChanges: ToolPermissionChanges,
+  options?: RequestInit
+): Promise<setTeamToolPermissionsResponse> => {
+  const res = await fetch(getSetTeamToolPermissionsUrl(teamId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(toolPermissionChanges),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setTeamToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as setTeamToolPermissionsResponse;
+};
+
+/**
+ * @summary Reset a team's default tool permissions so everything is always allowed
+for the agents following it. Only a team admin or owner signed in to
+Macro.
+ */
+export type resetTeamToolPermissionsResponse200 = {
+  data: TeamToolPermissions;
+  status: 200;
+};
+
+export type resetTeamToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type resetTeamToolPermissionsResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type resetTeamToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type resetTeamToolPermissionsResponseSuccess =
+  resetTeamToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type resetTeamToolPermissionsResponseError = (
+  | resetTeamToolPermissionsResponse401
+  | resetTeamToolPermissionsResponse403
+  | resetTeamToolPermissionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type resetTeamToolPermissionsResponse =
+  | resetTeamToolPermissionsResponseSuccess
+  | resetTeamToolPermissionsResponseError;
+
+export const getResetTeamToolPermissionsUrl = (teamId: string) => {
+  return `/agent-tool-permissions/teams/${teamId}`;
+};
+
+export const resetTeamToolPermissions = async (
+  teamId: string,
+  options?: RequestInit
+): Promise<resetTeamToolPermissionsResponse> => {
+  const res = await fetch(getResetTeamToolPermissionsUrl(teamId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resetTeamToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as resetTeamToolPermissionsResponse;
+};
+
+/**
  * @summary List the caller's active registrations of sessions they can still view, newest first.
  */
 export type listAgentWorkRegistrationsResponse200 = {
@@ -4376,6 +6353,836 @@ export const listAgentWorkRegistrations = async (
 };
 
 /**
+ * @summary An agent's tool permissions: its own when the caller may edit it or is the
+agent, the caller's own settings for a built-in persona.
+ */
+export type getAgentToolPermissionsResponse200 = {
+  data: AgentToolPermissions;
+  status: 200;
+};
+
+export type getAgentToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentToolPermissionsResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type getAgentToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type getAgentToolPermissionsResponseSuccess =
+  getAgentToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type getAgentToolPermissionsResponseError = (
+  | getAgentToolPermissionsResponse401
+  | getAgentToolPermissionsResponse403
+  | getAgentToolPermissionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type getAgentToolPermissionsResponse =
+  | getAgentToolPermissionsResponseSuccess
+  | getAgentToolPermissionsResponseError;
+
+export const getGetAgentToolPermissionsUrl = (agentId: string) => {
+  return `/agents/${agentId}/tool-permissions`;
+};
+
+export const getAgentToolPermissions = async (
+  agentId: string,
+  options?: RequestInit
+): Promise<getAgentToolPermissionsResponse> => {
+  const res = await fetch(getGetAgentToolPermissionsUrl(agentId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentToolPermissionsResponse;
+};
+
+/**
+ * @summary Change an agent's tool permissions in either direction: an action's
+default (`always` removes it), an entity's exception to it (any state is
+kept, `always` included; `null` follows the default again) or one
+operation. Only a person signed in to Macro who may edit the agent; for a
+built-in persona, the caller's own settings.
+ */
+export type setAgentToolPermissionsResponse200 = {
+  data: AgentToolPermissions;
+  status: 200;
+};
+
+export type setAgentToolPermissionsResponse400 = {
+  data: ToolPermissionError;
+  status: 400;
+};
+
+export type setAgentToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type setAgentToolPermissionsResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type setAgentToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type setAgentToolPermissionsResponseSuccess =
+  setAgentToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type setAgentToolPermissionsResponseError = (
+  | setAgentToolPermissionsResponse400
+  | setAgentToolPermissionsResponse401
+  | setAgentToolPermissionsResponse403
+  | setAgentToolPermissionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type setAgentToolPermissionsResponse =
+  | setAgentToolPermissionsResponseSuccess
+  | setAgentToolPermissionsResponseError;
+
+export const getSetAgentToolPermissionsUrl = (agentId: string) => {
+  return `/agents/${agentId}/tool-permissions`;
+};
+
+export const setAgentToolPermissions = async (
+  agentId: string,
+  toolPermissionChanges: ToolPermissionChanges,
+  options?: RequestInit
+): Promise<setAgentToolPermissionsResponse> => {
+  const res = await fetch(getSetAgentToolPermissionsUrl(agentId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(toolPermissionChanges),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setAgentToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as setAgentToolPermissionsResponse;
+};
+
+/**
+ * @summary Reset an agent's tool permissions so everything is always allowed. Only a
+person signed in to Macro who may edit the agent.
+ */
+export type resetAgentToolPermissionsResponse200 = {
+  data: AgentToolPermissions;
+  status: 200;
+};
+
+export type resetAgentToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type resetAgentToolPermissionsResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type resetAgentToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type resetAgentToolPermissionsResponseSuccess =
+  resetAgentToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type resetAgentToolPermissionsResponseError = (
+  | resetAgentToolPermissionsResponse401
+  | resetAgentToolPermissionsResponse403
+  | resetAgentToolPermissionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type resetAgentToolPermissionsResponse =
+  | resetAgentToolPermissionsResponseSuccess
+  | resetAgentToolPermissionsResponseError;
+
+export const getResetAgentToolPermissionsUrl = (agentId: string) => {
+  return `/agents/${agentId}/tool-permissions`;
+};
+
+export const resetAgentToolPermissions = async (
+  agentId: string,
+  options?: RequestInit
+): Promise<resetAgentToolPermissionsResponse> => {
+  const res = await fetch(getResetAgentToolPermissionsUrl(agentId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: resetAgentToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as resetAgentToolPermissionsResponse;
+};
+
+/**
+ * @summary Make an agent own its settings again: they become what it resolves to
+now (session restrictions and approvals aside), its own restrictions
+kept, with `changes` applied on top, all in one transaction. Only a
+person signed in to Macro who may edit the agent.
+ */
+export type detachAgentToolPermissionsResponse200 = {
+  data: AgentToolPermissions;
+  status: 200;
+};
+
+export type detachAgentToolPermissionsResponse400 = {
+  data: ToolPermissionError;
+  status: 400;
+};
+
+export type detachAgentToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type detachAgentToolPermissionsResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type detachAgentToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type detachAgentToolPermissionsResponseSuccess =
+  detachAgentToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type detachAgentToolPermissionsResponseError = (
+  | detachAgentToolPermissionsResponse400
+  | detachAgentToolPermissionsResponse401
+  | detachAgentToolPermissionsResponse403
+  | detachAgentToolPermissionsResponse404
+) & {
+  headers: Headers;
+};
+
+export type detachAgentToolPermissionsResponse =
+  | detachAgentToolPermissionsResponseSuccess
+  | detachAgentToolPermissionsResponseError;
+
+export const getDetachAgentToolPermissionsUrl = (agentId: string) => {
+  return `/agents/${agentId}/tool-permissions/detach`;
+};
+
+export const detachAgentToolPermissions = async (
+  agentId: string,
+  detachToolPermissions: DetachToolPermissions,
+  options?: RequestInit
+): Promise<detachAgentToolPermissionsResponse> => {
+  const res = await fetch(getDetachAgentToolPermissionsUrl(agentId), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(detachToolPermissions),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: detachAgentToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as detachAgentToolPermissionsResponse;
+};
+
+/**
+ * @summary Make an agent follow another policy (its source): the source's settings
+apply on the agent's next call, and its own rows only restrict them. An
+agent that owned its settings loses the ones a person made; its
+restrictions on itself stay. Only a person signed in to Macro who may
+edit the agent; following grants nothing over the source.
+ */
+export type setAgentToolPermissionsSourceResponse200 = {
+  data: AgentToolPermissions;
+  status: 200;
+};
+
+export type setAgentToolPermissionsSourceResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type setAgentToolPermissionsSourceResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type setAgentToolPermissionsSourceResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type setAgentToolPermissionsSourceResponse409 = {
+  data: ToolPermissionError;
+  status: 409;
+};
+
+export type setAgentToolPermissionsSourceResponseSuccess =
+  setAgentToolPermissionsSourceResponse200 & {
+    headers: Headers;
+  };
+export type setAgentToolPermissionsSourceResponseError = (
+  | setAgentToolPermissionsSourceResponse401
+  | setAgentToolPermissionsSourceResponse403
+  | setAgentToolPermissionsSourceResponse404
+  | setAgentToolPermissionsSourceResponse409
+) & {
+  headers: Headers;
+};
+
+export type setAgentToolPermissionsSourceResponse =
+  | setAgentToolPermissionsSourceResponseSuccess
+  | setAgentToolPermissionsSourceResponseError;
+
+export const getSetAgentToolPermissionsSourceUrl = (agentId: string) => {
+  return `/agents/${agentId}/tool-permissions/source`;
+};
+
+export const setAgentToolPermissionsSource = async (
+  agentId: string,
+  setToolPermissionSource: SetToolPermissionSource,
+  options?: RequestInit
+): Promise<setAgentToolPermissionsSourceResponse> => {
+  const res = await fetch(getSetAgentToolPermissionsSourceUrl(agentId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(setToolPermissionSource),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: setAgentToolPermissionsSourceResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as setAgentToolPermissionsSourceResponse;
+};
+
+/**
+ * @summary Make an agent's tool permissions stricter. An agent may call this on
+itself; it is saved to the agent when the person it acts for may edit
+it, else to the current session only. Refused when anything would become
+more permissive: an operation, a default, or an entity's action no
+operation has yet.
+ */
+export type tightenAgentToolPermissionsResponse200 = {
+  data: TightenToolPermissionsResponse;
+  status: 200;
+};
+
+export type tightenAgentToolPermissionsResponse400 = {
+  data: ToolPermissionError;
+  status: 400;
+};
+
+export type tightenAgentToolPermissionsResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type tightenAgentToolPermissionsResponse403 = {
+  data: ToolPermissionError;
+  status: 403;
+};
+
+export type tightenAgentToolPermissionsResponse404 = {
+  data: ToolPermissionError;
+  status: 404;
+};
+
+export type tightenAgentToolPermissionsResponse422 = {
+  data: ToolPermissionError;
+  status: 422;
+};
+
+export type tightenAgentToolPermissionsResponseSuccess =
+  tightenAgentToolPermissionsResponse200 & {
+    headers: Headers;
+  };
+export type tightenAgentToolPermissionsResponseError = (
+  | tightenAgentToolPermissionsResponse400
+  | tightenAgentToolPermissionsResponse401
+  | tightenAgentToolPermissionsResponse403
+  | tightenAgentToolPermissionsResponse404
+  | tightenAgentToolPermissionsResponse422
+) & {
+  headers: Headers;
+};
+
+export type tightenAgentToolPermissionsResponse =
+  | tightenAgentToolPermissionsResponseSuccess
+  | tightenAgentToolPermissionsResponseError;
+
+export const getTightenAgentToolPermissionsUrl = (agentId: string) => {
+  return `/agents/${agentId}/tool-permissions/tighten`;
+};
+
+export const tightenAgentToolPermissions = async (
+  agentId: string,
+  toolPermissionChanges: ToolPermissionChanges,
+  options?: RequestInit
+): Promise<tightenAgentToolPermissionsResponse> => {
+  const res = await fetch(getTightenAgentToolPermissionsUrl(agentId), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(toolPermissionChanges),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: tightenAgentToolPermissionsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as tightenAgentToolPermissionsResponse;
+};
+
+/**
+ * @summary A page of an agent account's wakes, newest first. Readable by the agent and
+the owners and admins of its teams.
+ */
+export type listAgentWakesResponse200 = {
+  data: AgentWakesPage;
+  status: 200;
+};
+
+export type listAgentWakesResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type listAgentWakesResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type listAgentWakesResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type listAgentWakesResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type listAgentWakesResponseSuccess = listAgentWakesResponse200 & {
+  headers: Headers;
+};
+export type listAgentWakesResponseError = (
+  | listAgentWakesResponse400
+  | listAgentWakesResponse401
+  | listAgentWakesResponse404
+  | listAgentWakesResponse500
+) & {
+  headers: Headers;
+};
+
+export type listAgentWakesResponse =
+  | listAgentWakesResponseSuccess
+  | listAgentWakesResponseError;
+
+export const getListAgentWakesUrl = (
+  agentUserId: string,
+  params?: ListAgentWakesParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/agents/${agentUserId}/wakes?${stringifiedParams}`
+    : `/agents/${agentUserId}/wakes`;
+};
+
+export const listAgentWakes = async (
+  agentUserId: string,
+  params?: ListAgentWakesParams,
+  options?: RequestInit
+): Promise<listAgentWakesResponse> => {
+  const res = await fetch(getListAgentWakesUrl(agentUserId, params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAgentWakesResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listAgentWakesResponse;
+};
+
+/**
+ * @summary Record one of the caller's own wakes: a muppet `WakeRecord` (version 1),
+unchanged. Only the agent account itself may. The latest record per wake id
+is kept; repeating a record, or sending one of an earlier phase than the one
+stored, changes nothing.
+ */
+export type recordAgentWakeResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type recordAgentWakeResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type recordAgentWakeResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type recordAgentWakeResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type recordAgentWakeResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type recordAgentWakeResponse409 = {
+  data: string;
+  status: 409;
+};
+
+export type recordAgentWakeResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type recordAgentWakeResponseSuccess = recordAgentWakeResponse204 & {
+  headers: Headers;
+};
+export type recordAgentWakeResponseError = (
+  | recordAgentWakeResponse400
+  | recordAgentWakeResponse401
+  | recordAgentWakeResponse403
+  | recordAgentWakeResponse404
+  | recordAgentWakeResponse409
+  | recordAgentWakeResponse500
+) & {
+  headers: Headers;
+};
+
+export type recordAgentWakeResponse =
+  | recordAgentWakeResponseSuccess
+  | recordAgentWakeResponseError;
+
+export const getRecordAgentWakeUrl = (agentUserId: string) => {
+  return `/agents/${agentUserId}/wakes`;
+};
+
+export const recordAgentWake = async (
+  agentUserId: string,
+  wakeRecord: WakeRecord,
+  options?: RequestInit
+): Promise<recordAgentWakeResponse> => {
+  const res = await fetch(getRecordAgentWakeUrl(agentUserId), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(wakeRecord),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: recordAgentWakeResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as recordAgentWakeResponse;
+};
+
+/**
+ * @summary One of an agent account's wakes.
+ */
+export type getAgentWakeResponse200 = {
+  data: AgentWake;
+  status: 200;
+};
+
+export type getAgentWakeResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentWakeResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type getAgentWakeResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type getAgentWakeResponseSuccess = getAgentWakeResponse200 & {
+  headers: Headers;
+};
+export type getAgentWakeResponseError = (
+  | getAgentWakeResponse401
+  | getAgentWakeResponse404
+  | getAgentWakeResponse500
+) & {
+  headers: Headers;
+};
+
+export type getAgentWakeResponse =
+  | getAgentWakeResponseSuccess
+  | getAgentWakeResponseError;
+
+export const getGetAgentWakeUrl = (agentUserId: string, wakeId: string) => {
+  return `/agents/${agentUserId}/wakes/${wakeId}`;
+};
+
+export const getAgentWake = async (
+  agentUserId: string,
+  wakeId: string,
+  options?: RequestInit
+): Promise<getAgentWakeResponse> => {
+  const res = await fetch(getGetAgentWakeUrl(agentUserId, wakeId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentWakeResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentWakeResponse;
+};
+
+/**
+ * @summary The trace of one of an agent account's wakes, whole. Not found when none was
+uploaded or it has expired.
+ */
+export type getAgentWakeTraceResponse200 = {
+  data: WakeTrace;
+  status: 200;
+};
+
+export type getAgentWakeTraceResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getAgentWakeTraceResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type getAgentWakeTraceResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type getAgentWakeTraceResponseSuccess = getAgentWakeTraceResponse200 & {
+  headers: Headers;
+};
+export type getAgentWakeTraceResponseError = (
+  | getAgentWakeTraceResponse401
+  | getAgentWakeTraceResponse404
+  | getAgentWakeTraceResponse500
+) & {
+  headers: Headers;
+};
+
+export type getAgentWakeTraceResponse =
+  | getAgentWakeTraceResponseSuccess
+  | getAgentWakeTraceResponseError;
+
+export const getGetAgentWakeTraceUrl = (
+  agentUserId: string,
+  wakeId: string
+) => {
+  return `/agents/${agentUserId}/wakes/${wakeId}/trace`;
+};
+
+export const getAgentWakeTrace = async (
+  agentUserId: string,
+  wakeId: string,
+  options?: RequestInit
+): Promise<getAgentWakeTraceResponse> => {
+  const res = await fetch(getGetAgentWakeTraceUrl(agentUserId, wakeId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentWakeTraceResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentWakeTraceResponse;
+};
+
+/**
+ * @summary Replace the trace of one of the caller's own recorded wakes: its model
+session's turns and tool calls, redacted by the agent. Only the agent
+account itself may. At most 10 MiB; kept 30 days after its last upload. A
+live trace sent after the wake's `end` record is dropped, so the final trace
+stands.
+ */
+export type putAgentWakeTraceResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type putAgentWakeTraceResponse400 = {
+  data: string;
+  status: 400;
+};
+
+export type putAgentWakeTraceResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type putAgentWakeTraceResponse403 = {
+  data: string;
+  status: 403;
+};
+
+export type putAgentWakeTraceResponse404 = {
+  data: string;
+  status: 404;
+};
+
+export type putAgentWakeTraceResponse413 = {
+  data: string;
+  status: 413;
+};
+
+export type putAgentWakeTraceResponse500 = {
+  data: string;
+  status: 500;
+};
+
+export type putAgentWakeTraceResponseSuccess = putAgentWakeTraceResponse204 & {
+  headers: Headers;
+};
+export type putAgentWakeTraceResponseError = (
+  | putAgentWakeTraceResponse400
+  | putAgentWakeTraceResponse401
+  | putAgentWakeTraceResponse403
+  | putAgentWakeTraceResponse404
+  | putAgentWakeTraceResponse413
+  | putAgentWakeTraceResponse500
+) & {
+  headers: Headers;
+};
+
+export type putAgentWakeTraceResponse =
+  | putAgentWakeTraceResponseSuccess
+  | putAgentWakeTraceResponseError;
+
+export const getPutAgentWakeTraceUrl = (
+  agentUserId: string,
+  wakeId: string
+) => {
+  return `/agents/${agentUserId}/wakes/${wakeId}/trace`;
+};
+
+export const putAgentWakeTrace = async (
+  agentUserId: string,
+  wakeId: string,
+  wakeTrace: WakeTrace,
+  options?: RequestInit
+): Promise<putAgentWakeTraceResponse> => {
+  const res = await fetch(getPutAgentWakeTraceUrl(agentUserId, wakeId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(wakeTrace),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putAgentWakeTraceResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as putAgentWakeTraceResponse;
+};
+
+/**
  * @summary List the coding agents the caller can start a session as: the same
 personas the `ListCodingAgents` tool offers, including built-in ones whose
 runtime the caller has connected (Cursor once its key is saved).
@@ -4429,6 +7236,188 @@ export const listCodingAgents = async (
     status: res.status,
     headers: res.headers,
   } as listCodingAgentsResponse;
+};
+
+/**
+ * @summary Build the document's current source, or return the cached build, for the
+preview to render.
+ */
+export type getDocumentBuildResponse200 = {
+  data: DocumentBuildResponse;
+  status: 200;
+};
+
+export type getDocumentBuildResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type getDocumentBuildResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type getDocumentBuildResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type getDocumentBuildResponse413 = {
+  data: void;
+  status: 413;
+};
+
+export type getDocumentBuildResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type getDocumentBuildResponse500 = {
+  data: void;
+  status: 500;
+};
+
+export type getDocumentBuildResponse503 = {
+  data: void;
+  status: 503;
+};
+
+export type getDocumentBuildResponseSuccess = getDocumentBuildResponse200 & {
+  headers: Headers;
+};
+export type getDocumentBuildResponseError = (
+  | getDocumentBuildResponse401
+  | getDocumentBuildResponse403
+  | getDocumentBuildResponse404
+  | getDocumentBuildResponse413
+  | getDocumentBuildResponse422
+  | getDocumentBuildResponse500
+  | getDocumentBuildResponse503
+) & {
+  headers: Headers;
+};
+
+export type getDocumentBuildResponse =
+  | getDocumentBuildResponseSuccess
+  | getDocumentBuildResponseError;
+
+export const getGetDocumentBuildUrl = (documentId: string) => {
+  return `/documents/${documentId}/build`;
+};
+
+export const getDocumentBuild = async (
+  documentId: string,
+  options?: RequestInit
+): Promise<getDocumentBuildResponse> => {
+  const res = await fetch(getGetDocumentBuildUrl(documentId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getDocumentBuildResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getDocumentBuildResponse;
+};
+
+/**
+ * @summary Run one program of the document's build as the signed-in user and return
+its outcome. `409` means the document changed since the page was built.
+ */
+export type runDocumentProgramResponse200 = {
+  data: UserExecutionReceipt;
+  status: 200;
+};
+
+export type runDocumentProgramResponse400 = {
+  data: void;
+  status: 400;
+};
+
+export type runDocumentProgramResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type runDocumentProgramResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type runDocumentProgramResponse404 = {
+  data: void;
+  status: 404;
+};
+
+export type runDocumentProgramResponse409 = {
+  data: void;
+  status: 409;
+};
+
+export type runDocumentProgramResponse422 = {
+  data: void;
+  status: 422;
+};
+
+export type runDocumentProgramResponse500 = {
+  data: void;
+  status: 500;
+};
+
+export type runDocumentProgramResponse503 = {
+  data: void;
+  status: 503;
+};
+
+export type runDocumentProgramResponseSuccess =
+  runDocumentProgramResponse200 & {
+    headers: Headers;
+  };
+export type runDocumentProgramResponseError = (
+  | runDocumentProgramResponse400
+  | runDocumentProgramResponse401
+  | runDocumentProgramResponse403
+  | runDocumentProgramResponse404
+  | runDocumentProgramResponse409
+  | runDocumentProgramResponse422
+  | runDocumentProgramResponse500
+  | runDocumentProgramResponse503
+) & {
+  headers: Headers;
+};
+
+export type runDocumentProgramResponse =
+  | runDocumentProgramResponseSuccess
+  | runDocumentProgramResponseError;
+
+export const getRunDocumentProgramUrl = (documentId: string) => {
+  return `/documents/${documentId}/code-executions`;
+};
+
+export const runDocumentProgram = async (
+  documentId: string,
+  runDocumentProgram: RunDocumentProgram,
+  options?: RequestInit
+): Promise<runDocumentProgramResponse> => {
+  const res = await fetch(getRunDocumentProgramUrl(documentId), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(runDocumentProgram),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: runDocumentProgramResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as runDocumentProgramResponse;
 };
 
 /**
@@ -4830,6 +7819,91 @@ export const claudeSignOut = async (
     status: res.status,
     headers: res.headers,
   } as claudeSignOutResponse;
+};
+
+/**
+ * @summary Every stored rating, change and retraction in `(createdAt, id)` order, a
+page at a time, for evals. Internal API key only.
+ */
+export type agentFeedbackExportEventsResponse200 = {
+  data: ExportPage;
+  status: 200;
+};
+
+export type agentFeedbackExportEventsResponse400 = {
+  data: FeedbackErrorBody;
+  status: 400;
+};
+
+export type agentFeedbackExportEventsResponse401 = {
+  data: void;
+  status: 401;
+};
+
+export type agentFeedbackExportEventsResponse403 = {
+  data: void;
+  status: 403;
+};
+
+export type agentFeedbackExportEventsResponse503 = {
+  data: FeedbackErrorBody;
+  status: 503;
+};
+
+export type agentFeedbackExportEventsResponseSuccess =
+  agentFeedbackExportEventsResponse200 & {
+    headers: Headers;
+  };
+export type agentFeedbackExportEventsResponseError = (
+  | agentFeedbackExportEventsResponse400
+  | agentFeedbackExportEventsResponse401
+  | agentFeedbackExportEventsResponse403
+  | agentFeedbackExportEventsResponse503
+) & {
+  headers: Headers;
+};
+
+export type agentFeedbackExportEventsResponse =
+  | agentFeedbackExportEventsResponseSuccess
+  | agentFeedbackExportEventsResponseError;
+
+export const getAgentFeedbackExportEventsUrl = (
+  params?: AgentFeedbackExportEventsParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/internal/agent-feedback/events?${stringifiedParams}`
+    : `/internal/agent-feedback/events`;
+};
+
+export const agentFeedbackExportEvents = async (
+  params?: AgentFeedbackExportEventsParams,
+  options?: RequestInit
+): Promise<agentFeedbackExportEventsResponse> => {
+  const res = await fetch(getAgentFeedbackExportEventsUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: agentFeedbackExportEventsResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as agentFeedbackExportEventsResponse;
 };
 
 /**

@@ -3,12 +3,15 @@ import type { GithubPullRequestLabel } from '@entity/types/entity';
 import { authServiceClient } from '@service-auth/client';
 import type {
   EnrichedGithubPullRequest,
+  GithubPullRequestMergeability,
+  GithubPullRequestNumber,
   GithubPullRequestRef,
 } from '@service-auth/generated/schemas';
 import { storageServiceClient } from '@service-storage/client';
 import type {
   GithubPullRequest,
   GithubPullRequestsResponse,
+  StoredGithubPullRequest,
 } from '@service-storage/generated/schemas';
 import {
   type QueryFunctionContext,
@@ -51,13 +54,25 @@ function readEnabled(enabled: EnabledInput | undefined): boolean {
  * service doesn't expose body/author/labels yet, so they only arrive via the
  * live enrich merge or stored metadata and must stay optional.
  */
-export type GithubPullRequestWithDetails = GithubPullRequest & {
-  description?: string | null;
-  authorLogin?: string | null;
-  labels?: GithubPullRequestLabel[] | null;
-  /** Whether the pull request is a draft. Absent when the source did not say. */
-  draft?: boolean;
-};
+export type GithubPullRequestWithDetails = GithubPullRequest &
+  Partial<
+    Pick<
+      StoredGithubPullRequest,
+      | 'requestedReviewerGithubUserIds'
+      | 'reviews'
+      | 'reviewDecision'
+      | 'mergedBy'
+      | 'closedBy'
+      | 'mergedAt'
+      | 'closedAt'
+    >
+  > & {
+    description?: string | null;
+    authorLogin?: string | null;
+    labels?: GithubPullRequestLabel[] | null;
+    /** Whether the pull request is a draft. Absent when the source did not say. */
+    draft?: boolean;
+  };
 
 function toGithubPullRequestRef(
   pullRequest: GithubPullRequest
@@ -125,6 +140,23 @@ function hasStoredEnrichedGithubPullRequests(
 export type GithubPullRequestsWithDetailsResponse = {
   pullRequests: GithubPullRequestWithDetails[];
 };
+
+export async function fetchStoredGithubPullRequest(
+  id: string
+): Promise<StoredGithubPullRequest> {
+  return throwOnErr(() => storageServiceClient.getGithubPullRequest({ id }));
+}
+
+export async function fetchGithubPullRequestMergeability(
+  reference: GithubPullRequestNumber
+): Promise<GithubPullRequestMergeability> {
+  const response = await throwOnErr(() =>
+    authServiceClient.getGithubPullRequestMergeability({
+      pullRequests: [reference],
+    })
+  );
+  return response.pullRequests[0]?.mergeability ?? 'unknown';
+}
 
 export async function fetchDocumentGithubPullRequests(
   documentId: string,

@@ -5,6 +5,7 @@ import { URL_PARAMS } from '@block-md/constants';
 import { keyNavigationPlugin } from '@block-md/plugins/keyboardNavigation';
 import { SplitBottomPanel } from '@components/app/split-layout/components/SplitBottomPanel';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
+import type { CollabSyncHealth } from '@core/component/LexicalMarkdown/collaboration/syncHealth';
 import { FocusClickTarget } from '@core/component/LexicalMarkdown/component/core/FocusClickTarget';
 import {
   HighlightLayer,
@@ -28,6 +29,8 @@ import {
   type MarkdownEditingSource,
   registerMarkdownEditing,
 } from '@core/component/LexicalMarkdown/editing/registerMarkdownEditing';
+import { INSERT_INLINE_TASK_DRAFT_COMMAND } from '@core/component/LexicalMarkdown/plugins/inline-task-draft/inlineTaskDraftPlugin';
+import { ActionCategory, type Action } from '@core/component/LexicalMarkdown/plugins/actions/types';
 import {
   CLOSE_INLINE_SEARCH_COMMAND,
   createProgressStatsStore,
@@ -88,6 +91,7 @@ import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { onElementConnect } from '@core/util/onElementConnect';
 import { bufToString } from '@core/util/string';
+import { createTaskFromData } from '@core/util/taskCreation';
 import type { LoroManager } from '@macro-inc/collaboration/collab/manager';
 import {
   $isInlineSearchNode,
@@ -96,6 +100,7 @@ import {
 } from '@macro-inc/lexical-core';
 import { Telemetry } from '@macro-inc/observability';
 import { useDocTags } from '@property/tags';
+import CheckSquare from '@phosphor/check-square.svg';
 import { EntityType } from '@service-properties/generated/schemas/entityType';
 import { isIOS } from '@solid-primitives/platform';
 import { createCallback } from '@solid-primitives/rootless';
@@ -113,8 +118,10 @@ import {
 } from 'solid-js';
 import { useMarkdownDocument } from '../context/markdown-document-context';
 import { createSaveMarkdownDocumentMutation } from '../queries/markdown-document-operations';
+import { CollabSyncMessage } from './CollabSyncMessage';
 import { EditorSystemMessage } from './EditorSystemMessage';
 import { MarkdownCollabProvider } from './MarkdownCollabProvider';
+import { InlineTaskDraft } from './InlineTaskDraft';
 import { MarkdownPopup } from './MarkdownPopup';
 import { isMarkdownEditorLoading } from './markdownEditorLoadingState';
 import { shouldAutofocusDocument } from './should-autofocus-document';
@@ -158,6 +165,7 @@ export function MarkdownEditor(props: {
   const { canEdit } = permissions;
   const blockId = documentId();
   const documentKind = kind();
+  const userId = useUserId();
   const sourceBlockName = documentKind === 'document' ? 'md' : documentKind;
   const documentTags = useDocTags(
     blockId,
@@ -178,6 +186,7 @@ export function MarkdownEditor(props: {
   const saveBlocked = () => documentState.comments.activeCommentThread === -1;
 
   const IS_SYNC = () => documentSource().type === 'sync';
+  const [syncHealth, setSyncHealth] = createSignal<CollabSyncHealth>();
 
   const debouncedSaveState = debounce(() => {
     const state_ = state();
@@ -356,12 +365,23 @@ export function MarkdownEditor(props: {
     const peerId = () => props.loroManager.peerIdStr;
     return createPeerIdValidator(peerId, true);
   };
-
   const editingSource: MarkdownEditingSource = {
     id: blockId,
     blockName: sourceBlockName,
     trackMentions: true,
   };
+  const inlineTaskActions: Action[] = documentKind === 'document' || documentKind === 'task'
+    ? [{
+        id: 'task',
+        name: 'Task',
+        keywords: ['task', 'todo', 'create'],
+        category: ActionCategory.ELEMENT,
+        icon: CheckSquare,
+        action: (editor) => {
+          editor.dispatchCommand(INSERT_INLINE_TASK_DRAFT_COMMAND, undefined);
+        },
+      }]
+    : [];
 
   // plugins
   plugins
@@ -691,6 +711,14 @@ export function MarkdownEditor(props: {
           </EditorSystemMessage>
         )}
       </Show>
+      <Show when={!editorError() && syncHealth()?.problem()}>
+        {(problem) => (
+          <CollabSyncMessage
+            problem={problem()}
+            onRetry={() => syncHealth()?.retry()}
+          />
+        )}
+      </Show>
       {/* Note: the mt-1.5 here is to preserve markdown node margin tops. which means this div should avoid padding and border. */}
       <div
         class="relative mt-1.5 text-base"
@@ -732,6 +760,7 @@ export function MarkdownEditor(props: {
             setEditorReady={setEditorReady}
             setEditorError={setEditorError}
             loroManager={props.loroManager}
+            onSyncHealth={setSyncHealth}
           />
         </Show>
 
@@ -784,6 +813,7 @@ export function MarkdownEditor(props: {
           canEdit={() => canEdit() ?? false}
           useBlockBoundary={true}
           showOpenTabs
+          additionalActions={inlineTaskActions}
           floatingMenus={
             <MarkdownPopup
               highlightLayerRef={highlightLayerRef() ?? editorContainerRef}
@@ -791,6 +821,28 @@ export function MarkdownEditor(props: {
             />
           }
         />
+
+        <Show when={documentKind === 'document' || documentKind === 'task'}>
+          <InlineTaskDraft
+            editor={editor}
+            canEdit={() => canEdit() ?? false}
+            isInlineMenuOpen={isInlineMenuOpen}
+            createTask={(title) =>
+              createTaskFromData(
+                {
+                  title,
+                  rawMarkdown: title,
+                  assigneeUserIds: [],
+                  dueDate: null,
+                },
+                {
+                  currentUserId: userId(),
+                  parentTaskId: documentKind === 'task' ? blockId : undefined,
+                }
+              )
+            }
+          />
+        </Show>
 
         <TagsMenu
           editor={editor}

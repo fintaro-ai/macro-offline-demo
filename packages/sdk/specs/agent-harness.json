@@ -408,6 +408,1063 @@
         ]
       }
     },
+    "/agent-feedback/agent-sessions/{session_id}/mine": {
+      "get": {
+        "tags": ["agent_feedback"],
+        "summary": "The caller's current ratings of a session's replies.",
+        "operationId": "agent_feedback_my_turn_feedback",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFeedbackResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/agent-feedback/agent-sessions/{session_id}/turns/{turn}": {
+      "put": {
+        "tags": ["agent_feedback"],
+        "summary": "Rate the agent's reply in one turn of a session.",
+        "operationId": "agent_feedback_rate_turn",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "turn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateFeedbackBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": ["agent_feedback"],
+        "summary": "Retract the caller's rating of the agent's reply in one turn.",
+        "operationId": "agent_feedback_retract_turn",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "turn",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "A UUIDv7 the client mints per action and sends again on retry.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "surface",
+            "in": "query",
+            "description": "Where the response was seen.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Surface"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/agent-feedback/messages/{parent_type}/{parent_id}/items/{message_id}": {
+      "put": {
+        "tags": ["agent_feedback"],
+        "summary": "Rate an agent's message in a channel, DM, thread or discussion.",
+        "operationId": "agent_feedback_rate_message",
+        "parameters": [
+          {
+            "name": "parent_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateFeedbackBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not an agent's message in this parent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": ["agent_feedback"],
+        "summary": "Retract the caller's rating of an agent's message.",
+        "operationId": "agent_feedback_retract_message",
+        "parameters": [
+          {
+            "name": "parent_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "A UUIDv7 the client mints per action and sends again on retry.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "surface",
+            "in": "query",
+            "description": "Where the response was seen.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Surface"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not an agent's message in this parent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/agent-feedback/messages/{parent_type}/{parent_id}/mine": {
+      "get": {
+        "tags": ["agent_feedback"],
+        "summary": "The caller's current ratings of agents' messages on one parent.",
+        "operationId": "agent_feedback_my_message_feedback",
+        "parameters": [
+          {
+            "name": "parent_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFeedbackResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/agent-feedback/routines/{id}/mine": {
+      "get": {
+        "tags": ["agent_feedback"],
+        "summary": "The caller's current ratings of a routine's runs.",
+        "operationId": "agent_feedback_my_run_feedback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFeedbackResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/agent-feedback/routines/{id}/runs/{run_id}": {
+      "put": {
+        "tags": ["agent_feedback"],
+        "summary": "Rate one run of a routine.",
+        "operationId": "agent_feedback_rate_run",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateFeedbackBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a run of this routine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": ["agent_feedback"],
+        "summary": "Retract the caller's rating of a routine run.",
+        "operationId": "agent_feedback_retract_run",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "A UUIDv7 the client mints per action and sends again on retry.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "surface",
+            "in": "query",
+            "description": "Where the response was seen.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Surface"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not a run of this routine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/agent-feedback/suggestions/mine": {
+      "get": {
+        "tags": ["agent_feedback"],
+        "summary": "The caller's current ratings of some of their suggestions.",
+        "operationId": "agent_feedback_my_suggestion_feedback",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Comma-separated suggestion ids, at most 100. Ids that aren't the\ncaller's suggestions, or that they haven't rated, are absent from the\nanswer.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFeedbackResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/agent-feedback/suggestions/{suggestion_id}": {
+      "put": {
+        "tags": ["agent_feedback"],
+        "summary": "Rate one of the caller's suggestions.",
+        "operationId": "agent_feedback_rate_suggestion",
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateFeedbackBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not the caller's suggestion, or sent by a program",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": ["agent_feedback"],
+        "summary": "Retract the caller's rating of one of their suggestions.",
+        "operationId": "agent_feedback_retract_suggestion",
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "description": "A UUIDv7 the client mints per action and sends again on retry.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "surface",
+            "in": "query",
+            "description": "Where the response was seen.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Surface"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not the caller's suggestion, or sent by a program",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent feedback is off for the caller"
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/agent-mode-choice": {
       "post": {
         "tags": ["agent-mode-choice"],
@@ -772,11 +1829,16 @@
             }
           },
           "503": {
-            "description": "AI usage validation unavailable; retry later",
+            "description": "AI usage validation unavailable or reply admission busy; retry later",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AiAdmissionErrorBody"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -1770,6 +2832,56 @@
         }
       }
     },
+    "/agent-sessions/{session_id}/code-executions/{execution_id}/cancel": {
+      "post": {
+        "tags": ["agent-sessions"],
+        "summary": "Stop a background job: a person with edit access to its session, never\na program (see [`is_program_run`]). The job settles as cancelled within\nabout a second and wakes the session.",
+        "operationId": "cancel_code_execution_job",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "description": "Owning session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "execution_id",
+            "in": "path",
+            "description": "The background job's execution id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCancel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/agent-sessions/{session_id}/code-executions/{execution_id}/connected-apps": {
       "get": {
         "tags": ["agent-sessions"],
@@ -2264,7 +3376,7 @@
             }
           },
           "503": {
-            "description": "AI usage validation unavailable, or replica draining; retry later",
+            "description": "AI usage validation unavailable, replica draining, or reply admission busy; retry later",
             "content": {
               "application/json": {
                 "schema": {
@@ -3430,6 +4542,166 @@
         }
       }
     },
+    "/agent-sessions/{session_id}/thread-replies": {
+      "get": {
+        "tags": ["agent-sessions"],
+        "summary": "Read whether a session answers unmentioned replies in its thread.",
+        "operationId": "get_agent_session_thread_replies",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "description": "ID of the agent session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionThreadRepliesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["agent-sessions"],
+        "summary": "Pause or resume a session's unmentioned replies in its thread. While paused, the agent\nanswers only messages that mention it. Edit access.",
+        "operationId": "put_agent_session_thread_replies",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "description": "ID of the agent session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSessionThreadRepliesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetSessionThreadRepliesRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The session was not started from a thread",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent-sessions/{session_id}/tool-approvals/{approval_id}": {
       "post": {
         "tags": ["agent-sessions"],
@@ -3534,6 +4806,67 @@
               "text/plain": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-sessions/{session_id}/tool-permissions": {
+      "get": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "The tool permissions that apply in a session: its agent's (for a built-in\npersona, the session owner's) and the agent's restrictions on itself for\nthis session (`sessionRules`).",
+        "operationId": "get_agent_session_tool_permissions",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "description": "ID of the agent session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolPermissions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
                 }
               }
             }
@@ -3739,6 +5072,45 @@
         }
       }
     },
+    "/agent-tool-permissions/catalog": {
+      "get": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "Every group, action and SDK operation an agent permission can name.",
+        "operationId": "get_agent_tool_permission_catalog",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionCatalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Agent permissions are off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent-work-registrations": {
       "get": {
         "tags": ["agent-sessions"],
@@ -3774,6 +5146,296 @@
               "text/plain": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{agent_id}/tool-permissions": {
+      "get": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "An agent's tool permissions: its own when the caller may edit it or is the\nagent, the caller's own settings for a built-in persona.",
+        "operationId": "get_agent_tool_permissions",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "description": "The agent or built-in persona",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolPermissions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "Change an agent's tool permissions in either direction. Only a person\nsigned in to Macro who may edit the agent; for a built-in persona, the\ncaller's own settings.",
+        "operationId": "set_agent_tool_permissions",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "description": "The agent or built-in persona",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolPermissionChanges"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolPermissions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "May not edit the agent, or not a person's own session (needs_person)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "Reset an agent's tool permissions so everything is always allowed. Only a\nperson signed in to Macro who may edit the agent.",
+        "operationId": "reset_agent_tool_permissions",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "description": "The agent or built-in persona",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolPermissions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "May not edit the agent, or not a person's own session (needs_person)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{agent_id}/tool-permissions/tighten": {
+      "post": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "Make an agent's tool permissions stricter. An agent may call this on\nitself; it is saved to the agent when the person it acts for may edit\nit, else to the current session only. Refused when any operation would\nbecome more permissive.",
+        "operationId": "tighten_agent_tool_permissions",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "description": "The agent or built-in persona",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolPermissionChanges"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TightenToolPermissionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The change would make an operation more permissive (would_loosen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
                 }
               }
             }
@@ -4176,6 +5838,84 @@
           },
           "504": {
             "description": ""
+          }
+        }
+      }
+    },
+    "/internal/agent-feedback/events": {
+      "get": {
+        "tags": ["agent_feedback"],
+        "summary": "Every stored rating, change and retraction in `(createdAt, id)` order, a\npage at a time, for evals. Internal API key only.",
+        "operationId": "agent_feedback_export_events",
+        "parameters": [
+          {
+            "name": "afterCreatedAt",
+            "in": "query",
+            "description": "The previous page's `next.afterCreatedAt`; with `afterId`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "description": "The previous page's `next.afterId`; with `afterCreatedAt`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Rows per page, 1 to 1000; 500 when absent.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -4875,6 +6615,11 @@
           }
         }
       },
+      "AgentKind": {
+        "type": "string",
+        "description": "What produced the response.",
+        "enum": ["system_bot", "owned_bot", "teammate"]
+      },
       "AgentMode": {
         "type": "string",
         "description": "Which kind of agent a prompt is sent to.",
@@ -5443,6 +7188,74 @@
           "model": {
             "type": "string",
             "description": "The model slug the agent should switch to."
+          }
+        }
+      },
+      "AgentToolPermissions": {
+        "type": "object",
+        "description": "An agent's permissions as they apply to the caller.",
+        "required": [
+          "agentId",
+          "policyId",
+          "kind",
+          "canEdit",
+          "canTighten",
+          "version",
+          "restricted",
+          "rules",
+          "groups"
+        ],
+        "properties": {
+          "agentId": {
+            "$ref": "#/components/schemas/BotId",
+            "description": "The agent (or persona) id."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The caller may change and reset them."
+          },
+          "canTighten": {
+            "type": "boolean",
+            "description": "The caller may tighten them."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionGroup"
+            },
+            "description": "Every catalog group with its five actions."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ToolPermissionPolicyKind",
+            "description": "Whose settings these are."
+          },
+          "policyId": {
+            "$ref": "#/components/schemas/ToolPermissionPolicyId",
+            "description": "The policy's stable id."
+          },
+          "restricted": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many operations are not always allowed.",
+            "minimum": 0
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionRule"
+            },
+            "description": "The saved settings."
+          },
+          "sessionRules": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionRule"
+            },
+            "description": "The agent's restrictions on itself for this session, when the view is\nof a session."
+          },
+          "version": {
+            "type": "string",
+            "description": "The registry version the resolution used."
           }
         }
       },
@@ -6938,7 +8751,8 @@
           "database",
           "database_row",
           "form",
-          "external_chat"
+          "external_chat",
+          "dashboard"
         ]
       },
       "ErrorResponse": {
@@ -7020,6 +8834,17 @@
             "$ref": "#/components/schemas/ExecutionId",
             "description": "Execution identity."
           },
+          "job": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JobInfo",
+                "description": "Set when this execution runs in the background, past its turn."
+              }
+            ]
+          },
           "result": {
             "description": "JSON returned by the program, if successful."
           },
@@ -7041,7 +8866,56 @@
       "ExecutionStatus": {
         "type": "string",
         "description": "The recorded outcome of a program.",
-        "enum": ["running", "succeeded", "failed", "cancelled", "timed_out"]
+        "enum": [
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled",
+          "timed_out",
+          "interrupted"
+        ]
+      },
+      "ExportCursor": {
+        "type": "object",
+        "description": "Where an export page starts: after this row.",
+        "required": ["afterCreatedAt", "afterId"],
+        "properties": {
+          "afterCreatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last row's `created_at`."
+          },
+          "afterId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The last row's id."
+          }
+        }
+      },
+      "ExportPage": {
+        "type": "object",
+        "description": "One page of the export.",
+        "required": ["items", "next"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackEvent"
+            },
+            "description": "Rows in `(created_at, id)` order."
+          },
+          "next": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExportCursor",
+                "description": "Where the next page starts; absent on the last page."
+              }
+            ]
+          }
+        }
       },
       "ExternalSessionResponse": {
         "type": "object",
@@ -7136,6 +9010,167 @@
           }
         ],
         "description": "Validated suggestions for a particular client draft revision."
+      },
+      "FeedbackErrorBody": {
+        "type": "object",
+        "description": "A failed feedback request's body.",
+        "required": ["message"],
+        "properties": {
+          "code": {
+            "type": ["string", "null"],
+            "description": "A stable code for refusals a client handles: `subject_not_in_container`,\n`not_agent_authored`, `id_taken`, `program_run`."
+          },
+          "message": {
+            "type": "string",
+            "description": "What went wrong."
+          }
+        }
+      },
+      "FeedbackEvent": {
+        "type": "object",
+        "description": "One stored row, as the eval export reads it: ratings, changes and\nretractions alike.",
+        "required": [
+          "id",
+          "userId",
+          "subjectKind",
+          "containerId",
+          "subjectId",
+          "turn",
+          "rating",
+          "note",
+          "surface",
+          "messageParentType",
+          "agentSessionId",
+          "agentBotId",
+          "agentUserId",
+          "agentKind",
+          "harness",
+          "model",
+          "traceId",
+          "createdAt"
+        ],
+        "properties": {
+          "agentBotId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The bot that produced it."
+          },
+          "agentKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentKind",
+                "description": "What kind of agent produced it."
+              }
+            ]
+          },
+          "agentSessionId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The session that produced the response."
+          },
+          "agentUserId": {
+            "type": ["string", "null"],
+            "description": "The teammate account that produced it."
+          },
+          "containerId": {
+            "type": "string",
+            "description": "Session, message parent or routine id."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was written."
+          },
+          "harness": {
+            "type": ["string", "null"],
+            "description": "The session's harness at rating time."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The row's id."
+          },
+          "messageParentType": {
+            "type": ["string", "null"],
+            "description": "For a message, its parent's type."
+          },
+          "model": {
+            "type": ["string", "null"],
+            "description": "The session's model at rating time."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "The note."
+          },
+          "rating": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Rating",
+                "description": "The rating; `None` is a retraction."
+              }
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Session, message or run id."
+          },
+          "subjectKind": {
+            "$ref": "#/components/schemas/SubjectKind",
+            "description": "What kind of response."
+          },
+          "surface": {
+            "$ref": "#/components/schemas/Surface",
+            "description": "Where the response was seen."
+          },
+          "traceId": {
+            "type": ["string", "null"],
+            "description": "The rating request's trace."
+          },
+          "turn": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The turn, for a session reply.",
+            "minimum": 0
+          },
+          "userId": {
+            "type": "string",
+            "description": "Who rated (a Macro user id)."
+          }
+        }
+      },
+      "FeedbackState": {
+        "type": "object",
+        "description": "One person's current feedback on one response.",
+        "required": ["rating", "note", "updatedAt"],
+        "properties": {
+          "note": {
+            "type": ["string", "null"],
+            "description": "The current note."
+          },
+          "rating": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Rating",
+                "description": "The current rating; `None` when there is none or it was retracted."
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the current state was written; `None` when nothing was."
+          }
+        }
       },
       "FileChangeKindDto": {
         "type": "string",
@@ -7324,6 +9359,56 @@
           }
         }
       },
+      "JobCancel": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["outcome"],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": ["requested"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["outcome"],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": ["already_settled"]
+              }
+            }
+          }
+        ],
+        "description": "What asking a job to stop did, as `{\"outcome\": ...}`."
+      },
+      "JobInfo": {
+        "type": "object",
+        "description": "A background job's facts, kept on its execution record.",
+        "required": ["title", "startedAt", "deadline"],
+        "properties": {
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it stops at the latest."
+          },
+          "neverRan": {
+            "type": "boolean",
+            "description": "It settled before its program ever started: nothing ran."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was launched."
+          },
+          "title": {
+            "type": "string",
+            "description": "What the agent called it, shown on its card."
+          }
+        }
+      },
       "Lineage": {
         "oneOf": [
           {
@@ -7456,6 +9541,33 @@
           "direction": {
             "$ref": "#/components/schemas/LogDirectionDto",
             "description": "Which way the frame travelled."
+          }
+        }
+      },
+      "LoosenedOperation": {
+        "type": "object",
+        "description": "An operation a change would have made more permissive.",
+        "required": ["service", "operation", "label", "from", "to"],
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/ToolPermissionState",
+            "description": "Its state before."
+          },
+          "label": {
+            "type": "string",
+            "description": "What it does, for a person."
+          },
+          "operation": {
+            "type": "string",
+            "description": "The raw operationId."
+          },
+          "service": {
+            "type": "string",
+            "description": "The SDK's spec name."
+          },
+          "to": {
+            "$ref": "#/components/schemas/ToolPermissionState",
+            "description": "Its state after."
           }
         }
       },
@@ -7602,6 +9714,51 @@
         },
         "additionalProperties": false
       },
+      "MyFeedback": {
+        "type": "object",
+        "description": "One person's current rating of one response in a container.",
+        "required": ["subjectId", "turn", "rating", "note", "updatedAt"],
+        "properties": {
+          "note": {
+            "type": ["string", "null"],
+            "description": "The note."
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Rating",
+            "description": "The rating."
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The rated session, message or run."
+          },
+          "turn": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "The turn, for a session reply.",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was written."
+          }
+        }
+      },
+      "MyFeedbackResponse": {
+        "type": "object",
+        "description": "The caller's current ratings in one container.",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyFeedback"
+            },
+            "description": "One per rated response; retracted ratings are left out."
+          }
+        }
+      },
       "NoteSuggestions": {
         "type": "object",
         "description": "Editable fields for note inference, before submission and identity resolution.",
@@ -7636,6 +9793,11 @@
           }
         },
         "additionalProperties": false
+      },
+      "PermissionAction": {
+        "type": "string",
+        "description": "What an operation does to its group's data, the unit a person allows,\nasks about or refuses.",
+        "enum": ["create", "read", "update", "destroy", "send"]
       },
       "PermissionAnswer": {
         "oneOf": [
@@ -7902,6 +10064,35 @@
             "description": "The prompt's raw text, present for prompts only. What an edit\nreplaces."
           }
         }
+      },
+      "RateFeedbackBody": {
+        "type": "object",
+        "description": "A rating, or a change to one.",
+        "required": ["id", "rating", "surface"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A UUIDv7 the client mints per action and sends again on retry."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "An optional note, at most 4000 characters; empty means none."
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Rating",
+            "description": "Up or down."
+          },
+          "surface": {
+            "$ref": "#/components/schemas/Surface",
+            "description": "Where the response was seen."
+          }
+        }
+      },
+      "Rating": {
+        "type": "string",
+        "description": "Thumbs up or down.",
+        "enum": ["up", "down"]
       },
       "RecordedCallStatus": {
         "type": "string",
@@ -8305,6 +10496,17 @@
           },
           {
             "type": "object",
+            "description": "Its owner's phone arrived at or left a place it watches.",
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["location"]
+              }
+            }
+          },
+          {
+            "type": "object",
             "description": "An event it watches happened.",
             "required": ["event_id", "type"],
             "properties": {
@@ -8324,7 +10526,7 @@
       },
       "SandboxSize": {
         "type": "string",
-        "description": "Named compute tier for a managed sandbox.\n\nThe API and database store the name. CPU, RAM, and disk live in\n`crates/agent_harness/sandbox_sizes.json`.",
+        "description": "Named compute tier for a managed sandbox.\n\nThe API and database store the name. CPU, RAM, and disk live in\n`crates/agents/agent_harness/sandbox_sizes.json`.",
         "enum": ["small", "default", "large"]
       },
       "SandboxSizeBody": {
@@ -8698,6 +10900,25 @@
         ],
         "description": "Transport representation of a session's status, mirroring\n[`SessionStatus`]."
       },
+      "SessionThreadRepliesResponse": {
+        "type": "object",
+        "description": "Whether a session answers unmentioned replies in the thread it was started from.",
+        "required": ["fromThread", "paused", "canChange"],
+        "properties": {
+          "canChange": {
+            "type": "boolean",
+            "description": "The caller may pause or resume it: edit access to the session."
+          },
+          "fromThread": {
+            "type": "boolean",
+            "description": "The session was started from a thread. Only such a session answers replies there, so\nonly it can be paused."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "The agent answers only messages that mention it."
+          }
+        }
+      },
       "SetAgentSessionArchivedRequest": {
         "type": "object",
         "description": "Request body for archiving or unarchiving an agent session.",
@@ -8706,6 +10927,17 @@
           "archived": {
             "type": "boolean",
             "description": "Archive the session, or restore it."
+          }
+        }
+      },
+      "SetSessionThreadRepliesRequest": {
+        "type": "object",
+        "description": "Pause or resume a session's unmentioned thread replies.",
+        "required": ["paused"],
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "description": "Answer only messages that mention the agent, or resume answering replies."
           }
         }
       },
@@ -8787,6 +11019,25 @@
           }
         }
       },
+      "SubjectKind": {
+        "type": "string",
+        "description": "What kind of response was rated.",
+        "enum": ["agent_session_turn", "message", "routine_run", "suggestion"]
+      },
+      "Surface": {
+        "type": "string",
+        "description": "Where the person saw the response; the only context the client reports.",
+        "enum": [
+          "agents_view",
+          "agent_block",
+          "message_timeline",
+          "message_thread",
+          "routine_run",
+          "suggestion_row",
+          "suggestion_tile",
+          "suggestion_draft"
+        ]
+      },
       "TaskSearchSuggestions": {
         "type": "object",
         "description": "Task facets match the shared search editor; assignee and creator are distinct.",
@@ -8853,6 +11104,21 @@
         },
         "additionalProperties": false
       },
+      "TightenToolPermissionsResponse": {
+        "type": "object",
+        "description": "The result of a tightening.",
+        "required": ["appliedTo", "permissions"],
+        "properties": {
+          "appliedTo": {
+            "$ref": "#/components/schemas/ToolPermissionAppliedTo",
+            "description": "Where it was saved."
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/AgentToolPermissions",
+            "description": "The permissions now."
+          }
+        }
+      },
       "ToolActor": {
         "type": "string",
         "description": "Which authenticated participant's access a tool call requests.",
@@ -8867,6 +11133,337 @@
         "type": "string",
         "description": "Where a held tool call stands once answered.",
         "enum": ["pending", "approved", "denied", "cancelled", "expired"]
+      },
+      "ToolPermissionAction": {
+        "type": "object",
+        "description": "One action of a group, resolved.",
+        "required": ["action", "state", "origin", "tools", "overrides"],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PermissionAction",
+            "description": "The action."
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ToolPermissionOrigin",
+            "description": "`group_action`, `default` or `session`."
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionOverride"
+            },
+            "description": "The operations whose state differs from `state`."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ToolPermissionState",
+            "description": "The state of its operations that have no setting of their own."
+          },
+          "tools": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many operations the group has with this action.",
+            "minimum": 0
+          }
+        }
+      },
+      "ToolPermissionAppliedTo": {
+        "type": "string",
+        "description": "Where a tightening was saved.",
+        "enum": ["agent", "session"]
+      },
+      "ToolPermissionCatalog": {
+        "type": "object",
+        "description": "Every group, action and operation a permission can name.",
+        "required": ["version", "actions", "groups"],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionCatalogAction"
+            },
+            "description": "The five actions, in display order."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionCatalogGroup"
+            },
+            "description": "The groups, in display order."
+          },
+          "version": {
+            "type": "string",
+            "description": "The registry version; the same in every permissions view it resolved."
+          }
+        }
+      },
+      "ToolPermissionCatalogAction": {
+        "type": "object",
+        "description": "An action, as the catalog describes it to a person.",
+        "required": ["action", "name", "description"],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PermissionAction",
+            "description": "The action."
+          },
+          "description": {
+            "type": "string",
+            "description": "What it covers."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its display name, e.g. \"Delete\"."
+          }
+        }
+      },
+      "ToolPermissionCatalogGroup": {
+        "type": "object",
+        "description": "A group and its operations, as the catalog lists them.",
+        "required": ["id", "name", "description", "tools"],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "What it covers."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionCatalogTool"
+            },
+            "description": "Its operations, in registry order."
+          }
+        }
+      },
+      "ToolPermissionCatalogTool": {
+        "type": "object",
+        "description": "One classified SDK operation.",
+        "required": ["service", "operation", "action", "label"],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PermissionAction",
+            "description": "Its action."
+          },
+          "label": {
+            "type": "string",
+            "description": "What it does, for a person."
+          },
+          "operation": {
+            "type": "string",
+            "description": "The raw operationId."
+          },
+          "service": {
+            "type": "string",
+            "description": "The SDK's spec name."
+          }
+        }
+      },
+      "ToolPermissionChange": {
+        "type": "object",
+        "description": "One requested change. `state: None` removes the setting: a tool falls back\nto its group's action, a group's action to always. `always` on a group's\naction removes it too, since that is its default.",
+        "required": ["target"],
+        "properties": {
+          "state": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionState",
+                "description": "The new state, or `null` to remove the setting."
+              }
+            ]
+          },
+          "target": {
+            "$ref": "#/components/schemas/ToolPermissionTarget",
+            "description": "What to change."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ToolPermissionChanges": {
+        "type": "object",
+        "description": "Changes to an agent's permissions.",
+        "required": ["changes"],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionChange"
+            },
+            "description": "Between 1 and 200 changes, applied together."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ToolPermissionError": {
+        "type": "object",
+        "description": "Why a request was refused.",
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "`invalid`, `unknown_target`, `forbidden`, `needs_person`, `not_found`,\n`would_loosen` or `internal`."
+          },
+          "message": {
+            "type": "string",
+            "description": "What went wrong, for a person."
+          },
+          "operations": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/LoosenedOperation"
+            },
+            "description": "For `would_loosen`: the operations the change would have loosened."
+          },
+          "targets": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionTarget"
+            },
+            "description": "For `unknown_target`: the targets the registry does not have."
+          }
+        }
+      },
+      "ToolPermissionGroup": {
+        "type": "object",
+        "description": "One group, resolved.",
+        "required": ["group", "actions"],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionAction"
+            },
+            "description": "All five actions, in display order."
+          },
+          "group": {
+            "type": "string",
+            "description": "The group id."
+          }
+        }
+      },
+      "ToolPermissionOrigin": {
+        "type": "string",
+        "description": "Where an effective state comes from.",
+        "enum": ["tool", "group_action", "default", "session"]
+      },
+      "ToolPermissionOverride": {
+        "type": "object",
+        "description": "An operation whose state differs from its group's action.",
+        "required": ["service", "operation", "label", "state", "origin"],
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "What it does, for a person."
+          },
+          "operation": {
+            "type": "string",
+            "description": "The raw operationId."
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ToolPermissionOrigin",
+            "description": "`tool` or `session`."
+          },
+          "service": {
+            "type": "string",
+            "description": "The SDK's spec name."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ToolPermissionState",
+            "description": "Its effective state."
+          }
+        }
+      },
+      "ToolPermissionPolicyId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "A policy's stable id: the same for as long as the policy exists, whatever\nits owner or settings."
+      },
+      "ToolPermissionPolicyKind": {
+        "type": "string",
+        "description": "Whether the permissions are an owned agent's or the caller's own for a\nbuilt-in persona.",
+        "enum": ["agent", "persona"]
+      },
+      "ToolPermissionRule": {
+        "type": "object",
+        "description": "A stored setting.",
+        "required": ["target", "state", "viaAgent", "updatedAt"],
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ToolPermissionState",
+            "description": "Its state."
+          },
+          "target": {
+            "$ref": "#/components/schemas/ToolPermissionTarget",
+            "description": "What it applies to."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was last set."
+          },
+          "viaAgent": {
+            "type": "boolean",
+            "description": "The agent set it by restricting itself."
+          }
+        }
+      },
+      "ToolPermissionState": {
+        "type": "string",
+        "description": "How an operation may be called. Ordered from most to least permissive, so\n`max` is the more restrictive of two states.",
+        "enum": ["always", "ask", "never"]
+      },
+      "ToolPermissionTarget": {
+        "oneOf": [
+          {
+            "type": "object",
+            "title": "GroupActionTarget",
+            "description": "Every operation of `group` whose action is `action`.",
+            "required": ["group", "action", "kind"],
+            "properties": {
+              "action": {
+                "$ref": "#/components/schemas/PermissionAction",
+                "description": "The action."
+              },
+              "group": {
+                "type": "string",
+                "description": "A registry group id, e.g. `documents`."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["group_action"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "ToolTarget",
+            "description": "One SDK operation.",
+            "required": ["service", "operation", "kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["tool"]
+              },
+              "operation": {
+                "type": "string",
+                "description": "The raw operationId, e.g. `delete_document`."
+              },
+              "service": {
+                "type": "string",
+                "description": "The SDK's spec name, e.g. `storage`."
+              }
+            }
+          }
+        ],
+        "description": "What a stored setting applies to: every operation of a group's action, or\none operation."
       },
       "TriggerOrigin": {
         "oneOf": [
@@ -9285,6 +11882,10 @@
     {
       "name": "voices",
       "description": "Voices agent teammates speak with on calls"
+    },
+    {
+      "name": "agent-tool-permissions",
+      "description": "Which SDK operations an agent's code may call: always, after asking, or never"
     }
   ]
 }

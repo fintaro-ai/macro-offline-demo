@@ -43,6 +43,13 @@ const SETTINGS: Setting[] = [
   },
   {
     tab: 'Shortcuts',
+    title: 'Shortcut profiles',
+    target: 'Shortcut profiles',
+    keywords:
+      'keyboard hotkeys keymap superhuman linear email tasks other app layout',
+  },
+  {
+    tab: 'Shortcuts',
     title: 'Search and command menu shortcuts',
     target: 'Core',
     keywords: 'keyboard hotkeys find create settings chat',
@@ -82,6 +89,12 @@ const SETTINGS: Setting[] = [
     target: 'Display options',
     keywords:
       'display options minimalist classic list rows unread bold divider checkbox density',
+  },
+  {
+    tab: 'Email',
+    title: 'Mark email as read when opened',
+    target: 'Reading',
+    keywords: 'read unread open click automatically manually mark seen',
   },
   {
     tab: 'Email',
@@ -172,6 +185,36 @@ const SETTINGS: Setting[] = [
     keywords: 'hover hints help',
   },
   {
+    tab: 'Dock',
+    title: 'Dock position',
+    target: 'Position',
+    keywords: 'sidebar rail taskbar toolbar move left right top bottom edge',
+  },
+  {
+    tab: 'Dock',
+    title: 'Dock size',
+    target: 'Size',
+    keywords: 'sidebar rail taskbar toolbar small large icons compact',
+  },
+  {
+    tab: 'Dock',
+    title: 'Center dock apps',
+    target: 'Size',
+    keywords: 'dock alignment center middle start taskbar',
+  },
+  {
+    tab: 'Dock',
+    title: 'Dock apps',
+    target: 'Apps',
+    keywords: 'customize sidebar hide show reorder apps more menu',
+  },
+  {
+    tab: 'Dock',
+    title: 'Team logo',
+    target: 'Team logo',
+    keywords: 'brand branding company image upload plus create button dock',
+  },
+  {
     tab: 'Notifications',
     title: 'Notification delivery',
     target: 'Delivery',
@@ -220,6 +263,11 @@ const SETTINGS: Setting[] = [
     keywords: 'workspace slug rename',
   },
   {
+    tab: 'Teams',
+    title: 'Teams',
+    keywords: 'groups departments subteams nested managers join',
+  },
+  {
     tab: 'Team Members',
     title: 'Invite people',
     keywords: 'invite add teammates coworkers colleagues email join team',
@@ -252,6 +300,12 @@ const SETTINGS: Setting[] = [
     title: 'Default link sharing',
     target: 'Default link sharing',
     keywords: 'access public private permission',
+  },
+  {
+    tab: 'Team',
+    title: 'Prevent completing blocked tasks',
+    target: 'Prevent completing blocked tasks',
+    keywords: 'task depends blocking status completed',
   },
   {
     tab: 'Tags',
@@ -314,6 +368,12 @@ const SETTINGS: Setting[] = [
     title: 'Granola',
     target: 'Granola',
     keywords: 'meetings notes transcripts calls import',
+  },
+  {
+    tab: 'Connected',
+    title: 'Dialpad',
+    target: 'Dialpad',
+    keywords: 'phone calls transcripts crm import',
   },
   {
     tab: 'Connected',
@@ -435,6 +495,8 @@ export function searchSettings(
     desktopDownload?: boolean;
     /** Whether search lists the Agent pings notification setting. */
     agentNotifications?: boolean;
+    /** Whether search lists the Dialpad connection (feature-flagged). */
+    dialpad?: boolean;
   } = {}
 ): SettingsSearchResult[] {
   const tokens = words(query);
@@ -461,7 +523,8 @@ export function searchSettings(
         (options.desktopDownload !== false ||
           setting.title !== 'Download the desktop app') &&
         (options.agentNotifications !== false ||
-          setting.eventType !== AGENT_PINGS_EVENT_TYPE)
+          setting.eventType !== AGENT_PINGS_EVENT_TYPE) &&
+        (options.dialpad === true || setting.title !== 'Dialpad')
     ).map((setting) => ({
       ...setting,
       target: settingsTarget(setting.target),

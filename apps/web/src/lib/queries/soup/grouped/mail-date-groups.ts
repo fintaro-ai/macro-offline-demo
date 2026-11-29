@@ -2,7 +2,7 @@ import type { SoupAstItemsData } from '../items';
 import { DATE_GROUP_BUCKETS } from './api';
 import type { GroupMeta } from './types';
 
-/** Matches models_grouping's UTC date buckets; counts describe loaded cached mail. */
+/** Matches grouping_types's UTC date buckets; counts describe loaded cached mail. */
 export function groupCachedMailByDate(
   data: SoupAstItemsData,
   now = new Date()
@@ -13,9 +13,11 @@ export function groupCachedMailByDate(
     now.getUTCMonth(),
     now.getUTCDate()
   );
-  for (const item of Object.values(data.itemsById ?? {})) {
-    if (item.tag !== 'emailThread') continue;
-    const timestamp = new Date(item.data.sortTs);
+  for (const entity of Object.values(data.entitiesById ?? {})) {
+    if (entity.type !== 'email') continue;
+    // A sentinel or missing sort stamp is Invalid Date here, which lands in
+    // "older" as the raw epoch did.
+    const timestamp = new Date(entity.sortTs ?? NaN);
     const day = Date.UTC(
       timestamp.getUTCFullYear(),
       timestamp.getUTCMonth(),
@@ -47,7 +49,7 @@ export function groupCachedMailByDate(
       itemIds: [],
       nextCursor: null,
     };
-    group.itemIds.push(item.data.id);
+    group.itemIds.push(entity.id);
     group.totalCount += 1;
     groups.set(index, group);
   }

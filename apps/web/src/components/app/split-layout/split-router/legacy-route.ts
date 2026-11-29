@@ -6,9 +6,15 @@ import {
   agentsArchiveLocation,
 } from '@app/features/agents-view/archive-navigation';
 import {
+  dashboardContentFromLocation,
+  dashboardLocationFromContent,
+} from '@app/features/agent-dashboards/dashboard-navigation';
+import {
   agentsRouteFromSegments,
   agentsRouteSegments,
 } from '@app/features/agents-view/core/route';
+import { artifactSearch } from '@app/features/block-artifact/artifact-route';
+import { SCENE_PARAM } from '@app/features/block-artifact/core/scenes';
 import { getPreferredCalendarPeriodView } from '@app/features/calendar/calendar-preferences';
 import { isCalendarRange } from '@app/features/calendar-view/calendar-range';
 import {
@@ -254,6 +260,13 @@ export function splitLocationFromContent(
       (content.id === 'agents' && content.params?.agentPage === 'archived'))
   )
     return agentsArchiveLocation();
+  if (
+    content.type === 'component' &&
+    content.id === 'agents' &&
+    content.params?.agentPage === 'connections'
+  ) {
+    return { route: paneRoute({ id: 'view-connections', params: {} }) };
+  }
   // Persisted panes can still contain the old block discriminator.
   if (['routine', 'automation'].includes(content.type))
     return routineLocation(content.id);
@@ -299,6 +312,9 @@ export function splitLocationFromContent(
       ...(search ? { search: { [CALENDAR_SEARCH_NAMESPACE]: search } } : {}),
     };
   }
+
+  const dashboard = dashboardLocationFromContent(content);
+  if (dashboard) return dashboard;
 
   if (content.type === 'pr') {
     return {
@@ -373,6 +389,24 @@ function withCrmCommentTarget(
   };
 }
 
+/** An artifact opened at a scene (a canvas node, a mention) keeps it. */
+function withArtifactScene(
+  content: SplitContent,
+  search: SplitSearchState | undefined
+): SplitSearchState | undefined {
+  const params: Record<string, unknown> | undefined =
+    content.type === 'artifact' && isRecord(content.params)
+      ? content.params
+      : undefined;
+  const scene = params?.[SCENE_PARAM];
+  if (typeof scene !== 'string' || !scene) return search;
+
+  return {
+    ...search,
+    [artifactSearch.namespace]: { [SCENE_PARAM]: [scene] },
+  };
+}
+
 /** Resolve legacy/persisted metadata before it reaches router state. */
 export function resolveContentLocation(
   routes: SplitRoutesManifest,
@@ -408,6 +442,14 @@ export function resolveContentLocation(
     }
   }
   route ??= resolve(splitLocationFromContent(routes, content).route);
+  // Older Connections panes saved the Agents URL alongside their page request.
+  // Upgrade that parent route, but never override a newer explicit destination.
+  if (paneRootMatch(route)?.id === 'view-agents') {
+    const requested = splitLocationFromContent(routes, content);
+    if (paneRootMatch(requested.route)?.id === 'view-connections') {
+      route = resolve(requested.route);
+    }
+  }
   const savedSearch = isRecord(metadataLocation?.search)
     ? (metadataLocation.search as SplitSearchState)
     : undefined;
@@ -420,7 +462,10 @@ export function resolveContentLocation(
       : undefined;
   const messageId = channelParams?.[CHANNEL_URL_PARAMS.message];
   const threadId = channelParams?.[CHANNEL_URL_PARAMS.thread];
-  let contentSearch = withCrmCommentTarget(content, savedSearch);
+  let contentSearch = withArtifactScene(
+    content,
+    withCrmCommentTarget(content, savedSearch)
+  );
   if (typeof messageId === 'string') {
     const channelSearch = { ...savedSearch?.[channelsSearch.namespace] };
     // Message and thread identify one target; never combine two saved opens.
@@ -458,6 +503,9 @@ export function splitContentFromLocation(
       return routineContent(routineId);
     throw new Error('Invalid routine detail split route');
   }
+
+  const dashboard = dashboardContentFromLocation(location);
+  if (dashboard) return dashboard;
 
   if (root.id.startsWith('view-'))
     return { type: 'component', id: root.id.slice('view-'.length) };

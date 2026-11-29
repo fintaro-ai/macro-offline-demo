@@ -1,5 +1,5 @@
-use models_permissions::share_permission::access_level::AccessLevel;
-use models_permissions::share_permission::channel_share_permission::ChannelSharePermissionRow;
+use crate::share_permission::sql_types::AccessLevel;
+use permissions_types::share_permission::channel_share_permission::ChannelSharePermissionRow;
 
 /// Retrieves all ChannelSharePermission rows for a specific channel ID
 /// This is useful for identifying all items shared with a particular channel
@@ -24,7 +24,7 @@ pub async fn get_channel_share_permissions_by_channel_id(
     .map(|row| ChannelSharePermissionRow {
         channel_id: row.channel_id,
         share_permission_id: row.share_permission_id,
-        access_level: row.access_level,
+        access_level: row.access_level.into(),
     })
     .fetch_all(db)
     .await?;
@@ -35,7 +35,7 @@ pub async fn get_channel_share_permissions_by_channel_id(
 #[cfg(test)]
 mod tests {
     use crate::share_permission::channel_permission::get::get_channel_share_permissions_by_channel_id;
-    use models_permissions::share_permission::access_level::AccessLevel;
+    use permissions_types::share_permission::access_level::AccessLevel;
 
     #[sqlx::test(fixtures(path = "../../../fixtures", scripts("channel_share_permissions")))]
     async fn test_get_channel_share_permissions_by_channel_id_c1(

@@ -36,8 +36,14 @@ export default {
     color: 'Symbolfarbe',
     saving: 'Wird gespeichert…',
     saveFailed: 'Symbol konnte nicht geändert werden. Versuchen Sie es erneut.',
-    iconCount: { one: '{{count}} Symbol', other: '{{count}} Symbole' },
-    emojiCount: { one: 'Emoji · {{count}}', other: 'Emoji · {{count}}' },
+    iconCount: {
+      one: '{{count}} Symbol',
+      other: '{{count}} Symbole',
+    },
+    emojiCount: {
+      one: 'Emoji · {{count}}',
+      other: 'Emoji · {{count}}',
+    },
     categories: 'Emoji-Kategorien',
     section_recent: 'Zuletzt verwendet',
     section_work: 'Arbeit',
@@ -1089,10 +1095,16 @@ export default {
     viewActiveWork: 'Aktive Arbeit ansehen',
     dismissActiveWork: 'Schließen',
     recentlyShared: 'Kürzlich geteilt',
-    newActivity: { one: '{{count}} neu', other: '{{count}} neu' },
+    newActivity: {
+      one: '{{count}} neu',
+      other: '{{count}} neu',
+    },
     loadMoreActivity: 'Mehr laden',
     entityType: '{{type}}',
-    verbCount: { one: '{{verb}} (x{{count}})', other: '{{verb}} (x{{count}})' },
+    verbCount: {
+      one: '{{verb}} (x{{count}})',
+      other: '{{verb}} (x{{count}})',
+    },
     showEntityActivity: 'Aktivität für {{name}} anzeigen',
     unseenActivity: 'Neue Aktivität',
     liveActivity: 'Live',
@@ -1238,7 +1250,10 @@ export default {
     searchExact: 'Exakte Übereinstimmung',
     searchJoin: '{{name}} beitreten',
     searchJoinAction: 'Beitreten',
-    searchGuests: { one: '{{count}} Gast', other: '{{count}} Gäste' },
+    searchGuests: {
+      one: '{{count}} Gast',
+      other: '{{count}} Gäste',
+    },
     guestSummaryEmpty: 'Gäste hinzufügen',
     searchEvents: 'Termine suchen',
     backToCalendar: 'Zurück zum Kalender',
@@ -2213,8 +2228,6 @@ export default {
     completeSignIn: 'Anmeldung abschließen',
     claudeSignedIn: 'Mit Claude angemeldet',
     claudeNotSignedIn: 'Claude: nicht angemeldet',
-    claudeSharedAccount:
-      'Alle, die diesen Computer nutzen, können diese Anmeldung verwenden. Sie können sie jederzeit in den claude.ai-Einstellungen widerrufen.',
     claudeCredits: 'Claude: Macro-Credits',
     buying: 'Wird gekauft',
     standard: 'Standard',
@@ -2295,8 +2308,6 @@ export default {
     name: 'Name',
     sizeTitle: 'Macro-Computer holen',
     buy: 'Kaufen',
-    buyReadyHeadsUp:
-      'Er ist in wenigen Sekunden bereit und erscheint in der Liste mit den anderen Computern des Teams.',
     gettingIt: 'Ihr Computer wird geholt…',
     tryAgainPriced: 'Erneut versuchen · {{price}}',
     updateCard: 'Karte aktualisieren',
@@ -3064,6 +3075,7 @@ export default {
       'Dieser Kontakt oder dieses Unternehmen kann nicht mehr bearbeitet werden.',
     contactEditInvalid:
       'Diese Änderung ist nicht möglich. Prüfen Sie den Wert und versuchen Sie es erneut.',
+    saveContact: 'Speichern',
     domain: 'Domain',
     domains: 'Domains',
     addDomain: 'Domain hinzufügen',
@@ -3268,7 +3280,10 @@ export default {
     mergePrimary: 'Primär',
     mergeMovesTo: 'Wird zu {{name}} verschoben',
     mergeMovesNothing: 'Sonst ist nichts damit verknüpft.',
-    mergeMovePeople: { one: '{{count}} Person', other: '{{count}} Personen' },
+    mergeMovePeople: {
+      one: '{{count}} Person',
+      other: '{{count}} Personen',
+    },
     mergeMoveEntries: {
       one: '{{count}} Pipeline-Eintrag',
       other: '{{count}} Pipeline-Einträge',
@@ -3409,7 +3424,10 @@ export default {
     loadingAnswer: 'Antwort wird geladen',
     loadingAnswerValue: 'Antwort wird geladen…',
     answerUnavailable: 'Antwort nicht verfügbar',
-    recordCount: { one: '{{count}} Datensatz', other: '{{count}} Datensätze' },
+    recordCount: {
+      one: '{{count}} Datensatz',
+      other: '{{count}} Datensätze',
+    },
     questionResults: 'Ergebnisse der Frage',
     partialAnswer:
       'Teilantwort: {{tables}} hat das Datenlimit überschritten. Summen sind möglicherweise unvollständig.',
@@ -3421,25 +3439,58 @@ export default {
     true: 'Wahr',
     false: 'Falsch',
     unknownOption: 'Unbekannte Option',
-    peopleCount: { one: '{{count}} Person', other: '{{count}} Personen' },
-    documentCount: { one: '{{count}} Dokument', other: '{{count}} Dokumente' },
-    taskCount: { one: '{{count}} Aufgabe', other: '{{count}} Aufgaben' },
-    channelCount: { one: '{{count}} Kanal', other: '{{count}} Kanäle' },
-    projectCount: { one: '{{count}} Projekt', other: '{{count}} Projekte' },
-    chatCount: { one: '{{count}} Chat', other: '{{count}} Chats' },
-    emailCount: { one: '{{count}} E-Mail', other: '{{count}} E-Mails' },
+    peopleCount: {
+      one: '{{count}} Person',
+      other: '{{count}} Personen',
+    },
+    documentCount: {
+      one: '{{count}} Dokument',
+      other: '{{count}} Dokumente',
+    },
+    taskCount: {
+      one: '{{count}} Aufgabe',
+      other: '{{count}} Aufgaben',
+    },
+    channelCount: {
+      one: '{{count}} Kanal',
+      other: '{{count}} Kanäle',
+    },
+    projectCount: {
+      one: '{{count}} Projekt',
+      other: '{{count}} Projekte',
+    },
+    chatCount: {
+      one: '{{count}} Chat',
+      other: '{{count}} Chats',
+    },
+    emailCount: {
+      one: '{{count}} E-Mail',
+      other: '{{count}} E-Mails',
+    },
     companyCount: {
       one: '{{count}} Unternehmen',
       other: '{{count}} Unternehmen',
     },
-    contactCount: { one: '{{count}} Kontakt', other: '{{count}} Kontakte' },
-    callCount: { one: '{{count}} Call', other: '{{count}} Calls' },
-    eventCount: { one: '{{count}} Termin', other: '{{count}} Termine' },
+    contactCount: {
+      one: '{{count}} Kontakt',
+      other: '{{count}} Kontakte',
+    },
+    callCount: {
+      one: '{{count}} Call',
+      other: '{{count}} Calls',
+    },
+    eventCount: {
+      one: '{{count}} Termin',
+      other: '{{count}} Termine',
+    },
     linkedRecordCount: {
       one: '{{count}} verknüpfter Datensatz',
       other: '{{count}} verknüpfte Datensätze',
     },
-    itemCount: { one: '{{count}} Element', other: '{{count}} Elemente' },
+    itemCount: {
+      one: '{{count}} Element',
+      other: '{{count}} Elemente',
+    },
     chartTitle: '{{values}} nach {{label}}',
     chartTitleSplit: '{{values}} nach {{label}} und {{split}}',
     chartOther: 'Sonstige',
@@ -3541,12 +3592,18 @@ export default {
     peoplePlaceholder: 'Personen, Unternehmen oder Domains hinzufügen',
     labels: 'Labels',
     labelsPlaceholder: 'Nach Label filtern...',
-    moreLabels: { one: '{{count}} weitere', other: '{{count}} weitere' },
+    moreLabels: {
+      one: '{{count}} weitere',
+      other: '{{count}} weitere',
+    },
     addLabelsPlaceholder: 'Labels hinzufügen',
     unavailableLabel: 'Nicht verfügbares Label',
     addEntry: '„{{entry}}“ hinzufügen',
     removeEntry: '{{entry}} entfernen',
-    domainContacts: { one: '{{count}} Kontakt', other: '{{count}} Kontakte' },
+    domainContacts: {
+      one: '{{count}} Kontakt',
+      other: '{{count}} Kontakte',
+    },
     matchFrom: 'Abgleichen in',
     advancedSettings: 'Erweiterte Einstellungen',
     fieldFrom: 'Von',
@@ -3568,7 +3625,10 @@ export default {
     notDone: 'Nicht erledigt',
     doneOnly: 'Erledigt',
     received: 'Letzte Aktivität',
-    lastDays: { one: 'Letzter Tag', other: 'Letzte {{count}} Tage' },
+    lastDays: {
+      one: 'Letzter Tag',
+      other: 'Letzte {{count}} Tage',
+    },
     inboxes: 'Postfächer',
     inboxesHint: 'Ohne Auswahl gelten alle Postfächer.',
     has: 'Enthält',
@@ -3681,7 +3741,10 @@ export default {
     copyBranchNameCommand: 'Branch-Namen kopieren',
     copyId: 'ID kopieren',
     share: 'Teilen',
-    shareCommand: { one: 'Teilen', other: 'Elemente teilen' },
+    shareCommand: {
+      one: 'Teilen',
+      other: 'Elemente teilen',
+    },
     downloadDocx: 'Herunterladen',
     downloadEml: '.eml herunterladen',
     downloadEmlFailed:
@@ -4272,10 +4335,12 @@ export default {
   },
   importJobs: {
     trayLabel: 'Importe',
-    summary: { one: '{{count}} Import', other: '{{count}} Importe' },
+    summary: {
+      one: '{{count}} Import',
+      other: '{{count}} Importe',
+    },
     showImports: 'Importe anzeigen',
     hideImports: 'Importe ausblenden',
-    openImport: 'Import aus {{source}} öffnen',
     dismissImport: 'Import aus {{source}} ausblenden',
     scanningPages: {
       one: '{{count}} Seite wird gescannt',
@@ -4376,9 +4441,18 @@ export default {
     routineSwitch: '„{{title}}“ ausführen',
     openInChat: 'Chat öffnen',
     ageNow: 'jetzt',
-    ageMinutes: { one: '{{count}} Min.', other: '{{count}} Min.' },
-    ageDays: { one: '{{count}} Tag', other: '{{count}} Tage' },
-    ageHours: { one: '{{count}} Stunde', other: '{{count}} Stunden' },
+    ageMinutes: {
+      one: '{{count}} Min.',
+      other: '{{count}} Min.',
+    },
+    ageDays: {
+      one: '{{count}} Tag',
+      other: '{{count}} Tage',
+    },
+    ageHours: {
+      one: '{{count}} Stunde',
+      other: '{{count}} Stunden',
+    },
     waitingDays: {
       one: 'wartet seit {{count}} Tag',
       other: 'wartet seit {{count}} Tagen',
@@ -4653,8 +4727,14 @@ export default {
     kindOther: 'Benachrichtigung',
     stackShow: 'Benachrichtigungen einblenden',
     stackHide: 'Benachrichtigungen ausblenden',
-    stackMore: { one: 'und {{count}} weitere', other: 'und {{count}} weitere' },
-    stackShowMore: { one: '{{count}} weitere', other: '{{count}} weitere' },
+    stackMore: {
+      one: 'und {{count}} weitere',
+      other: 'und {{count}} weitere',
+    },
+    stackShowMore: {
+      one: '{{count}} weitere',
+      other: '{{count}} weitere',
+    },
     stackHideShort: 'Ausblenden',
     markedDone: {
       one: 'Als erledigt markiert',
@@ -4733,7 +4813,10 @@ export default {
     loadingUsername: 'Benutzername wird geladen…',
     usernameUnavailable: 'Benutzername nicht verfügbar',
     noUsername: 'Kein Benutzername',
-    shareCount: { one: '{{count}} Freigabe', other: '{{count}} Freigaben' },
+    shareCount: {
+      one: '{{count}} Freigabe',
+      other: '{{count}} Freigaben',
+    },
     copyUsername: 'Benutzername kopieren',
     event_create: 'Eintrag erstellt',
     event_update: 'Eintrag aktualisiert',
@@ -4961,8 +5044,14 @@ export default {
     importSource_bitwarden_json: 'Bitwarden-JSON',
     importSource_bitwarden_csv: 'Bitwarden-CSV',
     importSource_bitwarden_zip: 'Bitwarden-Export (.zip)',
-    importItems: { one: '{{count}} Eintrag', other: '{{count}} Einträge' },
-    importFolderCount: { one: '{{count}} Ordner', other: '{{count}} Ordner' },
+    importItems: {
+      one: '{{count}} Eintrag',
+      other: '{{count}} Einträge',
+    },
+    importFolderCount: {
+      one: '{{count}} Ordner',
+      other: '{{count}} Ordner',
+    },
     importResumed:
       'Ein früherer Import dieser Datei wird fortgesetzt, am selben Ort und mit denselben Datenschutzeinstellungen. Bereits importierte Einträge werden nicht erneut hinzugefügt.',
     importRestarted:
@@ -5131,8 +5220,14 @@ export default {
     someInboxesChecked: 'Läuft nur für E-Mails an die ausgewählten Postfächer.',
     noInboxesChecked:
       'Keines ausgewählt: läuft für E-Mails an alle Postfächer, Ihre eigenen und die mit Ihnen geteilten.',
-    inboxCount: { one: '{{count}} Postfach', other: '{{count}} Postfächer' },
-    yourInboxes: { one: 'Ihr Postfach', other: 'Ihre Postfächer' },
+    inboxCount: {
+      one: '{{count}} Postfach',
+      other: '{{count}} Postfächer',
+    },
+    yourInboxes: {
+      one: 'Ihr Postfach',
+      other: 'Ihre Postfächer',
+    },
     labels: 'Labels',
     anyLabel: 'Beliebiges Label',
     chooseLabels: 'Labels auswählen',
@@ -5145,7 +5240,10 @@ export default {
     noLabelMatches: 'Kein passendes Label.',
     noLabels: 'Ihre Postfächer haben noch keine Labels.',
     eitherLabel: '{{first}} oder {{second}}',
-    labelCount: { one: '{{count}} Label', other: '{{count}} Labels' },
+    labelCount: {
+      one: '{{count}} Label',
+      other: '{{count}} Labels',
+    },
   },
   routineMenu: {
     runNow: 'Jetzt ausführen',
@@ -5214,7 +5312,10 @@ export default {
       'Noch keine Routinevorschläge. Mit wachsendem Arbeitsbereich erscheinen hier neue Ideen.',
     discover: 'Entdecken',
     suggestedForYou: 'Für Sie vorgeschlagen',
-    more: { one: '{{count}} weitere', other: '{{count}} weitere' },
+    more: {
+      one: '{{count}} weitere',
+      other: '{{count}} weitere',
+    },
     inDiscover: 'In „Entdecken“',
     moreInDiscover: {
       one: '{{count}} weitere in „Entdecken“',
@@ -5282,8 +5383,6 @@ export default {
     priceBreakdown: 'Preisaufschlüsselung',
     catalogPrice:
       'Neue Computer: {{price}}. Ihr abonnierter Preis bleibt erhalten.',
-    proration:
-      'Wird Ihrem Team-Abonnement hinzugefügt, anteilig für den Rest dieses Abrechnungszeitraums.',
     noCharge: 'Ihrem Team-Abonnement werden keine Kosten hinzugefügt.',
     invoiceNote:
       'Aktuelle wiederkehrende Kosten. Anteilige Beträge, Gutschriften und Steuern können Ihre nächste Rechnung ändern.',
@@ -5350,7 +5449,10 @@ export default {
       one: 'Teilen, {{count}} Zugriffsanfrage',
       other: 'Teilen, {{count}} Zugriffsanfragen',
     },
-    pendingRequests: { one: '{{count}} Anfrage', other: '{{count}} Anfragen' },
+    pendingRequests: {
+      one: '{{count}} Anfrage',
+      other: '{{count}} Anfragen',
+    },
     yourRuntimes: 'Ihre Rechner',
     teammatesRuntimes: 'Rechner von Teammitgliedern',
     teammatesRuntimesHint:
@@ -5654,7 +5756,10 @@ export default {
     badgeViewer: 'Betrachter',
   },
   subRoutines: {
-    count: { one: '{{count}} Unterroutine', other: '{{count}} Unterroutinen' },
+    count: {
+      one: '{{count}} Unterroutine',
+      other: '{{count}} Unterroutinen',
+    },
     toggle: {
       one: '{{count}} Unterroutine ein- oder ausblenden',
       other: '{{count}} Unterroutinen ein- oder ausblenden',
@@ -5695,7 +5800,10 @@ export default {
     viewTabNext: 'Nächster Tab',
     viewTabPrevious: 'Vorheriger Tab',
     viewTabGoTo: 'Zu {{label}}',
-    splitCount: { one: '{{count}} Bereich', other: '{{count}} Bereiche' },
+    splitCount: {
+      one: '{{count}} Bereich',
+      other: '{{count}} Bereiche',
+    },
     recordSections: 'Ansicht wechseln',
     recordSection: 'Ansicht: {{section}}',
     'record-overview': 'Übersicht',
@@ -5737,6 +5845,7 @@ export default {
     voiceInvalid: 'Diese Stimme ist nicht verfügbar. Wählen Sie eine andere.',
     voiceSaveFailed:
       'Die Stimme konnte nicht gespeichert werden. Ihre Auswahl bleibt erhalten; versuchen Sie es erneut.',
+    computer: 'Computer',
     giveItAComputer: 'Eigenen Computer zuweisen',
     chargeAdded:
       'Ein eigener Computer, immer eingeschaltet. {{price}} wird anteilig für den Rest dieses Abrechnungszeitraums zu Ihrem Team-Abo hinzugefügt. Der Platz des Agents kostet nichts extra.',
@@ -5782,12 +5891,10 @@ export default {
     retrySetup: 'Erneut versuchen',
     retryFailed:
       'Die Einrichtung von {{name}} konnte nicht erneut gestartet werden. Versuchen Sie es erneut.',
-    readyNotice: '{{name}} ist bereit',
     readyNoticeBody: 'Schreiben Sie {{name}} eine Nachricht, um loszulegen.',
     failedNotice: '{{name}} konnte nicht eingerichtet werden',
     failedNoticeBody:
       'Versuchen Sie es in der Zeile von {{name}} unter „Mitglieder“ erneut.',
-    messageAgent: 'Nachricht an {{name}}',
     openDirectMessageFailed:
       'Die Unterhaltung konnte nicht geöffnet werden. Versuchen Sie es erneut.',
     connectClaude: 'Claude-Abo verbinden',
@@ -5818,6 +5925,8 @@ export default {
       '{{name}} meldet sich von Claude ab und nutzt die Macro-Credits Ihres Teams.',
     useCreditsFailed:
       '{{name}} konnte nicht auf Macro-Credits umgestellt werden. Versuchen Sie es erneut.',
+    agent: 'Agent',
+    name: 'Name',
   },
   teamMembers: {
     owner: 'Inhaber',
@@ -5932,7 +6041,10 @@ export default {
       one: '{{count}} von {{total}}',
       other: '{{count}} von {{total}}',
     },
-    taskCount: { one: '{{count}} Aufgabe', other: '{{count}} Aufgaben' },
+    taskCount: {
+      one: '{{count}} Aufgabe',
+      other: '{{count}} Aufgaben',
+    },
     summaryIncomplete:
       'Dieses Projekt hat mehr Aufgaben, als ein Bericht zählen kann, daher fehlen einige in diesen Summen.',
     noTimeInPeriod: 'In diesem Zeitraum keine Zeit erfasst',
@@ -6097,13 +6209,11 @@ export default {
     folders: 'Ordner',
     myTasks: 'Meine Aufgaben',
     allTasks: 'Alle Aufgaben',
-    createdByMe: 'Von mir erstellt',
     projects: 'Projekte',
     myProjects: 'Meine Projekte',
     allProjects: 'Alle Projekte',
     taskViews: 'Aufgabenansichten',
     projectViews: 'Projektansichten',
-    projectsCreatedByMe: 'Von mir erstellte Projekte',
     newProject: 'Neues Projekt',
     recent: 'Zuletzt',
     people: 'Personen',
@@ -6199,7 +6309,10 @@ export default {
     allInboxes: 'Alle Postfächer',
     noInboxes: 'Keine Postfächer',
     oneInbox: '1 Postfach',
-    inboxCount: { one: '{{count}} Postfach', other: '{{count}} Postfächer' },
+    inboxCount: {
+      one: '{{count}} Postfach',
+      other: '{{count}} Postfächer',
+    },
     inboxes: 'Postfächer',
     searchInboxes: 'Postfächer suchen...',
     connectAnotherAccount: 'Weiteres Konto verbinden',

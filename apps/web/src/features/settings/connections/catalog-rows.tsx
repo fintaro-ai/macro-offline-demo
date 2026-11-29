@@ -1,3 +1,4 @@
+import { createImportSources } from '@app/features/connector-import/primitives/provider-flags';
 import { useInfiniteScrollSentinel } from '@app/lib/primitives/infinite-scroll-sentinel';
 import { toast } from '@core/component/Toast/Toast';
 import { ConnectorIcon } from '@core/connectors/ConnectorIcon';
@@ -10,6 +11,7 @@ import { type Accessor, createSignal, For, Show } from 'solid-js';
 import { ConnectAction } from '../integration-ui';
 import { connectorDescription, ImportAction } from './import-action';
 import { IntegrationListRow } from './integrations-list';
+import { OrgSetupNote } from './org-setup-note';
 
 /** The directory's categories for an app, at most two. */
 function catalogCategories(entry: CatalogApp): string[] {
@@ -88,6 +90,7 @@ export function CatalogRows(props: {
 
 function CatalogRow(props: { entry: CatalogApp }) {
   const name = () => props.entry.name;
+  const importSource = createImportSources();
   const { connect, busy } = createConnectAction({
     key: () => props.entry.key,
     name,
@@ -105,7 +108,12 @@ function CatalogRow(props: { entry: CatalogApp }) {
       }
       name={name()}
       kind="mcp"
-      description={connectorDescription(props.entry.slug, name())}
+      description={connectorDescription(importSource(props.entry.slug), name())}
+      note={
+        <Show when={props.entry.orgSetup}>
+          {(setup) => <OrgSetupNote setup={setup()} />}
+        </Show>
+      }
       categories={catalogCategories(props.entry)}
       status="available"
     >

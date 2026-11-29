@@ -25,10 +25,14 @@ interface ImportMetaEnv {
   /** `true` logs each `perfMark` as a `[perf]` console line. */
   readonly VITE_PERF_LOG?: string;
   readonly VITE_ENABLE_REMINDERS?: string;
+  readonly VITE_ENABLE_HOTKEY_PROFILES?: string;
+  readonly VITE_ENABLE_AI_BUDDY_MASCOT?: string;
   readonly VITE_ENABLE_TASK_TEMPLATES?: string;
   readonly VITE_ENABLE_TASK_START_DATE?: string;
   readonly VITE_ENABLE_TIME_TRACKING?: string;
+  readonly VITE_ENABLE_FUSION_IMPORT?: string;
   readonly VITE_ENABLE_ENTITY_APPEARANCE?: string;
+  readonly VITE_ENABLE_AGENT_DASHBOARDS?: string;
   readonly VITE_ENABLE_AGENT_NOTIFICATIONS?: string;
   readonly VITE_ENABLE_ROUTINE_SHARING?: string;
   readonly VITE_ENABLE_EVENT_ROUTINES?: string;
@@ -37,6 +41,7 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_ROUTINE_BACKGROUND_DRAFTS?: string;
   readonly VITE_ENABLE_ROUTINE_SUGGESTIONS?: string;
   readonly VITE_ENABLE_SUGGESTIONS?: string;
+  readonly VITE_ENABLE_AGENT_RESPONSE_FEEDBACK?: string;
   readonly VITE_ENABLE_CHAT_SIDEBAR_SECTIONS?: string;
   readonly VITE_ENABLE_CHANNEL_NOTIFICATION_SETTINGS?: string;
   readonly VITE_ENABLE_CHAT_SIDEBAR_SECTION_RESIZE?: string;
@@ -45,6 +50,8 @@ interface ImportMetaEnv {
   readonly VITE_DISABLE_CRM_CONTACT_SEARCH?: string;
   readonly VITE_ENABLE_CONTACT_LISTS?: string;
   readonly VITE_ENABLE_WHATSAPP_LINKED?: string;
+  readonly VITE_ENABLE_LINK_PREVIEWS?: string;
+  readonly VITE_ENABLE_DATABASE_ROW_SEARCH?: string;
 }
 
 interface ImportMeta {

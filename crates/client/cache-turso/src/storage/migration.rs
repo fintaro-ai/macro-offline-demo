@@ -106,7 +106,7 @@ pub(super) fn run_steps(
     let mut committed = 0_u32;
     for step in steps.iter().filter(|step| step.from >= stored) {
         let target = step.from + 1;
-        driver::write_transaction(connection, || {
+        driver::write_transaction(connection, driver::Durability::Cache, || {
             (step.apply)(connection)?;
             driver::execute(
                 connection,
@@ -221,15 +221,19 @@ pub mod test_hooks {
     pub fn rewrite_as_storage_12(storage: &mut TursoStorage) -> Result<(), TursoStorageError> {
         storage.require_healthy()?;
         let connection = storage.connection();
-        storage.latch_result(driver::write_transaction(&connection, || {
-            for sql in [
-                "DROP TABLE cache_schema",
-                "UPDATE meta SET value = '12' WHERE key = 'storage_schema_version'",
-            ] {
-                driver::execute(&connection, sql, Vec::new())?;
-            }
-            Ok(())
-        }))
+        storage.latch_result(driver::write_transaction(
+            &connection,
+            driver::Durability::Cache,
+            || {
+                for sql in [
+                    "DROP TABLE cache_schema",
+                    "UPDATE meta SET value = '12' WHERE key = 'storage_schema_version'",
+                ] {
+                    driver::execute(&connection, sql, Vec::new())?;
+                }
+                Ok(())
+            },
+        ))
     }
 
     /// Rewrites a database of this build as the last storage 11 build left
@@ -242,7 +246,7 @@ pub mod test_hooks {
     pub fn rewrite_as_storage_11(storage: &mut TursoStorage) -> Result<(), TursoStorageError> {
         storage.require_healthy()?;
         let connection = storage.connection();
-        storage.latch_result(driver::write_transaction(&connection, || {
+        storage.latch_result(driver::write_transaction(&connection, driver::Durability::Cache, || {
             for sql in [
                 "DROP TABLE cache_schema",
                 "DROP INDEX records_contacts_cover_idx",
@@ -268,9 +272,11 @@ pub mod test_hooks {
     ) -> Result<(), TursoStorageError> {
         storage.require_healthy()?;
         let connection = storage.connection();
-        storage.latch_result(driver::write_transaction(&connection, || {
-            rewind(&connection, part)
-        }))
+        storage.latch_result(driver::write_transaction(
+            &connection,
+            driver::Durability::Cache,
+            || rewind(&connection, part),
+        ))
     }
 
     fn rewind(connection: &Db, part: Storage11DerivedState) -> Result<(), TursoStorageError> {
@@ -303,19 +309,47 @@ pub mod test_hooks {
         }
     }
 
+    /// Leaves the Mail attachment facts as a build without them leaves a cache
+    /// it wrote: no document has them, and the derived-sort rule list has no
+    /// entry for them, so the next open of this build has every batch to
+    /// write. The storage itself goes on as it was opened. Only other crates'
+    /// tests call it.
+    #[cfg(feature = "migration-test-hooks")]
+    pub fn forget_attachment_facts(storage: &mut TursoStorage) -> Result<(), TursoStorageError> {
+        storage.require_healthy()?;
+        let connection = storage.connection();
+        storage.latch_result(driver::write_transaction(&connection, || {
+            for table in ["exact_facts", "optimistic_exact_facts"] {
+                driver::execute(
+                    &connection,
+                    &format!("DELETE FROM {table} WHERE attribute = ?1"),
+                    vec![text(item_filter_index::mail::ATTACHMENT_ATTRIBUTE)],
+                )?;
+            }
+            super::super::derived_sorts::save_attachment_position(
+                &connection,
+                Some(super::super::mail_attachments::Position::Queue),
+            )
+        }))
+    }
+
     /// Adds a table no storage version has, so the next open of this
     /// database must reset it.
     pub fn add_unknown_table(storage: &mut TursoStorage) -> Result<(), TursoStorageError> {
         storage.require_healthy()?;
         let connection = storage.connection();
-        storage.latch_result(driver::write_transaction(&connection, || {
-            driver::execute(
-                &connection,
-                "CREATE TABLE unknown_to_every_version (value INTEGER)",
-                Vec::new(),
-            )?;
-            Ok(())
-        }))
+        storage.latch_result(driver::write_transaction(
+            &connection,
+            driver::Durability::Cache,
+            || {
+                driver::execute(
+                    &connection,
+                    "CREATE TABLE unknown_to_every_version (value INTEGER)",
+                    Vec::new(),
+                )?;
+                Ok(())
+            },
+        ))
     }
 
     thread_local! {

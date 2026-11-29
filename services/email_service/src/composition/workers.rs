@@ -5,11 +5,11 @@ use crm::outbound::companies_repo::CompaniesRepositoryImpl;
 use crm::outbound::unfurl_resolver::UnfurlCompanyMetadataResolver;
 use macro_event_broker::{KafkaEventPublisher, MacroEventBrokerService};
 use notification::domain::service::SqsNotificationIngress;
-use notification::outbound::queue::SqsQueue;
-use tokio_util::task::TaskTracker;
+use notification_outbound::queue::SqsQueue;
 
 /// The event broker used by pubsub workers, with publish tasks tracked for graceful shutdown.
-pub type PubSubEventBroker = MacroEventBrokerService<KafkaEventPublisher, TaskTracker>;
+pub type PubSubEventBroker =
+    MacroEventBrokerService<KafkaEventPublisher, macro_event_broker::TrackedSpawner>;
 
 /// The concrete notification ingress service type.
 pub type NotificationIngressType = SqsNotificationIngress<SqsQueue>;

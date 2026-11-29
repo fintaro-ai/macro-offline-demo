@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { agentImportHandoff } from './agent-handoff';
-import { IMPORT_CATEGORIES } from './catalog';
+import { catalogFlags, IMPORT_CATEGORIES, withProviders } from './catalog';
 
 describe('agent import handoff', () => {
   it('asks before creating and never writes back to the source', () => {
     const crm = IMPORT_CATEGORIES.crm;
-    const salesforce = crm.providers.find(
-      (p) => p.appSlug === 'salesforce_rest_api'
-    )!;
-    const handoff = agentImportHandoff(crm, salesforce);
+    const close = crm.providers.find((p) => p.appSlug === 'close')!;
+    const handoff = agentImportHandoff(crm, close);
     expect(handoff.input).toBe(
-      'Import my most recent companies and contacts from Salesforce into the Macro CRM.'
+      'Import my most recent companies and contacts from Close into the Macro CRM.'
     );
     expect(handoff.instructions).toContain('ask which ones to bring over');
     expect(handoff.instructions).toContain('CreateCompany');
@@ -27,33 +25,86 @@ describe('agent import handoff', () => {
     expect(handoff.instructions).not.toContain('CreateImportEntity');
   });
 
+  it("imports Salesforce through Macro's CRM importer", () => {
+    const crm = IMPORT_CATEGORIES.crm;
+    const salesforce = crm.providers.find(
+      (p) => p.appSlug === 'salesforce_rest_api'
+    )!;
+    const handoff = agentImportHandoff(crm, salesforce);
+    expect(handoff.input).toBe('Import my Salesforce CRM into Macro.');
+    expect(handoff.instructions).toContain('ImportFromSalesforce');
+    expect(handoff.instructions).not.toContain('CreateCompany');
+    expect(handoff.instructions).not.toContain('CreateImportEntity');
+  });
+
   it("imports the Notion workspace through Macro's importer", () => {
     const files = IMPORT_CATEGORIES.files;
     const notion = files.providers.find((p) => p.appSlug === 'notion')!;
     const handoff = agentImportHandoff(files, notion);
     expect(handoff.input).toBe('Import my Notion workspace into Macro.');
-    expect(handoff.instructions).toContain('ImportFromNotion');
-    expect(handoff.instructions).not.toContain('CreateImportEntity');
+    expect(handoff.instructions).toContain('macro.imports.notion');
+    expect(handoff.instructions).not.toMatch(
+      /ImportFromNotion|ImportNotionPage/
+    );
+  });
+
+  it("imports Fusion designs through Macro's Fusion importer", () => {
+    const files = IMPORT_CATEGORIES.files;
+    const fusion = files.providers.find((p) => p.appSlug === 'autodesk')!;
+    const handoff = agentImportHandoff(files, fusion);
+    expect(handoff.input).toBe('Import my Fusion designs into Macro.');
+    expect(handoff.instructions).toContain('ImportFromFusion');
+    expect(handoff.instructions).toContain('browse');
+    expect(handoff.instructions).toContain('nextCursor');
+    expect(handoff.instructions).toContain('never edit or delete');
+    expect(handoff.instructions).not.toContain('CreateDocument');
   });
 
   it('uses the reviewed Linear importer', () => {
     const tasks = IMPORT_CATEGORIES.tasks;
     const linear = tasks.providers.find((p) => p.appSlug === 'linear')!;
     const { instructions } = agentImportHandoff(tasks, linear);
-    expect(instructions).toContain('ImportFromLinear');
-    expect(instructions).not.toContain('CreateImportEntity');
+    expect(instructions).toContain('macro.imports.linear');
+    expect(instructions).not.toContain('ImportFromLinear');
   });
 
   it('uses the reviewed Jira importer', () => {
     const tasks = IMPORT_CATEGORIES.tasks;
     const jira = tasks.providers.find((p) => p.appSlug === 'jira')!;
-    expect(agentImportHandoff(tasks, jira).instructions).toContain(
-      'ImportFromJira'
-    );
+    const { instructions } = agentImportHandoff(tasks, jira);
+    expect(instructions).toContain('macro.imports.jira');
+    expect(instructions).not.toContain('ImportFromJira');
+  });
+
+  it('keeps the Slack ledger through macro.imports', () => {
+    const channels = IMPORT_CATEGORIES.channels;
+    const slack = channels.providers.find((p) => p.ledger === 'slack')!;
+    const { instructions } = agentImportHandoff(channels, slack);
+    expect(instructions).toContain('macro.imports.list');
+    expect(instructions).toContain('macro.imports.recordImported');
+    expect(instructions).not.toMatch(/ListImportEntities|CreateImportEntity/);
   });
 });
 
 describe('import catalog', () => {
+  it('gates Autodesk Fusion on its rollout flag', () => {
+    const fusion = IMPORT_CATEGORIES.files.providers.find(
+      (p) => p.appSlug === 'autodesk'
+    );
+    expect(fusion?.flag?.key).toBe('enable-fusion-import');
+    expect(catalogFlags().map((flag) => flag.key)).toContain(
+      'enable-fusion-import'
+    );
+  });
+
+  it('keeps a category unchanged when every provider is shown', () => {
+    const files = IMPORT_CATEGORIES.files;
+    expect(withProviders(files, () => true)).toBe(files);
+    expect(
+      withProviders(files, (p) => !p.flag).providers.map((p) => p.appSlug)
+    ).not.toContain('autodesk');
+  });
+
   it('gives every category unique providers led by a ledger source where one exists', () => {
     for (const config of Object.values(IMPORT_CATEGORIES)) {
       const slugs = config.providers.map((p) => p.appSlug);

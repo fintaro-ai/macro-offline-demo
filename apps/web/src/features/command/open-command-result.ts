@@ -1,3 +1,4 @@
+import { openDatabaseRow } from '@app/features/block-database/open-row';
 import { openChatWithMessage } from '@app/features/chat/ChatWithAgentButton';
 import { searchTypeOperator } from '@app/features/next-soup/core/search-operator-filters';
 import { createGlobalSearchOpener } from '@app/features/next-soup/open-search';
@@ -19,6 +20,7 @@ import { categorySearchIndex } from './category-search-filters';
 import {
   type CommandMenuItem,
   isAskAiItem,
+  isDatabaseRowItem,
   isEntityItem,
   isSearchItem,
   isUserItem,
@@ -137,6 +139,14 @@ export function createCommandResultOpener(
 
     if (isAskAiItem(item)) {
       fireAndForget(openChatWithMessage(item.query), 'command-menu');
+      return true;
+    }
+
+    if (isDatabaseRowItem(item)) {
+      fireAndForget(
+        openDatabaseRow(item.data, { openInNewSplit, referredFrom }),
+        'command-menu'
+      );
       return true;
     }
 

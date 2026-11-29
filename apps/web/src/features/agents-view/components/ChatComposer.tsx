@@ -10,6 +10,7 @@ import { InputProvider } from '@channel/Input/context';
 import { Input } from '@channel/Input/Input';
 import type { InputAttachmentData, InputCommands } from '@channel/Input/types';
 import { getAttachmentKindFromFile } from '@channel/Input/utils/file-helpers';
+import { useOwnAgentMentionTransform } from '@channel/use-own-agent-mention-users';
 import { useMacroMentionLinkResolver } from '@components/app/split-layout/split-router/mention-links';
 import { preloadAgentFold } from '@core/agent-fold/client';
 import { createComposerItemDrop } from '@core/component/AI/primitives/create-composer-item-drop';
@@ -21,7 +22,9 @@ import {
   TYPE_SKILL_SYMBOL_COMMAND,
 } from '@core/component/LexicalMarkdown/plugins';
 import { createComposerLayout } from '@core/component/LexicalMarkdown/utils/create-composer-layout';
+import type { AgentMentionItem } from '@core/component/LexicalMarkdown/utils/mentionsUtils';
 import { toast } from '@core/component/Toast/Toast';
+import { keepToastsClearOf } from '@core/component/Toast/toast-clearance';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { useTouchOutsideToDismissKeyboard } from '@core/mobile/useTouchOutsideToDismissKeyboard';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -78,6 +81,9 @@ export function ChatComposer(props: {
   settingsPlacement?: 'inside' | 'below';
   drawerOpen?: boolean;
   placeholder?: string;
+  /** Agents `@` can switch to, where the composer still has an agent to pick. */
+  agentMentions?: AgentMentionItem[];
+  onMentionAgent?: (agentId: string) => void;
 }) {
   const attachments = () => props.attachments ?? [];
   const hasContent = () => !!props.draft.trim() || attachments().length > 0;
@@ -145,6 +151,7 @@ export function ChatComposer(props: {
     hostMarkdown = undefined;
     props.onDraftChange(markdown);
   };
+  const ownAgentMentions = useOwnAgentMentionTransform();
   const editor = buildConfig('chat')
     .withAppLinkResolver(useMacroMentionLinkResolver())
     .namespace('agents-chat-composer')
@@ -154,6 +161,11 @@ export function ChatComposer(props: {
       onUserMention: (mention) => {
         for (const userId of mention.mentions) props.onMentionUser?.(userId);
       },
+      // A new account has no contacts, but can still mention Macro and the
+      // agents of its own teams.
+      transformUsers: ownAgentMentions,
+      agents: () => props.agentMentions ?? [],
+      onAgentMention: (agentId) => props.onMentionAgent?.(agentId),
     })
     .withEmojis()
     .withLinks({ floatingMenu: true, autoLinkMatchMode: 'common-tlds' })
@@ -461,7 +473,10 @@ export function ChatComposer(props: {
       }}
     >
       <div
-        ref={container}
+        ref={(element) => {
+          container = element;
+          keepToastsClearOf(element);
+        }}
         data-keep-keyboard
         class="relative w-full min-w-0 touch:rounded-[32px]"
         classList={{

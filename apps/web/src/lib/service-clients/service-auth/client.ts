@@ -54,8 +54,10 @@ import type { AppleLoginRequest } from './generated/schemas/appleLoginRequest';
 import type { BillingInterval } from './generated/schemas/billingInterval';
 import type { CreatedTeamInviteLinkResponse } from './generated/schemas/createdTeamInviteLinkResponse';
 import type { CreateGtmInviteLinkRequest } from './generated/schemas/createGtmInviteLinkRequest';
+import type { CreateSubteamRequest } from './generated/schemas/createSubteamRequest';
 import type { CreateTeamRequest } from './generated/schemas/createTeamRequest';
 import type { CurrentSystemStatus } from './generated/schemas/currentSystemStatus';
+import type { DomainTeamResponse } from './generated/schemas/domainTeamResponse';
 import type { EmptyResponse } from './generated/schemas/emptyResponse';
 import type { GenericSuccessResponse } from './generated/schemas/genericSuccessResponse';
 import type { GetLegacyUserPermissionsResponse } from './generated/schemas/getLegacyUserPermissionsResponse';
@@ -66,7 +68,9 @@ import type { GtmInviteLinkList } from './generated/schemas/gtmInviteLinkList';
 import type { GtmInviteOffer } from './generated/schemas/gtmInviteOffer';
 import type { GtmInviteOfferStatus } from './generated/schemas/gtmInviteOfferStatus';
 import type { InviteToTeamRequest } from './generated/schemas/inviteToTeamRequest';
+import type { JoinTeamByDomainResponse } from './generated/schemas/joinTeamByDomainResponse';
 import type { JoinTeamByInviteLinkResponse } from './generated/schemas/joinTeamByInviteLinkResponse';
+import type { ListSubteamsResponse } from './generated/schemas/listSubteamsResponse';
 import type { MacroApiTokenResponse } from './generated/schemas/macroApiTokenResponse';
 import type { PasswordRequest } from './generated/schemas/passwordRequest';
 import type { PatchTeamRequest } from './generated/schemas/patchTeamRequest';
@@ -78,7 +82,11 @@ import type { PublicGtmInviteLink } from './generated/schemas/publicGtmInviteLin
 import type { PutProfilePictureParams } from './generated/schemas/putProfilePictureParams';
 import type { PutUserNameQueryParams } from './generated/schemas/putUserNameQueryParams';
 import type { SendDomainNoticeResponse } from './generated/schemas/sendDomainNoticeResponse';
+import type { SessionCreationRequest } from './generated/schemas/sessionCreationRequest';
+import type { SessionCreationResponse } from './generated/schemas/sessionCreationResponse';
 import type { StatusUpdate } from './generated/schemas/statusUpdate';
+import type { Subteam } from './generated/schemas/subteam';
+import type { SubteamRole } from './generated/schemas/subteamRole';
 import type { SystemStatus } from './generated/schemas/systemStatus';
 import type { SystemStatusHistory } from './generated/schemas/systemStatusHistory';
 import type { Team } from './generated/schemas/team';
@@ -88,14 +96,20 @@ import type { TeamInvitesResponse } from './generated/schemas/teamInvitesRespons
 import type { TeamWithMembers } from './generated/schemas/teamWithMembers';
 import type { ToggleAutoJoinDomainResponse } from './generated/schemas/toggleAutoJoinDomainResponse';
 import type { ToggleNonAdminInvitesResponse } from './generated/schemas/toggleNonAdminInvitesResponse';
+import type { UpdateSubteamRequest } from './generated/schemas/updateSubteamRequest';
+import type { UserHotkeyProfiles } from './generated/schemas/userHotkeyProfiles';
 import type { UserLanguage } from './generated/schemas/userLanguage';
 import type { UserLinkResponse } from './generated/schemas/userLinkResponse';
 import type { UserName } from './generated/schemas/userName';
 import type { UserNames } from './generated/schemas/userNames';
 import type { UserOrganizationResponse } from './generated/schemas/userOrganizationResponse';
 import type { UserTokensResponse } from './generated/schemas/userTokensResponse';
+import type { VerifiedSessionLoginRequest } from './generated/schemas/verifiedSessionLoginRequest';
 
 const authHost = SERVER_HOSTS['auth-service'];
+
+/** Carries the sign-in attempt's verifier when a session code is redeemed. */
+const SESSION_CODE_VERIFIER_HEADER = 'x-session-code-verifier';
 
 /**
  * Which permissions a Google consent screen asks for. `calendar` covers an
@@ -153,7 +167,8 @@ export function getExpiresAt(token: string) {
 
 // Promise to track ongoing refresh operations to prevent multiple concurrent refreshes
 let ongoingRefresh: Promise<string | null> | null = null;
-async function getAccessToken(): Promise<string | null> {
+/** Read or refresh the signed-in person's FusionAuth session token. */
+export async function getPersonalAccessToken(): Promise<string | null> {
   const data = accessTokenData();
   if (!data) {
     return null;
@@ -378,14 +393,46 @@ export const authServiceClient = {
       organizationId: data.organization_id ?? undefined,
     }));
   },
-  async sessionLogin(args: { session_code: string }) {
+  /** A one-time code for the caller's session, redeemable only with the verifier behind `challenge`. */
+  async sessionCreation(args: SessionCreationRequest) {
+    return authApiFetch<SessionCreationResponse>(`/session`, {
+      method: 'POST',
+      body: JSON.stringify(args),
+    });
+  },
+  /** Redeems a code minted by `sessionCreation`, with its verifier. */
+  async sessionLoginVerified(args: VerifiedSessionLoginRequest) {
+    // Retried like sessionLogin: a server error leaves the code redeemable.
+    const result = await authApiFetch<UserTokensResponse>(`/session/login`, {
+      method: 'POST',
+      body: JSON.stringify(args),
+      retry: { maxTries: 3, delay: 'exponential' },
+    });
+    if (result.isOk()) {
+      setAccessTokenData({
+        accessToken: result.value.access_token,
+        refreshToken: result.value.refresh_token,
+        expiresAt: getExpiresAt(result.value.access_token),
+      });
+    }
+    return result;
+  },
+  async sessionLogin(args: {
+    session_code: string;
+    /** The verifier of the sign-in attempt the code is bound to. */
+    code_verifier: string;
+  }) {
     // A session code redeems once. A server error leaves it redeemable (the
     // server puts it back when its own token refresh fails), so retrying
     // those is safe; a retry after a redemption that succeeded but never
-    // reached us gets 400.
+    // reached us gets 400. The verifier goes in a header, never the URL,
+    // which request logs keep.
     const result = await authApiFetch<UserTokensResponse>(
-      `/session/login/${args.session_code}`,
-      { retry: { maxTries: 3, delay: 'exponential' } }
+      `/session/login/${encodeURIComponent(args.session_code)}`,
+      {
+        headers: { [SESSION_CODE_VERIFIER_HEADER]: args.code_verifier },
+        retry: { maxTries: 3, delay: 'exponential' },
+      }
     );
     if (result.isOk()) {
       setAccessTokenData({
@@ -524,6 +571,27 @@ export const authServiceClient = {
       })
     ).map((result) => result);
   },
+  async getUserHotkeyProfiles() {
+    return (
+      await fetchWithAuth<UserHotkeyProfiles>(
+        `${authHost}/user/hotkey-profiles`,
+        {
+          method: 'GET',
+        }
+      )
+    ).map((result) => result);
+  },
+  async putUserHotkeyProfiles(args: UserHotkeyProfiles) {
+    return (
+      await fetchWithAuth<UserHotkeyProfiles>(
+        `${authHost}/user/hotkey-profiles`,
+        {
+          method: 'PUT',
+          body: JSON.stringify(args),
+        }
+      )
+    ).map((result) => result);
+  },
   async getUserNames(args: PostGetNamesRequestBody) {
     return (
       await fetchWithAuth<UserNames>(`${authHost}/user/get_names`, {
@@ -566,7 +634,7 @@ export const authServiceClient = {
     ).map((result) => result);
   },
   async macroApiToken() {
-    const accessToken = await getAccessToken();
+    const accessToken = await getPersonalAccessToken();
     if (!accessToken) {
       Telemetry.warn('No access token found, fetching with cookies');
       return authApiFetch<MacroApiTokenResponse>('/jwt/macro_api_token');
@@ -1564,6 +1632,29 @@ export const authServiceClient = {
     ).map((result) => result);
   },
 
+  /** The team that lets people on the user's email domain join, if any. */
+  async getTeamByDomain() {
+    return (
+      await fetchWithAuth<DomainTeamResponse>(`${authHost}/team/domain`, {
+        method: 'GET',
+      })
+    ).map((result) => result.team ?? null);
+  },
+
+  /**
+   * Joins the team that lets people on the user's email domain join. Fails
+   * with NOT_FOUND when no team does, and CONFLICT when the user is on
+   * another team.
+   */
+  async joinTeamByDomain() {
+    return (
+      await fetchWithAuth<JoinTeamByDomainResponse>(
+        `${authHost}/team/domain/join`,
+        { method: 'POST' }
+      )
+    ).map((result) => result);
+  },
+
   async deleteTeamInvite(teamInviteId: string) {
     return (
       await fetchWithAuth<{}>(`${authHost}/team/invite/${teamInviteId}`, {
@@ -1589,6 +1680,64 @@ export const authServiceClient = {
         method: 'DELETE',
       })
     ).map(() => undefined);
+  },
+
+  /** The teams inside the caller's workspace, with their members. */
+  async listSubteams() {
+    return await fetchWithAuth<ListSubteamsResponse>(
+      `${authHost}/team/subteams`,
+      { method: 'GET' }
+    );
+  },
+
+  /** Creates a team in the caller's workspace; the caller manages it. */
+  async createSubteam(args: CreateSubteamRequest) {
+    return await fetchWithAuth<Subteam>(`${authHost}/team/subteams`, {
+      method: 'POST',
+      body: JSON.stringify(args),
+    });
+  },
+
+  async updateSubteam(subteamId: string, args: UpdateSubteamRequest) {
+    return await fetchWithAuth<Subteam>(
+      `${authHost}/team/subteams/${subteamId}`,
+      { method: 'PATCH', body: JSON.stringify(args) }
+    );
+  },
+
+  /** Moves a team under a top-level team, or to the top level with null. */
+  async nestSubteam(subteamId: string, parentId: string | null) {
+    return await fetchWithAuth<Subteam>(
+      `${authHost}/team/subteams/${subteamId}/parent`,
+      { method: 'PUT', body: JSON.stringify({ parentId }) }
+    );
+  },
+
+  async deleteSubteam(subteamId: string) {
+    return (
+      await fetchWithAuth<{}>(`${authHost}/team/subteams/${subteamId}`, {
+        method: 'DELETE',
+      })
+    ).map(() => undefined);
+  },
+
+  /** Adds someone to a team, or changes their role. */
+  async saveSubteamMember(
+    subteamId: string,
+    userId: string,
+    role: SubteamRole
+  ) {
+    return await fetchWithAuth<Subteam>(
+      `${authHost}/team/subteams/${subteamId}/members/${encodeURIComponent(userId)}`,
+      { method: 'PUT', body: JSON.stringify({ role }) }
+    );
+  },
+
+  async removeSubteamMember(subteamId: string, userId: string) {
+    return await fetchWithAuth<Subteam>(
+      `${authHost}/team/subteams/${subteamId}/members/${encodeURIComponent(userId)}`,
+      { method: 'DELETE' }
+    );
   },
 
   async deleteTeam() {

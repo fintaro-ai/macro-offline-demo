@@ -9,7 +9,7 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | --- | --- |
 | [login.md](login.md) | Passwordless login end to end, Mailpit, known crash + recovery |
 | [navigation.md](navigation.md) | Routes, sidebar, command menu, keyboard model, splits |
-| [documents.md](documents.md) | Creating docs, typing in the editor, AI edit, comments, Word (DOCX) editor, PowerPoint presentations, Figma designs, Photoshop and Illustrator editors, Photoshop and Illustrator documents (AI tools, search), side panel |
+| [documents.md](documents.md) | Creating docs, typing in the editor, prompt blocks, AI edit, comments, Word (DOCX) editor, PowerPoint presentations, Figma designs, Photoshop and Illustrator editors, Photoshop and Illustrator documents (AI tools, search), side panel |
 | [databases.md](databases.md) | Properties, records, kanban boards, saved views, AI questions, live answers |
 | [forms.md](forms.md) | Forms: create doors, builder (drag and drop, gates), respond route, Responses grid, sharing, polls |
 | [ai-chat.md](ai-chat.md) | Standalone and doc-scoped AI chat |
@@ -26,6 +26,8 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | [agent-screen.md](agent-screen.md) | An agent teammate's computer screen: route, entry points, watching, take over and hand back |
 | [crm.md](crm.md) | Customers (CRM) |
 | [passwords.md](passwords.md) | Team vault, inline editing, sharing and recent sign-in |
+| [agent-dashboards.md](agent-dashboards.md) | Agent account pages and dashboards: routes, states, the DM entry point, and how an agent sets one up |
+| [contracts.md](contracts.md) | Contracts: packet databases, new packet flow, field placement, signing page, certificate |
 | [pull-requests.md](pull-requests.md) | Pull request review |
 | [activity.md](activity.md) | Activity |
 | [notifications.md](notifications.md) | Notifications |
@@ -34,6 +36,7 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | [onboarding.md](onboarding.md) | Onboarding resume links, bypass, and setup plan |
 | [setup-cards.md](setup-cards.md) | Sidebar import and setup cards, the connector import dialog, and permanent dismissal |
 | [canvas.md](canvas.md) | Canvas colors and link paste |
+| [artifacts.md](artifacts.md) | Agent-published HTML artifacts: the view, scenes, versions and restore, placing them on a canvas |
 | [soup-live-updates.md](soup-live-updates.md) | Live updates in flat Soup lists |
 | [ui-conventions.md](ui-conventions.md) | Shared UI behavior: list loading, top bars, dialog actions, user cards, information panels |
 | [browser-technique.md](browser-technique.md) | Generic chrome-devtools MCP lessons learned on this app |

@@ -12,6 +12,8 @@ import type {
   ApiThread as Thread,
   UpsertScheduledResponse,
 } from '@service-email/generated/schemas';
+import { captureGraphqlSoupUpdateConnection } from '@service-storage/graphql-soup';
+import { mailCacheProfile } from '@service-storage/mail-cache-profile';
 import { type InfiniteData, useMutation } from '@tanstack/solid-query';
 import { err, ok } from 'neverthrow';
 import type { Accessor } from 'solid-js';
@@ -21,10 +23,11 @@ import { revalidateMailImportanceLists } from '../soup/graphql/mail-list-revalid
 import { invalidateAllSoup } from '../soup/normalized-cache';
 import { type UndoHandle, useUndoableMutation } from '../undo';
 import { type MutationCallbacks, withCallbacks } from '../utils';
-import { invalidateEmailFolderQueries } from './folder-cache';
 import {
+  type CachedPreparedBody,
   createGraphqlEmailThreadQuery,
   fetchGraphqlEmailThread,
+  type GraphqlEmailThreadPages,
   mapGraphqlThreadError,
 } from './graphql/thread';
 import {
@@ -109,6 +112,8 @@ export async function fetchFreshEmailThread(
 export type ThreadQueryData = {
   thread: Thread;
   hasMore: boolean;
+  /** Server-prepared bodies the cache holds, by message id (GraphQL only). */
+  preparedBodies?: ReadonlyMap<string, CachedPreparedBody>;
 };
 
 export type ThreadQueryResult<TData> = {
@@ -130,20 +135,22 @@ export type ThreadQueryResult<TData> = {
   refetch(): Promise<void>;
 };
 
-type ThreadQuerySelector<TData> = (data: InfiniteData<Thread, number>) => TData;
+type ThreadQueryPages = InfiniteData<Thread, number> &
+  Partial<Pick<GraphqlEmailThreadPages, 'preparedBodies'>>;
+
+type ThreadQuerySelector<TData> = (data: ThreadQueryPages) => TData;
 
 type UseThreadQueryOptions<TData> = {
   enabled?: boolean;
   select?: ThreadQuerySelector<TData>;
 };
 
-function selectThreadQueryData(
-  data: InfiniteData<Thread, number>
-): ThreadQueryData {
+function selectThreadQueryData(data: ThreadQueryPages): ThreadQueryData {
   const lastPage = data.pages.at(-1)!;
   return {
     thread: flattenThreadPages(data)!,
     hasMore: lastPage.messages.length === DEFAULT_THREAD_MESSAGES_LIMIT,
+    preparedBodies: data.preparedBodies,
   };
 }
 
@@ -239,9 +246,7 @@ export function useMarkThreadAsUnreadMutation(
     mutationFn: (params: MarkThreadAsUnreadParams) =>
       markEmailThreadUnread(params, options?.observeQueuedSettlement ?? false),
     ...withCallbacks<MarkThreadAsUnreadResult, Error, MarkThreadAsUnreadParams>(
-      {
-        onSettled: () => invalidateEmailFolderQueries(),
-      },
+      {},
       callbacks
     ),
   }));
@@ -535,9 +540,19 @@ export async function blockSenderWithToast(
   });
 }
 
-function invalidateSenderFilterLists() {
+async function invalidateSenderFilterLists(
+  pushWasCapped: boolean | undefined,
+  stayedConnected: (() => boolean) | undefined
+) {
   invalidateAllSoup();
-  fireAndForget(revalidateMailImportanceLists(), 'email-sender-filter');
+  let unmaintainedOnly = false;
+  if (pushWasCapped === false && stayedConnected?.()) {
+    const { outcome } = await mailCacheProfile();
+    unmaintainedOnly =
+      (outcome === 'browser' || outcome === 'native_supported') &&
+      stayedConnected();
+  }
+  await revalidateMailImportanceLists(unmaintainedOnly);
 }
 
 async function upsertSenderFilterWithToast(
@@ -547,6 +562,7 @@ async function upsertSenderFilterWithToast(
 ) {
   const label = isImportant ? 'Signal' : 'Noise';
 
+  const connection = captureGraphqlSoupUpdateConnection();
   const result = await emailClient.upsertEmailFilter(
     {
       email_address: senderEmail,
@@ -563,7 +579,10 @@ async function upsertSenderFilterWithToast(
   }
 
   const filterId = result.value.filter.id;
-  invalidateSenderFilterLists();
+  fireAndForget(
+    invalidateSenderFilterLists(result.value.push_was_capped, connection),
+    'email-sender-filter'
+  );
 
   toast.success(`Sender marked as ${label}`, {
     dismissStyle: 'icon',
@@ -574,6 +593,7 @@ async function upsertSenderFilterWithToast(
         label: 'Undo',
         icon: ArrowCounterClockwise,
         onClick: async () => {
+          const connection = captureGraphqlSoupUpdateConnection();
           const undoResult = await emailClient.deleteEmailFilter(
             { id: filterId },
             linkId
@@ -581,7 +601,13 @@ async function upsertSenderFilterWithToast(
           if (undoResult.isErr()) {
             toast.failure('Failed to undo', { subtext: senderEmail });
           } else {
-            invalidateSenderFilterLists();
+            fireAndForget(
+              invalidateSenderFilterLists(
+                undoResult.value?.push_was_capped,
+                connection
+              ),
+              'email-sender-filter'
+            );
             toast.success('Sender filter removed');
           }
         },

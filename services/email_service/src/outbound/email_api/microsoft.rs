@@ -2,7 +2,7 @@
 
 use authentication_service_client::{AuthServiceClient, error::AuthServiceClientError};
 use email::domain::mailbox::{MailboxGateway, MailboxKey};
-use email_api_client::domain::{models::*, ports::*, service::mailbox::MailboxApiService};
+use email_api_client_core::{models::*, ports::*, service::mailbox::MailboxApiService};
 use tracing::Instrument;
 
 mod contacts;
@@ -104,10 +104,14 @@ where
 {
     async fn download(
         &self,
+        provider: models_email::service::link::UserProvider,
         mailbox: MailboxKey,
         message_id: &str,
         attachment_id: &str,
     ) -> Result<Vec<u8>, email::domain::mailbox::MailboxError> {
+        if provider != models_email::service::link::UserProvider::Outlook {
+            return Err(email::domain::mailbox::MailboxError::Stale);
+        }
         Ok(self
             .0
             .attachment(
@@ -177,7 +181,7 @@ where
         message: &ProviderId,
         action: &MessageAction,
         expected_version: Option<&str>,
-    ) -> Result<email_api_client::domain::models::MessageWriteReceipt, EmailApiError> {
+    ) -> Result<email_api_client_core::models::MessageWriteReceipt, EmailApiError> {
         self.0
             .apply(access(mailbox), message, action, expected_version)
             .await

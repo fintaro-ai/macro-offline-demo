@@ -10,15 +10,15 @@ use std::sync::Arc;
 pub(crate) type AuthorizationService = MacroAuthorizationServiceImpl<MacroAuthJwtValidator>;
 pub(crate) type ItemPreferences =
     notification::domain::item_preferences::ItemNotificationPreferenceService<
-        notification::outbound::item_preferences::PgItemNotificationPreferenceRepository,
+        notification_outbound::item_preferences::PgItemNotificationPreferenceRepository,
     >;
 pub(crate) type SectionSettings =
     notification::domain::section_settings::SectionNotificationSettingsService<
-        notification::outbound::section_settings::PgSectionNotificationSettingsRepository,
+        notification_outbound::section_settings::PgSectionNotificationSettingsRepository,
     >;
 pub(crate) type ChannelSettings =
     notification::domain::channel_settings::ChannelNotificationSettingsService<
-        notification::outbound::channel_settings::PgChannelNotificationSettingsRepository,
+        notification_outbound::channel_settings::PgChannelNotificationSettingsRepository,
     >;
 
 #[derive(Clone, FromRef)]

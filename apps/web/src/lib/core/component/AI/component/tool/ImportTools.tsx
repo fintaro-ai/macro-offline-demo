@@ -15,7 +15,7 @@ import {
 /*
  * Renderers for the import-ledger tools the chat agent can call
  * (CreateImportEntity / ImportNotionPage / ImportFromNotion /
- * DeleteImportEntity / ListImportEntities).
+ * ImportFromFusion / DeleteImportEntity / ListImportEntities).
  */
 
 /** Human label for the item a call is about, from its source metadata. */
@@ -94,7 +94,7 @@ export const importNotionPageHandler = createToolRenderer({
 
 /** Progress while the short plan call waits; the persisted review takes over. */
 function WorkspaceScanProgress(props: {
-  source: 'notion' | 'linear' | 'jira' | 'hubspot';
+  source: 'notion' | 'linear' | 'jira' | 'hubspot' | 'salesforce';
 }) {
   const report = useWorkspaceImportReportQuery(() => props.source);
   return (
@@ -105,9 +105,11 @@ function WorkspaceScanProgress(props: {
           {match(props.source)
             .with('notion', () => 'pages')
             .with('linear', 'jira', () => 'issues')
-            .with('hubspot', () => 'records')
+            .with('hubspot', 'salesforce', () => 'records')
             .exhaustive()}
-          <Show when={props.source !== 'hubspot'}>
+          <Show
+            when={props.source !== 'hubspot' && props.source !== 'salesforce'}
+          >
             , {scanned().dataSources}{' '}
             {props.source === 'notion' ? 'databases' : 'projects'}
           </Show>{' '}
@@ -124,8 +126,11 @@ function WorkspaceImportTool(
     | 'ImportFromLinear'
     | 'ImportFromJira'
     | 'ImportFromHubspot'
+    | 'ImportFromSalesforce'
   > &
-    RenderContext & { source: 'notion' | 'linear' | 'jira' | 'hubspot' }
+    RenderContext & {
+      source: 'notion' | 'linear' | 'jira' | 'hubspot' | 'salesforce';
+    }
 ) {
   const [isExpanded, setIsExpanded] = createSignal(false);
   const hasResponse = () => ctx.response !== undefined;
@@ -136,6 +141,7 @@ function WorkspaceImportTool(
       .with('linear', () => 'Linear')
       .with('jira', () => 'Jira')
       .with('hubspot', () => 'HubSpot')
+      .with('salesforce', () => 'Salesforce')
       .exhaustive();
   const label = () =>
     match(ctx.tool.data.action)
@@ -188,6 +194,52 @@ export const importFromJiraHandler = createToolRenderer({
 export const importFromHubspotHandler = createToolRenderer({
   name: 'ImportFromHubspot',
   render: (ctx) => <WorkspaceImportTool {...ctx} source="hubspot" />,
+});
+export const importFromSalesforceHandler = createToolRenderer({
+  name: 'ImportFromSalesforce',
+  render: (ctx) => <WorkspaceImportTool {...ctx} source="salesforce" />,
+});
+
+export const importFromFusionHandler = createToolRenderer({
+  name: 'ImportFromFusion',
+  render: (ctx) => {
+    const [isExpanded, setIsExpanded] = createSignal(false);
+    const hasResponse = () => ctx.response !== undefined;
+    const label = () =>
+      match(ctx.tool.data.action)
+        .with('browse', () => 'Browse Autodesk Fusion')
+        .with('import', () => {
+          const count = ctx.tool.data.itemIds?.length ?? 0;
+          return count === 1
+            ? 'Import a Fusion design'
+            : `Import ${count} Fusion designs`;
+        })
+        .with('sync', () => 'Sync Fusion versions')
+        .exhaustive();
+    return (
+      <BaseTool
+        icon={TrayArrowDown}
+        renderContext={ctx.renderContext}
+        type="call"
+        response={
+          hasResponse() && isExpanded() ? (
+            <div class="rounded-md bg-panel px-3 py-2 text-xs text-ink-muted">
+              {ctx.response?.data.message}
+            </div>
+          ) : undefined
+        }
+      >
+        <div class="flex min-w-0 flex-1 items-center justify-between gap-3 overflow-hidden">
+          <div class="min-w-0 flex-1 truncate">{label()}</div>
+          <Tool.ResultToggle
+            expanded={isExpanded()}
+            onToggle={() => setIsExpanded((expanded) => !expanded)}
+            showToggle={hasResponse()}
+          />
+        </div>
+      </BaseTool>
+    );
+  },
 });
 
 export const deleteImportEntityHandler = createToolRenderer({

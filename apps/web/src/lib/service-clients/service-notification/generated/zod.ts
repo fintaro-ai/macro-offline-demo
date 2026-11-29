@@ -469,6 +469,7 @@ export const unsubscribeItemParams = zod.object({
     'database_row',
     'form',
     'external_chat',
+    'dashboard',
   ]),
   item_id: zod.string(),
 });
@@ -522,6 +523,7 @@ export const removeUnsubscribeItemParams = zod.object({
     'database_row',
     'form',
     'external_chat',
+    'dashboard',
   ]),
   item_id: zod.string(),
 });
@@ -566,6 +568,7 @@ export const unsubscribeItemsBody = zod.object({
           'database_row',
           'form',
           'external_chat',
+          'dashboard',
         ])
         .describe('The type of an entity in Macro'),
     })
@@ -616,6 +619,7 @@ export const removeUnsubscribeItemsBody = zod.object({
           'database_row',
           'form',
           'external_chat',
+          'dashboard',
         ])
         .describe('The type of an entity in Macro'),
     })
@@ -730,6 +734,7 @@ export const listTypedNotificationsResponse = zod
                 'database_row',
                 'form',
                 'external_chat',
+                'dashboard',
               ])
               .describe('The type of an entity in Macro'),
           })
@@ -776,6 +781,23 @@ export const listTypedNotificationsResponse = zod
                             messageId: zod
                               .string()
                               .describe('The message you were mentioned in'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -815,6 +837,23 @@ export const listTypedNotificationsResponse = zod
                             messageId: zod
                               .string()
                               .describe('The message you were mentioned in'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -902,6 +941,23 @@ export const listTypedNotificationsResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -988,6 +1044,23 @@ export const listTypedNotificationsResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -1076,6 +1149,23 @@ export const listTypedNotificationsResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -1214,6 +1304,23 @@ export const listTypedNotificationsResponse = zod
                             .describe(
                               'Why a project discussion notification was delivered.'
                             ),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -1254,6 +1361,23 @@ export const listTypedNotificationsResponse = zod
                           recordName: zod
                             .string()
                             .describe('Company or contact display name.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -1343,6 +1467,23 @@ export const listTypedNotificationsResponse = zod
                               .describe(
                                 'The user who sent the message, when sent by a user'
                               ),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -1378,6 +1519,23 @@ export const listTypedNotificationsResponse = zod
                             messageId: zod
                               .string()
                               .describe('The id of the new message'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -1438,6 +1596,12 @@ export const listTypedNotificationsResponse = zod
                     .object({
                       content: zod.object({
                         sender: zod.string().nullish(),
+                        senderPhotoUrl: zod
+                          .string()
+                          .nullish()
+                          .describe(
+                            "Profile photo of the sender (Macro profile picture or the recipient's\nsynced contact photo), when known."
+                          ),
                         snippet: zod.string(),
                         subject: zod.string(),
                         threadId: zod.string(),
@@ -2401,8 +2565,18 @@ export const listTypedNotificationsResponse = zod
                                 "The agent's last prose in the turn, whole; `None` when it wrote none."
                               ),
                             stopReason: zod
-                              .string()
-                              .describe('The ACP stop reason, or `error`.'),
+                              .enum([
+                                'end_turn',
+                                'max_tokens',
+                                'max_turn_requests',
+                                'refusal',
+                                'cancelled',
+                                'error',
+                                'other',
+                              ])
+                              .describe(
+                                "Why an agent's turn stopped: one of ACP's stop reasons, or `error` for a\nturn whose prompt the runtime answered with an error. On the wire each is\nits `snake_case` name, ACP's own spelling."
+                              ),
                             turn: zod
                               .number()
                               .min(
@@ -3137,6 +3311,7 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                 'database_row',
                 'form',
                 'external_chat',
+                'dashboard',
               ])
               .describe('The type of an entity in Macro'),
           })
@@ -3183,6 +3358,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                             messageId: zod
                               .string()
                               .describe('The message you were mentioned in'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -3222,6 +3414,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                             messageId: zod
                               .string()
                               .describe('The message you were mentioned in'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -3309,6 +3518,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -3395,6 +3621,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -3483,6 +3726,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -3621,6 +3881,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                             .describe(
                               'Why a project discussion notification was delivered.'
                             ),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -3661,6 +3938,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                           recordName: zod
                             .string()
                             .describe('Company or contact display name.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -3750,6 +4044,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                               .describe(
                                 'The user who sent the message, when sent by a user'
                               ),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -3785,6 +4096,23 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                             messageId: zod
                               .string()
                               .describe('The id of the new message'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -3845,6 +4173,12 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                     .object({
                       content: zod.object({
                         sender: zod.string().nullish(),
+                        senderPhotoUrl: zod
+                          .string()
+                          .nullish()
+                          .describe(
+                            "Profile photo of the sender (Macro profile picture or the recipient's\nsynced contact photo), when known."
+                          ),
                         snippet: zod.string(),
                         subject: zod.string(),
                         threadId: zod.string(),
@@ -4808,8 +5142,18 @@ export const bulkGetTypedNotificationsByEventItemIdsResponse = zod
                                 "The agent's last prose in the turn, whole; `None` when it wrote none."
                               ),
                             stopReason: zod
-                              .string()
-                              .describe('The ACP stop reason, or `error`.'),
+                              .enum([
+                                'end_turn',
+                                'max_tokens',
+                                'max_turn_requests',
+                                'refusal',
+                                'cancelled',
+                                'error',
+                                'other',
+                              ])
+                              .describe(
+                                "Why an agent's turn stopped: one of ACP's stop reasons, or `error` for a\nturn whose prompt the runtime answered with an error. On the wire each is\nits `snake_case` name, ACP's own spelling."
+                              ),
                             turn: zod
                               .number()
                               .min(
@@ -5494,6 +5838,7 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                 'database_row',
                 'form',
                 'external_chat',
+                'dashboard',
               ])
               .describe('The type of an entity in Macro'),
           })
@@ -5540,6 +5885,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                             messageId: zod
                               .string()
                               .describe('The message you were mentioned in'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -5579,6 +5941,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                             messageId: zod
                               .string()
                               .describe('The message you were mentioned in'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -5666,6 +6045,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -5752,6 +6148,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -5840,6 +6253,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                           owner: zod
                             .string()
                             .describe('The owner of the document.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -5978,6 +6408,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                             .describe(
                               'Why a project discussion notification was delivered.'
                             ),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -6018,6 +6465,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                           recordName: zod
                             .string()
                             .describe('Company or contact display name.'),
+                          senderClientKind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           senderDisplayName: zod
                             .string()
                             .nullish()
@@ -6107,6 +6571,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                               .describe(
                                 'The user who sent the message, when sent by a user'
                               ),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -6142,6 +6623,23 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                             messageId: zod
                               .string()
                               .describe('The id of the new message'),
+                            senderClientKind: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .enum([
+                                    'claude',
+                                    'claude_code',
+                                    'chatgpt',
+                                    'cursor',
+                                    'codex',
+                                    'opencode',
+                                  ])
+                                  .describe(
+                                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                  ),
+                              ])
+                              .optional(),
                             senderDisplayName: zod
                               .string()
                               .nullish()
@@ -6202,6 +6700,12 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                     .object({
                       content: zod.object({
                         sender: zod.string().nullish(),
+                        senderPhotoUrl: zod
+                          .string()
+                          .nullish()
+                          .describe(
+                            "Profile photo of the sender (Macro profile picture or the recipient's\nsynced contact photo), when known."
+                          ),
                         snippet: zod.string(),
                         subject: zod.string(),
                         threadId: zod.string(),
@@ -7165,8 +7669,18 @@ export const getTypedNotificationsByEventItemIdResponse = zod
                                 "The agent's last prose in the turn, whole; `None` when it wrote none."
                               ),
                             stopReason: zod
-                              .string()
-                              .describe('The ACP stop reason, or `error`.'),
+                              .enum([
+                                'end_turn',
+                                'max_tokens',
+                                'max_turn_requests',
+                                'refusal',
+                                'cancelled',
+                                'error',
+                                'other',
+                              ])
+                              .describe(
+                                "Why an agent's turn stopped: one of ACP's stop reasons, or `error` for a\nturn whose prompt the runtime answered with an error. On the wire each is\nits `snake_case` name, ACP's own spelling."
+                              ),
                             turn: zod
                               .number()
                               .min(
@@ -7843,6 +8357,7 @@ export const sendPingBody = zod
             'database_row',
             'form',
             'external_chat',
+            'dashboard',
           ])
           .describe('The type of an entity in Macro'),
       })
@@ -7941,6 +8456,7 @@ export const getTypedNotificationByIdResponse = zod
         'database_row',
         'form',
         'external_chat',
+        'dashboard',
       ])
       .describe('The type of an entity in Macro'),
   })
@@ -7985,6 +8501,23 @@ export const getTypedNotificationByIdResponse = zod
                     messageId: zod
                       .string()
                       .describe('The message you were mentioned in'),
+                    senderClientKind: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'claude',
+                            'claude_code',
+                            'chatgpt',
+                            'cursor',
+                            'codex',
+                            'opencode',
+                          ])
+                          .describe(
+                            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                          ),
+                      ])
+                      .optional(),
                     senderDisplayName: zod
                       .string()
                       .nullish()
@@ -8022,6 +8555,23 @@ export const getTypedNotificationByIdResponse = zod
                     messageId: zod
                       .string()
                       .describe('The message you were mentioned in'),
+                    senderClientKind: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'claude',
+                            'claude_code',
+                            'chatgpt',
+                            'cursor',
+                            'codex',
+                            'opencode',
+                          ])
+                          .describe(
+                            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                          ),
+                      ])
+                      .optional(),
                     senderDisplayName: zod
                       .string()
                       .nullish()
@@ -8101,6 +8651,23 @@ export const getTypedNotificationByIdResponse = zod
                     .describe('The file type of the document.'),
                   mentionId: zod.string().describe('The mention ID.'),
                   owner: zod.string().describe('The owner of the document.'),
+                  senderClientKind: zod
+                    .union([
+                      zod.null(),
+                      zod
+                        .enum([
+                          'claude',
+                          'claude_code',
+                          'chatgpt',
+                          'cursor',
+                          'codex',
+                          'opencode',
+                        ])
+                        .describe(
+                          "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                        ),
+                    ])
+                    .optional(),
                   senderDisplayName: zod
                     .string()
                     .nullish()
@@ -8179,6 +8746,23 @@ export const getTypedNotificationByIdResponse = zod
                     .nullish()
                     .describe('The file type of the document.'),
                   owner: zod.string().describe('The owner of the document.'),
+                  senderClientKind: zod
+                    .union([
+                      zod.null(),
+                      zod
+                        .enum([
+                          'claude',
+                          'claude_code',
+                          'chatgpt',
+                          'cursor',
+                          'codex',
+                          'opencode',
+                        ])
+                        .describe(
+                          "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                        ),
+                    ])
+                    .optional(),
                   senderDisplayName: zod
                     .string()
                     .nullish()
@@ -8259,6 +8843,23 @@ export const getTypedNotificationByIdResponse = zod
                     .nullish()
                     .describe('The file type of the document.'),
                   owner: zod.string().describe('The owner of the document.'),
+                  senderClientKind: zod
+                    .union([
+                      zod.null(),
+                      zod
+                        .enum([
+                          'claude',
+                          'claude_code',
+                          'chatgpt',
+                          'cursor',
+                          'codex',
+                          'opencode',
+                        ])
+                        .describe(
+                          "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                        ),
+                    ])
+                    .optional(),
                   senderDisplayName: zod
                     .string()
                     .nullish()
@@ -8373,6 +8974,23 @@ export const getTypedNotificationByIdResponse = zod
                     .describe(
                       'Why a project discussion notification was delivered.'
                     ),
+                  senderClientKind: zod
+                    .union([
+                      zod.null(),
+                      zod
+                        .enum([
+                          'claude',
+                          'claude_code',
+                          'chatgpt',
+                          'cursor',
+                          'codex',
+                          'opencode',
+                        ])
+                        .describe(
+                          "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                        ),
+                    ])
+                    .optional(),
                   senderDisplayName: zod
                     .string()
                     .nullish()
@@ -8411,6 +9029,23 @@ export const getTypedNotificationByIdResponse = zod
                   recordName: zod
                     .string()
                     .describe('Company or contact display name.'),
+                  senderClientKind: zod
+                    .union([
+                      zod.null(),
+                      zod
+                        .enum([
+                          'claude',
+                          'claude_code',
+                          'chatgpt',
+                          'cursor',
+                          'codex',
+                          'opencode',
+                        ])
+                        .describe(
+                          "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                        ),
+                    ])
+                    .optional(),
                   senderDisplayName: zod
                     .string()
                     .nullish()
@@ -8494,6 +9129,23 @@ export const getTypedNotificationByIdResponse = zod
                       .describe(
                         'The user who sent the message, when sent by a user'
                       ),
+                    senderClientKind: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'claude',
+                            'claude_code',
+                            'chatgpt',
+                            'cursor',
+                            'codex',
+                            'opencode',
+                          ])
+                          .describe(
+                            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                          ),
+                      ])
+                      .optional(),
                     senderDisplayName: zod
                       .string()
                       .nullish()
@@ -8527,6 +9179,23 @@ export const getTypedNotificationByIdResponse = zod
                     messageId: zod
                       .string()
                       .describe('The id of the new message'),
+                    senderClientKind: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'claude',
+                            'claude_code',
+                            'chatgpt',
+                            'cursor',
+                            'codex',
+                            'opencode',
+                          ])
+                          .describe(
+                            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                          ),
+                      ])
+                      .optional(),
                     senderDisplayName: zod
                       .string()
                       .nullish()
@@ -8585,6 +9254,12 @@ export const getTypedNotificationByIdResponse = zod
             .object({
               content: zod.object({
                 sender: zod.string().nullish(),
+                senderPhotoUrl: zod
+                  .string()
+                  .nullish()
+                  .describe(
+                    "Profile photo of the sender (Macro profile picture or the recipient's\nsynced contact photo), when known."
+                  ),
                 snippet: zod.string(),
                 subject: zod.string(),
                 threadId: zod.string(),
@@ -9471,8 +10146,18 @@ export const getTypedNotificationByIdResponse = zod
                         "The agent's last prose in the turn, whole; `None` when it wrote none."
                       ),
                     stopReason: zod
-                      .string()
-                      .describe('The ACP stop reason, or `error`.'),
+                      .enum([
+                        'end_turn',
+                        'max_tokens',
+                        'max_turn_requests',
+                        'refusal',
+                        'cancelled',
+                        'error',
+                        'other',
+                      ])
+                      .describe(
+                        "Why an agent's turn stopped: one of ACP's stop reasons, or `error` for a\nturn whose prompt the runtime answered with an error. On the wire each is\nits `snake_case` name, ACP's own spelling."
+                      ),
                     turn: zod
                       .number()
                       .min(

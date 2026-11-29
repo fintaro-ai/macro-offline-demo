@@ -25,6 +25,20 @@ import type { Sdk as StorageSdk } from '../../generated/storage/sdk.gen';
 import type { Sdk as UnfurlSdk } from '../../generated/unfurl/sdk.gen';
 
 export const agentHarnessExcluded = [
+  // Rating agent responses is an internal eval tool behind a rollout flag.
+  'agentFeedbackExportEvents',
+  'agentFeedbackMyMessageFeedback',
+  'agentFeedbackMyRunFeedback',
+  'agentFeedbackMySuggestionFeedback',
+  'agentFeedbackMyTurnFeedback',
+  'agentFeedbackRateMessage',
+  'agentFeedbackRateRun',
+  'agentFeedbackRateSuggestion',
+  'agentFeedbackRateTurn',
+  'agentFeedbackRetractMessage',
+  'agentFeedbackRetractRun',
+  'agentFeedbackRetractSuggestion',
+  'agentFeedbackRetractTurn',
   'classify', // Command K inference is app-internal.
   'extract', // Command K inference is app-internal.
   'loadAgentModelsHandler',
@@ -36,6 +50,11 @@ export const agentHarnessExcluded = [
   'warmAgentSessionHandler',
   // The connect chip's continuation after an app connects is app-internal.
   'reportAgentSessionAppConnected',
+  // A permission card's "stop asking on this runtime"; the runtime and agent
+  // settings it changes are app settings, and it only makes sense beside a
+  // live request a person is answering.
+  'getAgentSessionRuntimeBypass',
+  'stopAgentSessionRuntimeAsking',
   'claudeSignOut', // Computer account credentials are managed in the app.
   'createComputerScreenTicket', // Browser-only, person-only ticket for a computer's screen.
   'completeClaudeSignIn', // Computer account credentials are managed in the app.
@@ -43,6 +62,9 @@ export const agentHarnessExcluded = [
   'startClaudeSignIn', // Computer account credentials are managed in the app.
   'getAgentVoices', // The agent voice picker is an admin app flow.
   'getAgentVoiceSample', // The agent voice picker is an admin app flow.
+  // The thread-reply toggle beside an agent's channel reply is an app control.
+  'getAgentSessionThreadReplies',
+  'putAgentSessionThreadReplies',
 ] as const satisfies readonly (keyof AgentHarnessSdk)[];
 
 export const agentHarnessBacklog =
@@ -76,6 +98,10 @@ export const authExcluded = [
   'getAgentApiKey',
   'getAiBillingPlans',
   'getAiBillingSummary',
+  // The signed Brain Email fixture is mounted only for isolated local review.
+  'getBrainMailboxAddress',
+  'getBrainMailboxInbox',
+  'getBrainMailboxThread',
   'getCodexConnection',
   'getCursorApiKey',
   'getGithubPullRequestMergeability',
@@ -84,6 +110,8 @@ export const authExcluded = [
   'getPermissions',
   // Renewal and scheduled-plan details are part of the app's billing settings.
   'getSubscriptionStatus',
+  // Joining the team that claims the user's email domain is an app team flow.
+  'getTeamByDomain',
   'getTeamByInviteLink',
   'getTeamInviteLink',
   'getSystemStatus',
@@ -103,6 +131,7 @@ export const authExcluded = [
   'initGmailLink',
   'initOutlookLink',
   'joinTeam',
+  'joinTeamByDomain',
   'joinTeamByInviteLink',
   'listCodexEnvironments',
   'listCursorModels',
@@ -142,6 +171,7 @@ export const authExcluded = [
   'sendTeamDomainNotice',
   'sessionCreation',
   'sessionLogin',
+  'sessionLoginVerified',
   'setGithubPullRequestDraft',
   'setGithubPullRequestState',
   'setSystemStatus',
@@ -162,8 +192,11 @@ export const authBacklog = [
   'listTeamAgents', // Agent teammates fit a team entity; wrap with the team namespace later.
   'getTeamAgentVoice', // An agent teammate's call voice is an admin app setting for now.
   'setTeamAgentVoice', // An agent teammate's call voice is an admin app setting for now.
+  'getTeamAgentInbox', // An agent teammate's email inbox is an admin app setting for now.
+  'addTeamAgentInbox', // Giving an agent teammate an email inbox is an admin app flow for now.
   'cancelTeamComputer', // Computer billing and lifecycle controls belong to the app.
   'completeTeamComputerSetup', // The guided computer setup is an app flow.
+  'listPublicComputerCatalog', // The app reads public specs through generated Auth.
   'listTeamComputerUsage', // Computer usage graphs belong to the app.
   'listTeamComputerOffers', // Computer checkout offers belong to the app.
   'listTeamComputerPurchaseOffers', // The buy dialog's offers belong to the app.
@@ -210,11 +243,10 @@ export const cognitionExcluded = [
   // Channel discovery shares the app-only import workflow below.
   'discoverHandler',
   'runImportHandler',
-  // Workspace reports and cancel routes back the in-chat import review card.
+  // The Notion-only report and cancel routes predate the per-source workspace
+  // routes the SDK wraps; only the web app's review card calls them.
   'notionReportHandler',
   'cancelNotionHandler',
-  'cancelWorkspaceHandler',
-  'workspaceReportHandler',
   'getStateHandler',
   'getStateHandler2',
   'completeHandler',
@@ -228,8 +260,15 @@ export const cognitionExcluded = [
   'updateToolResponse',
 ] as const satisfies readonly (keyof CognitionSdk)[];
 
-export const cognitionBacklog =
-  [] as const satisfies readonly (keyof CognitionSdk)[];
+export const cognitionBacklog = [
+  // Database syncs; the SDK wrappers come in the follow-up pull request.
+  'createDatabaseSync',
+  'createSyncedDatabase',
+  'deleteDatabaseSync',
+  'listDatabaseSyncSources',
+  'listDatabaseSyncs',
+  'runDatabaseSync',
+] as const satisfies readonly (keyof CognitionSdk)[];
 
 export const connectionExcluded = [
   'batchSendMessageHandler',
@@ -251,6 +290,7 @@ export const contactsBacklog =
 
 export const emailExcluded = [
   'cancelBackfillGmail',
+  'countSenderDomains',
   'deleteLink',
   'disableLinkCalendar',
   'disableSync',
@@ -260,6 +300,13 @@ export const emailExcluded = [
   'getReadReceiptPixel',
   'healthCheckLinks',
   'healthHandler',
+  // Interactive account enrollment accepts passwords only in Macro's connection dialog.
+  'imapConnect',
+  // Mail server setup and folder routing belong to the owner's mailbox settings UI.
+  'getImapMailboxSettings',
+  'updateImapMailboxSettings',
+  'imapDiscover',
+  'imapSuggestion',
   'initUser',
   'listBackfillGmail',
   'patchSettings',
@@ -300,6 +347,7 @@ export const propertiesBacklog =
   [] as const satisfies readonly (keyof PropertiesSdk)[];
 
 export const scheduledActionExcluded = [
+  'deliverRoutineWebhook', // Unauthenticated; callers POST to the URL createWebhook returns.
   'draftRoutine', // The routine editor's AI drafting; agents use CreateRoutine.
   'startRoutineDraftJob', // The routine editor's background drafting.
   'listRoutineDraftJobs', // The routine editor's background drafting.
@@ -316,6 +364,12 @@ export const scheduledActionExcluded = [
   'recordSuggestionsViewed', // The app records the person opening the feed; an agent's read is not a visit.
   'dismissRoutineSuggestion', // The app's suggestion surfaces.
   'scheduledActionHealth',
+  // The phone app's geofencing: its device token, the places it monitors, and
+  // the crossings its native code reports with that token.
+  'listLocationFences',
+  'registerLocationDevice',
+  'removeLocationDevice',
+  'reportLocationCrossing',
 ] as const satisfies readonly (keyof ScheduledActionSdk)[];
 
 export const scheduledActionBacklog =
@@ -473,6 +527,7 @@ export const storageExcluded = [
   'passwordsTotp',
   'passwordsUpdate',
   'passwordsUsername',
+  'passwordsVaultReadiness',
   'patchViewHandler',
   'postItemsSoup',
   'postItemsSoupAstGrouped',

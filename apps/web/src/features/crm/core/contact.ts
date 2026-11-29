@@ -1,3 +1,19 @@
+/** One of a contact's numbers: E.164, and where it came from. */
+export type CrmContactPhone = {
+  phone: string;
+  source: 'manual' | 'csv' | 'call';
+};
+
+/**
+ * A stored E.164 number for people to read. North American numbers are
+ * grouped as `+1 NNN-NNN-NNNN`; others stay as stored, since their grouping
+ * varies by country. Matches the backend's `PhoneNumber::readable`.
+ */
+export function readablePhone(e164: string): string {
+  const digits = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(e164);
+  return digits ? `+1 ${digits[1]}-${digits[2]}-${digits[3]}` : e164;
+}
+
 /** CRM contact values, independent of the transport schema. */
 export type CrmContact = {
   id: string;
@@ -63,4 +79,24 @@ export function contactEmails(
 ): string[] {
   if (contact.emails) return contact.emails;
   return contact.email ? [contact.email] : [];
+}
+
+/**
+ * The email a legacy contact id addresses, or undefined for a CRM contact id.
+ * Legacy contact chips and `/app/contact/<email>` links name a person by
+ * email, sometimes still percent-encoded; CRM contacts are named by UUID.
+ */
+export function legacyContactEmail(contactId: string): string | undefined {
+  let value = contactId;
+  // `encodeURIComponent` encodes "@", so a literal "@" is already decoded.
+  if (!value.includes('@') && value.includes('%')) {
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      return;
+    }
+  }
+  value = value.trim().toLowerCase();
+  const at = value.indexOf('@');
+  return at > 0 && at < value.length - 1 ? value : undefined;
 }

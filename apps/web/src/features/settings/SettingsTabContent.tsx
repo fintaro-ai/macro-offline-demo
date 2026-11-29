@@ -14,6 +14,7 @@ import { ApiKeys } from './ApiKeys';
 import { Appearance } from './Appearance';
 import { Billing } from './Billing';
 import { Bots } from './Bots';
+import { Dock } from './Dock';
 import { Downloads } from './Downloads';
 import { EmailSettings } from './email-settings';
 import { IntegrationsPage } from './IntegrationsPage';
@@ -24,7 +25,12 @@ import { Tags } from './Tags';
 import { TeamPage } from './Team';
 import { TeamGeneral } from './TeamGeneral';
 import { TeamMembers } from './TeamMembers';
+import { TeamSubteams } from './TeamSubteams';
 
+const ArtifactsSettings = lazyNamed(
+  () => import('../artifacts/artifacts-page'),
+  'ArtifactsSettings'
+);
 const RoutineSettings = lazyNamed(
   () => import('../routines/routine-settings'),
   'RoutineSettings'
@@ -76,6 +82,9 @@ export function SettingsTabContent(props: {
       <Show when={isCurrentTab('Appearance')}>
         <Appearance />
       </Show>
+      <Show when={isCurrentTab('Dock')}>
+        <Dock />
+      </Show>
       <Show when={isCurrentTab('Shortcuts')}>
         <Shortcuts />
       </Show>
@@ -84,6 +93,9 @@ export function SettingsTabContent(props: {
       </Show>
       <Show when={isCurrentTab('Team Members')}>
         <TeamPage>{(team) => <TeamMembers team={team} />}</TeamPage>
+      </Show>
+      <Show when={isCurrentTab('Teams')}>
+        <TeamPage>{(team) => <TeamSubteams team={team} />}</TeamPage>
       </Show>
       <Show when={isCurrentTab('Tags')}>
         <Tags />
@@ -108,6 +120,9 @@ export function SettingsTabContent(props: {
       </Show>
       <Show when={isCurrentTab('Routines')}>
         <RoutineSettings />
+      </Show>
+      <Show when={isCurrentTab('Artifacts')}>
+        <ArtifactsSettings />
       </Show>
       <Show when={isCurrentTab('Harness')}>
         <AgentSettings initialSection="runtimes" />

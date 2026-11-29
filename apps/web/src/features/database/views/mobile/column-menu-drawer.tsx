@@ -1,6 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { triggerFocusNewElement } from '@core/directive/focusInput';
+import { MENU_GROUP_ORDER, type MenuGroup } from '@core/menu/group-menu-items';
 import ArrowLeftIcon from '@icon/system/regular/arrow-left.svg';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
@@ -46,10 +47,10 @@ export function ColumnMenuDrawer(props: ColumnMenuProps) {
       { defer: true }
     )
   );
-  const actionsIn = (group: string) =>
+  const actionsIn = (group: MenuGroup) =>
     props.actions.filter((action) => action.group === group);
-  const shown = (group: string) =>
-    actionsIn(group).length > 0 || (group === 'edit' && !!props.types);
+  const shown = (group: MenuGroup) =>
+    actionsIn(group).length > 0 || (group === 'modify' && !!props.types);
   const typeLabelId = createUniqueId();
 
   return (
@@ -73,7 +74,7 @@ export function ColumnMenuDrawer(props: ColumnMenuProps) {
             <Show
               when={page() === 'types' && props.types}
               fallback={
-                <For each={['edit', 'view', 'delete']}>
+                <For each={MENU_GROUP_ORDER}>
                   {(group) => (
                     <Show when={shown(group)}>
                       <MobileDrawer.Section class="mb-3 flex shrink-0 flex-col last:mb-0">
@@ -111,7 +112,7 @@ export function ColumnMenuDrawer(props: ColumnMenuProps) {
                             </MobileDrawer.Item>
                           )}
                         </For>
-                        <Show when={group === 'edit' && props.types}>
+                        <Show when={group === 'modify' && props.types}>
                           {(types) => (
                             <ChangeTypeRow
                               types={types()}

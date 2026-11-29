@@ -15,10 +15,13 @@ note: |-
   The shared @core/util/base64 codec, cron helpers, and dateSearch/parseTime parser are pure utilities and may be reused.
   Block-agent names its rendering layers `ui/` and `component/`.
 files:
+  - apps/web/src/features/block-pr/core/**
   - apps/web/src/features/time-tracking/core/**
   - apps/web/src/features/task-templates/core/**
   - apps/web/src/features/entity-appearance/core/**
+  - apps/web/src/features/agent-feedback/core/**
   - apps/web/src/features/passwords/core/**
+  - apps/web/src/features/agent-permissions/core/**
   - apps/web/src/features/notifications-inbox/core/**
   - apps/web/src/features/channel-notification-stacks/core/**
   - apps/web/src/features/command/core/**
@@ -39,6 +42,7 @@ files:
   - apps/web/src/features/routines/core/**
   - apps/web/src/features/scheduling/core/**
   - apps/web/src/features/usage/core/**
+  - apps/web/src/features/contracts/core/**
   - apps/web/src/features/crm/core/**
   - apps/web/src/features/slack-import/core/**
   - apps/web/src/features/channel/core/channel-invite*
@@ -59,6 +63,7 @@ files:
   - apps/web/src/features/onboarding/core/**
   - apps/web/src/features/auth/core/**
   - apps/web/src/features/block-form/core/**
+  - apps/web/src/features/prompt-block/core/**
 rule:
   kind: string
   regex: ^['"](solid-js|@urql|urql|@app/lib/urql|@queries/|@service-storage/|@core/|@property/|@components/|@ui|@entity/|(\.\./)+(queries|primitives|components|views|ui|component|context)(/|['"]))

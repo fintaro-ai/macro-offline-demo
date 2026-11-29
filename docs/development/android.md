@@ -754,7 +754,8 @@ the keyboard twice. Native density can change before Chromium updates its CSS
 viewport, so insets are scaled by the WebView width (which the keyboard never
 changes) and re-applied on WebView resize as well as native inset events. Every
 root custom-property write recalculates style for the whole document, so only
-changed values are written.
+changed `--tauri-inset-*` values are written on the root, and the keyboard values
+go only to the elements that read them (`@core/mobile/viewport-insets`).
 System bars and cutouts remain separate safe-area values; floating keyboards with
 no bottom inset do not consume viewport height. Insets refresh after layout,
 rotation, and resume. Font scale, density, layout direction, and navigation-mode
@@ -935,6 +936,12 @@ uses this rule; an omitted `generation` keeps legacy cache behavior, while a
 supplied stale generation is rejected on response writes. Reads and watches do
 not require an admission claim. Cut the store build from the final
 native tree, including this compatibility behavior.
+
+The optional cache `taskDependencyRecipe` argument is also compatible with older
+hosts: they ignore the argument and repair reciprocal links and Blocked state from
+the server response when the edit settles. Keep the durable envelope at version 3
+so a rolled-back host can still read queued commands. This additive argument does
+not raise the native floor or require a Play release; use `skip-android-update`.
 
 Android ConnectivityManager reports the validated default network and takes a
 fresh snapshot on resume. Captive/unvalidated networks count as offline. Older

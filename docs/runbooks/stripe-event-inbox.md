@@ -1,7 +1,7 @@
 # Stripe event inbox: deploy, rollback and replay
 
 How to ship, roll back and recover the Stripe event inbox
-(`crates/stripe_inbox`, consumers in `services/authentication_service`). How
+(`crates/billing/stripe_inbox`, consumers in `services/authentication_service`). How
 it works: [architecture](../architecture/stripe-event-inbox.md).
 
 ## Migrations run before the service rolls
@@ -104,7 +104,7 @@ does not guess a tier. Revokes on such a price still apply (they remove
 Premium). The `personal_plan` dead-letter monitor pages on-call. Recover:
 
 1. Add the price id to `LEGACY_PREMIUM_PRICE_IDS` in
-   `crates/teams/src/domain/model.rs` (when it should keep Premium; another
+   `crates/accounts/teams/core/src/model.rs` (when it should keep Premium; another
    tier is a code change to `SeatPrices`).
 2. Ship it through the normal full deploy (`deploy_all_services.yml`).
 3. Once it is live, replay the dead `personal_plan` cursors, retrying each
@@ -120,7 +120,7 @@ Premium). The `personal_plan` dead-letter monitor pages on-call. Recover:
 
    `INTERNAL_API_KEY` is the value of that key in the authentication-service
    Doppler config of the environment; the base URL is `AuthServiceUrl`
-   (`crates/macro_service_urls`), `https://dev-gateway.macro.com/auth` on dev.
+   (`crates/platform/service_urls/auth_service_url`), `https://dev-gateway.macro.com/auth` on dev.
 4. Check the dead count is gone: the `stripe inbox dead cursors` log stops
    and the monitor recovers within 30 minutes.
 

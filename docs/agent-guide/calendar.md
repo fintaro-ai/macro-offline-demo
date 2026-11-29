@@ -30,8 +30,9 @@ calendar account metadata and other conferencing providers keep their original U
   and New. Search remains available when the header narrows.
 - Phone header islands open navigation, month selection, Today, and Search.
   The drawer lists views, account calendars, booking links, and Settings.
-- Account/calendar checkboxes control visibility, not availability. Swatches
-  change local colors. Settings and Busy calendars use separate pages.
+- Account/calendar checkboxes control visibility, not availability. A
+  calendar's swatch sets its color for the person's account. Settings and Busy
+  calendars use separate pages.
 - Desktop trackpads and phone swipes use the same native horizontal scroll track.
   Seven stable slots recycle during movement, and the month/year heading follows
   the page under the viewport centre each frame. Phone snap stops are one page.
@@ -223,6 +224,10 @@ response and a failed write followed by another click.
 Grid views mount seven stable slots on a wide virtual track. Slots leaving the
 three-page buffer are assigned new dates during scrolling, without changing
 scrollLeft. No finite-ring edge or settlement-only mount queue gates a swipe.
+Noninteractive pages use query-free date/event projections; FullCalendar mounts
+only for the active settled page. Phone Month always uses MonthGrid without a
+hidden FullCalendar. Promotion preserves event geometry and vertical scroll while
+the lightweight page stays visible until the interactive grid is ready.
 Ten exact data ranges stay warm: seven mounted periods and three ahead of the pool.
 The pool already retains three periods behind the viewport for a reversal. Reversing direction swaps the lookahead; obsolete observers
 release reads unless another consumer needs them. Only idle movement near the
@@ -231,16 +236,21 @@ event reads leave the grid and its loading state navigable. On the iOS and Andro
 apps, recently seen periods and the calendar
 list remain on the device for a week; fresh reads replace those restored results.
 
-Period headings follow the live viewport position. Each recycled slot retargets
-its grid immediately, independently of occurrence readiness. Calendar grids
-stay mounted and undimmed while occurrences load. An uncached range never shows events
+Period headings follow the live viewport position. Each recycled slot updates
+its lightweight grid immediately, independently of occurrence readiness. Page
+owners remain mounted and undimmed while occurrences load. An uncached range never shows events
 from the previous range. The existing representative event skeletons appear immediately,
 without synthetic FullCalendar events. Week/Day use sparse blocks with varied start times
 and durations, plus separate all-day bars. Month mixes bars and subtle text lines without
 placeholder dots or time chips. Phone Month places these skeletons on its visible card,
-not the covered FullCalendar grid. Patterns stay stable for each date and clear date headers.
+with no backing FullCalendar. Patterns stay stable for each date and clear date headers.
 There is no minimum hold: incoming events replace the skeletons as soon as they are ready,
 with the existing short fade. Changing period carries feedback into the new cells.
+Check Day, Week and three-day views after a partial swipe and after settling:
+all-day lanes, event columns, time labels and scroll position must not jump.
+Dragging, range selection and event editing belong only to the settled active
+grid. Long touch/trackpad sequences must keep adjacent projections visible;
+recycled inactive pages must not take keyboard focus.
 Background refreshes retain current events without skeletons or a transient loading
 pill. On a cold reload, the first event paint waits for calendar metadata so events
 appear in their configured colors. A REST/GraphQL handoff for the same user and
@@ -436,9 +446,16 @@ mixed. Individual calendars can also be shown/hidden. The account color is the
 default for its calendars; a child color overrides it. Click a color dot to open
 the theme-matched picker: drag the color field and hue slider, choose a named
 swatch, or enter a three- or six-digit hex value. Arrow keys adjust the focused
-color field (Shift makes larger steps). **Reset to default** clears the override.
-Visibility and colors share the calendar sidebar's browser-local preferences,
-survive reload, and do not change the Google calendar or booking conflict checks.
+color field (Shift makes larger steps). A drag or key press saves once, on
+release. **Reset to default** clears the override. A calendar's own color is
+saved for the person's account (`calendar_color_preferences`, `PUT
+/calendar/calendars/{id}/color`, GraphQL `setCalendarColor`), so it follows them
+to every device, and each viewer of a delegated inbox picks their own; the calendar
+list returns it as `customColor` beside the provider's `color`, which sync keeps
+updating underneath. Colors this browser saved before are uploaded once and
+dropped locally only after the server confirms them. The account default color
+and visibility stay in the calendar's browser-local preferences. None of it
+changes the Google or Outlook calendar or booking conflict checks.
 
 Each calendar row also has a **Busy** switch (`<name> counts as busy`), right of
 its color dot: the saved, per-user `calendar_availability_preferences` choice
@@ -475,10 +492,14 @@ because they do not expose that sidebar. The calendar automatically sets up a
 default personal link for a new profile. Public
 `/app/book/:profile/:slug?` pages accept bookings without Macro sign-in. Guests
 choose an event on the profile landing page, then choose their timezone, date,
-and time before entering attendee details. Date & time and Your details steps
-show progress; the event summary and selected time stay visible. Choose another
-time preserves attendee input. Event booking pages do not show an All meetings
-link back to the profile chooser.
+and time before entering attendee details. The month is a full set of weeks in
+the guest's time zone, including days from the neighboring months, so a week
+that crosses the month boundary stays on the page and can be booked. Past days
+are unavailable. Changing the time zone rebuilds the month around that zone's
+current date. Date & time and Your details steps show progress; the event
+summary and selected time stay visible. Choose another time preserves attendee
+input. Event booking pages do not show an All meetings link back to the profile
+chooser.
 The private confirmation shows the meeting, date, timezone, location, and guest.
 In the native desktop, iOS and Android apps, standalone booking and receipt pages keep a
 sticky **Back to Macro** button below the device's top safe-area inset. It returns to
@@ -489,8 +510,14 @@ The website can frame the booking page and receipt without duplicate Macro
 branding. A completed booking notifies the same-origin parent page; other sites
 cannot frame these routes.
 Uncertain calendar writes retain the booking and show its private receipt while automatic recovery runs.
-After a network response cannot be verified, `Check booking status` retries the original request;
-do not create a replacement booking. Receipt pages poll while the calendar update is pending. The private
+When a booking gets no answer (the connection dropped, or the server failed), the details step
+shows `Finishing your booking` and resends the original request by itself (after 1, 2, 4, 8, 15
+and 15 seconds); after four unanswered resends it says `Still finishing your booking`, and after
+six it stops and offers `Try again`, which resends the same request. Each resend that reaches the
+server before a booking exists spends the link's public booking budget, hence the cap. A refusal
+of an automatic resend also stops there with the request held, since the first send may still be
+reserving; only the visitor's `Try again` settles a refusal. Never create a replacement booking. Receipt pages poll while the calendar update is
+pending: every 2 seconds while `processing`, every 5 while a failed write is being retried. The private
 `/app/booking/:id#token` receipt supports cancellation and rescheduling; preserve
 that private link. Rescheduling defaults to the browser's time zone; `Your time
 zone` controls both the selected calendar date and the displayed times. Changing
@@ -703,12 +730,15 @@ stays local until `Start call` creates the Quick Call, connects the creator, and
 rings selected teammates. Microphone and camera are not shared before starting.
 If invitations fail after connecting, `Retry invites` sends them again without
 creating another call. Shared-link join screens do not show the teammate picker.
-Incoming invitations appear in a bottom-left notification with the call name,
-caller initials/name, and `Decline` and `Join` buttons. This stays visible across
-app pages, including call setup, hidden sidebars, narrow splits, and mobile (above
-the bottom dock). The card uses the app's menu surface, with semantic success
-color for `Join` and danger color for `Decline`. A top bar and seconds counter
-show the time remaining before the 30-second dismissal deadline.
+On desktop, incoming invitations appear in the incoming call stack at the top of
+the window (the same stack as ringing channel calls; see
+[Calls](calls.md#incoming-call-banners)) with the caller's profile picture and
+name, `Calling you`, and `Decline` and `Join` buttons, and a bar along the
+card's top edge showing the time remaining before the 30-second dismissal
+deadline. On touch devices they appear in a card at the bottom left with the
+meeting name, the caller, a seconds counter and the same buttons. Both stay
+visible across app pages, including call setup, hidden sidebars and narrow
+splits.
 `Join` opens call setup; `Decline` stops ringing across the
 recipient's tabs. Unanswered invitations disappear and stop ringing after 30 seconds.
 Declining or timing out does not remove an invited live call from Channels `Live`.
@@ -798,9 +828,17 @@ touch has no hover, so its calendar rows show the same warning icon with
 `Sync failed: <provider error>` written under the name (the row grows to fit). The
 account keeps syncing its other calendars and the badge clears on its own once that
 calendar syncs again.
+A calendar's color dot is its own button beside the checkbox and opens the same
+color picker as Settings → Calendar (`Color for <name> (<address>)`); the checkbox
+and the name still show or hide the calendar. The choice recolors the calendar's
+events on the grid, in Month, Agenda and Upcoming, in event details and search, in
+the event composer's calendar swatch and the agent's draft preview, all read through
+`useCalendarSources`.
 The phone navigation drawer uses plain account captions and calendar rows rather
-than the old header-gear settings sheet. Visibility and color still write the same
-browser-local calendar preferences. The separate Settings page contains display
+than the old header-gear settings sheet. Visibility still writes the same
+browser-local calendar preferences. A long press on a calendar row opens its
+options, whose Color row is the same picker and saves the same account color as
+the sidebar's dot (Reset is offered once the account holds a color for it). The separate Settings page contains display
 preferences, account consent actions, availability hours and busy calendars, next
 meeting countdown, and flag-gated team sharing. The Settings page places its cards
 at Layer depth 2 over the page surface in both themes, including the busy-calendar subpage.
@@ -927,8 +965,8 @@ invitation on save (other edits are saved first); a guest who may not invite kee
 read-only pill that explains why. A guest on an event whose organizer hides the guest list
 may not invite either (`viewerCan.inviteGuests` is false; the route answers 403
 `guest_list_hidden`), since that guest's copy lists only themselves and perhaps the organizer:
-the guests row reads `Guest list hidden` instead of a count (so does the editor's read-only
-guests pill), and when the organizer does let guests invite, the explanation reads `Guests
+the guests row reads `Guest list hidden` instead of a count (the editor names the guests the
+copy lists and notes `Guest list hidden` under its guests field), and when the organizer does let guests invite, the explanation reads `Guests
 cannot be added while the organizer hides the guest list.` instead. To check the refusal
 states without a Google account, answer `POST /events/{id}/guests` with HTTP 403 and code
 `guests_cannot_invite` or `guest_list_hidden`; each switches the guest list to its own
@@ -1655,7 +1693,12 @@ Team owners/admins can confirm requests and manage any booking. Assigned hosts c
 reschedule or cancel their own future confirmed bookings without admin access. Cancellation asks for confirmation before releasing the
 reserved time. The confirmation appears above the details; Cancel/Decline scrolls it
 into view and focuses Keep booking. Keep booking returns focus to Cancel/Decline. After a confirmed meeting ends, an assigned host or team admin can
-record attendance or a host/guest no-show in its details.
+record attendance or a host/guest no-show in its details. Tracked Macro calls also
+resolve attendance automatically after the booked window and overlapping call sessions
+end: a host alone is a guest
+no-show, a guest alone is a host no-show, and both sides joining is attended. Neither
+joining stays unknown. Manual choices override detection; clearing a choice resumes it.
+External meetings and older untracked calls still require a manual outcome.
 Open **Filters**, then the date-range control to choose From/Through dates and
 Apply dates (initially 30 days before and after today). On touch, Cancel discards
 the date draft and closes the filter drawer. Closing without applying keeps the
@@ -1673,7 +1716,7 @@ ranges, event/host filters, previous-period comparisons, event trends, meeting
 hours, no-shows, popular events, and host counts. Download exports the filtered
 bookings to CSV. Metrics use booking start dates in the default schedule’s time
 zone; failed/processing requests are excluded. Completed means ended confirmed
-bookings excluding recorded no-shows. Rescheduled counts bookings with recorded
+bookings excluding recorded or automatically detected no-shows. Rescheduled counts bookings with recorded
 reschedule history. Ratings/CSAT are not shown because no survey data is collected.
 Oversized result sets return an error instead of silently truncating insights.
 The top toolbar places the filter button beside **Download**. Touch uses the
@@ -1816,12 +1859,13 @@ cancelled, declined, and free events do not count as conflicts. Calendar 12/24-h
 already-open invitation cards as well as the calendar view.
 
 Outlook cannot remove Teams from an existing event. In the editor of a writable
-Outlook event you organize, turning Teams off (the pill reads `No meeting link`)
-disables Save and shows a notice with `Replace event…` and `Undo`; `Undo` turns
-Teams back on. `Replace event…` previews a replacement that carries the editor's
-unsaved changes (title, time, description, location, guests, reminders, repeat
-rule) without Teams; nothing is saved to the old event. For recurring events,
-`Replace without meeting` asks for Apply to this event or Apply to all events before its preview.
+Outlook event you organize, the conferencing choice offers only the event's
+meeting and `No meeting link`. Turning Teams off disables Save (Enter and the
+recurring Save menu too) and shows a notice with `Undo`, which turns Teams back
+on. `Replace without meeting`, after the notice at the end of the fields,
+previews a replacement that carries the editor's unsaved changes (title, time, description, location, guests,
+reminders, repeat rule) without Teams; nothing is saved to the old event. For
+recurring events, it asks for Apply to this event or Apply to all events before its preview.
 A time or repeat change on the whole series drops its changed and cancelled occurrences, as Outlook does;
 otherwise occurrences still showing the series' value take the edit, and guests
 added or removed on the series are added to or removed from every occurrence. Check the

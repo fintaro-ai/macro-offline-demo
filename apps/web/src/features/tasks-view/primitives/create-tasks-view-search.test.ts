@@ -1,4 +1,4 @@
-import { type Accessor, createRoot, createSignal } from 'solid-js';
+import { type Accessor, batch, createRoot, createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { SavedView } from '../../saved-views/core/saved-view';
@@ -33,6 +33,9 @@ function setup(
     scopedTab?: TasksTab;
     enabled?: boolean;
     nonListLayoutsEnabled?: Accessor<boolean>;
+    restoreTab?: (tab: TasksTab) => Partial<TasksViewState>;
+    savedViewActive?: Accessor<boolean>;
+    beforeLayoutChange?: (layout: TasksViewState['layout']) => void;
   } = {}
 ) {
   return createRoot((dispose) => {
@@ -59,6 +62,7 @@ function setup(
     const writeSearch = vi.fn((patch: Partial<TasksTabSearchParams>) => {
       setSearch(patch);
     });
+    const restoreTab = options.restoreTab;
     const controls = createTasksViewSearch({
       state,
       setState,
@@ -67,11 +71,25 @@ function setup(
       tab: () => options.scopedTab ?? search.tab,
       enabled: options.enabled ?? true,
       nonListLayoutsEnabled: options.nonListLayoutsEnabled,
+      savedViewActive: options.savedViewActive,
+      restoreTab: restoreTab
+        ? (tab) => setState({ ...restoreTab(tab), tab })
+        : undefined,
+      beforeLayoutChange: () => options.beforeLayoutChange?.(state.layout),
     });
 
     return { state, search, setSearch, writeSearch, ...controls };
   });
 }
+
+it('captures the outgoing list before control and URL layout changes', () => {
+  const captured: TasksViewState['layout'][] = [];
+  const view = setup({ beforeLayoutChange: (layout) => captured.push(layout) });
+  view.setState('layout', 'board');
+  view.setState('layout', 'list');
+  view.setSearch('layout', 'gantt');
+  expect(captured).toEqual(['list', 'board', 'list']);
+});
 
 it('restores layout and controls from URL history without losing entry-only state', () => {
   const view = setup({
@@ -145,8 +163,8 @@ it('restores project view history without retaining task person filters', () => 
   expect(view.state.tab).toBe('my-projects');
   expect(view.state.facets).toEqual(DEFAULT_TASK_FACET_SELECTION);
   expect(view.state.groupBy).toBe('status');
-  view.setSearch('tab', 'created-projects');
-  expect(view.state.tab).toBe('created-projects');
+  view.setSearch('tab', 'projects');
+  expect(view.state.tab).toBe('projects');
   view.setSearch('tab', 'my-tasks');
   expect(view.state.tab).toBe('my-tasks');
   expect(view.state.groupBy).toBe('priority');
@@ -386,6 +404,73 @@ it('retains saved secondary sorts while synchronizing matching URL controls', ()
   expect(view.state.layout).toBe('gantt');
 });
 
+it('restores URL tab changes from each tab snapshot before applying URL overrides', () => {
+  const view = setup({
+    state: { facets: { status: ['in-progress'] }, layout: 'board' },
+    restoreTab: (tab) =>
+      tab === 'team-tasks'
+        ? {
+            facets: { status: ['completed'] },
+            layout: 'list',
+            groupBy: 'status',
+            dueDate: { type: 'overdue' },
+            sort: [{ id: 'created_at', reversed: true }],
+          }
+        : {
+            facets: { status: ['in-progress'] },
+            layout: 'board',
+            groupBy: 'priority',
+            dueDate: { type: 'today' },
+            sort: [{ id: 'priority' }, { id: 'updated_at' }],
+          },
+  });
+  view.setSearch('tab', 'team-tasks');
+  expect(view.state).toMatchObject({
+    facets: { status: ['completed'] },
+    layout: 'list',
+    groupBy: 'status',
+    dueDate: { type: 'overdue' },
+    sort: [{ id: 'created_at', reversed: true }],
+  });
+  view.setState('dueDate', { type: 'tomorrow' });
+  view.setSearch('dueDate', undefined);
+  expect(view.state.dueDate).toEqual({ type: 'overdue' });
+  view.setSearch('tab', 'my-tasks');
+  expect(view.state).toMatchObject({
+    facets: { status: ['in-progress'] },
+    layout: 'board',
+    groupBy: 'priority',
+    dueDate: { type: 'today' },
+    sort: [{ id: 'priority' }, { id: 'updated_at' }],
+  });
+  view.setSearch({ sort: 'priority', sortReversed: 'false' });
+  expect(view.state.sort).toEqual([{ id: 'priority' }, { id: 'updated_at' }]);
+});
+
+it('keeps the restored built-in controls when leaving a saved view for the same tab', () => {
+  const [savedViewActive, setSavedViewActive] = createSignal(false);
+  const view = setup({ savedViewActive, restoreTab: () => ({}) });
+  setSavedViewActive(true);
+  view.setState({ layout: 'gantt', groupBy: 'assignee' });
+  batch(() => {
+    // The host restores its built-in snapshot before releasing the saved view.
+    view.setState({
+      layout: 'board',
+      groupBy: 'status',
+      dueDate: { type: 'today' },
+      sort: [{ id: 'priority', reversed: true }],
+    });
+    setSavedViewActive(false);
+  });
+  expect(view.state).toMatchObject({
+    tab: 'my-tasks',
+    layout: 'board',
+    groupBy: 'status',
+    dueDate: { type: 'today' },
+    sort: [{ id: 'priority', reversed: true }],
+  });
+});
+
 it('keeps saved scope and draft filters when changing presentation', () => {
   const view = setup({
     state: {
@@ -415,9 +500,9 @@ it('restores the requested built-in scope after leaving a saved view', () => {
     },
     search: { savedView: '10000000-0000-4000-8000-000000000001' },
   });
-  view.setSearch({ savedView: undefined, tab: 'created-by-me' });
+  view.setSearch({ savedView: undefined, tab: 'my-tasks' });
   view.setState('savedViewActive', false);
-  expect(view.state.tab).toBe('created-by-me');
+  expect(view.state.tab).toBe('my-tasks');
   expect(view.state.facets.priority).toBeUndefined();
 });
 
@@ -433,6 +518,7 @@ it('keeps edits reverted during a save until confirmed presentation is explicitl
       config: {
         kind: 'tasks',
         version: 1,
+        scope: 'my-tasks',
         layout: 'list',
         sort: [{ id: 'updated_at', reversed: false }],
         dueDate: { type: 'overdue' },
@@ -474,6 +560,7 @@ it('keeps edits reverted during a save until confirmed presentation is explicitl
     return { state, setState, draft, record, setSource };
   });
   expect(fixture.state.dueDate).toEqual({ type: 'overdue' });
+  expect(fixture.state.tab).toBe('my-tasks');
   fixture.setState('dueDate', { type: 'range', start: '2026-10-21' });
   fixture.setState('layout', 'board');
   fixture.setState('groupBy', 'assignee');
@@ -498,7 +585,7 @@ it('keeps edits reverted during a save until confirmed presentation is explicitl
   expect(fixture.draft.view()).toMatchObject({ kind: 'saved', dirty: false });
 });
 
-it.each(['my-tasks', 'created-by-me', 'team-tasks'] as const)(
+it.each(['my-tasks', 'team-tasks'] as const)(
   'compares presentation against the %s base defaults',
   (tab) => {
     const fixture = createRoot((dispose) => {
@@ -566,7 +653,8 @@ it('captures relative due dates and property sorts without losing the saved defi
     { id: 'due_date_earliest', reversed: false },
     { id: 'priority', reversed: true },
   ]);
-  expect(restored.facets.assignees).toEqual(['@viewer']);
+  expect(restored.tab).toBe('my-tasks');
+  expect(restored.facets.assignees).toEqual([]);
   expect(readTaskSavedView(captured.value).issues).toEqual([]);
   const decoded = decodeTaskSavedView(captured.value);
   expect(decoded.isOk()).toBe(true);

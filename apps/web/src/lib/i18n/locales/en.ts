@@ -1,40 +1,62 @@
 import accountManager from './en/account-manager';
 import agentAutoArchive from './en/agent-auto-archive';
+import agentCards from './en/agent-cards';
 import agentControls from './en/agent-controls';
+import agentDashboards from './en/agent-dashboards';
+import agentFeedback from './en/agent-feedback';
+import agentJobs from './en/agent-jobs';
 import agentNavigation from './en/agent-navigation';
+import agentPermissions from './en/agent-permissions';
+import agentPermissionsChat from './en/agent-permissions-chat';
 import agentScreen from './en/agent-screen';
+import agentSend from './en/agent-send';
 import agentSetup from './en/agent-setup';
+import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
 import brandingStudio from './en/branding-studio';
+import artifacts from './en/artifacts';
 import calendar from './en/calendar';
 import calendarPrompt from './en/calendar-prompt';
 import calls from './en/calls';
 import channelComposer from './en/channel-composer';
 import channelLabels from './en/channel-labels';
+import channelLinkPreviews from './en/channel-link-previews';
 import channelNotificationStacks from './en/channel-notification-stacks';
 import channelSections from './en/channel-sections';
+import channelSidebar from './en/channel-sidebar';
 import commandMenu from './en/command-menu';
 import commands from './en/commands';
 import common from './en/common';
 import computers from './en/computers';
+import contracts from './en/contracts';
 import create from './en/create';
 import crm from './en/crm';
 import databaseAnswers from './en/database-answers';
 import demo from './en/demo';
+import databaseSyncs from './en/database-syncs';
+import dialpad from './en/dialpad';
 import dictation from './en/dictation';
+import drive from './en/drive';
+import dynamicUi from './en/dynamic-ui';
 import emailThread from './en/email-thread';
 import emailViews from './en/email-views';
 import entityActions from './en/entity-actions';
 import entityIcons from './en/entity-icons';
 import githubConnect from './en/github-connect';
+import hotkeyProfiles from './en/hotkey-profiles';
+import htmlPreview from './en/html-preview';
+import imap from './en/imap';
 import importJobs from './en/import-jobs';
 import localRuntime from './en/local-runtime';
 import markdownEditor from './en/markdown-editor';
+import mcpClients from './en/mcp-clients';
 import mobile from './en/mobile';
 import nav from './en/nav';
 import notificationsInbox from './en/notifications-inbox';
 import passwords from './en/passwords';
+import prPage from './en/pr-page';
+import promptBlock from './en/prompt-block';
 import routineDrafts from './en/routine-drafts';
 import routineFilters from './en/routine-filters';
 import routineMenu from './en/routine-menu';
@@ -44,11 +66,15 @@ import runtimeSharing from './en/runtime-sharing';
 import searchOperators from './en/search-operators';
 import searchResults from './en/search-results';
 import settingsBilling from './en/settings-billing';
+import settingsDock from './en/settings-dock';
 import settingsDownloads from './en/settings-downloads';
 import settingsEmail from './en/settings-email';
 import settingsLanguage from './en/settings-language';
 import settingsNativeApp from './en/settings-native-app';
 import settingsNav from './en/settings-nav';
+import settingsShortcuts from './en/settings-shortcuts';
+import settingsTeams from './en/settings-teams';
+import shortcuts from './en/shortcuts';
 import splitMenu from './en/split-menu';
 import subRoutines from './en/sub-routines';
 import suggestions from './en/suggestions';
@@ -65,49 +91,72 @@ import viewMenus from './en/view-menus';
  */
 export default {
   agentAutoArchive,
+  agentCards,
+  agentDashboards,
   appearance,
   brandingStudio,
   agentControls,
+  agentFeedback,
+  agentJobs,
   agentNavigation,
+  agentSend,
+  agentPermissions,
+  agentPermissionsChat,
   agentScreen,
   accountManager,
   agentSetup,
   githubConnect,
+  agentThreadReplies,
   agentWork,
+  artifacts,
   calendar,
   calendarPrompt,
   calls,
   channelComposer,
   channelLabels,
+  channelLinkPreviews,
   channelNotificationStacks,
   channelSections,
+  channelSidebar,
   commandMenu,
   commands,
   common,
   computers,
   create,
+  contracts,
   crm,
+  dialpad,
+  dynamicUi,
   databaseAnswers,
   demo,
+  databaseSyncs,
   dictation,
+  drive,
   emailThread,
   emailViews,
   entityActions,
+  hotkeyProfiles,
+  htmlPreview,
   entityIcons,
   importJobs,
+  imap,
   suggestions,
   localRuntime,
   markdownEditor,
+  mcpClients,
   mobile,
   nav,
   notificationsInbox,
   passwords,
+  prPage,
+  promptBlock,
   routineDrafts,
   routineFilters,
   routineMenu,
   routineSuggestions,
   routinesList,
   settingsBilling,
+  settingsDock,
   settingsEmail,
   runtimeSharing,
   searchOperators,
@@ -116,6 +165,9 @@ export default {
   settingsNativeApp,
   settingsDownloads,
   settingsNav,
+  settingsShortcuts,
+  shortcuts,
+  settingsTeams,
   splitMenu,
   subRoutines,
   tabs,

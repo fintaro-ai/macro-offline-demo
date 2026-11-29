@@ -17,6 +17,9 @@ const STALLED_SEND_MS = 30_000;
  * outcome, then becomes it. A send that waits instead (queued offline,
  * retrying, or waiting on sign-in) can do so for hours, so its notice expires
  * as usual, and a new one follows the send once the server accepts it.
+ *
+ * Until the undo window closes the undo keys (z, ⌘Z) undo it too, even after
+ * another notice replaces this one.
  */
 export function announceQueuedSend(options: {
   notices: EmailComposeFeedback;
@@ -26,7 +29,13 @@ export function announceQueuedSend(options: {
   undo: (() => void) | undefined;
   /** The send failed or was cancelled, so nothing was delivered. */
   onUndelivered?: () => void;
-}): void {
+}): {
+  /**
+   * Puts the send back on top of the undo list, above work the send caused
+   * (marking its thread done), so the undo keys reach the send first.
+   */
+  raiseUndo(): void;
+} {
   const { notices, undo } = options;
   const watched =
     options.sendAttemptId !== undefined &&
@@ -38,6 +47,7 @@ export function announceQueuedSend(options: {
   let sendingMessage = 'Sending…';
   let offeringUndo = false;
   let undoRequested = false;
+  let undoEntry: { dispose(): void } | undefined;
   let accepted = false;
   let undoDeadline: ReturnType<typeof setTimeout> | undefined;
   let stall: ReturnType<typeof setTimeout> | undefined;
@@ -49,7 +59,7 @@ export function announceQueuedSend(options: {
   ) => {
     const persistent = noticeOptions?.persistent ?? false;
     try {
-      const shown = notices.feedback[tone](message, {
+      const shown: number | undefined = notices.feedback[tone](message, {
         ...noticeOptions,
         // Another send's notice with the same text is a different notice.
         stack: true,
@@ -69,6 +79,14 @@ export function announceQueuedSend(options: {
     clearTimeout(undoDeadline);
     clearTimeout(stall);
     offeringUndo = false;
+    // The undo window has closed: the undo keys no longer reach the send.
+    undoEntry?.dispose();
+    undoEntry = undefined;
+  };
+  const requestUndo = () => {
+    undoRequested = true;
+    withdraw();
+    undo?.();
   };
   const withdraw = () => {
     settle();
@@ -76,7 +94,7 @@ export function announceQueuedSend(options: {
     notice = undefined;
     if (withdrawn != null) notices.feedback.dismiss(withdrawn);
   };
-  // The outcome stays until it is read; later progress never takes it back.
+  // Later progress cannot replace a terminal notice.
   const finish = (
     tone: 'success' | 'failure' | 'alert',
     message: string,
@@ -95,11 +113,7 @@ export function announceQueuedSend(options: {
             {
               label: 'Undo',
               kind: 'undo',
-              onClick: () => {
-                undoRequested = true;
-                withdraw();
-                undo?.();
-              },
+              onClick: requestUndo,
             },
           ]
         : undefined,
@@ -111,8 +125,12 @@ export function announceQueuedSend(options: {
     clearTimeout(stall);
     if (!inMotion) return;
     stall = setTimeout(() => {
+      // Server acceptance only means the durable queue accepted the intent,
+      // not that SMTP has begun or accepted anything. A local timer cannot
+      // infer delivery uncertainty; only the server's typed outcome can.
       inMotion = false;
-      if (notice != null) sending(sendingMessage, offeringUndo);
+      if (notice != null)
+        sending(accepted ? 'Still sending…' : sendingMessage, offeringUndo);
     }, STALLED_SEND_MS);
   };
   // Delivery has begun: Undo goes, and the notice waits for the outcome.
@@ -124,9 +142,16 @@ export function announceQueuedSend(options: {
   };
 
   sending(options.queuedOffline ? 'Email queued to send' : 'Sending…', true);
-  if (!options.sendAttemptId) return;
+  const raiseUndo = () => {
+    if (!undoEntry) return;
+    undoEntry.dispose();
+    undoEntry = notices.pushUndo(requestUndo);
+  };
+  if (!options.sendAttemptId) return { raiseUndo };
+  // Only a tracked send has a known end to its undo window.
+  if (undo) undoEntry = notices.pushUndo(requestUndo);
   watchForStall();
-  options.delivery.watchSend?.(options.sendAttemptId, (progress) =>
+  options.delivery.watchSend?.(options.sendAttemptId, (progress) => {
     match(progress)
       .with({ state: 'pending' }, () => {
         // After acceptance, pending means delivery or cancellation has begun.
@@ -154,8 +179,8 @@ export function announceQueuedSend(options: {
       .with({ state: 'sent' }, () => finish('success', 'Email sent'))
       .with({ state: 'failed' }, () => {
         finish('failure', 'Email failed to send', {
-          subtext:
-            'Open its conversation or Drafts and choose Cancel to recover the draft.',
+          // Keep the failure visible until the reader can act on it.
+          subtext: 'Open its conversation or Drafts to recover the draft.',
           persistent: true,
         });
         options.onUndelivered?.();
@@ -170,6 +195,7 @@ export function announceQueuedSend(options: {
         })
       )
       .with({ state: 'untracked' }, withdraw)
-      .exhaustive()
-  );
+      .exhaustive();
+  });
+  return { raiseUndo };
 }

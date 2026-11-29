@@ -19,7 +19,6 @@ import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { SplitRouter } from '@app/lib/split-router';
 import { TraceFlow } from '@app/observability/flow';
-import { PillButton } from '@components/app/mobile/PillTabs';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { SplitPanel } from '@components/app/split-panel';
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
@@ -28,9 +27,11 @@ import { useUserId } from '@core/context/user';
 import { triggerFocusInput } from '@core/directive/focusInput';
 import { useAndroidBackNavigation } from '@core/mobile/androidBack';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { ListEntityMetadataQueryProvider } from '@entity';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
+import { Button } from '@ui';
 import {
   createEffect,
   createSignal,
@@ -68,6 +69,7 @@ import {
   READING_PANE_LIST_WIDTH,
   useReadingPaneListWidth,
 } from './use-reading-pane-list-width';
+import { useSuperhumanHotkeys } from './use-superhuman-hotkeys';
 import {
   EmailSavedViewUnavailable,
   EmailSavedViewWarning,
@@ -105,7 +107,10 @@ function EmailViewBreadcrumbs(props: ParentProps) {
 
 function EmailListFallback() {
   return (
-    <div class="grid size-full min-h-0 min-w-0 place-items-center text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)">
+    <div
+      ref={followContentInsetBottom}
+      class="grid size-full min-h-0 min-w-0 place-items-center text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)"
+    >
       <SpinnerIcon
         aria-hidden={false}
         aria-label="Loading email"
@@ -256,7 +261,11 @@ function TouchEmailPanes(props: {
       <EmailReader
         focusList={() => {
           if (shell.breakpoints.narrow?.()) closeThread();
-          else props.focusList();
+          else if (shell.leftPane.isCollapsed()) {
+            // A collapsed list can't take focus until it's back.
+            shell.leftPane.expand();
+            queueMicrotask(props.focusList);
+          } else props.focusList();
         }}
         setListPane={props.setListPane}
       />
@@ -288,6 +297,7 @@ function EmailLayout(props: {
     <ViewShell.Root
       contentLayout="collection"
       asidePreferenceKey="email"
+      title={t('nav.email')}
       resizable
       aside={{ preserveDuringResize: false }}
       main={{
@@ -396,14 +406,20 @@ export function EmailMobileLayout(props: ParentProps) {
               <Show
                 when={wideSearchFlag().enabled && canSearchEmailTab(state.tab)}
               >
-                <PillButton
-                  active={false}
-                  iconOnly
+                <Button
                   aria-label={t('emailViews.searchEmail')}
+                  variant="ghost"
+                  size="icon-md"
+                  finish="island"
+                  class="shrink-0"
+                  // Keep focus where it is until the search field takes it;
+                  // iOS still fires mousedown after a cancelled pointerdown.
+                  onPointerDown={(event) => event.preventDefault()}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={openSearch}
                 >
-                  <SearchIcon class="size-5" />
-                </PillButton>
+                  <SearchIcon class="size-6 shrink-0" />
+                </Button>
               </Show>
               <EmailFilterDrawer />
             </div>
@@ -474,22 +490,31 @@ function EmailViewRoot() {
     enabled: () => panel.isPanelActive() && !isTouchDevice(),
     readingPane,
     setReadingPane,
+    readerHasKeyboard: () => listPane()?.readerHasKeyboard() ?? false,
   });
+
+  // Beside the reading pane the list stays on screen with a thread open;
+  // without it a thread replaces the list, as a new email always does.
+  const listHasKeyboard = () => {
+    const pane = listPane();
+    if (pane) return !pane.readerHasKeyboard();
+    return selectedThread() === undefined && !composing();
+  };
 
   useEmailViewHotkeys({
     scopeId: panel.splitHotkeyScope,
     enabled: () => panel.isPanelActive() && !isTouchDevice(),
     tab: () => state.tab,
     setTab,
-    // Beside the reading pane the list stays on screen with a thread open;
-    // without it a thread replaces the list, as a new email always does.
-    listHasKeyboard: () => {
-      const pane = listPane();
-      if (pane) return !pane.readerHasKeyboard();
-      return selectedThread() === undefined && !composing();
-    },
+    listHasKeyboard,
     hasSelection: () => listController.selection.count() > 0,
     hasSearch: searchOpen,
+  });
+
+  useSuperhumanHotkeys({
+    scopeId: panel.splitHotkeyScope,
+    enabled: () => panel.isPanelActive() && !isTouchDevice(),
+    listHasKeyboard,
   });
 
   const savedViewKind = () => savedViews?.view().kind;

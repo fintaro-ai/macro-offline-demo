@@ -145,10 +145,91 @@ export const enableEntityAppearance = defineFlag({
   default: onInDev,
 });
 
+/**
+ * Connect apps Macro Connect serves through it instead of Pipedream. The
+ * backend reads the same PostHog key and decides per app; this side only
+ * reserves the consent popup inside the click. Off in dev too: dev has no
+ * Connect customer key until one is added to Doppler.
+ */
+export const macroConnect = defineFlag({
+  key: 'macro-connect',
+  env: 'ENABLE_MACRO_CONNECT',
+});
+
+/**
+ * Dialpad call sync in Connections. Off in dev too: connecting needs Dialpad
+ * to approve Macro's app in Macro Connect.
+ */
+export const enableDialpad = defineFlag({
+  key: 'enable-dialpad',
+  env: 'ENABLE_DIALPAD',
+});
+
+/**
+ * OCaml programs in agents' code mode. The harness reads the same key; the
+ * web reads it only because agent permissions build on it.
+ */
+export const enableOcamlCodeMode = defineFlag({
+  key: 'enable-ocaml-code-mode',
+  env: 'ENABLE_OCAML_CODE_MODE',
+  default: onInDev,
+});
+
+/**
+ * Per-agent permissions for what its code-mode programs may call (Settings →
+ * Agents → an agent → Permissions). Needs `enableOcamlCodeMode` too; the
+ * harness reads the same key and answers 404 while it is off.
+ */
+export const enableAgentPermissions = defineFlag({
+  key: 'enable-agent-permissions',
+  env: 'ENABLE_AGENT_PERMISSIONS',
+  default: onInDev,
+});
+
+/** HTML artifact nodes on Canvas, including running their scripts in a sandbox. */
+export const enableCanvasArtifacts = defineFlag({
+  key: 'enable-canvas-artifacts',
+  env: 'ENABLE_CANVAS_ARTIFACTS',
+  default: onInDev,
+});
+
+/**
+ * Agents open items for the person who prompted them, in the tab they typed
+ * in (`macro.ui.open`). The harness reads the same PostHog key.
+ */
+export const enableAgentNavigation = defineFlag({
+  key: 'enable-agent-navigation',
+  env: 'ENABLE_AGENT_NAVIGATION',
+  default: onInDev,
+});
+
+/**
+ * Agent dashboards: the agent profile page and dashboards, the grid and tabs
+ * layouts and data panes (stat, chart, table, saved view), the agent panes
+ * (sessions, activity, routines, spend), and agent accounts' wakes and traces
+ * in dynamic-UI views. Same key as the backend flag, which decides whether
+ * models are told about them.
+ */
+export const enableAgentDashboards = defineFlag({
+  key: 'enable-agent-dashboards',
+  env: 'ENABLE_AGENT_DASHBOARDS',
+  default: onInDev,
+});
+
 /** Browser-style tabs in the macOS desktop title bar; each tab holds a split layout. */
 export const enableDesktopTabs = defineFlag({
   key: 'enable-desktop-tabs',
   env: 'ENABLE_DESKTOP_TABS',
+  default: onInDev,
+});
+
+/**
+ * One desktop sidebar in place of the icon rail and each workspace's own
+ * sidebar: the app list carries the active split's navigation under its app.
+ */
+export const enableSingleSidebar = defineFlag({
+  key: 'enable-single-sidebar',
+  env: 'ENABLE_SINGLE_SIDEBAR',
   default: onInDev,
 });
 
@@ -196,6 +277,25 @@ export const enableGantt = defineFlag({
   key: 'enable-gantt',
   env: 'ENABLE_GANTT',
   default: LOCAL_ONLY || undefined,
+});
+
+/**
+ * Redesigned Drive workspace (unified My Drive hierarchy, List/Grid/Columns
+ * views, inline rename and folder creation, Quick Look inspector, Trash, and
+ * undoable moves/deletes). Visible in local previews; deployed apps defer to
+ * PostHog. Override with VITE_ENABLE_DRIVE_REDESIGN.
+ */
+export const enableDriveRedesign = defineFlag({
+  key: 'enable-drive-redesign',
+  env: 'ENABLE_DRIVE_REDESIGN',
+  default: LOCAL_ONLY || undefined,
+});
+
+/** Database rows in Cmd+K results; the backend checks the same key. */
+export const enableDatabaseRowSearch = defineFlag({
+  key: 'enable-database-row-search',
+  env: 'ENABLE_DATABASE_ROW_SEARCH',
+  default: onInDev,
 });
 
 export const ENABLE_PDF_MODIFICATION_DATA_AUTOSAVE = defineFlag({
@@ -451,6 +551,16 @@ export const ENABLE_GRAPHQL_BACKFILL = defineFlag({
 
 export const ENABLE_CALLS = true;
 
+// Mount email bodies the server prepared (`preparedBody`) instead of preparing
+// them on the device. PostHog-gated with a dev-mode default, and the kill
+// switch for server-prepared HTML; override with
+// VITE_ENABLE_SERVER_EMAIL_PREPARATION.
+export const enableServerEmailPreparation = defineFlag({
+  key: 'enable-server-email-preparation',
+  env: 'ENABLE_SERVER_EMAIL_PREPARATION',
+  default: onInDev,
+});
+
 // Emergency stop for CRM contact results in @ mentions and Command K/mobile
 // name searches. Companies and Macro users remain searchable. Off until
 // PostHog enables it; override with VITE_DISABLE_CRM_CONTACT_SEARCH.
@@ -506,6 +616,31 @@ export const enableCrmLists = defineFlag({
   default: false,
 });
 
+// Pipelines roll out per team; while off the CRM tab hides them without touching stored pipelines.
+export const enableCrmPipelines = defineFlag({
+  key: 'enable-crm-pipelines',
+  env: 'ENABLE_CRM_PIPELINES',
+  default: onInDev,
+});
+
+// Native Projects frontend: navigation, creation, task assignment and project
+// views. Enabled in development; PostHog controls production rollout. Override
+// with VITE_ENABLE_PROJECTS; legacy Files folders are unaffected.
+export const enableProjects = defineFlag({
+  key: 'enable-projects',
+  env: 'ENABLE_PROJECTS',
+  default: onInDev,
+});
+
+// Contracts module: packet databases, field placement, and the public signing
+// page. Packets live in the browser until the signing engine ships, so this
+// stays a dev-mode default; override with VITE_ENABLE_CONTRACTS.
+export const enableContracts = defineFlag({
+  key: 'enable-contracts',
+  env: 'ENABLE_CONTRACTS',
+  default: onInDev,
+});
+
 /** Prefill the editable Source property from contextual task actions. */
 export const enableTaskSourceProperty = defineFlag({
   key: 'enable-task-source-property',
@@ -534,6 +669,16 @@ export const enableTimeTracking = defineFlag({
   default: onInDev,
 });
 
+/**
+ * Autodesk Fusion in the files import dialog and Settings → Integrations'
+ * Import. The backend refuses `ImportFromFusion` under the same key.
+ */
+export const enableFusionImport = defineFlag({
+  key: 'enable-fusion-import',
+  env: 'ENABLE_FUSION_IMPORT',
+  default: onInDev,
+});
+
 /** Task-composer template selection, authoring, and saved-draft recovery. */
 export const enableTaskTemplates = defineFlag({
   key: 'enable-task-templates',
@@ -548,6 +693,14 @@ export const enableTaskTemplates = defineFlag({
 export const enableReminders = defineFlag({
   key: 'enable-reminders',
   env: 'ENABLE_REMINDERS',
+  default: onInDev,
+});
+
+// Shortcut profiles: another app's keyboard shortcuts in one view (Superhuman
+// keys in Email, Linear keys in Tasks), chosen in Settings → Keyboard shortcuts.
+export const enableHotkeyProfiles = defineFlag({
+  key: 'enable-hotkey-profiles',
+  env: 'ENABLE_HOTKEY_PROFILES',
   default: onInDev,
 });
 
@@ -588,11 +741,13 @@ export const enableSoupGroupBy = defineFlag({
   default: onInDev,
 });
 
-// Persist soup filters, predicates and tabs across reloads. PostHog controls
-// production rollout; VITE_ENABLE_SOUP_FILTER_PERSISTENCE overrides locally.
+// Persist soup filters, predicates and tabs across reloads. On for local
+// stacks; PostHog controls it everywhere else, dev.macro.com included, and
+// VITE_ENABLE_SOUP_FILTER_PERSISTENCE overrides locally.
 export const enableSoupFilterPersistence = defineFlag({
   key: 'enable-soup-filter-persistence',
   env: 'ENABLE_SOUP_FILTER_PERSISTENCE',
+  default: LOCAL_ONLY || undefined,
 });
 
 export const enableSupportedSoupForeignEntities = defineFlag({
@@ -606,11 +761,30 @@ export const enableInboxNotifiedSort = defineFlag({
   default: onInDev,
 });
 
+export const enableGraphqlSoup = defineFlag({
+  key: 'enable-graphql-soup',
+  env: 'ENABLE_GRAPHQL_SOUP',
+  // On for local stacks; PostHog decides everywhere else, so it can still
+  // switch GraphQL Soup off on dev.macro.com without a rebuild.
+  default: LOCAL_ONLY || undefined,
+});
+
 /** Serves calendar reads from the normalized cache. */
 export const enableGraphqlCalendar = defineFlag({
   key: 'enable-graphql-calendar',
   env: 'ENABLE_GRAPHQL_CALENDAR',
   default: DEV_MODE_ENV || undefined,
+});
+
+/**
+ * Fills the cache through one streamed response per pass instead of the paged
+ * backfill. Off, or on a host that cannot stream (an
+ * older native build), the paged backfill runs as before.
+ */
+export const enableStreamedCacheSync = defineFlag({
+  key: 'enable-streamed-cache-sync',
+  env: 'ENABLE_STREAMED_CACHE_SYNC',
+  default: onInDev,
 });
 
 /** Independent emergency stop. Any true env/PostHog source wins. */
@@ -646,6 +820,17 @@ export const enableCalendarSearchUi = defineFlag({
 export function isCalendarSearchUiEnabled(): boolean {
   return isFeatureEnabled(enableCalendarSearchUi);
 }
+
+// Android phones keep recently used dock views mounted, hidden and inert, so
+// going back to one shows it instead of rendering it again; a hidden view
+// holds its query results until it is shown. Off by default everywhere,
+// including dev, until its cost on first visits and scrolling is measured
+// within bounds. The payload's `maxParked` sets how many views are kept
+// besides the shown one (default 5; 0 turns parking off).
+export const enableMobileParkedDockViews = defineFlag({
+  key: 'enable-mobile-parked-dock-views',
+  env: 'ENABLE_MOBILE_PARKED_DOCK_VIEWS',
+});
 
 // Team out of office: the calendar side panel's "Team out of office" section
 // and the read-only teammate absence chips on the grid. Purely additive: when
@@ -716,6 +901,16 @@ export const enableChatSidebarSections = defineFlag({
   key: 'enable-chat-sidebar-sections',
   env: 'ENABLE_CHAT_SIDEBAR_SECTIONS',
   default: onInDev,
+});
+
+// First-principles Chat sidebar redesign: Focus triage, Support Desk, smart DM
+// windowing, deduplicated Personal vs. Team layers, personal section hiding,
+// and Jev semantic triage. On in local preview stacks; deployed environments
+// defer to PostHog. Override with VITE_ENABLE_CHANNEL_SIDEBAR_REDESIGN.
+export const enableChannelSidebarRedesign = defineFlag({
+  key: 'enable-channel-sidebar-redesign',
+  env: 'ENABLE_CHANNEL_SIDEBAR_REDESIGN',
+  default: LOCAL_ONLY || undefined,
 });
 
 // Channel and Chat section Notification Settings (All messages, Messages
@@ -793,6 +988,12 @@ export const enableActivityFeed = defineFlag({
   default: onInDev,
 });
 
+// Preset mascots and recoloring in the agent profile editor. Off until enabled.
+export const enableAiBuddyMascot = defineFlag({
+  key: 'enable-ai-buddy-mascot',
+  env: 'ENABLE_AI_BUDDY_MASCOT',
+});
+
 /**
  * Notifications a person, agent or script writes with
  * `macro.notifications.send`: their "Agent pings" setting. The notification
@@ -816,8 +1017,11 @@ export const enableUnifiedNotifications = defineFlag({
   default: onInDev,
 });
 
-// Keep navigation numbers off in every environment while unread counts are
-// being investigated. Unified unread dots continue to use the subscription.
+// Navigation unread numbers, off in every environment until turned on. Each
+// number is what its view shows as unread (components/app/view-unread.ts); the
+// email e2e bundle turns them on to check them against the views. Mail's
+// number runs the Important tab's unread query in every signed-in tab: turn
+// them on only where idx_email_threads_inbox_signal_unread is built.
 export const enableNavigationUnreadCounts = defineFlag({
   env: 'ENABLE_NAVIGATION_UNREAD_COUNTS',
   default: false,
@@ -906,6 +1110,14 @@ export const enableSuggestions = defineFlag({
   default: onInDev,
 });
 
+// Thumbs up/down and a note on agent responses, for internal evals. Off in dev
+// too: it is for a named set of employees, so PostHog decides everywhere, and
+// the backend gates every agent-feedback route on the same flag.
+export const enableAgentResponseFeedback = defineFlag({
+  key: 'enable-agent-response-feedback',
+  env: 'ENABLE_AGENT_RESPONSE_FEEDBACK',
+});
+
 // Templates are not ready for general use. Follow PostHog even in development
 // so the UI and the server's per-user rollout agree.
 export const enableRoutineSharing = defineFlag({
@@ -963,6 +1175,17 @@ export const enablePsdEditor = defineFlag({
 });
 
 /**
+ * Placing artifacts (agent-published HTML pages) on canvases. Opening an
+ * artifact link always works. On in dev; deployed environments follow
+ * PostHog.
+ */
+export const enableArtifacts = defineFlag({
+  key: 'enable-artifacts',
+  env: 'ENABLE_ARTIFACTS',
+  default: onInDev,
+});
+
+/**
  * The in-browser Figma file viewer (`block-fig`). Off shows uploaded `.fig`
  * files as before: download only. On in dev; deployed environments follow
  * PostHog.
@@ -1006,6 +1229,17 @@ export const enableWhatsappLinked = defineFlag({
 });
 
 /**
+ * HTML file previews may run their `text/macro` program blocks on the server
+ * as the viewer (`features/block-code/code-mode`). The backend reads the same
+ * key per user; off leaves the preview a plain sandboxed frame.
+ */
+export const enableHtmlCodeMode = defineFlag({
+  key: 'enable-html-code-mode',
+  env: 'ENABLE_HTML_CODE_MODE',
+  default: onInDev,
+});
+
+/**
  * Passwords v1: the `/passwords` route and its rail and dock entries (which
  * also need a team). The backend evaluates the same key. On only for local
  * stacks; hosted dev and production follow the remote PostHog flag. Override
@@ -1015,4 +1249,15 @@ export const enablePasswords = defineFlag({
   key: 'enable-passwords-v1',
   env: 'ENABLE_PASSWORDS',
   default: LOCAL_ONLY || undefined,
+});
+
+/**
+ * Link preview cards under channel messages, and the sender's control to
+ * remove them. The backend evaluates the same key: it computes cards for the
+ * messages of the people it is on for, and refuses removal otherwise. Follows
+ * PostHog everywhere; override locally with VITE_ENABLE_LINK_PREVIEWS=true.
+ */
+export const enableLinkPreviews = defineFlag({
+  key: 'enable-link-previews',
+  env: 'ENABLE_LINK_PREVIEWS',
 });

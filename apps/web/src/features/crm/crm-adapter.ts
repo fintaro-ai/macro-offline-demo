@@ -1,11 +1,13 @@
 import { propertyValueLabel } from '@app/features/activity/queries/property-value';
+import { openChatWithAgent } from '@app/features/chat/ChatWithAgentButton';
 import { useCreateContext } from '@app/features/command/context/create-context';
 import {
   useCrmCompanyPickerSearch,
   useQuickAccessCrmCompaniesQuery,
+  useQuickAccessCrmContactsQuery,
 } from '@app/features/crm/crm-search';
 import { composeEmail } from '@app/features/email-view/compose-email';
-import { openAddInboxDialog } from '@app/features/inbox/AddInboxDialog';
+import { openAddInboxFlow } from '@app/features/inbox/AddInboxFlow';
 import { withEntityNotifications } from '@app/features/soup/entity-notifications';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
@@ -44,7 +46,10 @@ import {
 } from '@service-storage/crm-access-authority';
 import { crmEmailPolicyClient } from '@service-storage/crm-email-policy';
 import { crmEmailPrivacyClient } from '@service-storage/crm-email-privacy';
-import { getGraphqlSoupClient } from '@service-storage/graphql-soup';
+import {
+  getGraphqlSoupClient,
+  hasGraphqlCacheHost,
+} from '@service-storage/graphql-soup';
 import { useNavigate } from '@solidjs/router';
 import { useQueryClient } from '@tanstack/solid-query';
 import { createMemo } from 'solid-js';
@@ -91,9 +96,11 @@ import {
 } from './queries/contact-edit';
 import { useContactEmailsQuery } from './queries/contact-emails';
 import {
+  useContactPhonesQuery,
   useContactQuery,
   useSetContactHiddenMutation,
   useSetContactNameMutation,
+  useSetContactPhonesMutation,
 } from './queries/contacts';
 import { createEmailPolicySource } from './queries/email-policy';
 import { createEmailPrivacySource } from './queries/email-privacy';
@@ -115,10 +122,7 @@ import {
   useResetCrmStagesMutation,
 } from './queries/stages';
 import { useTeamCrmConfig } from './queries/team-config';
-import {
-  useCrmContactSearch,
-  useQuickAccessCrmContactsQuery,
-} from './record-adapter';
+import { useCrmContactSearch } from './record-adapter';
 import { createAppDealStages } from './stage-adapter';
 import { crmTaskComposerContext } from './task-composer';
 
@@ -224,6 +228,7 @@ export function createAppCrmContext(): CrmContext {
     client: useQueryClient(),
     storage: storageServiceClient,
     feedback: toast,
+    hasLiveCache: hasGraphqlCacheHost,
   };
   const userId = useUserId();
   const layout = useSplitLayout();
@@ -251,7 +256,7 @@ export function createAppCrmContext(): CrmContext {
         userId
       );
     },
-    connectMailbox: () => openAddInboxDialog(),
+    connectMailbox: () => openAddInboxFlow(),
     createEmailPrivacy: () => {
       const team = useCurrentTeamQuery();
       return createEmailPrivacySource(
@@ -291,6 +296,8 @@ export function createAppCrmContext(): CrmContext {
     createNavigation: createAppCrmNavigation,
     EmailThreadMention,
     copyRecordLink: copyCrmRecordLink,
+    askMacro: (record) =>
+      fireAndForget(openChatWithAgent(record), 'crm-ask-macro'),
     copyViewLink: copyCrmViewLink,
     copyPipelineLink: copyCrmPipelineLink,
     listsEnabled() {
@@ -433,6 +440,8 @@ export function createAppCrmContext(): CrmContext {
       useCompanyContactsQuery(deps, ...args),
     createContactSource: (...args) =>
       withReadyGate(useContactQuery(deps, ...args)),
+    createContactPhones: (...args) =>
+      withReadyGate(useContactPhonesQuery(deps, ...args)),
     createTeamSource: useCurrentTeamQuery,
     createTeamConfigSource: createSettings,
     createBlockedDomains: () => useBlockedDomains(deps),
@@ -450,6 +459,7 @@ export function createAppCrmContext(): CrmContext {
     editContactEmail: () => useSetContactEmailMutation(deps),
     editContactCompany: () => useSetContactCompanyMutation(deps),
     editCompanyDomain: () => useEditCompanyDomainMutation(deps),
+    setContactPhones: (...args) => useSetContactPhonesMutation(deps, ...args),
     hideCompany: (...args) => useSetCompanyHiddenMutation(deps, ...args),
     hideContact: (...args) => useSetContactHiddenMutation(deps, ...args),
     setEmailSync: (...args) => useSetEmailSyncMutation(deps, ...args),

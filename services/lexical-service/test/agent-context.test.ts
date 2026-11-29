@@ -6,7 +6,7 @@ import {
   agentContextRequest,
 } from '../src/endpoints/agent-context';
 
-// The wire examples in crates/trigger_context/src/test.rs.
+// The wire examples in crates/types/trigger_context/src/test.rs.
 const followUpWire = {
   kind: 'follow_up',
   addressed_by: 'explicit_reply',
@@ -98,7 +98,7 @@ const callStartedRoutineWire = {
   triggers: [{ type: 'events', events: ['call.started'] }],
   firing: {
     type: 'event',
-    // The `call` is the wire example in crates/trigger_context/src/test.rs.
+    // The `call` is the wire example in crates/types/trigger_context/src/test.rs.
     event: {
       event: 'call_started',
       call: {
@@ -137,7 +137,7 @@ const callEndedRoutineWire = {
   triggers: [{ type: 'events', events: ['call.ended'] }],
   firing: {
     type: 'event',
-    // The `call` is the wire example in crates/trigger_context/src/test.rs.
+    // The `call` is the wire example in crates/types/trigger_context/src/test.rs.
     event: {
       event: 'call_ended',
       call: {
@@ -205,6 +205,35 @@ const githubRoutineWire = {
   },
 };
 
+const webhookRoutineWire = {
+  kind: 'routine',
+  routine_id: '00000000-0000-0000-0000-0000000000f3',
+  name: 'Failed deploys',
+  owner: {
+    id: 'macro|julia@example.com',
+    name: 'Julia',
+    email: 'julia@example.com',
+  },
+  instructions: 'Post failed deploys to #ops.',
+  triggers: [
+    {
+      type: 'events',
+      events: ['webhook'],
+      payload_match: ['status = "failed"'],
+    },
+  ],
+  firing: {
+    type: 'event',
+    event: {
+      event: 'webhook',
+      request: {
+        body: '{"status":"failed"}',
+        content_type: 'application/json',
+      },
+    },
+  },
+};
+
 function endpoint() {
   const app = new Hono();
   fromHono(app).post('/agent-context', AgentContextEndpoint);
@@ -225,6 +254,7 @@ describe('agent-context request schema', () => {
       callStartedRoutineWire,
       callEndedRoutineWire,
       githubRoutineWire,
+      webhookRoutineWire,
     ]) {
       const parsed = agentContextRequest.safeParse({
         promptMarkdown: 'please fix',
@@ -274,6 +304,7 @@ describe('POST /agent-context', () => {
       callStartedRoutineWire,
       callEndedRoutineWire,
       githubRoutineWire,
+      webhookRoutineWire,
     ]) {
       const response = await post({ promptMarkdown: 'please fix', trigger });
       expect(response.status).toBe(200);

@@ -82,7 +82,20 @@ as gray rather than transparent.
 
 Pasting a supported routed Macro app link onto the canvas creates a document
 reference card. Routed links retain compatible block targets, but not workspace
-paths or pane-local search state; unsupported links remain text.
+paths or pane-local search state; unsupported links remain text. An artifact
+link (`/app/artifact/<id>?scene=<scene>`) places a live embed of that scene
+instead; see [artifacts.md](artifacts.md#on-a-canvas).
+
+## Linking to an element
+
+Select exactly one item and choose **Copy link to element** from the context
+menu, or from **More** on touch. The link is the canvas URL with
+`canvas_item=<item id>`. Pasted into a document, channel, or other composer it
+becomes a mention of the canvas; opening that mention, or the link itself,
+opens the canvas with the item selected and zoomed to fit, also for viewers
+and when the canvas is already open. A link to a deleted item opens the canvas
+as usual with nothing selected. Read-only canvases follow links but do not
+offer the action.
 
 ## Copying and saving images
 
@@ -138,8 +151,9 @@ item concurrently chooses one completed content string; characters do not merge.
 ## AI editing and visual reads
 
 Use **Ask Macro** to attach the live Canvas. Ask for a visual layout or diagram:
-Macro can call **RenderCanvas** for an immutable PNG with crop/revision/object
-mapping, then edit and visually review the result. Embedded content is explicitly
+Macro renders an immutable PNG with crop/revision/object mapping (in an agent
+session, a program returns `images: [await canvas.render()]`; Chat calls
+**RenderCanvas**), then edits and visually reviews the result. Embedded content is explicitly
 unavailable in scoped renders. A viewer can read/render but cannot edit.
 **ReadCanvas** also offers a compact approximate semantic overview with stable IDs.
 

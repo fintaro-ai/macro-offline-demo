@@ -82,7 +82,8 @@ export function operationsOf(request: CacheRequest): readonly string[] {
 }
 
 type Indexed = {
-  request: CacheRequest;
+  /** A routed request, or a step of a sync run (which no operation owns). */
+  request: { kind: CacheRequest['kind'] | 'sync-task' };
   /** `operationsOf(request)`. */
   ops: readonly string[];
   /** Its place in arrival order: a request queued later has a larger one. */

@@ -67,6 +67,12 @@ there moves the end. A pen is sent over CDP as a mouse of pointer type pen: one
 test draws with it and checks that a finger under the same tool then pans, until
 Draw with pen only is switched off in the zoom sheet.
 
+`touch.html?item=<id>` opens the touch canvas as a link to that item does, and
+`window.canvasTouchFixture.focus(id)` follows a link while it is open.
+`item-links.browser.e2e.ts` checks in the touch project that the linked item is
+selected and framed on open and on each later link, that an unknown id leaves
+the view alone, and that More's Copy link to element hands over the selected id.
+
 ![Two editors and a viewer sharing a scene and Alice's cursor](multiplayer.png)
 
 
@@ -87,3 +93,23 @@ The live local-stack acceptance run used two named concurrent model writers, the
 checked a native cropped image and actual DOM bounds after fitting at 24px.
 
 ![Live measured rectangle and ellipse labels at readable font sizes](text-fitting.png)
+
+The artifact fixture (`artifact.html`, run by `reference.playwright.config.ts`)
+covers sandboxed artifacts, the slide-position tab on each artifact's top edge (its
+place, size at any zoom and hiding when zoomed out) and present mode. The fitted
+deck draws slides too small for their bar, so the suite presents it from the
+inspector (`artifact-helpers.ts`). `?deck` lays four slides across the
+canvas with notes and an arrow between slides 2 and 3; `artifact.e2e.ts` steps it
+through every slide transition, keys pressed mid-transition, reduced motion, and
+the inspector's Transition section; it also checks every kind keeps painting
+with `?dense`, which fills the slides with cards of text like a real deck.
+`?theme=light|dark` applies an app theme.
+With `CANVAS_TRANSITION_EVIDENCE_DIR` set, `transitions-evidence.artifact.e2e.ts`
+writes a mid-transition frame, a five-frame strip and a video per kind, and the
+picker in light and dark at desktop and phone widths, to that folder:
+
+```sh
+CANVAS_TRANSITION_EVIDENCE_DIR=$PWD/.evidence bunx playwright test \
+  --config src/features/block-canvas/browser-test/reference.playwright.config.ts \
+  transitions-evidence
+```

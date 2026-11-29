@@ -4,7 +4,10 @@ import {
   CompanyTabs,
   CompanyVisibilityButton,
 } from '@app/features/crm/crm-company';
-import { CrmCopyLinkButton } from '@app/features/crm/crm-link';
+import {
+  CrmAskMacroButton,
+  CrmCopyLinkButton,
+} from '@app/features/crm/crm-link';
 import { useOpenMergedRecord } from '@app/features/crm/crm-merged-record';
 import {
   type CrmRecordBlockProps,
@@ -94,6 +97,7 @@ export function CompanyBlockAdapter(props: CrmRecordBlockProps) {
         <SplitHeaderRight>
           <HeaderIsland class="p-0">
             <HeaderActionGroup label="Company actions">
+              <CrmAskMacroButton grouped type="company" id={companyId} />
               <CrmCopyLinkButton grouped type="company" id={companyId} />
               <CompanyVisibilityButton grouped companyId={companyId} />
             </HeaderActionGroup>

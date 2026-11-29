@@ -4,6 +4,9 @@
  * Document Cognition Service
  * OpenAPI spec version: 1.0.0
  */
+
+import type { OnboardingRowAgentClient } from './onboardingRowAgentClient';
+import type { OnboardingRowAgentLedAt } from './onboardingRowAgentLedAt';
 import type { OnboardingRowCompletedAt } from './onboardingRowCompletedAt';
 import type { OnboardingStatus } from './onboardingStatus';
 
@@ -19,4 +22,10 @@ export interface OnboardingRow {
   started_at: string;
   /** Where the flow is in its lifecycle. */
   status: OnboardingStatus;
+  /** The MCP client that led setup (its registered name, e.g.
+`claude-code`), when known. */
+  agent_client?: OnboardingRowAgentClient;
+  /** When the person's own AI agent took over setup over MCP. `Some` means
+the account is agent-led: it skips the web flow. */
+  agent_led_at?: OnboardingRowAgentLedAt;
 }

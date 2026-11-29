@@ -18,7 +18,8 @@ use axum::http::{
 };
 use config::Config;
 use constants::ORIGINS;
-use entity_access::{domain::service::EntityAccessServiceImpl, outbound::PgAccessRepository};
+use entity_access::domain::service::EntityAccessServiceImpl;
+use entity_access_outbound::PgAccessRepository;
 use frecency::{
     domain::services::{EventIngestorImpl, PullAggregatorImpl},
     inbound::polling_aggregator::FrecencyAggregatorWorkerHandle,
@@ -157,7 +158,8 @@ async fn main() -> Result<()> {
         PgUserApiKeyAuthorizer::new(PgUserApiKeyAuthorizationRepo::new(pgpool.clone())),
     )));
 
-    let correlation = agent_correlation::inbound::CorrelationState::new(pgpool.clone(), jwt_args);
+    let correlation = agent_correlation::inbound::CorrelationState::new(pgpool.clone(), jwt_args)
+        .serving(&["connection"]);
     let app = router(AppState {
         context,
         config: Arc::clone(&config),

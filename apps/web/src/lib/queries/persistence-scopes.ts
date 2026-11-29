@@ -1,4 +1,3 @@
-import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { hasLoginCookie } from '@core/util/cookies';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isTauri } from '@core/util/platform';
@@ -84,7 +83,7 @@ export function createQueryPersistenceScopes(
       shouldPersist: () => false,
       shouldRestore: () => false,
     },
-    ...(isNativeMobilePlatform()
+    ...(isTauri()
       ? [
           {
             store: createPerQueryIDBStore({

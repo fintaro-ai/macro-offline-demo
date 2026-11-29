@@ -26,7 +26,7 @@ impl ToolFreeCompletion for OneShot {
         owner: MacroUserIdStr<'static>,
         request: ToolFreeRequest,
     ) -> Result<serde_json::Value, ToolFreeCompletionError> {
-        assert_eq!(request.model, chat::domain::models::FREE_MODEL);
+        assert_eq!(request.model, ai_chat::domain::models::FREE_MODEL);
         assert_eq!(request.schema.name, "Answer");
         assert!(request.system_prompt.ends_with("Be brief."));
         self.1.lock().unwrap().push(request.session);
@@ -273,7 +273,7 @@ fn completed_answers_carry_the_caller_schema_result() {
 fn request_body() -> serde_json::Value {
     serde_json::json!({
         "prompt": "hello",
-        "model": chat::domain::models::FREE_MODEL,
+        "model": ai_chat::domain::models::FREE_MODEL,
         "toolset": { "type": "none" },
         "output_schema": {
             "name": "Answer",
@@ -340,17 +340,12 @@ async fn unauthorized_request_does_not_disclose_quota(pool: sqlx::PgPool) {
 fn openapi_documents_admission_failures_with_existing_payloads() {
     use utoipa::OpenApi;
     let doc = serde_json::to_value(crate::cognition::api::swagger::ApiDoc::openapi()).unwrap();
-    for (path, schema) in [
-        ("/stream/chat/message", "ChatMessageError"),
-        ("/structured-completion", "StructuredCompletionError"),
-    ] {
-        for status in ["402", "503"] {
-            assert_eq!(
-                doc["paths"][path]["post"]["responses"][status]["content"]["application/json"]["schema"]
-                    ["$ref"],
-                format!("#/components/schemas/{schema}")
-            );
-        }
+    for status in ["402", "503"] {
+        assert_eq!(
+            doc["paths"]["/structured-completion"]["post"]["responses"][status]["content"]["application/json"]
+                ["schema"]["$ref"],
+            "#/components/schemas/StructuredCompletionError"
+        );
     }
 }
 

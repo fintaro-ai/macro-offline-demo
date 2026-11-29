@@ -1,6 +1,9 @@
 import { t } from '@app/lib/i18n';
 import { getAttachmentKindFromFile } from '@channel/Input/utils/file-helpers';
+import { $selectTrailingParagraph } from '@channel/Input/utils/select-trailing-paragraph';
 import { toast } from '@core/component/Toast/Toast';
+import { keepToastsClearOf } from '@core/component/Toast/toast-clearance';
+import { followKeyboardViewport } from '@core/mobile/viewport-insets';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { IMAGE_INPUT_WARNING } from '../state/image-input';
 /**
@@ -254,7 +257,9 @@ export function AgentInput(props: AgentInputProps) {
       // On a virtual keyboard Enter is a newline, as in channels; the send
       // button is the only way to submit.
       if (isTouchDevice()) return false;
-      if (canSend()) send();
+      // Send after Lexical's Enter update, not inside it: a clear nested in
+      // that update was merged into it, and the sent text stayed.
+      if (canSend()) queueMicrotask(send);
       else if (
         isEmpty() &&
         isPlainEnter(event) &&
@@ -280,10 +285,16 @@ export function AgentInput(props: AgentInputProps) {
     enabled: () => !props.disabled && !props.readOnly && !dictation.active(),
   });
   // A parent can restore or clear the draft after the editor has mounted.
+  // Importing markdown parks the caret at the start, so someone typing when
+  // a refused message comes back keeps typing at the end of the box.
   createEffect(() => {
     const next = markdown();
-    if (next !== editor.controls.getMarkdown())
-      editor.controls.setMarkdown(next);
+    if (next === editor.controls.getMarkdown()) return;
+    const typing =
+      editor.lexical.getRootElement()?.contains(document.activeElement) ??
+      false;
+    editor.controls.setMarkdown(next);
+    if (typing) editor.lexical.update(() => $selectTrailingParagraph());
   });
 
   const { isCompact, hasMultilineContent } = createComposerLayout(
@@ -346,7 +357,14 @@ export function AgentInput(props: AgentInputProps) {
       }}
     >
       <div
-        ref={containerRef}
+        ref={(element) => {
+          containerRef = element;
+          keepToastsClearOf(element);
+          // The editor's max height reads the keyboard's `--dvh`. Written
+          // here, outside the layout the composer watches, so a keyboard
+          // publish doesn't make it measure again.
+          followKeyboardViewport(element);
+        }}
         data-keep-keyboard
         onFocusIn={() => fireAndForget(preloadAgentFold(), 'agent-composer')}
         class="flex flex-col gap-1.5"
@@ -458,7 +476,7 @@ export function AgentInput(props: AgentInputProps) {
                       )}
                     />
                   </Show>
-                  <div class="ml-auto flex shrink-0 items-center gap-[3.75px]">
+                  <div class="ml-auto flex min-w-0 items-center gap-[3.75px]">
                     <Show when={props.modelControl}>
                       <div class="min-w-0">{props.modelControl}</div>
                     </Show>

@@ -110,7 +110,7 @@ fn code_mode(
         ),
         sessions,
         gate: Arc::new(agent_inmem::domain::tool_gate::UngatedNativeTools),
-        connector_tools: ai_tools::ToolConnectorToolContext::unwired(),
+        connector_tools: agent_tools::ToolConnectorToolContext::unwired(),
     };
     let usage = ConnectedAppUse {
         session: session.id,

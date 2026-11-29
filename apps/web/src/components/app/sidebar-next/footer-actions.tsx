@@ -8,13 +8,15 @@ import { useSettingsTabAvailable } from '@core/constant/settingsTabsConfig';
 import { useEmail, useUserId } from '@core/context/user';
 import { TOKENS } from '@core/hotkey/tokens';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { lazyNamed } from '@core/util/lazyNamed';
 import { isDesktopPlatform } from '@core/util/platform';
 import GearFillIcon from '@icon/system/fill/gear-fill.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import GearIcon from '@icon/system/regular/gear.svg';
 import { isRealNamePart, useOwnUserName } from '@queries/auth/user-name-self';
 import { Button, cn, pressHandlers } from '@ui';
-import { createMemo, Show } from 'solid-js';
+import { createMemo, ErrorBoundary, Show, Suspense } from 'solid-js';
+import { dockPopoverPlacement, isDockHorizontal } from '../dock-prefs';
 import { useAppUpdate } from './app-update';
 import { HelpMenu } from './help-menu';
 import { NavGlyph } from './nav-glyph';
@@ -26,6 +28,11 @@ import { UpdateButton } from './update-button';
  */
 const AVATAR_CUTOUT =
   'size-6 [mask-image:radial-gradient(circle_at_22px_22px,transparent_10px,black_10.5px)]';
+
+const ImportJobsRailButton = lazyNamed(
+  () => import('@app/features/import-jobs/import-jobs'),
+  'ImportJobsRailButton'
+);
 
 const SETTINGS_CONTENT = { type: 'component', id: 'settings' } as const;
 
@@ -64,10 +71,13 @@ export const DownloadsButton = () => {
         variant="ghost"
         size="icon-md"
         class={cn(
-          'size-10 cursor-default rounded-xl',
+          'size-(--rail-button-size) cursor-default rounded-xl',
           isActive() && 'bg-hover text-ink'
         )}
-        tooltip={{ content: t('nav.downloads'), placement: 'right' }}
+        tooltip={{
+          content: t('nav.downloads'),
+          placement: dockPopoverPlacement(),
+        }}
         draggable={false}
         aria-current={isActive() ? 'page' : undefined}
         data-active={isActive() ? '' : undefined}
@@ -83,13 +93,15 @@ export const DownloadsButton = () => {
 };
 
 /**
- * The rail's bottom actions: a ready app update, Downloads (in a browser),
- * help, then Settings, opened like any other rail view. The gear carries the
- * account photo as a badge, so people with several accounts can tell which one
- * they are in.
+ * The rail's bottom actions: a ready app update, background imports,
+ * Downloads (in a browser), help, then Settings, opened like any other rail
+ * view. The gear carries the account photo as a badge, so people with several
+ * accounts can tell which one they are in.
  */
 export const FooterActions = (props: {
   onMenuOpenChange?: (open: boolean) => void;
+  /** Lays the buttons out in a row, for the single sidebar's footer. */
+  horizontal?: boolean;
 }) => {
   const analytics = useAnalytics();
   const update = useAppUpdate();
@@ -119,7 +131,16 @@ export const FooterActions = (props: {
   };
 
   return (
-    <div class="flex w-full shrink-0 flex-col items-center gap-1">
+    <div
+      class={cn(
+        'flex shrink-0 items-center gap-1',
+        props.horizontal
+          ? 'w-auto flex-row'
+          : isDockHorizontal()
+            ? 'h-full flex-row'
+            : 'w-full flex-col'
+      )}
+    >
       {/* Keyed by id: a new update remounts the button, so its popover opens again. */}
       <Show when={!isTouchDevice() && update()?.id} keyed>
         {(_id) => (
@@ -128,6 +149,18 @@ export const FooterActions = (props: {
           </Show>
         )}
       </Show>
+      {/* Imports that fail to load leave the rest of the rail alone. */}
+      <ErrorBoundary fallback={null}>
+        <Suspense>
+          <ImportJobsRailButton
+            onEmptied={() =>
+              document
+                .querySelector<HTMLElement>('[data-sidebar-next-item="help"]')
+                ?.focus()
+            }
+          />
+        </Suspense>
+      </ErrorBoundary>
       <DownloadsButton />
       <HelpMenu />
       <SidebarOpenInSplitMenu
@@ -137,14 +170,14 @@ export const FooterActions = (props: {
         onOpenCurrentSplit={() => openSettings(currentTab())}
         onOpenNewSplit={() => openSettingsInSplit(currentTab())}
         onOpenChange={props.onMenuOpenChange}
-        triggerClass="size-10"
+        triggerClass="size-(--rail-button-size)"
       >
         <Button
           aria-label={t('nav.settings')}
           variant="ghost"
           size="icon-md"
           class={cn(
-            'size-10 cursor-default rounded-xl',
+            'size-(--rail-button-size) cursor-default rounded-xl',
             isSettingsActive() && 'bg-hover text-ink'
           )}
           aria-description={
@@ -154,7 +187,7 @@ export const FooterActions = (props: {
           }
           tooltip={{
             content: t('nav.settings'),
-            placement: 'right',
+            placement: dockPopoverPlacement(),
             hotkey: TOKENS.global.toggleSettings,
           }}
           draggable={false}

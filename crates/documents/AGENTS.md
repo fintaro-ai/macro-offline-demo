@@ -51,6 +51,15 @@ word docs, Illustrator/Photoshop files).
   `edit_refused` is the worker's clarification, 502 `edit_failed` may have
   partly applied, and a client disconnect drops the worker call (never spawn
   it).
+- `src/domain/lexical.rs`: model-free Lexical editing of markdown documents
+  and tasks. `GET /{id}/lexical` (view token) and `POST /{id}/lexical` (edit
+  token, at most 500 top-level blocks, 16 MiB body) call the editing worker's
+  `/lexical-state` and `/lexical-commit`, which merges three-way against the
+  revision: 409 `conflict` and 422 `invalid` applied nothing; 502
+  `edit_outcome_unknown` (unacknowledged, a worker 5xx, or a transport failure
+  after sending) may have applied.
+  Worker HTTP 400 validation failures also map to 422. Read and commit requests
+  expire after 30 and 40 seconds; timeouts mark the existing worker span as an error.
 - `src/inbound/axum_router/canvas.rs`: the SDK's canvas routes,
   `POST /{id}/canvas/{scene,render,edits,ai-edit}`, over `CanvasService` with
   `CanvasRouteDeps`. Calls run as `CanvasCaller` (the acting user, plus the bot
@@ -78,7 +87,9 @@ word docs, Illustrator/Photoshop files).
 - `src/domain/markdown_body.rs`: `GET`/`PUT /{id}/markdown`, the SDK's
   `contentWithRevision`/`setContent`. The worker's `POST /markdown` reads the
   body with sync-service's revision and commits a write only at the revision
-  the caller read (409 `revision_conflict` otherwise). No model, no billing.
+  the caller read (409 `revision_conflict` otherwise). A document or body
+  over the worker's 4 MiB snapshot limit is 413 `document_too_large`, never
+  502: callers retry 5xx. No model, no billing.
 - `src/domain/text_comment.rs`: a comment thread anchored to quoted text, shared
   by the `CommentOnText` tool and `POST /{id}/comments/text` (the SDK's
   `Document.commentOnText`). Markdown places the mark first and removes it if
@@ -138,6 +149,14 @@ word docs, Illustrator/Photoshop files).
   `NewDocumentMetadata::builder(..).created_at(..).updated_at(..)`. Its folder
   and every folder above it then widen to those dates (`extend_project_dates`)
   instead of being marked updated now.
+- Add a version to a file document (an import tracking upstream versions):
+  `DocumentCreator::add_file_version` (`src/domain/create/file_version.rs`)
+  with an edit receipt for the document. It is idempotent on the bytes'
+  SHA-256 against the newest `DocumentInstance` (`created: false`), refuses
+  Markdown, DOCX, PDF, image and sync-service documents and more than 100 MiB,
+  and deletes the new instance when the upload fails. Each new instance is
+  stamped after the newest, so it is the one served.
+  `CreatedDocument::document_version_id` is the version a creation wrote.
 - Change content storage/markdown lifecycle: `src/domain/content.rs` →
   `src/outbound/s3_markdown_source.rs` / `src/outbound/markdown_init.rs` →
   `src/bin/backfill_markdown_content_location.rs` if existing documents need
@@ -167,6 +186,8 @@ realtime appearance events do not re-ingest history.
   standalone.
 - The markdown backfill binary defaults to dry-run; the `_apply`/prod `just`
   recipes require a typed confirmation before writing.
+- Preserve shared `MessageError` text and retry guidance in Discussion tools
+  and the text-comment route's safe 503 with `Retry-After: 1`.
 - `domain/released_attachments.rs` trashes email attachments whose mail is
   gone, draining `released_email_attachment_documents` (filled by a trigger
   when a statement deletes a document's `document_email` rows) in batches of

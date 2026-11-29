@@ -5,6 +5,7 @@ import {
   useCreatableEnabled,
   useCreateAction,
 } from '@app/features/command/Launcher';
+import { TutorialPill } from '@app/features/video-tutorials';
 import { openNewChannelModal } from '@channel/CreateChannelModal';
 import { useAddInboxFlow, useEmailLinksStatus } from '@core/email-link';
 import { TOKENS } from '@core/hotkey/tokens';
@@ -253,7 +254,9 @@ export function EmptyState(props: {
             onClick: () => runCreateAction('skill'),
           }}
           documentationUrl={`${DOCS_BASE}/product/agents`}
-        />
+        >
+          <TutorialPill tutorial="skills" class="w-fit" />
+        </EmptyStatePanel>
       </Match>
 
       <Match when={props.listView === 'agents'}>
@@ -318,7 +321,9 @@ export function EmptyState(props: {
             </>
           }
           documentationUrl={`${DOCS_BASE}/product/search`}
-        />
+        >
+          <TutorialPill tutorial="unified-search" />
+        </EmptyStatePanel>
       </Match>
 
       <Match when={true}>

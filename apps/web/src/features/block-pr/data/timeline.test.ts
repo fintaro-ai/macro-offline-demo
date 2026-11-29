@@ -4,7 +4,10 @@ import type {
 } from '@core/comments/discussion';
 import type { GithubPullRequestComment } from '@service-storage/generated/schemas';
 import { describe, expect, it } from 'vitest';
-
+import {
+  prPageTimeline,
+  prPageTimelineFeed,
+} from '../primitives/pr-page-timeline';
 import { buildTimeline, type TimelineEntry } from './timeline';
 
 /** ISO timestamp at the given minute of a fixed hour. */
@@ -289,4 +292,285 @@ describe('buildTimeline', () => {
       ]);
     });
   });
+
+  it('retains every submitted decision from one reviewer, including bodyless decisions', () => {
+    const entries = githubEntries(
+      buildTimeline(
+        [
+          comment(100, {
+            source: 'review',
+            authorId: 42,
+            body: '',
+            reviewState: 'approved',
+            createdAt: at(1),
+          }),
+          comment(101, {
+            source: 'review',
+            authorId: 42,
+            body: '',
+            reviewState: 'changes_requested',
+            createdAt: at(2),
+          }),
+          comment(102, {
+            source: 'review',
+            authorId: 42,
+            body: '',
+            reviewState: 'dismissed',
+            createdAt: at(3),
+          }),
+          comment(103, {
+            source: 'review',
+            authorId: 42,
+            body: 'Explanation',
+            reviewState: 'approved',
+            createdAt: at(4),
+          }),
+        ],
+        []
+      )
+    );
+    expect(
+      entries.map(({ item }) => [item.id, item.reviewState, item.authorId])
+    ).toEqual([
+      [100, 'approved', 42],
+      [101, 'changes_requested', 42],
+      [102, 'dismissed', 42],
+      [103, 'approved', 42],
+    ]);
+    expect(entries[3]?.item.body).toBe('Explanation');
+  });
+
+  it('uses an empty commented review only when visible threads need its submission anchor', () => {
+    const review = comment(100, {
+      source: 'review',
+      body: '',
+      reviewState: 'commented',
+      createdAt: at(5),
+    });
+    expect(buildTimeline([review], [])).toEqual([]);
+    const entries = githubEntries(
+      buildTimeline(
+        [
+          reviewComment(1, 0, { pullRequestReviewId: 100 }),
+          comment(2, { createdAt: at(3) }),
+          review,
+        ],
+        []
+      )
+    );
+    expect(entries.map(({ item }) => item.id)).toEqual([2, 100, 1]);
+    expect(entries[2]?.ts).toBeGreaterThan(entries[1]?.ts ?? 0);
+  });
+
+  it('hides bot decisions and drops commented anchors whose only threads are hidden bots', () => {
+    const entries = buildTimeline(
+      [
+        comment(100, {
+          source: 'review',
+          authorLogin: 'automation[bot]',
+          body: '',
+          reviewState: 'approved',
+        }),
+        comment(101, { source: 'review', body: '', reviewState: 'commented' }),
+        reviewComment(1, 0, {
+          authorLogin: 'automation[bot]',
+          pullRequestReviewId: 101,
+        }),
+        comment(102, { source: 'review', body: '', reviewState: 'approved' }),
+      ],
+      [],
+      { hideBots: true }
+    );
+    expect(githubEntries(entries).map(({ item }) => item.id)).toEqual([102]);
+  });
+  it('keeps colliding ids from GitHub source namespaces separate', () => {
+    const entries = githubEntries(
+      buildTimeline(
+        [
+          comment(1, {
+            source: 'review',
+            body: '',
+            reviewState: 'approved',
+            createdAt: at(5),
+          }),
+          comment(1, {
+            source: 'issue_comment',
+            body: 'Conversation',
+            createdAt: at(1),
+          }),
+          reviewComment(1, 0, { body: 'Thread', pullRequestReviewId: 1 }),
+          reviewComment(2, 2, {
+            body: 'Reply',
+            inReplyToId: 1,
+            pullRequestReviewId: 1,
+          }),
+        ],
+        []
+      )
+    );
+    expect(entries.map(({ item }) => item.source)).toEqual([
+      'issue_comment',
+      'review',
+      'review_comment',
+    ]);
+    expect(entries[2]?.replies.map(({ id }) => id)).toEqual([2]);
+  });
+});
+
+describe('PR page timeline', () => {
+  it('keeps a bodyless review before its previously drafted file thread', () => {
+    const entries = githubEntries(
+      prPageTimeline([
+        {
+          id: 7,
+          source: 'review',
+          body: '',
+          reviewState: 'approved',
+          authorLogin: 'example-user',
+          createdAt: at(3),
+        },
+        {
+          id: 8,
+          source: 'review_comment',
+          body: 'File note',
+          path: 'src/example.ts',
+          pullRequestReviewId: 7,
+          createdAt: at(1),
+        },
+        {
+          id: 9,
+          source: 'issue_comment',
+          body: 'Later note',
+          createdAt: at(4),
+        },
+      ])
+    );
+    expect(entries.map((entry) => entry.item.id)).toEqual([7, 8, 9]);
+    expect(entries[0].item).toMatchObject({
+      reviewState: 'approved',
+      body: '',
+    });
+    expect(entries[1].ts).toBeGreaterThan(entries[0].ts);
+  });
+
+  it('separates GitHub id namespaces and interleaves pushes by timestamp', () => {
+    const feed = prPageTimelineFeed(
+      [
+        {
+          id: 1,
+          source: 'issue_comment',
+          body: 'Discussion note',
+          createdAt: at(0),
+        },
+        {
+          id: 1,
+          source: 'review',
+          body: 'Review summary',
+          reviewState: 'commented',
+          createdAt: at(2),
+        },
+      ],
+      [{ id: 'example-push', label: 'Updated branch', createdAt: at(1) }]
+    );
+    expect(feed.map((entry) => entry.kind)).toEqual([
+      'comment',
+      'push',
+      'comment',
+    ]);
+    expect(new Set(feed.map((entry) => entry.key)).size).toBe(3);
+  });
+
+  it('removes a bot root without losing its human reply', () => {
+    const entries = githubEntries(
+      prPageTimeline(
+        [
+          {
+            id: 1,
+            source: 'review_comment',
+            authorLogin: 'example[bot]',
+            body: 'Generated note',
+            createdAt: at(0),
+          },
+          {
+            id: 2,
+            source: 'review_comment',
+            authorLogin: 'octocat',
+            body: 'Human reply',
+            inReplyToId: 1,
+            createdAt: at(1),
+          },
+        ],
+        true
+      )
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0].item.id).toBe(2);
+  });
+
+  it('does not invent an event for an empty unsubmitted or unthreaded comment review', () => {
+    expect(prPageTimeline([{ id: 1, source: 'review', body: '' }])).toEqual([]);
+    expect(
+      prPageTimeline([
+        { id: 2, source: 'review', body: '', reviewState: 'commented' },
+      ])
+    ).toEqual([]);
+  });
+});
+
+it('keeps root bot context for each human reply while hiding every bot entry', () => {
+  const comments = [
+    reviewComment(1, 0, { authorLogin: 'example[bot]', body: 'Bot root' }),
+    reviewComment(2, 1, {
+      authorLogin: 'example-user',
+      inReplyToId: 1,
+      body: 'Human reply',
+    }),
+    reviewComment(3, 2, {
+      authorLogin: 'example[bot]',
+      inReplyToId: 1,
+      body: 'Bot reply',
+    }),
+    reviewComment(4, 3, {
+      authorLogin: 'another-user',
+      inReplyToId: 1,
+      body: 'Second human reply',
+    }),
+  ];
+  const hidden = prPageTimelineFeed(comments, [], true);
+  expect(hidden).toHaveLength(2);
+  expect(
+    hidden.map((entry) => entry.kind === 'comment' && entry.comment.id)
+  ).toEqual([2, 4]);
+  for (const entry of hidden) {
+    if (entry.kind !== 'comment') throw new Error('Expected comment');
+    expect(entry.replyTo?.id).toBe(1);
+    expect(entry.replyTo?.body).toBe('Bot root');
+    expect(entry.replies).toEqual([]);
+  }
+  const shown = prPageTimelineFeed(comments, [], false);
+  expect(shown).toHaveLength(1);
+  expect(shown[0].kind === 'comment' && shown[0].replies).toHaveLength(3);
+});
+
+it('orders visible human replies by their own time instead of their hidden bot root', () => {
+  const feed = prPageTimelineFeed(
+    [
+      reviewComment(1, 0, { authorLogin: 'example[bot]' }),
+      comment(2, {
+        source: 'issue_comment',
+        createdAt: at(1),
+        authorLogin: 'example-user',
+      }),
+      reviewComment(3, 2, { authorLogin: 'example-user', inReplyToId: 1 }),
+    ],
+    [],
+    true
+  );
+  expect(
+    feed.map((entry) => entry.kind === 'comment' && entry.comment.id)
+  ).toEqual([2, 3]);
+  expect(feed.map((entry) => entry.ts)).toEqual([
+    Date.parse(at(1)),
+    Date.parse(at(2)),
+  ]);
 });

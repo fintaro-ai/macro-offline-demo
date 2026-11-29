@@ -700,6 +700,12 @@ the shimmer.
   The same badge appears in the `@` menu, where offline agents cannot be mentioned at all
   (clicking or pressing Enter leaves the menu open and inserts nothing).
   The built-in sandbox and paired macrod machines are not offered here.
+- In the New conversation and Home composers, `@` also lists **Agents** first.
+  Picking one sets it as the active agent, exactly like the picker: the typed
+  `@query` disappears, no chip is added, the trigger shows the agent, and the
+  mode follows its kind (Chat or Code, including from Auto). Agents that need
+  setup stay in the picker. An existing session's agent is fixed, so its
+  composer does not offer this.
 - With the `enable-agent-updates` flag, the New conversation page shows a stack
   of pending updates from your coding sessions under the composer: one card per
   permission request, question, or tool approval of a blocked session, plus
@@ -818,7 +824,8 @@ the shimmer.
   On your machine · model · channels" subtitle, plus Edit / Delete actions.
   **Add agent**, the setup strips, and Edit replace the list with full pages,
   not dialogs; Back/Cancel returns to the list. Use **Create → Agent** to open a new composer.
-  The agent editor has Profile, Instructions, **Where it runs** (In Macro, In
+  The agent editor has Profile, Instructions, **Memory** (editing an existing
+  agent only; see [agent memory](#agent-memory)), **Where it runs** (In Macro, In
   Cursor, On your machine) and **Who can use it** (Private / Team). The selected
   place opens its Model picker inside its card; On your machine adds a Machine
   picker beside it. In Macro on an Anthropic or OpenAI model also shows an
@@ -866,7 +873,7 @@ the shimmer.
   This works in herdr 0.9 and in the herdr app (herdr-core, which names its `hc` in each terminal's `HC_BIN`),
   where session tabs open in macrod's space. Under herdr-core, Codex reports no
   status, so its permission prompts must be answered in Herdr; see "Herdr
-  versions" in `crates/coding_agent_worker/README.md`.
+  versions" in `crates/agents/macrod/README.md`.
   Native Herdr sessions offer `/compact`, `/init`, and `/fast` in the slash menu;
   Codex also offers `/ultrafast`. Macro confirms delivery of speed commands;
   check their result and any confirmation in Herdr. For Claude, use `/fast on`
@@ -1331,6 +1338,26 @@ provider. The key is saved after the agent (`PUT /auth/agents/{id}/api-key`).
   provider's model or another harness); the editor says the saved key isn't
   used, and offers **Remove key** under Where it runs.
 
+### Agent memory
+
+Every custom agent (not Macro, Cursor, Codex, or Macro Coder) has one markdown
+memory shared by all of its sessions, whoever opens them. It is stored per
+agent (`agent_memory`, keyed by bot) with a revision that guards each write.
+
+- Its sessions get two tools on `macro_internal`: `ReadAgentMemory` and
+  `UpdateAgentMemory` (whole replacement against the read revision; a stale
+  revision changes nothing). The memory is always the calling session's own
+  agent's; the model cannot name another. Ask the agent to "remember that…" to
+  exercise it.
+- The memory is read when a session's first prompt is composed and rides in
+  that prompt's hidden context after the agent's instructions, under
+  **Your memory**, for every runtime. Later prompts do not repeat it.
+- The agent editor shows **Memory** (existing agents only) under Instructions.
+  Whoever may edit the agent may change it; it is saved after the agent
+  (`PUT /agents/{id}/memory`) against the revision it was loaded at, so an
+  agent that remembered something meanwhile fails the save with a toast instead
+  of being overwritten. At most 16,000 bytes.
+
 ### Quota manual checks
 
 Use an isolated local backend with local billing fixtures, not real hosted
@@ -1378,7 +1405,8 @@ code mode, and needs those three tools: a turn without them fails, with no
 direct-tools fallback. Code mode has a smaller direct toolset:
 SDK-supported searches, reads, listing, and data operations run through the SDK
 (`macro.search`, `macro.workspace`), including AI document and task edits
-(`document.edit(instructions)`; `EditDocument` is hidden in code mode) and
+(`document.applyMarkdownEdits(edits, { base })` for exact changes and
+`document.edit(instructions)` otherwise; `EditDocument` is hidden in code mode) and
 canvas reads and edits (`document.canvas()`'s `scene`, `apply`, `edit` and
 `render`; `ReadCanvas`, `ApplyCanvasEdits`, `EditCanvas` and `RenderCanvas`
 are hidden, and the model sees a render a program returns in
@@ -1396,6 +1424,16 @@ they remain discoverable through `DescribeCodeTools`. User-review
 tools, `AskUser`, connector discovery, and tool loading for connected apps retain their direct lifecycle. Connected
 third-party MCP tools remain available.
 
+When the session owner has the backend flag `enable-ocaml-code-mode` and the
+harness build has the OCaml bundle, `ExecuteCode` also takes
+`language: "ocaml"` (an OCaml `main.ml` calling `Code_mode.run`); otherwise its
+schema and description are unchanged and an OCaml call is refused. An OCaml run
+renders in the session exactly like a JavaScript one (its SDK calls as rows), and
+its execution record carries `language: "ocaml"` and the bundle's
+`sdkFingerprint`. Locally, build the harness with
+`CODE_MODE_OCAML_DIR=$(nix build --no-link --print-out-paths .#code-mode-ocaml)`
+and answer the flag on from a PostHog stand-in (`POSTHOG_HOST` in `--env-file`).
+
 Sessions without a user owner can't run in-process turns at all.
 Summary/compaction calls advertise no tools. The mode
 controls presentation, not authorization; SDK requests retain normal user
@@ -1403,6 +1441,31 @@ permissions, and issuing the run credential requires execution approval.
 External coding harnesses keep their own tool selection. A runner that fails
 after its tools were advertised still produces an execution failure, not an
 automatic retry through a direct tool.
+
+### Background jobs
+
+With PostHog `enable-background-code-jobs` on for the session owner, the agent
+can pass `ExecuteCode` `background: {title}` in a turn the owner prompted. The
+call returns at once, the agent says it will report back and ends its turn,
+and the composer is free. Where the call was, the transcript shows a job card:
+the title, a live elapsed time, the program's steps and **Cancel** (on touch,
+Cancel is in the card's `…` menu). While any job runs, a **1 job running** /
+**N jobs running** chip with a pulsing dot above the composer scrolls to the
+oldest running card. When the job ends the card shows Done, Failed, Cancelled
+(muted, not red), Timed out or Stopped: outcome unknown, a one-line system
+row ("Scanning inbox finished") appears, and the agent replies in a
+system turn, or within the next turn when the person already queued a prompt.
+Stop ends only the current turn; jobs keep running. Archiving or deleting the
+session cancels them. A job runs at most 10 minutes; 3 run per session and 10
+per account. A job may only read, and draft reviews or present views in its
+session; changing any existing item and everything else it tries is
+refused. In a turn someone else
+prompted, a system turn, with the flag off, for a program that sends
+(email, messages, routine saves, connected apps, the web: a job can't yet),
+or when the server already holds 8 jobs,
+the program runs in the foreground as before. A job that never got a slot
+settles saying nothing ran, and its card reads **Didn't run** (muted). To try it: ask the agent to read your recent
+documents in the background, then send another message while the card runs.
 
 CRM contribution rules use `macro.crm.emailPrivacy`, discovered under the
 `crmEmailPrivacy` code-mode category. The agent reads `get()`,
@@ -1447,7 +1510,12 @@ These are actual public SDK
 handles; for example, `macro.documents.search(...)` is an async iterator and
 `await document.content()` fetches a document as Macro's internal Markdown, with
 chips, tables and other rich content as `<m-*>` tags. To write text back, the
-agent reads it with `contentWithRevision()` and keeps the tags intact. Use the
+agent reads it with `contentWithRevision()` and keeps the tags intact; for exact
+changes it reads `document.markdownBlocks()` and calls
+`document.applyMarkdownEdits([...], { base })`,
+which applies `replace`/`insert`/`remove`/`move` edits with no AI and keeps
+edited blocks' ids and comments (the `EditDocument` tool's `edits` field is the
+same engine; its types are the `markdownEdits` code-mode entity). Use the
 direct `ListEntities` tool
 for workspace feeds with type, time, task, tag, mailbox, and sorting filters.
 Return plain JSON
@@ -1501,7 +1569,10 @@ backticks, which read the same way. The agent reads the symbols a program uses,
 together, before writing it. There is no runtime `sdk.help` or
 `sdk.ToolName` proxy. The actual SDK exposes `macro.ai.structuredCompletion` and
 `macro.ai.decide`; Handlebars is imported from `handlebars`. Edit a document or task
-body with `document.edit(instructions)`, and a canvas through `document.canvas()`.
+body with `document.applyMarkdownEdits(edits, { base })` (after
+`document.markdownBlocks()`) when the exact change is known, or
+`document.edit(instructions)` to describe it, and a canvas through
+`document.canvas()`.
 
 The harness spawns a fresh Deno process for each execution. Dependencies are
 bundled at build time; no package downloads happen in a run, and Deno strips
@@ -1751,6 +1822,20 @@ a task in a different project is left unchanged. Both actions require edit acces
 to the project and each task. Removal stops on access or service failures, so
 previous tasks in the same batch may already have been removed.
 
+## Rating agent responses
+
+Behind the `enable-agent-response-feedback` flag (`VITE_ENABLE_AGENT_RESPONSE_FEEDBACK=true`
+locally), a finished agent reply shows thumbs up and down after its time; a
+channel, DM or thread message from an agent has them in its hover toolbar
+(touch: the long-press sheet), a routine run in its detail header, and a
+suggestion (For you rows, Home's top priorities, and the "Drafted by Macro"
+bar under a reply draft) shows them, on rows when pointed at. A switch to the other
+thumb drops the note, which was about the old rating. A
+rating opens an optional note dialog (Save or Skip); clicking the pressed
+thumb removes the rating, and the pencil (or a rated message's small filled
+thumb) edits the note. With the flag off nothing renders and no
+`/agent-feedback` request is made.
+
 ## Agent sessions asking a question
 
 For manual testing on local or deployed development environments, send
@@ -1820,6 +1905,45 @@ reviews without an acting account use the session owner. Draft confirmation stil
 applies even when no extra cross-account approval was needed. Changing tool
 credentials does not remove private results already in the conversation; the
 agent is instructed not to disclose another person’s earlier private results.
+
+## Agent permissions in a session
+
+Behind `enable-agent-permissions` and `enable-ocaml-code-mode`, an OCaml
+`ExecuteCode` program is checked against the agent's permissions (Settings →
+Agents → Permissions) before it runs:
+
+- **Ask**: a permission hold (`tool_approval` with `serverSlug: "macro-sdk"`)
+  appears above the composer as **Approval needed**: `<Agent> wants to run a
+  program that may:` and the operations set to Ask, by group, each with its
+  action, name and (on a wide card) `service.operation`; more than six fold
+  behind **Show N more**. A note links `<Agent>'s permissions` (for people who
+  can edit the agent) and **View program** reveals the source. Only the
+  approver the hold names may answer: **Decline**, **Allow for this session**
+  (stops asking for these operations until the session ends) or **Approve**.
+  Anyone else sees `Waiting for <name> to approve` and, with edit access,
+  **Cancel**. Answered holds become a row such as `Run a program that may send
+  email and edit documents · Allowed for this session by you`.
+- **Never**: nothing runs. The call renders as its own **Blocked by
+  permissions** card (outside the tool group) naming what the program could
+  have done and the refused operations, with **Review permissions** (opens the
+  agent's permissions page beside the chat, at the first refused group, action
+  or tool) for people who can edit the agent and `Only people who can edit
+  <Agent> can change this.` for others.
+- A declined, cancelled or expired hold leaves a quiet row in the tool group,
+  `Didn't run a program that may … · Declined`, not counted as a failure. A
+  step the bootstrap backstop refused mid-run reads **Blocked**.
+
+When the agent calls `ShowPermissions`, the transcript shows **<Agent>'s
+permissions**: its one-line reason, then the asked groups' actions and tools
+with the same `Allow · Ask · Never` controls as the settings page, reading the
+session's view (the agent's own limits for the session carry a **This
+session** badge). A click saves to the agent at once; **All permissions** opens
+the page. People who can't edit the agent see the controls disabled and `Only
+people who can edit <Agent> can change these.`
+
+Backend-free check (desktop and phone):
+`bunx playwright test --config src/features/block-agent/browser-test/permissions.playwright.config.ts`
+from `apps/web`; set `PERMISSIONS_SCREENSHOT_DIR` to keep its screenshots.
 
 ## Forms authoring and sharing
 
@@ -1947,7 +2071,8 @@ sits on top and a footer row holds only + on the left, with the model
 virtual keyboard inserts a newline and never sends; only **Send** submits, the
 same as channel composers. This also applies to the Agents workspace session
 and new-conversation inputs and to the mobile **Ask AI** composer. On desktop
-Enter still sends and Shift+Enter inserts a newline. Tapping the model opens a
+Enter still sends and Shift+Enter inserts a newline; inside a list Enter adds
+an item instead (see the channel composer in `channels.md`). Tapping the model opens a
 bottom sheet listing every model the same way, with a check on the current one
 — pick a row to switch. Models read as names even when the runtime reports
 only ids: Macro Agent's `anthropic/claude-sonnet-5-5` shows as **Sonnet 5.5**. On desktop the
@@ -1962,7 +2087,9 @@ When the session has opened a pull request, a compact `#N` status chip
 appears in the header (top right) and in the side-panel Details. Click it
 to open the pull request on GitHub; once GitHub has synced it, the chip
 previews it on hover. The icon and status word follow open / merged /
-closed. Merging happens from the PR entity's top bar or from a channel
+closed. Until GitHub has synced the PR (or on a stack that never syncs it) its
+status is unknown: the chip shows only `#N` with a grey icon, never a guessed
+status. Merging happens from the PR entity's top bar or from a channel
 Magic Chip's PR row, not from this header chip.
 
 Agent prose sets the documents, sessions, pull requests, and contacts it
@@ -2044,14 +2171,43 @@ A presented view breaks tool groups before and after itself; later calls start
 a separate group. Its dashboard supports markdown, timelines, entity lists,
 channel messages, item cards, calendar agendas, tags and bot token cards
 (minted in the viewer's browser, so the secret never reaches the agent), using
-the same full-width view as AI chat. An item card (one to four items: a document or
+the same full-width view as AI chat. A channel message shows its thread in a
+full-width card headed by the channel's name and icon, with a group chat's name
+shortened as in the channel list and `Channel` when the viewer can't see it.
+Under the name is `Thread`, or the view's title when the agent gave one (it is
+then not repeated above the card). `Open in channel`, which opens the channel at that message. Clicking a message
+opens it there, and a reply opens inside its thread. An item card (one to four items: a document or
 spreadsheet, an email thread, an event, a project, a channel, a routine, a form
 or an initiative) loads its item with the viewer's own access and opens it; a
 routine's card can pause it or run it now. An agenda loads its events live
 from the viewer's calendars and groups them by day. A tags widget nests tags
 to any depth as coloured pills. A list holds a fixed height and says how many
-items are below it. The dynamic UI gallery (`/app/component/dynamic-ui`) shows
-each widget. Task list titles wrap above their live properties and timestamps;
+items are below it. With `enable-agent-dashboards`, a view also lays panes
+out in a `grid` (1 to 12 columns, one column on phones) and `tabs` (a
+segmented track on touch), and adds data panes that read live as the viewer:
+`stat` (a saved question's latest value with its change and sparkline, or a
+Soup count), `chart` (a saved question drawn like a document's live answer),
+`table` (a saved question's rows, or a database view in its read-only grid)
+and `savedView` (a Tasks saved view's list). A pane the viewer can't read says
+**No access**; panes below the fold load when scrolled near. Without the flag
+the model is never told about them and the web draws a neutral placeholder in
+their place. The dynamic UI gallery (`/app/component/dynamic-ui`) shows
+each widget; its **Dashboard panes** section takes the saved questions,
+database view and saved view it reads in fields above it (empty fields show
+**No access**). Task list titles wrap above their live properties and timestamps;
+items are below it. With `enable-agent-dashboards` on, a wakes widget lists an
+agent account's wakes (status dot, trigger, duration, cost, outcome; a row
+opens its trace) and a trace widget draws one wake's turns and tool calls as a
+waterfall, a full-screen dialog at phone width; only the agent and the owners
+and admins of its teams see them, others see a no-access line, and with the
+flag off both say they aren't available. Only an agent session whose owner
+has the flag is told about these two widgets. A wake with no end that hasn't
+been heard from for 30 minutes shows as stopped reporting and refreshes
+only every 5 minutes. The dynamic UI gallery
+(`/app/component/dynamic-ui`) shows each widget; the wakes and trace sections
+read their agent and wake from
+`localStorage['dynamic-ui-gallery-wakes'] = '{"agent":"…","wake":"…"}'`,
+because the app drops the URL's query. Task list titles wrap above their live properties and timestamps;
 side-by-side project groups stack below 672px of available container width,
 including a narrow split on a wide screen. Check full long and unbroken titles
 at phone width and in a narrow split, then open a task from its title.
@@ -2144,7 +2300,8 @@ None / Public / Team and an access level. **Team access** shares directly with
 the owner's team when one exists. On mobile these controls are in the Share,
 People, and Link tabs, and the People tab is likewise named Owner when only the
 owner is listed. View and Comment allow reading; Edit also allows
-controlling the session. View-only sessions keep the composer, model selector,
+controlling the session. Signed-out visitors on a Public link get View whatever
+level the link grants. View-only sessions keep the composer, model selector,
 and queued-message controls disabled. **Copy Share Link** remains in the header. Cancel
 closes the composer without sending.
 
@@ -2416,6 +2573,62 @@ must stay hidden; subsequent live messages must still appear.
   than queued. Waiting prompts are written through to the session store as they are
   accepted, edited, or removed, and are restored when the session resumes after a
   harness restart — they must not disappear if the managing replica drains.
+- The composer clears on Send. A send that fails or is refused (a network
+  failure, the queue full, or an external agent with no runtime it may run on)
+  puts the message back in the composer with its attached files, ahead of
+  anything typed since, with the caret left at the end. It always lands in
+  the session it was sent to: in the composer that sent it, else another
+  composer open on that session in this window (for example one reopened
+  while the send was out), or else in that session's saved draft,
+  never replacing text typed there since. Its files come back as far as the
+  ten-file cap allows; one that no longer fits is turned away with the
+  attachment-limit notice. A send stopped before it reached the agent (a
+  rejected speed change, or editing access lost meanwhile) comes back the same
+  way. Any pending bubble it
+  showed is retracted, so a resend appears once. A no-runtime refusal is
+  explained in the transcript, and the composer that sent it shows
+  "Not sent: <reason>" above the input (a polite live region; the line wraps
+  so the harness's "what to do" half stays readable on a phone) while the
+  message is still there:
+  editing keeps it, and its next send, emptying the box of text and files, or
+  switching session clears it. Another composer that takes a refused message
+  in shows no reason. Any other failure shows "The message could not be sent"
+  and leaves an earlier reason in place.
+- A send with no clear answer (a network failure, a 5xx or gateway timeout, a
+  thrown request) is not treated as refused: the pending bubble stays, the box
+  stays empty, and the composer shows "Checking whether it was sent…" (only on
+  that session) while the session waits up to 10 s for the prompt's row in the
+  log (matched by its client-minted action id), then reads the queue, waits
+  2 s more in case it just dispatched, and reads the log directly for the
+  prompt's `session/prompt` request. Found anywhere, it counts as sent (or
+  queued), with no error. Absence is not proof: the harness can be running a
+  command that is in neither yet. So when nothing shows it, or a read fails, or
+  the session was let go, the send is unconfirmed: the text stays out of the box
+  and a "Not confirmed" card above the input keeps it, with Copy, Dismiss, and
+  Send again (which first says the agent may get it twice). The card goes away
+  when the prompt's row reaches the log, also after a reload. Each held send
+  is its own local-storage key, scoped to the person who sent it (another
+  account on the browser never sees it; sign-out clears them), expiring after
+  7 days, at most 10 per session. A refused Send again keeps the card; Send
+  again runs one resend at a time and the card's buttons wait for it.
+- A new chat's create with no clear answer is asked again under the same id.
+  "Id taken" after an unclear try, on a session this person owns, means the
+  first try made it: it is adopted and a first prompt that rode the create
+  goes on the card. "Id taken" on the first try is a warm id the harness
+  couldn't hand over (expired, or another tab's): it falls back to a fresh id
+  as before, and that fresh id gets the same retry rules. Once any try was
+  unclear nothing later counts as a refusal: no fresh id, no draft handed
+  back. If the prompt rode the create, the error view says the chat may not
+  have been created and shows the card (Copy, Dismiss), also after a reload
+  of a create that never landed (whose load is refused: the card shows in
+  that view too, and a warm placeholder points at the fallback id it was
+  held under); if it didn't ride it, it was never sent and
+  comes back as the draft. The harness answers a taken id as a 409 with
+  `code: "session_id_taken"`.
+- Every send names its sender (`userId` is required on `startPendingSession`
+  and `AgentSession.issue`); a non-prompt action passes `NOT_A_PROMPT`. With
+  no signed-in user known, nothing is held and the error quotes the text. Each check is one `agent.prompt.send_check` span under the prompt's
+  trace, with its outcome (sent / unknown) and each phase's duration.
 - Queued prompts render as a list between the transcript and the input, newest at the
   top — the prompt about to be sent sits at the bottom, immediately above the input.
   The list is capped at the smaller of 40% of the viewport height and 24rem. Past that
@@ -2472,13 +2685,25 @@ must stay hidden; subsequent live messages must still appear.
   shows the agent's rule text as its tooltip. `More options` holds any further
   remembered choices with their full rule text. Native Herdr sessions (Claude
   Code or Codex in herdr) offer `Always allow` for recognized approval
-  dialogs; see `crates/coding_agent_worker/README.md`. Channel Magic Chips expose the same
+  dialogs; see `crates/agents/macrod/README.md`. Channel Magic Chips expose the same
   approval card in place of their loading state, alongside existing questions.
   Only authenticated users with **Edit** or **Owner** session access may answer;
   bot, harness, and internal-service credentials cannot approve on their behalf.
   Viewers and commenters see a waiting notice without
   action buttons. Stopping a turn cancels open requests; answered requests show
   a compact outcome such as `Allowed once` or `Denied` in the transcript.
+  When the viewer manages the session's paired runtime (and its agent, if the
+  agent is set to ask), the card adds a separate `Allow, and stop asking on this
+  runtime` row below the choices. It asks the same confirmation as the
+  runtime's bypass switch in Settings, then `POST
+  /agent-sessions/{id}/runtime-bypass` turns on the runtime's bypass (and the
+  agent's `Always bypass`), then answers `Allow once` whether or not that
+  worked; answering refreshes the live session's policy, so later requests in
+  the same turn are approved without a card. A failed change shows a toast
+  saying bypass wasn't turned on. `GET` on the same path decides whether the
+  row shows; a direct conversation that started while its agent asked never
+  shows it. To exercise it, pair a macrod runtime with bypass off, bind an
+  agent set to ask, and trigger a command.
   Permission requests and questions both put the agent in a waiting state.
   Several permissions may be pending alongside one question; answering one leaves
   the others available. Controls disappear when their turn ends, is stopped, or
@@ -2545,7 +2770,8 @@ model lets the composer use the chat's saved model before applying its default.
 
 Agent header PR chips resolve their GitHub URL once and receive saved PR metadata
 through connection gateway. A newly opened PR can remain unresolved until its
-webhook sync completes; its chip should then appear without a page refresh.
+webhook sync completes; its chip shows only `#N` until then and should gain
+its status without a page refresh.
 Verify status changes (open/merged/closed) while the chip stays mounted, and
 verify that reconnecting the gateway catches up changes missed while disconnected.
 There is no periodic PR lookup polling.
@@ -2788,7 +3014,7 @@ open the row to inspect the generated object or estimates. In code mode, the
 same services are available through `macro.ai.structuredCompletion` and
 `macro.ai.decide`. The program chooses what evidence to include in its final result.
 Generation and classification do not edit a document. Use
-`document.edit(instructions)` for an AI edit.
+`document.applyMarkdownEdits` for an exact edit, or `document.edit(instructions)` for an AI edit.
 
 ### Code-mode review stacks
 

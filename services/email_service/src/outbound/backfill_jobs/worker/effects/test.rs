@@ -29,13 +29,15 @@ async fn effects(
     );
     let sqs_client = sqs_client::SQS::new(sqs_sdk.clone());
     let email_api = GmailApi::new(
-        email_api_client::GmailApiClientRepository::new(gmail_client::GmailClient::new_with_urls(
-            None,
-            unused_url.to_string(),
-            unused_url.to_string(),
-            unused_url.to_string(),
-            "test".to_string(),
-        )),
+        email_api_client_outbound::GmailApiClientRepository::new(
+            gmail_client::GmailClient::new_with_urls(
+                None,
+                unused_url.to_string(),
+                unused_url.to_string(),
+                unused_url.to_string(),
+                "test".to_string(),
+            ),
+        ),
         EmailServiceTokenSource::new(
             db.clone(),
             redis,
@@ -82,7 +84,7 @@ async fn effects(
         )),
         macro_event_broker: macro_event_broker::MacroEventBrokerService::new(
             macro_event_broker::KafkaEventPublisher::new("127.0.0.1:9").unwrap(),
-            tokio_util::task::TaskTracker::new(),
+            macro_event_broker::TrackedSpawner::new(tokio_util::task::TaskTracker::new()),
         ),
         db,
     }

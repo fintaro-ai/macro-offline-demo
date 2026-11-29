@@ -1,0 +1,127 @@
+# entity_access
+
+## What it is
+
+Shared infrastructure used across nearly every feature: entity access
+control for cloud storage, checking a user's or bot's access level to any
+entity (documents, chats, projects, and more). One of the most widely
+depended-on crates in the backend.
+
+## Start here
+
+- `core/src/service.rs` + `core/src/ports.rs`: `EntityAccessService` and
+  the `AccessRepository` trait it's built on — one `get_<entity>_access`
+  method per entity kind.
+- `core/src/models.rs`: `AccessLevel`, `RequiredPermission`,
+  `EntityAccessReceipt` — the typed receipt proving a checked access level.
+- `core/src/receipts.rs`: fixed internal-service and recorded-owner receipt policy;
+  credential verification remains in inbound.
+- `inbound/src/axum_extractors.rs`: Axum extractors that resolve a receipt
+  from the request (feature `inbound`).
+- The Postgres adapter and the `explain_access` CLI live in
+  `crates/entities/entity_access/outbound`.
+
+## Scope
+
+- Owns: read-side access-level checks and their `EntityAccessReceipt` proof
+  type.
+- Not here: writing/propagating access grants (project moves, sharing
+  updates) → `crates/entities/entity_access_management`; the raw `entity_access` table
+  queries → `crates/entities/entity_access_db_utils`.
+
+## Boundaries
+
+- Depends on: `entity_kind`, `model_owner`, `entity_access_management_types`,
+  `permissions_types`, `macro_user_id`, `bot_id`.
+- Used by: nearly every domain crate that authorizes a request (`documents`,
+  `chat`, `projects`, `crm`, `forms`, `databases`, `channels`, `agent_session`,
+  `graphql_*` crates, and most services) — a signature change here ripples
+  widely; check callers first.
+
+## Recipes
+
+- Add an entity kind's access check: `core/src/ports.rs`
+  (`AccessRepository` method) → `core/src/service.rs` →
+  `entity_access_outbound`'s `src/pg_access_repo.rs`.
+  If its users are exactly its `entity_access` grants, also list it in
+  `GRANT_AUDIENCE_KINDS` (`core/src/service.rs`) so bulk lookups group it; otherwise
+  it falls back to one lookup per entity.
+- Depend on `entity_access_outbound` only where you construct
+  `PgAccessRepository` (composition roots, and tests as a dev-dependency);
+  domain crates take the `AccessRepository`/`EntityAccessService` ports.
+
+## Checks
+
+- `cargo test -p entity_access_core --all-features` and
+  `cargo test -p entity_access_inbound --all-features`; the database tests are in
+  `entity_access_outbound`.
+
+The message sender extractor maps signed user `agent_id` attribution to a bot
+receipt scoped to that same user and organization only for new posts. Reads,
+edits, deletes, and reactions keep the caller identity; access policy remains in
+the entity-access domain service.
+
+## Gotchas
+
+- `#![deny(missing_docs)]`.
+- `EntityAccessReceipt<R: RequiredPermission>` is the only proof a caller
+  checked access at the right level; domain code downstream (e.g.
+  `entity_mutation`) takes a receipt, not a raw boolean/level.
+- Spans here never record a user id (a `MacroUserId` is an email): skip it.
+  Checks record how many source ids they bound as `source_id_count`, through
+  `user_source_ids` in `entity_access_outbound` and `core/src/telemetry.rs`; a caller
+  wraps its checks in `observe_source_ids` to record the count on its own span,
+  as `initiative.read` does. A new check that fetches source ids goes through
+  `user_source_ids` so its span gets the count.
+- `EntityTeamAccess::get_teams_by_entity` answers which teams hold an
+  entity as a team (team grants, grants to a team's own channel, a team
+  channel, a visible CRM record; `queries/entity_teams.rs`), uncached, for
+  team-workspace webhooks. Its arms mirror `users_by_entity`'s; change them
+  together.
+- `EntityAudienceLookup::get_entity_audiences` resolves many entities' users at
+  once: kinds whose users are exactly their `entity_access` grants go through
+  one grouped lookup (`outbound/src/pg_access_repo/queries/entity_audiences.rs`: grants, then team and
+  channel members once per distinct source). CRM audiences always read current
+  membership; other kinds and single ids use the cached per-entity
+  `get_users_by_entity`. Keep it in step with
+  `get_entity_users`. Channel rosters there are cached for 10 s per process
+  (`get_channel_users`); `get_current_channel_users` reads one now, for a
+  caller reacting to a membership change (`soup_realtime`).
+  `outbound/tests/current_channel_users.rs` runs with that cache on.
+- `get_user_source_ids` is cached for 10 s per process and concurrent misses
+  for one user share one query through `single_flight`. A failure then arrives
+  as `Arc<sqlx::Error>`; `anyhow_access_error` classifies both forms, so route
+  new callers' errors through it.
+- `get_entity_users` and `get_channel_users` are cached for 10 s per process
+  (compiled out under test). `get_users_by_entity_uncached` and `is_accessor`
+  read through to the database, for callers that act on membership changes.
+  `is_accessor` answers "is this user in `get_users_by_entity`'s set" with
+  bounded `EXISTS` lookups (`queries/entity_accessor.rs`), so each arm must
+  change with its `users_by_entity` arm. Link-share access never counts; use
+  `get_access_level` for that.
+- `ExternalChat` resolves ordinary entity-access/link/team grants through `external_chat_access_level`; its extractor reads `chat_id`.
+- `get_entity_permissions` and `generate_view_access_receipts` answer many
+  entities for one signed-in user: every UUID document in two statements
+  (`get_documents_access`), owned email threads in one, and anything else
+  through the single-entity lookup. `get_documents_access` repeats the sources
+  of `get_document_access`; change both together (`document_access/test.rs`
+  compares their answers).
+- Do not inherit document/call permissions for a session whose source thread is private, or document access for a file attached in a private discussion; explicit grants govern access.
+
+## Related
+
+- Rules: `.agents/rules/rust/architecture.md`, `.agents/rules/rust/security.md`
+  · Skill: `cloud-storage-hexagonal-architecture`
+
+- CRM company/contact receipts and audiences require current `team_user.crm_access` or an admin/owner role. Single, list and batched pipeline reads resolve fresh sharing sources so CRM denial removes only team grants; direct and channel grants remain. The email thread requester check is separate from contributor consent.
+- A merged CRM company's old id lives in `crm_company_aliases`, a merged
+  contact's in `crm_contact_aliases`. Access checks are for exactly the id they
+  are given and never follow it. A boundary that accepts old ids calls
+  `EntityAccessService::current_entity_id` (or the batched
+  `merged_crm_company_ids` / `merged_crm_contact_ids`) first, then authorizes,
+  reads and writes the returned id, so a receipt can't authorize one record
+  while the write names another. A wrapper service (`ViewOnlyAccess`) must
+  delegate both lookups: their defaults answer that nothing was merged.
+- Source and grant lookups used by live activity checks have a local 15-second statement timeout. Keep team-bot company/contact lookups fenced by record ID before filtering team ownership; stale statistics otherwise favor team-wide scans.
+- Keep fresh pipeline channel-source lookups parameterized through the fenced viewer row; stale statistics can otherwise choose a scan of all channel memberships.
+- `EntityShareProvenanceLookup::get_entities_share_provenance` (`queries/share_provenance.rs`) resolves up to `MAX_SHARE_PROVENANCE_ENTITIES` (200) viewer-relative provenance rows inside a read-only repeatable-read transaction with a 5 s `statement_timeout`, scoped strictly to the viewer's own id, active channels, and teams (`Direct > Dm > Channel > Team`).

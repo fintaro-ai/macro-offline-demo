@@ -24,11 +24,6 @@ import {
   handleAgentSessionUpdated,
   invalidateAgentSessionMetadata,
 } from '@queries/agent-session/session-metadata-sync';
-import {
-  BOT_PROFILE_CHANGED_EVENT,
-  handleBotProfileChanged,
-  invalidateBotProfiles,
-} from '@queries/bots/profile-sync';
 import { handleChannelAccessRequestChanged } from '@queries/channel/access-requests';
 import {
   handleChannelPictureChanged,
@@ -59,7 +54,10 @@ import { handleRefreshCalendar } from '../calendar/sync';
 // provider is guaranteed to mount alongside the other sync handlers.
 import '@app/features/routines/queries/draft-jobs-sync';
 import '@app/features/routines/queries/sync';
-import { handleUserPictureChanged } from '@core/signal/profilePicture';
+import {
+  handleUserPictureChanged,
+  invalidateProfilePicturesOnReconnect,
+} from '@core/signal/profilePicture';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
   createConnectionWebsocketEffect,
@@ -86,9 +84,17 @@ export function useQuerySync(userId: Accessor<string | undefined>): void {
   onCleanup(() =>
     ws.removeEventListener(WebsocketEvent.Open, invalidateChannelPictures)
   );
-  ws.addEventListener(WebsocketEvent.Open, invalidateBotProfiles);
+  // `user_picture_changed` frames missed while disconnected are not replayed;
+  // the first connection has nothing to catch up on.
+  ws.addEventListener(
+    WebsocketEvent.Reconnect,
+    invalidateProfilePicturesOnReconnect
+  );
   onCleanup(() =>
-    ws.removeEventListener(WebsocketEvent.Open, invalidateBotProfiles)
+    ws.removeEventListener(
+      WebsocketEvent.Reconnect,
+      invalidateProfilePicturesOnReconnect
+    )
   );
   // Also cover the first connection: a lookup can finish before the socket opens.
   ws.addEventListener(WebsocketEvent.Open, invalidateAgentSessionMetadata);
@@ -146,13 +152,6 @@ export function useQuerySync(userId: Accessor<string | undefined>): void {
           data.type,
           data.data,
           handleChannelPictureChanged
-        );
-      })
-      .with({ type: BOT_PROFILE_CHANGED_EVENT }, () => {
-        withParsedWebsocketPayload(
-          data.type,
-          data.data,
-          handleBotProfileChanged
         );
       })
       .with({ type: 'user_picture_changed' }, () => {

@@ -39,9 +39,21 @@ const ForYouRouteView = lazyNamed(
   () => import('@app/features/suggestions/route-views'),
   'ForYouRouteView'
 );
+const ContractsRouteView = lazyNamed(
+  () => import('@app/features/contracts/route-views'),
+  'ContractsRouteView'
+);
 const PasswordsRouteView = lazyNamed(
   () => import('@app/features/passwords/route-views'),
   'PasswordsRouteView'
+);
+const AgentDashboardRouteView = lazyNamed(
+  () => import('@app/features/agent-dashboards/route-views'),
+  'AgentDashboardRouteView'
+);
+const DashboardRouteView = lazyNamed(
+  () => import('@app/features/agent-dashboards/route-views'),
+  'DashboardRouteView'
 );
 const ActivityRouteView = lazyNamed(
   () => import('@app/features/activity/route-views'),
@@ -330,8 +342,23 @@ registerComponent(
   () => composableLayout()
 );
 registerComponent(
+  'contracts',
+  () => <ContractsRouteView />,
+  () => composableLayout()
+);
+registerComponent(
   'notifications',
   () => <NotificationsRouteView />,
+  () => composableLayout()
+);
+registerComponent(
+  'agent-dashboard',
+  () => <AgentDashboardRouteView />,
+  () => composableLayout()
+);
+registerComponent(
+  'dashboard',
+  () => <DashboardRouteView />,
   () => composableLayout()
 );
 registerComponent('routines', () => <AgentsRouteView />, {
@@ -341,6 +368,9 @@ registerComponent('agents-archive', () => <AgentsRouteView />, {
   splitPanelLayout: 'composable',
 });
 registerComponent('agents', () => <AgentsRouteView />, {
+  splitPanelLayout: 'composable',
+});
+registerComponent('connections', () => <AgentsRouteView />, {
   splitPanelLayout: 'composable',
 });
 registerComponent(

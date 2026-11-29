@@ -6,6 +6,7 @@ import {
   StaticSplitLabel,
 } from '@components/app/split-layout/components/SplitLabel';
 import { EmailPermissionsBanner } from '@core/component/EmailPermissionsBanner';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { WrapUnlessMobile } from '@core/mobile/WrapUnlessMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ComposerSurface } from '@ui';
@@ -24,6 +25,7 @@ import {
   type EmailComposerOptions,
   hasComposeUndo,
 } from '../primitives/email-composer';
+import { fieldOwnsEscape } from '../primitives/field-owns-escape';
 import { ComposeLayout } from '../views/compose-layout';
 import { EmailComposeToolbar } from '../views/compose-toolbar';
 export type EmailComposeViewProps = Pick<
@@ -216,7 +218,7 @@ function LoadedEmailComposeView(
     });
   }
 
-  const leaveCompose = async () => {
+  const leaveCompose = async (leave = props.host?.goBack) => {
     try {
       await state.flushLocal();
     } catch (error) {
@@ -224,7 +226,13 @@ function LoadedEmailComposeView(
       return;
     }
     setDraftBackMenuOpen(false);
-    props.host?.goBack?.();
+    leave?.();
+  };
+  // Escape keeps the draft and leaves, as Back does.
+  const closeOnEscape = () => {
+    if (fieldOwnsEscape(editor())) return false;
+    fireAndForget(leaveCompose(props.host?.close), 'email-compose');
+    return true;
   };
   const reloadForRecovery = async () => {
     try {
@@ -315,6 +323,7 @@ function LoadedEmailComposeView(
           >
             <ComposeLayout
               toolbar={<EmailComposeToolbar editor={editor} />}
+              onEscape={closeOnEscape}
               notice={
                 // A missing inbox must not hide a draft that only this
                 // device holds, so both notices can show together.
@@ -330,6 +339,7 @@ function LoadedEmailComposeView(
               // Full-frame mobile/tablet: the surface runs under the floating
               // chrome while the body, signature and attachment pills rest
               // above it (ComposeLayout owns the top inset).
+              ref={followContentInsetBottom}
               class="size-full p-4 touch:pb-[calc(var(--mobile-content-inset-bottom,0px)+1rem)] touch:bg-surface max-h-full touch:max-h-none overflow-hidden flex flex-col min-h-0 touch:min-h-full"
             />
           </WrapUnlessMobile>
@@ -339,7 +349,7 @@ function LoadedEmailComposeView(
         <DraftBackMenu
           open={draftBackMenuOpen()}
           onOpenChange={setDraftBackMenuOpen}
-          onSave={leaveCompose}
+          onSave={() => leaveCompose()}
           onDelete={async () => {
             try {
               if (!(await deleteDraftAndReset())) return;

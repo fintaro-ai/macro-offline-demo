@@ -58,7 +58,7 @@ function InlineTaskPropertyValues(props: { properties: Accessor<Property[]> }) {
     <Show when={priorityOptionId() || firstAssigneeId()}>
       <span
         data-inline-task-properties
-        class="inline-flex items-center gap-[0.25em] mx-[0.25em] align-middle relative top-[-0.05em]"
+        class="inline-flex items-center gap-[0.25em] ml-[0.25em] align-middle relative top-[-0.05em]"
       >
         <Show when={priorityOptionId()}>
           {(id) => (

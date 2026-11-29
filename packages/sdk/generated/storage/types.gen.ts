@@ -98,6 +98,11 @@ export type AccessRequestState = {
      * Whether this viewer can resolve requests and manage direct grants.
      */
     canReview: boolean;
+    /**
+     * Entity display name, shown to callers without access so a shared link
+     * names what they are requesting.
+     */
+    entityName: string;
     mine?: null | AccessRequest;
     /**
      * Next page offset, absent at the end.
@@ -313,7 +318,7 @@ export type AddFavoriteRequest = {
     /**
      * The type of the entity to favorite.
      */
-    entityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+    entityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
 };
 
 /**
@@ -378,6 +383,10 @@ export type Agent = {
      * settings; the persona's word, not the runtime's.
      */
     is_coding: boolean;
+    /**
+     * Mentions start a durable thread visible only to the invoking user.
+     */
+    is_ephemeral?: boolean;
     /**
      * Which MCP servers sessions of this agent are handed.
      */
@@ -483,6 +492,25 @@ export type AgentMcpServers = {
      * The apps, in the order the agent's author picked them.
      */
     servers: Array<AgentMcpServer>;
+};
+
+/**
+ * What an agent remembers across its sessions: one markdown document shared
+ * by every session it runs, whoever starts them.
+ */
+export type AgentMemory = {
+    /**
+     * The remembered markdown; empty before anything is remembered.
+     */
+    content: string;
+    /**
+     * The revision to name in the next write; 0 before the first.
+     */
+    revision: number;
+    /**
+     * When the memory last changed; absent before the first write.
+     */
+    updated_at?: string | null;
 };
 
 /**
@@ -603,6 +631,13 @@ export type AgentSessionVisibility = 'listed' | 'unlisted' | 'hidden';
  * Why an agent cannot run right now.
  */
 export type AgentStoppedReason = 'no_runtime_access';
+
+/**
+ * Why an agent's turn stopped: one of ACP's stop reasons, or `error` for a
+ * turn whose prompt the runtime answered with an error. On the wire each is
+ * its `snake_case` name, ACP's own spelling.
+ */
+export type AgentTurnStopReason = 'end_turn' | 'max_tokens' | 'max_turn_requests' | 'refusal' | 'cancelled' | 'error' | 'other';
 
 /**
  * An agent session typing through its bot.
@@ -1434,6 +1469,207 @@ export type ApprovePairingRequest = {
 };
 
 /**
+ * A file of a version.
+ */
+export type ArtifactFileResponse = {
+    /**
+     * Content type.
+     */
+    content_type: string;
+    /**
+     * Path.
+     */
+    path: string;
+    /**
+     * Hex SHA-256.
+     */
+    sha256: string;
+    /**
+     * Size in bytes.
+     */
+    size: number;
+};
+
+/**
+ * An artifact with its current version.
+ */
+export type ArtifactResponse = {
+    current: null | ArtifactVersionResponse;
+    /**
+     * The artifact document.
+     */
+    document_id: string;
+    /**
+     * Name.
+     */
+    name: string;
+    /**
+     * Owner.
+     */
+    owner: string;
+};
+
+/**
+ * Color scheme for the rendered page.
+ */
+export type ArtifactTheme = 'light' | 'dark';
+
+/**
+ * Where to `PUT` one object.
+ */
+export type ArtifactUploadResponse = {
+    /**
+     * Headers the `PUT` must carry.
+     */
+    headers: {
+        [key: string]: string;
+    };
+    /**
+     * The object's digest.
+     */
+    sha256: string;
+    /**
+     * Presigned URL.
+     */
+    url: string;
+};
+
+/**
+ * Objects a publisher wants to upload.
+ */
+export type ArtifactUploadsRequest = {
+    /**
+     * The objects.
+     */
+    files: Array<UploadFileBody>;
+};
+
+/**
+ * Uploads for the objects not yet stored. Stored ones are left out.
+ */
+export type ArtifactUploadsResponse = {
+    /**
+     * One per missing object.
+     */
+    uploads: Array<ArtifactUploadResponse>;
+};
+
+/**
+ * A published version.
+ */
+export type ArtifactVersionResponse = {
+    /**
+     * Publish time.
+     */
+    created_at: string;
+    /**
+     * The user who published it.
+     */
+    created_by: string;
+    /**
+     * The bot that published it for them.
+     */
+    created_by_agent?: string | null;
+    /**
+     * Files by path.
+     */
+    files: Array<ArtifactFileResponse>;
+    /**
+     * What changed.
+     */
+    message?: string | null;
+    /**
+     * 1, 2, 3 … per artifact.
+     */
+    number: number;
+    /**
+     * Scenes in order.
+     */
+    scenes: Array<SceneBody>;
+};
+
+/**
+ * A version in the history.
+ */
+export type ArtifactVersionSummaryResponse = {
+    /**
+     * Publish time.
+     */
+    created_at: string;
+    /**
+     * The user who published it.
+     */
+    created_by: string;
+    /**
+     * The bot that published it for them.
+     */
+    created_by_agent?: string | null;
+    /**
+     * Number of files.
+     */
+    file_count: number;
+    /**
+     * What changed.
+     */
+    message?: string | null;
+    /**
+     * Version number.
+     */
+    number: number;
+    /**
+     * All files' bytes together.
+     */
+    total_size: number;
+};
+
+/**
+ * Version history.
+ */
+export type ArtifactVersionsResponse = {
+    /**
+     * Newest first.
+     */
+    versions: Array<ArtifactVersionSummaryResponse>;
+};
+
+/**
+ * Ask for a URL rendering a version.
+ */
+export type ArtifactViewUrlRequest = {
+    /**
+     * Scene to open instead of `index.html`.
+     */
+    scene?: string | null;
+    theme?: null | ArtifactTheme;
+    /**
+     * Version; the current one when omitted.
+     */
+    version?: number | null;
+};
+
+/**
+ * A URL rendering a version on the artifact's own origin.
+ */
+export type ArtifactViewUrlResponse = {
+    /**
+     * When the URL stops working.
+     */
+    expires_at: string;
+    /**
+     * The artifact's origin; frame messages must come from exactly this.
+     */
+    origin: string;
+    /**
+     * The URL, for an iframe `src`.
+     */
+    url: string;
+    /**
+     * The version it renders.
+     */
+    version: number;
+};
+
+/**
  * Attachment changes interpreted by the common command boundary.
  */
 export type AttachmentChange = {
@@ -1653,6 +1889,12 @@ export type BasicDocumentSubType = {
 } | {
     type: 'initiative_description';
 };
+
+/**
+ * A top-level block's durable id, or `start` / `end` where an edit takes a
+ * position.
+ */
+export type BlockId = string;
 
 /**
  * Text box (body) changes.
@@ -2685,7 +2927,7 @@ export type CallNotificationMetadata = {
 /**
  * Supported call and transcript providers. Add variants as integrations grow.
  */
-export type CallProvider = 'macro' | 'granola';
+export type CallProvider = 'macro' | 'granola' | 'dialpad';
 
 /**
  * Full record of a call, unifying rows from `calls` (active) and
@@ -2761,6 +3003,13 @@ export type CallRecord = {
      * The RTC room name. `None` for imported calls, which never had a room.
      */
     roomName?: string | null;
+    /**
+     * The call's RTC sessions in order, once archived. One, unless a
+     * scheduled meeting emptied and was rejoined before its end. Empty while
+     * the call is live, for imported calls, and in list contexts. The
+     * top-level recording fields describe the first session.
+     */
+    sessions: Array<CallRecordSession>;
     /**
      * Whether the call is shared with the creator's team. While the call is
      * live this is the pending toggle applied at archive; afterwards it
@@ -2872,6 +3121,33 @@ export type CallRecordPreviewData = {
     endedAt?: string | null;
     /**
      * When the call started (created_at for active, started_at for archived).
+     */
+    startedAt: string;
+};
+
+/**
+ * One RTC session of an archived call: a time window and its recording.
+ */
+export type CallRecordSession = {
+    /**
+     * When the session's room emptied.
+     */
+    endedAt: string;
+    /**
+     * Presigned URL for the session's preview image, if available.
+     */
+    recordingPreviewUrl?: string | null;
+    /**
+     * When the session's recording began, once known. Anchor this session's
+     * transcript to it, falling back to `started_at`.
+     */
+    recordingStartedAt?: string | null;
+    /**
+     * Presigned URL for the session's recording, if available.
+     */
+    recordingUrl?: string | null;
+    /**
+     * When the session's room opened.
      */
     startedAt: string;
 };
@@ -4276,7 +4552,7 @@ export type CollabSurfaceResponse = {
     /**
      * Type of the parent entity.
      */
-    parentEntityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+    parentEntityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
     /**
      * Lifecycle state (`ready` for every surface visible via the API).
      */
@@ -4935,6 +5211,11 @@ export type ConversationProgress = {
      */
     channelId?: string | null;
     /**
+     * Whether this worker records committed channel changes for Soup delivery.
+     * Older progress responses omit it.
+     */
+    channelUpdatesQueued?: boolean | null;
+    /**
      * Durably committed record counts.
      */
     counters: ImportCounters;
@@ -5113,6 +5394,10 @@ export type CreateAgentRequest = {
      */
     is_coding: boolean;
     /**
+     * Mentions start a durable thread visible only to the invoking user.
+     */
+    is_ephemeral?: boolean;
+    /**
      * Which MCP servers sessions of this agent are handed.
      */
     mcp?: AgentMcpServers;
@@ -5124,6 +5409,33 @@ export type CreateAgentRequest = {
      * Team owner. Omit for a private, user-owned agent.
      */
     team_id?: string | null;
+};
+
+/**
+ * Create an artifact with its first version.
+ */
+export type CreateArtifactRequest = {
+    /**
+     * Files of version 1, each with its content. Omit to create the
+     * artifact without a version, upload through `/uploads`, then publish.
+     */
+    files?: Array<FileInputBody>;
+    /**
+     * What it is.
+     */
+    message?: string | null;
+    /**
+     * Name.
+     */
+    name: string;
+    /**
+     * Folder to create it in; needs edit access to it.
+     */
+    project_id?: string | null;
+    /**
+     * Scenes.
+     */
+    scenes?: Array<SceneBody>;
 };
 
 /**
@@ -5392,6 +5704,19 @@ export type CreateCrmTeamContactRequest = {
      * Display name for the contact.
      */
     name: string;
+};
+
+/**
+ * A new dashboard.
+ */
+export type CreateDashboardBody = {
+    /**
+     * A dynamic-UI view, in the format of the PresentView schema; widgets may
+     * carry a stable `id` so they can be patched later.
+     */
+    view: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -6618,6 +6943,140 @@ export type CustomSpeakerAssignment = {
 };
 
 /**
+ * A dashboard as one caller reads it.
+ */
+export type Dashboard = {
+    /**
+     * The caller's access.
+     */
+    accessLevel: AccessLevel;
+    /**
+     * When it was created.
+     */
+    createdAt: string;
+    /**
+     * Its id.
+     */
+    id: DashboardId;
+    /**
+     * Who owns it (`macro|...`).
+     */
+    ownerId: string;
+    /**
+     * The view's title, when it has one.
+     */
+    title?: string | null;
+    /**
+     * When its current version was saved.
+     */
+    updatedAt: string;
+    /**
+     * The current version; every save makes a new one.
+     */
+    version: Version;
+    /**
+     * The dynamic-UI view, decoded and checked when it was saved.
+     */
+    view: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * A dashboard's id.
+ */
+export type DashboardId = string;
+
+/**
+ * The caller's dashboards.
+ */
+export type DashboardList = {
+    /**
+     * Most recently saved first.
+     */
+    dashboards: Array<DashboardSummary>;
+};
+
+/**
+ * A dashboard in a list.
+ */
+export type DashboardSummary = {
+    /**
+     * Its id.
+     */
+    id: DashboardId;
+    /**
+     * Who owns it (`macro|...`).
+     */
+    ownerId: string;
+    /**
+     * The current view's title.
+     */
+    title?: string | null;
+    /**
+     * When its current version was saved.
+     */
+    updatedAt: string;
+    /**
+     * The current version.
+     */
+    version: Version;
+};
+
+/**
+ * One saved version with the view it saved.
+ */
+export type DashboardVersion = {
+    /**
+     * Who saved it (`macro|...`).
+     */
+    authorId: string;
+    /**
+     * When it was saved.
+     */
+    createdAt: string;
+    /**
+     * The version.
+     */
+    version: Version;
+    /**
+     * The view as that save left it, undecoded: an old version may not
+     * match today's schema.
+     */
+    view: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * A dashboard's history.
+ */
+export type DashboardVersionList = {
+    /**
+     * Newest first, at most 100.
+     */
+    versions: Array<DashboardVersionSummary>;
+};
+
+/**
+ * One saved version, without its view.
+ */
+export type DashboardVersionSummary = {
+    /**
+     * Who saved it (`macro|...`).
+     */
+    authorId: string;
+    /**
+     * When it was saved.
+     */
+    createdAt: string;
+    /**
+     * The version.
+     */
+    version: Version;
+};
+
+/**
  * Data type for property values, determining storage and validation.
  */
 export type DataType = 'BOOLEAN' | 'DATE' | 'DATE_RANGE' | 'NUMBER' | 'STRING' | 'SELECT_NUMBER' | 'SELECT_STRING' | 'TAG' | 'ENTITY' | 'LINK';
@@ -6893,6 +7352,16 @@ export type DateRange = {
  * test's date-time, so a range from 1 PM to 5 PM contains its day.
  */
 export type DateRangeOperator = 'contains' | 'doesNotContain' | 'endsBefore' | 'endsOnOrAfter' | 'startsAfter' | 'startsOnOrBefore';
+
+/**
+ * Delete a block.
+ */
+export type DeleteEdit = {
+    /**
+     * The block to delete.
+     */
+    delete: BlockId;
+};
 
 /**
  * Response body for `DELETE /channels/mentions/{mention_id}`.
@@ -7247,6 +7716,158 @@ export type DocumentInteractionMetadata = {
 };
 
 /**
+ * One new, changed or moved top-level block.
+ */
+export type DocumentLexicalBlock = {
+    /**
+     * The id of the top-level block this one follows, or `null` for first.
+     */
+    after?: string | null;
+    /**
+     * The block's durable node id; equals the id inside `node`.
+     */
+    id: string;
+    /**
+     * The block's serialized Lexical node, ids included.
+     */
+    node: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * The change to a document's top-level blocks since `revision`.
+ */
+export type DocumentLexicalCommitRequest = {
+    /**
+     * Every new, changed or moved top-level block, in document order; at most 500.
+     */
+    blocks: Array<DocumentLexicalBlock>;
+    /**
+     * Ids of the top-level blocks the change removes.
+     */
+    removed: Array<string>;
+    /**
+     * The revision the change was made against, from the read.
+     */
+    revision: string;
+};
+
+/**
+ * A committed change.
+ */
+export type DocumentLexicalCommitted = {
+    /**
+     * The document's version after the commit.
+     */
+    revision: string;
+    /**
+     * The live document after the commit, merged with everyone's edits and
+     * normalized as a read is.
+     */
+    state: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * Nodes that could not merge with the live document; nothing was applied.
+ * Read the document again and redo the change.
+ */
+export type DocumentLexicalConflict = {
+    /**
+     * Each node that could not merge, and why.
+     */
+    conflicts: Array<DocumentLexicalNodeConflict>;
+    /**
+     * Always `conflict`.
+     */
+    error: DocumentLexicalConflictCode;
+};
+
+/**
+ * Error code of a commit that could not merge.
+ */
+export type DocumentLexicalConflictCode = 'conflict';
+
+/**
+ * Why a node could not merge.
+ */
+export type DocumentLexicalConflictReason = 'changed' | 'removed' | 'moved' | 'revision';
+
+/**
+ * The blocks are malformed: an unknown node type, duplicate or mismatched
+ * ids, or an `after` outside the document. Nothing was applied.
+ */
+export type DocumentLexicalInvalid = {
+    /**
+     * Always `invalid`.
+     */
+    error: DocumentLexicalInvalidCode;
+    /**
+     * What is wrong, for the program that built the blocks.
+     */
+    message: string;
+};
+
+/**
+ * Error code of a malformed commit.
+ */
+export type DocumentLexicalInvalidCode = 'invalid';
+
+/**
+ * One node of a commit that could not merge with the live document.
+ */
+export type DocumentLexicalNodeConflict = {
+    /**
+     * The node's id; `null` for a `revision` conflict.
+     */
+    id?: string | null;
+    /**
+     * Why it could not merge.
+     */
+    reason: DocumentLexicalConflictReason;
+};
+
+/**
+ * The commit was sent but never acknowledged, so it may have applied. Read
+ * the document before retrying.
+ */
+export type DocumentLexicalOutcomeUnknown = {
+    /**
+     * Always `edit_outcome_unknown`.
+     */
+    error: DocumentLexicalOutcomeUnknownCode;
+    /**
+     * What the editing worker reported.
+     */
+    message: string;
+};
+
+/**
+ * Error code of a commit whose outcome is unknown.
+ */
+export type DocumentLexicalOutcomeUnknownCode = 'edit_outcome_unknown';
+
+/**
+ * A markdown document read as Lexical state.
+ */
+export type DocumentLexicalState = {
+    /**
+     * The document version the state was read at, as sync-service encodes
+     * it. Commit against it.
+     */
+    revision: string;
+    /**
+     * The serialized Lexical editor state, normalized through a headless
+     * editor with every Macro node registered.
+     */
+    state: {
+        [key: string]: unknown;
+    };
+};
+
+/**
  * A markdown document's body and the revision it was read at.
  */
 export type DocumentMarkdown = {
@@ -7257,6 +7878,20 @@ export type DocumentMarkdown = {
     /**
      * The document's version, as sync-service encodes it. Pass it back to
      * write the body only if nobody has changed the document since.
+     */
+    revision: string;
+};
+
+/**
+ * A markdown document's blocks with the revision they were read at.
+ */
+export type DocumentMarkdownBlocks = {
+    /**
+     * Top-level blocks in document order.
+     */
+    blocks: Array<MarkdownBlock>;
+    /**
+     * The document's version; pass it as `baseRevision` with edits.
      */
     revision: string;
 };
@@ -7278,7 +7913,7 @@ export type DocumentMarkdownFailure = {
 /**
  * Error code of a body read or write that did not complete.
  */
-export type DocumentMarkdownFailureCode = 'revision_conflict' | 'read_failed' | 'write_failed';
+export type DocumentMarkdownFailureCode = 'revision_conflict' | 'document_too_large' | 'read_failed' | 'write_failed';
 
 /**
  * A body write that landed, or found the body already reading that way.
@@ -10235,7 +10870,7 @@ export type EnsureCollabSurfaceRequest = {
     /**
      * Type of the parent entity access derives from.
      */
-    parentEntityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+    parentEntityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
 };
 
 /**
@@ -11517,7 +12152,7 @@ export type Favorite = {
     /**
      * The type of the favorited entity.
      */
-    entityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+    entityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
     /**
      * File type of the favorited document, when applicable.
      */
@@ -11539,7 +12174,7 @@ export type FavoriteEntityRef = {
     /**
      * The type of the favorited entity.
      */
-    entityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+    entityType: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
 };
 
 /**
@@ -11669,6 +12304,29 @@ export type FieldValueInput = {
  */
 export type FileChangeKindDto = 'added' | 'modified' | 'deleted' | 'renamed';
 
+/**
+ * A file of a version as sent.
+ */
+export type FileInputBody = {
+    /**
+     * The bytes, base64. Omit when the object is already stored for this
+     * artifact (uploaded through `/uploads`, or in an earlier version).
+     */
+    content_base64?: string | null;
+    /**
+     * One of the allowed content types.
+     */
+    content_type: string;
+    /**
+     * Relative `/`-separated path, e.g. `scenes/empty.html`.
+     */
+    path: string;
+    /**
+     * Hex SHA-256 of the bytes.
+     */
+    sha256: string;
+};
+
 export type FileSystemNodeWithIds = {
     document_id: string;
     item: FolderItem;
@@ -11697,7 +12355,7 @@ export type FileSystemNodeWithIds = {
  * - ContentType::mime_type() - Gets MIME type for ContentType
  *
  */
-export type FileType = 'docx' | 'pdf' | 'md' | 'spreadsheet' | 'canvas' | 'coffee' | 'cson' | 'iced' | 'c' | 'i' | 'cpp' | 'cppm' | 'cc' | 'ccm' | 'cxx' | 'cxxm' | 'cplusplus' | 'cplusplusm' | 'hpp' | 'hh' | 'hxx' | 'hplusplus' | 'h' | 'ii' | 'ino' | 'inl' | 'ipp' | 'ixx' | 'tpp' | 'txx' | 'hppin' | 'hin' | 'cu' | 'cuh' | 'cs' | 'csx' | 'cake' | 'css' | 'dart' | 'diff' | 'patch' | 'rej' | 'dockerfile' | 'containerfile' | 'go' | 'handlebars' | 'hbs' | 'hjs' | 'hlsl' | 'hlsli' | 'fx' | 'fxh' | 'vsh' | 'psh' | 'cginc' | 'compute' | 'html' | 'htm' | 'shtml' | 'xhtml' | 'xht' | 'mdoc' | 'jsp' | 'asp' | 'aspx' | 'jshtm' | 'volt' | 'ejs' | 'rhtml' | 'ini' | 'conf' | 'properties' | 'cfg' | 'directory' | 'gitattributes' | 'gitconfig' | 'gitmodules' | 'editorconfig' | 'repo' | 'java' | 'jav' | 'jsx' | 'js' | 'es6' | 'mjs' | 'cjs' | 'pac' | 'json' | 'bowerrc' | 'jscsrc' | 'webmanifest' | 'jsmap' | 'cssmap' | 'tsmap' | 'har' | 'jslintrc' | 'jsonld' | 'geojson' | 'ipynb' | 'vuerc' | 'jsonc' | 'eslintrc' | 'eslintrcjson' | 'jsfmtrc' | 'jshintrc' | 'swcrc' | 'hintrc' | 'babelrc' | 'jsonl' | 'ndjson' | 'codesnippets' | 'jl' | 'jmd' | 'sty' | 'cls' | 'bbx' | 'cbx' | 'tex' | 'ltx' | 'ctx' | 'bib' | 'less' | 'log' | 'lua' | 'mak' | 'mk' | 'mkd' | 'mdwn' | 'mdown' | 'markdown' | 'markdn' | 'mdtxt' | 'mdtext' | 'workbook' | 'm' | 'mm' | 'pl' | 'pm' | 'pod' | 't' | 'psgi' | 'raku' | 'rakumod' | 'rakutest' | 'rakudoc' | 'nqp' | 'p6' | 'pl6' | 'pm6' | 'php' | 'php4' | 'php5' | 'phtml' | 'ctp' | 'ps1' | 'psm1' | 'psd1' | 'pssc' | 'psrc' | 'py' | 'rpy' | 'pyw' | 'cpy' | 'gyp' | 'gypi' | 'pyi' | 'ipy' | 'pyt' | 'r' | 'rhistory' | 'rprofile' | 'rt' | 'cshtml' | 'razor' | 'rb' | 'rbx' | 'rjs' | 'gemspec' | 'rake' | 'ru' | 'erb' | 'podspec' | 'rbi' | 'rs' | 'scss' | 'sass' | 'shader' | 'sh' | 'bash' | 'bashrc' | 'bashaliases' | 'bashprofile' | 'bashlogin' | 'ebuild' | 'eclass' | 'profile' | 'bashlogout' | 'xprofile' | 'xsession' | 'xsessionrc' | 'zsh' | 'zshrc' | 'zprofile' | 'zlogin' | 'zlogout' | 'zshenv' | 'zshtheme' | 'fish' | 'ksh' | 'csh' | 'cshrc' | 'tcshrc' | 'yashrc' | 'yashprofile' | 'sql' | 'dsql' | 'swift' | 'ts' | 'cts' | 'mts' | 'tsx' | 'tsbuildinfo' | 'xml' | 'xsd' | 'ascx' | 'atom' | 'axml' | 'axaml' | 'bpmn' | 'cpt' | 'csl' | 'csproj' | 'csprojuser' | 'dita' | 'ditamap' | 'dtd' | 'ent' | 'mod' | 'dtml' | 'fsproj' | 'fxml' | 'iml' | 'isml' | 'jmx' | 'launch' | 'menu' | 'mxml' | 'nuspec' | 'opml' | 'owl' | 'proj' | 'props' | 'pt' | 'publishsettings' | 'pubxml' | 'pubxmluser' | 'rbxlx' | 'rbxmx' | 'rdf' | 'rng' | 'rss' | 'shproj' | 'storyboard' | 'targets' | 'tld' | 'tmx' | 'vbproj' | 'vbprojuser' | 'vcxproj' | 'vcxprojfilters' | 'wsdl' | 'wxi' | 'wxl' | 'wxs' | 'xaml' | 'xbl' | 'xib' | 'xlf' | 'xliff' | 'xpdl' | 'xul' | 'xoml' | 'xsl' | 'xslt' | 'yaml' | 'yml' | 'eyaml' | 'eyml' | 'cff' | 'yamltmlanguage' | 'yamltmpreferences' | 'yamltmtheme' | 'winget' | 'txt' | 'csv' | 'tsv' | 'jpeg' | 'jpg' | 'png' | 'gif' | 'svg' | 'webp' | 'avif' | 'bmp' | 'ico' | 'tiff' | 'tif' | 'heic' | 'heif' | 'tar' | 'targz' | 'tgz' | 'gz' | 'bz2' | 'tarbz2' | 'tbz2' | 'z' | 'tarz' | 'lz' | 'tarlz' | 'xz' | 'tarxz' | 'txz' | 'lzma' | 'tarlzma' | 'rar' | 'sevenz' | 'zst' | 'tarzst' | 'tzst' | 'zip' | 'exe' | 'msi' | 'dll' | 'bat' | 'cmd' | 'com' | 'appimage' | 'app' | 'bin' | 'deb' | 'rpm' | 'apk' | 'dmg' | 'pkg' | 'crx' | 'xpi' | 'mp3' | 'wav' | 'ogg' | 'flac' | 'aac' | 'm4a' | 'wma' | 'mid' | 'midi' | 'mp4' | 'mkv' | 'webm' | 'avi' | 'mov' | 'wmv' | 'mpg' | 'mpeg' | 'm4v' | 'flv' | 'f4v' | 'threegp' | 'ttf' | 'otf' | 'woff' | 'woff2' | 'eot' | 'rtf' | 'odt' | 'ods' | 'odp' | 'odg' | 'odf' | 'epub' | 'mobi' | 'azw' | 'azw3' | 'djvu' | 'xls' | 'xlsm' | 'ppt' | 'doc' | 'pptx' | 'xlsx' | 'db' | 'sqlite' | 'sqlite3' | 'mdb' | 'accdb' | 'dbf' | 'plist' | 'toml' | 'env' | 'dot' | 'gv' | 'torrent' | 'ics' | 'vcf' | 'ai' | 'eps' | 'ps' | 'dxf' | 'dwg' | 'fig' | 'psd' | 'psb' | 'stl' | 'obj' | 'fbx' | 'blend' | 'dae' | 'threeds' | 'gltf' | 'glb' | 'vhd' | 'vhdx' | 'vmdk' | 'ova' | 'ovf' | 'iso' | 'img' | 'swf';
+export type FileType = 'docx' | 'pdf' | 'md' | 'spreadsheet' | 'canvas' | 'artifact' | 'coffee' | 'cson' | 'iced' | 'c' | 'i' | 'cpp' | 'cppm' | 'cc' | 'ccm' | 'cxx' | 'cxxm' | 'cplusplus' | 'cplusplusm' | 'hpp' | 'hh' | 'hxx' | 'hplusplus' | 'h' | 'ii' | 'ino' | 'inl' | 'ipp' | 'ixx' | 'tpp' | 'txx' | 'hppin' | 'hin' | 'cu' | 'cuh' | 'cs' | 'csx' | 'cake' | 'css' | 'dart' | 'diff' | 'patch' | 'rej' | 'dockerfile' | 'containerfile' | 'go' | 'handlebars' | 'hbs' | 'hjs' | 'hlsl' | 'hlsli' | 'fx' | 'fxh' | 'vsh' | 'psh' | 'cginc' | 'compute' | 'html' | 'htm' | 'shtml' | 'xhtml' | 'xht' | 'mdoc' | 'jsp' | 'asp' | 'aspx' | 'jshtm' | 'volt' | 'ejs' | 'rhtml' | 'ini' | 'conf' | 'properties' | 'cfg' | 'directory' | 'gitattributes' | 'gitconfig' | 'gitmodules' | 'editorconfig' | 'repo' | 'java' | 'jav' | 'jsx' | 'js' | 'es6' | 'mjs' | 'cjs' | 'pac' | 'json' | 'bowerrc' | 'jscsrc' | 'webmanifest' | 'jsmap' | 'cssmap' | 'tsmap' | 'har' | 'jslintrc' | 'jsonld' | 'geojson' | 'ipynb' | 'vuerc' | 'jsonc' | 'eslintrc' | 'eslintrcjson' | 'jsfmtrc' | 'jshintrc' | 'swcrc' | 'hintrc' | 'babelrc' | 'jsonl' | 'ndjson' | 'codesnippets' | 'jl' | 'jmd' | 'sty' | 'cls' | 'bbx' | 'cbx' | 'tex' | 'ltx' | 'ctx' | 'bib' | 'less' | 'log' | 'lua' | 'mak' | 'mk' | 'mkd' | 'mdwn' | 'mdown' | 'markdown' | 'markdn' | 'mdtxt' | 'mdtext' | 'workbook' | 'm' | 'mm' | 'pl' | 'pm' | 'pod' | 't' | 'psgi' | 'raku' | 'rakumod' | 'rakutest' | 'rakudoc' | 'nqp' | 'p6' | 'pl6' | 'pm6' | 'php' | 'php4' | 'php5' | 'phtml' | 'ctp' | 'ps1' | 'psm1' | 'psd1' | 'pssc' | 'psrc' | 'py' | 'rpy' | 'pyw' | 'cpy' | 'gyp' | 'gypi' | 'pyi' | 'ipy' | 'pyt' | 'r' | 'rhistory' | 'rprofile' | 'rt' | 'cshtml' | 'razor' | 'rb' | 'rbx' | 'rjs' | 'gemspec' | 'rake' | 'ru' | 'erb' | 'podspec' | 'rbi' | 'rs' | 'scss' | 'sass' | 'shader' | 'sh' | 'bash' | 'bashrc' | 'bashaliases' | 'bashprofile' | 'bashlogin' | 'ebuild' | 'eclass' | 'profile' | 'bashlogout' | 'xprofile' | 'xsession' | 'xsessionrc' | 'zsh' | 'zshrc' | 'zprofile' | 'zlogin' | 'zlogout' | 'zshenv' | 'zshtheme' | 'fish' | 'ksh' | 'csh' | 'cshrc' | 'tcshrc' | 'yashrc' | 'yashprofile' | 'sql' | 'dsql' | 'swift' | 'ts' | 'cts' | 'mts' | 'tsx' | 'tsbuildinfo' | 'xml' | 'xsd' | 'ascx' | 'atom' | 'axml' | 'axaml' | 'bpmn' | 'cpt' | 'csl' | 'csproj' | 'csprojuser' | 'dita' | 'ditamap' | 'dtd' | 'ent' | 'mod' | 'dtml' | 'fsproj' | 'fxml' | 'iml' | 'isml' | 'jmx' | 'launch' | 'menu' | 'mxml' | 'nuspec' | 'opml' | 'owl' | 'proj' | 'props' | 'pt' | 'publishsettings' | 'pubxml' | 'pubxmluser' | 'rbxlx' | 'rbxmx' | 'rdf' | 'rng' | 'rss' | 'shproj' | 'storyboard' | 'targets' | 'tld' | 'tmx' | 'vbproj' | 'vbprojuser' | 'vcxproj' | 'vcxprojfilters' | 'wsdl' | 'wxi' | 'wxl' | 'wxs' | 'xaml' | 'xbl' | 'xib' | 'xlf' | 'xliff' | 'xpdl' | 'xul' | 'xoml' | 'xsl' | 'xslt' | 'yaml' | 'yml' | 'eyaml' | 'eyml' | 'cff' | 'yamltmlanguage' | 'yamltmpreferences' | 'yamltmtheme' | 'winget' | 'txt' | 'csv' | 'tsv' | 'jpeg' | 'jpg' | 'png' | 'gif' | 'svg' | 'webp' | 'avif' | 'bmp' | 'ico' | 'tiff' | 'tif' | 'heic' | 'heif' | 'tar' | 'targz' | 'tgz' | 'gz' | 'bz2' | 'tarbz2' | 'tbz2' | 'z' | 'tarz' | 'lz' | 'tarlz' | 'xz' | 'tarxz' | 'txz' | 'lzma' | 'tarlzma' | 'rar' | 'sevenz' | 'zst' | 'tarzst' | 'tzst' | 'zip' | 'exe' | 'msi' | 'dll' | 'bat' | 'cmd' | 'com' | 'appimage' | 'app' | 'bin' | 'deb' | 'rpm' | 'apk' | 'dmg' | 'pkg' | 'crx' | 'xpi' | 'mp3' | 'wav' | 'ogg' | 'flac' | 'aac' | 'm4a' | 'wma' | 'mid' | 'midi' | 'mp4' | 'mkv' | 'webm' | 'avi' | 'mov' | 'wmv' | 'mpg' | 'mpeg' | 'm4v' | 'flv' | 'f4v' | 'threegp' | 'ttf' | 'otf' | 'woff' | 'woff2' | 'eot' | 'rtf' | 'odt' | 'ods' | 'odp' | 'odg' | 'odf' | 'epub' | 'mobi' | 'azw' | 'azw3' | 'djvu' | 'xls' | 'xlsm' | 'ppt' | 'doc' | 'pptx' | 'xlsx' | 'db' | 'sqlite' | 'sqlite3' | 'mdb' | 'accdb' | 'dbf' | 'plist' | 'toml' | 'env' | 'dot' | 'gv' | 'torrent' | 'ics' | 'vcf' | 'ai' | 'eps' | 'ps' | 'dxf' | 'dwg' | 'fig' | 'psd' | 'psb' | 'stl' | 'obj' | 'fbx' | 'blend' | 'dae' | 'threeds' | 'gltf' | 'glb' | 'vhd' | 'vhdx' | 'vmdk' | 'ova' | 'ovf' | 'iso' | 'img' | 'swf';
 
 /**
  * Represents a file type update: either set to a specific type or clear to null.
@@ -13093,6 +13751,7 @@ export type GithubPullRequestComment = {
      * Only ever present on `review_comment` sources.
      */
     pullRequestReviewId?: number | null;
+    reviewState?: null | GithubPullRequestReviewState;
     /**
      * The GitHub source for the comment, such as `issue_comment` or `review_comment`.
      */
@@ -14242,6 +14901,34 @@ export type InputReceivedMetadata = {
 };
 
 /**
+ * Insert new blocks after a block, or after `start` / at `end`.
+ */
+export type InsertAfterEdit = {
+    /**
+     * A block id, `start` or `end`.
+     */
+    insert_after: BlockId;
+    /**
+     * Internal markdown of the new blocks.
+     */
+    markdown: string;
+};
+
+/**
+ * Insert new blocks before a block, or at `start` / before `end`.
+ */
+export type InsertBeforeEdit = {
+    /**
+     * A block id, `start` or `end`.
+     */
+    insert_before: BlockId;
+    /**
+     * Internal markdown of the new blocks.
+     */
+    markdown: string;
+};
+
+/**
  * Why a document interaction was reported.
  */
 export type InteractionReason = 'edited' | 'first_join' | 'last_leave';
@@ -14467,6 +15154,32 @@ export type LinePatch = {
      * Width in points.
      */
     width?: number | null;
+};
+
+/**
+ * A preview of a web page a message links to: what its card shows.
+ */
+export type LinkPreview = {
+    /**
+     * The page description, if any.
+     */
+    description?: string | null;
+    /**
+     * The page's favicon URL, if any.
+     */
+    favicon_url?: string | null;
+    /**
+     * The page's preview image URL, if any.
+     */
+    image_url?: string | null;
+    /**
+     * The page title.
+     */
+    title: string;
+    /**
+     * The linked URL, as the message text links it.
+     */
+    url: string;
 };
 
 /**
@@ -14773,6 +15486,207 @@ export type MarkRead = {
      * Message in the addressed group.
      */
     messageId: string;
+};
+
+/**
+ * One top-level block as edits address it.
+ */
+export type MarkdownBlock = {
+    /**
+     * The block's durable id.
+     */
+    id: BlockId;
+    /**
+     * Its internal markdown; an opaque block shows `<!-- keep:ID -->`.
+     */
+    markdown: string;
+    /**
+     * Markdown cannot show this block: it can be moved or deleted, not edited.
+     */
+    opaque?: boolean;
+    /**
+     * The editor node type: paragraph, heading, table…
+     */
+    type: string;
+};
+
+/**
+ * What a batch did to one block.
+ */
+export type MarkdownBlockChange = {
+    /**
+     * Its markdown after.
+     */
+    after: string;
+    /**
+     * Its markdown before.
+     */
+    before: string;
+    /**
+     * The block.
+     */
+    blockId: BlockId;
+    kind: 'edited';
+} | {
+    afterBlockId?: null | BlockId;
+    /**
+     * The new block's id.
+     */
+    blockId: BlockId;
+    kind: 'inserted';
+    /**
+     * Its markdown.
+     */
+    markdown: string;
+} | {
+    /**
+     * The block.
+     */
+    blockId: BlockId;
+    kind: 'deleted';
+    /**
+     * Its markdown before the delete.
+     */
+    markdown: string;
+} | {
+    afterBlockId?: null | BlockId;
+    /**
+     * The block.
+     */
+    blockId: BlockId;
+    kind: 'moved';
+};
+
+/**
+ * One edit of a batch. The shapes mirror `str_replace`-style editing tools,
+ * told apart by their fields, so the input is untagged.
+ */
+export type MarkdownEdit = ReplaceEdit | InsertAfterEdit | InsertBeforeEdit | DeleteEdit | MoveAfterEdit | MoveBeforeEdit;
+
+/**
+ * Why a batch conflicts with the document as it is now.
+ */
+export type MarkdownEditConflictReason = 'changed' | 'busy';
+
+/**
+ * Why a direct-edit request did not complete.
+ */
+export type MarkdownEditFailure = {
+    conflict?: null | MarkdownEditConflictReason;
+    /**
+     * What went wrong.
+     */
+    error: MarkdownEditFailureCode;
+    /**
+     * What to do next.
+     */
+    message: string;
+    refusal?: null | MarkdownEditRefusal;
+};
+
+/**
+ * Error code of a direct-edit request that did not complete.
+ */
+export type MarkdownEditFailureCode = 'edit_refused' | 'revision_conflict' | 'read_failed' | 'edit_failed';
+
+/**
+ * A block a missing or ambiguous `old` was found in, or is nearest to.
+ */
+export type MarkdownEditMatchingBlock = {
+    /**
+     * The block.
+     */
+    blockId: BlockId;
+    /**
+     * Its markdown as the batch saw it.
+     */
+    markdown: string;
+    /**
+     * How often `old` occurs in it (0 for a no-match suggestion).
+     */
+    occurrences: number;
+};
+
+/**
+ * How the batch was placed on the document as it is now.
+ */
+export type MarkdownEditMerge = 'current' | 'base' | 'rebased';
+
+/**
+ * Whether the batch was written.
+ */
+export type MarkdownEditOutcomeKind = 'committed' | 'unchanged' | 'dry_run' | 'already_applied';
+
+/**
+ * A refused batch: what was wrong and where.
+ */
+export type MarkdownEditRefusal = {
+    /**
+     * For `no_match` and `ambiguous_match`, the blocks `old` was found in or
+     * is nearest to.
+     */
+    blocks?: Array<MarkdownEditMatchingBlock>;
+    /**
+     * What was wrong.
+     */
+    code: MarkdownEditRefusalCode;
+    /**
+     * The 1-based edit it concerns, when one.
+     */
+    edit?: number | null;
+    /**
+     * What to change; may quote the document.
+     */
+    message: string;
+};
+
+/**
+ * Why a batch was refused; the document is untouched.
+ */
+export type MarkdownEditRefusalCode = 'no_match' | 'ambiguous_match' | 'unknown_block' | 'empty_edit' | 'unparseable' | 'opaque_edit' | 'comment_loss' | 'mass_delete' | 'markup_leak' | 'frozen_media' | 'too_large' | 'verify_failed';
+
+/**
+ * A batch of direct edits, applied whole or not at all.
+ */
+export type MarkdownEditRequest = {
+    /**
+     * The batch means to delete blocks holding comments or content
+     * markdown cannot show, or most of the document.
+     */
+    allowDeletingContent?: boolean;
+    /**
+     * The `revision` the edits were written against. Changes made since
+     * merge with the batch; absent means the current revision.
+     */
+    baseRevision?: string | null;
+    /**
+     * Compute and verify the batch, return its changes, write nothing.
+     */
+    dryRun?: boolean;
+    /**
+     * The edits, applied in order: 1 to 200.
+     */
+    edits: Array<MarkdownEdit>;
+};
+
+/**
+ * A batch that applied, or a dry run that would.
+ */
+export type MarkdownEdited = {
+    /**
+     * What changed, block by block; empty for `unchanged` and
+     * `already_applied` (read the blocks again for inserted ids then).
+     */
+    changes: Array<MarkdownBlockChange>;
+    merge?: null | MarkdownEditMerge;
+    /**
+     * Written, unchanged, or a dry run.
+     */
+    outcome: MarkdownEditOutcomeKind;
+    /**
+     * The document's revision after the write (the current one otherwise).
+     */
+    revision: string;
 };
 
 /**
@@ -15137,6 +16051,11 @@ export type Message = {
      */
     kind?: MessageKind;
     /**
+     * Previews of the pages a channel message links to, in text order.
+     * Filled in shortly after a post or edit; empty until then.
+     */
+    link_previews?: Array<LinkPreview>;
+    /**
      * Tracked mentions, retained when a caller changes attachments only.
      */
     mentions: Array<SimpleMention>;
@@ -15169,6 +16088,10 @@ export type Message = {
      * Last persisted update.
      */
     updated_at: string;
+    /**
+     * Audience fixed when the thread was created.
+     */
+    visibility?: MessageVisibility;
 };
 
 /**
@@ -15324,6 +16247,12 @@ export type MessageChange = {
     type: 'call_root_posted';
 } | {
     /**
+     * Persisted message with its current previews.
+     */
+    message: Message;
+    type: 'link_previews_updated';
+} | {
+    /**
      * Persisted thread state.
      */
     state: ThreadState;
@@ -15339,6 +16268,10 @@ export type MessageChange = {
      */
     thread_id?: string | null;
     type: 'typing';
+    /**
+     * Audience inherited from the target thread.
+     */
+    visibility?: MessageVisibility;
 };
 
 /**
@@ -15410,6 +16343,10 @@ export type MessageEvent = {
      * Changed parent, used for subscriptions and cache invalidation.
      */
     parent: MessageParent;
+    /**
+     * Committed channel change position; absent for other parents and typing.
+     */
+    seq?: number | null;
 };
 
 /**
@@ -15650,6 +16587,10 @@ export type MessagePostedMetadata = {
      * User whose invocation produced a bot response.
      */
     triggered_by?: string | null;
+    /**
+     * Immutable audience of the originating thread.
+     */
+    visibility?: MessageVisibility;
 };
 
 /**
@@ -15810,6 +16751,23 @@ export type MessageTopicEvent = {
 };
 
 /**
+ * The immutable audience of a durable message thread.
+ */
+export type MessageVisibility = {
+    type: 'public';
+} | {
+    /**
+     * Canonical bot principals invited when the thread was created.
+     */
+    bot_ids: Array<string>;
+    type: 'private';
+    /**
+     * Authenticated user who started the thread.
+     */
+    user_id: string;
+};
+
+/**
  * Stable association between a numeric amount and its per-row denomination.
  */
 export type MoneyColumn = {
@@ -15821,6 +16779,34 @@ export type MoneyColumn = {
      * The select column containing the currency code.
      */
     currency: string;
+};
+
+/**
+ * Move a block after another (or after `start`), keeping its ids.
+ */
+export type MoveAfterEdit = {
+    /**
+     * A block id, `start` or `end`.
+     */
+    after: BlockId;
+    /**
+     * The block to move.
+     */
+    move: BlockId;
+};
+
+/**
+ * Move a block before another (or before `end`), keeping its ids.
+ */
+export type MoveBeforeEdit = {
+    /**
+     * A block id, `start` or `end`.
+     */
+    before: BlockId;
+    /**
+     * The block to move.
+     */
+    move: BlockId;
 };
 
 /**
@@ -16769,7 +17755,7 @@ export type PasswordAgentEditableMetadata = {
 /**
  * Closed, payload-free failure codes of the agent vault API.
  */
-export type PasswordAgentErrorCode = 'unauthorized' | 'invalid_agent' | 'invalid_session_attribution' | 'not_found' | 'not_granted' | 'pending' | 'forbidden' | 'invalid_request' | 'unsupported_kind' | 'field_not_set' | 'version_conflict' | 'vault_busy' | 'rate_limited' | 'vault_unavailable' | 'vault_not_provisioned';
+export type PasswordAgentErrorCode = 'unauthorized' | 'invalid_agent' | 'invalid_session_attribution' | 'not_found' | 'not_granted' | 'pending' | 'forbidden' | 'invalid_request' | 'unsupported_kind' | 'field_not_set' | 'version_conflict' | 'vault_busy' | 'rate_limited' | 'vault_unavailable' | 'vault_not_provisioned' | 'vault_setting_up' | 'vault_setup_failed' | 'vault_needs_recovery';
 
 /**
  * Sanitized agent vault failure.
@@ -17046,7 +18032,7 @@ export type PasswordCreateFolderBody = {
 /**
  * Closed, payload-free failure codes exposed by the human vault API.
  */
-export type PasswordErrorCode = 'not_found' | 'forbidden' | 'invalid_request' | 'version_conflict' | 'vault_busy' | 'folder_missing' | 'vault_unavailable' | 'vault_not_provisioned';
+export type PasswordErrorCode = 'not_found' | 'forbidden' | 'invalid_request' | 'version_conflict' | 'vault_busy' | 'folder_missing' | 'vault_unavailable' | 'vault_not_provisioned' | 'vault_setting_up' | 'vault_setup_failed' | 'vault_needs_recovery';
 
 /**
  * Sanitized vault failure shared with generated HTTP clients.
@@ -17161,7 +18147,7 @@ export type PasswordImportBatchResult = {
 /**
  * Closed, sanitized per-item failure categories.
  */
-export type PasswordImportErrorCode = 'not_found' | 'forbidden' | 'invalid_request' | 'version_conflict' | 'folder_missing' | 'busy' | 'vault_unavailable' | 'vault_not_provisioned';
+export type PasswordImportErrorCode = 'not_found' | 'forbidden' | 'invalid_request' | 'version_conflict' | 'folder_missing' | 'busy' | 'vault_unavailable' | 'vault_not_provisioned' | 'vault_setting_up' | 'vault_setup_failed' | 'vault_needs_recovery';
 
 /**
  * Source folder; parents must precede children in every batch.
@@ -17386,7 +18372,7 @@ export type PasswordMoveFolderBody = {
 };
 
 /**
- * A metadata-only change never reads or writes a secret value.
+ * A display-field change. Card kind transitions fence earlier protected writes.
  */
 export type PasswordPatchItem = {
     /**
@@ -17547,6 +18533,27 @@ export type PasswordUsername = {
 };
 
 /**
+ * Why a team's vault setup failed.
+ */
+export type PasswordVaultFailureReason = 'incompatible' | 'needs_recovery';
+
+/**
+ * A team's vault readiness, as the API reports it.
+ */
+export type PasswordVaultReadiness = {
+    reason?: null | PasswordVaultFailureReason;
+    /**
+     * Setup progress.
+     */
+    state: PasswordVaultReadinessState;
+};
+
+/**
+ * Setup progress of a team's vault.
+ */
+export type PasswordVaultReadinessState = 'not_started' | 'setting_up' | 'ready' | 'failed';
+
+/**
  * Immutable provider version metadata, without historic values.
  */
 export type PasswordVersion = {
@@ -17629,6 +18636,11 @@ export type PatchAgentRequest = {
      * Replacement coding choice.
      */
     is_coding?: boolean | null;
+    /**
+     * Replacement privacy choice: mentions start private threads (`true`)
+     * or shared ones (`false`).
+     */
+    is_ephemeral?: boolean | null;
     mcp?: null | AgentMcpServers;
 };
 
@@ -17677,6 +18689,23 @@ export type PatchChannelRequest = {
      * converts a team channel to a private channel.
      */
     convert_to_team_channel?: boolean | null;
+};
+
+/**
+ * One pane's new widget.
+ */
+export type PatchDashboardPaneBody = {
+    /**
+     * Refuse the save when the current version is no longer this one.
+     */
+    expectedVersion?: number | null;
+    /**
+     * The widget replacing the pane; give it the pane's id to keep the pane
+     * addressable.
+     */
+    widget: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -18188,6 +19217,52 @@ export type PipelineRecordType = 'company' | 'contact';
  * Initial sharing, or the desired team grant. Individual ownership is preserved.
  */
 export type PipelineSharing = 'private' | 'team';
+
+/**
+ * Place an artifact, or one of its scenes, on a canvas.
+ */
+export type PlaceArtifactRequest = {
+    /**
+     * The canvas document; needs edit access to it.
+     */
+    canvas_id: string;
+    /**
+     * Node height.
+     */
+    height: number;
+    /**
+     * The node's canvas item id. Retry a placement with the same id to get
+     * one node and one reference; a new id when omitted.
+     */
+    item_id?: string | null;
+    /**
+     * Scene to show instead of `index.html`; it must exist in the current
+     * version.
+     */
+    scene?: string | null;
+    /**
+     * Node width.
+     */
+    width: number;
+    /**
+     * World x of the node's top-left corner.
+     */
+    x: number;
+    /**
+     * World y of the node's top-left corner.
+     */
+    y: number;
+};
+
+/**
+ * The node an artifact was placed as.
+ */
+export type PlaceArtifactResponse = {
+    /**
+     * The canvas item id of the node.
+     */
+    item_id: string;
+};
 
 /**
  * What a placeholder inserted on a slide layout holds (PowerPoint's Slide
@@ -18759,6 +19834,29 @@ export type PropertyValue = {
 };
 
 /**
+ * Publish a version.
+ */
+export type PublishVersionRequest = {
+    /**
+     * The version this one builds on, 0 when none is published yet;
+     * publishing fails with 409 when the artifact has moved past it.
+     */
+    base_version?: number | null;
+    /**
+     * Files.
+     */
+    files: Array<FileInputBody>;
+    /**
+     * What changed.
+     */
+    message?: string | null;
+    /**
+     * Scenes.
+     */
+    scenes?: Array<SceneBody>;
+};
+
+/**
  * A versioned query definition.
  */
 export type QueryDefinition = {
@@ -19011,6 +20109,28 @@ export type ReplaceCrmStagesRequest = {
      * Stages first to last.
      */
     stages: Array<CrmStageInput>;
+};
+
+/**
+ * Replace exact text: `old` must occur once (in `block_id` when given, else
+ * anywhere) unless `replace_all` is set.
+ */
+export type ReplaceEdit = {
+    block_id?: null | BlockId;
+    /**
+     * Its replacement. Empty deletes it.
+     */
+    new: string;
+    /**
+     * Exact internal markdown to find, copied from the block's content.
+     */
+    old: string;
+    /**
+     * Replace every occurrence within blocks instead of requiring exactly
+     * one. An `old` spanning blocks must still occur once: `replace_all`
+     * does not apply to matches across blocks.
+     */
+    replace_all?: boolean;
 };
 
 /**
@@ -19664,6 +20784,24 @@ export type SavedViewSharingRequest = {
 };
 
 /**
+ * A named page of a version.
+ */
+export type SceneBody = {
+    /**
+     * Slug: lowercase letters, digits and dashes.
+     */
+    id: string;
+    /**
+     * The page, one of the version's files.
+     */
+    path: string;
+    /**
+     * Display title.
+     */
+    title: string;
+};
+
+/**
  * Response from searching CRM contacts.
  */
 export type SearchContactsResponse = {
@@ -19754,6 +20892,10 @@ export type SessionIdentity = {
      * nothing and read as a person.
      */
     source?: SessionSource;
+    /**
+     * Immutable audience inherited from the originating message thread.
+     */
+    visibility?: MessageVisibility;
 };
 
 /**
@@ -19959,6 +21101,16 @@ export type SetHarnessTeamAccessRequest = {
 };
 
 /**
+ * The caller's new home dashboard.
+ */
+export type SetHomeDashboardBody = {
+    /**
+     * A dashboard the caller can edit.
+     */
+    dashboardId: DashboardId;
+};
+
+/**
  * How a cell's options or references relate to a set of them. The first
  * two fit a column holding one value, the last three one holding several.
  */
@@ -20036,7 +21188,7 @@ export type ShareEntity = {
 /**
  * An entity type with an existing Share surface.
  */
-export type ShareEntityType = 'document' | 'chat' | 'project' | 'initiative' | 'database' | 'call' | 'email_thread' | 'agent_session' | 'external_chat' | 'harness';
+export type ShareEntityType = 'document' | 'chat' | 'project' | 'initiative' | 'database' | 'call' | 'email_thread' | 'agent_session' | 'external_chat' | 'harness' | 'dashboard';
 
 export type SharePermissionV2 = {
     /**
@@ -20166,6 +21318,16 @@ export type SimpleMention = {
      * Mentioned entity type.
      */
     entity_type: string;
+};
+
+/**
+ * Multipart body of `simple_save`.
+ */
+export type SimpleSaveRequest = {
+    /**
+     * The file's new content, saved as the document's next version.
+     */
+    file: Blob | File;
 };
 
 /**
@@ -22996,6 +24158,10 @@ export type StoredGithubPullRequest = {
      */
     comments: Array<GithubPullRequestComment>;
     /**
+     * The base repository's default branch, when known.
+     */
+    defaultBranch?: string | null;
+    /**
      * Lines deleted across the pull request's changes.
      */
     deletions?: number | null;
@@ -23007,6 +24173,10 @@ export type StoredGithubPullRequest = {
      * Whether the pull request is a draft.
      */
     draft: boolean;
+    /**
+     * When GitHub opened the pull request; unknown until the next sync for older rows.
+     */
+    githubCreatedAt?: string | null;
     /**
      * The pull request's `owner/repo/pull/number` key.
      */
@@ -23025,6 +24195,12 @@ export type StoredGithubPullRequest = {
      */
     labels: Array<GithubPullRequestLabel>;
     /**
+     * GitHub user ids linked to Macro users within the record's source, resolved at read time.
+     */
+    linkedMacroUsers?: {
+        [key: string]: string;
+    };
+    /**
      * The pull request number within its repository.
      */
     number: number;
@@ -23040,6 +24216,10 @@ export type StoredGithubPullRequest = {
      * Stable numeric GitHub user ids of the users asked to review.
      */
     requestedReviewerGithubUserIds: Array<string>;
+    /**
+     * The users asked to review.
+     */
+    requestedReviewers?: Array<GithubPullRequestUser>;
     reviewDecision?: null | GithubPullRequestReviewDecision;
     /**
      * Each reviewer's latest submitted review.
@@ -23585,6 +24765,20 @@ export type TeamAvailabilityRequest = {
 };
 
 /**
+ * Adapter error without internal/provider details.
+ */
+export type TeamCalendarApiError = {
+    /**
+     * The failure's kind.
+     */
+    code: TeamCalendarErrorCode;
+    /**
+     * What a person reads.
+     */
+    message: string;
+};
+
+/**
  * Disjoint busy/detail shapes prevent new event fields leaking by default.
  */
 export type TeamCalendarContent = {
@@ -23639,6 +24833,11 @@ export type TeamCalendarDetails = {
      */
     title: string;
 };
+
+/**
+ * What kind of failure a team calendar request met, for callers to branch on.
+ */
+export type TeamCalendarErrorCode = 'invalid_request' | 'not_found' | 'team_sharing_disabled' | 'internal';
 
 /**
  * A read-only team calendar occurrence.
@@ -23967,6 +25166,10 @@ export type ThreadState = {
      * User who owns this discussion, including imported discussions.
      */
     user_id: string;
+    /**
+     * Immutable audience inherited from the root message.
+     */
+    visibility?: MessageVisibility;
 };
 
 /**
@@ -24365,9 +25568,9 @@ export type TurnEndedMetadata = {
      */
     queued_remaining: number;
     /**
-     * The ACP stop reason, or `"error"` when the runtime refused the prompt.
+     * Why the turn stopped.
      */
-    stop_reason: string;
+    stop_reason: AgentTurnStopReason;
     /**
      * Position in the session's log.
      */
@@ -24416,9 +25619,9 @@ export type TurnSummary = {
      */
     excerpt?: string | null;
     /**
-     * The ACP stop reason, or `"error"` when the runtime refused the prompt.
+     * Why the turn stopped.
      */
-    stop_reason: string;
+    stop_reason: AgentTurnStopReason;
     /**
      * Position in the session's log.
      */
@@ -24559,6 +25762,21 @@ export type UnlockedBooking = {
 };
 
 /**
+ * Request to replace an agent's memory, whole.
+ */
+export type UpdateAgentMemoryRequest = {
+    /**
+     * The whole new memory, at most [`AGENT_MEMORY_MAX_BYTES`] bytes.
+     */
+    content: string;
+    /**
+     * The revision the edit was made against. A write against any other
+     * revision changes nothing and fails with a conflict.
+     */
+    revision: number;
+};
+
+/**
  * Request to replace the editable configuration of a persisted AI agent.
  */
 export type UpdateAgentRequest = {
@@ -24605,6 +25823,10 @@ export type UpdateAgentRequest = {
      * chip into its live session (`true`) or a reply in the thread (`false`).
      */
     is_coding: boolean;
+    /**
+     * New mention privacy. Omit to preserve the saved setting.
+     */
+    is_ephemeral?: boolean | null;
     /**
      * Which MCP servers sessions of this agent are handed.
      */
@@ -24659,6 +25881,22 @@ export type UpdateCrmTeamSettingsRequest = {
      * Replacement team-views array (whole-blob, last write wins).
      */
     team_views?: unknown;
+};
+
+/**
+ * A whole new view.
+ */
+export type UpdateDashboardBody = {
+    /**
+     * Refuse the save when the current version is no longer this one.
+     */
+    expectedVersion?: number | null;
+    /**
+     * The view.
+     */
+    view: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -24900,6 +26138,24 @@ export type UploadExtractFolderRequest = {
     name?: string | null;
     parentId?: string | null;
     sha: string;
+};
+
+/**
+ * An object to upload.
+ */
+export type UploadFileBody = {
+    /**
+     * Content type.
+     */
+    content_type: string;
+    /**
+     * Hex SHA-256 of the bytes.
+     */
+    sha256: string;
+    /**
+     * Size in bytes.
+     */
+    size: number;
 };
 
 /**
@@ -25150,6 +26406,11 @@ export type Vec = Array<{
      */
     ids?: Array<string> | null;
 }>;
+
+/**
+ * A saved version number; the first save is 1.
+ */
+export type Version = number;
 
 /**
  * A table and its version.
@@ -26248,6 +27509,61 @@ export type UpdateAgentResponses = {
 
 export type UpdateAgentResponse = UpdateAgentResponses[keyof UpdateAgentResponses];
 
+export type GetAgentMemoryData = {
+    body?: never;
+    path: {
+        /**
+         * Agent bot ID
+         */
+        agent_id: BotId;
+    };
+    query?: never;
+    url: '/agents/{agent_id}/memory';
+};
+
+export type GetAgentMemoryErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetAgentMemoryError = GetAgentMemoryErrors[keyof GetAgentMemoryErrors];
+
+export type GetAgentMemoryResponses = {
+    200: AgentMemory;
+};
+
+export type GetAgentMemoryResponse = GetAgentMemoryResponses[keyof GetAgentMemoryResponses];
+
+export type UpdateAgentMemoryData = {
+    body: UpdateAgentMemoryRequest;
+    path: {
+        /**
+         * Agent bot ID
+         */
+        agent_id: BotId;
+    };
+    query?: never;
+    url: '/agents/{agent_id}/memory';
+};
+
+export type UpdateAgentMemoryErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type UpdateAgentMemoryError = UpdateAgentMemoryErrors[keyof UpdateAgentMemoryErrors];
+
+export type UpdateAgentMemoryResponses = {
+    200: AgentMemory;
+};
+
+export type UpdateAgentMemoryResponse = UpdateAgentMemoryResponses[keyof UpdateAgentMemoryResponses];
+
 export type DeleteAnchorData = {
     body: DeleteUnthreadedAnchorRequest;
     path?: never;
@@ -26341,6 +27657,256 @@ export type CreateAnchorResponses = {
 };
 
 export type CreateAnchorResponse = CreateAnchorResponses[keyof CreateAnchorResponses];
+
+export type CreateArtifactData = {
+    body: CreateArtifactRequest;
+    path?: never;
+    query?: never;
+    url: '/artifacts';
+};
+
+export type CreateArtifactErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type CreateArtifactError = CreateArtifactErrors[keyof CreateArtifactErrors];
+
+export type CreateArtifactResponses = {
+    201: ArtifactResponse;
+};
+
+export type CreateArtifactResponse = CreateArtifactResponses[keyof CreateArtifactResponses];
+
+export type GetArtifactData = {
+    body?: never;
+    path: {
+        /**
+         * Artifact document ID
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/artifacts/{document_id}';
+};
+
+export type GetArtifactErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetArtifactError = GetArtifactErrors[keyof GetArtifactErrors];
+
+export type GetArtifactResponses = {
+    200: ArtifactResponse;
+};
+
+export type GetArtifactResponse = GetArtifactResponses[keyof GetArtifactResponses];
+
+export type PlaceArtifactData = {
+    body: PlaceArtifactRequest;
+    path: {
+        /**
+         * Artifact document ID
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/artifacts/{document_id}/place';
+};
+
+export type PlaceArtifactErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PlaceArtifactError = PlaceArtifactErrors[keyof PlaceArtifactErrors];
+
+export type PlaceArtifactResponses = {
+    201: PlaceArtifactResponse;
+};
+
+export type PlaceArtifactResponse2 = PlaceArtifactResponses[keyof PlaceArtifactResponses];
+
+export type CreateArtifactUploadsData = {
+    body: ArtifactUploadsRequest;
+    path: {
+        /**
+         * Artifact document ID
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/artifacts/{document_id}/uploads';
+};
+
+export type CreateArtifactUploadsErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type CreateArtifactUploadsError = CreateArtifactUploadsErrors[keyof CreateArtifactUploadsErrors];
+
+export type CreateArtifactUploadsResponses = {
+    200: ArtifactUploadsResponse;
+};
+
+export type CreateArtifactUploadsResponse = CreateArtifactUploadsResponses[keyof CreateArtifactUploadsResponses];
+
+export type ListArtifactVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * Artifact document ID
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/artifacts/{document_id}/versions';
+};
+
+export type ListArtifactVersionsErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ListArtifactVersionsError = ListArtifactVersionsErrors[keyof ListArtifactVersionsErrors];
+
+export type ListArtifactVersionsResponses = {
+    200: ArtifactVersionsResponse;
+};
+
+export type ListArtifactVersionsResponse = ListArtifactVersionsResponses[keyof ListArtifactVersionsResponses];
+
+export type PublishArtifactVersionData = {
+    body: PublishVersionRequest;
+    path: {
+        /**
+         * Artifact document ID
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/artifacts/{document_id}/versions';
+};
+
+export type PublishArtifactVersionErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    /**
+     * The artifact moved past `base_version`
+     */
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PublishArtifactVersionError = PublishArtifactVersionErrors[keyof PublishArtifactVersionErrors];
+
+export type PublishArtifactVersionResponses = {
+    201: ArtifactVersionResponse;
+};
+
+export type PublishArtifactVersionResponse = PublishArtifactVersionResponses[keyof PublishArtifactVersionResponses];
+
+export type GetArtifactVersionData = {
+    body?: never;
+    path: {
+        /**
+         * Artifact document ID
+         */
+        document_id: string;
+        /**
+         * Version number
+         */
+        number: number;
+    };
+    query?: never;
+    url: '/artifacts/{document_id}/versions/{number}';
+};
+
+export type GetArtifactVersionErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetArtifactVersionError = GetArtifactVersionErrors[keyof GetArtifactVersionErrors];
+
+export type GetArtifactVersionResponses = {
+    200: ArtifactVersionResponse;
+};
+
+export type GetArtifactVersionResponse = GetArtifactVersionResponses[keyof GetArtifactVersionResponses];
+
+export type RestoreArtifactVersionData = {
+    body?: never;
+    path: {
+        /**
+         * Artifact document ID
+         */
+        document_id: string;
+        /**
+         * Version to restore
+         */
+        number: number;
+    };
+    query?: never;
+    url: '/artifacts/{document_id}/versions/{number}/restore';
+};
+
+export type RestoreArtifactVersionErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type RestoreArtifactVersionError = RestoreArtifactVersionErrors[keyof RestoreArtifactVersionErrors];
+
+export type RestoreArtifactVersionResponses = {
+    201: ArtifactVersionResponse;
+};
+
+export type RestoreArtifactVersionResponse = RestoreArtifactVersionResponses[keyof RestoreArtifactVersionResponses];
+
+export type GetArtifactViewUrlData = {
+    body: ArtifactViewUrlRequest;
+    path: {
+        /**
+         * Artifact document ID
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/artifacts/{document_id}/view_url';
+};
+
+export type GetArtifactViewUrlErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetArtifactViewUrlError = GetArtifactViewUrlErrors[keyof GetArtifactViewUrlErrors];
+
+export type GetArtifactViewUrlResponses = {
+    200: ArtifactViewUrlResponse;
+};
+
+export type GetArtifactViewUrlResponse = GetArtifactViewUrlResponses[keyof GetArtifactViewUrlResponses];
 
 export type ListBotsData = {
     body?: never;
@@ -26827,14 +28393,16 @@ export type GetTeamAvailabilityData = {
 
 export type GetTeamAvailabilityErrors = {
     /**
-     * Invalid window or more than 100 teammates
+     * Invalid window or more than 100 teammates (code invalid_request)
      */
-    400: unknown;
+    400: TeamCalendarApiError;
     /**
-     * Team calendar sharing is disabled
+     * Team calendar sharing is disabled (code team_sharing_disabled)
      */
-    404: unknown;
+    404: TeamCalendarApiError;
 };
+
+export type GetTeamAvailabilityError = GetTeamAvailabilityErrors[keyof GetTeamAvailabilityErrors];
 
 export type GetTeamAvailabilityResponses = {
     200: TeamAvailability;
@@ -27731,7 +29299,14 @@ export type GetCallRecordingData = {
          */
         call_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * 0-based index into the record's `sessions`. Defaults to 0, the first
+         * session; a later session exists only when a scheduled meeting emptied
+         * and was rejoined before its end.
+         */
+        session?: number;
+    };
     url: '/call/record/{call_id}/recording';
 };
 
@@ -29237,6 +30812,10 @@ export type PostChannelBotWebhookErrors = {
     403: ErrorResponse;
     404: ErrorResponse;
     500: ErrorResponse;
+    /**
+     * Channel is busy; retry after Retry-After seconds
+     */
+    503: ErrorResponse;
 };
 
 export type PostChannelBotWebhookError = PostChannelBotWebhookErrors[keyof PostChannelBotWebhookErrors];
@@ -29373,7 +30952,7 @@ export type CreateCollabSurfaceTokenData = {
 
 export type CreateCollabSurfaceTokenErrors = {
     /**
-     * Missing or invalid credentials
+     * Invalid credentials
      */
     401: ErrorResponse;
     403: ErrorResponse;
@@ -30988,6 +32567,326 @@ export type PutCrmTeamStagesResponses = {
 };
 
 export type PutCrmTeamStagesResponse = PutCrmTeamStagesResponses[keyof PutCrmTeamStagesResponses];
+
+export type ListDashboardsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/dashboards';
+};
+
+export type ListDashboardsErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ListDashboardsError = ListDashboardsErrors[keyof ListDashboardsErrors];
+
+export type ListDashboardsResponses = {
+    200: DashboardList;
+};
+
+export type ListDashboardsResponse = ListDashboardsResponses[keyof ListDashboardsResponses];
+
+export type CreateDashboardData = {
+    body: CreateDashboardBody;
+    path?: never;
+    query?: never;
+    url: '/dashboards';
+};
+
+export type CreateDashboardErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type CreateDashboardError = CreateDashboardErrors[keyof CreateDashboardErrors];
+
+export type CreateDashboardResponses = {
+    200: Dashboard;
+};
+
+export type CreateDashboardResponse = CreateDashboardResponses[keyof CreateDashboardResponses];
+
+export type ClearHomeDashboardData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/dashboards/home';
+};
+
+export type ClearHomeDashboardErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ClearHomeDashboardError = ClearHomeDashboardErrors[keyof ClearHomeDashboardErrors];
+
+export type ClearHomeDashboardResponses = {
+    204: void;
+};
+
+export type ClearHomeDashboardResponse = ClearHomeDashboardResponses[keyof ClearHomeDashboardResponses];
+
+export type SetHomeDashboardData = {
+    body: SetHomeDashboardBody;
+    path?: never;
+    query?: never;
+    url: '/dashboards/home';
+};
+
+export type SetHomeDashboardErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type SetHomeDashboardError = SetHomeDashboardErrors[keyof SetHomeDashboardErrors];
+
+export type SetHomeDashboardResponses = {
+    204: void;
+};
+
+export type SetHomeDashboardResponse = SetHomeDashboardResponses[keyof SetHomeDashboardResponses];
+
+export type GetHomeDashboardData = {
+    body?: never;
+    path: {
+        /**
+         * The account (`macro|...`).
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/dashboards/home/{user_id}';
+};
+
+export type GetHomeDashboardErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    422: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetHomeDashboardError = GetHomeDashboardErrors[keyof GetHomeDashboardErrors];
+
+export type GetHomeDashboardResponses = {
+    200: Dashboard;
+};
+
+export type GetHomeDashboardResponse = GetHomeDashboardResponses[keyof GetHomeDashboardResponses];
+
+export type DeleteDashboardData = {
+    body?: never;
+    path: {
+        /**
+         * Dashboard id.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/dashboards/{id}';
+};
+
+export type DeleteDashboardErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DeleteDashboardError = DeleteDashboardErrors[keyof DeleteDashboardErrors];
+
+export type DeleteDashboardResponses = {
+    204: void;
+};
+
+export type DeleteDashboardResponse = DeleteDashboardResponses[keyof DeleteDashboardResponses];
+
+export type GetDashboardData = {
+    body?: never;
+    path: {
+        /**
+         * Dashboard id.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/dashboards/{id}';
+};
+
+export type GetDashboardErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    422: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetDashboardError = GetDashboardErrors[keyof GetDashboardErrors];
+
+export type GetDashboardResponses = {
+    200: Dashboard;
+};
+
+export type GetDashboardResponse = GetDashboardResponses[keyof GetDashboardResponses];
+
+export type UpdateDashboardData = {
+    body: UpdateDashboardBody;
+    path: {
+        /**
+         * Dashboard id.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/dashboards/{id}';
+};
+
+export type UpdateDashboardErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type UpdateDashboardError = UpdateDashboardErrors[keyof UpdateDashboardErrors];
+
+export type UpdateDashboardResponses = {
+    200: Dashboard;
+};
+
+export type UpdateDashboardResponse = UpdateDashboardResponses[keyof UpdateDashboardResponses];
+
+export type PatchDashboardPaneData = {
+    body: PatchDashboardPaneBody;
+    path: {
+        /**
+         * Dashboard id.
+         */
+        id: string;
+        /**
+         * The pane's widget id.
+         */
+        pane_id: string;
+    };
+    query?: never;
+    url: '/dashboards/{id}/panes/{pane_id}';
+};
+
+export type PatchDashboardPaneErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    422: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PatchDashboardPaneError = PatchDashboardPaneErrors[keyof PatchDashboardPaneErrors];
+
+export type PatchDashboardPaneResponses = {
+    200: Dashboard;
+};
+
+export type PatchDashboardPaneResponse = PatchDashboardPaneResponses[keyof PatchDashboardPaneResponses];
+
+export type ListDashboardVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * Dashboard id.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/dashboards/{id}/versions';
+};
+
+export type ListDashboardVersionsErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ListDashboardVersionsError = ListDashboardVersionsErrors[keyof ListDashboardVersionsErrors];
+
+export type ListDashboardVersionsResponses = {
+    200: DashboardVersionList;
+};
+
+export type ListDashboardVersionsResponse = ListDashboardVersionsResponses[keyof ListDashboardVersionsResponses];
+
+export type GetDashboardVersionData = {
+    body?: never;
+    path: {
+        /**
+         * Dashboard id.
+         */
+        id: string;
+        /**
+         * Version number.
+         */
+        number: number;
+    };
+    query?: never;
+    url: '/dashboards/{id}/versions/{number}';
+};
+
+export type GetDashboardVersionErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetDashboardVersionError = GetDashboardVersionErrors[keyof GetDashboardVersionErrors];
+
+export type GetDashboardVersionResponses = {
+    200: DashboardVersion;
+};
+
+export type GetDashboardVersionResponse = GetDashboardVersionResponses[keyof GetDashboardVersionResponses];
+
+export type RevertDashboardData = {
+    body?: never;
+    path: {
+        /**
+         * Dashboard id.
+         */
+        id: string;
+        /**
+         * Version number.
+         */
+        number: number;
+    };
+    query?: never;
+    url: '/dashboards/{id}/versions/{number}/revert';
+};
+
+export type RevertDashboardErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type RevertDashboardError = RevertDashboardErrors[keyof RevertDashboardErrors];
+
+export type RevertDashboardResponses = {
+    200: Dashboard;
+};
+
+export type RevertDashboardResponse = RevertDashboardResponses[keyof RevertDashboardResponses];
 
 export type ListDatabasesData = {
     body?: never;
@@ -32909,6 +34808,10 @@ export type CommentOnDocumentTextErrors = {
      * The comment could not be anchored; nothing was posted
      */
     502: ErrorResponse;
+    /**
+     * Message storage is busy; retry after Retry-After seconds
+     */
+    503: ErrorResponse;
 };
 
 export type CommentOnDocumentTextError = CommentOnDocumentTextErrors[keyof CommentOnDocumentTextErrors];
@@ -33093,6 +34996,104 @@ export type ReadIllustratorDocumentResponses = {
 
 export type ReadIllustratorDocumentResponse = ReadIllustratorDocumentResponses[keyof ReadIllustratorDocumentResponses];
 
+export type GetDocumentLexicalData = {
+    body?: never;
+    path: {
+        /**
+         * Document identity
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/documents/{document_id}/lexical';
+};
+
+export type GetDocumentLexicalErrors = {
+    /**
+     * Not a markdown document
+     */
+    400: ErrorResponse;
+    /**
+     * Authentication required
+     */
+    401: unknown;
+    /**
+     * Document view access denied
+     */
+    403: unknown;
+    /**
+     * Document not found
+     */
+    404: unknown;
+    /**
+     * The document could not be read
+     */
+    500: ErrorResponse;
+};
+
+export type GetDocumentLexicalError = GetDocumentLexicalErrors[keyof GetDocumentLexicalErrors];
+
+export type GetDocumentLexicalResponses = {
+    200: DocumentLexicalState;
+};
+
+export type GetDocumentLexicalResponse = GetDocumentLexicalResponses[keyof GetDocumentLexicalResponses];
+
+export type CommitDocumentLexicalData = {
+    body: DocumentLexicalCommitRequest;
+    path: {
+        /**
+         * Document identity
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/documents/{document_id}/lexical';
+};
+
+export type CommitDocumentLexicalErrors = {
+    /**
+     * Not a markdown document, more than 500 blocks, or a malformed body
+     */
+    400: ErrorResponse;
+    /**
+     * Authentication required
+     */
+    401: unknown;
+    /**
+     * Document edit access denied
+     */
+    403: unknown;
+    /**
+     * Document not found
+     */
+    404: unknown;
+    /**
+     * Nodes could not merge with the live document; nothing was applied
+     */
+    409: DocumentLexicalConflict;
+    /**
+     * The blocks are malformed; nothing was applied
+     */
+    422: DocumentLexicalInvalid;
+    /**
+     * The commit could not be sent; nothing was applied
+     */
+    500: ErrorResponse;
+    /**
+     * Outcome unknown: the commit may have applied
+     */
+    502: DocumentLexicalOutcomeUnknown;
+};
+
+export type CommitDocumentLexicalError = CommitDocumentLexicalErrors[keyof CommitDocumentLexicalErrors];
+
+export type CommitDocumentLexicalResponses = {
+    200: DocumentLexicalCommitted;
+};
+
+export type CommitDocumentLexicalResponse = CommitDocumentLexicalResponses[keyof CommitDocumentLexicalResponses];
+
 export type GetLocationHandlerData = {
     body?: never;
     path: {
@@ -33195,6 +35196,10 @@ export type GetDocumentMarkdownErrors = {
      */
     404: unknown;
     /**
+     * The document exceeds the snapshot limit
+     */
+    413: DocumentMarkdownFailure;
+    /**
      * The body could not be read
      */
     502: DocumentMarkdownFailure;
@@ -33242,6 +35247,10 @@ export type WriteDocumentMarkdownErrors = {
      */
     409: DocumentMarkdownFailure;
     /**
+     * The document or the new body exceeds the snapshot limit; nothing was written
+     */
+    413: DocumentMarkdownFailure;
+    /**
      * The write failed and may have applied
      */
     502: DocumentMarkdownFailure;
@@ -33254,6 +35263,100 @@ export type WriteDocumentMarkdownResponses = {
 };
 
 export type WriteDocumentMarkdownResponse = WriteDocumentMarkdownResponses[keyof WriteDocumentMarkdownResponses];
+
+export type GetDocumentMarkdownBlocksData = {
+    body?: never;
+    path: {
+        /**
+         * Document identity
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/documents/{document_id}/markdown/blocks';
+};
+
+export type GetDocumentMarkdownBlocksErrors = {
+    /**
+     * Not a markdown document
+     */
+    400: ErrorResponse;
+    /**
+     * Authentication required
+     */
+    401: unknown;
+    /**
+     * Document access denied
+     */
+    403: unknown;
+    /**
+     * Document not found
+     */
+    404: unknown;
+    /**
+     * The blocks could not be read
+     */
+    502: MarkdownEditFailure;
+};
+
+export type GetDocumentMarkdownBlocksError = GetDocumentMarkdownBlocksErrors[keyof GetDocumentMarkdownBlocksErrors];
+
+export type GetDocumentMarkdownBlocksResponses = {
+    200: DocumentMarkdownBlocks;
+};
+
+export type GetDocumentMarkdownBlocksResponse = GetDocumentMarkdownBlocksResponses[keyof GetDocumentMarkdownBlocksResponses];
+
+export type EditDocumentMarkdownData = {
+    body: MarkdownEditRequest;
+    path: {
+        /**
+         * Document identity
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/documents/{document_id}/markdown/edits';
+};
+
+export type EditDocumentMarkdownErrors = {
+    /**
+     * Not a markdown document, or an invalid batch
+     */
+    400: ErrorResponse;
+    /**
+     * Authentication required
+     */
+    401: unknown;
+    /**
+     * Document edit access denied
+     */
+    403: unknown;
+    /**
+     * Document not found
+     */
+    404: unknown;
+    /**
+     * Nothing was written. `conflict: changed`: an edit no longer applies to the document as it is now; read the blocks again and redo it. `conflict: busy`: others kept editing while it committed; retry the same batch as is
+     */
+    409: MarkdownEditFailure;
+    /**
+     * The batch was refused; nothing was written
+     */
+    422: MarkdownEditFailure;
+    /**
+     * The edit failed and may have applied. A batch with `baseRevision` is safe to resend (it answers `already_applied` if it committed); one without it is not: read the blocks first, or its inserts may land twice
+     */
+    502: MarkdownEditFailure;
+};
+
+export type EditDocumentMarkdownError = EditDocumentMarkdownErrors[keyof EditDocumentMarkdownErrors];
+
+export type EditDocumentMarkdownResponses = {
+    200: MarkdownEdited;
+};
+
+export type EditDocumentMarkdownResponse = EditDocumentMarkdownResponses[keyof EditDocumentMarkdownResponses];
 
 export type PermanentlyDeleteDocumentData = {
     body?: never;
@@ -33559,7 +35662,7 @@ export type GetDocumentShortIdResponses = {
 export type GetDocumentShortIdResponse = GetDocumentShortIdResponses[keyof GetDocumentShortIdResponses];
 
 export type SimpleSaveData = {
-    body?: never;
+    body: SimpleSaveRequest;
     path: {
         /**
          * Document ID
@@ -34534,7 +36637,7 @@ export type ListFavoritesData = {
         /**
          * Restrict to favorites whose entity is one of these types.
          */
-        entityType?: Array<'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat'>;
+        entityType?: Array<'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard'>;
         /**
          * Restrict to favorites whose entity is one of these ids.
          */
@@ -34603,7 +36706,7 @@ export type RemoveFavoriteByEntityData = {
         /**
          * The type of an entity in Macro
          */
-        entity_type: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+        entity_type: 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
         /**
          * The id of the favorited entity.
          */
@@ -36189,6 +38292,13 @@ export type EntityMessageCreateData = {
     url: '/messages/{parent_type}/{parent_id}';
 };
 
+export type EntityMessageCreateErrors = {
+    /**
+     * Channel is busy; retry after Retry-After seconds
+     */
+    503: unknown;
+};
+
 export type EntityMessageCreateResponses = {
     200: Message;
 };
@@ -36209,6 +38319,13 @@ export type EntityMessageDeleteMessageData = {
         nonce?: string | null;
     };
     url: '/messages/{parent_type}/{parent_id}/items/{id}';
+};
+
+export type EntityMessageDeleteMessageErrors = {
+    /**
+     * Channel is busy; retry after Retry-After seconds
+     */
+    503: unknown;
 };
 
 export type EntityMessageDeleteMessageResponses = {
@@ -36245,11 +38362,35 @@ export type EntityMessageEditData = {
     url: '/messages/{parent_type}/{parent_id}/items/{id}';
 };
 
+export type EntityMessageEditErrors = {
+    /**
+     * Channel is busy; retry after Retry-After seconds
+     */
+    503: unknown;
+};
+
 export type EntityMessageEditResponses = {
     200: Message;
 };
 
 export type EntityMessageEditResponse = EntityMessageEditResponses[keyof EntityMessageEditResponses];
+
+export type EntityMessageRemoveLinkPreviewsData = {
+    body?: never;
+    path: {
+        parent_type: string;
+        parent_id: string;
+        id: string;
+    };
+    query?: never;
+    url: '/messages/{parent_type}/{parent_id}/items/{id}/link_previews';
+};
+
+export type EntityMessageRemoveLinkPreviewsResponses = {
+    200: Message;
+};
+
+export type EntityMessageRemoveLinkPreviewsResponse = EntityMessageRemoveLinkPreviewsResponses[keyof EntityMessageRemoveLinkPreviewsResponses];
 
 export type EntityMessageReactData = {
     body: ReactionInput;
@@ -36260,6 +38401,13 @@ export type EntityMessageReactData = {
     };
     query?: never;
     url: '/messages/{parent_type}/{parent_id}/items/{id}/reactions';
+};
+
+export type EntityMessageReactErrors = {
+    /**
+     * Channel is busy; retry after Retry-After seconds
+     */
+    503: unknown;
 };
 
 export type EntityMessageReactResponses = {
@@ -36306,6 +38454,13 @@ export type EntityMessageDeleteThreadData = {
     url: '/messages/{parent_type}/{parent_id}/threads/{id}';
 };
 
+export type EntityMessageDeleteThreadErrors = {
+    /**
+     * Channel is busy; retry after Retry-After seconds
+     */
+    503: unknown;
+};
+
 export type EntityMessageDeleteThreadResponses = {
     200: ThreadState;
 };
@@ -36338,6 +38493,13 @@ export type EntityMessagePatchThreadData = {
     };
     query?: never;
     url: '/messages/{parent_type}/{parent_id}/threads/{id}';
+};
+
+export type EntityMessagePatchThreadErrors = {
+    /**
+     * Channel is busy; retry after Retry-After seconds
+     */
+    503: unknown;
 };
 
 export type EntityMessagePatchThreadResponses = {
@@ -37611,6 +39773,28 @@ export type PasswordsCopyUsernameResponses = {
 };
 
 export type PasswordsCopyUsernameResponse = PasswordsCopyUsernameResponses[keyof PasswordsCopyUsernameResponses];
+
+export type PasswordsVaultReadinessData = {
+    body?: never;
+    path: {
+        team: string;
+    };
+    query?: never;
+    url: '/passwords/teams/{team}/vault';
+};
+
+export type PasswordsVaultReadinessErrors = {
+    403: PasswordFailure;
+    404: PasswordFailure;
+};
+
+export type PasswordsVaultReadinessError = PasswordsVaultReadinessErrors[keyof PasswordsVaultReadinessErrors];
+
+export type PasswordsVaultReadinessResponses = {
+    200: PasswordVaultReadiness;
+};
+
+export type PasswordsVaultReadinessResponse = PasswordsVaultReadinessResponses[keyof PasswordsVaultReadinessResponses];
 
 export type GetPinsHandlerData = {
     body?: never;

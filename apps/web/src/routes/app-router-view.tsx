@@ -47,6 +47,7 @@ import { BasePathComponent } from './BasePath';
 import {
   ActivityRouteView,
   AgentScreenRouteView,
+  AgentDashboardRouteView,
   AgentsRouteView,
   BookingLinksRouteView,
   CalendarRouteView,
@@ -58,6 +59,9 @@ import {
   ChannelDetailRouteView,
   ChannelsRouteView,
   CompaniesRouteView,
+  DashboardRouteView,
+  ContractSigningRoutePage,
+  ContractsRouteView,
   DriveCallRouteView,
   DriveDetailView,
   DriveRouteView,
@@ -88,6 +92,7 @@ import {
   TasksTimeTaskRouteView,
 } from './lazy-route-views';
 import {
+  AgentConnectPage,
   BookingReceiptRoutePage,
   EmailCallback,
   EmailLinkCallback,
@@ -105,7 +110,9 @@ import {
   accountManagerRoute,
   activityRoute,
   agentChatsRoute,
+  agentConnectRoute,
   agentScreenRoute,
+  agentDashboardRoute,
   agentSetupDoneRoute,
   agentSetupRoute,
   agentSignupRoute,
@@ -128,6 +135,9 @@ import {
   channelsSplitRoute,
   codersRoute,
   companiesRoute,
+  connectionsRoute,
+  contractSigningRoute,
+  contractsRoute,
   crmItemRoute,
   crmPipelineItemRoute,
   crmPipelineRecordFileItemRoute,
@@ -141,6 +151,7 @@ import {
   crmRecordRoute,
   crmRetiredDatabaseRoute,
   crmRetiredRecordDatabasesRoute,
+  dashboardRoute,
   debugRoutes,
   driveCallRoute,
   driveFolderDocumentRoute,
@@ -261,6 +272,10 @@ export function appRouteElements(): JSX.Element {
           definition={bookingReceiptRoute}
           component={BookingReceiptRoutePage}
         />
+        <Route
+          definition={contractSigningRoute}
+          component={ContractSigningRoutePage}
+        />
       </Route>
       <Route
         definition={formRespondRoute}
@@ -306,6 +321,7 @@ export function appRouteElements(): JSX.Element {
           component={MobileEmailSignupRedirect}
         />
         <Route definition={onboardingRoute} component={OnboardingPage} />
+        <Route definition={agentConnectRoute} component={AgentConnectPage} />
         <Route definition={inviteRoute} component={InviteWelcome} />
         <Route
           definition={internalInviteLinksRoute}
@@ -373,6 +389,11 @@ export function appRouteElements(): JSX.Element {
           loading={AgentsViewSkeleton}
         />
         <Route
+          definition={connectionsRoute}
+          component={AgentsRouteView}
+          loading={AgentsViewSkeleton}
+        />
+        <Route
           definition={codersRoute}
           component={AgentsRouteView}
           loading={AgentsViewSkeleton}
@@ -405,6 +426,12 @@ export function appRouteElements(): JSX.Element {
         <Route definition={forYouRoute} component={ForYouRouteView} />
         <Route definition={activityRoute} component={ActivityRouteView} />
         <Route definition={passwordsRoute} component={PasswordsRouteView} />
+        <Route definition={contractsRoute} component={ContractsRouteView} />
+        <Route
+          definition={agentDashboardRoute}
+          component={AgentDashboardRouteView}
+        />
+        <Route definition={dashboardRoute} component={DashboardRouteView} />
         <Route
           definition={notificationsRoute}
           component={NotificationsRouteView}

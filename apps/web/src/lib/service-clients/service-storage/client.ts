@@ -40,12 +40,12 @@ import type { AccountManagersList } from './generated/schemas/accountManagersLis
 import type { AddParticipantsRequest } from './generated/schemas/addParticipantsRequest';
 import type { AddPinRequest } from './generated/schemas/addPinRequest';
 import type { Agent } from './generated/schemas/agent';
+import type { AgentMemory } from './generated/schemas/agentMemory';
 import type { AnchorResponse } from './generated/schemas/anchorResponse';
 import type { ApiChannelAttachmentsPage } from './generated/schemas/apiChannelAttachmentsPage';
 import type { ApiChannelParticipant } from './generated/schemas/apiChannelParticipant';
 import type { Bot } from './generated/schemas/bot';
 import type { BotChannel } from './generated/schemas/botChannel';
-import type { BotOwnerProfile } from './generated/schemas/botOwnerProfile';
 import type { BotToken } from './generated/schemas/botToken';
 import type { CalendarJoinRequest } from './generated/schemas/calendarJoinRequest';
 import { CalendarJoinRequestErrorCode } from './generated/schemas/calendarJoinRequestErrorCode';
@@ -67,9 +67,8 @@ import {
   CloudStorageItemType as CloudStorageItemTypeMap,
 } from './generated/schemas/cloudStorageItemType';
 import type { CompanyContactsPageResponse } from './generated/schemas/companyContactsPageResponse';
-import type { CompanyDomainRequest } from './generated/schemas/companyDomainRequest';
-import type { CompanyDomainTakenResponse } from './generated/schemas/companyDomainTakenResponse';
 import type { ContactEmailRequest } from './generated/schemas/contactEmailRequest';
+import type { ContactPhonesResponse } from './generated/schemas/contactPhonesResponse';
 import type { CreateAgentRequest } from './generated/schemas/createAgentRequest';
 import type { CreateCanvasDocumentRequest } from './generated/schemas/createCanvasDocumentRequest';
 import type { CreateCanvasDocumentResponse } from './generated/schemas/createCanvasDocumentResponse';
@@ -77,9 +76,6 @@ import type { CreateChannelRequest } from './generated/schemas/createChannelRequ
 import type { CreateChannelResponse } from './generated/schemas/createChannelResponse';
 import type { CreateChannelScopedBotRequest } from './generated/schemas/createChannelScopedBotRequest';
 import type { CreateChannelScopedBotResponse } from './generated/schemas/createChannelScopedBotResponse';
-import type { CreateCrmCompanyRequest } from './generated/schemas/createCrmCompanyRequest';
-import type { CreateCrmContactRequest } from './generated/schemas/createCrmContactRequest';
-import type { CreateCrmTeamContactRequest } from './generated/schemas/createCrmTeamContactRequest';
 import type { CreateDocument200 as CreateDocumentResponse } from './generated/schemas/createDocument200';
 import type { CreateDocumentRequest } from './generated/schemas/createDocumentRequest';
 import type { CreatedUserApiKey } from './generated/schemas/createdUserApiKey';
@@ -153,9 +149,7 @@ import type { ListSlackImportsParams } from './generated/schemas/listSlackImport
 import type { ListTeamOutOfOfficeParams } from './generated/schemas/listTeamOutOfOfficeParams';
 import type { LocationResponseV3 } from './generated/schemas/locationResponseV3';
 import type { MergeBlock } from './generated/schemas/mergeBlock';
-import type { MergeCommitRequest } from './generated/schemas/mergeCommitRequest';
 import type { MergeErrorResponse } from './generated/schemas/mergeErrorResponse';
-import type { MergeOutcome } from './generated/schemas/mergeOutcome';
 import type { MergePreview } from './generated/schemas/mergePreview';
 import type { MergePreviewRequest } from './generated/schemas/mergePreviewRequest';
 import type { PairingDetails } from './generated/schemas/pairingDetails';
@@ -175,10 +169,10 @@ import type { SaveDocumentResponseData } from './generated/schemas/saveDocumentR
 import type { SearchContactsParams } from './generated/schemas/searchContactsParams';
 import type { SearchContactsResponse } from './generated/schemas/searchContactsResponse';
 import type { SetChannelPictureRequest } from './generated/schemas/setChannelPictureRequest';
-import type { SetCompanyNameRequest } from './generated/schemas/setCompanyNameRequest';
 import type { SetContactCompanyRequest } from './generated/schemas/setContactCompanyRequest';
 import type { SetContactEmailRequest } from './generated/schemas/setContactEmailRequest';
 import type { SetContactNameRequest } from './generated/schemas/setContactNameRequest';
+import type { SetContactPhonesRequest } from './generated/schemas/setContactPhonesRequest';
 import type { SharePermissionV2 } from './generated/schemas/sharePermissionV2';
 import type { SkillDescriptionBody } from './generated/schemas/skillDescriptionBody';
 import type { SlackCompleteRequest } from './generated/schemas/slackCompleteRequest';
@@ -195,6 +189,7 @@ import type { TeamAvailability } from './generated/schemas/teamAvailability';
 import type { TeamAvailabilityRequest } from './generated/schemas/teamAvailabilityRequest';
 import type { TeamOutOfOfficeResponse } from './generated/schemas/teamOutOfOfficeResponse';
 import type { TypedSuccessResponse } from './generated/schemas/typedSuccessResponse';
+import type { UpdateAgentMemoryRequest } from './generated/schemas/updateAgentMemoryRequest';
 import type { UpdateAgentRequest } from './generated/schemas/updateAgentRequest';
 import type { UpdateCrmTeamSettingsRequest } from './generated/schemas/updateCrmTeamSettingsRequest';
 import type { UpdateSharePermissionRequestV2 } from './generated/schemas/updateSharePermissionRequestV2';
@@ -336,24 +331,6 @@ async function calendarJoinRequestErrorHandler(response: Response) {
     code: 'HTTP_ERROR' as const,
     message: `HTTP error! status: ${response.status}`,
   };
-}
-
-/**
- * A refused company domain edit. A 409 carries, as its message, the name of
- * the company that already has the domain, empty when the caller cannot see
- * it (an archived company, for a member).
- */
-async function companyDomainErrorHandler(response: Response) {
-  if (response.status === 400) {
-    return { code: 'BAD_REQUEST' as const, message: 'Domain change refused' };
-  }
-  if (response.status === 409) {
-    const body = (await response
-      .json()
-      .catch(() => null)) as CompanyDomainTakenResponse | null;
-    return { code: 'CONFLICT' as const, message: body?.companyName ?? '' };
-  }
-  return statusError(response.status);
 }
 
 async function contactEditErrorHandler(response: Response) {
@@ -946,6 +923,20 @@ export const storageServiceClient = {
     ).map((result) => result);
   },
 
+  async getAgentMemory(agentId: string) {
+    return await dssFetch<AgentMemory>(`/agents/${agentId}/memory`, {
+      method: 'GET',
+    });
+  },
+
+  async updateAgentMemory(args: WithAgentId & UpdateAgentMemoryRequest) {
+    const { agent_id, ...request } = args;
+    return await dssFetch<AgentMemory>(`/agents/${agent_id}/memory`, {
+      method: 'PUT',
+      body: JSON.stringify(request),
+    });
+  },
+
   async getHarnesses() {
     return (
       await dssFetch<Harness[]>(`/harnesses`, {
@@ -1037,18 +1028,6 @@ export const storageServiceClient = {
     return (
       await dssFetch<Bot>(`/bots/${args.bot_id}`, {
         method: 'GET',
-      })
-    ).map((result) => result);
-  },
-
-  async getBotOwnerProfiles(args: { ids: string[]; signal?: AbortSignal }) {
-    const query = new URLSearchParams();
-    args.ids.forEach((id) => query.append('ids', id));
-    const qs = query.toString();
-    return (
-      await dssFetch<BotOwnerProfile[]>(`/bots/profiles${qs ? `?${qs}` : ''}`, {
-        method: 'GET',
-        signal: args.signal,
       })
     ).map((result) => result);
   },
@@ -2762,9 +2741,13 @@ export const storageServiceClient = {
       ).map((result) => result.data);
     },
   },
-  async getDeletedItems() {
+  async getDeletedItems(params) {
+    const query = new URLSearchParams();
+    if (params.limit !== undefined) query.set('limit', String(params.limit));
+    if (params.cursor) query.set('cursor', params.cursor);
+    const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return (
-      await dssFetch<TypedSuccessResponse>('/recents/deleted', {
+      await dssFetch<TypedSuccessResponse>(`/recents/deleted${suffix}`, {
         method: 'GET',
       })
     ).map((result) => result.data);
@@ -2836,12 +2819,6 @@ export const storageServiceClient = {
       });
     },
   },
-  async createCompany(body: CreateCrmCompanyRequest) {
-    return await dssFetch<CrmCompanyResponse>('/crm/companies', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
-  },
   /** `includeContacts: false` leaves `contacts` empty; page them instead. */
   async getCompany({
     companyId,
@@ -2881,17 +2858,6 @@ export const storageServiceClient = {
       }
     );
   },
-  /** Commit a reviewed merge; a retry with the same request key returns its result. */
-  async commitCrmMerge(body: MergeCommitRequest) {
-    return await fetchWithToken<MergeOutcome, CrmMergeErrorCode>(
-      `${dssHost}/crm/merges`,
-      {
-        method: 'POST',
-        body: JSON.stringify(body),
-        errorResponseHandler: crmMergeErrorHandler,
-      }
-    );
-  },
   /** Titles of many company and contact chips; records the caller can't open are left out. */
   async previewCrmRecords(body: CrmPreviewsRequest) {
     return await dssFetch<CrmPreviews>('/crm/previews', {
@@ -2904,24 +2870,6 @@ export const storageServiceClient = {
       `/crm/companies/${companyId}/contacts`,
       { method: 'GET' }
     );
-  },
-  async createContact({
-    companyId,
-    ...body
-  }: { companyId: string } & CreateCrmContactRequest) {
-    return await dssFetch<CrmContactResponse>(
-      `/crm/companies/${companyId}/contacts`,
-      {
-        method: 'POST',
-        body: JSON.stringify(body),
-      }
-    );
-  },
-  async createTeamContact(body: CreateCrmTeamContactRequest) {
-    return await dssFetch<CrmContactResponse>('/crm/contacts', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    });
   },
   async listCrmBlockedDomains() {
     return await dssFetch<CrmBlockedDomainResponse[]>('/crm/blocked-domains', {
@@ -3041,6 +2989,31 @@ export const storageServiceClient = {
       { method: 'DELETE', errorResponseHandler: contactEditErrorHandler }
     );
   },
+  async getContactPhones({
+    contactId,
+    signal,
+  }: {
+    contactId: string;
+    signal?: AbortSignal;
+  }) {
+    return await dssFetch<ContactPhonesResponse>(
+      `/crm/contacts/${contactId}/phones`,
+      { method: 'GET', signal }
+    );
+  },
+  async setContactPhones({
+    contactId,
+    ...body
+  }: { contactId: string } & SetContactPhonesRequest) {
+    return await fetchWithToken<ContactPhonesResponse, 'BAD_REQUEST'>(
+      `${dssHost}/crm/contacts/${contactId}/phones`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(body),
+        errorResponseHandler: contactEditErrorHandler,
+      }
+    );
+  },
   async setContactHidden({
     contactId,
     hidden,
@@ -3052,41 +3025,6 @@ export const storageServiceClient = {
       method: 'PUT',
       body: JSON.stringify({ hidden }),
     });
-  },
-  async setCompanyName({
-    companyId,
-    ...body
-  }: { companyId: string } & SetCompanyNameRequest) {
-    return await dssFetch(`/crm/companies/${companyId}/name`, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-    });
-  },
-  async addCompanyDomain({
-    companyId,
-    ...body
-  }: { companyId: string } & CompanyDomainRequest) {
-    return await fetchWithToken<CrmCompanyResponse, 'BAD_REQUEST'>(
-      `${dssHost}/crm/companies/${companyId}/domains`,
-      {
-        method: 'PUT',
-        body: JSON.stringify(body),
-        errorResponseHandler: companyDomainErrorHandler,
-      }
-    );
-  },
-  async removeCompanyDomain({
-    companyId,
-    ...body
-  }: { companyId: string } & CompanyDomainRequest) {
-    return await fetchWithToken<CrmCompanyResponse, 'BAD_REQUEST'>(
-      `${dssHost}/crm/companies/${companyId}/domains`,
-      {
-        method: 'DELETE',
-        body: JSON.stringify(body),
-        errorResponseHandler: companyDomainErrorHandler,
-      }
-    );
   },
   async setCompanyHidden({
     companyId,

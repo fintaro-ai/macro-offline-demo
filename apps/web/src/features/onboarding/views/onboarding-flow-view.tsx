@@ -1,3 +1,4 @@
+import type { PaidPlanTier } from '@app/features/paywall/plans';
 import { LOCAL_ONLY } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
 import {
@@ -25,8 +26,10 @@ import {
   previousOnboardingStep,
   type StepOutcome,
 } from '../core/steps';
+import { ONBOARDING_SENDER_DOMAINS } from '../core/tools';
 import { createFlowFinish } from '../primitives/flow-finish';
 import { createOnboardingFlow } from '../primitives/onboarding-flow';
+import { type DemoBookingSlot, DemoStep } from './demo-step';
 import { EmailStep } from './email-step';
 import { PlanComparisonView } from './plan-comparison-view';
 import { type InviteOfferSlot, PlanStep } from './plan-step';
@@ -53,6 +56,8 @@ export function OnboardingFlowView(props: {
   onSignedOut: () => void;
   /** Shown instead of the trial to an account holding an invite promotion. */
   renderInviteOffer: InviteOfferSlot;
+  /** The booking picker on the optional demo step. */
+  renderDemoBooking: DemoBookingSlot;
 }) {
   const context = useOnboardingContext();
   const emailAccounts = context.createEmailAccounts();
@@ -65,6 +70,9 @@ export function OnboardingFlowView(props: {
   });
   // The work step offers Outlook beside Google; Read more then covers both.
   const outlookAvailable = context.createOutlookAvailability();
+  // Start the inbox search as soon as an inbox is connected, so the tools step
+  // usually finds its answer cached instead of waiting on the provider.
+  context.createSenderDomainCounts(ONBOARDING_SENDER_DOMAINS);
 
   const finish = createFlowFinish(context, {
     next: () => props.next,
@@ -131,7 +139,7 @@ export function OnboardingFlowView(props: {
       queueMicrotask(() => focusStepHeading(content));
     });
   };
-  // Someone who already joined a team (invite link or domain) has nothing to
+  // Someone who already joined a team (through an invite link) has nothing to
   // do on the team step, so the flow passes over it in both directions.
   const passesTeam = (target: OnboardingStep | undefined) => {
     const teams = teamDirectory.teams();
@@ -145,15 +153,41 @@ export function OnboardingFlowView(props: {
   // after it; a reload there falls back to what the license says.
   const [finishPlan, setFinishPlan] = createSignal<() => Promise<void>>();
   // With suggestions off there is no routines step: the plan finishes.
-  const choosePlan = (finishWith: () => Promise<void>) => {
+  // `leave` is false when the caller already reported leaving its step.
+  const choosePlan = (finishWith: () => Promise<void>, leave = true) => {
     if (finish.finishing()) return;
     if (!context.routineSuggestionsEnabled()) {
       fireAndForget(finishWith(), 'onboarding');
       return;
     }
     setFinishPlan(() => finishWith);
-    flow.leave('completed');
+    if (leave) flow.leave('completed');
     goTo('routines');
+  };
+  // A paid team owner gets an optional demo booking before the rest of the
+  // flow; everyone else who paid goes on right away.
+  const [paidTier, setPaidTier] = createSignal<PaidPlanTier>('premium');
+  const ownsTeam = () => {
+    const teams = teamDirectory.teams();
+    return teams.t === 'ready' && teams.value.some((team) => team.owned);
+  };
+  const finishPaid = async (tier: PaidPlanTier = 'premium') => {
+    if (!ownsTeam()) {
+      choosePlan(() => finish.finishPremium(tier));
+      return;
+    }
+    setPaidTier(tier);
+    goTo('demo');
+  };
+  const leaveDemo = (outcome: StepOutcome) => {
+    if (finish.finishing()) return;
+    flow.leave(outcome);
+    // Reached by a `?step=demo` link without paying: the plan offer still applies.
+    if (!licensed()) {
+      goTo('plan');
+      return;
+    }
+    choosePlan(() => finish.finishPremium(paidTier()), false);
   };
   const finishOnboarding = () => {
     const finishWith =
@@ -173,7 +207,7 @@ export function OnboardingFlowView(props: {
       viewer.t === 'signed-in' &&
       viewer.viewer.licensed
     ) {
-      choosePlan(() => finish.finishPremium());
+      fireAndForget(finishPaid(), 'onboarding');
       return;
     }
     goTo(skipsTeam ? 'plan' : next);
@@ -195,6 +229,8 @@ export function OnboardingFlowView(props: {
     const current = step();
     // The plan is settled (and maybe paid for) once routines show.
     if (current === 'routines') return undefined;
+    // Payment is done by the demo step; there is nothing to go back to.
+    if (current === 'demo') return undefined;
     const previous = current && previousOnboardingStep(current);
     const target = passesTeam(previous) ? 'tools' : previous;
     return target && !finish.finishing() ? () => goTo(target) : undefined;
@@ -289,9 +325,15 @@ export function OnboardingFlowView(props: {
               }
               onContinueFree={() => choosePlan(() => finish.finishFree())}
               renderInviteOffer={props.renderInviteOffer}
-              onPremiumPaid={async (tier) =>
-                choosePlan(() => finish.finishPremium(tier))
-              }
+              onPremiumPaid={finishPaid}
+            />
+          </Match>
+          <Match when={step() === 'demo'}>
+            <DemoStep
+              finishing={finish.finishing()}
+              renderBooking={props.renderDemoBooking}
+              onContinue={() => leaveDemo('completed')}
+              onSkip={() => leaveDemo('skipped')}
             />
           </Match>
           <Match when={step() === 'routines'}>

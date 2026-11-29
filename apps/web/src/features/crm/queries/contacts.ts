@@ -11,6 +11,7 @@ import type { CrmContactDetailResponse } from '@service-storage/generated/schema
 import type { CrmContactResponse } from '@service-storage/generated/schemas/crmContactResponse';
 import { queryOptions, useMutation, useQuery } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
+import { type CrmContactPhone, legacyContactEmail } from '../core/contact';
 import type { CrmRecordDependencies } from './dependencies';
 import { crmKeys } from './keys';
 import { listCanIncludeCrmContacts } from './list-refresh';
@@ -76,6 +77,19 @@ function contactQueryOptions(deps: CrmRecordDependencies, contactId: string) {
     queryFn: async ({ signal }) => {
       if (!contactId) {
         throw new Error('contact id is required to fetch contact');
+      }
+      const email = legacyContactEmail(contactId);
+      if (email) {
+        // A legacy mention's email id shows the CRM contact with that email.
+        const { contact } = await throwOnErr(() =>
+          deps.storage.getContactByEmail({ email, signal })
+        );
+        if (!contact) throw new Error('no CRM contact has this email');
+        const detail = await throwOnErr(() =>
+          deps.storage.getContact({ contactId: contact.id, signal })
+        );
+        deps.client.setQueryData(crmKeys.contact(contact.id).queryKey, detail);
+        return detail;
       }
       const canCache = captureQueryAuthorization();
       const contact = await throwOnErr(() =>
@@ -176,6 +190,9 @@ export function useSetContactNameMutation(deps: CrmRecordDependencies) {
               queryKey: crmKeys.companyContacts(companyId).queryKey,
             }),
           deps.client.invalidateQueries({ queryKey: soupKeys._def }),
+          // The rename writes no Soup row and the cache dropped the contact,
+          // so the lists that held it read it again.
+          refreshActiveGraphqlSoupQueries({ where: listCanIncludeCrmContacts }),
         ]);
       },
     }),
@@ -223,7 +240,12 @@ export function useSetContactHiddenMutation(deps: CrmRecordDependencies) {
                     hidden,
                   };
                   await Promise.all([
-                    cacheWrite.commit({ contactIds: [contactId], hidden }),
+                    // A restored contact stays hidden while its company is,
+                    // which only the re-read knows.
+                    cacheWrite.commit({
+                      contactIds: hidden ? [contactId] : [],
+                      hidden,
+                    }),
                     updateVisibilityDetails(
                       deps.client,
                       change,
@@ -232,9 +254,11 @@ export function useSetContactHiddenMutation(deps: CrmRecordDependencies) {
                   ]);
                   if (!cacheWrite.isCurrent()) return;
                   await Promise.all([
+                    // Both ways contact lists read again: a hidden contact
+                    // can hand its email to another the cache cannot vouch
+                    // for, as an email edit can.
                     refreshActiveGraphqlSoupQueries({
                       where: listCanIncludeCrmContacts,
-                      unmaintainedOnly: true,
                     }),
                     deps.client.invalidateQueries({
                       predicate: visibilityQueryFilter(change),
@@ -265,6 +289,64 @@ export function useSetContactHiddenMutation(deps: CrmRecordDependencies) {
             throw error;
           }
         }),
+    }),
+    () => deps.client
+  );
+}
+
+function contactPhonesQueryOptions(
+  deps: CrmRecordDependencies,
+  contactId: string
+) {
+  return queryOptions({
+    queryKey: crmKeys.contactPhones(contactId).queryKey,
+    queryFn: async ({ signal }): Promise<CrmContactPhone[]> => {
+      const { phones } = await throwOnErr(() =>
+        deps.storage.getContactPhones({ contactId, signal })
+      );
+      return phones;
+    },
+    staleTime: CONTACT_STALE_TIME,
+    enabled: !!contactId,
+  });
+}
+
+/** A contact's phone numbers via `GET /crm/contacts/{id}/phones`. */
+export function useContactPhonesQuery(
+  deps: CrmRecordDependencies,
+  contactId: Accessor<string>
+) {
+  return useQuery(
+    () => contactPhonesQueryOptions(deps, contactId()),
+    () => deps.client
+  );
+}
+
+/**
+ * Replaces a contact's phone numbers via `PUT /crm/contacts/{id}/phones`.
+ * The server normalizes them; the saved list replaces the cached one.
+ */
+export function useSetContactPhonesMutation(deps: CrmRecordDependencies) {
+  return useMutation(
+    () => ({
+      mutationFn: async ({
+        contactId,
+        phones,
+      }: {
+        contactId: string;
+        phones: string[];
+      }): Promise<CrmContactPhone[]> => {
+        const saved = await throwOnErr(() =>
+          deps.storage.setContactPhones({ contactId, phones })
+        );
+        return saved.phones;
+      },
+      onSuccess: (phones, { contactId }) => {
+        deps.client.setQueryData(
+          crmKeys.contactPhones(contactId).queryKey,
+          phones
+        );
+      },
     }),
     () => deps.client
   );

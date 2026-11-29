@@ -15,6 +15,13 @@ input ActivityFeedInput {
 	Whose activity to read; defaults to the user's own.
 	"""
 	scope: ActivityFeedScope! = MINE
+	"""
+	With the `TEAM` scope, only this teammate's activity: still only on
+	entities shared with the user, and none for someone who is not a
+	teammate. Not allowed with `MINE`, nor naming the user, whose own
+	activity is the `MINE` scope.
+	"""
+	actorId: String
 }
 
 """
@@ -85,6 +92,20 @@ input AllDayEventTimeInput {
 	Exclusive local end date (`YYYY-MM-DD`).
 	"""
 	endDate: String!
+}
+
+"""
+The glyph to display for the entity.
+"""
+input AppearanceIconInput @oneOf {
+	"""
+	Icon name from the Macro catalog.
+	"""
+	macro: String
+	"""
+	A single native emoji.
+	"""
+	emoji: String
 }
 
 """
@@ -345,6 +366,36 @@ type ClearNotificationInboxPayload {
 }
 
 """
+Confirmation of a reviewed CRM merge.
+"""
+input CommitCrmMergeInput {
+	"""
+	What type of CRM record to combine.
+	"""
+	recordType: CrmMergeRecordType!
+	"""
+	The record that stays.
+	"""
+	survivorId: ID!
+	"""
+	The records to merge into the survivor.
+	"""
+	sourceIds: [ID!]!
+	"""
+	The review revision the caller confirmed.
+	"""
+	revision: String!
+	"""
+	The same key must be used for every delivery of this confirmation.
+	"""
+	requestKey: ID!
+	"""
+	What happens to teammates' email sharing rules on the source records.
+	"""
+	sharingRules: CrmMergeSharing!
+}
+
+"""
 Mutation root combining independent domain GraphQL adapters.
 """
 type CompleteMutationRoot {
@@ -357,9 +408,17 @@ type CompleteMutationRoot {
 	"""
 	setEntityProperty(input: SetEntityPropertyInput!): GraphqlProperty!
 	"""
+	Set a task property and return all dependency effects in one cache transaction.
+	"""
+	setTaskProperty(input: SetEntityPropertyInput!): TaskPropertyEffects!
+	"""
 	Add and remove options across one entity's multi-select properties.
 	"""
 	updateEntityPropertyOptions(input: UpdateEntityPropertyOptionsInput!): [GraphqlProperty!]!
+	"""
+	Apply option deltas and return the document or folder for normalized readers.
+	"""
+	updateSoupEntityPropertyOptions(input: UpdateEntityPropertyOptionsInput!): EntityPropertyOptionEffects!
 	"""
 	Create a property definition owned by the viewer or their team.
 	"""
@@ -397,6 +456,10 @@ type CompleteMutationRoot {
 	Replace one of the viewer's personal labels with a team label.
 	"""
 	mergeTag(optionId: ID!, targetOptionId: ID!): GraphqlTagMerge!
+	"""
+	Replace a document or initiative's icon and color overrides.
+	"""
+	setEntityAppearance(input: SetEntityAppearanceInput!): GraphqlMutationSuccess!
 	"""
 	Rename heterogeneous entities in one request.
 	"""
@@ -461,6 +524,11 @@ type CompleteMutationRoot {
 	Set provider-neutral mailbox state and return the authoritative thread.
 	"""
 	setEmailThreadState(input: SetEmailThreadStateInput!): GraphqlSoupEmailThread!
+	"""
+	Set folder membership and acknowledge each thread independently of
+	loading its updated Mail row.
+	"""
+	setEmailThreadFolderStates(input: SetEmailThreadFolderStatesInput!): [EmailThreadFolderOutcome!]!
 	"""
 	Resolve an email write conflict and return the current canonical thread.
 	"""
@@ -578,6 +646,36 @@ type CompleteMutationRoot {
 	guest the organizer lets invite others; Google emails the new guests.
 	"""
 	inviteCalendarEventGuests(input: InviteCalendarEventGuestsInput!): GraphqlCalendarMutationPayload!
+	"""
+	Insert an imported batch and any new column options into a CRM pipeline.
+	"""
+	insertCrmPipelineRows(input: InsertCrmPipelineRowsInput!): CrmPipelineImportPayload!
+	"""
+	Commit a previously reviewed CRM merge.
+	"""
+	commitCrmMerge(input: CommitCrmMergeInput!): CrmMergePayload!
+	"""
+	Change a CRM company's name for its owning team.
+	"""
+	renameCrmCompany(input: RenameCrmCompanyInput!): CrmCompanyEditPayload!
+	"""
+	Add or remove a website domain from a CRM company.
+	"""
+	editCrmCompanyDomain(input: EditCrmCompanyDomainInput!): CrmCompanyEditPayload!
+	"""
+	Create a company for the authenticated user's team.
+	"""
+	createCrmCompany(input: CreateCrmCompanyInput!): CreateCrmRecordPayload!
+	"""
+	Create a contact for a visible company or for the authenticated user's team.
+	"""
+	createCrmContact(input: CreateCrmContactInput!): CreateCrmRecordPayload!
+	"""
+	Set the viewer's own color for one of their calendars, or clear it to
+	show the provider's color again. Macro keeps it; the provider never
+	sees it. Answers with the calendar as the viewer now sees it.
+	"""
+	setCalendarColor(input: SetCalendarColorInput!): GraphqlCalendar!
 	"""
 	Mark work feed items done for the authenticated user: acknowledge the
 	notifications each entry showed and archive inbox email.
@@ -727,6 +825,14 @@ type CompleteSubscriptionRoot {
 	and refetches.
 	"""
 	registeredWorkUpdates(accountIds: [ID!]!): [GraphqlRegisteredWorkPatch!]!
+	"""
+	Bots the authenticated user sees, each time one is created, renamed,
+	given a new picture or deleted, as it is now. Each payload is a batch
+	of bots, each once. The stream ends with an error when it falls
+	behind, after which the client resubscribes and refetches the bots it
+	shows.
+	"""
+	botUpdates: [GraphqlBot!]!
 }
 
 """
@@ -802,6 +908,60 @@ input CreateCalendarEventInput {
 	What guests may do; omit for Google's defaults.
 	"""
 	guestPolicy: CalendarGuestPolicyInput
+}
+
+"""
+Manual company creation request.
+"""
+input CreateCrmCompanyInput {
+	"""
+	Client-generated request ID, retained across retries of this write.
+	"""
+	requestId: ID!
+	"""
+	Display name of the company.
+	"""
+	name: String!
+	"""
+	Optional company's website domain.
+	"""
+	domain: String
+}
+
+"""
+Manual contact creation request.
+"""
+input CreateCrmContactInput {
+	"""
+	Client-generated request ID, retained across retries of this write.
+	"""
+	requestId: ID!
+	"""
+	Display name of the contact.
+	"""
+	name: String!
+	"""
+	Optional contact email address.
+	"""
+	email: String
+	"""
+	Existing parent company. When omitted, the team may file the contact by email domain.
+	"""
+	companyId: ID
+}
+
+"""
+The persisted record identity and its normalized Soup effects.
+"""
+type CreateCrmRecordPayload {
+	"""
+	ID of the created record.
+	"""
+	recordId: ID!
+	"""
+	Cache effects, including the parent company when a team contact files there by domain.
+	"""
+	result: GraphqlEntityMutationResult
 }
 
 """
@@ -885,6 +1045,275 @@ input CreateSavedViewInput {
 	Initial icon and color metadata, validated on first creation.
 	"""
 	appearance: JSON
+}
+
+"""
+A domain assigned to a CRM company.
+"""
+type CrmCompanyDomain {
+	"""
+	The domain record's identifier.
+	"""
+	id: ID!
+	"""
+	The canonical domain name.
+	"""
+	domain: String!
+	"""
+	When the domain was assigned.
+	"""
+	createdAt: String!
+}
+
+"""
+Whether to associate or separate a website domain.
+"""
+enum CrmCompanyDomainChange {
+	"""
+	Associate the domain with the company.
+	"""
+	ADD
+	"""
+	Remove the domain from the company.
+	"""
+	REMOVE
+}
+
+"""
+A committed company change and its normalized cache effects.
+"""
+type CrmCompanyEditPayload {
+	"""
+	The current company identifier, after resolving any alias.
+	"""
+	companyId: ID!
+	"""
+	The persisted domains for a domain edit.
+	"""
+	domains: [CrmCompanyDomain!]
+	"""
+	Primary Soup effects. The company edit has already committed if hydration fails.
+	"""
+	result: GraphqlEntityMutationResult
+}
+
+"""
+The committed merge's identity and cache effects.
+"""
+type CrmMergePayload {
+	"""
+	The merge log identifier.
+	"""
+	mergeId: ID!
+	"""
+	The record that stays.
+	"""
+	survivorId: ID!
+	"""
+	Source records removed by the merge.
+	"""
+	mergedIds: [ID!]!
+	"""
+	Source tombstones and the primary Soup row for the survivor.
+	"""
+	result: GraphqlEntityMutationResult
+}
+
+"""
+The type of CRM record combined by a merge.
+"""
+enum CrmMergeRecordType {
+	"""
+	The merge combines companies.
+	"""
+	COMPANY
+	"""
+	The merge combines contacts.
+	"""
+	CONTACT
+}
+
+"""
+How to preserve a teammate's email sharing for the source records.
+"""
+enum CrmMergeSharing {
+	"""
+	Keep sharing exactly the domains or addresses previously shared.
+	"""
+	KEEP
+	"""
+	Remove sharing rules attached to source records.
+	"""
+	STOP
+}
+
+"""
+A populated cell read from a committed pipeline row.
+"""
+type CrmPipelineImportCell {
+	"""
+	The column containing the value.
+	"""
+	columnId: ID!
+	"""
+	The stored value.
+	"""
+	value: GraphqlPropertyValue!
+}
+
+"""
+A cell to write in an imported row.
+"""
+input CrmPipelineImportCellInput {
+	"""
+	The column receiving the value.
+	"""
+	columnId: ID!
+	"""
+	The imported value. A missing value leaves the cell empty.
+	"""
+	value: CrmPipelineImportCellValue
+}
+
+"""
+The typed value of an imported pipeline cell.
+"""
+input CrmPipelineImportCellValue @oneOf {
+	"""
+	Plain text.
+	"""
+	text: String
+	"""
+	A numeric value.
+	"""
+	number: Float
+	"""
+	A checkbox value.
+	"""
+	boolean: Boolean
+	"""
+	An RFC 3339 timestamp.
+	"""
+	date: String
+	"""
+	A pair of RFC 3339 timestamps.
+	"""
+	dateRange: CrmPipelineImportDateRangeInput
+	"""
+	URLs assigned to the cell.
+	"""
+	links: [String!]
+	"""
+	Option IDs or labels assigned to the cell.
+	"""
+	options: [CrmPipelineImportOptionRef!]
+	"""
+	Macro records assigned to the cell.
+	"""
+	entities: [CrmPipelineImportEntityInput!]
+	"""
+	Related database rows assigned to the cell.
+	"""
+	rowIds: [ID!]
+}
+
+"""
+The inclusive start and end of an imported date range.
+"""
+input CrmPipelineImportDateRangeInput {
+	"""
+	First timestamp.
+	"""
+	start: String!
+	"""
+	Last timestamp.
+	"""
+	end: String!
+}
+
+"""
+A Macro record referenced by an imported cell.
+"""
+input CrmPipelineImportEntityInput {
+	"""
+	The kind of record.
+	"""
+	entityType: GraphqlPropertyEntityType!
+	"""
+	The record's identifier.
+	"""
+	entityId: String!
+}
+
+"""
+New options on one imported column.
+"""
+input CrmPipelineImportOptionGroupInput {
+	"""
+	Column receiving the options.
+	"""
+	columnId: ID!
+	"""
+	Options to add.
+	"""
+	options: [CrmPipelineImportOptionInput!]!
+}
+
+"""
+One option introduced by a pipeline import.
+"""
+input CrmPipelineImportOptionInput {
+	"""
+	A client-minted option identifier.
+	"""
+	id: ID!
+	"""
+	The label displayed for the option.
+	"""
+	label: String!
+}
+
+"""
+An option named by its ID or its label.
+"""
+input CrmPipelineImportOptionRef @oneOf {
+	"""
+	The option's identifier.
+	"""
+	id: ID
+	"""
+	The option's label.
+	"""
+	label: String
+}
+
+"""
+The imported row identifiers and their committed primary data.
+"""
+type CrmPipelineImportPayload {
+	"""
+	The inserted row identifiers, in input order.
+	"""
+	rowIds: [ID!]!
+	"""
+	Inserted records in input order, subject to concurrent deletions.
+	A missing list means the rows committed but could not be read.
+	"""
+	rows: [GraphqlCrmPipelineRow!]
+}
+
+"""
+A row from a pipeline import.
+"""
+input CrmPipelineImportRowInput {
+	"""
+	Client-minted row UUID, retained on delivery retries.
+	"""
+	id: ID!
+	"""
+	Initial cell values, by column identifier.
+	"""
+	cells: [CrmPipelineImportCellInput!]!
 }
 
 """
@@ -1460,6 +1889,24 @@ input DuplicateEntityInput {
 }
 
 """
+Change one company's website domains.
+"""
+input EditCrmCompanyDomainInput {
+	"""
+	The company whose domains change.
+	"""
+	companyId: ID!
+	"""
+	Website domain to add or remove.
+	"""
+	domain: String!
+	"""
+	The requested change.
+	"""
+	change: CrmCompanyDomainChange!
+}
+
+"""
 Opaque versions let the server reject a resolution of an obsolete conflict.
 """
 type EmailMessageOperation {
@@ -1479,6 +1926,14 @@ type EmailMessageOperation {
 	The reason the operation needs attention, when one is available.
 	"""
 	issue: EmailMessageOperationIssue
+	"""
+	Optional definite failure detail; old rows retain an unknown reason.
+	"""
+	sendRejectionReason: EmailSendRejectionReason
+	"""
+	Optional pre-body SMTP command refusal, with a recipient position rather than an address.
+	"""
+	sendRefusal: EmailSubmissionRefusal
 }
 
 """
@@ -1648,6 +2103,20 @@ type EmailSendAttemptPayload {
 }
 
 """
+Definite non-submission evidence, without changing existing issue enum values.
+"""
+enum EmailSendRejectionReason {
+	"""
+	The provider explicitly refused the transaction before message data.
+	"""
+	PROVIDER_REJECTED
+	"""
+	No message data was submitted after the bounded connection retry.
+	"""
+	CONNECTION_UNAVAILABLE
+}
+
+"""
 Authoritative delivery state; acceptance is not proof of provider delivery.
 """
 enum EmailSendStatus {
@@ -1675,6 +2144,89 @@ enum EmailSendStatus {
 	This attempt cannot deliver.
 	"""
 	CANCELLED
+}
+
+"""
+Optional command detail that older clients can ignore.
+"""
+type EmailSubmissionRefusal {
+	"""
+	Command whose reply refused submission.
+	"""
+	phase: EmailSubmissionRefusalPhase!
+	"""
+	Zero-based position in the message's To, Cc, then Bcc envelope.
+	"""
+	recipientIndex: Int
+	"""
+	SMTP reply class, absent for a local capability failure.
+	"""
+	replyClass: EmailSubmissionRefusalClass
+}
+
+"""
+Sanitized refusal class; automatic resubmission remains forbidden.
+"""
+enum EmailSubmissionRefusalClass {
+	"""
+	Temporary refusal.
+	"""
+	TEMPORARY
+	"""
+	Permanent refusal.
+	"""
+	PERMANENT
+}
+
+"""
+SMTP command that refused the envelope before message data.
+"""
+enum EmailSubmissionRefusalPhase {
+	"""
+	MAIL FROM was refused.
+	"""
+	SENDER
+	"""
+	A RCPT TO was refused; the entire envelope was abandoned.
+	"""
+	RECIPIENT
+	"""
+	DATA or the advertised message capabilities refused the body.
+	"""
+	MESSAGE
+}
+
+"""
+Provider-neutral folders whose membership can change.
+"""
+enum EmailThreadFolderField {
+	"""
+	Spam or junk.
+	"""
+	JUNK
+	"""
+	Trash or deleted items.
+	"""
+	TRASHED
+}
+
+"""
+One thread's write acknowledgement with a separately resolved Mail row.
+"""
+type EmailThreadFolderOutcome {
+	"""
+	Canonical identity the write was applied to or rejected for.
+	"""
+	threadId: ID!
+	"""
+	Write failure, independent of errors in the returned row.
+	"""
+	error: String
+	"""
+	Load the committed thread from the primary. Projection errors can null
+	this field while leaving the write acknowledgement available.
+	"""
+	effect: GraphqlSoupEmailThread
 }
 
 """
@@ -1735,6 +2287,16 @@ input EntityPropertyOptionDeltaInput {
 	Options to strip from the currently stored value.
 	"""
 	removeOptionIds: [ID!]!
+}
+
+"""
+The parent entity after its property options have been committed.
+"""
+type EntityPropertyOptionEffects {
+	"""
+	The current entity, including the committed option assignments.
+	"""
+	effect: SoupPatch
 }
 
 """
@@ -2441,9 +3003,13 @@ type GraphqlAgentSessionSettledMetadata {
 	"""
 	actor: String
 	"""
-	ACP stop reason, or `error`.
+	ACP stop reason, or `error`, in ACP's spelling.
 	"""
-	stopReason: String!
+	stopReason: String! @deprecated(reason: "Use turnStopReason. Remove after 2026-12-21.")
+	"""
+	Why the turn stopped.
+	"""
+	turnStopReason: GraphqlAgentTurnStopReason!
 	"""
 	The agent's last prose in the turn.
 	"""
@@ -2551,6 +3117,40 @@ enum GraphqlAgentSignInExpiryStage {
 }
 
 """
+Why an agent's turn stopped.
+"""
+enum GraphqlAgentTurnStopReason {
+	"""
+	The agent finished its turn.
+	"""
+	END_TURN
+	"""
+	The model hit its token limit.
+	"""
+	MAX_TOKENS
+	"""
+	The agent hit its turn-request limit.
+	"""
+	MAX_TURN_REQUESTS
+	"""
+	The agent declined to continue.
+	"""
+	REFUSAL
+	"""
+	The turn was cancelled.
+	"""
+	CANCELLED
+	"""
+	The runtime answered the prompt with an error.
+	"""
+	ERROR
+	"""
+	A stop reason ACP added after this one was defined.
+	"""
+	OTHER
+}
+
+"""
 Metadata for an AI response.
 """
 type GraphqlAiResponseMetadata {
@@ -2579,6 +3179,60 @@ type GraphqlAllDayEventTime {
 }
 
 """
+Color override from the shared tag palette.
+"""
+enum GraphqlAppearanceColor {
+	"""
+	Neutral.
+	"""
+	GRAY
+	"""
+	Red.
+	"""
+	RED
+	"""
+	Tomato.
+	"""
+	TOMATO
+	"""
+	Orange.
+	"""
+	ORANGE
+	"""
+	Amber.
+	"""
+	AMBER
+	"""
+	Yellow.
+	"""
+	YELLOW
+	"""
+	Green.
+	"""
+	GREEN
+	"""
+	Teal.
+	"""
+	TEAL
+	"""
+	Blue.
+	"""
+	BLUE
+	"""
+	Indigo.
+	"""
+	INDIGO
+	"""
+	Purple.
+	"""
+	PURPLE
+	"""
+	Pink.
+	"""
+	PINK
+}
+
+"""
 GraphQL input naming a kind of email attachment.
 """
 enum GraphqlAttachmentKind {
@@ -2604,6 +3258,40 @@ type GraphqlBooleanPropertyValue {
 	The stored Boolean.
 	"""
 	value: Boolean!
+}
+
+"""
+A bot (an agent or an integration) as every view presents it: its name,
+handle and picture as they are now. Keyed by the bot's id, so every view
+that shows the bot shares one record. A message the bot sent has
+`"bot|{id}"` as its sender.
+"""
+type GraphqlBot {
+	"""
+	The bot's id, without the `bot|` prefix.
+	"""
+	id: ID!
+	"""
+	Display name.
+	"""
+	name: String!
+	"""
+	Stable `@` handle, without a leading `@`.
+	"""
+	handle: String!
+	"""
+	Avatar, when it has one.
+	"""
+	avatarUrl: String
+	"""
+	When the bot was deleted, in RFC 3339 format. A deleted bot keeps its
+	identity so older messages and sessions still name it.
+	"""
+	deletedAt: String
+	"""
+	Whether this is a first-party Macro bot.
+	"""
+	isSystem: Boolean!
 }
 
 """
@@ -2652,6 +3340,11 @@ type GraphqlCalendar {
 	Provider color.
 	"""
 	color: String
+	"""
+	The viewer's own color for this calendar, as lowercase `#rrggbb`,
+	shown instead of `color`. Provider sync never changes it.
+	"""
+	customColor: String
 	"""
 	Whether this is its account's primary calendar.
 	"""
@@ -3819,6 +4512,11 @@ type GraphqlChannelMentionMetadata {
 	"""
 	senderDisplayName: String
 	"""
+	The verified product of the MCP client a bot sender posted through,
+	whose mark clients show.
+	"""
+	senderClientKind: GraphqlMcpClientKind
+	"""
 	Channel type.
 	"""
 	channelType: GraphqlNotificationChannelType!
@@ -3878,6 +4576,11 @@ type GraphqlChannelMessageSendMetadata {
 	Display name for a non-user sender.
 	"""
 	senderDisplayName: String
+	"""
+	The verified product of the MCP client a bot sender posted through,
+	whose mark clients show.
+	"""
+	senderClientKind: GraphqlMcpClientKind
 	"""
 	Message content.
 	"""
@@ -3942,6 +4645,11 @@ type GraphqlChannelReplyMetadata {
 	Display name for a non-user sender.
 	"""
 	senderDisplayName: String
+	"""
+	The verified product of the MCP client a bot sender posted through,
+	whose mark clients show.
+	"""
+	senderClientKind: GraphqlMcpClientKind
 	"""
 	Reply content.
 	"""
@@ -4211,6 +4919,11 @@ type GraphqlCommentedOnDocumentMetadata {
 	Display name for a non-user sender.
 	"""
 	senderDisplayName: String
+	"""
+	The verified product of the MCP client a bot sender posted through,
+	whose mark clients show.
+	"""
+	senderClientKind: GraphqlMcpClientKind
 }
 
 """
@@ -4285,7 +4998,7 @@ type GraphqlContact {
 	name: String
 	"""
 	Keys of the viewer's lists this person is in (`teammates`, `interacted`,
-	`invited`, `gmail`, `outlook`; more may be added), each once. Empty for
+	`invited`, `gmail`, `outlook`, `imap`; more may be added), each once. Empty for
 	the viewer, and for a person in no list.
 	"""
 	lists: [String!]!
@@ -4505,6 +5218,10 @@ type GraphqlCrmDiscussionMetadata {
 	"""
 	senderDisplayName: String
 	"""
+	Verified product of the MCP client a bot sender posted through.
+	"""
+	senderClientKind: GraphqlMcpClientKind
+	"""
 	Sender avatar URL.
 	"""
 	senderProfilePictureUrl: String
@@ -4674,6 +5391,24 @@ enum GraphqlCrmPipelineRecordType {
 	Contacts.
 	"""
 	CONTACT
+}
+
+"""
+A pipeline entry visible through the pipeline's own access receipt.
+"""
+type GraphqlCrmPipelineRow {
+	"""
+	Stable row identity for the normalized cache.
+	"""
+	id: ID!
+	"""
+	The pipeline holding this row.
+	"""
+	pipelineId: ID!
+	"""
+	Populated cells, including server defaults.
+	"""
+	cells: [CrmPipelineImportCell!]!
 }
 
 """
@@ -4950,6 +5685,10 @@ input GraphqlDocumentLiteral @oneOf {
 	Case-insensitive substring of the document name.
 	"""
 	nameContains: String
+	"""
+	Viewer-relative share provenance (direct user/mention/DM vs team/channel).
+	"""
+	shareSource: GraphqlShareSource
 }
 
 """
@@ -4992,6 +5731,11 @@ type GraphqlDocumentMentionMetadata {
 	Display name for a non-user sender.
 	"""
 	senderDisplayName: String
+	"""
+	The verified product of the MCP client a bot sender posted through,
+	whose mark clients show.
+	"""
+	senderClientKind: GraphqlMcpClientKind
 	"""
 	Channel type.
 	"""
@@ -5319,6 +6063,10 @@ enum GraphqlEmailProvider {
 	Microsoft Outlook and Microsoft 365.
 	"""
 	OUTLOOK
+	"""
+	A mailbox connected over IMAP and SMTP.
+	"""
+	IMAP
 }
 
 """
@@ -5458,6 +6206,16 @@ enum GraphqlEmailView {
 	The other option.
 	"""
 	OTHER
+	"""
+	Threads with a message in the spam folder. Date sorts use their newest
+	spam message.
+	"""
+	SPAM
+	"""
+	Threads with a message in the trash folder. Date sorts use their newest
+	trashed message.
+	"""
+	TRASH
 }
 
 """
@@ -5740,6 +6498,42 @@ type GraphqlEntityReferencePropertyValue {
 }
 
 """
+Viewer-relative share provenance for one requested entity.
+
+Embedded value object (no global `id`) scoped to the authenticated viewer.
+"""
+type GraphqlEntityShareProvenance {
+	"""
+	Canonical entity type.
+	"""
+	entityType: GraphqlEntityType!
+	"""
+	Canonical entity UUID.
+	"""
+	entityId: ID!
+	"""
+	Highest-priority share provenance category for the viewer.
+	"""
+	kind: GraphqlShareProvenanceKind!
+	"""
+	Originating channel ID when `kind` is `DM` or `CHANNEL`.
+	"""
+	channelId: ID
+	"""
+	Originating channel name when `kind` is `CHANNEL` and named.
+	"""
+	channelName: String
+	"""
+	Originating team ID when `kind` is `TEAM`.
+	"""
+	teamId: ID
+	"""
+	Originating team name when `kind` is `TEAM`.
+	"""
+	teamName: String
+}
+
+"""
 Canonical entity types accepted by cross-entity APIs.
 """
 enum GraphqlEntityType {
@@ -5848,6 +6642,10 @@ enum GraphqlEntityType {
 	A registered runtime.
 	"""
 	HARNESS
+	"""
+	A saved dynamic-UI view with its own grants and versions.
+	"""
+	DASHBOARD
 }
 
 """
@@ -6794,6 +7592,10 @@ type GraphqlInitiativeDiscussionMetadata {
 	"""
 	senderDisplayName: String
 	"""
+	Verified product of the MCP client a bot sender posted through.
+	"""
+	senderClientKind: GraphqlMcpClientKind
+	"""
 	Sender avatar URL.
 	"""
 	senderProfilePictureUrl: String
@@ -6875,6 +7677,10 @@ input GraphqlInitiativeLiteral @oneOf {
 	Exact notification state for the requester; also opts in.
 	"""
 	notificationState: NotificationState
+	"""
+	A property condition that composes with initiative ownership.
+	"""
+	property: GraphqlFilterPropertiesLiteral
 }
 
 """
@@ -7045,6 +7851,37 @@ type GraphqlMailPreviewMessage {
 }
 
 """
+A known MCP client product a bot sender posted through, verified by the
+public MCP's OAuth broker.
+"""
+enum GraphqlMcpClientKind {
+	"""
+	Claude on claude.ai, the desktop and mobile apps.
+	"""
+	CLAUDE
+	"""
+	Anthropic's Claude Code CLI.
+	"""
+	CLAUDE_CODE
+	"""
+	OpenAI's ChatGPT.
+	"""
+	CHATGPT
+	"""
+	The Cursor editor.
+	"""
+	CURSOR
+	"""
+	OpenAI's Codex CLI.
+	"""
+	CODEX
+	"""
+	The OpenCode CLI.
+	"""
+	OPENCODE
+}
+
+"""
 Metadata for a mention in a document comment.
 """
 type GraphqlMentionedInDocumentCommentMetadata {
@@ -7090,6 +7927,11 @@ type GraphqlMentionedInDocumentCommentMetadata {
 	Display name for a non-user sender.
 	"""
 	senderDisplayName: String
+	"""
+	The verified product of the MCP client a bot sender posted through,
+	whose mark clients show.
+	"""
+	senderClientKind: GraphqlMcpClientKind
 }
 
 """
@@ -7140,6 +7982,10 @@ type GraphqlNewEmailMetadata {
 	Email snippet.
 	"""
 	snippet: String!
+	"""
+	Profile photo of the sender, when known.
+	"""
+	senderPhotoUrl: String
 }
 
 """
@@ -7385,6 +8231,39 @@ type GraphqlPingMetadata {
 }
 
 """
+A message body prepared for the reader's default view: quoted history and
+signature collapsed, remote images through this environment's proxy.
+"""
+type GraphqlPreparedEmailBody {
+	"""
+	The preparation version that produced `html`.
+	"""
+	version: Int!
+	"""
+	Sanitized HTML for the web renderer's mount, head styles first.
+	"""
+	html: String!
+	"""
+	Whether the shown content contains a table.
+	"""
+	hasTable: Boolean!
+	"""
+	Whether quoted history or a signature was hidden.
+	"""
+	hasHiddenContent: Boolean!
+	"""
+	The proxy applied to `img[src]`. A client using another proxy prepares
+	the body itself.
+	"""
+	imageProxyUrl: String
+	"""
+	UTF-16 length of the HTML and replyless HTML this was prepared from, so
+	a client holding a different source prepares the body itself.
+	"""
+	sourceLength: Int!
+}
+
+"""
 The two operands of a recursive `ProjectFilterExpr` binary expression.
 """
 input GraphqlProjectBinaryExpr {
@@ -7453,6 +8332,10 @@ input GraphqlProjectLiteral @oneOf {
 	The updated at option.
 	"""
 	updatedAt: GraphqlDateLiteral
+	"""
+	Viewer-relative share provenance (direct user/mention/DM vs team/channel).
+	"""
+	shareSource: GraphqlShareSource
 }
 
 """
@@ -8101,6 +8984,11 @@ type GraphqlRepliedToDocumentCommentThreadMetadata {
 	Display name for a non-user sender.
 	"""
 	senderDisplayName: String
+	"""
+	The verified product of the MCP client a bot sender posted through,
+	whose mark clients show.
+	"""
+	senderClientKind: GraphqlMcpClientKind
 }
 
 """
@@ -8321,7 +9209,7 @@ type GraphqlScheduledActionEventFilter {
 	"""
 	github: GraphqlScheduledActionGithubSelector
 	"""
-	Exact payload tests a GitHub delivery must pass, as a reader would state them.
+	Exact payload tests a GitHub delivery or JSON webhook body must pass, as a reader would state them.
 	"""
 	payloadMatch: [String!]!
 	"""
@@ -8410,6 +9298,10 @@ enum GraphqlScheduledActionEventName {
 	Macro's GitHub App received a delivery.
 	"""
 	GITHUB
+	"""
+	Someone POSTed to the routine's webhook URL.
+	"""
+	WEBHOOK
 }
 
 """
@@ -8445,7 +9337,47 @@ type GraphqlScheduledActionGithubSelector {
 }
 
 """
-Any of several schedules and optional Macro event filters.
+Crossing into or out of a place.
+"""
+enum GraphqlScheduledActionLocationTransition {
+	"""
+	Arriving there.
+	"""
+	ARRIVE
+	"""
+	Leaving.
+	"""
+	LEAVE
+}
+
+"""
+A routine that runs when its owner's phone arrives at or leaves a place.
+"""
+type GraphqlScheduledActionLocationTrigger {
+	"""
+	What the owner calls the place.
+	"""
+	placeName: String!
+	"""
+	Degrees north.
+	"""
+	latitude: Float!
+	"""
+	Degrees east.
+	"""
+	longitude: Float!
+	"""
+	How far from the point still counts as there.
+	"""
+	radiusMeters: Int!
+	"""
+	Which crossing runs the routine.
+	"""
+	on: GraphqlScheduledActionLocationTransition!
+}
+
+"""
+Any of several schedules, places and optional Macro event filters.
 """
 type GraphqlScheduledActionMultipleTrigger {
 	"""
@@ -8456,6 +9388,10 @@ type GraphqlScheduledActionMultipleTrigger {
 	Single runs at exact times.
 	"""
 	once: [GraphqlScheduledActionOnceTrigger!]!
+	"""
+	Places whose crossings run the routine.
+	"""
+	places: [GraphqlScheduledActionLocationTrigger!]!
 	"""
 	Events that can also trigger this routine.
 	"""
@@ -8493,7 +9429,7 @@ type GraphqlScheduledActionPropertySelector {
 """
 The way a routine starts.
 """
-union GraphqlScheduledActionTrigger = GraphqlScheduledActionCronTrigger | GraphqlScheduledActionEventsTrigger | GraphqlScheduledActionOnceTrigger | GraphqlScheduledActionMultipleTrigger
+union GraphqlScheduledActionTrigger = GraphqlScheduledActionCronTrigger | GraphqlScheduledActionEventsTrigger | GraphqlScheduledActionOnceTrigger | GraphqlScheduledActionLocationTrigger | GraphqlScheduledActionMultipleTrigger
 
 """
 The persisted state of a scheduled delivery.
@@ -8619,6 +9555,42 @@ enum GraphqlSharePolicyOperation {
 }
 
 """
+How an entity was shared with the authenticated viewer.
+"""
+enum GraphqlShareProvenanceKind {
+	"""
+	Shared directly with the viewer (explicit user grant or `@mention`).
+	"""
+	DIRECT
+	"""
+	Shared inside a direct-message conversation.
+	"""
+	DM
+	"""
+	Shared inside a public, private, or team channel.
+	"""
+	CHANNEL
+	"""
+	Shared with a team the viewer belongs to.
+	"""
+	TEAM
+}
+
+"""
+GraphQL input representing viewer-relative share provenance filtering.
+"""
+enum GraphqlShareSource {
+	"""
+	Shared directly with the viewer (direct person share, `@mention`, or DM).
+	"""
+	DIRECT
+	"""
+	Shared through a team or non-DM channel, and not also shared directly.
+	"""
+	TEAM_OR_CHANNEL
+}
+
+"""
 GraphQL input representing the shared email filter.
 """
 enum GraphqlSharedEmailFilter {
@@ -8661,6 +9633,13 @@ enum GraphqlSimpleSortMethod {
 	notified first. Descending `soup` only; not supported by `groupSoup`.
 	"""
 	NOTIFIED_AT
+	"""
+	Only entities the caller has changed, most recently changed first, from
+	the caller's own activity log. Descending `soup` only; not supported by
+	`groupSoup`. Email and channel filters are rejected: the touched
+	candidate query cannot apply them.
+	"""
+	TOUCHED_BY_ME
 	"""
 	Sort by the selected property key, missing last, then newest update and ID.
 	Missing definitions and unsupported types use update-time ordering.
@@ -8770,6 +9749,11 @@ type GraphqlSoupAgentSession implements GraphqlSoupEntity {
 	The bot running this session, when its profile still exists.
 	"""
 	bot: GraphqlSessionBot
+	"""
+	The bot the session runs as, as it is now: the sender of every agent
+	message. Null only when no bot has the session's `botId`.
+	"""
+	botProfile: GraphqlBot
 	"""
 	The session's raw protocol log: what the client folds into messages.
 	Served whole, in log order, the same rows the harness's REST log
@@ -9871,6 +10855,14 @@ type GraphqlSoupDocument implements GraphqlSoupEntity {
 	"""
 	appearance: JSON
 	"""
+	Dependency facts for tasks; ordinary documents do not have dependency state.
+	"""
+	taskDependencies: GraphqlTaskDependencyState
+	"""
+	One hop of authorized dependent states; ordinary documents return no states.
+	"""
+	dependentTasks: [GraphqlTaskDependencyState!]!
+	"""
 	User-visible display name.
 	"""
 	displayName: String
@@ -10253,6 +11245,12 @@ type GraphqlSoupEmailMessage {
 	"""
 	bodyReplyless: String
 	"""
+	The body prepared on the server for the reader's default view, or null
+	when the message has no HTML body or the server prepares a different
+	`version` (the client then prepares the body itself).
+	"""
+	preparedBody(version: Int!): GraphqlPreparedEmailBody
+	"""
 	Provider-hosted attachments on the message.
 	"""
 	attachments: [GraphqlSoupEmailMessageAttachment!]!
@@ -10324,6 +11322,43 @@ type GraphqlSoupEmailMessageLabel {
 	The label name.
 	"""
 	name: String!
+}
+
+"""
+One page's row for an email thread, embedded in the thread per list.
+
+An embedded value with no `id`: each list picks its own message, so
+these fields must not overwrite the thread's shared preview fields.
+"""
+type GraphqlSoupEmailPagePreview {
+	"""
+	The page's sort timestamp, in RFC 3339 format.
+	"""
+	sortTs: String!
+	"""
+	The subject of the message the page picks.
+	"""
+	subject: String
+	"""
+	The snippet of the message the page picks, never a body.
+	"""
+	snippet: String
+	"""
+	Whether the message the page picks is a draft.
+	"""
+	isDraft: Boolean!
+	"""
+	The sender email.
+	"""
+	senderEmail: String
+	"""
+	The sender name.
+	"""
+	senderName: String
+	"""
+	The sender photo url.
+	"""
+	senderPhotoUrl: String
 }
 
 """
@@ -10467,6 +11502,17 @@ type GraphqlSoupEmailThread implements GraphqlSoupEntity {
 	Timestamp used for email thread sorting, in RFC 3339 format.
 	"""
 	sortTs: String!
+	"""
+	The row the page that returned this thread shows: its sort timestamp
+	and the message its `emailView` and filters pick (for Spam and Trash,
+	the newest matching message in the folder). The plain `name`,
+	`snippet`, sender and `sortTs` fields carry the same values, but a
+	client cache shares those across every view and the thread itself.
+	Pass a key of the page's list (its view, filters and sort) as `page`
+	to cache this row per list: `page` only keys the cache and never
+	changes the value.
+	"""
+	pagePreview(page: String!): GraphqlSoupEmailPagePreview!
 	"""
 	The created timestamp in RFC 3339 format.
 	"""
@@ -10919,11 +11965,17 @@ type GraphqlSoupInitiative implements GraphqlSoupEntity {
 	"""
 	activity(limit: Int): [GraphqlActivityEvent!]!
 	"""
+	Every task the project lists, in `taskIds` order. Viewing a project
+	lets the viewer list its tasks, a caller with no account included;
+	opening a task still needs the task's own access.
+	"""
+	tasks: [GraphqlSoupEntity!]!
+	"""
 	Collaborators, independent of assignees.
 	"""
 	memberIds: [String!]!
 	"""
-	Associated task identifiers visible to this viewer.
+	Identifiers of every task the project lists.
 	"""
 	taskIds: [ID!]!
 	"""
@@ -11337,6 +12389,32 @@ type GraphqlTaskAssignedMetadata {
 }
 
 """
+A task's dependency state, normalized by the task's canonical identity.
+"""
+type GraphqlTaskDependencyState {
+	"""
+	Canonical task identifier.
+	"""
+	id: ID!
+	"""
+	Whether any existing blocker is unfinished.
+	"""
+	isBlocked: Boolean!
+	"""
+	Unfinished blockers that the viewer can read.
+	"""
+	openBlockerIds: [ID!]!
+	"""
+	Prerequisite IDs confirmed readable within the read budget, independent of status.
+	"""
+	visibleBlockerIds: [ID!]!
+	"""
+	Canonical Status, Depends On, and Blocking assignments.
+	"""
+	properties: [GraphqlProperty!]!
+}
+
+"""
 represents the task subtype fields
 """
 type GraphqlTaskSubType {
@@ -11627,13 +12705,17 @@ type GraphqlUser {
 	"""
 	id: ID!
 	"""
+	Authorized dependency facts for a bounded page of task search results.
+	"""
+	taskDependencyStates(taskIds: [ID!]!): [GraphqlTaskDependencyState!]!
+	"""
 	A page filtered and ordered across the entire authorized table.
 	"""
 	databaseViewRows(databaseId: ID!, input: DatabaseViewRowsInput!): DatabaseViewRowsPage!
 	"""
 	One initiative accessible to the authenticated viewer.
 	"""
-	initiative(initiativeId: ID!): GraphqlSoupInitiative! @deprecated(reason: "Use visibleInitiative, which answers a missing or hidden project with null instead of NOT_FOUND. Remove after 2026-12-31.")
+	initiative(initiativeId: ID!): GraphqlSoupInitiative! @deprecated(reason: "Use the root initiative field. Remove after 2026-12-15.")
 	"""
 	One initiative accessible to the authenticated viewer, or null when it
 	is missing or not visible to them.
@@ -11642,7 +12724,7 @@ type GraphqlUser {
 	"""
 	A permission-filtered page of task identifiers within an initiative.
 	"""
-	initiativeTasks(initiativeId: ID!, input: InitiativeTasksInput): InitiativeTasksPage!
+	initiativeTasks(initiativeId: ID!, input: InitiativeTasksInput): InitiativeTasksPage! @deprecated(reason: "Use the root initiativeTasks field. Remove after 2026-12-15.")
 	"""
 	The authenticated user's running timer and the server's clock.
 	"""
@@ -11682,6 +12764,11 @@ type GraphqlUser {
 	gated by `entity_access` (not view history).
 	"""
 	folders: [GraphqlSoupProject!]!
+	"""
+	Viewer-relative share provenance (direct / DM / channel / team) for a
+	bounded batch of entities (at most 200 per request).
+	"""
+	shareProvenance(entities: [ShareProvenanceEntityInput!]!): [GraphqlEntityShareProvenance!]!
 	"""
 	A page of activity, newest first: by default the authenticated
 	user's own, delegated actions included; in the `TEAM` scope, their
@@ -11765,6 +12852,19 @@ type GraphqlUser {
 		"""
 		matching: GraphqlContactMatching
 	): GraphqlContactPage!
+	"""
+	The bots with these ids, in request order, each once. Any signed-in
+	user may read the identity of a bot id they hold; ids no bot has are
+	left out. At most 100 ids.
+	"""
+	bots(ids: [ID!]!): [GraphqlBot!]!
+	"""
+	Bots the user can `@` mention. In a channel (`channelId`, which the
+	user must belong to): its installed bots, then the user's agents
+	available in every channel. Elsewhere: every agent the user can
+	start. Each bot once.
+	"""
+	mentionableBots(channelId: ID): [GraphqlBot!]!
 	"""
 	The id of the authenticated user's direct message with `userId`, the
 	one a first message to them would reuse, while the authenticated user
@@ -11861,7 +12961,7 @@ type GraphqlUser {
 	Fetch one accessible agent session by id, with its protocol log
 	reachable through `log`.
 	"""
-	agentSession(sessionId: ID!): GraphqlSoupAgentSession
+	agentSession(sessionId: ID!): GraphqlSoupAgentSession @deprecated(reason: "Use the root agentSession field. Remove after 2026-12-15.")
 	"""
 	Fetch one accessible Soup entity, read from the primary so an entity
 	opened right after it is created or edited reflects that write.
@@ -12111,21 +13211,43 @@ input InitiativeTasksInput {
 }
 
 """
-A page of visible task references.
+A page of the task references a project lists.
 """
 type InitiativeTasksPage {
 	"""
-	Visible task identifiers in the current page.
+	Listed task identifiers in the current page.
 	"""
 	taskIds: [ID!]!
 	"""
-	Continuation when another visible page exists.
+	Continuation when another page exists.
 	"""
 	nextCursor: String
 	"""
-	Total tasks visible to this viewer.
+	Total tasks the project lists.
 	"""
 	total: Int!
+}
+
+"""
+Append imported records and add any missing options in the same transaction.
+"""
+input InsertCrmPipelineRowsInput {
+	"""
+	The pipeline the caller is editing.
+	"""
+	pipelineId: ID!
+	"""
+	The pipeline's table.
+	"""
+	tableId: ID!
+	"""
+	The rows to append, at most 500 per request.
+	"""
+	rows: [CrmPipelineImportRowInput!]!
+	"""
+	New options to add before inserting the rows.
+	"""
+	optionGroups: [CrmPipelineImportOptionGroupInput!]!
 }
 
 """
@@ -12914,6 +14036,20 @@ input RecordChannelActivityInput {
 }
 
 """
+Rename a company's team-local display name.
+"""
+input RenameCrmCompanyInput {
+	"""
+	The company to rename.
+	"""
+	companyId: ID!
+	"""
+	The new display name.
+	"""
+	name: String!
+}
+
+"""
 One entity rename in a batch.
 """
 input RenameEntityInput {
@@ -13243,6 +14379,20 @@ type SendEmailMessagePayload {
 }
 
 """
+The viewer's own color for one of their calendars.
+"""
+input SetCalendarColorInput {
+	"""
+	Calendar to color.
+	"""
+	calendarId: ID!
+	"""
+	`#rrggbb`, or `null` to show the provider's color again.
+	"""
+	color: String
+}
+
+"""
 Input for archive-based Done and its inverse. No client label lookup is needed.
 """
 input SetEmailThreadArchivedInput {
@@ -13254,6 +14404,24 @@ input SetEmailThreadArchivedInput {
 	True for Done; false for Mark Not Done or Undo.
 	"""
 	archived: Boolean!
+}
+
+"""
+Change folder membership for up to 32 independent email threads.
+"""
+input SetEmailThreadFolderStatesInput {
+	"""
+	Canonical thread IDs in the batch.
+	"""
+	threadIds: [ID!]!
+	"""
+	Folder to move into or out of.
+	"""
+	field: EmailThreadFolderField!
+	"""
+	Whether the threads should be in the folder.
+	"""
+	value: Boolean!
 }
 
 """
@@ -13304,6 +14472,24 @@ type SetEmailThreadsArchivedPayload {
 }
 
 """
+Replacement appearance for a document or initiative.
+"""
+input SetEntityAppearanceInput {
+	"""
+	Document or initiative to update.
+	"""
+	entity: EntityRefInput!
+	"""
+	Glyph override, omitted or null to use the entity's default icon.
+	"""
+	icon: AppearanceIconInput
+	"""
+	Tint override, omitted or null to use the entity's default color.
+	"""
+	color: GraphqlAppearanceColor
+}
+
+"""
 Input for assigning or updating an entity property.
 """
 input SetEntityPropertyInput {
@@ -13337,6 +14523,20 @@ type SetFavoritePayload {
 	Persisted favorite after an add, or `null` after a removal.
 	"""
 	favorite: GraphqlFavorite
+}
+
+"""
+Entity reference requested for share-provenance lookup.
+"""
+input ShareProvenanceEntityInput {
+	"""
+	Canonical entity type.
+	"""
+	entityType: GraphqlEntityType!
+	"""
+	Canonical entity UUID.
+	"""
+	entityId: ID!
 }
 
 """
@@ -13471,6 +14671,31 @@ input SoupInput @oneOf {
 }
 
 """
+The ordering timestamp of one item on a `TOUCHED_BY_ME` or `NOTIFIED_AT`
+page. It has no `id` field, so caches keep it inside the page.
+"""
+type SoupItemStamp {
+	"""
+	The stamped item's GraphQL type name.
+	"""
+	entityTypename: String!
+	"""
+	The stamped item's `id`.
+	"""
+	entityId: ID!
+	"""
+	The caller's latest own change to the item, in RFC 3339 form; set on
+	`TOUCHED_BY_ME` pages.
+	"""
+	touchedAt: String
+	"""
+	When the caller was last notified about the item, in RFC 3339 form;
+	set on `NOTIFIED_AT` pages.
+	"""
+	notifiedAt: String
+}
+
+"""
 Page returned by `Query.soup`.
 """
 type SoupPage {
@@ -13478,6 +14703,13 @@ type SoupPage {
 	Items in the current page.
 	"""
 	items: [GraphqlSoupEntity!]!
+	"""
+	The page's ordering timestamps, one per stamped item: set on
+	`TOUCHED_BY_ME` and `NOTIFIED_AT` pages, empty on every other sort.
+	They belong to this page's ordering, not to the entity, so they are
+	kept apart from the items.
+	"""
+	stamps: [SoupItemStamp!]!
 	"""
 	Opaque cursor for the next page, if one exists.
 	"""
@@ -13497,6 +14729,22 @@ type SoupQueryRoot {
 	The authenticated user.
 	"""
 	user: GraphqlUser!
+	"""
+	One initiative the caller may view, signed in or not. Access is the
+	initiative's own: a public or team link opens it like any other share.
+	"""
+	initiative(initiativeId: ID!): GraphqlSoupInitiative!
+	"""
+	A page of the tasks in an initiative the caller may view, signed in or
+	not, holding only the tasks they may view themselves.
+	"""
+	initiativeTasks(initiativeId: ID!, input: InitiativeTasksInput): InitiativeTasksPage!
+	"""
+	One agent session the caller may view, signed in or not, with its
+	protocol log reachable through `log`. A public link opens it like any
+	other share.
+	"""
+	agentSession(sessionId: ID!): GraphqlSoupAgentSession
 }
 
 """
@@ -13590,6 +14838,24 @@ type StopTimerPayload {
 	when the viewer can no longer see it.
 	"""
 	task: GraphqlSoupDocument
+}
+
+"""
+Committed task properties and dependency facts for every affected endpoint.
+"""
+type TaskPropertyEffects {
+	"""
+	The assignment directly edited by the caller.
+	"""
+	property: GraphqlProperty!
+	"""
+	Authoritative normalized task facts, including reciprocal assignments.
+	"""
+	tasks: [GraphqlTaskDependencyState!]!
+	"""
+	False means the write committed but dependency facts need a scoped reload.
+	"""
+	effectsComplete: Boolean!
 }
 
 """

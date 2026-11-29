@@ -4,19 +4,22 @@ use anyhow::{Context, Result};
 use axum::Router;
 use bots::outbound::pg_bots_repo::PgBotsRepo;
 use connection_gateway_client::client::ConnectionGatewayClient;
+use connection_gateway_url::ConnectionGatewayUrl;
 use connectors::{ConnectionManagementService, McpConnectionsService};
 use email_service_client::EmailServiceClient;
-use entity_access::{domain::service::EntityAccessServiceImpl, outbound::PgAccessRepository};
+use email_service_url::EmailServiceUrl;
+use entity_access::domain::service::EntityAccessServiceImpl;
+use entity_access_outbound::PgAccessRepository;
 use entity_registry::OwnerGrantPolicy;
 use entity_registry_db_utils::OwnedEntityRegistrar;
 use github::outbound::pg_installation_claims::PgGithubInstallationClaims;
-use jev::{domain::JevClassifier, outbound::SystemOneJev};
+use jev_classifier::{domain::JevClassifier, outbound::SystemOneJev};
+use lexical_service_url::LexicalServiceUrl;
 use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use macro_authorization::{
     InternalAuthConfig, MacroAuthJwtValidator, MacroAuthorizationServiceImpl,
     MacroAuthorizationState, PgUserApiKeyAuthorizationRepo, PgUserApiKeyAuthorizer,
 };
-use macro_service_urls::{ConnectionGatewayUrl, EmailServiceUrl, LexicalServiceUrl};
 use macro_user_id::user_id::MacroUserIdStr;
 pub mod config;
 mod routine_analytics;
@@ -190,7 +193,9 @@ impl RequestSessions for CorrelationSessions {
 }
 
 /// Paid plans, as AI billing sees them: a paid seat or an enterprise team.
-struct EntitlementPlans(ai_billing::composition::PgEntitlementSource);
+struct EntitlementPlans(
+    ai_billing::composition::PgEntitlementSource<teams::outbound::team_repo::TeamRepositoryImpl>,
+);
 
 #[async_trait::async_trait]
 impl suggestion_generation::domain::ports::Plans for EntitlementPlans {
@@ -456,7 +461,7 @@ where
 }
 
 /// People an entity knob may name: Macro users, as notifications find them.
-struct RoutinePeople(notification::outbound::user_existence_checker::DbUserExistenceChecker);
+struct RoutinePeople(notification_outbound::user_existence_checker::DbUserExistenceChecker);
 
 impl KnownPeople for RoutinePeople {
     async fn exists(&self, user: &MacroUserIdStr<'_>) -> Result<bool, rootcause::Report> {
@@ -469,15 +474,15 @@ impl KnownPeople for RoutinePeople {
 /// still a task, from the domains that own each kind.
 struct RoutineLiveItems {
     documents: documents::outbound::pg_document_repo::PgDocumentRepo<PgBotsRepo>,
-    projects: projects::outbound::pg_project_repo::PgProjectRepo<PgBotsRepo>,
-    chats: chat::outbound::postgres::PgChatRepo<PgBotsRepo>,
+    projects: folder::outbound::pg_project_repo::PgProjectRepo<PgBotsRepo>,
+    chats: ai_chat::outbound::postgres::PgChatRepo<PgBotsRepo>,
 }
 
 impl LiveItems for RoutineLiveItems {
     async fn live(&self, item: &routine_program::EntityValue) -> Result<bool, rootcause::Report> {
-        use chat::domain::ports::ChatRepo as _;
+        use ai_chat::domain::ports::ChatRepo as _;
         use documents::domain::ports::DocumentRepo as _;
-        use projects::domain::ports::ProjectRepo as _;
+        use folder::domain::ports::ProjectRepo as _;
         use routine_program::EntityKind;
         let id = item.id.as_str();
         match item.kind {
@@ -497,7 +502,7 @@ impl LiveItems for RoutineLiveItems {
             },
             EntityKind::Chat => match self.chats.get_metadata(id).await {
                 Ok(chat) => Ok(chat.deleted_at.is_none()),
-                Err(chat::domain::models::ChatErr::NotFound) => Ok(false),
+                Err(ai_chat::domain::models::ChatErr::NotFound) => Ok(false),
                 Err(error) => Err(live_check_error(&error)),
             },
             // Deleted outright: the access check already found it gone.
@@ -595,18 +600,18 @@ where
     let knob_entities: Arc<dyn KnobEntities> = Arc::new(KnobEntityAccess::new(
         access.as_ref().clone(),
         RoutinePeople(
-            notification::outbound::user_existence_checker::DbUserExistenceChecker::new(db.clone()),
+            notification_outbound::user_existence_checker::DbUserExistenceChecker::new(db.clone()),
         ),
         RoutineLiveItems {
             documents: documents::outbound::pg_document_repo::PgDocumentRepo::new(
                 db.clone(),
                 registrar.clone(),
             ),
-            projects: projects::outbound::pg_project_repo::PgProjectRepo::new(
+            projects: folder::outbound::pg_project_repo::PgProjectRepo::new(
                 db.clone(),
                 registrar.clone(),
             ),
-            chats: chat::outbound::postgres::PgChatRepo::new(db.clone(), registrar.clone()),
+            chats: ai_chat::outbound::postgres::PgChatRepo::new(db.clone(), registrar.clone()),
         },
     ));
     let event_access = Arc::new(EventAccessAdapter::new(
@@ -616,6 +621,7 @@ where
     let inbox_delegates = Arc::new(PgInboxDelegates::new(db.clone()));
     let ai_admission = ai_billing::composition::pg_admission_service(
         db.clone(),
+        teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
         config.enable_ai_usage_enforcement,
         config.ai_pricing(),
     );
@@ -640,6 +646,7 @@ where
                 provider,
                 ai_billing::composition::pg_settling_recorder(
                     db.clone(),
+                    teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
                     config.enable_ai_usage_enforcement,
                     config.ai_pricing(),
                     config.settlement_route()?,
@@ -852,7 +859,10 @@ where
         .with_event_routines(event_routines)
         .with_run_stops(run_stops)
         .with_routine_plans(EntitlementRoutinePlans::new(
-            ai_billing::composition::pg_entitlement_source(db.clone()),
+            ai_billing::composition::pg_entitlement_source(
+                db.clone(),
+                teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
+            ),
         ))
         .with_conditions_enabled(conditions_enabled)
         .with_target_validation(
@@ -864,7 +874,10 @@ where
             &suggestion_repo,
         ))))
         .with_owner_inboxes(Arc::new(EmailOwnerInboxes(
-            email::outbound::EmailPgRepo::new(db.clone()),
+            email::outbound::EmailPgRepo::new(
+                db.clone(),
+                Arc::new(entity_access_outbound::PgAccessRepository::new(db.clone())),
+            ),
         )))
         .with_github_links(PgGithubInstallationClaims::new(db.clone()))
         .with_code(code, upgrades),
@@ -901,6 +914,7 @@ where
                 admission: Arc::clone(&ai_admission),
                 recorder: ai_billing::composition::pg_settling_recorder(
                     db.clone(),
+                    teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
                     config.enable_ai_usage_enforcement,
                     config.ai_pricing(),
                     config.settlement_route()?,
@@ -950,7 +964,10 @@ where
     // first drafting session's usage.
     let generations = Arc::new(PgGenerationRepo::new(db.clone()));
     let plans: Arc<dyn suggestion_generation::domain::ports::Plans> = Arc::new(EntitlementPlans(
-        ai_billing::composition::pg_entitlement_source(db.clone()),
+        ai_billing::composition::pg_entitlement_source(
+            db.clone(),
+            teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
+        ),
     ));
     let suggestions = Arc::new(
         RoutineSuggestionService::new(
@@ -962,7 +979,7 @@ where
                     EmailServiceUrl::new()?.to_string(),
                 )),
                 apps: crate::routine_sessions::RoutineConnectedApps::new(connectors),
-                teams: entity_access::outbound::PgAccessRepository::new(db.clone()),
+                teams: entity_access_outbound::PgAccessRepository::new(db.clone()),
                 crm: crm::outbound::companies_repo::CompaniesRepositoryImpl::new(db.clone()),
             }),
             suggestion_code,
@@ -972,13 +989,14 @@ where
             routine_flags.clone(),
             RoutineBriefing {
                 guide: agent_code_mode::domain::entity_guide("routines").unwrap_or_default(),
-                agent_model: chat::domain::models::FREE_MODEL.to_owned(),
+                agent_model: ai_chat::domain::models::FREE_MODEL.to_owned(),
                 conditions: conditions_enabled,
             },
         )
         .with_work_model(Arc::new(routine_suggestions::RouterWorkModel {
             recorder: ai_billing::composition::pg_settling_recorder(
                 db.clone(),
+                teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
                 config.enable_ai_usage_enforcement,
                 config.ai_pricing(),
                 config.settlement_route()?,
@@ -998,6 +1016,7 @@ where
             Arc::clone(&suggestion_access),
             Arc::new(EmailSuggestionDrafts(email::outbound::EmailPgRepo::new(
                 db.clone(),
+                Arc::new(entity_access_outbound::PgAccessRepository::new(db.clone())),
             ))),
             correlation_sessions,
             generations.clone(),
@@ -1025,11 +1044,14 @@ where
             suggestions::domain::prompt::SYMBOLS,
             suggestions::domain::prompt::FIELDS_OF,
         ))
-        .with_checker_model(chat::domain::models::FREE_MODEL.to_owned())
+        .with_checker_model(ai_chat::domain::models::FREE_MODEL.to_owned())
         // A reply suggestion shows who its email thread or channel message waits
         // on the person for, read when a session writes it.
         .with_reply_waits(Arc::new(ItemReplyWaits {
-            email: email::outbound::EmailPgRepo::new(db.clone()),
+            email: email::outbound::EmailPgRepo::new(
+                db.clone(),
+                std::sync::Arc::new(entity_access_outbound::PgAccessRepository::new(db.clone())),
+            ),
             pool: db.clone(),
         })),
     );
@@ -1042,7 +1064,7 @@ where
             routine_flags.clone(),
             GenerationAgent {
                 bot: bot_id::MACRO_NEW_BOT_ID,
-                model: chat::domain::models::FREE_MODEL.to_owned(),
+                model: ai_chat::domain::models::FREE_MODEL.to_owned(),
             },
             lifecycle.workers.clone(),
             lifecycle.stop_workers.clone(),
@@ -1241,7 +1263,10 @@ fn event_content(
 > {
     Ok(EventContentAdapter::new(
         email::domain::service::EmailServiceImpl::new(
-            email::outbound::EmailPgRepo::new(db.clone()),
+            email::outbound::EmailPgRepo::new(
+                db.clone(),
+                std::sync::Arc::new(entity_access_outbound::PgAccessRepository::new(db.clone())),
+            ),
             frecency::domain::services::FrecencyQueryServiceImpl::new(
                 frecency::outbound::postgres::FrecencyPgStorage::new(db.clone()),
             ),
@@ -1255,9 +1280,10 @@ fn event_content(
         messages::domain::service::MessageService::new(
             messages::outbound::pg_message_repo::PgMessageRepository::new(db.clone()),
             messages::domain::ports::NoMessageEventPublisher,
-        ),
+        )
+        .with_ephemeral_agents(bots::outbound::pg_bots_repo::PgBotsRepo::new(db.clone())),
         channels::domain::service::ChannelServiceImpl::new(
-            channels::outbound::pg_channels_repo::PgChannelsRepo::new(db.clone()),
+            channels_outbound::pg_channels_repo::PgChannelsRepo::new(db.clone()),
         ),
         documents::outbound::pg_document_repo::PgDocumentRepo::new(db.clone(), registrar.clone()),
         properties::PropertiesServiceImpl::new(
@@ -1266,7 +1292,12 @@ fn event_content(
             None::<NoTaskNotifications>,
         ),
         call::domain::service::CallRecordQueryServiceImpl::new(
-            call::outbound::pg_call_repo::PgCallRepo::new(db.clone()),
+            call::outbound::pg_call_repo::PgCallRepo::new(
+                db.clone(),
+                std::sync::Arc::new(channels_outbound::channel_name::PgChannelNames::new(
+                    db.clone(),
+                )),
+            ),
         ),
         lexical_client::LexicalClient::new(
             config.internal_api_key.to_string(),

@@ -22,14 +22,17 @@ the server says its connection can be imported from (`importAvailable`),
 
 - Every **Import** closes the dialog and opens an agent chat beside the current
   view with an unsent prompt. Notion, Linear and Jira open workspace importers
-  (`ImportFromNotion`, `ImportFromLinear`, `ImportFromJira`) with “Import my
+  (`macro.imports.notion`, `.linear`, `.jira`) with “Import my
   <Provider> workspace into Macro.” They read only, ask who should see the import
   when needed, and present a review before creating anything. HubSpot opens
   the CRM importer (`ImportFromHubspot`) with “Import my HubSpot CRM into
   Macro.”: its review lists deal pipelines, companies, contacts and deals, with
   owners matched to teammates and counted losses (deals without a company,
   unsupported currencies, personal-provider domains) in the totals, and no
-  sharing choice, since CRM records belong to the team. Other connectors list
+  sharing choice, since CRM records belong to the team. Salesforce opens the
+  same CRM review through `ImportFromSalesforce` (“Import my Salesforce CRM
+  into Macro.”): opportunity stages become one pipeline, accounts become
+  companies, and opportunities become deals. Other connectors list
   candidates and ask which ones to create. No importer writes to its source.
 - The shared review identifies its source, shows task/project totals for issue
   trackers, and lets the owner exclude objects and change sharing. On phones,
@@ -79,15 +82,24 @@ handoff paths without a backend.
 ### Import tray
 
 On desktop, signed in, every Notion, Linear, Jira and Slack import run also
-shows in the bottom-right corner, above upload progress (`src/features/import-jobs`,
-mounted in `ToastRegion`). A pill (`2 imports`, with an overall progress ring
-while something is moving) toggles the list (**Hide imports** / **Show imports**); each row names the
+shows behind a button in the rail's footer, above the mobile app link and
+Help (`src/features/import-jobs`, mounted in `FooterActions`), so nothing
+floats over the page. The button is named `2 imports`; it shows a progress
+ring while something is moving and a red dot (described as `An import
+failed`) when a run failed. Pressing it opens the list beside the rail;
+pressing outside, Escape or opening a session closes it. The list is headed
+`Imports · N`; the button shows no tooltip while it is open and a focus ring
+when Escape returns focus to it. Each row names the
 source and its phase: `Scanning 120 pages` (Linear and Jira: `Reading N
 issues`, Slack: `Finding channels`), `Deciding on N items`, `Waiting for your
 approval`, `Importing 31 of 124` with a percentage, then `Imported`, `Import
 failed` (or a short reason from the run's failure kind, such as `Failed:
-Notion access lost`) or `Import cancelled`. **Open the <Source> import** opens the agent
-session presenting the review, once one does; Slack rows have no session.
+Notion access lost`) or `Import cancelled`. **Open the <Source> import chat** (tooltip `Open import
+chat`) opens the agent chat that ran the import, once there is one, closes
+the list and moves focus into the chat (not on touch, where that would raise
+the keyboard); Slack rows have no session. When that chat is already the
+active split, the button is described and tooltipped `You’re in this chat`
+and still focuses it.
 A failed row offers **Reconnect <Source>** when the connection was revoked,
 expired or unusable, and **View details** (its review) otherwise; a partly
 failed import reads `Imported with N problems` (`Imported with some problems` until its report counts them), and one that wrote nothing reads `Nothing imported`. A finished or cancelled
@@ -95,12 +107,16 @@ run leaves after about five seconds; a failed one stays until **Dismiss the
 <Source> import** or a week; a partly failed one stays until dismissed; a
 plan waiting for approval stays for an hour after its last change.
 Dismissals are kept per user on the device, and dismissing a failed review in
-the thread dismisses its run's tray entry too. Phones
-never show the tray. It reads `/import/state` (polling only while something
+the thread dismisses its run's entry too. Touch layouts have no rail: tablets
+keep the older pill in the bottom-right corner, above the touch layout's bottom
+buttons (`Show imports` / `Hide
+imports`, mounted in `ToastRegion`), which collapses when a row opens its
+chat, and phones never show imports. A newly
+failed run is announced politely (`Notion import failed`). It reads `/import/state` (polling only while something
 is running, otherwise on `import_updated` pushes) and each listed workspace
 run's `/import/workspaces/{source}` report. `src/features/import-jobs/browser-test/`
-covers scanning, writing, done, failure, collapse and dismissal without a
-backend.
+covers scanning, writing, done, failure, opening and closing the list,
+dismissal and the tablet corner pill without a backend.
 
 The connector browser fixture uses in-memory connection responses. Desktop
 and 390-pixel viewport captures show the connected Linear/Jira actions:

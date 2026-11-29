@@ -1,6 +1,6 @@
 # Email browser suite
 
-The built web app in headless Chromium against the `crates/email_e2e` stack:
+The built web app in headless Chromium against the `crates/testing/email_e2e` stack:
 the real `email_service`, `pubsub_workers` and `document_storage_service`
 (GraphQL), with the Gmail and Outlook emulators as the providers. Each test
 gets its own stack, user and linked inbox, so tests run in parallel and share
@@ -19,7 +19,7 @@ just email-e2e-browser reply           # arguments go to Playwright
 just apps/web/test-email-e2e-browser   # only the run, when everything is built
 ```
 
-It needs what `just email-e2e` needs (`crates/email_e2e/AGENTS.md`: Postgres,
+It needs what `just email-e2e` needs (`crates/testing/email_e2e/AGENTS.md`: Postgres,
 Redis, an ElasticMQ and a Kafka broker in `EMAIL_E2E_*`), the repository's
 `bun install`, and Chromium (`bunx playwright install chromium`, or
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`). `EMAIL_E2E_BROWSER_WORKERS` sets how
@@ -41,7 +41,7 @@ the app's disconnected paths.
 
 ## How it works
 
-- `global-setup.ts` starts `email_e2e_stacks` (`crates/email_e2e/src/stack_server.rs`),
+- `global-setup.ts` starts `email_e2e_stacks` (`crates/testing/email_e2e/src/stack_server.rs`),
   which starts and stops stacks over HTTP; `harness/stack.ts` is its client.
   It keeps a stack for every two workers started ahead (`EMAIL_E2E_STACK_POOL`; `0`
   starts each when asked): a test is handed a started stack, which no other
@@ -64,17 +64,18 @@ the app's disconnected paths.
 - The connection gateway is not run. The fixture answers the browser's gateway
   socket and passes on what the email services ask the gateway to send the user.
 - Not in the stack: the notification, search, contacts and calendar services.
-  New mail does not appear in an open list by itself; sync, then open.
+  The live Mail tests need an isolated Kafka broker. Other tests wait for sync
+  before opening the list.
 - The bundle has unified notifications on (`enable-unified-notifications` is
-  on in dev), so the navigation's unread marks, the Mail badge among them,
+  on in dev) and unread numbers on, so the marks of Home and Notifications
   follow the server's count of unread notification rows, which only the
-  notification service writes: on a test's own stack they never light. Test
-  them on the full-stack tier.
+  notification service writes: on a test's own stack they never light. Mail's
+  follows its Important tab instead. Test the marks on the full-stack tier.
 
 `authority-requests.spec.ts` counts permission reads through inbox navigation,
-thread reads and draft autosaves against the real services. Its Soup frames are
-protocol fixtures: the stack's HTTP recording proxy cannot relay WebSocket
-upgrades. Those counts measure client frame handling, not live Kafka delivery.
+thread reads and draft autosaves against the real services. It sends a fixed
+number of Soup protocol frames to keep the permission request budget
+deterministic. The live Mail tests exercise Kafka delivery.
 
 ## Writing a test
 
@@ -105,6 +106,14 @@ test('a reply goes out in the thread', async ({ page, mailbox }) => {
   `lapseGrant` (`harness/ways-elsewhere.ts`) revokes the grant at the
   emulator. Setting `needs_reauth` with `stack.sql` alone lasts only until the
   services get a token for the inbox from a provider that still grants it.
+- The app fills its cache in the background with the streamed cache sync
+  (`POST /dss/items/soup/graphql/stream`, from the cache worker; on in this
+  development build) or, when that is off or refused, the paged backfill's
+  `…Backfill` GraphQL requests. A test that waits for, holds or fails that
+  fill covers both: `catchUpFinished` and `cacheFilled` accept either, the
+  front records each sync stream (`front.syncStreams`, `streamedSyncListed`),
+  and `front.hold` and `front.stub` hold or fail the stream, which
+  `page.route` may not see.
 - Failures of what the app depends on: `stack.failNextServiceRequest`,
   `stack.refuseQueueSends`, emulator faults, and Playwright's `page.route`.
 - Mark what the test covers: `did('AL-171')` where it performs an action of
@@ -161,7 +170,7 @@ nix develop -c just apps/web/test-email-e2e-full-stack email-e2e reply   # only 
   The whole tier signs up from one address, so `harness/sign-up-limit.ts`
   clears that counter in the stack's own Redis before each sign-up, and only
   in a Redis on this machine. The key is read from
-  `crates/macro_cache_client/src/create_user_rate_limit.rs`, and the run
+  `crates/clients/macro_cache_client/src/create_user_rate_limit.rs`, and the run
   stops before its first test if a sign-up leaves no such key: change the
   harness with the service when the counter moves.
 - The emulators forget everything when the stack restarts, while the
@@ -173,8 +182,11 @@ nix develop -c just apps/web/test-email-e2e-full-stack email-e2e reply   # only 
   (including administrator approval), search, notifications and the Mail
   badge, sharing a
   thread with another user, a file too large to attach, mail on Home and
-  in a contact's record, a reminder coming due, and the calendar
-  (invitations, an event made from an email).
+  in a contact's record, a reminder coming due, the calendar
+  (invitations, an event made from an email), and the unread numbers beside
+  each view checked against what the view shows
+  (`full-stack-unread-counts.spec.ts`, which records both per step in
+  `EMAIL_E2E_UNREAD_COUNTS_OUT` or the test's output folder).
 - `test.use({ access: 'mail-and-calendar' })` links the mailbox with its
   calendar too. Tests that need a ready calendar use `calendarReady` in
   `full-stack-calendar.spec.ts`. The first-sync scenario starts with an empty
@@ -189,7 +201,7 @@ nix develop -c just apps/web/test-email-e2e-full-stack email-e2e reply   # only 
   is finished (`backfilled` in `full-stack-notifications.spec.ts`).
   `askAs(user, path)` asks a service as another signed-in user.
 - The assistant never calls a model there. The stack runs a stand-in for
-  the model (`crates/model_emulator`) that answers from scripts:
+  the model (`crates/testing/model_emulator`) that answers from scripts:
   `harness/model.ts` adds one (`scriptModel`: the model's turns, each text
   or tool calls), and the conversation whose message carries
   `scriptMarker(name)` is answered from it. The stand-in is shared, so a
@@ -286,14 +298,13 @@ One spec file per area; helpers a file shares with others are in `harness/`.
 
 - `harness/linking.ts` stands in for the authentication service's link
   endpoints and the provider callback; the consent pages are the emulators'.
-- `list.spec.ts`'s new-mail test runs only with `EMAIL_E2E_LIVE_UPDATES=1`
+- `list.spec.ts`'s live Mail tests run only with `EMAIL_E2E_LIVE_UPDATES=1`
   and alone: every stack's services read live updates in one Kafka consumer
   group, so another running stack can take the event.
-  The per-test stack's recording proxy currently buffers HTTP responses and
-  removes `Connection`; it does not relay WebSocket upgrades. Its Soup socket
-  therefore fails the handshake even with a private broker, and the readiness
-  probe fails before the test exercises list updates. Live subscription delivery
-  remains unverified by this test until the proxy supports upgraded connections.
+  The front routes upgrades directly to the scenario's DSS listener. Ordinary
+  GraphQL requests still use the HTTP recording proxy. The sender filter test
+  writes through a separate HTTP client for the same account and counts list
+  requests from the browser while its open list moves the affected rows.
 
 ## Fixture tests
 

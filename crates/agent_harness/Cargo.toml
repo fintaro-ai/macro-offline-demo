@@ -34,6 +34,7 @@ base64 = { workspace = true }
 bot_id = { path = "../bot_id" }
 bots = { path = "../bots", default-features = false, features = ["ports"] }
 channels = { path = "../channels", default-features = false, features = ["ports"] }
+comms_db_client = { path = "../comms_db_client" }
 trigger_context = { path = "../trigger_context" }
 harness_id = { path = "../harness_id" }
 channel_sender = { path = "../channel_sender" }
@@ -52,7 +53,6 @@ github = { path = "../github", default-features = false, features = [
 ] }
 feature_flags = { path = "../feature_flags" }
 jev = { path = "../jev" }
-macro_env_var = { path = "../macro_env_var" }
 # The owner's custom MCP server rows, listed so a sandbox can be told they exist.
 connectors = { path = "../connectors" }
 macro_event_broker = { path = "../macro_event_broker", features = ["outbound"] }
@@ -67,6 +67,7 @@ model_owner = { path = "../model_owner" }
 notification = { path = "../notification" }
 shared_entity_registry = { path = "../entity_registry/shared_entity_registry" }
 messages = { path = "../messages", features = ["broker", "ports"] }
+message_write_gate = { path = "../message_write_gate" }
 opentelemetry = { workspace = true, features = ["trace"] }
 reqwest = { workspace = true }
 redis = { workspace = true, features = ["aio", "tokio-comp"] }

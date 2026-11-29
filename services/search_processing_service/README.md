@@ -140,6 +140,8 @@ The `macro.calls` lifecycle events map to search actions as follows:
 | `call.record_deleted` | Remove the individual call by `call_id` |
 | `call.started` | Ignore after decoding |
 | `call.recording_ready` | Ignore after decoding |
+| `call.record_imported` | Ignore after decoding |
+| `call.list_viewers_updated` | Ignore after decoding |
 
 Upserts read the current call state from Postgres and overwrite the indexed representation, making repeated delivery safe. Kafka events do not carry an index override; reindexing and backfill-specific options belong to the SQS path.
 
@@ -227,6 +229,20 @@ docker compose --project-directory . -f docker/docker-compose-databases.yml exec
 During the dual-delivery window, rollback the consumer deployment while SQS continues to provide live call indexing. After the SQS producer has been disabled, first roll back that producer change to resume SQS delivery, then roll back the consumer if needed.
 
 Use `POST /internal/backfill/calls` after a rollback, a dropped upsert, or a suspected transition gap. An empty body re-enqueues every archived call through SQS; `{"call_ids": ["<uuid>"]}` targets known calls. This restores existing call documents but does not synthesize a delete event for a call that no longer exists, so investigate dropped delete logs by call ID.
+
+## Document property namespaces
+
+Document search indexing reads both `DOCUMENT` and `TASK` property assignments
+for the same document ID. Each indexed property retains `entity_type`; values
+from different namespaces must not overwrite each other. This keeps converted
+tasks searchable through retained document assignments, while explicit task
+property filters still read the task namespace.
+
+Apply the additive `properties.entity_type` keyword mapping before deploying
+the indexer. Then use the existing document/property backfill paths to refresh
+existing document parents before enabling namespace-aware search. Old entries
+without the field retain their canonical-subtype behavior during rollout. A
+mapping update or backfill is an operational action, not part of code generation.
 
 ## Backfill HTTP Routes
 
@@ -347,7 +363,7 @@ resumes the same way.
 
 The internal routes are behind the gateway: `https://dev-gateway.macro.com/search-processing`
 on dev and `https://gateway.macro.com/search-processing` in production
-(`SearchProcessingServiceUrl` in `crates/macro_service_urls`). They take the
+(`SearchProcessingServiceUrl` in `crates/platform/macro_service_urls`). They take the
 service's `INTERNAL_API_KEY`, which `doppler run` hands to curl without printing
 it:
 

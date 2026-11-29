@@ -6,6 +6,7 @@ use std::sync::Arc;
 use anyhow::Context;
 use axum::Router;
 use config::{Config, Environment};
+use connection_gateway_url::ConnectionGatewayUrl;
 use contacts::domain::list_reads::{ContactListReads, FlaggedContactReads};
 use contacts::domain::service::{ContactsDomainService, ContactsOutboxServiceImpl};
 use contacts::inbound::http::{ApiDoc, ContactsRouterState, contacts_router};
@@ -17,7 +18,6 @@ use macro_authorization::{
     MacroAuthorizationState, PgUserApiKeyAuthorizationRepo, PgUserApiKeyAuthorizer,
 };
 use macro_entrypoint::MacroEntrypoint;
-use macro_service_urls::ConnectionGatewayUrl;
 use rate_limit::{RateLimitServiceImpl, RedisRateLimitAdapter};
 use sqlx::postgres::PgPoolOptions;
 use sqs_worker::SQSWorker;
@@ -161,7 +161,8 @@ async fn main() -> anyhow::Result<()> {
     let cors = macro_cors::cors_layer();
     let port = config.port;
 
-    let correlation = agent_correlation::inbound::CorrelationState::new(db.clone(), jwt_args);
+    let correlation = agent_correlation::inbound::CorrelationState::new(db.clone(), jwt_args)
+        .serving(&["contacts"]);
     let app = mount_at_root_and_prefix(
         contacts_router(ContactsRouterState {
             contacts_service: contact_reads,

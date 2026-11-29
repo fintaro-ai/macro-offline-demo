@@ -19,12 +19,14 @@ import { SavedViewDraftHost } from '@app/features/saved-views/views/saved-view-d
 import { TasksTime } from '@app/features/time-tracking/tasks-time';
 import { ViewTour, ViewTourAction } from '@app/features/tours/ViewTour';
 import { TutorialRow } from '@app/features/video-tutorials';
+import { t } from '@app/lib/i18n';
 import { SplitRouter, useNavigate, useParams } from '@app/lib/split-router';
 import { projectDetailRoute, tasksProjectsRoute } from '@app/routes/routes';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { SplitPanel } from '@components/app/split-panel';
 import { useUserId } from '@core/context/user';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { ListEntityMetadataQueryProvider } from '@entity';
 import { queryReadyGate } from '@queries/gate';
@@ -51,6 +53,7 @@ import { TasksViewProvider, useTasksView } from './tasks-view-context';
 import { openTaskFromTime, returnToTime, useTasksTimeView } from './time-view';
 import { tasksTour } from './tour';
 import type { TaskDetailTarget, TasksViewStateOptions } from './types';
+import { useLinearHotkeys } from './use-linear-hotkeys';
 import {
   TaskSavedViewFailure,
   TaskSavedViewWarning,
@@ -184,6 +187,11 @@ function TasksViewRoot() {
 
   onMount(() => panel.handle.setDisplayName('Tasks'));
 
+  useLinearHotkeys({
+    scopeId: panel.splitHotkeyScope,
+    enabled: () => panel.isPanelActive() && !isTouchDevice(),
+  });
+
   const taskList = () => (
     <MobileListLayout
       header={
@@ -239,6 +247,7 @@ function TasksViewRoot() {
         <ViewShell.Root
           contentLayout="collection"
           asidePreferenceKey="tasks"
+          title={t('nav.tasks')}
           resizable
           aside={{ preserveDuringResize: false }}
           main={{ preferredWidth: 640 }}

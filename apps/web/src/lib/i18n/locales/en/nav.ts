@@ -13,6 +13,7 @@ export default {
   calendar: 'Calendar',
   agents: 'Agents',
   customers: 'Customers',
+  contracts: 'Contracts',
   calls: 'Calls',
   reviews: 'Reviews',
   scheduling: 'Scheduling',
@@ -35,6 +36,17 @@ export default {
   contentAlreadyOpen: 'Content already open',
 
   // Rail buttons
+  appNavigation: 'App navigation',
+  new: 'New',
+  collapseSidebar: 'Collapse sidebar',
+  expandSidebar: 'Expand sidebar',
+  favorites: 'Favorites',
+  recents: 'Recents',
+  unreadOnly: 'Unread only',
+  retryRecents: 'Retry loading recents',
+  moreApps: 'More…',
+  pinToSidebar: 'Pin to sidebar',
+  unpinFromSidebar: 'Unpin from sidebar',
   hideFromSidebar: 'Hide from sidebar',
   unreadItems: 'Unread items',
   unreadNotifications: {
@@ -56,6 +68,10 @@ export default {
   helpCall: 'Book a call',
   helpEmail: 'Email {{email}}',
   signedInAs: 'Signed in as {{name}}',
+
+  // Wide touch left pane (a list or sidebar beside the open item)
+  hideSidePane: 'Hide side pane',
+  showSidePane: 'Show side pane',
 
   // Customize sidebar
   customizeSidebar: 'Customize sidebar',

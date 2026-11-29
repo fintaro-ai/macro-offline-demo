@@ -9,6 +9,7 @@
 //! unrepresentable (`host_port: None` == portless worker).
 
 use super::Mode;
+use super::agent_mailbox_fake_vendor;
 use super::google_emulator;
 use super::instance::Port;
 use super::microsoft_emulator;
@@ -223,6 +224,19 @@ pub const RUST_SERVICES: &[RustService] = &[
         opt_in: false,
     },
     RustService {
+        // Not a service of ours: the fake deadsimple.email API, shipped into
+        // /app/out for its sidecar (a bespoke gen_compose block, hence no
+        // modes) that stands in for the provider on a stack with no key.
+        compose_name: agent_mailbox_fake_vendor::SERVICE,
+        cargo_bin: "agent_mailbox_fake_vendor",
+        package: "agent_mailbox_fake_vendor",
+        host_port: None,
+        path_prefix: None,
+        is_websocket: false,
+        modes: &[],
+        opt_in: false,
+    },
+    RustService {
         compose_name: "calendar_service",
         cargo_bin: "calendar_service",
         package: "calendar_service",
@@ -299,8 +313,7 @@ pub const RUST_SERVICES: &[RustService] = &[
         path_prefix: Some("/agent-harness"),
         is_websocket: false,
         // Local stacks default to DEV_DANGEROUS_LOCAL_CONTAINERS, so managed
-        // sandboxes run on the host Docker daemon. Daytona is opt-in via
-        // DEV_DANGEROUS_LOCAL_CONTAINERS=false DAYTONA_API_KEY=... just run_local.
+        // sandboxes run on the host Docker daemon.
         modes: &[Mode::Local],
         opt_in: false,
     },

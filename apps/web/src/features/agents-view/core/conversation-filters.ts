@@ -123,18 +123,12 @@ const STATUS_GROUPS: GroupDefinition[] = [
     counted: true,
     contains: (facts) => facts.state === 'waiting',
   },
-  {
-    id: 'working',
-    label: 'Working',
-    counted: true,
-    contains: (facts) =>
-      facts.state === 'working' || facts.state === 'starting',
-  },
+  // Running sessions stay in place; their row spinner says they are working.
   {
     id: 'recent',
     label: 'Recent',
     counted: false,
-    contains: (facts) => facts.state === 'dormant',
+    contains: (facts) => facts.state !== 'waiting',
   },
 ];
 

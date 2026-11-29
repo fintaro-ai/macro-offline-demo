@@ -6,7 +6,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
-use model::response::ErrorResponse;
+use shared_types::response::ErrorResponse;
 use uuid::Uuid;
 
 const EML_CONTENT_TYPE: &str = "message/rfc822";
@@ -41,6 +41,7 @@ impl utoipa::ToSchema for EmlFile {}
             (status = 403, body=ErrorResponse),
             (status = 404, body=ErrorResponse),
             (status = 409, body=ErrorResponse),
+            (status = 413, body=crate::api::email::provider_error::ContentTooLargeResponse),
             (status = 429, body=ErrorResponse),
             (status = 503, body=ErrorResponse),
     )
@@ -60,12 +61,12 @@ pub async fn handler(
     // The raw message carries the code itself; a program reads Macro's
     // sign-in emails only redacted, through the JSON message routes.
     if macro_authorization::is_program_run(authorization.authorization.user.attribution(), &headers)
-        && models_email::sign_in_email::is_macro_sign_in_eml(&source.bytes)
+        && email_types::sign_in_email::is_macro_sign_in_eml(&source.bytes)
     {
         return Ok((
             axum::http::StatusCode::FORBIDDEN,
             axum::Json(ErrorResponse {
-                message: models_email::sign_in_email::HIDDEN_SIGN_IN_EMAIL.into(),
+                message: email_types::sign_in_email::HIDDEN_SIGN_IN_EMAIL.into(),
             }),
         )
             .into_response());

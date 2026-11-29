@@ -13,10 +13,13 @@ note: |-
   untyped wire JSON for property-changed rows. In block-agent, `ui/` is
   the presentation layer and `component/` is the composition layer.
 files:
+  - apps/web/src/features/block-pr/components/**
   - apps/web/src/features/time-tracking/components/**
   - apps/web/src/features/task-templates/components/**
   - apps/web/src/features/entity-appearance/components/**
+  - apps/web/src/features/agent-feedback/components/**
   - apps/web/src/features/passwords/components/**
+  - apps/web/src/features/agent-permissions/components/**
   - apps/web/src/features/notifications-inbox/components/**
   - apps/web/src/features/channel-notification-stacks/components/**
   - apps/web/src/features/command/components/**
@@ -38,6 +41,7 @@ files:
   - apps/web/src/features/routines/components/**
   - apps/web/src/features/scheduling/components/**
   - apps/web/src/features/usage/components/**
+  - apps/web/src/features/contracts/components/**
   - apps/web/src/features/crm/components/**
   - apps/web/src/features/slack-import/components/**
   - apps/web/src/features/channels-view/components/ChannelDetailView*
@@ -60,6 +64,7 @@ files:
   - apps/web/src/features/onboarding/components/**
   - apps/web/src/features/auth/components/**
   - apps/web/src/features/block-form/components/**
+  - apps/web/src/features/prompt-block/components/**
 rule:
   any:
     - kind: string

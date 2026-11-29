@@ -2,9 +2,9 @@
 //! The agent harness service: its HTTP features and its composition root.
 //!
 //!
-//! The hexagon lives in `crates/agent_harness`; this binary is the shell
+//! The hexagon lives in `crates/agents/agent_harness`; this binary is the shell
 //! around it: it builds the Postgres repositories, the container
-//! manager (Daytona, or local Docker when opted in), and a channel service with the full side-effect stack for
+//! manager (local Docker when opted in), and a channel service with the full side-effect stack for
 //! announcements, derives agent triggers from `macro.channels`, then drives
 //! the orchestrator from the resulting `macro.agent_sessions` events.
 //!
@@ -94,15 +94,13 @@ use agent_harness::outbound::channel_announcer::MessageAnnouncer;
 use agent_harness::outbound::channel_prompt_context::MessagePromptContextAdapter;
 use agent_harness::outbound::containers::HarnessContainers;
 use agent_harness::outbound::cursor::{CursorContainerManager, PgCursorApiKeys, PostgresJournal};
-use agent_harness::outbound::daytona::{
-    AnthropicApiKey as AnthropicApiKeySecret, DaytonaApiKey as DaytonaApiKeySecret,
-    DaytonaContainerManager, DaytonaSettings, Snapshot,
-};
 use agent_harness::outbound::egress::EgressProvisioner;
 use agent_harness::outbound::forward::RedisCommandForwarder;
 use agent_harness::outbound::github_branches::GithubRepositoryBranches;
 use agent_harness::outbound::github_repositories::GithubReachableRepositories;
-use agent_harness::outbound::local::{LocalContainerManager, LocalSettings};
+use agent_harness::outbound::local::{
+    AnthropicApiKey as AnthropicApiKeySecret, LocalContainerManager, LocalSettings,
+};
 use agent_harness::outbound::notifications::IngressAgentSessionNotifier;
 use agent_harness::outbound::primary_calendar_time_zones::PrimaryCalendarTimeZones;
 use agent_harness::outbound::routing::RoutedContainerManager;
@@ -110,6 +108,7 @@ use agent_harness::outbound::runtime_registry::{HarnessKeyedConnections, Runtime
 use agent_harness::outbound::tool_approvals::{
     ReleaseHeldCallsOnTurnEnd, SessionToolApprovalAnnouncer,
 };
+use agent_harness_egress_url::AgentHarnessEgressUrl;
 use agent_inmem::domain::engine::TurnEngine;
 use agent_inmem::outbound::acp_mcp::AcpMcpConnector;
 use agent_inmem::outbound::egress_mcp::EgressMcpClient;
@@ -137,14 +136,15 @@ use bot_id::BotId;
 use bots::outbound::pg_bots_repo::PgBotsRepo;
 use bots_directory::PgBotDirectory;
 use channels::domain::side_effects::{ChannelSideEffectService, SpawnedChannelEventDispatcher};
-use channels::outbound::connection_gateway_realtime::ConnectionGatewayChannelRealtimePublisher;
-use channels::outbound::contacts_dispatcher::ContactsChannelDispatcher;
-use channels::outbound::notification_sender::NotificationChannelSender;
-use channels::outbound::pg_channels_repo::PgChannelsRepo;
-use channels::outbound::pg_side_effect_context::PgChannelSideEffectContext;
+use channels_outbound::connection_gateway_realtime::ConnectionGatewayChannelRealtimePublisher;
+use channels_outbound::contacts_dispatcher::ContactsChannelDispatcher;
+use channels_outbound::notification_sender::NotificationChannelSender;
+use channels_outbound::pg_channels_repo::PgChannelsRepo;
+use channels_outbound::pg_side_effect_context::PgChannelSideEffectContext;
 use coding_agent::PgCodingAgentSource;
 use config::{Config, Environment};
 use connection_gateway_client::ConnectionGatewayClient;
+use connection_gateway_url::ConnectionGatewayUrl;
 use containers::{InMemRuntime, RoutedContainers};
 use cursor_api_key::cipher::{AwsKmsCiphertexts, KmsCursorApiKeyCipher};
 use cursor_cloud_agents::api::cursor_api_base_url;
@@ -163,6 +163,7 @@ use harness_bindings::{PgHarnessBindings, PgHarnessPresence, RUNTIME_CONNECTION_
 use harnesses::outbound::pg_harness_repo::PgHarnessRepo;
 use kafka_util::{GroupName, KafkaEventConsumer, consumer_span, record_span_error};
 use lexical_client::LexicalClient;
+use lexical_service_url::LexicalServiceUrl;
 use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use macro_authorization::{
     InternalAuthConfig, MacroAuthJwtValidator, MacroAuthorizationServiceImpl,
@@ -174,10 +175,7 @@ use macro_event_broker::{
     KafkaConsumerAdapter, KafkaEventPublisher, MacroEvent as _, MacroEventBrokerService,
     MacroEventCollection as _, MacroEventConsumerService,
 };
-use macro_service_urls::{
-    AgentHarnessEgressUrl, ConnectionGatewayUrl, LexicalServiceUrl, McpServiceUrl,
-    StaticFilePublicUrl, StaticFileServiceUrl,
-};
+use mcp_service_url::McpServiceUrl;
 use model_providers::{
     CursorModels, InMemoryModels, MacrodModels, PgKnownModels, VisibleHarnessAccess,
 };
@@ -185,6 +183,8 @@ use permission_policy::PgPermissionPolicySource;
 use rdkafka::consumer::CommitMode;
 use rdkafka::message::{BorrowedMessage, Message as _};
 use sqlx::postgres::PgPoolOptions;
+use static_file_public_url::StaticFilePublicUrl;
+use static_file_service_url::StaticFileServiceUrl;
 use tokio_retry::{Retry, strategy::FixedInterval};
 use tracing::Instrument as _;
 
@@ -319,7 +319,7 @@ pub async fn run() -> anyhow::Result<()> {
     session_list_policy.reconcile(&session_repo).await?;
     let entity_access = Arc::new(
         entity_access::domain::service::EntityAccessServiceImpl::new(
-            entity_access::outbound::PgAccessRepository::new(pool.clone()),
+            entity_access_outbound::PgAccessRepository::new(pool.clone()),
         ),
     );
     // Frames reach the owner plus whoever currently holds session access,
@@ -349,25 +349,26 @@ pub async fn run() -> anyhow::Result<()> {
     // Registered work viewers hear session changes as Soup patches, which the GraphQL process
     // already streams to each of them. Signals run off the publishing task.
     let work_registration_signal =
-        soup_realtime::outbound::agent_sessions::SoupWorkRegistrationSignal(Arc::new(
-            soup_realtime::domain::service::SoupRealtimeServiceImpl::new(
-                soup_realtime::outbound::entity_access::EntityAccessExpander::new(
+        soup_realtime_outbound::agent_sessions::SoupWorkRegistrationSignal(Arc::new(
+            soup_realtime_core::service::SoupRealtimeServiceImpl::new(
+                soup_realtime_outbound::entity_access::EntityAccessExpander::new(
                     (*entity_access).clone(),
                 ),
-                soup_realtime::outbound::kafka_publisher::KafkaSoupRealtimePublisher::new(
+                soup_realtime_outbound::kafka_publisher::KafkaSoupRealtimePublisher::new(
                     broker.clone(),
                 ),
             ),
         ));
     let work_registration_tasks = tokio_util::task::TaskTracker::new();
     let notifications = Arc::new(notification::domain::service::SqsNotificationIngress {
-        queue: notification::outbound::queue::SqsQueue::new(
+        queue: notification_outbound::queue::SqsQueue::new(
             aws_sdk_sqs::Client::new(&aws_config),
             macro_queues::NotificationIngressQueue::new().to_string(),
         ),
     });
     let admission = ai_billing::composition::pg_admission_service(
         pool.clone(),
+        teams::outbound::team_repo::TeamRepositoryImpl::new(pool.clone()),
         config.enable_ai_usage_enforcement,
         config.ai_pricing(),
     );
@@ -379,6 +380,7 @@ pub async fn run() -> anyhow::Result<()> {
     // Billing page view.
     let recorder = ai_billing::composition::pg_settling_recorder(
         pool.clone(),
+        teams::outbound::team_repo::TeamRepositoryImpl::new(pool.clone()),
         config.enable_ai_usage_enforcement,
         config.ai_pricing(),
         config.settlement_route()?,
@@ -387,9 +389,9 @@ pub async fn run() -> anyhow::Result<()> {
         config
             .typesafe_api_key
             .value()
-            .map(jev::outbound::SystemOneJev::typesafe)
+            .map(jev_classifier::outbound::SystemOneJev::typesafe)
             .transpose()?
-            .map(|provider| jev::domain::JevClassifier::new(provider, recorder.clone())),
+            .map(|provider| jev_classifier::domain::JevClassifier::new(provider, recorder.clone())),
         universal_input::domain::temporal::WithTemporalExtraction::new(
             universal_input::domain::search::WithSearchExtraction::new(
                 universal_input::domain::FallbackFieldExtractor::new(
@@ -445,9 +447,11 @@ pub async fn run() -> anyhow::Result<()> {
                 config
                     .typesafe_api_key
                     .value()
-                    .map(jev::outbound::SystemOneJev::typesafe)
+                    .map(jev_classifier::outbound::SystemOneJev::typesafe)
                     .transpose()?
-                    .map(|provider| jev::domain::JevClassifier::new(provider, recorder.clone())),
+                    .map(|provider| {
+                        jev_classifier::domain::JevClassifier::new(provider, recorder.clone())
+                    }),
             ),
             admission.clone(),
         ),
@@ -465,21 +469,18 @@ pub async fn run() -> anyhow::Result<()> {
     let pending_commands = agent_harness::domain::pending::PendingCommands::new();
 
     // Containers: the sandbox provider (local Docker when a developer has
-    // opted in, Daytona otherwise) plus Cursor cloud agents for the `@cursor`
+    // opted in, none otherwise) plus Cursor cloud agents for the `@cursor`
     // bot, routed per session.
-    // The Anthropic key rides into every sandbox's environment; without it the
-    // runtime has no model provider at all (`container/opencode.json` enables
-    // only `anthropic`), so managed sessions would advertise no models and
-    // fail every prompt.
-    if config.anthropic_api_key.trim().is_empty() {
-        tracing::warn!(
-            "ANTHROPIC_API_KEY is unset: managed sandboxes have no model provider; external agent sessions are unaffected"
-        );
-    }
-    let anthropic_api_key = AnthropicApiKeySecret::new(config.anthropic_api_key.clone());
     let sandbox = if config.dev_dangerous_local_containers {
         if !matches!(config.environment, Environment::Local) {
             anyhow::bail!("DEV_DANGEROUS_LOCAL_CONTAINERS is only allowed when ENVIRONMENT=local");
+        }
+        // The Anthropic key rides into every sandbox's environment; without it
+        // the runtime has no model provider at all (`container/opencode.json`
+        // enables only `anthropic`), so sandboxed sessions would advertise no
+        // models and fail every prompt.
+        if config.anthropic_api_key.trim().is_empty() {
+            tracing::warn!("ANTHROPIC_API_KEY is unset: local sandboxes have no model provider");
         }
         let network = config.local_container_network.trim();
         if network.is_empty() {
@@ -491,26 +492,12 @@ pub async fn run() -> anyhow::Result<()> {
             docker_binary: config.local_container_docker_binary.clone(),
             image: config.local_container_image.clone(),
             network: network.to_owned(),
-            anthropic_api_key: anthropic_api_key.clone(),
+            anthropic_api_key: AnthropicApiKeySecret::new(config.anthropic_api_key.clone()),
         }))
     } else {
-        // Credential-less boot is deliberate: external sessions need no
-        // sandbox at all. A Daytona spawn without a key fails at spawn time
-        // instead, loudly.
-        if config.daytona_api_key.trim().is_empty() {
-            tracing::warn!(
-                "DAYTONA_API_KEY is unset: Daytona-backed sandboxes are unarmed; external agent sessions are unaffected"
-            );
-        }
-        HarnessContainers::Daytona(DaytonaContainerManager::new(
-            DaytonaSettings {
-                api_url: config.daytona_api_url.clone(),
-                api_key: DaytonaApiKeySecret::new(config.daytona_api_key.clone()),
-                snapshot: Snapshot::new(config.daytona_snapshot.clone()),
-                anthropic_api_key,
-            },
-            pending_commands.clone(),
-        ))
+        // No deployed sandbox provider: sandboxed sessions are declined
+        // before they are created, pointing the owner at their own runtimes.
+        HarnessContainers::Unavailable
     };
     let container_shutdown = sandbox.clone();
 
@@ -531,8 +518,10 @@ pub async fn run() -> anyhow::Result<()> {
     // agent app pins, the connector tools and the `/connectors` routes all
     // read users' connections through it. Native OAuth state shares the
     // Redis cognition's other state lives in.
+    let mut connectors_config = cognition_config.connectors_config()?;
+    connectors_config.autodesk = ai_tools::connectors_config::autodesk_config().await?;
     let connectors = connectors::composition::compose(
-        cognition_config.connectors_config()?,
+        connectors_config,
         pool.clone(),
         Arc::new(
             redis::Client::open(cognition_config.redis_host.as_ref())
@@ -609,7 +598,7 @@ pub async fn run() -> anyhow::Result<()> {
         .with_preview_mcp(
             url::Url::parse(&format!(
                 "{}/mcp",
-                macro_service_urls::PreviewGatewayUrl::new()?
+                preview_gateway_url::PreviewGatewayUrl::new()?
             ))?,
             matches!(config.environment, Environment::Local),
         )?
@@ -635,8 +624,8 @@ pub async fn run() -> anyhow::Result<()> {
 
     // Notion imports started from sessions, public MCP, and the cognition
     // routes share these jobs and hand their runs over on shutdown.
-    let import_jobs = ai_tools::ImportJobs::new();
-    let tool_context = ai_tools::build_tool_service_context_from_env(
+    let import_jobs = agent_tools::ImportJobs::new();
+    let tool_context = agent_tools::build_tool_service_context_from_env(
         pool.clone(),
         event_broker_tracker.clone(),
         import_jobs.clone(),
@@ -668,33 +657,33 @@ pub async fn run() -> anyhow::Result<()> {
     let code_scratch = tempfile::tempdir()?;
     let code_runner = match &config.deno_binary {
         Some(binary) => {
-            let runner = code_execution::outbound::deno::DenoRunner::new(
+            let runner = code_execution_outbound::deno::DenoRunner::new(
                 binary.into(),
                 code_scratch.path().to_owned(),
                 128,
             )
             .await
             .map_err(|error| anyhow::anyhow!("invalid Deno runtime: {error}"))?;
-            let runner: Arc<dyn code_execution::domain::CodeRunner> = Arc::new(runner);
+            let runner: Arc<dyn code_execution_core::CodeRunner> = Arc::new(runner);
             // One checker for every executor: each attended program is
             // type-checked before it runs.
-            let checker: Arc<dyn code_execution::domain::ProgramChecker> = Arc::new(
-                code_execution::outbound::deno::check::DenoChecker::new(
+            let checker: Arc<dyn code_execution_core::ProgramChecker> = Arc::new(
+                code_execution_outbound::deno::check::DenoChecker::new(
                     binary.into(),
                     code_scratch.path().join("checks"),
                     CODE_CHECK_SLOTS,
                     CODE_CHECK_QUEUE,
-                    code_execution::domain::Limits::default().max_source_bytes,
+                    code_execution_core::Limits::default().max_source_bytes,
                 )
                 .await
                 .map_err(|error| anyhow::anyhow!("invalid Deno type checker: {error}"))?,
             );
             // Public MCP runs get their own admission budget so external
             // clients cannot exhaust the slots agent sessions rely on.
-            let public = code_execution::domain::ExecutionService::new(
+            let public = code_execution_core::ExecutionService::new(
                 Arc::clone(&runner),
                 Arc::clone(&checker),
-                code_execution::domain::Limits {
+                code_execution_core::Limits {
                     max_running: 4,
                     max_queued: 8,
                     ..Default::default()
@@ -702,10 +691,10 @@ pub async fn run() -> anyhow::Result<()> {
             )?;
             // Routines get their own budget too, below the host's priority and
             // with a CPU limit, so unattended code can't crowd out sessions.
-            let routines = code_execution::domain::ExecutionService::new(
+            let routines = code_execution_core::ExecutionService::new(
                 Arc::clone(&runner),
                 Arc::clone(&checker),
-                code_execution::domain::Limits {
+                code_execution_core::Limits {
                     max_running: ROUTINE_CODE_SLOTS,
                     max_queued: 16,
                     max_cpu: Some(std::time::Duration::from_secs(10)),
@@ -718,10 +707,10 @@ pub async fn run() -> anyhow::Result<()> {
                 },
             )?;
             Some((
-                code_execution::domain::ExecutionService::new(
+                code_execution_core::ExecutionService::new(
                     runner,
                     Arc::clone(&checker),
-                    code_execution::domain::Limits::default(),
+                    code_execution_core::Limits::default(),
                 )?,
                 public,
                 routines,
@@ -784,7 +773,7 @@ pub async fn run() -> anyhow::Result<()> {
         Arc::clone(&notifications),
         search_service_client::SearchServiceClient::new(
             config.document_storage_service_auth_key.clone(),
-            macro_service_urls::DocumentStorageServiceUrl::new()?.to_string(),
+            document_storage_service_url::DocumentStorageServiceUrl::new()?.to_string(),
         ),
         Arc::clone(&connectors_service),
     )
@@ -878,7 +867,7 @@ pub async fn run() -> anyhow::Result<()> {
             scopes: Arc::clone(&session_scopes),
         });
     let code_executor = code_runner.as_ref().map(|(runner, _, _, _)| {
-        Arc::new(runner.clone()) as Arc<dyn code_execution::domain::ProgramExecutor>
+        Arc::new(runner.clone()) as Arc<dyn code_execution_core::ProgramExecutor>
     });
     let code_mode_enabled = code_executor.is_some();
     let execution_store: Arc<dyn agent_code_mode::domain::ExecutionStore> = Arc::new(
@@ -944,7 +933,7 @@ pub async fn run() -> anyhow::Result<()> {
             Arc::new(code_mode::images::StaticFileModelImages(
                 static_file_service_client::StaticFileServiceClient::with_timeout(
                     config.internal_api_key.clone(),
-                    macro_service_urls::StaticFileServiceUrl::new()?.to_string(),
+                    static_file_service_url::StaticFileServiceUrl::new()?.to_string(),
                     std::time::Duration::from_secs(10),
                 ),
             )),
@@ -981,7 +970,7 @@ pub async fn run() -> anyhow::Result<()> {
                 )),
             ),
             session_metadata_realtime.clone(),
-            macro_service_urls::AppServiceUrl::new()?.as_ref(),
+            app_service_url::AppServiceUrl::new()?.as_ref(),
         ),
     );
     let session_pull_requests: Arc<dyn agent_session::domain::pull_request::SessionPullRequests> =
@@ -1010,7 +999,7 @@ pub async fn run() -> anyhow::Result<()> {
             cognition: tool_context.cognition_tool_context.service.clone(),
             reviews: reviews_cell.clone(),
             gate: owner_tool_gate.clone(),
-            app_url: macro_service_urls::AppServiceUrl::new()?.as_str().into(),
+            app_url: app_service_url::AppServiceUrl::new()?.as_str().into(),
         },
     );
     // One connector for the agent and the telemetry catalog. It pools each
@@ -1083,7 +1072,10 @@ pub async fn run() -> anyhow::Result<()> {
                 aws_sdk_kms::Client::new(&aws_config),
             )),
             agent_api_keys::outbound::EntitlementKeyPlans::new(
-                ai_billing::composition::pg_entitlement_source(pool.clone()),
+                ai_billing::composition::pg_entitlement_source(
+                    pool.clone(),
+                    teams::outbound::team_repo::TeamRepositoryImpl::new(pool.clone()),
+                ),
             ),
         ));
     let inmem_manager = Arc::new(
@@ -1176,7 +1168,7 @@ pub async fn run() -> anyhow::Result<()> {
         cursor_cloud_agents::outbound::static_file_artifacts::StaticFileArtifactStore::new(
             static_file_service_client::StaticFileServiceClient::new(
                 config.internal_api_key.clone(),
-                macro_service_urls::StaticFileServiceUrl::new()?.to_string(),
+                static_file_service_url::StaticFileServiceUrl::new()?.to_string(),
             ),
         ),
     )
@@ -1334,22 +1326,22 @@ pub async fn run() -> anyhow::Result<()> {
         channels::domain::message_delivery::ChannelMessageDelivery::new(
             PgChannelsRepo::new(pool.clone()),
             SpawnedChannelEventDispatcher::new(side_effects),
-            channels::outbound::pg_channel_reference_share_permissions::PgChannelReferenceSharePermissions::new(
+            channels_outbound::pg_channel_reference_share_permissions::PgChannelReferenceSharePermissions::new(
                 pool.clone(),
                 entity_access.clone(),
             ),
             message_realtime.clone(),
-            channels::outbound::pg_agent_creations::PgAgentCreations::new(
+            channels_outbound::pg_agent_creations::PgAgentCreations::new(
                 pool.clone(),
             ),
         ),
         messages::domain::delivery::DiscussionDelivery::new(
             messages::outbound::pg_discussion_context::PgDiscussionContext(pool.clone())
                 .with_initiatives(
-                    initiative::domain::lookup::InitiativeLookup::new(
-                        initiative::outbound::PgInitiativeRepo::new(pool.clone()),
+                    project::outbound::InitiativeMessageParentReader::new(
+                        project::outbound::PgInitiativeRepo::new(pool.clone()),
                     ),
-                    ai_tools::build_properties_service(pool.clone(), entity_access.clone()),
+                    agent_tools::build_properties_service(pool.clone(), entity_access.clone()),
                 )
                 .with_crm(crm::outbound::lookup::PgCrmParentReader::new(pool.clone())),
             messages::outbound::entity_access_audience::EntityAccessMessageAudience(
@@ -1365,8 +1357,8 @@ pub async fn run() -> anyhow::Result<()> {
     let message_service: Arc<dyn messages::domain::api::MessageServiceApi> = Arc::new(
         messages::domain::service::MessageService::new(
             messages::outbound::pg_message_repo::PgMessageRepository::new(pool.clone())
-                .with_initiatives(initiative::domain::lookup::InitiativeLookup::new(
-                    initiative::outbound::PgInitiativeRepo::new(pool.clone()),
+                .with_initiatives(project::outbound::InitiativeMessageParentReader::new(
+                    project::outbound::PgInitiativeRepo::new(pool.clone()),
                 ))
                 .with_crm(crm::outbound::lookup::PgCrmParentReader::new(pool.clone())),
             messages::domain::effects::MessageEffects::new(
@@ -1378,6 +1370,7 @@ pub async fn run() -> anyhow::Result<()> {
         .with_group_recipients(channels::domain::group_mentions::ChannelGroupRecipients(
             PgChannelsRepo::new(pool.clone()),
         ))
+        .with_ephemeral_agents(bots::outbound::pg_bots_repo::PgBotsRepo::new(pool.clone()))
         .with_mention_extractor(lexical_mention_extractor::LexicalMentionExtractor::new(
             Arc::new(lexical.clone()),
         ))
@@ -1390,6 +1383,9 @@ pub async fn run() -> anyhow::Result<()> {
     let announcer = MessageAnnouncer::new(
         message_service.clone(),
         Arc::clone(&entity_access),
+        Arc::new(agent_trigger::outbound::ChannelRepoTypeLookup::new(
+            PgChannelsRepo::new(pool.clone()),
+        )),
         lexical.clone(),
     );
     let prompt_context =
@@ -1797,7 +1793,7 @@ pub async fn run() -> anyhow::Result<()> {
             log: review_log,
             harness: harness.clone(),
             context: tool_context.clone(),
-            tools: ai_tools::code_mode_tools(),
+            tools: agent_tools::code_mode_tools(),
         }),
     );
     reviews_cell
@@ -2138,8 +2134,7 @@ pub async fn run() -> anyhow::Result<()> {
         feature_flags
             .clone()
             .map(hosted_runtimes::domain::rollout::ComputerRollout::new)
-            .unwrap_or_default()
-            .with_allowlist(config.computer_rollout_allowlist()?),
+            .unwrap_or_default(),
         hosted_runtimes::domain::models::FleetAttachment::from_operator_present(
             computer_operator.is_some(),
         ),
@@ -2162,8 +2157,8 @@ pub async fn run() -> anyhow::Result<()> {
         config.cloudflare_account_id.value(),
         config.cloudflare_api_token.value(),
     ) {
-        (Some(account_id), Some(token)) => Some(jev::domain::JevClassifier::new(
-            jev::outbound::SystemOneJev::clef_flash(account_id, token)
+        (Some(account_id), Some(token)) => Some(jev_classifier::domain::JevClassifier::new(
+            jev_classifier::outbound::SystemOneJev::clef_flash(account_id, token)
                 .context("failed to configure Clef Flash")?,
             recorder.clone(),
         )),
@@ -2232,6 +2227,16 @@ pub async fn run() -> anyhow::Result<()> {
             MacroAuthorizationState::new(Arc::new(authorization_service.clone())),
         ),
     );
+    let thread_replies =
+        agent_session::inbound::axum_router::thread_replies::agent_thread_replies_router(
+            AgentSessionRouterState::new(
+                agent_session::domain::thread_replies::ThreadRepliesService::new(
+                    session_repo.clone(),
+                ),
+                entity_access.clone(),
+                MacroAuthorizationState::new(Arc::new(authorization_service.clone())),
+            ),
+        );
     let auto_archive = agent_session::inbound::axum_router::auto_archive::agent_auto_archive_router(
         AgentSessionRouterState::new(
             auto_archive_settings,
@@ -2397,6 +2402,7 @@ pub async fn run() -> anyhow::Result<()> {
             .with_session_tasks(session_task_links)
             .with_updates(updates)
             .with_auto_archive(auto_archive)
+            .with_thread_replies(thread_replies)
             .with_work_registrations(work_registrations)
             .with_tool_approvals(tool_approval_answers)
             .with_app_connections(app_connections)
@@ -2571,10 +2577,15 @@ pub async fn run() -> anyhow::Result<()> {
     let trigger_classifier = config
         .typesafe_api_key
         .value()
-        .map(jev::outbound::SystemOneJev::typesafe)
+        .map(jev_classifier::outbound::SystemOneJev::typesafe)
         .transpose()
         .context("invalid TYPESAFE_API_KEY")?
-        .map(|provider| Arc::new(jev::domain::JevClassifier::new(provider, recorder.clone())));
+        .map(|provider| {
+            Arc::new(jev_classifier::domain::JevClassifier::new(
+                provider,
+                recorder.clone(),
+            ))
+        });
 
     // Keep trigger generation in this deployment while retaining Kafka as the
     // boundary between channel events and harness commands.
@@ -2699,9 +2710,9 @@ pub async fn run() -> anyhow::Result<()> {
                         continue;
                     }
                 };
-                let span = consumer_span(message.inner(), AgentHarnessConsumerGroup::GROUP_NAME);
+                let span = consumer_span(&**message.inner(), AgentHarnessConsumerGroup::GROUP_NAME);
                 let processing = async {
-                    let kafka_message = message.inner();
+                    let kafka_message = &**message.inner();
                     let event = match message.decode_payload() {
                         Ok(DeclaredMacroEvent::AgentSessionMacroEvent(event)) => event,
                         Err(error) => {

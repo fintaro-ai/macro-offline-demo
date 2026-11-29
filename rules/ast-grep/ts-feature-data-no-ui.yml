@@ -11,14 +11,20 @@ note: |-
   with fake clients and controllers with fake capabilities; neither imports
   rendering code, including block-agent’s `ui/` and `component/` layers.
 files:
+  - apps/web/src/features/block-pr/queries/**
+  - apps/web/src/features/block-pr/primitives/**
   - apps/web/src/features/time-tracking/queries/**
   - apps/web/src/features/time-tracking/primitives/**
   - apps/web/src/features/task-templates/queries/**
   - apps/web/src/features/task-templates/primitives/**
   - apps/web/src/features/entity-appearance/queries/**
   - apps/web/src/features/entity-appearance/primitives/**
+  - apps/web/src/features/agent-feedback/queries/**
+  - apps/web/src/features/agent-feedback/primitives/**
   - apps/web/src/features/passwords/queries/**
   - apps/web/src/features/passwords/primitives/**
+  - apps/web/src/features/agent-permissions/queries/**
+  - apps/web/src/features/agent-permissions/primitives/**
   - apps/web/src/features/notifications-inbox/queries/**
   - apps/web/src/features/notifications-inbox/primitives/**
   - apps/web/src/features/channel-notification-stacks/primitives/**
@@ -62,6 +68,10 @@ files:
   - apps/web/src/features/scheduling/primitives/**
   - apps/web/src/features/usage/queries/**
   - apps/web/src/features/usage/primitives/**
+  - apps/web/src/features/contracts/core/**
+  - apps/web/src/features/contracts/context/**
+  - apps/web/src/features/contracts/queries/**
+  - apps/web/src/features/contracts/primitives/**
   - apps/web/src/features/crm/queries/**
   - apps/web/src/features/crm/primitives/**
   - apps/web/src/features/slack-import/queries/**
@@ -105,6 +115,7 @@ files:
   - apps/web/src/features/auth/queries/**
   - apps/web/src/features/block-form/queries/**
   - apps/web/src/features/block-form/primitives/**
+  - apps/web/src/features/prompt-block/primitives/**
 rule:
   kind: string
   regex: ^['"](solid-js/web|@ui|@components/|(\.\./)+(components|views|ui|component)(/|['"]))

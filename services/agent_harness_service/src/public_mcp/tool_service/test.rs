@@ -11,6 +11,56 @@ fn empty_service() -> AuthenticatedToolService<()> {
         url::Url::parse("https://static-file-service.macro.com").unwrap(),
         McpAnalytics::disabled(),
     )
+    .with_agent_setup(Arc::new(crate::public_mcp::setup_prompt::UnknownSetup))
+}
+
+/// The service as it runs while agent-led setup is switched off.
+fn service_without_setup() -> AuthenticatedToolService<()> {
+    AuthenticatedToolService::new(
+        Arc::new(AsyncToolCollection::new()),
+        (),
+        "https://macro.com".to_owned(),
+        url::Url::parse("https://static-file-service.macro.com").unwrap(),
+    )
+}
+
+#[tokio::test]
+async fn with_setup_off_mcp_clients_get_exactly_what_they_got_before() {
+    let info = service_without_setup().get_info();
+
+    assert!(info.capabilities.prompts.is_none());
+    assert_eq!(
+        info.instructions.as_deref(),
+        Some(
+            format!(
+                "{LEGACY_INSTRUCTIONS_PREAMBLE}\n\n{}",
+                prompt::legacy_mcp_instructions("https://macro.com")
+            )
+            .as_str()
+        )
+    );
+    let instructions = info.instructions.unwrap_or_default();
+    // Main's text, written out so a change to the constant can't hide drift.
+    assert!(instructions.starts_with(
+        "This server provides tools for interacting with a user's Macro workspace. \
+         Use ContentSearch and NameSearch to find entities. \
+         Use ReadContent and ReadMetadata for documents, ReadAgentSession for agent-session conversations. \
+         Use ReadChannelMessages, ReadChannelThread, and ReadChannelMessageContext"
+    ));
+    assert!(!instructions.contains("ReadThread"));
+    assert!(!instructions.contains("SetupGetState"));
+}
+
+#[tokio::test]
+async fn with_setup_on_the_setup_prompt_is_offered() {
+    let info = empty_service().get_info();
+
+    assert!(info.capabilities.prompts.is_some());
+    assert!(
+        info.instructions
+            .unwrap_or_default()
+            .contains("SetupGetState")
+    );
 }
 
 #[tokio::test]
@@ -55,7 +105,7 @@ async fn server_instructions_describe_available_workflows() {
         .expect("server should provide MCP instructions");
 
     for expected_text in [
-        "Macro workspace",
+        "Macro is the person's work hub",
         "ContentSearch",
         "NameSearch",
         "ReadContent",
@@ -64,7 +114,7 @@ async fn server_instructions_describe_available_workflows() {
         "ReadChannelMessages",
         "ReadChannelThread",
         "ReadChannelMessageContext",
-        "downloadable URLs",
+        "download URLs",
         "CreateDocument",
         "ListEntities",
         "ListSkills",
@@ -75,6 +125,17 @@ async fn server_instructions_describe_available_workflows() {
             "instructions should mention {expected_text}"
         );
     }
+}
+
+#[tokio::test]
+async fn server_instructions_only_name_tools_the_server_has() {
+    let instructions = empty_service()
+        .get_info()
+        .instructions
+        .expect("server should provide MCP instructions");
+
+    // MCP has no ReadThread tool; naming it sends agents to a dead end.
+    assert!(!instructions.contains("ReadThread"));
 }
 
 #[tokio::test]
@@ -118,7 +179,7 @@ async fn empty_toolset_lists_no_tools() {
 /// newly added tool can't quietly regress the submission.
 #[test]
 fn tools_hidden_from_chatgpt_still_exist() {
-    let tools = ai_tools::tools_for(ai_tools::AiHost::Mcp);
+    let tools = agent_tools::tools_for(agent_tools::AiHost::Mcp);
     for name in HIDDEN_FROM_CHATGPT {
         assert!(tools.toolset.tools.contains_key(name), "{name} was renamed");
     }
@@ -126,7 +187,7 @@ fn tools_hidden_from_chatgpt_still_exist() {
 
 #[test]
 fn every_exposed_tool_meets_directory_requirements() {
-    let tools = ai_tools::tools_for(ai_tools::AiHost::Mcp);
+    let tools = agent_tools::tools_for(agent_tools::AiHost::Mcp);
     assert!(
         !tools.toolset.tools.is_empty(),
         "the MCP toolset should not be empty"
@@ -284,7 +345,7 @@ mod code_mode {
         body::{Body, to_bytes},
         http::Request,
     };
-    use code_execution::domain::ExecuteRequest;
+    use code_execution_core::ExecuteRequest;
     use rmcp::model::ProtocolVersion;
     use rmcp::transport::streamable_http_server::{
         StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
@@ -312,6 +373,7 @@ mod code_mode {
             caller: &ToolCaller,
             session: Option<uuid::Uuid>,
             request: ExecuteRequest,
+            _: Option<code_execution::domain::Unattended>,
             _: CancellationToken,
         ) -> Result<UserExecutionReceipt, CodeModeError> {
             self.1.lock().unwrap().push(caller.clone());
@@ -698,7 +760,7 @@ mod code_mode {
         let words: BTreeSet<&str> = instructions
             .split(|c: char| !c.is_ascii_alphanumeric())
             .collect();
-        ai_tools::tools_for(ai_tools::AiHost::Mcp)
+        agent_tools::tools_for(agent_tools::AiHost::Mcp)
             .toolset
             .tools
             .keys()
@@ -733,7 +795,7 @@ mod code_mode {
         // What production lists in standard mode (`list_tools`' ChatGPT
         // filter): the HTTP test catalog only stands in for it, so a new
         // filter there must be mirrored here.
-        let direct_tools: BTreeSet<String> = ai_tools::tools_for(ai_tools::AiHost::Mcp)
+        let direct_tools: BTreeSet<String> = agent_tools::tools_for(agent_tools::AiHost::Mcp)
             .toolset
             .tools
             .keys()
@@ -821,6 +883,9 @@ mod code_mode {
         assert!(code_mode_instructions.contains("ExecuteCode"));
         assert!(code_mode_instructions.contains("DescribeCodeTools"));
         assert!(code_mode_instructions.contains("Never guess an SDK method"));
+        assert!(code_mode_instructions.contains("When ReadCodeDocs answers a symbol unknown"));
+        assert!(code_mode_instructions.contains("Never inspect the SDK at runtime"));
+        assert!(code_mode_instructions.contains("Never choose who can see or own"));
         for leaked in [
             "NameSearch",
             "ReadContent",
@@ -1093,8 +1158,8 @@ mod code_mode {
             _: &MacroUserIdStr<'static>,
             _: &ToolCaller,
             _: Option<uuid::Uuid>,
-        ) -> Result<code_execution::domain::RunEnvironment, CodeModeError> {
-            Ok(code_execution::domain::RunEnvironment::default())
+        ) -> Result<code_execution_core::RunEnvironment, CodeModeError> {
+            Ok(code_execution_core::RunEnvironment::default())
         }
     }
 
@@ -1109,14 +1174,14 @@ mod code_mode {
             .unwrap();
         assert!(path.status.success(), "Deno 2.9.6 must be on PATH");
         let binary: std::path::PathBuf = String::from_utf8(path.stdout).unwrap().trim().into();
-        let deno = code_execution::outbound::deno::DenoRunner::new(
+        let deno = code_execution_outbound::deno::DenoRunner::new(
             binary.clone(),
             scratch.path().join("runs"),
             128,
         )
         .await
         .unwrap();
-        let checker = code_execution::outbound::deno::check::DenoChecker::new(
+        let checker = code_execution_outbound::deno::check::DenoChecker::new(
             binary,
             scratch.path().join("checks"),
             1,
@@ -1125,15 +1190,16 @@ mod code_mode {
         )
         .await
         .unwrap();
-        let runner = code_execution::domain::ExecutionService::new(
+        let runner = code_execution_core::ExecutionService::new(
             Arc::new(deno),
             Arc::new(checker),
-            code_execution::domain::Limits::default(),
+            code_execution_core::Limits::default(),
         )
         .unwrap();
         let app = app(Arc::new(agent_code_mode::domain::UserCodeModeService::new(
             Arc::new(runner),
             Arc::new(NoCredentials),
+            agent_code_mode::domain::UserCodeModeHost::PublicMcp,
         )));
 
         let succeeded = rpc(

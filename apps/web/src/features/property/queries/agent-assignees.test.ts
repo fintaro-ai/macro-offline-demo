@@ -11,6 +11,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fixture = vi.hoisted(() => ({
   agents: [] as Agent[],
   bots: [] as Bot[],
+  identities: {} as Record<
+    string,
+    { name: string; handle: string; avatarUrl?: string }
+  >,
+  offline: new Set<string>(),
   pending: false,
   codexRollout: false,
   cursorRollout: false,
@@ -41,6 +46,9 @@ vi.mock('@queries/agents/agents', () => ({
     },
   }),
 }));
+vi.mock('@queries/agents/offline-runtimes', () => ({
+  useOfflineAgentBotIds: () => () => fixture.offline,
+}));
 vi.mock('@queries/bots/bots', () => ({
   useBotsQuery: () => ({
     isPending: false,
@@ -48,6 +56,10 @@ vi.mock('@queries/bots/bots', () => ({
       return fixture.bots;
     },
   }),
+}));
+
+vi.mock('@queries/bots/graphql-bots', () => ({
+  createBotIdentities: () => (id: string) => fixture.identities[id],
 }));
 
 import { useAgentAssignees } from './agent-assignees';
@@ -77,6 +89,8 @@ function agent(id: string, overrides: Partial<Bot> = {}): Agent {
 beforeEach(() => {
   fixture.agents = [];
   fixture.bots = [];
+  fixture.identities = {};
+  fixture.offline = new Set();
   fixture.pending = false;
   fixture.codexRollout = false;
   fixture.cursorRollout = false;
@@ -106,6 +120,30 @@ describe('task agent assignees', () => {
         email: '@research',
         photoUrl: 'https://example.com/avatar.png',
       });
+      dispose();
+    });
+  });
+
+  it('names an agent and shows its picture as they are now', () => {
+    const owned = agent('owned');
+    fixture.agents = [owned];
+    fixture.bots = [owned.bot];
+    fixture.identities = {
+      owned: {
+        name: 'Renamed agent',
+        handle: 'renamed',
+        avatarUrl: 'https://example.com/new.png',
+      },
+    };
+    createRoot((dispose) => {
+      expect(useAgentAssignees(() => true)()).toEqual([
+        {
+          id: 'bot|owned',
+          name: 'Renamed agent',
+          email: '@renamed',
+          photoUrl: 'https://example.com/new.png',
+        },
+      ]);
       dispose();
     });
   });

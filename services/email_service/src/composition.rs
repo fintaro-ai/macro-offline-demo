@@ -1,5 +1,6 @@
 //! Shared composition for the HTTP API and background workers.
 
+pub(crate) mod agent_mailboxes;
 pub(crate) mod api;
 pub mod workers;
 
@@ -20,7 +21,6 @@ use email::{
 };
 use feature_flags::outbound::posthog::PostHogFeatureFlags;
 use macro_event_broker::{KafkaEventPublisher, MacroEventBrokerService};
-use tokio_util::task::TaskTracker;
 
 /// The contacts queue every email path publishes through: legacy messages
 /// always, list-aware ones only once `contacts-list-writes` is on.
@@ -48,7 +48,7 @@ pub type InboxLifecycle = email::domain::mailbox::lifecycle::InboxLifecycleServi
     crate::outbound::inbox_lifecycle::InboxLifecycleClients,
 >;
 pub fn inbox_lifecycle(
-    outlook: email_api_client::OutlookApiClientRepository,
+    outlook: email_api_client_outbound::OutlookApiClientRepository,
     db: sqlx::PgPool,
     auth: authentication_service_client::AuthServiceClient,
     queue: sqs_client::SQS,
@@ -70,7 +70,7 @@ pub type InboxHealth = InboxHealthService<
     PgInboxHealth,
     ProviderInboxHealth<
         MicrosoftTokens,
-        MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
+        MacroEventBrokerService<KafkaEventPublisher, macro_event_broker::TrackedSpawner>,
         ContactsProducer,
     >,
 >;
@@ -81,7 +81,7 @@ pub fn inbox_health(
     auth: authentication_service_client::AuthServiceClient,
     redis: crate::util::redis::RedisClient,
     queue: sqs_client::SQS,
-    broker: MacroEventBrokerService<KafkaEventPublisher, TaskTracker>,
+    broker: MacroEventBrokerService<KafkaEventPublisher, macro_event_broker::TrackedSpawner>,
     contacts: std::sync::Arc<ContactsProducer>,
 ) -> InboxHealth {
     InboxHealthService::new(
@@ -113,7 +113,7 @@ pub fn read_receipts(
     db: sqlx::PgPool,
     environment: macro_env::Environment,
 ) -> anyhow::Result<ReadReceipts> {
-    let base = macro_service_urls::EmailServiceUrl::new_for_environment(environment)?;
+    let base = email_service_url::EmailServiceUrl::new_for_environment(environment)?;
     Ok(email::domain::read_receipts::ReadReceiptService::new(
         email::outbound::read_receipts_pg::ReadReceiptPgRepository(db),
         email::domain::read_receipts::PixelUrlPrefix::new(base.as_str()),

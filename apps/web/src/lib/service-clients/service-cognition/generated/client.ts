@@ -8,6 +8,7 @@ import type {
   ActivityErrorBody,
   ActivityReports,
   AddServerRequest,
+  AgentSpendResponse,
   BrowseConnectorCatalogParams,
   CallToolRequest,
   CallToolResponse,
@@ -16,18 +17,23 @@ import type {
   ChatHistoryBatchMessagesRequest,
   ChatMessageError,
   CompleteOnboardingRequest,
+  ConnectDialpadRequest,
+  ConnectDialpadResponse,
   Connector,
   ConnectorKind,
   ConnectorOauthCallbackParams,
   ConnectStep,
-  CreateChatRequest,
   CreateConfirmedCalendarEvent200,
   CreateConfirmedCalendarEventBody,
+  CreateDatabaseSyncRequest,
   DatabaseQueryAnswer,
   DatabaseQueryRequest,
+  DatabaseSync,
+  DatabaseSyncSources,
   DecisionErrorBody,
   DecisionRequest,
   DecisionResponse,
+  DialpadConnectionResponse,
   DismissedPrompts,
   DocumentTextPart,
   ErrorBody,
@@ -37,17 +43,19 @@ import type {
   GenerateImageRequest,
   GenerateImageResponse,
   GenericErrorResponse,
+  GetAgentSpendHandlerParams,
   GetBatchPreviewRequest,
   GetBatchPreviewResponse,
   GetChatPermissionsResponse,
   GetChatResponse,
   GetChatsForAttachmentResponse,
   GetUserActivityParams,
-  HttpSendChatMessageRequest,
   ImportEntitiesResponse,
+  ImportErrorBody,
   ImportNotionPageRequest,
   ImportNotionPageResponse,
   ImportSource,
+  ListDatabaseSyncsResponse,
   ListImportEntitiesParams,
   ListSkillsParams,
   MemoryErrorBody,
@@ -56,12 +64,11 @@ import type {
   OnboardingRow,
   OnboardingState,
   PatchChatRequest,
+  PlanWorkspaceImportRequest,
   ReadActivityResponse,
   ReadMyActivityParams,
-  RejectToolCallRequest,
   RunImportOutcome,
   RunImportRequest,
-  SendChatMessageResponse,
   SendConfirmedEmail200,
   SendConfirmedEmailBody,
   SetPricingRequest,
@@ -71,7 +78,6 @@ import type {
   StopChatStreamError,
   StopChatStreamRequest,
   StopChatStreamResponse,
-  StringIDResponse,
   StructuredCompletionError,
   StructuredCompletionRequest,
   StructuredCompletionResponse,
@@ -79,8 +85,6 @@ import type {
   TrackImportEntityResponse,
   UpdateConnectorRequest,
   UpdateExplicitMemoryRequest,
-  UpdateToolCallRequest,
-  UpdateToolResponseRequest,
   UsageRequest,
   UsageSummary,
   WebErrorBody,
@@ -157,6 +161,89 @@ export const readMyActivity = async (
     status: res.status,
     headers: res.headers,
   } as readMyActivityResponse;
+};
+
+/**
+ * @summary An agent account's AI spend, bucketed by UTC day (last 30 days), ISO week
+(last 26), month (last 12), or year (last 5). Readable by the agent itself
+and by owners and admins of a team it belongs to, behind the
+`enable-agent-dashboards` flag; anyone else gets 404.
+ */
+export type getAgentSpendHandlerResponse200 = {
+  data: AgentSpendResponse;
+  status: 200;
+};
+
+export type getAgentSpendHandlerResponse400 = {
+  data: void;
+  status: 400;
+};
+
+export type getAgentSpendHandlerResponse404 = {
+  data: ErrorBody;
+  status: 404;
+};
+
+export type getAgentSpendHandlerResponse500 = {
+  data: ErrorBody;
+  status: 500;
+};
+
+export type getAgentSpendHandlerResponseSuccess =
+  getAgentSpendHandlerResponse200 & {
+    headers: Headers;
+  };
+export type getAgentSpendHandlerResponseError = (
+  | getAgentSpendHandlerResponse400
+  | getAgentSpendHandlerResponse404
+  | getAgentSpendHandlerResponse500
+) & {
+  headers: Headers;
+};
+
+export type getAgentSpendHandlerResponse =
+  | getAgentSpendHandlerResponseSuccess
+  | getAgentSpendHandlerResponseError;
+
+export const getGetAgentSpendHandlerUrl = (
+  agentId: string,
+  params?: GetAgentSpendHandlerParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/ai-cost/agents/${agentId}/spend?${stringifiedParams}`
+    : `/ai-cost/agents/${agentId}/spend`;
+};
+
+export const getAgentSpendHandler = async (
+  agentId: string,
+  params?: GetAgentSpendHandlerParams,
+  options?: RequestInit
+): Promise<getAgentSpendHandlerResponse> => {
+  const res = await fetch(getGetAgentSpendHandlerUrl(agentId, params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAgentSpendHandlerResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getAgentSpendHandlerResponse;
 };
 
 /**
@@ -584,69 +671,6 @@ export const permanentlyDeleteChat = async (
 };
 
 /**
- * @summary Create a new chat.
- */
-export type createChatResponse200 = {
-  data: StringIDResponse;
-  status: 200;
-};
-
-export type createChatResponse401 = {
-  data: string;
-  status: 401;
-};
-
-export type createChatResponse403 = {
-  data: string;
-  status: 403;
-};
-
-export type createChatResponse500 = {
-  data: string;
-  status: 500;
-};
-
-export type createChatResponseSuccess = createChatResponse200 & {
-  headers: Headers;
-};
-export type createChatResponseError = (
-  | createChatResponse401
-  | createChatResponse403
-  | createChatResponse500
-) & {
-  headers: Headers;
-};
-
-export type createChatResponse =
-  | createChatResponseSuccess
-  | createChatResponseError;
-
-export const getCreateChatUrl = () => {
-  return `/chats`;
-};
-
-export const createChat = async (
-  createChatRequest: CreateChatRequest,
-  options?: RequestInit
-): Promise<createChatResponse> => {
-  const res = await fetch(getCreateChatUrl(), {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(createChatRequest),
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: createChatResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as createChatResponse;
-};
-
-/**
  * @summary Retrieves chat history for a specific chat ID
  */
 export type getChatHistoryHandlerResponse200 = {
@@ -826,61 +850,6 @@ export const getChat = async (
 };
 
 /**
- * @summary Copy a chat and its messages into a new chat.
- */
-export type copyChatResponse200 = {
-  data: StringIDResponse;
-  status: 200;
-};
-
-export type copyChatResponse401 = {
-  data: string;
-  status: 401;
-};
-
-export type copyChatResponse404 = {
-  data: string;
-  status: 404;
-};
-
-export type copyChatResponse500 = {
-  data: string;
-  status: 500;
-};
-
-export type copyChatResponseSuccess = copyChatResponse200 & {
-  headers: Headers;
-};
-export type copyChatResponseError = (
-  | copyChatResponse401
-  | copyChatResponse404
-  | copyChatResponse500
-) & {
-  headers: Headers;
-};
-
-export type copyChatResponse = copyChatResponseSuccess | copyChatResponseError;
-
-export const getCopyChatUrl = (chatId: string) => {
-  return `/chats/${chatId}/copy`;
-};
-
-export const copyChat = async (
-  chatId: string,
-  options?: RequestInit
-): Promise<copyChatResponse> => {
-  const res = await fetch(getCopyChatUrl(chatId), {
-    ...options,
-    method: 'POST',
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: copyChatResponse['data'] = body ? JSON.parse(body) : {};
-  return { data, status: res.status, headers: res.headers } as copyChatResponse;
-};
-
-/**
  * @summary Get the share permissions for a chat.
  */
 export type getChatPermissionsResponse200 = {
@@ -1004,6 +973,11 @@ export type callToolResponse400 = {
   status: 400;
 };
 
+export type callToolResponse403 = {
+  data: string;
+  status: 403;
+};
+
 export type callToolResponse404 = {
   data: string;
   status: 404;
@@ -1019,6 +993,7 @@ export type callToolResponseSuccess = callToolResponse200 & {
 };
 export type callToolResponseError = (
   | callToolResponse400
+  | callToolResponse403
   | callToolResponse404
   | callToolResponse500
 ) & {
@@ -1047,187 +1022,6 @@ export const callTool = async (
 
   const data: callToolResponse['data'] = body ? JSON.parse(body) : {};
   return { data, status: res.status, headers: res.headers } as callToolResponse;
-};
-
-/**
- * @summary Reject a pending tool call.
- */
-export type rejectToolCallResponse200 = {
-  data: void;
-  status: 200;
-};
-
-export type rejectToolCallResponse404 = {
-  data: string;
-  status: 404;
-};
-
-export type rejectToolCallResponse500 = {
-  data: string;
-  status: 500;
-};
-
-export type rejectToolCallResponseSuccess = rejectToolCallResponse200 & {
-  headers: Headers;
-};
-export type rejectToolCallResponseError = (
-  | rejectToolCallResponse404
-  | rejectToolCallResponse500
-) & {
-  headers: Headers;
-};
-
-export type rejectToolCallResponse =
-  | rejectToolCallResponseSuccess
-  | rejectToolCallResponseError;
-
-export const getRejectToolCallUrl = (chatId: string) => {
-  return `/chats/${chatId}/tool/reject`;
-};
-
-export const rejectToolCall = async (
-  chatId: string,
-  rejectToolCallRequest: RejectToolCallRequest,
-  options?: RequestInit
-): Promise<rejectToolCallResponse> => {
-  const res = await fetch(getRejectToolCallUrl(chatId), {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(rejectToolCallRequest),
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: rejectToolCallResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as rejectToolCallResponse;
-};
-
-/**
- * @summary Update a tool response.
- */
-export type updateToolResponseResponse200 = {
-  data: void;
-  status: 200;
-};
-
-export type updateToolResponseResponse404 = {
-  data: string;
-  status: 404;
-};
-
-export type updateToolResponseResponse500 = {
-  data: string;
-  status: 500;
-};
-
-export type updateToolResponseResponseSuccess =
-  updateToolResponseResponse200 & {
-    headers: Headers;
-  };
-export type updateToolResponseResponseError = (
-  | updateToolResponseResponse404
-  | updateToolResponseResponse500
-) & {
-  headers: Headers;
-};
-
-export type updateToolResponseResponse =
-  | updateToolResponseResponseSuccess
-  | updateToolResponseResponseError;
-
-export const getUpdateToolResponseUrl = (chatId: string) => {
-  return `/chats/${chatId}/tool/response/update`;
-};
-
-export const updateToolResponse = async (
-  chatId: string,
-  updateToolResponseRequest: UpdateToolResponseRequest,
-  options?: RequestInit
-): Promise<updateToolResponseResponse> => {
-  const res = await fetch(getUpdateToolResponseUrl(chatId), {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(updateToolResponseRequest),
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: updateToolResponseResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as updateToolResponseResponse;
-};
-
-/**
- * @summary Update a tool call's arguments after validation.
- */
-export type updateToolCallResponse200 = {
-  data: void;
-  status: 200;
-};
-
-export type updateToolCallResponse400 = {
-  data: string;
-  status: 400;
-};
-
-export type updateToolCallResponse404 = {
-  data: string;
-  status: 404;
-};
-
-export type updateToolCallResponse500 = {
-  data: string;
-  status: 500;
-};
-
-export type updateToolCallResponseSuccess = updateToolCallResponse200 & {
-  headers: Headers;
-};
-export type updateToolCallResponseError = (
-  | updateToolCallResponse400
-  | updateToolCallResponse404
-  | updateToolCallResponse500
-) & {
-  headers: Headers;
-};
-
-export type updateToolCallResponse =
-  | updateToolCallResponseSuccess
-  | updateToolCallResponseError;
-
-export const getUpdateToolCallUrl = (chatId: string) => {
-  return `/chats/${chatId}/tool/update`;
-};
-
-export const updateToolCall = async (
-  chatId: string,
-  updateToolCallRequest: UpdateToolCallRequest,
-  options?: RequestInit
-): Promise<updateToolCallResponse> => {
-  const res = await fetch(getUpdateToolCallUrl(chatId), {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(updateToolCallRequest),
-  });
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: updateToolCallResponse['data'] = body ? JSON.parse(body) : {};
-  return {
-    data,
-    status: res.status,
-    headers: res.headers,
-  } as updateToolCallResponse;
 };
 
 export type getCitationHandlerResponse200 = {
@@ -1847,6 +1641,432 @@ export const generateDatabaseQuery = async (
     status: res.status,
     headers: res.headers,
   } as generateDatabaseQueryResponse;
+};
+
+/**
+ * @summary Create a database, named after the source, whose one table is synced
+with it. Retrying with the same `id` answers the first attempt's sync.
+ */
+export type createSyncedDatabaseResponse201 = {
+  data: DatabaseSync;
+  status: 201;
+};
+
+export type createSyncedDatabaseResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type createSyncedDatabaseResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type createSyncedDatabaseResponse409 = {
+  data: ErrorResponse;
+  status: 409;
+};
+
+export type createSyncedDatabaseResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type createSyncedDatabaseResponse502 = {
+  data: ErrorResponse;
+  status: 502;
+};
+
+export type createSyncedDatabaseResponseSuccess =
+  createSyncedDatabaseResponse201 & {
+    headers: Headers;
+  };
+export type createSyncedDatabaseResponseError = (
+  | createSyncedDatabaseResponse401
+  | createSyncedDatabaseResponse404
+  | createSyncedDatabaseResponse409
+  | createSyncedDatabaseResponse500
+  | createSyncedDatabaseResponse502
+) & {
+  headers: Headers;
+};
+
+export type createSyncedDatabaseResponse =
+  | createSyncedDatabaseResponseSuccess
+  | createSyncedDatabaseResponseError;
+
+export const getCreateSyncedDatabaseUrl = () => {
+  return `/databases/syncs`;
+};
+
+export const createSyncedDatabase = async (
+  createDatabaseSyncRequest: CreateDatabaseSyncRequest,
+  options?: RequestInit
+): Promise<createSyncedDatabaseResponse> => {
+  const res = await fetch(getCreateSyncedDatabaseUrl(), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(createDatabaseSyncRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createSyncedDatabaseResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as createSyncedDatabaseResponse;
+};
+
+/**
+ * @summary What the caller can sync a table from: whether Granola is connected,
+and the Notion data sources their connection can read.
+ */
+export type listDatabaseSyncSourcesResponse200 = {
+  data: DatabaseSyncSources;
+  status: 200;
+};
+
+export type listDatabaseSyncSourcesResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type listDatabaseSyncSourcesResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type listDatabaseSyncSourcesResponse502 = {
+  data: ErrorResponse;
+  status: 502;
+};
+
+export type listDatabaseSyncSourcesResponseSuccess =
+  listDatabaseSyncSourcesResponse200 & {
+    headers: Headers;
+  };
+export type listDatabaseSyncSourcesResponseError = (
+  | listDatabaseSyncSourcesResponse401
+  | listDatabaseSyncSourcesResponse500
+  | listDatabaseSyncSourcesResponse502
+) & {
+  headers: Headers;
+};
+
+export type listDatabaseSyncSourcesResponse =
+  | listDatabaseSyncSourcesResponseSuccess
+  | listDatabaseSyncSourcesResponseError;
+
+export const getListDatabaseSyncSourcesUrl = () => {
+  return `/databases/syncs/sources`;
+};
+
+export const listDatabaseSyncSources = async (
+  options?: RequestInit
+): Promise<listDatabaseSyncSourcesResponse> => {
+  const res = await fetch(getListDatabaseSyncSourcesUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDatabaseSyncSourcesResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listDatabaseSyncSourcesResponse;
+};
+
+/**
+ * @summary The database's syncs.
+ */
+export type listDatabaseSyncsResponse200 = {
+  data: ListDatabaseSyncsResponse;
+  status: 200;
+};
+
+export type listDatabaseSyncsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type listDatabaseSyncsResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type listDatabaseSyncsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type listDatabaseSyncsResponseSuccess = listDatabaseSyncsResponse200 & {
+  headers: Headers;
+};
+export type listDatabaseSyncsResponseError = (
+  | listDatabaseSyncsResponse401
+  | listDatabaseSyncsResponse403
+  | listDatabaseSyncsResponse500
+) & {
+  headers: Headers;
+};
+
+export type listDatabaseSyncsResponse =
+  | listDatabaseSyncsResponseSuccess
+  | listDatabaseSyncsResponseError;
+
+export const getListDatabaseSyncsUrl = (id: string) => {
+  return `/databases/${id}/syncs`;
+};
+
+export const listDatabaseSyncs = async (
+  id: string,
+  options?: RequestInit
+): Promise<listDatabaseSyncsResponse> => {
+  const res = await fetch(getListDatabaseSyncsUrl(id), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDatabaseSyncsResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listDatabaseSyncsResponse;
+};
+
+/**
+ * @summary Add a table synced with a source to the database. Its writes act with
+the caller's access. Retrying with the same `id` answers the first
+attempt's sync.
+ */
+export type createDatabaseSyncResponse201 = {
+  data: DatabaseSync;
+  status: 201;
+};
+
+export type createDatabaseSyncResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type createDatabaseSyncResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type createDatabaseSyncResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type createDatabaseSyncResponse409 = {
+  data: ErrorResponse;
+  status: 409;
+};
+
+export type createDatabaseSyncResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type createDatabaseSyncResponse502 = {
+  data: ErrorResponse;
+  status: 502;
+};
+
+export type createDatabaseSyncResponseSuccess =
+  createDatabaseSyncResponse201 & {
+    headers: Headers;
+  };
+export type createDatabaseSyncResponseError = (
+  | createDatabaseSyncResponse401
+  | createDatabaseSyncResponse403
+  | createDatabaseSyncResponse404
+  | createDatabaseSyncResponse409
+  | createDatabaseSyncResponse500
+  | createDatabaseSyncResponse502
+) & {
+  headers: Headers;
+};
+
+export type createDatabaseSyncResponse =
+  | createDatabaseSyncResponseSuccess
+  | createDatabaseSyncResponseError;
+
+export const getCreateDatabaseSyncUrl = (id: string) => {
+  return `/databases/${id}/syncs`;
+};
+
+export const createDatabaseSync = async (
+  id: string,
+  createDatabaseSyncRequest: CreateDatabaseSyncRequest,
+  options?: RequestInit
+): Promise<createDatabaseSyncResponse> => {
+  const res = await fetch(getCreateDatabaseSyncUrl(id), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(createDatabaseSyncRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createDatabaseSyncResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as createDatabaseSyncResponse;
+};
+
+/**
+ * @summary Stop a sync. Its table and rows stay as they are.
+ */
+export type deleteDatabaseSyncResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteDatabaseSyncResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type deleteDatabaseSyncResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type deleteDatabaseSyncResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type deleteDatabaseSyncResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type deleteDatabaseSyncResponseSuccess =
+  deleteDatabaseSyncResponse204 & {
+    headers: Headers;
+  };
+export type deleteDatabaseSyncResponseError = (
+  | deleteDatabaseSyncResponse401
+  | deleteDatabaseSyncResponse403
+  | deleteDatabaseSyncResponse404
+  | deleteDatabaseSyncResponse500
+) & {
+  headers: Headers;
+};
+
+export type deleteDatabaseSyncResponse =
+  | deleteDatabaseSyncResponseSuccess
+  | deleteDatabaseSyncResponseError;
+
+export const getDeleteDatabaseSyncUrl = (id: string, syncId: string) => {
+  return `/databases/${id}/syncs/${syncId}`;
+};
+
+export const deleteDatabaseSync = async (
+  id: string,
+  syncId: string,
+  options?: RequestInit
+): Promise<deleteDatabaseSyncResponse> => {
+  const res = await fetch(getDeleteDatabaseSyncUrl(id, syncId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteDatabaseSyncResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteDatabaseSyncResponse;
+};
+
+/**
+ * @summary Run a sync as soon as a worker is free.
+ */
+export type runDatabaseSyncResponse202 = {
+  data: void;
+  status: 202;
+};
+
+export type runDatabaseSyncResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type runDatabaseSyncResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type runDatabaseSyncResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type runDatabaseSyncResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type runDatabaseSyncResponseSuccess = runDatabaseSyncResponse202 & {
+  headers: Headers;
+};
+export type runDatabaseSyncResponseError = (
+  | runDatabaseSyncResponse401
+  | runDatabaseSyncResponse403
+  | runDatabaseSyncResponse404
+  | runDatabaseSyncResponse500
+) & {
+  headers: Headers;
+};
+
+export type runDatabaseSyncResponse =
+  | runDatabaseSyncResponseSuccess
+  | runDatabaseSyncResponseError;
+
+export const getRunDatabaseSyncUrl = (id: string, syncId: string) => {
+  return `/databases/${id}/syncs/${syncId}/run`;
+};
+
+export const runDatabaseSync = async (
+  id: string,
+  syncId: string,
+  options?: RequestInit
+): Promise<runDatabaseSyncResponse> => {
+  const res = await fetch(getRunDatabaseSyncUrl(id, syncId), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: runDatabaseSyncResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as runDatabaseSyncResponse;
 };
 
 export type decisionsResponse200 = {
@@ -2723,6 +2943,320 @@ export const cancelWorkspaceHandler = async (
 };
 
 /**
+ * @summary The authenticated user's Dialpad call sync.
+ */
+export type getDialpadConnectionResponse200 = {
+  data: DialpadConnectionResponse;
+  status: 200;
+};
+
+export type getDialpadConnectionResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type getDialpadConnectionResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getDialpadConnectionResponseSuccess =
+  getDialpadConnectionResponse200 & {
+    headers: Headers;
+  };
+export type getDialpadConnectionResponseError = (
+  | getDialpadConnectionResponse401
+  | getDialpadConnectionResponse500
+) & {
+  headers: Headers;
+};
+
+export type getDialpadConnectionResponse =
+  | getDialpadConnectionResponseSuccess
+  | getDialpadConnectionResponseError;
+
+export const getGetDialpadConnectionUrl = () => {
+  return `/integrations/dialpad/connection`;
+};
+
+export const getDialpadConnection = async (
+  options?: RequestInit
+): Promise<getDialpadConnectionResponse> => {
+  const res = await fetch(getGetDialpadConnectionUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getDialpadConnectionResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getDialpadConnectionResponse;
+};
+
+/**
+ * @summary Start connecting Dialpad through Macro Connect.
+ */
+export type connectDialpadResponse200 = {
+  data: ConnectDialpadResponse;
+  status: 200;
+};
+
+export type connectDialpadResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type connectDialpadResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type connectDialpadResponse501 = {
+  data: ErrorResponse;
+  status: 501;
+};
+
+export type connectDialpadResponseSuccess = connectDialpadResponse200 & {
+  headers: Headers;
+};
+export type connectDialpadResponseError = (
+  | connectDialpadResponse401
+  | connectDialpadResponse500
+  | connectDialpadResponse501
+) & {
+  headers: Headers;
+};
+
+export type connectDialpadResponse =
+  | connectDialpadResponseSuccess
+  | connectDialpadResponseError;
+
+export const getConnectDialpadUrl = () => {
+  return `/integrations/dialpad/connection`;
+};
+
+export const connectDialpad = async (
+  connectDialpadRequest: ConnectDialpadRequest,
+  options?: RequestInit
+): Promise<connectDialpadResponse> => {
+  const res = await fetch(getConnectDialpadUrl(), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(connectDialpadRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: connectDialpadResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as connectDialpadResponse;
+};
+
+/**
+ * @summary Stop syncing Dialpad calls and remove the Dialpad connection. Imported
+calls stay; the grant at Dialpad is not revoked.
+ */
+export type disconnectDialpadResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type disconnectDialpadResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type disconnectDialpadResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type disconnectDialpadResponse501 = {
+  data: ErrorResponse;
+  status: 501;
+};
+
+export type disconnectDialpadResponseSuccess = disconnectDialpadResponse204 & {
+  headers: Headers;
+};
+export type disconnectDialpadResponseError = (
+  | disconnectDialpadResponse401
+  | disconnectDialpadResponse500
+  | disconnectDialpadResponse501
+) & {
+  headers: Headers;
+};
+
+export type disconnectDialpadResponse =
+  | disconnectDialpadResponseSuccess
+  | disconnectDialpadResponseError;
+
+export const getDisconnectDialpadUrl = () => {
+  return `/integrations/dialpad/connection`;
+};
+
+export const disconnectDialpad = async (
+  options?: RequestInit
+): Promise<disconnectDialpadResponse> => {
+  const res = await fetch(getDisconnectDialpadUrl(), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: disconnectDialpadResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as disconnectDialpadResponse;
+};
+
+/**
+ * @summary Finish connecting after the user approved Dialpad in Macro Connect.
+ */
+export type completeDialpadConnectionResponse200 = {
+  data: DialpadConnectionResponse;
+  status: 200;
+};
+
+export type completeDialpadConnectionResponse401 = {
+  data: string;
+  status: 401;
+};
+
+export type completeDialpadConnectionResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type completeDialpadConnectionResponse501 = {
+  data: ErrorResponse;
+  status: 501;
+};
+
+export type completeDialpadConnectionResponseSuccess =
+  completeDialpadConnectionResponse200 & {
+    headers: Headers;
+  };
+export type completeDialpadConnectionResponseError = (
+  | completeDialpadConnectionResponse401
+  | completeDialpadConnectionResponse500
+  | completeDialpadConnectionResponse501
+) & {
+  headers: Headers;
+};
+
+export type completeDialpadConnectionResponse =
+  | completeDialpadConnectionResponseSuccess
+  | completeDialpadConnectionResponseError;
+
+export const getCompleteDialpadConnectionUrl = () => {
+  return `/integrations/dialpad/connection/complete`;
+};
+
+export const completeDialpadConnection = async (
+  options?: RequestInit
+): Promise<completeDialpadConnectionResponse> => {
+  const res = await fetch(getCompleteDialpadConnectionUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: completeDialpadConnectionResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as completeDialpadConnectionResponse;
+};
+
+/**
+ * @summary Plan a reviewed workspace import, replacing any earlier plan for this
+source. Planning goes on in the background; this answers within seconds
+with where it got. Nothing is written until the plan's import review is
+approved.
+ */
+export type planWorkspaceHandlerResponse200 = {
+  data: NotionImportReport;
+  status: 200;
+};
+
+export type planWorkspaceHandlerResponse400 = {
+  data: void;
+  status: 400;
+};
+
+export type planWorkspaceHandlerResponse409 = {
+  data: ImportErrorBody;
+  status: 409;
+};
+
+export type planWorkspaceHandlerResponse500 = {
+  data: void;
+  status: 500;
+};
+
+export type planWorkspaceHandlerResponseSuccess =
+  planWorkspaceHandlerResponse200 & {
+    headers: Headers;
+  };
+export type planWorkspaceHandlerResponseError = (
+  | planWorkspaceHandlerResponse400
+  | planWorkspaceHandlerResponse409
+  | planWorkspaceHandlerResponse500
+) & {
+  headers: Headers;
+};
+
+export type planWorkspaceHandlerResponse =
+  | planWorkspaceHandlerResponseSuccess
+  | planWorkspaceHandlerResponseError;
+
+export const getPlanWorkspaceHandlerUrl = (source: ImportSource) => {
+  return `/import/workspaces/${source}/plan`;
+};
+
+export const planWorkspaceHandler = async (
+  source: ImportSource,
+  planWorkspaceImportRequest: PlanWorkspaceImportRequest,
+  options?: RequestInit
+): Promise<planWorkspaceHandlerResponse> => {
+  const res = await fetch(getPlanWorkspaceHandlerUrl(source), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(planWorkspaceImportRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: planWorkspaceHandlerResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as planWorkspaceHandlerResponse;
+};
+
+/**
  * @summary Finish signing in to a server by URL: the authorization server redirects
 the browser here with a code or an error.
  */
@@ -3454,70 +3988,30 @@ export const readSkill = async (
 };
 
 /**
- * This endpoint initiates a chat message and streams the response via the stream service.
-The client should subscribe to the returned stream_id via connection_gateway to receive chunks.
- * @summary Send a new chat message and stream the AI response.
+ * Every request is refused, whether or not the chat exists, before any
+admission, storage, or model work. Continue the chat in Agents instead.
+ * @summary Refuse a chat message: legacy AI chats are read-only.
  */
-export type sendChatMessageResponse200 = {
-  data: SendChatMessageResponse;
-  status: 200;
-};
-
-export type sendChatMessageResponse400 = {
+export type sendChatMessageResponse410 = {
   data: ChatMessageError;
-  status: 400;
+  status: 410;
 };
-
-export type sendChatMessageResponse401 = {
-  data: void;
-  status: 401;
-};
-
-export type sendChatMessageResponse402 = {
-  data: ChatMessageError;
-  status: 402;
-};
-
-export type sendChatMessageResponse403 = {
-  data: ChatMessageError;
-  status: 403;
-};
-
-export type sendChatMessageResponse503 = {
-  data: ChatMessageError;
-  status: 503;
-};
-
-export type sendChatMessageResponseSuccess = sendChatMessageResponse200 & {
-  headers: Headers;
-};
-export type sendChatMessageResponseError = (
-  | sendChatMessageResponse400
-  | sendChatMessageResponse401
-  | sendChatMessageResponse402
-  | sendChatMessageResponse403
-  | sendChatMessageResponse503
-) & {
+export type sendChatMessageResponseError = sendChatMessageResponse410 & {
   headers: Headers;
 };
 
-export type sendChatMessageResponse =
-  | sendChatMessageResponseSuccess
-  | sendChatMessageResponseError;
+export type sendChatMessageResponse = sendChatMessageResponseError;
 
 export const getSendChatMessageUrl = () => {
   return `/stream/chat/message`;
 };
 
 export const sendChatMessage = async (
-  httpSendChatMessageRequest: HttpSendChatMessageRequest,
   options?: RequestInit
 ): Promise<sendChatMessageResponse> => {
   const res = await fetch(getSendChatMessageUrl(), {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(httpSendChatMessageRequest),
   });
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();

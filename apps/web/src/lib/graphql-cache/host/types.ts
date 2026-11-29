@@ -1,4 +1,5 @@
 import type { CacheAuthorityHost } from '../authority';
+import type { TaskDependencyRecipe } from '../authority.generated';
 import type { PeopleCache } from '../people/host';
 import type { IdentityBindingWire, MutationInspection } from '../protocol';
 /**
@@ -44,6 +45,7 @@ import type {
   SearchCachePage,
   WriteResult,
 } from '../protocol';
+import type { SyncHost } from '../sync-protocol';
 
 export interface CacheReadArgs {
   /** urql operation key; registers the op for re-execution when set. */
@@ -106,6 +108,7 @@ export interface EnqueueOptimisticMutationArgs
   /** Opaque durable client correlation; never included in GraphQL variables. */
   clientMetadata?: Record<string, unknown>;
   identityBindings?: IdentityBindingWire[];
+  taskDependencyRecipe?: TaskDependencyRecipe;
   linkPatches?: OptimisticLinkPatchWire[];
   /** Revalidations for relevant cached fields that could not be patched. */
   revalidations?: QueryRevalidationWire[];
@@ -153,6 +156,12 @@ export interface CacheHost {
   readonly authority?: CacheAuthorityHost;
   /** The host understands engine-maintained fragment query requests. */
   readonly liveQueries?: boolean;
+  /**
+   * The host shapes the live-view rows a request names (`liveQuery.row`).
+   * May turn false once, when a native binary turns out not to have them;
+   * a reply read after that was not shaped.
+   */
+  readonly liveQueryRows?: boolean;
   /** Stable id of this context; used to namespace operation ids. */
   readonly clientId: string;
   /** True for the storage-free fallback when browser cache APIs are unsupported,
@@ -260,6 +269,22 @@ export interface CacheHost {
   teardown(opKey: number): Promise<void>;
   /** Wipe all cached state (logout). */
   clear(): Promise<CacheRevision>;
+
+  /**
+   * Streamed cache sync (see `sync-protocol.ts`): the cache opens the stream
+   * and writes it itself. Absent on hosts that cannot stream.
+   */
+  syncStart?: SyncHost['syncStart'];
+  /** Stops the run in progress, if any; written pages are kept. */
+  syncStop?: SyncHost['syncStop'];
+  /** Saved lane state from the cache database. */
+  syncState?: SyncHost['syncState'];
+  /**
+   * Keeps a sync run in progress from writing these records back: the app
+   * changed them outside the cache's writes (an edit made through REST).
+   * Resolves whether or not a run exists; never rejects.
+   */
+  syncFence?: (keys: string[]) => Promise<void>;
 
   /**
    * Subscribes to "these urql operation keys must re-execute" pushes

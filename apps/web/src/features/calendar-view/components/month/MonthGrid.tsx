@@ -1,6 +1,7 @@
 import type { CalendarEvent } from '@app/features/calendar/types';
 import { isSameLocalDate } from '@app/features/calendar/utils/calendar-date';
 import { formatLocale, t } from '@app/lib/i18n';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { formatLocalDate } from '@core/util/local-date';
 import { Layer } from '@ui';
 import { createUniqueId, For, Show } from 'solid-js';
@@ -34,6 +35,7 @@ export function MonthGrid(props: {
     date.toLocaleDateString(formatLocale(), { dateStyle: 'full' });
   return (
     <div
+      ref={followContentInsetBottom}
       class="phone-month-bars"
       aria-label={t('calendar.monthCalendar')}
       style={{ '--phone-month-event-height': `${PHONE_MONTH_EVENT_HEIGHT}px` }}

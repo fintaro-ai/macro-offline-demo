@@ -1,7 +1,5 @@
-import { Login } from '@app/features/auth/auth';
+import { Login, NativeWelcome } from '@app/features/auth/auth';
 import { makeEmailAuthComponents } from '@app/features/auth/EmailAuth';
-import { MobileAuthWelcome } from '@app/features/mobile-onboarding/MobileAuthWelcome';
-import { MobileOnboarding } from '@app/features/mobile-onboarding/MobileOnboarding';
 import { Onboarding } from '@app/features/onboarding/onboarding';
 import {
   BookingReceiptPage,
@@ -11,11 +9,13 @@ import { useRouteParams } from '@app/lib/split-router';
 import { publishLoginSuccess } from '@core/auth/login-events';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { lazy } from '@core/util/lazy';
-import { useNavigate } from '@solidjs/router';
+import { Navigate, useNavigate } from '@solidjs/router';
 import { Button } from '@ui';
 import { onCleanup, onMount } from 'solid-js';
 import {
+  agentConnectRoute,
   bookingReceiptRoute,
+  contractSigningRoute,
   EMAIL_SIGNUP_CALLBACK_PATH,
   formRespondRoute,
   INBOX_LINK_CALLBACK_PATH,
@@ -34,8 +34,9 @@ export function LoginPage() {
   return <Login />;
 }
 
+/** The native apps sign up in the system browser, from their first screen. */
 export function SignupPage() {
-  return <Login signupMode />;
+  return isNativeMobilePlatform() ? <NativeWelcome /> : <Login signupMode />;
 }
 
 /** The retired phone email capture forwards to signup, keeping attribution. */
@@ -48,11 +49,12 @@ export function MobileEmailSignupRedirect() {
 }
 
 export function WelcomePage() {
-  return isNativeMobilePlatform() ? <MobileAuthWelcome /> : <Login />;
+  return isNativeMobilePlatform() ? <NativeWelcome /> : <Login />;
 }
 
+/** The native apps onboard in the browser sign-up that made the account. */
 export function OnboardingPage() {
-  return isNativeMobilePlatform() ? <MobileOnboarding /> : <Onboarding />;
+  return isNativeMobilePlatform() ? <Navigate href="/" /> : <Onboarding />;
 }
 
 export function LoginPopupSuccess() {
@@ -93,6 +95,17 @@ export function GithubConnectRoutePage() {
   return <GithubConnectPage />;
 }
 
+const AgentConnect = lazy(async () => ({
+  default: (
+    await import('@app/features/agent-connect/views/agent-connect-page')
+  ).AgentConnectPage,
+}));
+
+export function AgentConnectPage() {
+  const params = useRouteParams(agentConnectRoute);
+  return <AgentConnect app={params.app} />;
+}
+
 export function TaskSlugPage() {
   const params = useRouteParams(taskSlugRoute);
   return <TaskRoute taskSlug={params.taskSlug} />;
@@ -112,6 +125,16 @@ const FormRespondPage = lazy(async () => ({
 export function FormRespondRoutePage() {
   const params = useRouteParams(formRespondRoute);
   return <FormRespondPage formId={params.formId} />;
+}
+
+/** Contracts code loads only when someone opens a signing link. */
+const ContractSigningPage = lazy(async () => ({
+  default: (await import('@app/features/contracts/signing')).SigningPage,
+}));
+
+export function ContractSigningRoutePage() {
+  const params = useRouteParams(contractSigningRoute);
+  return <ContractSigningPage token={params.token} />;
 }
 
 export function BookingReceiptRoutePage() {

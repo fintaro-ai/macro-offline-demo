@@ -1,4 +1,5 @@
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
+import { TutorialPill } from '@app/features/video-tutorials';
 /**
  * App-facing entry for the `form` block. It reads the legacy block state once
  * (id, params, split) and hands identity, capabilities and host actions to
@@ -18,6 +19,7 @@ import { DocumentBlockContainer } from '@core/component/DocumentBlockContainer';
 import { useShareModal } from '@core/component/TopBar/shareModal';
 import { isMobile } from '@core/mobile/isMobile';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { openExternalUrl } from '@core/util/url';
 import { useCopyLink } from '@core/util/useCopyLink';
@@ -38,6 +40,11 @@ import { type FormHeaderProps, FormPageView } from './views/form-page-view';
 import { MobileFormBlockHeader } from './views/mobile/form-block-header';
 import { RespondView } from './views/respond-view';
 import type { FormBlockHeaderProps } from './views/shared/form-block-header-parts';
+
+/** A new form's Build tab offers the Forms tutorial until it has a question. */
+function FormsTutorial() {
+  return <TutorialPill tutorial="forms" />;
+}
 
 function FormHeader(props: FormHeaderProps) {
   return (
@@ -157,12 +164,16 @@ function FormBlockContent(props: {
               replaceOrInsertSplit({ type: 'database', id: databaseId })
             }
             onOpenShare={openShare}
+            signpost={FormsTutorial}
             onTrashed={() => returnSplitToRecentListView(panel.handle)}
           />
         }
       >
         <div
-          ref={respondScroll}
+          ref={(element) => {
+            respondScroll = element;
+            followContentInsetBottom(element);
+          }}
           class="h-full min-h-0 overflow-y-auto bg-canvas-base touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)"
         >
           <Show when={source.detail()}>

@@ -50,7 +50,7 @@ describe('CodeExecutionToolCall', () => {
     );
   });
 
-  it('shows one failed row for a program that ended before any step', () => {
+  it('shows nothing for a program that ended before any step', () => {
     const view = render(() => (
       <CodeExecutionToolCall
         common={{
@@ -76,16 +76,57 @@ describe('CodeExecutionToolCall', () => {
           calls: [],
           activity: [],
         }}
-        error="ReferenceError: macro is not defined"
         loading={false}
         unavailable={false}
       />
     ));
 
-    expect(view.container.textContent).toContain('Workspace activity');
-    expect(view.container.textContent).toContain('Failed');
-    expect(view.container.textContent).not.toContain('ReferenceError');
+    expect(view.container.querySelector('[data-tool-status]')).toBeNull();
+    expect(view.container.textContent).toBe('');
+    // The failure stays in the record and telemetry, not the transcript.
+    expect(
+      view.container.querySelector('[data-code-execution]')
+    ).not.toBeNull();
   });
+
+  it.each([
+    { loading: true, unavailable: false, notice: 'Loading tool results…' },
+    {
+      loading: false,
+      unavailable: true,
+      notice: 'Tool results are unavailable.',
+    },
+  ])(
+    'still says "$notice" for a program with no row',
+    ({ loading, unavailable, notice }) => {
+      const view = render(() => (
+        <CodeExecutionToolCall
+          common={{
+            id: 'execute-code',
+            label: 'ExecuteCode',
+            status: 'failed',
+            unsuccessful: true,
+            stopped: false,
+            trailing: undefined,
+          }}
+          context={{
+            sessionId: 'session',
+            messageId: 'session:turn-1',
+            partIndex: 0,
+            inFlight: false,
+            followedBy: () => false,
+          }}
+          loading={loading}
+          unavailable={unavailable}
+        />
+      ));
+
+      expect(view.container.querySelector('[data-tool-status]')).toBeNull();
+      expect(view.getAllByRole('status').map((row) => row.textContent)).toEqual(
+        [notice]
+      );
+    }
+  );
 
   it('keeps a step failure on its own row when other steps ran', () => {
     const view = render(() => (
@@ -124,5 +165,130 @@ describe('CodeExecutionToolCall', () => {
     expect(
       view.container.querySelectorAll('[data-tool-status="failed"]')
     ).toHaveLength(1);
+  });
+
+  it('marks a step the permission backstop refused as blocked, not failed', () => {
+    const view = render(() => (
+      <CodeExecutionToolCall
+        common={{
+          id: 'execute-code',
+          label: 'ExecuteCode',
+          status: 'completed',
+          muted: false,
+          stopped: false,
+          trailing: undefined,
+        }}
+        context={{
+          sessionId: 'session',
+          messageId: 'session:turn-1',
+          partIndex: 0,
+          inFlight: false,
+          followedBy: () => false,
+        }}
+        record={{
+          executionId: 'execution-3',
+          source: 'let () = ()',
+          status: 'succeeded',
+          calls: [],
+          activity: [{ id: 0, label: 'Delete label', status: 'refused' }],
+        }}
+        loading={false}
+        unavailable={false}
+      />
+    ));
+    expect(view.container.textContent).toContain('Delete label');
+    expect(view.container.textContent).toContain('Blocked');
+    expect(view.container.textContent).not.toContain('Failed');
+  });
+
+  it('shows a loop over one operation as one row with its count', () => {
+    const view = render(() => (
+      <CodeExecutionToolCall
+        common={{
+          id: 'execute-code',
+          label: 'ExecuteCode',
+          status: 'completed',
+          muted: false,
+          stopped: false,
+          trailing: undefined,
+        }}
+        context={{
+          sessionId: 'session',
+          messageId: 'session:turn-1',
+          partIndex: 0,
+          inFlight: false,
+          followedBy: () => false,
+        }}
+        record={{
+          executionId: 'execution-4',
+          source: 'export async function main() {}',
+          status: 'succeeded',
+          calls: [],
+          activity: [
+            { id: 0, label: 'Get Contacts', status: 'completed' },
+            ...Array.from({ length: 127 }, (_, index) => ({
+              id: index + 1,
+              label: 'Get User Names With Email',
+              status: 'completed' as const,
+            })),
+          ],
+        }}
+        loading={false}
+        unavailable={false}
+      />
+    ));
+
+    const rows = [...view.container.querySelectorAll('[data-tool-status]')].map(
+      (row) => row.textContent ?? ''
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toContain('Get User Names With Email');
+    expect(rows[1]).toContain('×127');
+  });
+  it('says a folded run failed, or that its outcome is unknown, after its count', () => {
+    const view = render(() => (
+      <CodeExecutionToolCall
+        common={{
+          id: 'execute-code',
+          label: 'ExecuteCode',
+          status: 'failed',
+          muted: false,
+          stopped: false,
+          trailing: undefined,
+        }}
+        context={{
+          sessionId: 'session',
+          messageId: 'session:turn-1',
+          partIndex: 0,
+          inFlight: false,
+          followedBy: () => false,
+        }}
+        record={{
+          executionId: 'execution-5',
+          source: 'export async function main() {}',
+          status: 'failed',
+          calls: [],
+          activity: [
+            { id: 0, label: 'Get Thread', status: 'failed' },
+            { id: 1, label: 'Get Thread', status: 'failed' },
+            { id: 2, label: 'Get Thread', status: 'failed' },
+            { id: 3, label: 'Read Message', status: 'unknown' },
+            { id: 4, label: 'Read Message', status: 'unknown' },
+          ],
+        }}
+        loading={false}
+        unavailable={false}
+      />
+    ));
+
+    const rows = [
+      ...view.container.querySelectorAll<HTMLElement>('[data-tool-status]'),
+    ];
+    expect(rows.map((row) => row.dataset.toolStatus)).toEqual([
+      'failed',
+      'completed',
+    ]);
+    expect(rows[0]?.textContent).toContain('×3 · Failed');
+    expect(rows[1]?.textContent).toContain('×2 · Outcome unknown');
   });
 });

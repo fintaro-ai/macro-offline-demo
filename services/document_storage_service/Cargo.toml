@@ -77,14 +77,22 @@ axum = { workspace = true, features = [
 ] }
 axum-extra = { workspace = true }
 base64 = { workspace = true }
+artifacts = { path = "../../crates/artifacts" }
 bots = { path = "../../crates/bots", features = ["realtime"] }
 bot_id = { path = "../../crates/bot_id" }
 calendar_events = { path = "../../crates/calendar_events", features = ["dispatch-sqs", "gateway-refresh", "inbound", "mutation-client", "notify", "postgres"] }
 cal = { path = "../../crates/cal", features = ["axum", "outbound"] }
 call = { path = "../../crates/call" }
+event_stream = { path = "../../crates/event_stream", features = [
+  "consumer",
+  "inbound",
+  "outbound",
+] }
 feature_flags = { path = "../../crates/feature_flags" }
 channel_bots = { path = "../../crates/channel_bots" }
+channel_change_db_utils = { path = "../../crates/channel_change_db_utils" }
 messages = { path = "../../crates/messages", features = ["annotations", "broker", "delivery", "inbound"] }
+message_write_gate = { path = "../../crates/message_write_gate" }
 channels = { path = "../../crates/channels", features = [
   "entity_mutation",
   "inbound",
@@ -280,6 +288,7 @@ soup_realtime = { path = "../../crates/soup_realtime", default-features = false,
   "consumer",
   "outbound",
 ] }
+soup_sync_stream = { path = "../../crates/soup_sync_stream" }
 sqlx = { workspace = true }
 sqs_client = { path = "../../crates/sqs_client", default-features = false, features = [
   "document",
@@ -311,6 +320,10 @@ account_manager = { path = "../../crates/account_manager", features = [
   "outbound",
   "postgres",
 ] }
+dashboards = { path = "../../crates/dashboards", features = [
+  "inbound",
+  "outbound",
+] }
 user_api_key = { path = "../../crates/user_api_key", features = [
   "inbound",
   "postgres",
@@ -335,6 +348,8 @@ tokio-tungstenite = { workspace = true }
 flate2 = "1"
 frecency = { path = "../../crates/frecency", features = ["mock"] }
 macro_auth = { path = "../../crates/macro_auth", features = ["testing"] }
+macro_db_migrator = { path = "../../crates/macro_db_migrator" }
+model_user = { path = "../../crates/model_user" }
 opentelemetry = { workspace = true, features = ["trace"] }
 opentelemetry_sdk = { workspace = true, features = ["testing", "trace"] }
 tracing-opentelemetry = { workspace = true }

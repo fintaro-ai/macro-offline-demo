@@ -16,6 +16,7 @@ import {
   stack,
 } from '../../packages/shared';
 import { get_coparse_api_vpc } from '../../packages/vpc';
+import { agentMailboxKms } from './agent_mailbox_kms';
 import { EmailAttachmentsBucket } from './attachments-bucket';
 import { EmailFocusWorker } from './focus_worker';
 import { EmailPubSubWorkers } from './pubsub_workers';
@@ -421,7 +422,7 @@ emailAttachmentBucket.attachCloudfrontPolicy({
   emailServiceRoleArn: emailServiceRole.arn,
 });
 
-// Services hosting `ai_tools` stage SendEmail attachments in this bucket
+// Services hosting `agent_tools` stage SendEmail attachments in this bucket
 // (`ATTACHMENT_BUCKET`), which the scheduled sender then reads.
 export const emailAttachmentsBucketArn = emailAttachmentBucket.bucket.arn;
 export const emailAttachmentsBucketName = emailAttachmentBucket.bucket.bucket;
@@ -441,6 +442,13 @@ const containerEnvVars = [
     value: stack,
   },
 ];
+
+/** Set by hand in Doppler as AGENT_MAILBOX_KMS_KEY_ID after a deploy. */
+export const agentMailboxKmsAlias = agentMailboxKms({
+  role: emailServiceRole,
+  stack,
+  tags,
+});
 
 const dopplerEcsEnvironment = new DopplerEcsEnvironment(pulumi.getProject(), {
   tags,

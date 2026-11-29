@@ -30,7 +30,7 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `agent_harness`).
 - `src/model_providers/`: per-harness runtime adapters — `cursor.rs`,
   `macrod.rs`, `in_memory.rs`.
-- `src/containers.rs`: Daytona sandbox lifecycle; local Docker opt-in.
+- `src/containers.rs`: sandbox routing; local Docker opt-in, no deployed sandbox provider.
 - `src/runtime_gauges.rs`: one task recording, every minute, what the process
   holds per session as OTel gauges (`ahs.harness.workers`,
   `ahs.harness.hydrated`, `ahs.agent_session.active` (every runtime's actors),
@@ -39,6 +39,9 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
 - `src/cognition/server.rs`: both email-service compositions inject CRM rule
   discovery; selected Team reads fail closed if a host omits that capability.
 - `src/trigger.rs`: turns channel/webhook triggers into sessions.
+- `src/runtime_bypass.rs`: the `RuntimeBypassSettings` adapter that turns on a
+  runtime's bypass and an agent's auto-accept through the harnesses and bots
+  services, so each change is authorized by its own settings rule.
 - `src/pull_request_archive.rs`: consumes `macro.github_pull_requests` (group
   `agent-harness-pull-request-archive`) and auto-archives sessions whose
   linked pull requests finished (`agent_session::domain::auto_archive`), and
@@ -154,7 +157,7 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   or outage while polling is waited out). The solve runs on its own task, so
   a caller that hangs up neither cancels it nor skips its usage. `capsolver.rs`
   is the only adapter (`CapsolverApiUrl`, `OVERRIDE_CAPSOLVER_API_URL` for
-  `crates/capsolver_emulator`); a `keyBlocked` answer stops tasks from this
+  `crates/testing/capsolver_emulator`); a `keyBlocked` answer stops tasks from this
   process for five minutes. `CAPSOLVER_API_KEY` is optional: unset or empty
   answers `notConfigured` (no run needed). Only `solved` costs anything: a
   tracking observation with CapSolver's `taskId` as `provider_request_id` and
@@ -198,6 +201,13 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   The Deepgram catalog (Aura-2 only) is cached for a day, and each voice's
   fixed-line WAV sample per process, billed to the admin's team when it is
   synthesized.
+- `src/agent_feedback.rs`: ratings of agent responses (`crates/agent_feedback`)
+  under `/agent-feedback` and the internal `/internal/agent-feedback/events`
+  export, behind `enable-agent-response-feedback` on the shared flag client
+  (no `POSTHOG_API_KEY`: off). Adapts the session repository,
+  `scheduled_action::ExecutionRecords` and the suggestions repository to the
+  crate's ports; its OpenAPI is
+  merged into `api::swagger::ApiDoc`.
 - `src/computers/moves.rs`: `POST /internal/computers/{id}/move` `{"toHost"}`
   and `GET /internal/computers/{id}/moves` (internal API key only): start and
   watch moving a computer to another host; the operator's move pass (every
@@ -278,7 +288,7 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   sign-in when setup is unfinished or the credential expired. Spans:
   `computer.harnessd.command`/`.refresh`/`.refresh_all`.
 - `src/computers/screen.rs` + `src/computers/screen/`: agent screens over
-  VNC (domain in `crates/computer_screen`). `POST
+  VNC (domain in `crates/agents/computer_screen`). `POST
   /computers/{harness_id}/screen/tickets` `{transport: vnc, surface: desktop,
   mode}` → `{ticket, expiresAt, url}` takes the account holder's own
   credential (`AccountHolderOrInternal`), refuses programs
@@ -381,7 +391,7 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   on the harness entity, with an id derived from harness, sign-in, stage and
   expiry so replicas and retries never notify twice.
 - The operator's `SetupNotices` port is `IngressSetupNotices` in
-  `crates/team_agents` (`outbound/setup_notices.rs`), shared with the auth
+  `crates/agents/team_agents` (`outbound/setup_notices.rs`), shared with the auth
   service's agent ready notice; see that crate's `AGENTS.md`.
 - `src/public_mcp.rs` + `src/public_mcp/`: public workspace MCP and OAuth;
   reuses the harness tool context and retains bearer authentication. Wherever
@@ -409,7 +419,9 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   directly either (`ScopedToolGate::refuse_remote_mcp`). The actor MCP
   transport is wrapped in `agent_egress::outbound::budgeted_mcp`, so each
   account's calls to an app are paced; a call still rate limited answers
-  HTTP 429 to the SDK, which throws.
+  HTTP 429 to the SDK, which throws. A listing refused because the account's
+  connection to the app expired answers HTTP 409 with the reconnect text
+  (`listing_error`); a call answers it as an `isError` result.
   Code execution's destination list in `src/code_mode.rs` (`SdkHost`) also
   includes the configured editing worker, whose comment-mark endpoint requires
   a scoped document token; this does not grant permission to edit document
@@ -422,8 +434,12 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `$mcp_tool_call` events (PostHog MCP analytics schema) in the background,
   with the user's team as the `team` group. At most 64 sends run at once
   (more are dropped) and each user's team is cached for 10 minutes.
-- `src/cognition/`: existing chat, completions, and integrations; the library
-  also exports their OpenAPI document.
+- `src/cognition/`: legacy chat reads, completions, and integrations; the
+  library also exports their OpenAPI document. Legacy AI chats are read-only:
+  `POST /stream/chat/message` answers 410 `chat_read_only` for every request,
+  before admission, and `POST /chats` and `POST /chats/{chat_id}/copy`
+  (`src/cognition/api/chats/retired.rs`, not in the OpenAPI spec) answer the
+  same body for stale clients.
   `src/cognition/service/integration_analytics.rs` sends PostHog
   `integration_connected` / `integration_disconnected` (`connection_type`
   `app` or `mcp_server`) from the `/connectors` routes' and callbacks' hooks
@@ -437,17 +453,17 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   A scoped hidden session's chat messages and structured completions take
   no tools (`tool_selection::tools_refused_to_current_session`): tools run
   with the person's full access, past the scope its credential carries.
-- `crates/web_search` owns `POST /web/search` and `/web/fetch` (mounted in
+- `crates/ai/web_search` owns `POST /web/search` and `/web/fetch` (mounted in
   `src/cognition/api.rs`, rate limited per user through cognition's Redis) and the
   `WebSearch`/`WebFetch` tools; `TAVILY_API_KEY` comes from Doppler `shared_ai`.
-- `crates/universal_input` owns Command K's authenticated `/universal_input/classify`
+- `crates/ai/universal_input` owns Command K's authenticated `/universal_input/classify`
   and `/universal_input/extract` routes, mounted directly by `src/api.rs`. The root
   composes staged search type/field extraction and Clairic content extraction
   with Nemotron temporal extraction and the shared admission/usage services.
   It also mounts the internal `/universal_input/thread-due-date` route, which reads
   a thread's due date for `email_focus_worker` and meters it as `EmailFocus`.
 - `src/scheduling.rs`: routine HTTP routes and background scheduling;
-  domain/adapters live in `crates/scheduled_action`. Its run observers send
+  domain/adapters live in `crates/agents/scheduled_action`. Its run observers send
   `routine_run_finished` analytics and, for every run but one its owner
   stopped, an inbox-only `routine_run_finished` notification to the owner
   (`src/scheduling/routine_run_notifications.rs`), which names a
@@ -485,7 +501,12 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   Code runs (session, public MCP and routine steps) reach the SDK hosts
   through the runner's loopback forwarder for users with the PostHog flag
   `enable-code-execution-egress-proxy` (`code_mode::EgressRollout`); with no
-  flag client, the flag off or the flags unreadable, they go directly. The
+  flag client, the flag off or the flags unreadable, they go directly. A
+  run under a default-deny scope (one with an allowlist, such as `job`)
+  always goes through the forwarder, whatever the flag
+  (`EgressRollout::egress_for`); a forwarder that can't start fails it
+  (`FailureCode::Egress`). Every scoped run (a scoped session or public-MCP
+  run, a routine dry run) gets no unfurl host (`run_endpoints`). The
   answer is cached per user for 60 s (10 s after a failed read), so a run
   doesn't wait on PostHog (span `code_execution.egress_flag`, `cache`).
   Routine code steps run through `src/routine_code.rs`,
@@ -511,7 +532,7 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   recorded as the first drafting session's non-billable usage), the person's connected
   apps (`routine_sessions::RoutineConnectedApps`, which also checks a
   routine's required apps, compared as `ConnectorId`s so an alias is its app), and whether CRM's company tools would let them add a
-  company (a team, and CRM access in it). Generations (`crates/suggestion_generation`) run their
+  company (a team, and CRM access in it). Generations (`crates/agents/suggestion_generation`) run their
   suggestions and routines sessions hidden on the free tier's model, each kind
   gated on its flag (`enable-suggestions`, `enable-routine-suggestions`).
   `scheduling.rs` sweeps generation sessions a stopped process left open
@@ -522,11 +543,11 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   every page of a session's activity for what it created, each item once). Runs
   move from their sessions' lifecycle events and a reconcile sweep every five
   minutes. Reply suggestions read who they wait on from their email thread or
-  channel message through `ItemReplyWaits` (`crates/suggestions`), built over
+  channel message through `ItemReplyWaits` (`crates/agents/suggestions`), built over
   the email repository and the shared pool. The suggestions routes are served
   here too, and `scheduling.rs` runs
   suggestions' resolution consumer (group `suggestions-resolution`) and runs
-  consumer (group `suggestions-runs`, both `crates/suggestions`) beside the
+  consumer (group `suggestions-runs`, both `crates/agents/suggestions`) beside the
   event intake, under the same readiness gate and shutdown.
   A routine's code steps are checked together, one file each; the owner's
   time zone for `run.timezone` comes from their primary calendar
@@ -536,10 +557,10 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   a step that never gets one fails with "Macro was busy running other
   routines".
 - `src/preview.rs` + `src/preview/`: preview control routes, public HTTP and SSH listeners;
-  lease/ticket and authorization logic lives in `crates/agent_preview`. The shared
+  lease/ticket and authorization logic lives in `crates/agents/agent_preview`. The shared
   pool stores replica ownership and credential hashes; startup and ten-second
   heartbeats register this process's private HTTP address for direct forwarding.
-- `src/agent_git.rs`: agent teammates' workspace repos (`crates/agent_git`)
+- `src/agent_git.rs`: agent teammates' workspace repos (`crates/agents/agent_git`)
   under `/agent-git` (smart HTTP plus the internal create/ensure/delete API;
   `AgentGitServiceUrl` points here), merged outside the gzip layer. Storage
   is EFS at `REPO_STORAGE_ROOT` (`/data/agent-git`, the
@@ -559,11 +580,11 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
 ## Scope
 
 - Owns: the deployed process wiring every agent-session domain crate
-  together — not the domain logic itself, which lives in `crates/agent_harness`,
-  `crates/agent_session`, `crates/agent_changes`, `crates/agent_egress`,
-  `crates/folds/agent_fold`, `crates/agent_inmem`, `crates/agent_trigger`.
+  together — not the domain logic itself, which lives in `crates/agents/agent_harness`,
+  `crates/agents/agent_session`, `crates/agents/agent_changes`, `crates/agents/agent_egress`,
+  `crates/agents/agent_fold`, `crates/agents/agent_inmem`, `crates/agents/agent_trigger`.
 - Not here: coding-agent business logic for a specific runtime (e.g. Cursor
-  API calls) → `crates/codex_connection`, `crates/codex_cloud_agents`.
+  API calls) → `crates/agents/codex_connection`, `crates/agents/codex_cloud_agents`.
 
 ## Recipes
 
@@ -577,16 +598,34 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
 
 - Internal session tools require explicit `acting_as`, resolved by the shared gate, plus existing owner/edit authorization. SDK executions choose one account for the whole program; review decisions use the saved acting account. Keep their restricted prompt/stop route separate from human approval controls.
 - An import review's draft is `{source, excluded, shared, personal}` (`source` is `notion`, `linear`, `jira`, or `hubspot`): the rows the owner left out and the rows whose sharing they flipped, passed to `start_workspace_write` as `NotionWriteChoices`.
-- One `ai_tools::ImportJobs` serves the whole process: session tools, public MCP, and `cognition::build` (the `/import/*` routes and the only stalled workspace-import sweeper, which adopts Notion, Linear and Jira runs) share it, and `run()` in `lib.rs` hands running imports over on shutdown (`ImportJobs::hand_over`).
-- The import service registers read-only Notion, Linear, Jira and HubSpot readers over the connectors' API connections, and HubSpot's CRM writer, wherever it is built (`cognition/server.rs` and `ai_tools::build_context`, which public MCP reuses). Authenticated `/import/workspaces/{source}` report and `/cancel` routes serve the shared review card; `/import/notion` remains for existing clients. Workspace tools stage reviewed plans; they never write upstream.
+- One `agent_tools::ImportJobs` serves the whole process: session tools, public MCP, and `cognition::build` (the `/import/*` routes and the only stalled workspace-import sweeper, which adopts Notion, Linear and Jira runs) share it, and `run()` in `lib.rs` hands running imports over on shutdown (`ImportJobs::hand_over`).
+- The import service registers read-only Notion, Linear, Jira and HubSpot readers over the connectors' API connections, and HubSpot's CRM writer, wherever it is built (`cognition/server.rs` and `agent_tools::build_context`, which public MCP reuses). Authenticated `/import/workspaces/{source}` report and `/cancel` routes serve the shared review card; `/import/notion` remains for existing clients. Workspace tools stage reviewed plans; they never write upstream.
 - The agent approves a presented review after its account holder says yes in chat by submitting it with `DecideReview`: `Actions::session` reports the turn's prompter from `agent_session.turn_prompter`, and `approvable` refuses an import whose plan is not `ready` for that review.
-- Presenting an import review ties its plan to the review and the session (`attach_workspace_review`); the import then produces `import.planned` and `review.settled` for that session itself, in the run's transaction (`crates/import`). A run that is not planning or ready is refused before the review is saved (`ReviewActions::presentable`, from the run's report) and again when it is attached (`ImportError::RunNotReviewable`, answered as `CodeModeError::Unpresentable`, which dismisses the saved review); the agent is told why instead of an empty card being shown. `start_import` maps the write fence's refusal (`start_reviewed_write`) and a start that failed before anything changed (`ImportError::NotStarted`) to `CodeModeError::NotApprovable`; any later failure may have started the write, so it stays an unknown outcome.
+- Presenting an import review ties its plan to the review and the session (`attach_workspace_review`); the import then produces `import.planned` and `review.settled` for that session itself, in the run's transaction (`crates/integrations/import`). A run that is not planning or ready is refused before the review is saved (`ReviewActions::presentable`, from the run's report) and again when it is attached (`ImportError::RunNotReviewable`, answered as `CodeModeError::Unpresentable`, which dismisses the saved review); the agent is told why instead of an empty card being shown. `start_import` maps the write fence's refusal (`start_reviewed_write`) and a start that failed before anything changed (`ImportError::NotStarted`) to `CodeModeError::NotApprovable`; any later failure may have started the write, so it stays an unknown outcome.
 - The owner connecting an app a session asked for produces an `app.connected` event (`agent_harness::domain::app_connections`).
 
 The composition root wires `PgExternalReplyStore` into the harness and recovers
 unfinished external chat replies alongside conversation recovery every ten seconds.
 Both the backend and macrod's source-message action IDs are required for replies
 from newly triggered external chat turns to finish in their channel threads.
+
+Background code jobs (`agent_code_mode`'s `JobRuntime`) run on their own
+4-slot executor (`BACKGROUND_JOB_SLOTS`, the job limit, low priority,
+`long_running`: the only executor allowed past five minutes).
+`RunCredentials` approves a job at launch (`approve_job`) and mints its
+`job`-scoped credential when it gets a slot (`mint_job`), returning the
+correlation the job is bound to, and revokes that correlation when the job
+stops (`revoke_job`). A scoped run (job, hidden session, dry run) gets no unfurl host
+(`code_mode::run_endpoints`): no egress-forwarder upstream and, on its own
+origin, no `--allow-net` address; on the shared gateway origin the run
+bootstrap refuses `/unfurl`.
+`code_mode/jobs.rs` holds the detach rule (`DetachPolicy`: the owner prompted
+the launching turn, the session is not hidden background work, and the owner
+has `enable-background-code-jobs`), the session facts a job watches, and the
+log its `_macro/job_updated` frames go to (filled once the session service
+exists). A sweep runs every minute; shutdown settles running jobs as
+interrupted before the executors stop. The harness lists each session's jobs
+in every prompt it dispatches (`with_background_jobs`).
 
 The cancellable, tracked notification worker calls `recover_notifications`
 every two seconds. It routes delivery and acknowledgments through each
@@ -600,16 +639,19 @@ produce events, independently of public session control.
 
 ## Checks
 
-- `cargo test -p agent_harness_service` (`SQLX_OFFLINE` unset). Add
+- `cargo test -p agent_harness_service` (`SQLX_OFFLINE` unset). Start local
+  Redis and set `REDIS_URI` for runtime-command and model-probe tests. Add
   `-- --include-ignored` with Deno 2.9.6 on `PATH` for the real-runtime
   routine code tests.
 - `just check` (`SQLX_OFFLINE=true cargo check`).
-- `just run-local` — needs `DAYTONA_API_KEY`, `DAYTONA_SNAPSHOT`,
-  `GITHUB_TOKEN` in the environment or a local `.env`.
+- `just run-local` — runs without a sandbox provider; use root `just run_local`
+  for the local Docker sandbox path.
 
 Code-mode credentials sign the session bot for SDK attribution and the selected
-user for API authorization; owner approval is required only for cross-account
-access. Lifecycle, runtime provider connections, billing, and memory stay owner-scoped.
+user for API authorization. The issuer returns its fresh correlation to the
+execution service to journal before the runner starts; connected-app requests
+must match that execution and its verified session and carry no scope.
+Owner approval is required only for cross-account access. Lifecycle, runtime provider connections, billing, and memory stay owner-scoped.
 
 ## Configuration and lifecycle
 
@@ -624,9 +666,7 @@ change. The service will not start with a key and a missing or invalid key ID.
 Computer fleets require `COMPUTERS_CONTROL_PLANE_ID` whenever `COMPUTERS_FLEET`
 is `firecracker` or `docker`. Omit the selector and fleet settings when no fleet is attached;
 `disabled`, blank and unknown selections are invalid. PostHog
-`enable-macro-computers` remains the only product rollout gate; dev may add
-`COMPUTERS_ROLLOUT_ALLOWLIST` (Macro user ids admitted without it; refused in
-production).
+`enable-macro-computers` is the only product rollout gate.
 Read the stable identity from Doppler in deployed environments; local stacks
 explicitly set `local-<instance>`. Distinct control planes sharing a host
 must use distinct identities; replicas of one control plane share an identity.
@@ -648,7 +688,7 @@ Local orchestration supplies every value explicitly for each fleet; see
 
 All feature configs read the same harness `APP_SECRETS_JSON`; the harness
 Doppler validation binary validates each config. Stable public origins resolve
-once at startup through `macro_service_urls`: `McpPublicUrl` preserves the
+once at startup through the service URL crates: `McpPublicUrl` preserves the
 `mcp-server[-dev].macro.com` OAuth identity, `CognitionPublicUrl` preserves
 `document-cognition[-dev].macro.com` integration callbacks, and `AppServiceUrl`
 supplies browser links and preview form origin. Preview control accepts the
@@ -708,9 +748,10 @@ listener failure shuts down the process so ECS can replace the task.
   control uses shared Postgres state. SSH claims a tunnel owner; browser HTTP/WS
   forwards directly to that owner. Keep preview security-group self-ingress on
   TCP 8111 so peers can connect; live SSH handles remain local to each process.
-- Two managed bots run on different runtimes: `@coder` (`HARNESS_BOT_ID`) in a
-  Daytona sandbox, `@macro-new`/`@macro` (`INMEM_BOT_ID`) on the in-process ACP
-  runtime — check which one a bug report is about before debugging containers.
+- Deployed harnesses have no sandbox provider: `@coder` (`HARNESS_BOT_ID`) is
+  declined with a pointer to Runtimes settings. Root `just run_local` serves
+  `@coder` through local Docker; `@macro-new`/`@macro` (`INMEM_BOT_ID`) uses
+  the in-process ACP runtime.
 
 - Analytics record the tool name, outcome, duration, and client headers only;
   never add tool arguments or results to them.
@@ -720,13 +761,13 @@ listener failure shuts down the process so ECS can replace the task.
   `agent_session.bot_id`) writes as that agent, under the bot's own name (read
   per call, so its document edits label their live cursors with it);
   `McpClient` (OAuth) writes as the Macro bot labelled with the client's name
-  (shown as the author); `ApiKey` writes as the Macro bot. Public `ExecuteCode`
-  builds its context per call from the caller and signs the same attribution
-  into its SDK token: the agent, or the Macro bot plus the client name as
-  `agent_via`. The OAuth broker signs the same Macro bot attribution into the
-  tokens it issues for the ChatGPT MCP Worker's resource
-  (`McpChatgptServiceUrl`; `public_mcp/macro_api_tokens.rs`). Never read a bot
-  id or client name from the request itself.
+  and verified kind (shown as the author and its mark); `ApiKey` writes as the
+  Macro bot. Public `ExecuteCode` builds its context per call from the caller
+  and signs the same attribution into its SDK token: the agent, or the Macro bot
+  plus the client label as `agent_via` / `agent_via_kind`. The OAuth broker
+  signs the Macro bot attribution into the tokens it issues for the ChatGPT MCP
+  Worker's resource (`McpChatgptServiceUrl`; `public_mcp/macro_api_tokens.rs`).
+  Never read a bot id or client name from the request itself.
 - The public MCP server is stateless, so tool calls carry no `clientInfo`; the
   client is identified per call by its `User-Agent` / `x-anthropic-client`
   headers and per session by `$mcp_initialize`.
@@ -757,6 +798,8 @@ attachment answers typed 503 before any command. macrod ingress keeps its
 existing authorization.
 Authentication checks the owning hosted host heartbeat per request, so its
 attachment observation can briefly differ from this service's operator presence.
+
+Routine-suggestion recent-mail adapters preserve best-effort messages and record typed unreadable-mailbox reason counts on `routine_suggestions.mail_context` and provider-error warnings (expected Unsupported never warns). IMAP folder/date windows remain unsupported (`mac-imap-smtp.118`); IMAP-only suggestions currently use newest inbox mail, not full month/sent context.
 
 Import review actions reconcile external dependency defaults through the import
 service before saving. Record offered exclusions only after the review save

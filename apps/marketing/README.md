@@ -573,8 +573,11 @@ Retain FAQ class markers so prerendering emits matching FAQPage structured data.
 
 Product heroes put **Watch demo** beside Get started (`ProductHero`'s
 `tutorial`, and the Email hero); the Agents page's Bring your own agent
-section also has one for MacroD. It opens `TutorialVideoDialog`: the app's
-Block tutorial, paused behind the app's play pill (play disc, presenter, "Watch
+section also has one for MacroD. A `FeaturePageSection` takes one as its
+`action`, under its description: Chat's Channel access section opens Automatic
+permissions, Email's organized-inboxes section AI tagging, and Documents' links
+section Company graph. Each opens `TutorialVideoDialog`: the app's
+tutorial, paused behind the app's play pill (play disc, presenter, "Watch
 demo · m:ss") until the visitor presses it. Escape and the backdrop close it,
 and focus returns to the button. Titles and lengths in
 `core/tutorial-videos.ts` copy the app's `tutorials` messages; change both
@@ -583,7 +586,10 @@ together.
 The videos and posters live once, in `public/video/tutorials/` (mp4s through
 Git LFS), and deploy to `macro.com/video/tutorials/`. docs.macro.com embeds
 them from there, including Blocks without a page here (Home, Drive, Calendar,
-Scheduling, Spreadsheets, Databases, Canvas). Replacing a video keeps its
+Scheduling, Spreadsheets, Databases, Forms, Canvas, Routines, Skills).
+`TUTORIAL_VIDEOS` also lists the videos about Macro as a whole (Company graph,
+AI tagging, Automatic permissions, Workspace events, Unified search), so pages
+built for them can open the same dialog. Replacing a video keeps its
 name; the deploy's `--size-only` sync skips a same-size file, and CloudFront
 caches videos for a day.
 
@@ -885,7 +891,7 @@ with the same transition; text and headings inside the doc retain their position
 
 Verified against `block-project/component/Block.tsx`,
 `property/tags/tagNavigation.ts`, `block-md/component/MarkdownDocument.tsx`, and
-`crates/projects/src/inbound/toolset/move_to_project.rs` at e2bd582d.
+[historical move-to-folder source](https://github.com/macro-inc/macro/blob/e2bd582d5f991896bbc69921ee2447def7360636/crates/projects/src/inbound/toolset/move_to_project.rs).
 Folders and tags are separate organization mechanisms, not multiple physical
 copies or nested docs. Keep competitor comparisons in the comparison table;
 the FAQ leads with writing, importing, collaboration, and sharing in Macro.
@@ -1213,7 +1219,7 @@ and the presenter pill before the next video starts.
 Spreadsheets, Databases, and Canvas use their tutorials in the feature hero. The MacroD tutorial sits in the Agents page’s “Your agent, inside Macro” section.
 Company graph, AI tagging, Automatic permissions, Workspace events, and Unified search use `BenefitVideoPoster` (`preview: 'benefit'`): floating product diagrams on black with a soft neutral glow, faint dot texture, and precise callouts. Keep color in the small product accents rather than a surrounding frame. Keep benefit page backgrounds black, with only a faint, localized neutral glow behind diagrams (4% at the hero glow center). Keep the play control below the focal artwork, with a separate control lane on narrow screens. The decorative poster disappears when playback starts. Routines, Skills, and Forms use the shared app-window preview and their own feature wallpaper. Extract Routines at 8s, and Skills and Forms at 3.8s, using the same 1920×1080 frame and window crop as the other features.
 Pages without an app tutorial keep a text hero until a video is available. Keep the titles and durations in `core/tutorial-videos.ts`
-in sync with the app; the Docs tutorial is the 1:15 version focused on @mentions.
+in sync with the app; the Docs tutorial is the 1:09 version focused on @mentions.
 Videos and posters live in `public/video/tutorials/`; merged docs embed the same
 public assets. The docs compiler resolves tutorial videos and posters on the current
 origin, so previews use their own version rather than an older production video.

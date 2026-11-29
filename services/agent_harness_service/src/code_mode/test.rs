@@ -48,13 +48,27 @@ async fn owner_approval_is_required_before_credentials_and_cancel_skips_gate() {
         calls: AtomicUsize::new(0),
     };
     assert!(matches!(
-        approve_run(&gate, &identity, "fixture", &CancellationToken::new()).await,
+        approve_run(
+            &gate,
+            &identity,
+            "fixture",
+            ProgramLanguage::Javascript,
+            &CancellationToken::new()
+        )
+        .await,
         Err(CodeModeError::Invalid(_))
     ));
     let cancel = CancellationToken::new();
     cancel.cancel();
     assert!(matches!(
-        approve_run(&gate, &identity, "fixture", &cancel).await,
+        approve_run(
+            &gate,
+            &identity,
+            "fixture",
+            ProgramLanguage::Javascript,
+            &cancel
+        )
+        .await,
         Err(CodeModeError::Forbidden)
     ));
     assert_eq!(gate.calls.load(Ordering::SeqCst), 1);
@@ -63,9 +77,61 @@ async fn owner_approval_is_required_before_credentials_and_cancel_skips_gate() {
         calls: AtomicUsize::new(0),
     };
     assert!(
-        approve_run(&gate, &identity, "fixture", &CancellationToken::new())
-            .await
-            .is_ok()
+        approve_run(
+            &gate,
+            &identity,
+            "fixture",
+            ProgramLanguage::Javascript,
+            &CancellationToken::new()
+        )
+        .await
+        .is_ok()
+    );
+}
+
+/// Records the arguments the approval hold shows.
+#[derive(Default)]
+struct Recording(std::sync::Mutex<Vec<serde_json::Value>>);
+impl NativeToolGate for Recording {
+    fn check<'a>(
+        &'a self,
+        _: AgentSessionId,
+        _: &'a str,
+        args: &'a serde_json::Value,
+    ) -> Pin<Box<dyn Future<Output = NativeToolVerdict> + Send + 'a>> {
+        self.0.lock().unwrap().push(args.clone());
+        Box::pin(async { NativeToolVerdict::Refuse("recorded".into()) })
+    }
+}
+
+#[tokio::test]
+async fn the_approval_hold_names_an_ocaml_programs_language() {
+    let session = test_agent_session(AgentSessionId::new());
+    let identity = ExecutionIdentity {
+        execution: agent_code_mode::domain::ExecutionId::mint(),
+        acting_as: ai_toolset::actor::ToolActor::Owner,
+        session: session.id,
+        agent_id: session.bot_id,
+        owner: session.owner_user().unwrap().clone(),
+        turn: macro_uuid::Uuid::from_u128(1),
+    };
+    let gate = Recording::default();
+    for language in [ProgramLanguage::Ocaml, ProgramLanguage::Javascript] {
+        let _ = approve_run(
+            &gate,
+            &identity,
+            "fixture",
+            language,
+            &CancellationToken::new(),
+        )
+        .await;
+    }
+    let held = gate.0.lock().unwrap();
+    assert_eq!(held[0]["language"], "ocaml");
+    // A JavaScript hold reads as it did before languages.
+    assert_eq!(
+        held[1],
+        serde_json::json!({"source": "fixture", "acting_as": identity.acting_as, "turn_id": identity.turn})
     );
 }
 
@@ -87,9 +153,15 @@ async fn execution_credentials_use_the_gate_resolved_requester() {
         calls: AtomicUsize::new(0),
     };
     assert_eq!(
-        approve_run(&gate, &identity, "fixture", &CancellationToken::new())
-            .await
-            .unwrap(),
+        approve_run(
+            &gate,
+            &identity,
+            "fixture",
+            ProgramLanguage::Javascript,
+            &CancellationToken::new()
+        )
+        .await
+        .unwrap(),
         requester
     );
 }
@@ -218,7 +290,7 @@ fn concrete(path: &str) -> String {
 #[test]
 fn the_dry_run_scope_is_every_sdk_read_and_no_write() {
     let scope = SessionScope::DryRun;
-    for (key, operation) in code_execution::domain::operations() {
+    for (key, operation) in code_execution_core::operations() {
         assert_eq!(
             scope.allows(&operation.method, &concrete(&operation.path)),
             !operation.write,
@@ -246,7 +318,7 @@ fn the_generation_scope_matches_the_sdk_catalog() {
         "cognition.structuredCompletion",
     ];
     let scope = SessionScope::Generation;
-    for (key, operation) in code_execution::domain::operations() {
+    for (key, operation) in code_execution_core::operations() {
         let allowed = scope.allows(&operation.method, &concrete(&operation.path));
         if !operation.write {
             assert!(
@@ -312,6 +384,7 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         "scheduled-action.startRoutineDraftJob",
         "scheduled-action.discardRoutineDraftJob",
         "scheduled-action.deleteScheduledAction",
+        "scheduled-action.deleteRoutineWebhook",
         // Detaching only moves the owner's own sub-routine to their list.
         "scheduled-action.detachScheduledAction",
         // Stopping ends the owner's own run in progress; it starts nothing.
@@ -358,6 +431,8 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         "email.healthCheckLinks",
         "email.initUser",
         "email.patchSettings",
+        // Owner-only folder preferences, like sync/settings above; no mail is sent.
+        "email.updateImapMailboxSettings",
         "email.resyncLink",
         "email.updateThreadProject",
         "email.updateThreadState",
@@ -397,6 +472,7 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         "agent-harness.linkAgentSessionTask",
         "agent-harness.putAgentSessionAutoArchive",
         "agent-harness.putAgentSessionSandboxSize",
+        "agent-harness.putAgentSessionThreadReplies",
         "agent-harness.refreshAgentSessionChanges",
         "agent-harness.registerAgentSessionWork",
         "agent-harness.removeQueuedAction",
@@ -404,13 +480,21 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         "agent-harness.setAgentSessionArchived",
         "agent-harness.unlinkAgentSessionPullRequest",
         "agent-harness.unregisterAgentSessionWork",
+        // Ratings of agent responses send nothing, and the routes refuse
+        // every program run themselves (`is_program_run`): only the person
+        // rates.
+        "agent-harness.agentFeedbackRateMessage",
+        "agent-harness.agentFeedbackRateRun",
+        "agent-harness.agentFeedbackRateSuggestion",
+        "agent-harness.agentFeedbackRateTurn",
+        "agent-harness.agentFeedbackRetractMessage",
+        "agent-harness.agentFeedbackRetractRun",
+        "agent-harness.agentFeedbackRetractSuggestion",
+        "agent-harness.agentFeedbackRetractTurn",
         // The person's own preferences.
         "agent-harness.putAgentAutoArchivePreferences",
         "agent-harness.putAgentCodingPreferences",
         "agent-harness.putAgentSandboxSize",
-        // Rejecting a pending tool call runs nothing; running or rewriting
-        // one is refused.
-        "cognition.rejectToolCall",
         // Withdrawing the person's own request, like a channel's.
         "storage.accessRequestsCancel",
         // Unauthenticated: a credential adds nothing.
@@ -466,7 +550,7 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
         .any(|word| text.contains(word))
     };
     let scope = SessionScope::NoSend;
-    let operations = code_execution::domain::operations();
+    let operations = code_execution_core::operations();
     // A reviewed entry names an operation the scope still allows, so a
     // renamed or newly refused one doesn't linger.
     let stale: Vec<&str> = reviewed
@@ -494,11 +578,11 @@ fn a_run_that_sends_nothing_is_refused_every_send_in_the_sdk() {
 
 /// A run that sends nothing starts no work that runs with the person's full
 /// access: no agent session, session control or queued prompt, tool
-/// approval, review decision, session share, chat tool call, or agent or
-/// bot, which acts later.
+/// approval, review decision, session share, or agent or bot, which acts
+/// later.
 #[test]
 fn a_run_that_sends_nothing_starts_no_work_with_the_persons_access() {
-    let operations = code_execution::domain::operations();
+    let operations = code_execution_core::operations();
     for key in [
         "agent-harness.createAgentSession",
         "agent-harness.controlAgentSession",
@@ -511,9 +595,9 @@ fn a_run_that_sends_nothing_starts_no_work_with_the_persons_access() {
         "agent-harness.retryAgentConversationTurn",
         "agent-harness.warmAgentSessionHandler",
         "agent-harness.reportAgentSessionAppConnected",
-        "cognition.callTool",
         "storage.createAgent",
         "storage.updateAgent",
+        "storage.updateAgentMemory",
         "storage.patchAgent",
         "storage.createBot",
         "storage.patchBot",
@@ -611,7 +695,7 @@ fn every_sdk_host_holds_a_scoped_credential_to_its_scope() {
             }
         }
     }
-    for (key, operation) in code_execution::domain::operations() {
+    for (key, operation) in code_execution_core::operations() {
         let (service, _) = key.split_once('.').unwrap();
         if let ScopeEnforcement::NoMacroCredential = enforcement(host(service)) {
             for scope in [
@@ -654,7 +738,7 @@ async fn a_run_signs_its_sessions_scope_into_its_credential(pool: sqlx::PgPool) 
     .await
     .unwrap();
     sqlx::raw_sql(include_str!(
-        "../../../../crates/agent_code_mode/src/outbound/postgres/test/sessions.sql"
+        "../../../../crates/agents/agent_code_mode/src/outbound/postgres/test/sessions.sql"
     ))
     .execute(&pool)
     .await
@@ -701,7 +785,12 @@ async fn a_run_signs_its_sessions_scope_into_its_credential(pool: sqlx::PgPool) 
             endpoints: SdkEndpoints::default(),
             scopes: Arc::new(Scopes(scope)),
         }
-        .issue(&identity, "fixture", CancellationToken::new())
+        .issue(
+            &identity,
+            "fixture",
+            ProgramLanguage::Javascript,
+            CancellationToken::new(),
+        )
         .await
         .unwrap();
         assert_eq!(
@@ -732,7 +821,7 @@ async fn a_run_signs_its_sessions_scope_into_its_credential(pool: sqlx::PgPool) 
 /// unreadable, they go directly.
 #[tokio::test]
 async fn the_egress_flag_fails_closed_to_direct() {
-    use code_execution::domain::Egress;
+    use code_execution_core::Egress;
     use feature_flags::{FlagSnapshot, FlagValue, outbound::fake::FakeFeatureFlags};
     let user = MacroUserIdStr::parse_from_str("macro|owner@example.com").unwrap();
     let flags = |result: Result<FlagSnapshot, String>| {
@@ -812,7 +901,7 @@ async fn a_scoped_session_calls_no_connected_apps_tool_directly() {
 /// shorter while before asking again.
 #[tokio::test(start_paused = true)]
 async fn the_egress_flag_is_read_once_per_user_for_a_while() {
-    use code_execution::domain::Egress;
+    use code_execution_core::Egress;
     use feature_flags::{FlagSnapshot, FlagValue};
     use std::sync::atomic::{AtomicUsize, Ordering};
 

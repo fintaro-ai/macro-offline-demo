@@ -1,11 +1,11 @@
 use anyhow::Context;
-use models_properties::EntityType;
 use opensearch_client::{
     OpensearchClient,
     date_format::EpochMillis,
     upsert::{calendar_event::UpsertCalendarEventArgs, properties::IndexedProperty},
 };
 use properties::outbound::entity_properties_get_query::get_entity_properties_for_index;
+use properties_types::EntityType;
 use sqs_client::search::calendar_event::UpsertCalendarEvent;
 
 /// Fetch the event's indexed properties, flattened for the search index.
@@ -20,6 +20,7 @@ async fn fetch_indexed_properties(
         .into_iter()
         .map(|p| IndexedProperty {
             definition_id: p.definition_id,
+            entity_type: p.entity_type,
             values: p.values,
             number_value: p.number_value,
             date_value: p.date_value,

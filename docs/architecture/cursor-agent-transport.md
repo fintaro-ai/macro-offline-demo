@@ -1,8 +1,8 @@
 # Cursor-managed agents as a third session transport
 
-Status: implemented. This is the design as built; where the shipped code
-diverged from the original draft the text says so rather than describing a plan
-that no longer exists.
+Status: historical implementation design. The Cursor ACP crate described below
+is absent from the current workspace. Its implementation details and original
+source references are retained as historical context, not current source navigation.
 
 ## Goal
 
@@ -21,7 +21,7 @@ The pieces this builds on, so the design can be read against real code.
 
 ### The transport seam
 
-`ContainerManager` (`crates/agent_harness/src/domain/ports.rs:49`) is the port
+`ContainerManager` (`crates/agents/agent_harness/src/domain/ports.rs:49`) is the port
 every provider implements:
 
 ```rust
@@ -34,8 +34,8 @@ pub trait ContainerManager: Send + Sync + 'static {
 ```
 
 `AgentConnector` is just `Transport<ToRuntimeMessage, ToServerMessage>`
-(`crates/agent_session/src/domain/ports.rs`). And `SidecarTransport`
-(`crates/agent_harness/src/outbound/sidecar.rs`) exists purely to wrap a raw ACP
+(`crates/agents/agent_session/core/src/ports.rs`). And `SidecarTransport`
+(`crates/agents/agent_harness/src/outbound/sidecar.rs`) exists purely to wrap a raw ACP
 JSON-RPC websocket into those envelopes — its own doc comment says the sidecar
 "is a byte pipe: it speaks bare ACP JSON-RPC ... and knows nothing about the
 runtime protocol."
@@ -45,7 +45,7 @@ end of the pipe.** That is the whole reason this project is small.
 
 ### What the harness actually asks of an ACP agent
 
-From the session actor (`crates/agent_session/src/domain/session/session.rs`):
+From the session actor (`crates/agents/agent_session/core/src/session/session.rs`):
 
 - `initialize`
 - one of `session/new`, `session/resume`, `session/load` (`SessionOpening`, line 309)
@@ -57,7 +57,7 @@ request. This matters: a Cursor cloud agent's filesystem lives inside Cursor's
 VM and we only observe it through SSE tool-call events. If the harness needed
 filesystem service from the agent side, this design would not work. It doesn't.
 
-### `crates/cursor_acp`
+### Historical Cursor ACP crate
 
 Already an ACP *agent* backed by the Cursor Cloud Agents API, written sans-io:
 
@@ -75,10 +75,10 @@ Already an ACP *agent* backed by the Cursor Cloud Agents API, written sans-io:
 
 ### The other providers
 
-Daytona (`outbound/daytona/manager.rs`), namespace, and local
-(`outbound/local/`, PR #5826) are **mutually exclusive deployment choices**. The
-composition root picks exactly one. `ContainerManager::Transport` is a single
-associated type, resolved once.
+Local Docker (`outbound/local/`) provides sandboxes for `run_local`.
+Deployed harnesses use `HarnessContainers::Unavailable`: sandboxed `@coder`
+sessions are declined with a pointer to Runtimes settings. External runtimes
+and in-process sessions remain available.
 
 ---
 
@@ -222,14 +222,14 @@ generalization, not a rewrite.
 ### Provider routing: the part with real blast radius
 
 `ContainerManager` has one associated `Transport` type. Cursor coexists with
-Daytona rather than replacing it, so the choice moves from boot-time to
+local Docker sandboxes, so the choice moves from boot-time to
 per-session.
 
 Introduce a routing manager in the composition root:
 
 ```rust
 pub struct RoutedContainerManager<Sandbox> {
-    sandbox: Sandbox,                  // Daytona | local | namespace
+    sandbox: Sandbox,                  // local Docker | unavailable
     cursor: CursorContainerManager,
 }
 
@@ -293,12 +293,8 @@ one external backing, so the join is 1:1 and the FK *is* the key. `ON DELETE
 CASCADE` means deleting a session cleans this up. `UNIQUE (provider,
 external_id)` stops two sessions from claiming the same Cursor agent.
 
-**This is why the mapping cannot be memory-only.** Daytona's `resume` finds a
-sandbox by label:
-
-```rust
-self.client.find_by_label(SESSION_LABEL, &session.to_string())
-```
+**This is why the mapping cannot be memory-only.** External agent IDs must
+survive harness restarts.
 
 The Cursor API has no labels. `GET /v1/agents` returns `id`, `name`, `status`,
 `env`, `url`, timestamps, `latestRunId` — nothing we can write a session id
@@ -314,7 +310,7 @@ NULL` either way.
 
 Two existing precedents in the repo, one generation apart:
 
-- **`mcp_servers.credentials`** (`crates/connectors/src/outbound/native/outbound/pg_server_repo.rs`)
+- **`mcp_servers.credentials`** (`crates/integrations/connectors/outbound/src/native/pg_server_repo.rs`)
   — AES-256-GCM under a single process-wide `AesKey` from config. No AAD, no
   per-record key, no KMS. One key compromise reads every row, and without AAD a
   ciphertext is interchangeable between rows, so moving user A's blob into user
@@ -401,8 +397,7 @@ Cursor — the settings UI must say so rather than implying we have.
 
 `POST /v1/sub-tokens` takes a team service-account key and mints 1-hour
 user-scoped tokens by `forUserEmail`. The agent runs *as* that teammate, with
-their attribution and repo access, and we store **one org secret** — exactly how
-`DAYTONA_API_KEY` already works — and zero user secrets.
+their attribution and repo access, and we store **one org secret** and zero user secrets.
 
 This is viable for v1 *precisely because* the repo is hardcoded to
 `macro-inc/macro`: the only people who can productively use `@cursor` are those
@@ -521,12 +516,12 @@ Most of the sandbox lifecycle is meaningless for Cursor. Stating what each port
 method degenerates to, so the small implementation does not read as an
 oversight:
 
-| Port | Daytona | Cursor |
+| Port | Local Docker | Cursor |
 | --- | --- | --- |
-| `spawn` | create sandbox, `ensure_ready.sh`, port preview, ping, dial | build client, spawn `serve` on a duplex pipe. The Cursor agent itself is not created until the first prompt — `CursorSessionService` is lazy by design |
-| `resume` | find by label, start sandbox, re-run readiness, re-dial | read `external_agent_session`, build client, new pipe, `session/load` with the stored agent id. No boot, no readiness, effectively free |
+| `spawn` | create container, wait for sidecar readiness, dial | build client, spawn `serve` on a duplex pipe. The Cursor agent itself is not created until the first prompt — `CursorSessionService` is lazy by design |
+| `resume` | find container, start it, wait for sidecar readiness, re-dial | read `external_agent_session`, build client, new pipe, `session/load` with the stored agent id. No boot, no readiness, effectively free |
 | `teardown` | destroy sandbox | `POST /v1/agents/{id}/archive`, delete the row |
-| idle reaping | stop sandboxes after `IDLE_TIMEOUT` to stop paying | **nothing.** No sandbox to stop and no per-minute cost to us. `ManagedContainers`, `IDLE_TIMEOUT`, `STOP_CONCURRENCY` have no Cursor analogue |
+| idle reaping | none; teardown and shutdown remove containers | none; idle transports close and release their tasks |
 
 Consequences worth being explicit about:
 
@@ -539,7 +534,7 @@ Consequences worth being explicit about:
   already handles this correctly: cancel the run, and the next prompt opens a
   *new* run on the same agent, so the conversation survives.
 
-## Changes needed in `crates/cursor_acp`
+## Changes identified for the historical Cursor ACP crate
 
 The crate is currently shaped for one process, one key, stdio. Four changes:
 
@@ -578,7 +573,7 @@ Two independent gaps that only bite on the second prompt after a restart, so
 they will not show up in a first happy-path test.
 
 **The capability gate.** `begin_opening`
-(`crates/agent_session/src/domain/session/session.rs:270`) picks the opening
+(`crates/agents/agent_session/core/src/session/session.rs:270`) picks the opening
 method from what the agent advertised at `initialize`:
 
 ```rust
@@ -644,7 +639,7 @@ reported as bugs:
 
 - **Repo access is the user's, not ours.** Cursor cloud agents reach GitHub
   through the Cursor GitHub App installation on the key owner's account. A repo
-  our Daytona sandboxes can clone may be invisible to their Cursor agent.
+  our local sandboxes can clone may be invisible to their Cursor agent.
 - **No MCP servers from our side.** `inbound/acp.rs` already logs a warning and
   ignores `mcpServers` on `session/new`. The Cursor API does accept inline MCP
   definitions at create time, so this is a later possibility, not a wall.
@@ -668,7 +663,7 @@ reported as bugs:
   cannot tell from missed runs; and a mirror that lands after newer Macro
   messages appends late, because the log is append-only — with the 1s poll
   that inversion effectively requires the session's pipe to have been down.
-- **Idle pipes retire themselves, Daytona-reaper style.** Five minutes
+- **Idle pipes retire themselves.** Five minutes
   without a frame in either direction closes the pipe, reclaiming its tasks
   and its poll; the session parks on a clean disconnect and the next prompt
   resumes it. A parked session mirrors nothing until then.

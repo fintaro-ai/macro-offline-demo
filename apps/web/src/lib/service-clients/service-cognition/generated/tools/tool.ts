@@ -37,6 +37,7 @@ type ToolParserMap = {
     call: types.CalculateSpreadsheet;
     response: types.SpreadsheetResponse;
   };
+  CancelJob: { call: types.CancelJob; response: types.JobCancel };
   ChangeBooking: { call: types.ChangeBooking; response: types.Booking };
   Comment: { call: types.Comment; response: types.CommentResponse };
   CommentOnText: {
@@ -196,7 +197,10 @@ type ToolParserMap = {
     call: types.EditWordDocument;
     response: types.WordDocumentResponse;
   };
-  ExecuteCode: { call: types.ExecuteCode; response: types.ExecutionReceipt };
+  ExecuteCode: {
+    call: types.ExecuteCodeCall;
+    response: types.ExecuteCodeReceipt;
+  };
   ExportPipelineCsv: {
     call: types.ExportPipelineCsv;
     response: types.ExportPipelineCsvResponse;
@@ -243,6 +247,10 @@ type ToolParserMap = {
     call: types.ImportCompaniesCsv;
     response: types.ImportCompaniesCsvResponse;
   };
+  ImportFromFusion: {
+    call: types.ImportFromFusion;
+    response: types.ImportFromFusionResponse;
+  };
   ImportFromHubspot: {
     call: types.ImportFromHubspot;
     response: types.HubspotImportResponse;
@@ -258,6 +266,10 @@ type ToolParserMap = {
   ImportFromNotion: {
     call: types.ImportFromNotion;
     response: types.ImportFromNotionResponse;
+  };
+  ImportFromSalesforce: {
+    call: types.ImportFromSalesforce;
+    response: types.SalesforceImportResponse;
   };
   ImportNotionPage: {
     call: types.ImportNotionPage;
@@ -537,6 +549,10 @@ type ToolParserMap = {
     call: types.ShareWithChannel;
     response: types.ShareWithChannelResponse;
   };
+  StartAgentSession: {
+    call: types.StartAgentSession;
+    response: types.DispatchedCodingAgent;
+  };
   Subagent: { call: types.Subagent; response: types.SubagentResponse };
   TextEditorCodeExecution: {
     call: types.TextEditorCodeExecution;
@@ -614,6 +630,7 @@ const toolParserMap = {
     call: schemas.CalculateSpreadsheet,
     response: schemas.SpreadsheetResponse,
   },
+  CancelJob: { call: schemas.CancelJob, response: schemas.JobCancel },
   ChangeBooking: { call: schemas.ChangeBooking, response: schemas.Booking },
   Comment: { call: schemas.Comment, response: schemas.CommentResponse },
   CommentOnText: {
@@ -783,8 +800,8 @@ const toolParserMap = {
     response: schemas.WordDocumentResponse,
   },
   ExecuteCode: {
-    call: schemas.ExecuteCode,
-    response: schemas.ExecutionReceipt,
+    call: schemas.ExecuteCodeCall,
+    response: schemas.ExecuteCodeReceipt,
   },
   ExportPipelineCsv: {
     call: schemas.ExportPipelineCsv,
@@ -835,6 +852,10 @@ const toolParserMap = {
     call: schemas.ImportCompaniesCsv,
     response: schemas.ImportCompaniesCsvResponse,
   },
+  ImportFromFusion: {
+    call: schemas.ImportFromFusion,
+    response: schemas.ImportFromFusionResponse,
+  },
   ImportFromHubspot: {
     call: schemas.ImportFromHubspot,
     response: schemas.HubspotImportResponse,
@@ -850,6 +871,10 @@ const toolParserMap = {
   ImportFromNotion: {
     call: schemas.ImportFromNotion,
     response: schemas.ImportFromNotionResponse,
+  },
+  ImportFromSalesforce: {
+    call: schemas.ImportFromSalesforce,
+    response: schemas.SalesforceImportResponse,
   },
   ImportNotionPage: {
     call: schemas.ImportNotionPage,
@@ -1174,6 +1199,10 @@ const toolParserMap = {
     call: schemas.ShareWithChannel,
     response: schemas.ShareWithChannelResponse,
   },
+  StartAgentSession: {
+    call: schemas.StartAgentSession,
+    response: schemas.DispatchedCodingAgent,
+  },
   Subagent: { call: schemas.Subagent, response: schemas.SubagentResponse },
   TextEditorCodeExecution: {
     call: schemas.TextEditorCodeExecution,
@@ -1265,6 +1294,7 @@ type ToolDataMap = {
     call: types.CalculateSpreadsheet;
     response: types.SpreadsheetResponse;
   };
+  CancelJob: { call: types.CancelJob; response: types.JobCancel };
   ChangeBooking: { call: types.ChangeBooking; response: types.Booking };
   Comment: { call: types.Comment; response: types.CommentResponse };
   CommentOnText: {
@@ -1424,7 +1454,10 @@ type ToolDataMap = {
     call: types.EditWordDocument;
     response: types.WordDocumentResponse;
   };
-  ExecuteCode: { call: types.ExecuteCode; response: types.ExecutionReceipt };
+  ExecuteCode: {
+    call: types.ExecuteCodeCall;
+    response: types.ExecuteCodeReceipt;
+  };
   ExportPipelineCsv: {
     call: types.ExportPipelineCsv;
     response: types.ExportPipelineCsvResponse;
@@ -1471,6 +1504,10 @@ type ToolDataMap = {
     call: types.ImportCompaniesCsv;
     response: types.ImportCompaniesCsvResponse;
   };
+  ImportFromFusion: {
+    call: types.ImportFromFusion;
+    response: types.ImportFromFusionResponse;
+  };
   ImportFromHubspot: {
     call: types.ImportFromHubspot;
     response: types.HubspotImportResponse;
@@ -1486,6 +1523,10 @@ type ToolDataMap = {
   ImportFromNotion: {
     call: types.ImportFromNotion;
     response: types.ImportFromNotionResponse;
+  };
+  ImportFromSalesforce: {
+    call: types.ImportFromSalesforce;
+    response: types.SalesforceImportResponse;
   };
   ImportNotionPage: {
     call: types.ImportNotionPage;
@@ -1764,6 +1805,10 @@ type ToolDataMap = {
   ShareWithChannel: {
     call: types.ShareWithChannel;
     response: types.ShareWithChannelResponse;
+  };
+  StartAgentSession: {
+    call: types.StartAgentSession;
+    response: types.DispatchedCodingAgent;
   };
   Subagent: { call: types.Subagent; response: types.SubagentResponse };
   TextEditorCodeExecution: {

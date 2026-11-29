@@ -4,9 +4,9 @@ use axum::{
     Json,
     extract::{Path, State},
 };
+use email_types::service::attachment;
 use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
-use model::response::ErrorResponse;
-use models_email::service::attachment;
+use shared_types::response::ErrorResponse;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -32,6 +32,7 @@ pub struct GetAttachmentResponse {
             (status = 403, body=ErrorResponse),
             (status = 404, body=ErrorResponse),
             (status = 409, body=ErrorResponse),
+            (status = 413, body=crate::api::email::provider_error::ContentTooLargeResponse),
             (status = 429, body=ErrorResponse),
             (status = 500, body=ErrorResponse),
     )

@@ -8,6 +8,10 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chrome \
 bunx playwright test --config src/features/block-agent/browser-test/playwright.config.ts
 ```
 
+`composer.html?model=<id>` gives the session composer the model selector a
+session passes it; `narrow-composer.browser.e2e.ts` checks at a 390 px window
+that a long model name truncates and Send stays inside the composer.
+
 `queued.html` renders the queued-message rows over the real composer
 (`?count=N` entries, `?light` for the light theme) with an in-page log of
 edits, removals and steers; `queued.browser.e2e.ts` checks that an open row
@@ -16,14 +20,24 @@ Enter on an empty composer steers the top row once per press, and
 that a long prompt's closed preview ends in an ellipsis before the row's
 controls on desktop and phone.
 
+`sent.html` mounts the composer with its draft owned by the page, as a session
+block does, and lists what it sends; `sent.browser.e2e.ts` types fast and
+presses Enter twice, and the box must be empty after each send.
+
 `activity.html` replays one long agent turn through the transcript's message
 view: a run of 74 steps across programs, direct calls and thoughts, with one
 program timing out and one operation failing. The page answers the harness's
 code-execution requests from the replay. `?speed=` divides every delay, and
 `?summary=1` also publishes the session summarizer's line for each stretch.
 `activity.browser.e2e.ts` checks that the run shows one live line and never
-opens on its own, never says a step failed, then settles to **Used 74 tools**
-with its failed rows marked only in `data-tool-status`.
+opens on its own, never says a step failed, then settles to **Used 73 tools**
+(the timed-out program named no step, so it adds none) with its failed rows
+marked only in `data-tool-status`.
+
+`empty-program.html` renders settled replies with a program that failed before
+naming a step: alone in its run, beside a program's steps, and in a channel
+reply. `empty-program.browser.e2e.ts` checks that it shows no row, opens no
+group and adds nothing to a group's count.
 
 `channel-reply.html` renders a channel agent reply's sealed run with a failed
 and an interrupted step; `channel-reply.browser.e2e.ts` checks that its summary

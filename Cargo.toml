@@ -17,20 +17,26 @@ members = [
   "crates/agent_credentials",
   "crates/agent_git",
   "crates/team_agents",
+  "crates/agent_mailbox",
+  "crates/agent_mailbox_fake_vendor",
   "crates/routines",
   "crates/routine_program",
   "crates/shown_text",
   "crates/suggestions",
+  "crates/agent_feedback",
   "crates/suggestions_db_utils",
   "crates/suggestion_generation",
   "crates/activity",
-  "crates/agent", "crates/agent_changes", "crates/agent_egress", "crates/folds/agent_fold", "crates/folds/claude_fold", "crates/folds/codex_fold",
+  "crates/agent", "crates/agent_changes", "crates/agent_setup", "crates/agent_wakes", "crates/agent_egress", "crates/folds/agent_fold", "crates/folds/claude_fold", "crates/folds/codex_fold",
   "crates/agent_harness",
   "crates/trigger_context",
   "crates/agent_preview",
+  "crates/artifacts",
   "crates/agent_code_mode",
   "crates/agent_correlation",
+  "crates/agent_permission_registry",
   "crates/code_mode_assets",
+  "crates/dashboards",
   "crates/dynamic_ui",
   "crates/agent_inmem",
   "crates/agent_runtime_protocol", "crates/agent_session", "crates/agent_session_realtime",
@@ -39,12 +45,14 @@ members = [
   "crates/ai_usage",
   "crates/attention_feed",
   "crates/bot_id",
+  "crates/mcp_client_label",
   "crates/bot_token",
   "crates/bots",
   "crates/broadcast",
   "crates/calendar_events",
   "crates/calendar_scheduling",
   "crates/channel_bots",
+  "crates/channel_change_db_utils",
   "crates/channel_labels",
   "crates/client/cache-bench",
   "crates/client/cache-core",
@@ -68,6 +76,7 @@ members = [
   "crates/jev",
   "crates/universal_input",
   "crates/database_sql",
+  "crates/database_syncs",
   "crates/database_webhooks",
   "crates/databases",
   "crates/databases_sql",
@@ -132,9 +141,11 @@ members = [
   "services/firecracker_host",
   "crates/import",
   "crates/import_notion",
+  "crates/fusion_import",
   "crates/import_tracker",
   "crates/import_linear",
   "crates/import_hubspot",
+  "crates/import_salesforce",
   "crates/import_jira",
   "crates/initiative",
   "crates/initiative_description",
@@ -150,6 +161,7 @@ members = [
   "crates/maybe_send",
   "crates/memory",
   "crates/messages",
+  "crates/message_write_gate",
   "crates/model_owner",
   "crates/connectors",
   "crates/mcp_toolset",
@@ -157,6 +169,9 @@ members = [
   "crates/notification_inbox",
   "crates/notification_state",
   "crates/granola_sync",
+  "crates/dialpad_sync",
+  "crates/phone_number",
+  "crates/row_cipher",
   "crates/onboarding",
   "crates/outlook_emulator",
   "crates/model_emulator",
@@ -176,6 +191,7 @@ members = [
   "crates/slack_integration",
   "crates/soup_filter_cache_adapter",
   "crates/soup_filter_projection",
+  "crates/soup_sync_stream",
   "crates/soup_realtime",
   "crates/system_skills",
   "crates/system_status",
@@ -212,7 +228,6 @@ members = [
   "services/dataloss_prevention_handler",
   "services/delete_chat_handler",
   "services/deleted_item_poller",
-  "services/agent_harness_service/load-test",
   "services/document_storage_service",
   "services/document_text_extractor",
   "services/document_upload_finalizer_handler",
@@ -240,6 +255,8 @@ members = [
   "crates/sync_router",
   "services/sync-service",
   "services/sync-service/bebop-schema",
+  "services/kms_gateway",
+  "services/queue_gateway",
   "services/unfurl_service",
   "services/upload_extractor_lambda_handler",
   "services/upload_extractor_lambda_trigger",
@@ -292,6 +309,7 @@ async-stream = "0.3.6"
 async-trait = "0.1.86"
 automod = "1"
 aws-config = { version = "1.8.16", features = ["behavior-version-latest"] }
+aws-credential-types = "1.2.14"
 aws-msk-iam-sasl-signer = "1.0.1"
 # SDK defaults also enable the deprecated `rustls` feature, which pulls in
 # rustls 0.21 / hyper 0.14. Keep the modern HTTPS client and the other defaults;
@@ -591,6 +609,7 @@ html5ever = "0.26"
 serde_urlencoded = "0.7.1"
 strum_macros = "0.27.1"
 unicode-segmentation = "1.9.0"
+unicode-normalization = "0.1.25"
 url = "2.5.0"
 zip = { version = "9.0.5", default-features = false, features = [
   "aes-crypto",
@@ -613,6 +632,8 @@ subtle = "2.6.1"
 zstd = "0.14.3"
 
 [patch.crates-io]
+# Pinned Loro 1.16.2 with local fixes; see vendor/README-LORO.md.
+loro-internal = { path = "vendor/loro-internal" }
 # Only replaces tungstenite 0.27 (GraphQL subscriptions); 0.28/0.29 stay upstream.
 tungstenite = { git = "https://github.com/signalapp/tungstenite-rs", rev = "a1837ccfe96b6895a57352d7f0112e4557516c27" }
 # Writes a checkout-independent embed folder; see vendor/utoipa-swagger-ui/README-MACRO.md.

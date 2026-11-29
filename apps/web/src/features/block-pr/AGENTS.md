@@ -1,0 +1,72 @@
+# Pull request detail
+
+## What it is
+
+The PR feature owns the Reviews-hosted and standalone PR page, with Overview
+and Changes tabs over stored GitHub data. Legacy components remain in the tree
+for reference; the routed page uses the redesigned composition.
+
+## Start here
+
+- `route-views.tsx`: standalone route entry.
+- `context/pr-page-read-model.ts` and `pr-page-actions.ts`: typed read and write contracts.
+- `queries/pr-page-source.ts`: production adapter and development-sample boundary.
+- `pr-page.tsx`: production entry and the single desktop/mobile switch.
+- `views/shared/pr-page-content.tsx`: shared page scroller, measured header-band fade, and sticky tabs.
+- `views/pr-page-top-bar.tsx`: always-visible desktop title/actions and anchored Details.
+- `views/pr-slim-bar.tsx`: option C's status strip and shared band tab row.
+- `primitives/create-pr-page-layout.ts`: measured docking mode and saved Details preference.
+- `views/shared/pr-page.docs.tsx`: isolated component-state examples in the UI gallery.
+- `data/queries.ts`: stored PR detail adapter.
+- `data/pr-changes.ts`: storage changeset and patch adapter.
+- `primitives/create-pr-actions.ts`: existing merge, draft, and state writes.
+- `views/PrDetail.tsx`: retained legacy implementation and integration helpers.
+
+## Scope
+
+- Owns the PR header, Overview conversation, merge status, Details surfaces,
+  and PR-specific Changes layout.
+- Shared diff rendering belongs to `components/diff-view`.
+- Agent-session Changes belongs to `features/changes`; preserve its behavior.
+
+## Gotchas
+
+- Measure docking and compact layouts against the PR pane, never the window.
+- Keep one typed page read model and actions contract; expose missing backend
+  capabilities as absent data and unavailable actions, never optimistic fiction.
+- Treat backend additions as optional until their data-layer change is present.
+- Restrict synthetic samples to the existing local/hosted development check;
+  sample actions must not call live mutations.
+- Reuse heading-free lists at compact (30px) and touch (44px) density; put section
+  chrome in each consumer.
+- Keep the lifecycle status icon independent of checks/review band tint.
+- Anchor floating Details to its toggle and keep its transient state separate from the docked Overview preference.
+- Open title and View all checks actions in a fixed-height checks dialog with a pinned header and height-fitted expansion; keep Details lists pending-first and capped at five rows.
+- Keep the normal top bar visible; use option C's full-width status strip after the measured title/pill boundary, never directional hide/reveal.
+- Use one page scroller and background for Overview and Changes; keep toolbars, file headers, and the tree sticky against it.
+- Size title/actions with real DOM flex wrappers; desktop HeaderIsland returns a fragment and drops layout classes.
+- Keep checks-dialog rows 36px on desktop and 44px on touch, with a pinned header and only the list scrolling.
+- Confine status fades to the measured title/pills/tabs band and its opaque pinned strip; keep the top bar untinted and all content below opaque.
+- Start vertical rails below the band and use translucent edge-frame for boundaries over the tint; preserve solid diff-card surfaces.
+- Reuse SidePanel.HeaderActionsOutlet, ShareTrigger, and SidePanel.Toggle in the standard right-aligned header group; keep titles/icons single-line and non-shrinking respectively.
+- Keep full-size mounted Tabs and Merge in the 48px strip and switch layouts instantly through visibility; scroll the owning page from the separate state/number button, respecting reduced motion.
+- Use the accepted FE-66 Layer-depth-2 chip frame at 28px desktop/36px touch with 16px/20px icons and concentric insets; show the pill copy icon only for copy-only branches.
+- Keep Discussion collapsible and show an avatar/name/excerpt context line above hidden-bot replies; expand the full root as an indented quote without nesting rails.
+- Keep Unified/Split visible with Split disabled below 802px, use grouped Dropdown controls at 400px, and let diff cards span their full container at every width.
+- Opt PR file headers into whole-header collapse without intercepting nested actions; give folder rows one whole-row toggle and a passive trailing state caret, preserving shared defaults.
+- Use unmodified CollapsibleSection spacing/carets and row-aligned inset variables, with neutral CountBadge section counts; keep only shared keyboard focus-visible styling on Tabs.
+- Preserve GitHub Markdown normalization, image handling, thread grouping,
+  notification reads, sharing, and existing action confirmations.
+
+## Checks
+
+- From `apps/web`, run `bun run test -- src/features/block-pr src/features/changes`.
+- Run `just check` and `just check full` from the repository root.
+- Extend existing test files; do not add test-only source dependencies.
+- When browser checks are delegated to the user, keep the requested preview
+  running and report browser/touch and connected-trace verification as skipped.
+
+## Related
+
+- Rules: `.agents/rules/web/`; architecture: `docs/architecture/frontend-features.md`.
+- Walkthrough: `docs/agent-guide/pull-requests.md`.

@@ -229,6 +229,65 @@
         }
       }
     },
+    "/scheduled-actions/agents/{agent_id}": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "operationId": "list_agent_routines",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "description": "User ID of the agent account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The agent's top-level routines, oldest first, summarized without their content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRoutines"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not the agent or an owner or admin of its team, not an agent account, or agent dashboards are off for the caller",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/scheduled-actions/catalog": {
       "get": {
         "tags": ["scheduled actions"],
@@ -676,6 +735,203 @@
         }
       }
     },
+    "/scheduled-actions/location/devices": {
+      "post": {
+        "tags": ["scheduled actions"],
+        "operationId": "register_location_device",
+        "responses": {
+          "201": {
+            "description": "The phone's token, shown only here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredDevice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/location/devices/{device_id}": {
+      "delete": {
+        "tags": ["scheduled actions"],
+        "operationId": "remove_location_device",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "description": "The phone to stop reporting",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/location/fences": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "operationId": "list_location_fences",
+        "responses": {
+          "200": {
+            "description": "The places the caller's enabled routines watch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FenceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/location/reports": {
+      "post": {
+        "tags": ["scheduled actions"],
+        "summary": "Authorized by the phone's device token (`Authorization: Bearer mloc_…`),\nnot a session: the phone reports from the background, without the app.",
+        "operationId": "report_location_crossing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationReportOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unknown device token: the phone should forget it",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown fence: the phone should stop watching it",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/scheduled-actions/suggestions": {
       "get": {
         "tags": ["scheduled actions"],
@@ -972,6 +1228,106 @@
           },
           "403": {
             "description": "Only a routines generation session may retire",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/webhooks/{token}": {
+      "post": {
+        "tags": ["scheduled actions"],
+        "operationId": "deliver_routine_webhook",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "The secret the routine's webhook URL carries",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Any UTF-8 text, at most 64 KiB; a JSON body can be matched on",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "The routine will run with the body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineWebhookDeliveryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not UTF-8 text",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No routine has this URL",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The routine is paused or doesn't run on webhooks",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 64 KiB",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many deliveries are waiting to run",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1956,6 +2312,182 @@
           },
           "404": {
             "description": "The routine is not shared",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scheduled-actions/{id}/webhook": {
+      "get": {
+        "tags": ["scheduled actions"],
+        "operationId": "get_routine_webhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of the routine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineWebhook"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such routine, or it has no URL",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["scheduled actions"],
+        "operationId": "create_routine_webhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of the routine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The routine's new URL token, shown only here; any old one stops working",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRoutineWebhook"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["scheduled actions"],
+        "operationId": "delete_routine_webhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of the routine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The URL no longer works"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3448,6 +3980,23 @@
           },
           {
             "type": "object",
+            "description": "Fires when the owner's phone arrives at or leaves `place`.",
+            "required": ["place", "on", "type"],
+            "properties": {
+              "on": {
+                "$ref": "#/components/schemas/LocationTransition"
+              },
+              "place": {
+                "$ref": "#/components/schemas/Place"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["location"]
+              }
+            }
+          },
+          {
+            "type": "object",
             "required": ["triggers", "type"],
             "properties": {
               "triggers": {
@@ -3460,7 +4009,7 @@
             }
           }
         ],
-        "description": "A routine may run on one trigger or any of several schedules and Macro events."
+        "description": "A routine may run on one trigger or any of several schedules, places and\nMacro events."
       },
       "AgentMcpServer": {
         "type": "object",
@@ -3474,6 +4023,63 @@
           "server_name": {
             "type": "string",
             "description": "Display name, e.g. `Linear`."
+          }
+        }
+      },
+      "AgentRoutine": {
+        "type": "object",
+        "description": "One routine, without its content.",
+        "required": ["id", "name", "enabled", "running", "triggerKind"],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lastRun": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LastRun",
+                "description": "The latest finished run, absent when it never ran."
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "nextRunAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The next scheduled firing; absent for event routines and finished\none-time ones."
+          },
+          "running": {
+            "type": "boolean",
+            "description": "A run is in progress: the routine is claimed and its claim has not\nexpired."
+          },
+          "triggerKind": {
+            "$ref": "#/components/schemas/TriggerKind"
+          }
+        }
+      },
+      "AgentRoutines": {
+        "type": "object",
+        "description": "An agent's top-level routines, oldest first.",
+        "required": ["routines", "truncated"],
+        "properties": {
+          "routines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentRoutine"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "True when the agent owns more than 50 top-level routines and the\nnewest were left out."
           }
         }
       },
@@ -4003,7 +4609,8 @@
                   "database",
                   "database_row",
                   "form",
-                  "external_chat"
+                  "external_chat",
+                  "dashboard"
                 ]
               }
             ],
@@ -4022,6 +4629,20 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "CreatedRoutineWebhook": {
+        "type": "object",
+        "description": "A new URL, with the token it carries, shown only here.",
+        "required": ["webhook", "token"],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The secret: `POST /scheduled-actions/webhooks/{token}` starts the routine."
+          },
+          "webhook": {
+            "$ref": "#/components/schemas/RoutineWebhook"
           }
         }
       },
@@ -4165,7 +4786,8 @@
                   "database",
                   "database_row",
                   "form",
-                  "external_chat"
+                  "external_chat",
+                  "dashboard"
                 ]
               }
             ],
@@ -4570,12 +5192,13 @@
           "database",
           "database_row",
           "form",
-          "external_chat"
+          "external_chat",
+          "dashboard"
         ]
       },
       "EventFilter": {
         "type": "object",
-        "description": "An event name AND an entity ID must match within the same filter. A\ncondition further requires the event's content to answer it with yes.\n\n`github` comes from outside Macro and carries its payload: it stands\nalone in its filter, takes no ids, and may require\nexact payload values with `match`. A `github` filter narrows deliveries\nwith its `github` selector.",
+        "description": "An event name AND an entity ID must match within the same filter. A\ncondition further requires the event's content to answer it with yes.\n\n`github` and `webhook` come from outside Macro and carry their payload:\neach stands alone in its filter, takes no ids, and may require exact\npayload values with `match` (a webhook's when its body is JSON). A\n`github` filter narrows deliveries with its `github` selector.",
         "required": ["events"],
         "properties": {
           "condition": {
@@ -4667,7 +5290,8 @@
           "channel.message_attachment_created",
           "call.started",
           "call.ended",
-          "github"
+          "github",
+          "webhook"
         ]
       },
       "ExecutionRecordResponse": {
@@ -4799,6 +5423,41 @@
             "format": "int32",
             "description": "Their run is under way.",
             "minimum": 0
+          }
+        }
+      },
+      "Fence": {
+        "type": "object",
+        "description": "A fence for the owner's phones to watch.",
+        "required": ["id", "routine_id", "routine_name", "place", "on"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "on": {
+            "$ref": "#/components/schemas/LocationTransition"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "routine_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "routine_name": {
+            "type": "string"
+          }
+        }
+      },
+      "FenceList": {
+        "type": "object",
+        "required": ["fences"],
+        "properties": {
+          "fences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fence"
+            }
           }
         }
       },
@@ -4993,6 +5652,24 @@
         "type": "string",
         "description": "How code reads a knob: a lowercase letter, then up to 31 letters or\ndigits, e.g. `dueWithinDays`."
       },
+      "LastRun": {
+        "type": "object",
+        "description": "When a routine's latest finished run ran and whether it succeeded.",
+        "required": ["startedAt", "endedAt", "succeeded"],
+        "properties": {
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "succeeded": {
+            "type": "boolean"
+          }
+        }
+      },
       "LeftName": {
         "type": "object",
         "description": "A name the words use that the drafter couldn't settle on one item for.",
@@ -5020,6 +5697,36 @@
             "description": "The name as the words use it."
           }
         }
+      },
+      "LocationReport": {
+        "type": "object",
+        "description": "A phone saying it crossed one of its fences.",
+        "required": ["fence", "on"],
+        "properties": {
+          "fence": {
+            "type": "string"
+          },
+          "on": {
+            "$ref": "#/components/schemas/LocationTransition"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LocationReportOutcome": {
+        "type": "object",
+        "description": "Whether a report started its routine.",
+        "required": ["started"],
+        "properties": {
+          "started": {
+            "type": "boolean",
+            "description": "False when the place already ran it within the cooldown."
+          }
+        }
+      },
+      "LocationTransition": {
+        "type": "string",
+        "description": "Crossing into or out of a place.",
+        "enum": ["arrive", "leave"]
       },
       "NameTopic": {
         "type": "object",
@@ -5202,6 +5909,40 @@
         ],
         "description": "A JSON text, number, boolean or null that payload values are compared with."
       },
+      "Place": {
+        "type": "object",
+        "description": "A circle around a point: the place a location trigger watches.",
+        "required": ["name", "latitude", "longitude", "radius_meters"],
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "description": "Degrees north, -90 to 90.",
+            "maximum": 90,
+            "minimum": -90
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "description": "Degrees east, -180 to 180.",
+            "maximum": 180,
+            "minimum": -180
+          },
+          "name": {
+            "type": "string",
+            "description": "What the owner calls it, such as \"Office\".",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "radius_meters": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How far from the point still counts as there. Phones place a fence\nreliably only from about 100 meters.",
+            "maximum": 5000,
+            "minimum": 100
+          }
+        }
+      },
       "PlanTier": {
         "type": "string",
         "description": "The plans a user can be on, cheapest first.",
@@ -5251,6 +5992,20 @@
           "reason": {
             "$ref": "#/components/schemas/RegenerationRefusal",
             "description": "Why."
+          }
+        }
+      },
+      "RegisteredDevice": {
+        "type": "object",
+        "description": "A newly registered phone. The token is shown only here.",
+        "required": ["device_id", "token"],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
           }
         }
       },
@@ -6005,6 +6760,23 @@
                 "enum": ["once"]
               }
             }
+          },
+          {
+            "type": "object",
+            "description": "Fires when the owner's phone arrives at or leaves `place`.",
+            "required": ["place", "on", "type"],
+            "properties": {
+              "on": {
+                "$ref": "#/components/schemas/LocationTransition"
+              },
+              "place": {
+                "$ref": "#/components/schemas/Place"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["location"]
+              }
+            }
           }
         ],
         "description": "An individual trigger in a routine's trigger list."
@@ -6015,6 +6787,37 @@
           "$ref": "#/components/schemas/RoutineTrigger"
         },
         "description": "Bounded schedules and one combined set of event filters."
+      },
+      "RoutineWebhook": {
+        "type": "object",
+        "description": "The URL a routine has. Its token is never shown again after it is made.",
+        "required": ["routineId", "tokenPrefix", "createdAt"],
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "routineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tokenPrefix": {
+            "type": "string",
+            "description": "The token's first characters, to tell URLs apart."
+          }
+        }
+      },
+      "RoutineWebhookDeliveryResponse": {
+        "type": "object",
+        "description": "The run a delivery queued.",
+        "required": ["eventId"],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The delivery's event; the run it starts shows in the routine's history."
+          }
+        }
       },
       "RunInfo": {
         "type": "object",
@@ -6121,6 +6924,25 @@
               "kind": {
                 "type": "string",
                 "enum": ["manual"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Its owner's phone arrived at or left one of its places.",
+            "required": ["place", "on", "kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["location"]
+              },
+              "on": {
+                "$ref": "#/components/schemas/LocationTransition",
+                "description": "Which crossing it was."
+              },
+              "place": {
+                "$ref": "#/components/schemas/Place",
+                "description": "The place."
               }
             }
           }
@@ -7181,6 +8003,11 @@
           }
         ],
         "description": "A user-specific part of a shared routine."
+      },
+      "TriggerKind": {
+        "type": "string",
+        "description": "What kind of trigger starts a routine, as `ActionTrigger` names it.",
+        "enum": ["cron", "events", "once", "multiple"]
       },
       "Topic": {
         "type": "object",

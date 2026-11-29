@@ -71,6 +71,9 @@ vi.mock('@ui', () => ({
   Button: (props: JSX.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button {...props} />
   ),
+  SendButton: (props: JSX.ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button {...props} />
+  ),
 }));
 vi.mock('../components/mobile-reply-toolbar', () => ({
   MobileReplyToolbar: (props: ComponentProps<typeof MobileReplyToolbar>) => (
@@ -93,6 +96,7 @@ vi.mock('../components/draft-sync-status', () => ({
 }));
 vi.mock('../components/email-schedule-summary', () => ({
   EmailScheduleSummary: () => null,
+  EmailScheduleBar: () => null,
 }));
 vi.mock('./reply-envelope', () => ({ ReplyEnvelope: () => null }));
 vi.mock('@core/component/FileDropOverlay', () => ({
@@ -108,7 +112,12 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function mount(draftId?: string, text = '', context = createComposeContext()) {
+function mount(
+  draftId?: string,
+  text = '',
+  context = createComposeContext(),
+  options: { desktop?: boolean } = {}
+) {
   fixture.text = text;
   context.presentation.isTouch = () => true;
   context.presentation.scheduleEnabled = false;
@@ -117,6 +126,7 @@ function mount(draftId?: string, text = '', context = createComposeContext()) {
     : undefined;
   const parent = message('parent', { subject: '' });
   const onClose = vi.fn();
+  const onEngaged = vi.fn();
   const onDraftRemoved = vi.fn();
   const exitToThread = vi.fn(() => true);
   const setShowReply = vi.fn();
@@ -136,6 +146,7 @@ function mount(draftId?: string, text = '', context = createComposeContext()) {
         draft={draft}
         sourceEntityId="thread"
         replyingTo={() => parent}
+        onEngaged={onEngaged}
         setShowReply={setShowReply}
         session={{
           thread: () => ({
@@ -150,16 +161,32 @@ function mount(draftId?: string, text = '', context = createComposeContext()) {
           exitToThread,
           replyRequest: { replyType: () => undefined, clear() {} },
         }}
-        mobileCompose={{
-          portalMount: () => undefined,
-          onClose,
-          registerClose() {},
-        }}
+        mobileCompose={
+          options.desktop
+            ? undefined
+            : { portalMount: () => undefined, onClose, registerClose() {} }
+        }
       />
     </EmailFormContextProvider>
   ));
-  return { context, onClose, onDraftRemoved, exitToThread, setShowReply };
+  return {
+    context,
+    onClose,
+    onEngaged,
+    onDraftRemoved,
+    exitToThread,
+    setShowReply,
+  };
 }
+
+it('engages a restored mobile reply when Back opens its draft options', () => {
+  const state = mount('draft', 'Unsent reply');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+
+  expect(state.onEngaged).toHaveBeenCalledOnce();
+  expect(screen.getByRole('button', { name: 'Save Draft' })).toBeTruthy();
+});
 
 it('routes the composer Escape hotkey through the mobile draft choices', () => {
   const state = mount('draft', 'Unsent reply');
@@ -174,6 +201,21 @@ it('routes the composer Escape hotkey through the mobile draft choices', () => {
   shortcut?.keyDownHandler?.(new KeyboardEvent('keydown', { key: 'Escape' }));
   expect(screen.queryByRole('button', { name: 'Save Draft' })).toBeNull();
   expect(state.onClose).not.toHaveBeenCalled();
+});
+
+it('closes a desktop reply on Escape while its body has focus', () => {
+  const state = mount('draft', 'Unsent reply', createComposeContext(), {
+    desktop: true,
+  });
+  const shortcut = vi
+    .mocked(registerHotkey)
+    .mock.calls.find(([options]) => options.hotkey === 'escape')?.[0];
+
+  expect(shortcut?.runWithInputFocused).toBe(true);
+  expect(
+    shortcut?.keyDownHandler?.(new KeyboardEvent('keydown', { key: 'Escape' }))
+  ).toBe(true);
+  expect(state.exitToThread).toHaveBeenCalledWith('selected');
 });
 
 it('keeps the mobile reply open when saving its working copy fails', async () => {

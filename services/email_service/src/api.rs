@@ -78,7 +78,7 @@ fn hide_sign_in_emails_from_programs<S: Clone + Send + Sync + 'static>(
             authorization.clone(),
             request,
             next,
-            models_email::sign_in_email::hide_sign_in_emails,
+            email_types::sign_in_email::hide_sign_in_emails,
         )
     }))
 }
@@ -115,6 +115,7 @@ fn swagger_ui() -> Router {
 }
 
 fn api_router(state: ApiContext) -> Router<ApiContext> {
+    let agent_mailboxes = state.agent_mailbox_router_state();
     Router::new()
         .route(
             "/email/threads/{thread_id}/calendar-invitations",
@@ -137,5 +138,11 @@ fn api_router(state: ApiContext) -> Router<ApiContext> {
         .nest("/email", email::router(state))
         .nest("/gmail", gmail::router())
         .nest("/outlook", outlook::router())
-        .nest("/internal", internal::router())
+        .nest(
+            "/internal",
+            internal::router().nest(
+                "/agent-mailboxes",
+                agent_mailbox::inbound::axum_router::internal_agent_mailbox_router(agent_mailboxes),
+            ),
+        )
 }

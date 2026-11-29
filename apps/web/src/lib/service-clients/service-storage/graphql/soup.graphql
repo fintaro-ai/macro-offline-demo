@@ -11,6 +11,36 @@ query Soup($input: SoupInput!) {
 	}
 }
 
+# Spam and Trash pages: the list rows without notifications, which these rows
+# never show (REST folder pages returned none), plus the row each page shows.
+# The folder date and the folder message depend on the page's view and
+# filters, not only on the thread, so they are keyed by `$page`, a key of the
+# list: opening the thread or reading another view rewrites the shared `name`,
+# `snippet` and `sortTs`.
+query MailFolderSoup($input: SoupInput!, $page: String!) {
+	user {
+		id
+		emailLinks @cacheOnly { ...MailAccountFields }
+		soup(input: $input) {
+			items {
+				...SoupItemPreviewFields
+				... on GraphqlSoupEmailThread {
+					pagePreview(page: $page) {
+						sortTs
+						subject
+						snippet
+						isDraft
+						senderEmail
+						senderName
+						senderPhotoUrl
+					}
+				}
+			}
+			nextCursor
+		}
+	}
+}
+
 # One-shot reads (exports, previews, recently viewed): the list rows without
 # their notifications, which these readers never show and the server would
 # otherwise look up for every row.
@@ -116,7 +146,12 @@ fragment MailSignalStateFields on GraphqlSoupEmailThread {
 # Local-only selection: materialize canonical preview references instead of the
 # query-dependent preview fields last written by a different tab/filter.
 fragment MailItemFields on GraphqlSoupEntity {
-	...SoupItemFields
+	...MailItemPreviewFields
+	notifications { ...SoupNotificationFields }
+}
+
+fragment MailItemPreviewFields on GraphqlSoupEntity {
+	...SoupItemPreviewFields
 	... on GraphqlSoupEmailThread {
 		mailDraftState { ...EmailDraftStateFields }
         mailAllPreview { ...MailPreviewFields }
@@ -158,6 +193,7 @@ fragment SoupItemPreviewFields on GraphqlSoupEntity {
 	}
 	... on GraphqlSoupDocument {
         appearance
+        taskDependencies { ...TaskDependencyStateFields }
 		documentName: name
 		ownerId
 		fileType
@@ -412,10 +448,8 @@ fragment SoupAgentSessionFields on GraphqlSoupAgentSession {
 	pullRequestState
 	pullRequestId
 	turnState
-	bot {
-		id
-		name
-		avatarUrl
+	botProfile {
+		...BotFields
 	}
 	threadId
 	source
@@ -521,6 +555,7 @@ fragment SoupNotificationMetadataFields on GraphqlNotifEvent {
 	... on GraphqlChannelMentionMetadata {
 		channelMentionHasAttachments: hasAttachments
 		channelMentionSenderDisplayName: senderDisplayName
+		channelMentionSenderClientKind: senderClientKind
 		channelMentionChannelName: channelName
 		channelMentionSenderProfilePictureUrl: senderProfilePictureUrl
 	}
@@ -528,12 +563,14 @@ fragment SoupNotificationMetadataFields on GraphqlNotifEvent {
 		channelMessageSendMessageContent: messageContent
 		channelMessageSendHasAttachments: hasAttachments
 		channelMessageSendSenderDisplayName: senderDisplayName
+		channelMessageSendSenderClientKind: senderClientKind
 		channelMessageSendChannelName: channelName
 		channelMessageSendSenderProfilePictureUrl: senderProfilePictureUrl
 	}
 	... on GraphqlChannelReplyMetadata {
 		channelReplyHasAttachments: hasAttachments
 		channelReplySenderDisplayName: senderDisplayName
+		channelReplySenderClientKind: senderClientKind
 		channelReplyChannelName: channelName
 		channelReplySenderProfilePictureUrl: senderProfilePictureUrl
 	}
@@ -579,6 +616,7 @@ fragment SoupNotificationNavigationMetadataFields on GraphqlNotifEvent {
 		mentionedInDocumentCommentText: text
 		mentionedInDocumentCommentSenderProfilePictureUrl: senderProfilePictureUrl
 		mentionedInDocumentCommentSenderDisplayName: senderDisplayName
+		mentionedInDocumentCommentSenderClientKind: senderClientKind
 	}
 	... on GraphqlRepliedToDocumentCommentThreadMetadata {
 		repliedToDocumentCommentThreadDocumentName: documentName
@@ -590,6 +628,7 @@ fragment SoupNotificationNavigationMetadataFields on GraphqlNotifEvent {
 		repliedToDocumentCommentThreadText: text
 		repliedToDocumentCommentThreadSenderProfilePictureUrl: senderProfilePictureUrl
 		repliedToDocumentCommentThreadSenderDisplayName: senderDisplayName
+		repliedToDocumentCommentThreadSenderClientKind: senderClientKind
 	}
 	... on GraphqlEntityAccessRequestedMetadata {
 		entityAccessRequestedRequestId: requestId
@@ -622,6 +661,7 @@ fragment SoupNotificationNavigationMetadataFields on GraphqlNotifEvent {
 		commentedOnDocumentText: text
 		commentedOnDocumentSenderProfilePictureUrl: senderProfilePictureUrl
 		commentedOnDocumentSenderDisplayName: senderDisplayName
+		commentedOnDocumentSenderClientKind: senderClientKind
 	}
 	... on GraphqlInitiativeDiscussionMetadata {
 		initiativeDiscussionProjectName: projectName
@@ -631,6 +671,7 @@ fragment SoupNotificationNavigationMetadataFields on GraphqlNotifEvent {
 		initiativeDiscussionThreadId: threadId
 		initiativeDiscussionText: text
 		initiativeDiscussionSenderDisplayName: senderDisplayName
+		initiativeDiscussionSenderClientKind: senderClientKind
 		initiativeDiscussionSenderProfilePictureUrl: senderProfilePictureUrl
 	}
 	... on GraphqlCrmDiscussionMetadata {
@@ -640,6 +681,7 @@ fragment SoupNotificationNavigationMetadataFields on GraphqlNotifEvent {
 		crmDiscussionThreadId: threadId
 		crmDiscussionText: text
 		crmDiscussionSenderDisplayName: senderDisplayName
+		crmDiscussionSenderClientKind: senderClientKind
 		crmDiscussionSenderProfilePictureUrl: senderProfilePictureUrl
 	}
 	... on GraphqlChannelInviteMetadata {
@@ -886,7 +928,7 @@ fragment SoupNotificationNavigationMetadataFields on GraphqlNotifEvent {
 		}
 		agentSessionSettledTurn: turn
 		agentSessionSettledActor: actor
-		agentSessionSettledStopReason: stopReason
+		agentSessionSettledStopReason: turnStopReason
 		agentSessionSettledExcerpt: excerpt
 	}
 	... on GraphqlAgentSessionWaitingForInputMetadata {

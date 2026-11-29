@@ -78,7 +78,13 @@ export function ComposeLayout(props: {
   header?: JSX.Element;
   notice?: JSX.Element;
   class?: string;
+  ref?: (element: HTMLElement) => void;
   bodyDebugName?: string;
+  /**
+   * Escape anywhere in the form, even while typing. Return false to leave the
+   * key to the focused field.
+   */
+  onEscape?: () => boolean;
 }) {
   const ctx = useCompose();
 
@@ -183,6 +189,15 @@ export function ComposeLayout(props: {
   });
 
   registerHotkey({
+    hotkey: 'escape',
+    scopeId: composeHotkeyScope,
+    description: 'Close draft',
+    condition: () => !!props.onEscape,
+    keyDownHandler: () => props.onEscape?.() ?? false,
+    runWithInputFocused: true,
+  });
+
+  registerHotkey({
     hotkey: 'cmd+enter',
     scopeId: composeHotkeyScope,
     description: 'Send email',
@@ -218,7 +233,10 @@ export function ComposeLayout(props: {
   return (
     <Dynamic
       component={props.as ?? 'div'}
-      ref={registerRef('containerRef')}
+      ref={(element: HTMLElement) => {
+        registerRef('containerRef')(element);
+        props.ref?.(element);
+      }}
       class={cn(
         'touch:pt-[calc(var(--mobile-content-inset-top)+.5rem)]',
         props.class

@@ -10,10 +10,10 @@ work); each agent's code starts as a copy of `packages/starter-agent`.
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| Account, seat, invite | `crates/team_agents`, auth service `/team_agents` | The agent's Macro user, its team seat (included, not billed), its API key, and the invite UI under Settings → Team. |
-| Computer | `crates/hosted_runtimes` (#10186) | Buys and runs the computer. A computer linked to an agent (`agent_user_id`) is created from the agent image (`macro-box-agent`, `macro.box.agentMode`). |
-| Enrollment | `crates/hosted_runtimes` + `crates/team_agents` | On every enrollment generation, the computer of an agent gets `agent.env`: its Macro key, gateway and service addresses, its repo URL and token, and, in Macro-credits mode, its Anthropic gateway access. The key and repo token rotate with each generation. |
-| Repository | `crates/agent_git` | One bare repo per agent, over smart HTTP, seeded from `packages/starter-agent` with `agent.json` (owner = the inviting admin, the agent itself) and, when the invite described it, the agent's identity. |
+| Account, seat, invite | `crates/agents/team_agents`, auth service `/team_agents` | The agent's Macro user, its team seat (included, not billed), its API key, and the invite UI under Settings → Team. |
+| Computer | `crates/agents/hosted_runtimes` (#10186) | Buys and runs the computer. A computer linked to an agent (`agent_user_id`) is created from the agent image (`macro-box-agent`, `macro.box.agentMode`). |
+| Enrollment | `crates/agents/hosted_runtimes` + `crates/agents/team_agents` | On every enrollment generation, the computer of an agent gets `agent.env`: its Macro key, gateway and service addresses, its repo URL and token, and, in Macro-credits mode, its Anthropic gateway access. The key and repo token rotate with each generation. |
+| Repository | `crates/agents/agent_git` | One bare repo per agent, over smart HTTP, seeded from `packages/starter-agent` with `agent.json` (owner = the inviting admin, the agent itself) and, when the invite described it, the agent's identity. |
 | Runtime | `packages/muppet` | Behaviors, event sources, typed capability modules, the code mode, the Claude Code agent. Pure: IO comes from an injected context. |
 | The agent's code | `packages/starter-agent` → the agent's repo | Chat, schedules, people, identity, heartbeat (commit, land), tools, browser, captcha ([CAPTCHAs](agent-teammates-captcha.md)), calls, secrets. |
 | Image | `nix/macro-box` | The agent service (a hardened system unit), its launcher, Claude Code, Chromium, Xvnc, ffmpeg, PulseAudio, bubblewrap, xclip, computer-use-linux, OpenCode (the CAPTCHA solver). |
@@ -58,6 +58,13 @@ Team admins and owners can read the repo with their Macro credential.
    event sources and records the healthy HEAD. With no saved identity, its
    first wake uses the configured name if present and DMs its owner to ask
    what to take on.
+
+In the invite UI, the agent reporting online starts the DM access check.
+The web app resolves the canonical channel and reads both its detail and
+timeline with the inviting account before navigating. The handoff is bound
+to the invite and its originating navigation. The greeting is still sent by
+the agent. The web app attaches the optional Claude sign-in action to the
+first teammate-authored message when the start of the timeline is known.
 
 `create_default_agent` at the computer's first connection keeps creating the
 default coding agent only on computers without an agent teammate.

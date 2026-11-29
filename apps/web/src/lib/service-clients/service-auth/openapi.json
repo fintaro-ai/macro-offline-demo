@@ -686,6 +686,25 @@
         }
       }
     },
+    "/computers/catalog": {
+      "get": {
+        "tags": ["hosted_runtimes::inbound::public_catalog"],
+        "summary": "List current computer specifications for an anonymous visitor.",
+        "operationId": "list_public_computer_catalog",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicComputerCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cursor-api-key": {
       "get": {
         "tags": ["crate::api::cursor_api_key::get_cursor_api_key"],
@@ -3029,6 +3048,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "session_code_challenge",
+            "in": "query",
+            "description": "With `is_mobile`: base64url(SHA-256(verifier)), unpadded. The session code then redeems only with that verifier in the `x-session-code-verifier` header.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3605,15 +3633,26 @@
     "/session": {
       "post": {
         "tags": ["session::session_creation"],
-        "summary": "Refreshes a JWT token",
+        "summary": "Mints a session code for the caller's session, bound to the app that will\nredeem it.",
+        "description": "A browser that finished sign-up hands its session to the native app this\nway: the code travels in a `macro://` link, which another app could\nclaim, so it redeems only with the verifier the app kept\n(`POST /session/login`).",
         "operationId": "session_creation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreationRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EmptyResponse"
+                  "$ref": "#/components/schemas/SessionCreationResponse"
                 }
               }
             }
@@ -3621,9 +3660,58 @@
           "400": {
             "description": "",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/login": {
+      "post": {
+        "tags": ["session::session_login"],
+        "summary": "Performs a login via a session code bound to a challenge\n(`POST /session`), presenting the challenge's verifier.",
+        "operationId": "session_login_verified",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifiedSessionLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserTokensResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -3654,6 +3742,15 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "x-session-code-verifier",
+            "in": "header",
+            "description": "The verifier whose S256 challenge the sign-in sent as `session_code_challenge`. A code minted with a challenge redeems only with it, and a request that sends one redeems only such a code.",
+            "required": false,
+            "schema": {
+              "type": ["string", "null"]
             }
           }
         ],
@@ -4796,6 +4893,45 @@
         }
       }
     },
+    "/team/domain": {
+      "get": {
+        "tags": ["teams::inbound::axum_router::domain_join"],
+        "summary": "Gets the team whose auto-join domain matches the caller's email domain, so\nthe caller can choose to join it.",
+        "operationId": "get_team_by_domain",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainTeamResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/team/domain-notice": {
       "post": {
         "tags": ["teams::inbound::axum_router::domain_notice"],
@@ -4823,6 +4959,65 @@
             }
           },
           "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team/domain/join": {
+      "post": {
+        "tags": ["teams::inbound::axum_router::domain_join"],
+        "summary": "Joins the team whose auto-join domain matches the caller's email domain.",
+        "operationId": "join_team_by_domain",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinTeamByDomainResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "",
             "content": {
               "application/json": {
@@ -5625,6 +5820,534 @@
         }
       }
     },
+    "/team/subteams": {
+      "get": {
+        "tags": ["teams::inbound::axum_router::subteams"],
+        "summary": "Lists the teams in the caller's workspace with their members.",
+        "operationId": "list_subteams",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListSubteamsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["teams::inbound::axum_router::subteams"],
+        "summary": "Creates a team in the caller's workspace. The caller becomes its manager.",
+        "operationId": "create_subteam",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubteamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subteam"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team/subteams/{subteam_id}": {
+      "delete": {
+        "tags": ["teams::inbound::axum_router::subteams"],
+        "summary": "Deletes a team. Its nested teams move to the top level. Requires managing\nthe team or being a workspace admin.",
+        "operationId": "delete_subteam",
+        "parameters": [
+          {
+            "name": "subteam_id",
+            "in": "path",
+            "description": "The team's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["teams::inbound::axum_router::subteams"],
+        "summary": "Changes a team's name, description, color, or join policy. Requires\nmanaging the team or being a workspace admin.",
+        "operationId": "update_subteam",
+        "parameters": [
+          {
+            "name": "subteam_id",
+            "in": "path",
+            "description": "The team's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSubteamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subteam"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team/subteams/{subteam_id}/members/{user_id}": {
+      "put": {
+        "tags": ["teams::inbound::axum_router::subteams"],
+        "summary": "Adds a workspace member to a team or changes their role. Managers may add\nanyone in the workspace; anyone may join an open team as a member.",
+        "operationId": "save_subteam_member",
+        "parameters": [
+          {
+            "name": "subteam_id",
+            "in": "path",
+            "description": "The team's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "description": "The member's user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSubteamMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subteam"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["teams::inbound::axum_router::subteams"],
+        "summary": "Removes someone from a team. Anyone may leave; managers and workspace\nadmins may remove anyone.",
+        "operationId": "remove_subteam_member",
+        "parameters": [
+          {
+            "name": "subteam_id",
+            "in": "path",
+            "description": "The team's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "description": "The member's user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subteam"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team/subteams/{subteam_id}/parent": {
+      "put": {
+        "tags": ["teams::inbound::axum_router::subteams"],
+        "summary": "Moves a team under another top-level team, or to the top level. Teams nest\none level. Requires managing the team and the new parent.",
+        "operationId": "nest_subteam",
+        "parameters": [
+          {
+            "name": "subteam_id",
+            "in": "path",
+            "description": "The team's id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NestSubteamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subteam"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/team/user": {
       "get": {
         "tags": ["teams::inbound::axum_router::get_user_teams"],
@@ -6007,6 +6730,174 @@
         }
       }
     },
+    "/team_agents/{agent_user_id}/inbox": {
+      "get": {
+        "tags": ["team-agents"],
+        "summary": "The agent's email inbox: its address and state. Asks email_service again\nwhile the inbox is being created. Requires a team admin or owner.",
+        "operationId": "get_team_agent_inbox",
+        "parameters": [
+          {
+            "name": "agent_user_id",
+            "in": "path",
+            "description": "The agent's Macro user id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentInbox"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such agent, or it has no inbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["team-agents"],
+        "summary": "Give the agent its own email inbox, or retry the one it has; one inbox\nper agent however often this is called. Its mail belongs to the agent's\nown account. Requires a team admin or owner.",
+        "operationId": "add_team_agent_inbox",
+        "parameters": [
+          {
+            "name": "agent_user_id",
+            "in": "path",
+            "description": "The agent's Macro user id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The inbox; `failed` with a reason when the provider refused, `provisioning` while it keeps trying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentInbox"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No email provider is set up, or email inboxes didn't answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/team_agents/{agent_user_id}/voice": {
       "get": {
         "tags": ["team-agents"],
@@ -6188,6 +7079,253 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team_agents/{user_id}/email/address": {
+      "get": {
+        "tags": ["team-agents"],
+        "summary": "Read the configured address under the viewer's current human authorization.",
+        "operationId": "get_brain_mailbox_address",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrainMailboxAddress"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrainMailboxErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team_agents/{user_id}/email/inbox": {
+      "get": {
+        "tags": ["team-agents"],
+        "summary": "List authorized inbound messages in the selected teammate's mailbox.",
+        "operationId": "get_brain_mailbox_inbox",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrainMailboxPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrainMailboxErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/team_agents/{user_id}/email/threads/{thread_id}": {
+      "get": {
+        "tags": ["team-agents"],
+        "summary": "Open one independently authorized thread in the selected mailbox.",
+        "operationId": "get_brain_mailbox_thread",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrainMailboxThread"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrainMailboxErrorBody"
                 }
               }
             }
@@ -6405,6 +7543,112 @@
               "text/plain": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/hotkey-profiles": {
+      "get": {
+        "tags": ["user"],
+        "summary": "Get the caller's keyboard shortcut layouts.",
+        "operationId": "get_user_hotkey_profiles",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserHotkeyProfiles"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["user"],
+        "summary": "Replace the caller's keyboard shortcut layouts. A `null` layout keeps\nMacro's own shortcuts in that area.",
+        "operationId": "put_user_hotkey_profiles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserHotkeyProfiles"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserHotkeyProfiles"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -7615,6 +8859,61 @@
         "description": "A provider an agent can bring its own key for.",
         "enum": ["anthropic", "openai"]
       },
+      "AgentInbox": {
+        "type": "object",
+        "description": "An agent's inbox, as admins see it.",
+        "required": ["state", "fakeProvider"],
+        "properties": {
+          "address": {
+            "type": ["string", "null"],
+            "description": "Its address, once the provider gave one."
+          },
+          "failure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentInboxFailure",
+                "description": "Why it failed, with [`AgentInboxState::Failed`]."
+              }
+            ]
+          },
+          "fakeProvider": {
+            "type": "boolean",
+            "description": "A stand-in provider serves it: no real mail moves."
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentInboxState",
+            "description": "Where it is."
+          }
+        }
+      },
+      "AgentInboxFailure": {
+        "type": "string",
+        "description": "Why an inbox couldn't be created.",
+        "enum": [
+          "not_configured",
+          "address_taken",
+          "quota_exceeded",
+          "team_limit",
+          "unavailable",
+          "rejected"
+        ]
+      },
+      "AgentInboxState": {
+        "type": "string",
+        "description": "Where an agent's inbox is.",
+        "enum": [
+          "provisioning",
+          "active",
+          "failed",
+          "pausing",
+          "paused",
+          "releasing",
+          "released"
+        ]
+      },
       "AgentSetupResponse": {
         "type": "object",
         "description": "What an agent needs to start using the SDK.",
@@ -7764,6 +9063,125 @@
           "ended",
           "comped"
         ]
+      },
+      "BrainMailboxAddress": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Canonical provisioned address.",
+            "required": ["address", "state"],
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Exact mailbox address."
+              },
+              "state": {
+                "type": "string",
+                "enum": ["provisioned"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The mailbox is still being provisioned.",
+            "required": ["state"],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": ["in_progress"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The selected agent has no verified active address.",
+            "required": ["state"],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": ["unavailable"]
+              }
+            }
+          }
+        ],
+        "description": "Address is present only for an exact active mailbox binding."
+      },
+      "BrainMailboxErrorBody": {
+        "type": "object",
+        "description": "Generic error without mailbox metadata.",
+        "required": ["message"],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "BrainMailboxMessage": {
+        "type": "object",
+        "description": "Viewer-safe fields for an inbox row.",
+        "required": ["id", "threadId", "from", "subject", "receivedAt"],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "threadId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "BrainMailboxPage": {
+        "type": "object",
+        "description": "A page of authorized inbound mail.",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrainMailboxMessage"
+            }
+          },
+          "nextCursor": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "BrainMailboxThread": {
+        "type": "object",
+        "description": "Independently authorized thread.",
+        "required": ["messages"],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrainMailboxThreadMessage"
+            }
+          }
+        }
+      },
+      "BrainMailboxThreadMessage": {
+        "type": "object",
+        "description": "One checked thread message and its plain-text body, when present.",
+        "required": ["summary"],
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/BrainMailboxMessage"
+          },
+          "text": {
+            "type": ["string", "null"]
+          }
+        }
       },
       "CardBrand": {
         "type": "string",
@@ -8299,6 +9717,41 @@
           }
         }
       },
+      "CreateSubteamRequest": {
+        "type": "object",
+        "description": "A team to create.",
+        "required": ["name", "color", "joinPolicy"],
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/SubteamColor",
+            "description": "The color of the team's mark."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the team does, at most 200 characters."
+          },
+          "joinPolicy": {
+            "$ref": "#/components/schemas/SubteamJoinPolicy",
+            "description": "Who may join without being added."
+          },
+          "memberIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Workspace members to add besides the caller, who becomes its manager."
+          },
+          "name": {
+            "type": "string",
+            "description": "The team's name, 1 to 40 characters."
+          },
+          "parentId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The top-level team to nest the new team in. The caller must manage it."
+          }
+        }
+      },
       "CreateTeamAgent": {
         "type": "object",
         "description": "Input for inviting an agent teammate and buying its computer.",
@@ -8307,6 +9760,10 @@
           "avatarUrl": {
             "type": ["string", "null"],
             "description": "Profile picture URL (a static file the caller uploaded)."
+          },
+          "inbox": {
+            "type": "boolean",
+            "description": "Give the agent its own email inbox once its computer is bought. An\ninbox that can't be made never fails the invite."
           },
           "jobDescription": {
             "type": "string",
@@ -8553,13 +10010,50 @@
           "overage_payment_failed"
         ]
       },
+      "DomainTeam": {
+        "type": "object",
+        "description": "The team whose auto-join domain matches the user's email domain, offered\nto the user before they accept.",
+        "required": ["team_id", "team_name"],
+        "properties": {
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the team."
+          },
+          "team_name": {
+            "type": "string",
+            "description": "Name of the team."
+          }
+        }
+      },
+      "DomainTeamResponse": {
+        "type": "object",
+        "description": "The team the caller may join because it claims their email domain.",
+        "properties": {
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DomainTeam",
+                "description": "The team, or null when no team claims the caller's email domain."
+              }
+            ]
+          }
+        }
+      },
       "EmailConnectionProviders": {
         "type": "object",
         "description": "What the provider selector offers the requesting user.",
-        "required": ["gmail", "outlook"],
+        "required": ["gmail", "imap", "outlook"],
         "properties": {
           "gmail": {
             "type": "boolean"
+          },
+          "imap": {
+            "type": "boolean",
+            "description": "Whether the user may connect a mailbox with IMAP and SMTP."
           },
           "outlook": {
             "type": "boolean",
@@ -8570,6 +10064,11 @@
             "description": "Where a Microsoft 365 administrator approves Macro for their whole\ndirectory. Present when Outlook is configured and the request named an\n`original_url` for the administrator's browser to return to."
           }
         }
+      },
+      "EmailHotkeyProfile": {
+        "type": "string",
+        "description": "A keyboard shortcut layout for Email, modelled on another email app.",
+        "enum": ["superhuman"]
       },
       "EmptyResponse": {
         "type": "object",
@@ -8645,12 +10144,32 @@
             },
             "description": "Check runs collected from the pull request head commit, when enrichment includes them."
           },
+          "closedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When GitHub closed the pull request, including merges."
+          },
+          "closedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GithubPullRequestUser",
+                "description": "The sender of the closing webhook. Unknown for older pull requests."
+              }
+            ]
+          },
           "comments": {
             "type": ["array", "null"],
             "items": {
               "$ref": "#/components/schemas/GithubPullRequestComment"
             },
             "description": "Comments collected from the pull request, when enrichment includes them."
+          },
+          "defaultBranch": {
+            "type": ["string", "null"],
+            "description": "The base repository's default branch, when known."
           },
           "deletions": {
             "type": ["integer", "null"],
@@ -8666,6 +10185,15 @@
             "type": "string",
             "description": "A compact label suitable for display in the UI."
           },
+          "githubCreatedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When GitHub opened the pull request, when known."
+          },
+          "draft": {
+            "type": ["boolean", "null"],
+            "description": "Whether the pull request is a draft, when known."
+          },
           "githubKey": {
             "type": "string",
             "description": "The stored GitHub association key, in `owner/repo/pull/number` format."
@@ -8676,6 +10204,22 @@
               "$ref": "#/components/schemas/GithubPullRequestLabel"
             },
             "description": "The pull request's labels, when known."
+          },
+          "mergedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When GitHub merged the pull request."
+          },
+          "mergedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GithubPullRequestUser",
+                "description": "The GitHub user who merged the pull request, when known."
+              }
+            ]
           },
           "name": {
             "type": ["string", "null"],
@@ -8701,6 +10245,20 @@
           "repo": {
             "type": "string",
             "description": "The GitHub repository name."
+          },
+          "requestedReviewers": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/GithubPullRequestUser"
+            },
+            "description": "The users asked to review, when known."
+          },
+          "requestedReviewerGithubUserIds": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "description": "Stable numeric GitHub user ids (as strings) of the users asked to review, when known."
           },
           "reviews": {
             "type": ["array", "null"],
@@ -9010,6 +10568,17 @@
             "format": "int64",
             "description": "The id of the pull request review this comment was submitted with.\nOnly ever present on `review_comment` sources.",
             "minimum": 0
+          },
+          "reviewState": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GithubPullRequestReviewState",
+                "description": "The submitted review's state; absent on ordinary comments."
+              }
+            ]
           },
           "source": {
             "type": "string",
@@ -9477,6 +11046,22 @@
           }
         }
       },
+      "JoinTeamByDomainResponse": {
+        "type": "object",
+        "description": "The result of joining the team that claims the caller's email domain.",
+        "required": ["team_id", "already_member"],
+        "properties": {
+          "already_member": {
+            "type": "boolean",
+            "description": "True when the caller was already on the team and nothing changed."
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team the caller joined."
+          }
+        }
+      },
       "JoinTeamByInviteLinkResponse": {
         "type": "object",
         "description": "The result of opening a team invite link.",
@@ -9524,6 +11109,20 @@
         "type": "string",
         "description": "Defines who can access an item through its share link.",
         "enum": ["PUBLIC", "TEAM"]
+      },
+      "ListSubteamsResponse": {
+        "type": "object",
+        "description": "The teams in the caller's workspace.",
+        "required": ["subteams"],
+        "properties": {
+          "subteams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Subteam"
+            },
+            "description": "Every team in the workspace with its members, ordered by name."
+          }
+        }
       },
       "MacroApiTokenResponse": {
         "type": "object",
@@ -9590,6 +11189,17 @@
           "sha": {
             "type": "string",
             "description": "The merge commit's SHA."
+          }
+        }
+      },
+      "NestSubteamRequest": {
+        "type": "object",
+        "description": "Where to move a team.",
+        "properties": {
+          "parentId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The top-level team to move it under, or null for the top level."
           }
         }
       },
@@ -9735,6 +11345,11 @@
               }
             ]
           },
+          "logo_file_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The static file id of the team's logo, shown to every member in place\nof the app rail's create button. Omit to leave unchanged or pass `null`\nto remove it. The file must be a PNG, JPEG, WebP or GIF image the\ncaller uploaded."
+          },
           "member_crm_access": {
             "oneOf": [
               {
@@ -9749,6 +11364,10 @@
           "name": {
             "type": ["string", "null"],
             "description": "The new name for the team"
+          },
+          "prevent_completing_blocked_tasks": {
+            "type": ["boolean", "null"],
+            "description": "Reject task completion while an unfinished dependency remains. Omit to leave unchanged."
           },
           "slug": {
             "type": ["string", "null"],
@@ -10001,6 +11620,73 @@
           }
         }
       },
+      "PublicComputerCatalog": {
+        "type": "object",
+        "description": "The current public computer catalog.",
+        "required": ["plans", "pricing"],
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicComputerPlan"
+            },
+            "description": "Current versioned resource tiers, in catalog order."
+          },
+          "pricing": {
+            "$ref": "#/components/schemas/PublicComputerPricing",
+            "description": "Whether public pricing is available."
+          }
+        }
+      },
+      "PublicComputerPlan": {
+        "type": "object",
+        "description": "The published specification for a computer tier.",
+        "required": [
+          "catalogId",
+          "size",
+          "label",
+          "vcpus",
+          "memoryGib",
+          "diskGib"
+        ],
+        "properties": {
+          "catalogId": {
+            "type": "string",
+            "description": "The versioned identity of this specification."
+          },
+          "diskGib": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Total disk quota in GiB.",
+            "minimum": 0
+          },
+          "label": {
+            "type": "string",
+            "description": "The display label from the computer size."
+          },
+          "memoryGib": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Memory limit in GiB.",
+            "minimum": 0
+          },
+          "size": {
+            "$ref": "#/components/schemas/ComputerSize",
+            "description": "The computer size."
+          },
+          "vcpus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Virtual CPU count.",
+            "minimum": 0
+          }
+        }
+      },
+      "PublicComputerPricing": {
+        "type": "string",
+        "description": "Public pricing availability.",
+        "enum": ["unavailable"]
+      },
       "PublicGtmInviteLink": {
         "type": "object",
         "description": "What the public welcome page learns about a link.",
@@ -10242,6 +11928,17 @@
           }
         }
       },
+      "SaveSubteamMemberRequest": {
+        "type": "object",
+        "description": "The role to give a team member.",
+        "required": ["role"],
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/SubteamRole",
+            "description": "The member's role in the team."
+          }
+        }
+      },
       "SavedAgentApiKey": {
         "type": "object",
         "description": "The agent's saved key. Never includes the key.",
@@ -10320,6 +12017,27 @@
           "sent": {
             "type": "boolean",
             "description": "Whether the lead was enrolled (false if they were already enrolled previously)"
+          }
+        }
+      },
+      "SessionCreationRequest": {
+        "type": "object",
+        "description": "What a page asks for when it hands its session to an app.",
+        "required": ["challenge"],
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "description": "`BASE64URL(SHA-256(verifier))` (PKCE `S256`) of the verifier the\nredeeming app holds."
+          }
+        }
+      },
+      "SessionCreationResponse": {
+        "type": "object",
+        "description": "A session code for the caller's session, redeemable once, within five\nminutes, with the verifier behind the request's challenge.",
+        "required": ["sessionCode"],
+        "properties": {
+          "sessionCode": {
+            "type": "string"
           }
         }
       },
@@ -10759,6 +12477,89 @@
           }
         }
       },
+      "Subteam": {
+        "type": "object",
+        "description": "A team in a workspace, with its members.",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "color",
+          "joinPolicy",
+          "createdAt",
+          "members"
+        ],
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/SubteamColor",
+            "description": "The color of the team's mark."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the team was created."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the team does. Empty when unset."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team's id."
+          },
+          "joinPolicy": {
+            "$ref": "#/components/schemas/SubteamJoinPolicy",
+            "description": "Who may join without being added."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubteamMember"
+            },
+            "description": "The team's members, managers first, then by when they joined."
+          },
+          "name": {
+            "type": "string",
+            "description": "The team's name."
+          },
+          "parentId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The top-level team this one is nested in, if any."
+          }
+        }
+      },
+      "SubteamColor": {
+        "type": "string",
+        "description": "The color of a team's mark.",
+        "enum": ["violet", "blue", "teal", "cyan", "orange", "pink", "lime"]
+      },
+      "SubteamJoinPolicy": {
+        "type": "string",
+        "description": "Who may join a team without a manager adding them.",
+        "enum": ["open", "invite_only"]
+      },
+      "SubteamMember": {
+        "type": "object",
+        "description": "Someone on a team.",
+        "required": ["userId", "role"],
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/SubteamRole",
+            "description": "The member's role in the team."
+          },
+          "userId": {
+            "type": "string",
+            "description": "The member's user id."
+          }
+        }
+      },
+      "SubteamRole": {
+        "type": "string",
+        "description": "A member's role in a team.",
+        "enum": ["member", "manager"]
+      },
       "SystemStatus": {
         "oneOf": [
           {
@@ -10819,6 +12620,11 @@
           }
         }
       },
+      "TasksHotkeyProfile": {
+        "type": "string",
+        "description": "A keyboard shortcut layout for Tasks, modelled on another task app.",
+        "enum": ["linear"]
+      },
       "Team": {
         "type": "object",
         "description": "The Team struct",
@@ -10829,7 +12635,8 @@
           "owner_id",
           "crm_enabled",
           "enterprise",
-          "allow_non_admin_invites"
+          "allow_non_admin_invites",
+          "prevent_completing_blocked_tasks"
         ],
         "properties": {
           "allow_non_admin_invites": {
@@ -10838,7 +12645,7 @@
           },
           "auto_join_domain": {
             "type": ["string", "null"],
-            "description": "The email domain new users are automatically joined to this team\nwith, when automatic domain joining is enabled (None otherwise)."
+            "description": "The email domain whose users may join this team without an invite,\nonce they accept it (None when domain joining is off)."
           },
           "crm_enabled": {
             "type": "boolean",
@@ -10874,11 +12681,20 @@
               }
             ]
           },
+          "logo_file_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The static file id of the team's logo, an image every member sees in\nplace of the app rail's create button. `None` when the team has none."
+          },
           "name": {
             "type": "string"
           },
           "owner_id": {
             "type": "string"
+          },
+          "prevent_completing_blocked_tasks": {
+            "type": "boolean",
+            "description": "Whether tasks owned by this team cannot complete while blocked."
           },
           "slug": {
             "type": "string"
@@ -10911,6 +12727,17 @@
           "createdBy": {
             "type": ["string", "null"],
             "description": "Admin who invited the agent."
+          },
+          "inbox": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AgentInbox",
+                "description": "The agent's email inbox, if it was given one."
+              }
+            ]
           },
           "jobDescription": {
             "type": "string",
@@ -11263,6 +13090,42 @@
           }
         }
       },
+      "UpdateSubteamRequest": {
+        "type": "object",
+        "description": "Changes to a team's settings. Omitted fields stay as they are.",
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SubteamColor",
+                "description": "The new color."
+              }
+            ]
+          },
+          "description": {
+            "type": ["string", "null"],
+            "description": "The new description, at most 200 characters."
+          },
+          "joinPolicy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SubteamJoinPolicy",
+                "description": "The new join policy."
+              }
+            ]
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The new name, 1 to 40 characters."
+          }
+        }
+      },
       "UpstreamErrorCode": {
         "type": "string",
         "description": "What kind of upstream failure a 502 or 503 reports, for clients that\nbranch on it.",
@@ -11442,6 +13305,35 @@
           }
         }
       },
+      "UserHotkeyProfiles": {
+        "type": "object",
+        "description": "The keyboard shortcut layouts a user picked per area of the app. `None`\nkeeps Macro's own shortcuts there.",
+        "required": ["email", "tasks"],
+        "properties": {
+          "email": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmailHotkeyProfile",
+                "description": "The Email layout, or `None` for Macro's."
+              }
+            ]
+          },
+          "tasks": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TasksHotkeyProfile",
+                "description": "The Tasks layout, or `None` for Macro's."
+              }
+            ]
+          }
+        }
+      },
       "UserLanguage": {
         "type": "object",
         "description": "The interface language a user picked for themselves. `None` follows their\nteam's language, else their browser's.",
@@ -11575,6 +13467,20 @@
           "refresh_token": {
             "type": "string",
             "description": "The users refresh token"
+          }
+        }
+      },
+      "VerifiedSessionLoginRequest": {
+        "type": "object",
+        "description": "A session code and the verifier of the challenge it was minted with.",
+        "required": ["sessionCode", "verifier"],
+        "properties": {
+          "sessionCode": {
+            "type": "string"
+          },
+          "verifier": {
+            "type": "string",
+            "description": "The PKCE verifier whose `S256` challenge the code was minted with."
           }
         }
       }

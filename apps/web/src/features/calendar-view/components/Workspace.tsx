@@ -17,6 +17,7 @@ import {
 } from '@components/app/split-layout/layoutUtils';
 import { SplitPanel } from '@components/app/split-panel';
 import { isMobile } from '@core/mobile/isMobile';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { Layer } from '@ui';
 import { SnapPager } from '@ui/components/SnapPager/SnapPager';
@@ -93,6 +94,12 @@ function CalendarPages() {
   );
   const useNarrowDayHeaders = () =>
     viewportSize.width !== null && !breakpoints.fullDayHeaders();
+  const pageIsInert = (id: CalendarPageId) => {
+    if (!calendarPager.isActive(id)) return true;
+    if (isMobile() && calendarPager.periodView() === 'dayGridMonth')
+      return false;
+    return calendarPager.pager.phase() !== 'idle';
+  };
   let resizeFrame: number | undefined;
 
   createEffect(
@@ -148,7 +155,7 @@ function CalendarPages() {
         >
           <For each={calendarPager.pager.pages()}>
             {(page) => (
-              <SnapPager.Page page={page}>
+              <SnapPager.Page page={page} inert={pageIsInert(page.key)}>
                 <CalendarPeriodPage
                   id={page.key}
                   useNarrowDayHeaders={useNarrowDayHeaders()}
@@ -179,7 +186,11 @@ function CalendarPageContent(props: { agenda: boolean }) {
   return (
     <Layer offset={1}>
       <div
-        ref={tourTarget(CALENDAR_TOUR.grid)}
+        ref={(element) => {
+          tourTarget(CALENDAR_TOUR.grid)(element);
+          // calendar.css pads it by the bottom chrome on touch.
+          followContentInsetBottom(element);
+        }}
         class="calendar-view-content flex min-w-0 min-h-0 flex-1 flex-col not-touch:m-3 not-touch:overflow-hidden not-touch:rounded-xl not-touch:bg-surface"
         classList={{
           'phone-month-content':
@@ -229,6 +240,7 @@ function WorkspaceContent(props: {
               <ViewShell.Root
                 contentLayout="collection"
                 asidePreferenceKey="calendar"
+                title={t('nav.calendar')}
                 resizable
                 aside={
                   !isMobile() && composerPinned()

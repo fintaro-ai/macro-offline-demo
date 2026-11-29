@@ -6,13 +6,11 @@ mod test;
 use std::collections::{HashMap, HashSet};
 
 use channel_sender::ChannelSender;
-use channels::{
-    domain::{
-        dm::DmPair,
-        historical::{DmCreation, HistoricalChannel, HistoricalChannelKind},
-    },
-    outbound::pg_channels_repo::{PgChannelsRepo, historical as channels_pg},
+use channels::domain::{
+    dm::DmPair,
+    historical::{DmCreation, HistoricalChannel, HistoricalChannelKind},
 };
+use channels_outbound::pg_channels_repo::{PgChannelsRepo, historical as channels_pg};
 use chrono::{DateTime, Utc};
 use entity_access::domain::ports::EntityAccessService;
 use import::outbound::pg_import_repo::targets as ledger;
@@ -32,7 +30,7 @@ use slack_integration::{
     },
     outbound::pg_slack_import_repo::{
         batches::{self, BatchStart, WriteContext},
-        references,
+        channel_updates, references,
     },
 };
 use sqlx::PgPool;
@@ -97,9 +95,30 @@ impl<A: EntityAccessService> HistoricalSink for ChannelImportSink<A> {
         if bytes > self.limits.database_batch_bytes {
             return Err(ImportError::LimitExceeded.into());
         }
+        // The message plan already carries the target channel. Admit before
+        // taking the import fence or a pool connection, then verify the target
+        // against the authoritative fenced context before any message writes.
+        let mut admitted_channels: Vec<_> = batch
+            .messages
+            .iter()
+            .map(|message| message.channel_id)
+            .collect();
+        admitted_channels.sort_unstable();
+        admitted_channels.dedup();
+        let mut permits = Vec::with_capacity(admitted_channels.len());
+        for channel_id in &admitted_channels {
+            permits.push(
+                message_write_gate::acquire("channel", &channel_id.to_string())
+                    .await
+                    .map_err(retry)?,
+            );
+        }
         let mut tx = self.pool.begin().await.map_err(retry)?;
         let context = batches::write_context(&mut tx, &batch.lease).await?;
         let channel = context.channel.ok_or(ImportError::Unavailable)?;
+        if !batch.messages.is_empty() && !admitted_channels.contains(&channel) {
+            return Err(ImportError::Unavailable.into());
+        }
         self.authorizer
             .target_in(
                 &mut tx,
@@ -204,6 +223,7 @@ impl<A: EntityAccessService> HistoricalSink for ChannelImportSink<A> {
             channels_pg::advance_historical_activity(fenced.transaction(), channel, activity)
                 .await
                 .map_err(retry)?;
+            channel_updates::enqueue(fenced.transaction(), channel).await?;
         }
         let counters = fenced.finish(batch.skipped, reactions).await?;
         tx.commit().await.map_err(retry)?;
@@ -341,6 +361,7 @@ impl<A: EntityAccessService> ImportTargets for ChannelImportSink<A> {
             .await?;
         validate_pair(plan, &facts)?;
         batches::write_context(&mut tx, lease).await?;
+        channel_updates::enqueue(&mut tx, plan.channel_id).await?;
         tx.commit().await.map_err(retry)?;
         Ok((facts, true))
     }
@@ -377,6 +398,7 @@ impl<A: EntityAccessService> ImportTargets for ChannelImportSink<A> {
             .map_err(retry)?;
         }
         batches::bind_target(&mut tx, lease, plan.channel_id).await?;
+        channel_updates::enqueue(&mut tx, plan.channel_id).await?;
         batches::record_warnings(&mut tx, lease, warnings).await?;
         tx.commit().await.map_err(retry)
     }

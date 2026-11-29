@@ -19,9 +19,9 @@ import { recordMerge } from '@app/features/crm/crm-merge';
 import { DevStatusBar } from '@app/features/devtools/DevStatusBar';
 import { GlobalBulkEditEntityModal } from '@app/features/entity/bulk-edit/BulkEditEntityModal';
 import {
-  AddInboxDialog,
-  isAddInboxDialogOpen,
-} from '@app/features/inbox/AddInboxDialog';
+  AddInboxFlow,
+  isAddInboxFlowRunning,
+} from '@app/features/inbox/AddInboxFlow';
 import { MacroMcpSetupModal } from '@app/features/integrations/mcp-setup/MacroMcpSetupModal';
 import { AiUsageLimitDialog } from '@app/features/paywall/AiUsageLimitDialog';
 import { observeAiUsageLimitMutations } from '@app/features/paywall/ai-usage-limit-handling';
@@ -30,12 +30,14 @@ import { MobileSettingsProvider } from '@app/features/settings/context/mobile-se
 import { NativeShareSheet } from '@app/features/sharing/native-share-sheet/NativeShareSheet';
 import { StatusBanner } from '@app/features/system-status/components/StatusBanner';
 import { useBannerStatus } from '@app/features/system-status/primitives/use-banner-status';
-import { ShowFeatureFlag } from '@app/lib/analytics/posthog';
+import { ShowFeatureFlag, useFeatureFlag } from '@app/lib/analytics/posthog';
+import { usePreference } from '@app/preferences/use-preference';
 import { mountGlobalFocusListener } from '@app/signal/focus';
 import { CreateChannelModal } from '@channel/CreateChannelModal';
 import { GoToHotkeys } from '@components/app/app-sidebar/sidebar';
 import { registerMailtoComposerHandler } from '@components/app/mailtoComposerHandler';
 import { SidebarRail } from '@components/app/sidebar-next/sidebar-rail';
+import { SingleSidebar } from '@components/app/sidebar-next/single-sidebar';
 import { SidebarPrefsProvider } from '@components/app/sidebar-next/use-sidebar-prefs';
 import { ViewSwitcher } from '@components/app/sidebar-next/view-switcher';
 import {
@@ -46,6 +48,7 @@ import { useIsAuthenticated } from '@core/auth';
 import { UserCardDrawer } from '@core/component/UserCardDrawer';
 import { useAiUsageLimitState } from '@core/constant/AiUsageLimitState';
 import {
+  enableSingleSidebar,
   enableTimeTracking,
   enableWhatsappLinked,
 } from '@core/constant/featureFlags';
@@ -54,27 +57,34 @@ import { attachGlobalDOMScope } from '@core/hotkey/hotkeys';
 import { isMobile } from '@core/mobile/isMobile';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { useNativeNavigationEdge } from '@core/mobile/nativeNavigationEdge';
+import { followViewportHeight } from '@core/mobile/viewport-insets';
 import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { hasLoginCookie, updateCookie } from '@core/util/cookies';
 import { lazy } from '@core/util/lazy';
 import { lazyNamed } from '@core/util/lazyNamed';
-import { isDesktopPlatform, isPlatform } from '@core/util/platform';
+import {
+  hasOverlayTitleBar as detectOverlayTitleBar,
+  isDesktopPlatform,
+} from '@core/util/platform';
 import { useDesktopZoom } from '@macro/tauri/zoom';
 import { queryClient } from '@queries/client';
 import { useLocation } from '@solidjs/router';
-import { type as osType } from '@tauri-apps/plugin-os';
 import { cn } from '@ui';
 import {
   createEffect,
   createMemo,
+  Match,
   onCleanup,
   onMount,
   type ParentProps,
   Show,
   Suspense,
+  Switch,
 } from 'solid-js';
+import { match } from 'ts-pattern';
 import { BundleUpdateProgressBar } from './BundleUpdateProgressBar';
 import { DesktopTitleBar } from './DesktopTitleBar';
+import { dockPosition } from './dock-prefs';
 import { useFirstRunSetup } from './FirstRunSetup';
 import GlobalShortcuts from './GlobalHotkeys';
 import { ItemDndProvider } from './ItemDragAndDrop';
@@ -142,7 +152,7 @@ function hasOpened(opened: () => boolean) {
  * routes that show it.
  */
 export function RootFrame(props: ParentProps) {
-  const hasOverlayTitleBar = isPlatform('desktop') && osType() === 'macos';
+  const hasOverlayTitleBar = detectOverlayTitleBar();
   const { paywallOpen, showPaywall } = usePaywallState();
   const { usageLimitOpen } = useAiUsageLimitState();
   const location = useLocation();
@@ -187,8 +197,9 @@ export function RootFrame(props: ParentProps) {
   return (
     <MobileSettingsProvider>
       <div
+        ref={followViewportHeight}
         class={cn(
-          'relative flex flex-col justify-between not-touch:bg-page touch:bg-panel w-dvw h-[calc(var(--dvh,1dvh)*100)] pl-(--safe-left) pr-(--safe-right)',
+          'relative flex flex-col justify-between not-touch:bg-page touch:bg-panel w-dvw h-dvh pl-(--safe-left) pr-(--safe-right)',
           hasOverlayTitleBar && 'pt-[40px]'
         )}
       >
@@ -239,6 +250,19 @@ const RunningTimerBanner = lazyNamed(
   'RunningTimerBanner'
 );
 
+/**
+ * Lays the rail out against the edge chosen in Settings → Dock. Reversing the
+ * direction keeps the rail first in the DOM, and so first in tab order, on
+ * every edge.
+ */
+const dockFlexDirection = () =>
+  match(dockPosition())
+    .with('left', () => 'flex-row')
+    .with('right', () => 'flex-row-reverse')
+    .with('top', () => 'flex-col')
+    .with('bottom', () => 'flex-col-reverse')
+    .exhaustive();
+
 export function AppChrome(props: ParentProps) {
   const isAuthenticated = useIsAuthenticated();
   const navigationEdge = useNativeNavigationEdge();
@@ -254,6 +278,16 @@ export function AppChrome(props: ParentProps) {
     !isTouchDevice() &&
     (isAuthenticated() === true ||
       (isAuthenticated() === undefined && hasLoginCookie()));
+  // Until the flag answers, the rail stays: it is what the boot shell paints.
+  const singleSidebarFlag = useFeatureFlag(enableSingleSidebar);
+  const singleSidebar = () =>
+    sidebarVisible() && singleSidebarFlag().enabled === true;
+  // Collapsed, the single sidebar is the icon rail again. v2: earlier builds
+  // saved this from a Cmd+. that also toggled each split's own navigation.
+  const [singleSidebarCollapsed, setSingleSidebarCollapsed] =
+    usePreference<boolean>('macro:pref:single-sidebar:collapsed:v2', {
+      default: false,
+    });
 
   // Route mailto: links (via openExternalUrl) to the in-app email composer.
   registerMailtoComposerHandler();
@@ -317,8 +351,8 @@ export function AppChrome(props: ParentProps) {
               <CrmMergeModal />
             </Suspense>
           </Show>
-          <Show when={isAddInboxDialogOpen()}>
-            <AddInboxDialog />
+          <Show when={isAddInboxFlowRunning()}>
+            <AddInboxFlow />
           </Show>
         </Show>
         <Show when={isAuthenticated() === false}>
@@ -334,7 +368,10 @@ export function AppChrome(props: ParentProps) {
       </Show>
       {/* The banner already sits below the status bar on touch devices. */}
       <div
-        class="min-h-0 flex-1 flex"
+        class={cn(
+          'min-h-0 flex-1 flex',
+          sidebarVisible() && dockFlexDirection()
+        )}
         style={{
           'padding-left': navigationInset('left'),
           'padding-right': navigationInset('right'),
@@ -345,9 +382,21 @@ export function AppChrome(props: ParentProps) {
           {/* The rail and each view's switcher share the rail preferences. */}
           <SidebarPrefsProvider>
             <ViewSwitcherContext.Provider value={ViewSwitcher}>
-              <Show when={isSidebarVisible()}>
-                <SidebarRail />
-              </Show>
+              <Switch>
+                <Match when={singleSidebar() && !singleSidebarCollapsed()}>
+                  <SingleSidebar
+                    onCollapse={() => setSingleSidebarCollapsed(true)}
+                  />
+                </Match>
+                <Match when={singleSidebar()}>
+                  <SidebarRail
+                    onExpand={() => setSingleSidebarCollapsed(false)}
+                  />
+                </Match>
+                <Match when={isSidebarVisible()}>
+                  <SidebarRail />
+                </Match>
+              </Switch>
               <PageContent>
                 {/* Route loading must not detach the chrome or mobile
                     navigation; the route draws its own loading state. */}

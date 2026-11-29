@@ -106,6 +106,46 @@ Home previews remain display-only as described above. The backend-free browser
 check is in
 `apps/web/src/lib/core/component/LexicalMarkdown/component/core/browser-test/README.md`.
 
+A web link in a channel message also shows a preview card beneath the text,
+inside `[data-message-link-previews]`, one `[data-link-preview]` per link: the
+site's favicon and domain, the page title, up to three lines of what the page
+says it is about, and the page's preview image as a thumbnail. The title is the
+link: clicking or tapping it opens the page like the link in the text does. The
+description is the page's Open Graph, Twitter card, or `<meta>` description, or,
+for a page with none (a Wikipedia article), its first paragraph.
+The server reads the pages after a message is posted or edited, whoever sent it
+(a person, an agent, the API), and stores the previews with the message, so a
+message loads with its cards and the list never grows under the reader; a
+message just sent gets its cards a moment later. Only the first three linked
+pages can get cards, each once, in the order the text links them. Email
+addresses, removed links, URLs in code, and links into the Macro app never do,
+and a page that can't be read or has no title, description, or image gets none.
+An edit keeps the cards of the links it kept and fetches only new ones; a card
+of a link the edit removed disappears once the previews are recomputed.
+Document comments and GitHub PR comments show no cards.
+
+Cards are behind the `enable-link-previews` flag. A message gets cards only
+while the flag is on for its author (for an agent's reply, the person who asked
+it; unprompted bot posts get none), and a viewer sees them only while it is on
+for them. On a local stack the backend reads it from PostHog only with a real
+`POSTHOG_API_KEY`, and the web bundle, which has no PostHog key, needs
+`VITE_ENABLE_LINK_PREVIEWS=true`; otherwise both count it as off.
+
+A message's sender can remove its previews: every card on their own message has
+a **Remove link previews** button (an X at the end of the site line), shown
+while the card is hovered or focused and always on touch. It asks first, with
+**Cancel** and **Remove**; holding Shift while clicking skips the question. All
+of the message's cards go, for everyone in the conversation, at once and without
+a reload, and the message gets none again, whatever links a later edit adds.
+Nobody else sees the button, channel admins included, and the server refuses
+them.
+
+Verify by sending a public article link on desktop and phone: its card appears
+within a few seconds and is there, at the same height, when the channel is
+reopened; then remove it as the sender and check it is gone for a second person
+too. The backend-free browser check is in
+`apps/web/src/features/channel/Message/browser-test/README.md`.
+
 ## Block formatting
 
 Selecting several paragraphs and choosing Quote or a heading in the floating
@@ -214,8 +254,13 @@ repeat with a plus-addressed DM recipient to check the email-name fallback.
 An agent's name and picture show as they are now everywhere: the `@` menu,
 mention chips, and the sender of every message it has sent, including older
 ones. Creating, renaming, re-picturing or deleting a bot (from settings, the
-SDK, or an agent's own tools) pushes a `bot_profile_changed` message to its
-owner, team and channel members, and open views update without a reload. To
+SDK, or an agent's own tools) pushes the bot over the `botUpdates` GraphQL
+subscription to its owner, team and channel members; every view reads the bot
+from one `GraphqlBot` record (`@queries/bots/graphql-bots`), so open views
+update without a reload or a refetch. The `@` menu lists `mentionableBots`;
+other lists (channel bots, the invite picker, assignees, DM recipients) keep
+their REST source for which bots they show and read names and pictures from
+the same records. To
 check it, open the same channel in two windows, ask an agent in one to create
 an agent or change its own name or picture, and confirm the other window's `@`
 menu, chips and earlier messages follow, on desktop and at phone width.
@@ -315,8 +360,9 @@ channel does not rerun completed messages. A disconnected live display offers
 The conversation has no control for resetting the agent's context; it
 continues in one context. A context keeps the persona instructions, model,
 tools, and permission choice it started with, across reconnects; later persona
-edits do not reach it. A
-harness operator can still revoke permission bypass. Contexts started earlier
+edits do not reach it. The harness operator's current bypass setting still
+applies: revoking it makes the context ask, and allowing it lets a context that
+started set to bypass stop asking. Contexts started earlier
 through the API stay marked by a divider before their first message.
 
 If access to the persona is revoked or the persona is deleted, the transcript
@@ -462,6 +508,18 @@ button that copies the whole section; a call that failed shows its plain row,
 with no failure label or fade. Rows for a call still running
 show whatever has arrived so far.
 
+## Pausing an agent's replies in a thread
+
+An agent's reply in a channel thread carries an `Open Session` chip on its
+sender line. For a session started from a thread, someone with edit access to
+the session also sees a bell toggle beside the chip (`Pause agent replies`).
+Pressing it pauses the agent in that thread: later unmentioned replies no
+longer reach it, even ones that read as meant for it or quote its message, and
+the bell shows slashed (`Resume agent replies`). Mentioning the agent still
+reaches it. Pressing again resumes. The state is the session's, so every reply
+from that session shows it. To check it, pause the agent, post an unmentioned
+follow-up that asks it something (no reply), then mention it (it answers).
+
 ## Inline image actions
 
 An image attached to a channel message renders inline. So does a document
@@ -496,14 +554,19 @@ verify that its tool response includes the matching attachment URLs.
 A message, comment, or thread reply a user's MCP client (Claude Code, Cursor,
 ChatGPT) posts through Macro MCP, with a direct tool such as
 `SendChannelMessage` or from code mode (`ExecuteCode`), shows the client as its
-sender: **Claude Code · Agent** with the client's initial as its avatar and a
-**from <user>** pill underneath. The client is the name it registered with
-Macro's OAuth broker, or "MCP client" if it registered none. Notifications name
-the client as the sender too. A self-hosted agent's message shows the agent as
+sender: **Claude Code · Agent** and a **from <user>** pill underneath. The
+client is the name it registered with Macro's OAuth broker, or "MCP client" if
+it registered none. Its avatar is the product's mark (Claude, ChatGPT, Cursor,
+Codex, OpenCode) when the broker recognized the client, and the client's initial
+otherwise. A client is recognized only when every redirect URI it registered
+fits the product, so a client calling itself "Claude" with its own callback
+host keeps a letter. In-app notifications, for channel messages as well as
+comments, name the client as the sender and show the same avatar. A self-hosted agent's message shows the agent as
 the sender with **from <user>**, and a message sent with a pasted Macro API key
 shows the Macro bot with **from <user>**. To check this, connect an MCP client
 over OAuth, ask it to post in a channel and to comment on a document, and
-confirm both show the client and the user on desktop and at phone width.
+confirm both show the client, its mark, and the user on desktop and at phone
+width.
 
 ## Account manager requests
 
@@ -597,7 +660,16 @@ attachment, delete-reply, and send controls have their own space.
 A channel or thread open in two desktop tabs keeps one unsent draft: text typed
 and files attached or removed in one tab show in the other, sending from either
 clears both, and after a reload the draft appears once.
-Shift+Enter adds a line to the draft; Enter sends. The composer spaces its
+Shift+Enter adds a line to the draft; Enter sends. In a bullet, numbered or
+check list, Enter belongs to the list as in a document: it adds an item, leaves
+the list from an empty item, and outdents an empty nested item; Enter sends
+once the caret, or a whole selection, is outside the list, and Cmd/Ctrl+Enter
+sends from anywhere.
+This holds in every composer whose Enter sends (channels, threads, DMs,
+comments, AI and agent inputs). Channels, threads, DMs, comments and agent
+inputs send a message without the blank lines at the end of its draft, so a
+list left with Enter sends without an empty line below it; the AI chat input
+does not trim its prompt. The composer spaces its
 paragraphs the way the sent message does, so a multi-line draft reads as what
 it will send. Check a multi-line message against the draft that wrote it: the
 spacing must not change on send.
@@ -924,6 +996,9 @@ session header (and the side panel's **Task** row) shows a task chip before the
 PR chip: the task title, or `Task` while loading or without access. Clicking it
 opens the task in a new split (in place on touch devices). Linking a different
 task sends the same session-update notification, so mounted headers refresh.
+The session also appears in the task's **References** side panel (a session
+chip under the owner's name) as soon as it is linked; relinking moves it to the
+new task, and clicking it opens the session in a new split.
 When the agent names that task in a reply — after creating or linking it, or
 later — the reply includes an `<m-document-mention>` task chip, not a URL or
 `MACRO-` id.
@@ -931,19 +1006,17 @@ later — the reply includes an `<m-document-mention>` task chip, not a URL or
 When the agent stops to ask a question the question takes the area in the passage's
 place, cropped and expandable the same way: the prompt, then what is asked - a form's
 fields (choice rows with an accent box, an `Other` row when the agent allows a free-text
-answer, text and number inputs, a yes/no), a URL request's host and address, or a Macro
-user tool's draft (`SendEmail`, `CreateCalendarEvent`) in the tool's own composer - the
-same email compose or calendar event form the session shows, editable in place; expand
-the area to reach its `Send`/`Create`, which answers with the edited draft. A row at the
-bottom of the area carries the other decisions, refusal first: `Dismiss · Open in session`
-for a tool draft, `Decline · Submit · Open in session` (or `Open` for a URL) for a question.
+answer, text and number inputs, a yes/no) or a URL request's host and address. Sessions
+from before code mode can still show a Macro user tool's draft (`SendEmail`,
+`CreateCalendarEvent`) there in the tool's own composer, with `Dismiss · Open in session`.
+A row at the bottom of the area carries the other decisions, refusal first:
+`Decline · Submit · Open in session` (or `Open` for a URL) for a question.
 Only the session's owner can act; other viewers see the question read-only and the header
 names who is being waited on. Once answered, the area shows the agent's passage again.
 A prompt the agent read out of a channel or document thread opens no review card at all:
 the reply writes the whole email or calendar event into the thread and asks whether to go
 ahead, and a reply in that same thread approving it ("yes, send it" / "go ahead") is the
-confirmation - the agent then sends or creates directly (`SendConfirmedEmail` and
-`CreateConfirmedCalendarEvent`, or in code mode `macro.email.sendConfirmed`,
+confirmation - the agent then sends or creates directly (`macro.email.sendConfirmed`,
 `EmailMessage.forwardConfirmed`, `EmailDraft.send` and `macro.calendar.createConfirmed`),
 with no session visit needed. Being asked to send or
 schedule something only produces the draft; nothing goes out before that approving reply.
@@ -2141,6 +2214,8 @@ continue to show the other person's user picture.
 Opening the slash menu with `/` lists Normal Text, headings, and the other
 Markdown options before Query and Database. Typing `/query` filters to the Query
 action; `/database` creates a new database and inserts its editable card.
+Typing `/prompt` inserts a prompt block; sent messages show it as a card with
+an agent picker and **Run**. See [Prompt blocks](documents.md#prompt-blocks).
 
 When Databases is enabled, type `/query` in a channel message or thread reply and choose **Query** to insert a live question. Ask with Enter or the Ask button, then accept the answer before sending the message. Enter in the question box belongs to the question and must not send the channel draft. Recipients can read the live answer subject to their database access. Database @ mentions in message composers remain compact; **Expand** turns one into an editable database card.
 
@@ -2160,6 +2235,31 @@ to pause or resume immediately. Tab moves through the native player controls
 and viewer actions; focusing Download explicitly still allows keyboard downloads.
 With the video focused, Escape closes the viewer and returns focus to the
 thumbnail that opened it.
+
+## Private threads and ephemeral agents
+
+Thread privacy is automatic and comes only from the mentioned agent's
+**Ephemeral agent** setting. When a person @mentions an ephemeral agent, the
+mentioning message, agent replies, and further messages in that thread are
+visible only to that person and stay saved in their channel history.
+
+Desktop and phone composers have no audience picker or visibility labels.
+Mentioning a normal agent or a person behaves as before. Removing the ephemeral
+agent mention before sending leaves an ordinary shared message. Replies to an
+existing ephemeral thread retain its private audience without another mention.
+Mentioning an ephemeral agent while replying to a shared thread starts a separate
+private thread and preserves the original shared thread's audience.
+
+Verify with two local accounts in the same channel: mention an ephemeral agent and reopen its
+thread as the sender, then check that the other account cannot see it, fetch its
+root or replies by URL/id, receive notifications, or find its contents in shared
+search. Verify a normal shared send afterward. Private attachments must not be
+shared with the channel. Changing an agent's checkbox affects future threads;
+existing private threads remain private. See
+[the privacy architecture](../architecture/private-message-threads.md).
+
+A public message edit cannot introduce an ephemeral agent. Start a new private
+thread so the existing conversation keeps its original audience.
 
 ## Pending message drafts
 
@@ -2190,3 +2290,46 @@ To exercise it, register a session as the agent account through the SDK
 (`session.registerAsWork()`), share it with the viewer, and watch the DM update
 live. `session.unregisterAsWork()` removes it. A registered session the viewer
 can't open stays hidden.
+
+## Redesigned Chat sidebar
+
+Behind `enable-channel-sidebar-redesign`, the Chat sidebar separates **triage**
+from **navigation** and **personal organization** from **shared team structure**:
+
+- **Top lenses (`All` / `Focus` / `Support` / `Threads`)**: `All` is a
+  deduplicated spatial map where every joined channel appears once across
+  sections (Personal sections win over Team sections, and Ungrouped `Channels`
+  lists only channels not already placed in a section; `Pinned` sits above as an
+  optional quick-access shortcut strip). `Focus` surfaces what needs you (`Direct &
+  @mentions`, `Support waiting`, `Active unreads`, and collapsed `Automated &
+  FYI`) with one-click `Mark read` and `Mark all read`. `Support` auto-activates
+  when the workspace has customer support channels (smart rule or `Macro Support
+  x ` prefix), strips the repeated prefix, and groups channels operationally into
+  `Needs reply` (Urgent first), `Agent handling`, `Waiting on customer`, and
+  collapsed `Quiet & resolved`.
+- **Bounded Direct messages**: expanding DMs never dumps dozens of stale rows at
+  once. By default the window shows every unread/mentioned/active-call/selected
+  DM plus the most recent 7, with `All · People · Agents` filter chips, an inline
+  filter, and a `Show N more DMs` disclosure.
+- **Personal overlay over shared team sections**: individuals can hide any shared
+  team section from their own sidebar (`Hide from my sidebar`) and restore it at
+  any time without mutating or deleting the section for teammates.
+- **Optional Jev triage and Smart Organize**: deterministic local rules render
+  immediately at zero cost; when enabled, `cognition-service` `POST /decisions`
+  (Jev yes/no classifier) runs only while a triage surface (`Focus`, `Support`,
+  or an expanded support section) is active, skipping read support channels
+  older than 7 days, cached per `(channelId, latestMessageId)` with bounded
+  concurrency (`3`), burst (`15`), and per-session (`50`) caps, and automatic
+  fallback when offline or unavailable.
+- **Windowed loading on large workspaces**: collapsed and hidden sections
+  resolve zero rows (displaying counts from the bounded unread projection and
+  section metadata), expanded sections and triage buckets page progressively in
+  bounded windows (`+25`), and full-directory lookup runs lazily only while
+  Quick Switch (`⌘J`) or mobile search is active.
+- **Quick Switch (`⌘J`)**: fuzzy-matches channels (including stripped customer
+  names), DMs, and sections, ranking `Unread & mentions` → `Your conversations`
+  → `Sections & views` → `Join team channels` with inline Join.
+
+Verify both desktop and 390px touch layouts with the backend-free Playwright
+suite from `apps/web`:
+`bunx playwright test --config src/features/channels-view/redesign/browser-test/playwright.config.ts`.

@@ -96,9 +96,9 @@ export type AgentSessionSettledMetadata = AgentSessionNotificationRef & {
      */
     excerpt?: string | null;
     /**
-     * The ACP stop reason, or `error`.
+     * Why the turn stopped.
      */
-    stopReason: string;
+    stopReason: AgentTurnStopReason;
     /**
      * The turn that ended.
      */
@@ -151,6 +151,13 @@ export type AgentSignInExpiryMetadata = {
  * How close a computer's agent sign-in is to no longer working.
  */
 export type AgentSignInExpiryStage = 'expires_soon' | 'expires_today' | 'expired';
+
+/**
+ * Why an agent's turn stopped: one of ACP's stop reasons, or `error` for a
+ * turn whose prompt the runtime answered with an error. On the wire each is
+ * its `snake_case` name, ACP's own spelling.
+ */
+export type AgentTurnStopReason = 'end_turn' | 'max_tokens' | 'max_turn_requests' | 'refusal' | 'cancelled' | 'error' | 'other';
 
 export type AiResponseMetadata = {
     messageId: string;
@@ -367,6 +374,7 @@ export type ChannelMentionMetadata = CommonChannelMetadata & {
      * The message you were mentioned in
      */
     messageId: string;
+    senderClientKind?: null | McpClientKind;
     /**
      * Display name for non-user senders such as bots
      */
@@ -417,6 +425,7 @@ export type ChannelMessageSendMetadata = CommonChannelMetadata & {
      * The user who sent the message, when sent by a user
      */
     sender?: string | null;
+    senderClientKind?: null | McpClientKind;
     /**
      * Display name for non-user senders such as bots
      */
@@ -461,6 +470,7 @@ export type ChannelReplyMetadata = CommonChannelMetadata & {
      * The id of the new message
      */
     messageId: string;
+    senderClientKind?: null | McpClientKind;
     /**
      * Display name for non-user senders such as bots
      */
@@ -527,6 +537,7 @@ export type CommentedOnDocumentMetadata = {
      * The owner of the document.
      */
     owner: string;
+    senderClientKind?: null | McpClientKind;
     /**
      * Public bot name when the author is an agent rather than a Macro user.
      */
@@ -649,6 +660,7 @@ export type CrmDiscussionMetadata = {
      * Company or contact display name.
      */
     recordName: string;
+    senderClientKind?: null | McpClientKind;
     /**
      * Public display name for a bot author.
      */
@@ -810,7 +822,7 @@ export type EntityAccessRequestedMetadata = {
 /**
  * The type of an entity in Macro
  */
-export type EntityType = 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+export type EntityType = 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
 
 /**
  * A plain old json error response for use with axum.
@@ -1127,6 +1139,7 @@ export type InitiativeDiscussionMetadata = {
      * Semantic reason selected by the message delivery domain.
      */
     reason: InitiativeDiscussionReason;
+    senderClientKind?: null | McpClientKind;
     /**
      * Public display name for a bot author.
      */
@@ -1247,6 +1260,16 @@ export type ListSectionNotificationSettingsResponse = {
 export type MacroUserIdStr = string;
 
 /**
+ * A known MCP client product whose mark Macro shows on its posts.
+ *
+ * Only set when the client's registration is consistent with the product (see
+ * `mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by
+ * its serialized name in `comms_messages.triggered_via_kind`, so a variant is
+ * never renamed or removed while rows carry it.
+ */
+export type McpClientKind = 'claude' | 'claude_code' | 'chatgpt' | 'cursor' | 'codex' | 'opencode';
+
+/**
  * Notification sent when a user is mentioned in a document comment.
  */
 export type MentionedInDocumentCommentMetadata = {
@@ -1270,6 +1293,7 @@ export type MentionedInDocumentCommentMetadata = {
      * The owner of the document.
      */
     owner: string;
+    senderClientKind?: null | McpClientKind;
     /**
      * Public bot name when the author is an agent rather than a Macro user.
      */
@@ -1848,6 +1872,7 @@ export type RepliedToDocumentCommentThreadMetadata = {
      * The owner of the document.
      */
     owner: string;
+    senderClientKind?: null | McpClientKind;
     /**
      * Public bot name when the author is an agent rather than a Macro user.
      */

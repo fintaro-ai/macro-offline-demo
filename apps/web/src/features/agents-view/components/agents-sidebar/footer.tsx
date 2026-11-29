@@ -2,6 +2,7 @@ import { ViewSidebar } from '@app/components/view-shell';
 import { t } from '@app/lib/i18n';
 import ArchiveIcon from '@icon/system/regular/archive.svg';
 import RoutineIcon from '@icon/system/regular/clock-clockwise.svg';
+import ArtifactIcon from '@icon/system/regular/file-html.svg';
 import AgentIcon from '@icon/system/regular/sparkle.svg';
 import { tourTarget } from '@ui/components/Tour';
 import { AGENTS_TOUR } from '../../tour';
@@ -30,6 +31,15 @@ export function AgentsSidebarFooter() {
             <RoutineIcon class="size-4" />
           </ViewSidebar.Icon>
           <span>{t('agentWork.routines')}</span>
+        </ViewSidebar.Item>
+        <ViewSidebar.Item
+          active={sidebar.activePage === 'artifacts'}
+          onClick={() => sidebar.onOpenPage('artifacts')}
+        >
+          <ViewSidebar.Icon>
+            <ArtifactIcon class="size-4" />
+          </ViewSidebar.Icon>
+          <span>{t('artifacts.title')}</span>
         </ViewSidebar.Item>
         <ViewSidebar.Item
           active={sidebar.activePage === 'archived'}

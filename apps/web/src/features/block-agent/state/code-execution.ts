@@ -1,5 +1,5 @@
 import type { MessagePart } from '@service-agent-fold/generated/types';
-import { ExecutionReceipt } from '@service-cognition/generated/tools/schemas';
+import { ExecuteCodeReceipt } from '@service-cognition/generated/tools/schemas';
 
 // Match UUIDs accepted by Rust, including reserved versions and variants.
 export const isExecutionId = (value: string) =>
@@ -27,7 +27,10 @@ export function codeExecutionInput(part: MessagePart) {
   return { executionId: requested, source: input.source };
 }
 
-/** The tool's receipt, once the server has replied. */
+/**
+ * The tool's receipt, once the server has replied. Only an agent session's
+ * receipt names a saved execution; the chat's user-scoped one has no ID.
+ */
 export function codeExecutionReceipt(part: MessagePart) {
   const detail = part.kind === 'tool_use' ? part.detail : undefined;
   const raw =
@@ -36,9 +39,16 @@ export function codeExecutionReceipt(part: MessagePart) {
       : detail?.kind === 'macro'
         ? detail.output
         : undefined;
-  const parsed = ExecutionReceipt.safeParse(raw);
-  return parsed.success && isExecutionId(parsed.data.executionId)
-    ? parsed.data
+  const parsed = ExecuteCodeReceipt.safeParse(raw);
+  if (!parsed.success || !('executionId' in parsed.data)) return;
+  // The generated receipt schema strips the permission account the server
+  // sends; keep it raw for parseExecutionPermission to validate.
+  const permission =
+    raw && typeof raw === 'object' && 'permission' in raw
+      ? (raw as { permission?: unknown }).permission
+      : undefined;
+  return isExecutionId(parsed.data.executionId)
+    ? { ...parsed.data, permission }
     : undefined;
 }
 
@@ -53,27 +63,29 @@ export function codeExecutionId(part: MessagePart) {
   );
 }
 
-/**
- * Whether a program ended badly. The error text is written for the agent,
- * which reads it and retries; the person only sees that the step failed.
- */
-export function programEnded(options: {
-  error: string | null | undefined;
-  recordRunning: boolean;
-  active: boolean;
-}): boolean {
-  return Boolean(options.error && (!options.recordRunning || !options.active));
+/** One row of a program's operations: a step, or the same step repeated. */
+export interface ActivityRun<Step> {
+  item: Step;
+  count: number;
 }
 
 /**
- * The steps a program shows: its observed operations and historical calls,
- * or one failed row when it ended without any.
+ * A program's operations as rows: back-to-back operations with the same label
+ * and outcome fold into one, so a loop over one call reads as one step with
+ * its count rather than a wall of identical rows. Every view that lists or
+ * counts the operations folds them this way, so their counts agree.
  */
-export function programSteps(options: {
-  operations: number;
-  calls: number;
-  ended: boolean;
-}): number {
-  const steps = options.operations + options.calls;
-  return steps === 0 && options.ended ? 1 : steps;
+export function activityRuns<Step extends { label: string; status: string }>(
+  activity: readonly Step[]
+): ActivityRun<Step>[] {
+  const runs: ActivityRun<Step>[] = [];
+  for (const item of activity) {
+    const last = runs.at(-1);
+    if (last?.item.label === item.label && last.item.status === item.status) {
+      last.count += 1;
+    } else {
+      runs.push({ item, count: 1 });
+    }
+  }
+  return runs;
 }

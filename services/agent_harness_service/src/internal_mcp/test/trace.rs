@@ -4,7 +4,7 @@ use agent_code_mode::domain::{
 };
 use agent_session::domain::model::AgentSession;
 use async_trait::async_trait;
-use code_execution::domain::ExecuteRequest;
+use code_execution_core::ExecuteRequest;
 use entity_access::domain::models::{EntityAccessReceipt, ViewAccessLevel};
 use opentelemetry::trace::{SpanContext, TraceContextExt as _};
 use tracing_opentelemetry::OpenTelemetrySpanExt as _;
@@ -24,6 +24,7 @@ impl SessionCodeMode for SpanRecordingCodeMode {
         _: ai_toolset::actor::ToolActor,
         _: macro_uuid::Uuid,
         _: ExecuteRequest,
+        _: Option<agent_code_mode::domain::BackgroundRequest>,
         _: tokio_util::sync::CancellationToken,
     ) -> Result<ExecutionReceipt, CodeModeError> {
         let context = tracing::Span::current().context();
@@ -40,6 +41,25 @@ impl SessionCodeMode for SpanRecordingCodeMode {
         _: ExecutionId,
     ) -> Result<ExecutionRecord, CodeModeError> {
         Err(CodeModeError::NotFound)
+    }
+
+    async fn cancel_job(
+        &self,
+        _: agent_session::domain::model::AgentSessionId,
+        _: ExecutionId,
+    ) -> Result<agent_code_mode::domain::JobCancel, CodeModeError> {
+        Err(CodeModeError::NotFound)
+    }
+
+    async fn jobs(
+        &self,
+        _: agent_session::domain::model::AgentSessionId,
+    ) -> Result<Vec<agent_runtime_protocol::domain::job::BackgroundJobSummary>, CodeModeError> {
+        Ok(Vec::new())
+    }
+
+    async fn ocaml_enabled(&self, _: &AgentSession) -> bool {
+        false
     }
 }
 
@@ -280,6 +300,7 @@ async fn an_execution_joins_the_trace_of_the_turn_that_called_it() {
             reviews: Arc::new(OnceLock::new()),
             gate: Arc::new(agent_inmem::domain::tool_gate::UngatedNativeTools),
             app_url: "https://macro.com".into(),
+            permissions: None,
         },
     );
     use agent_inmem::domain::mcp::McpToolConnector as _;

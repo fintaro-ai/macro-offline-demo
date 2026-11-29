@@ -1,5 +1,5 @@
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Button } from '@ui';
+import { Button, Spinner } from '@ui';
 import {
   createEffect,
   createMemo,
@@ -8,6 +8,11 @@ import {
   on,
   Show,
 } from 'solid-js';
+import { match } from 'ts-pattern';
+import {
+  availabilityMonth,
+  shiftAvailabilityMonth,
+} from '../core/availability-month';
 import {
   type BookingReceipt,
   meetingPlaceLabel,
@@ -17,11 +22,60 @@ import {
 import {
   type BookingSource,
   createBookingFlow,
+  type FinishState,
 } from '../primitives/booking-flow';
 import { Field, TextArea, TextInput, TimeZoneInput } from './fields';
 
-function dateKey(date: Date) {
-  return date.toISOString().slice(0, 10);
+function finishTitle(state: FinishState) {
+  return match(state)
+    .with('resending', () => 'Finishing your booking')
+    .with('slow', () => 'Still finishing your booking')
+    .with('paused', () => 'We couldn’t finish your booking yet')
+    .exhaustive();
+}
+
+function finishHint(state: FinishState) {
+  return match(state)
+    .with('resending', () => 'This takes a moment. Keep this page open.')
+    .with(
+      'slow',
+      () =>
+        'This is taking longer than usual. Keep this page open and check your connection.'
+    )
+    .with(
+      'paused',
+      () =>
+        'Your time may already be held. Check your connection, then try again. Trying again never books twice.'
+    )
+    .exhaustive();
+}
+
+/** Guest-local calendar day, zero-padded, without shifting across time zones. */
+function zonedDay(timeZone: string, now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function dayLabel(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString([], {
+    timeZone: 'UTC',
+    dateStyle: 'full',
+  });
+}
+
+function monthLabel(month: string): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString([], {
+    timeZone: 'UTC',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 /**
@@ -35,21 +89,23 @@ export function BookingPicker(props: {
   onReceipt: (receipt: BookingReceipt) => void;
   /** Shows real availability but never books: an author's preview. */
   preview?: boolean;
+  /** Prefills the attendee's details, e.g. for a signed-in guest. */
+  guest?: { email?: string };
 }) {
   const flow = createBookingFlow(props.source, props.profile.id);
-  // An in-flight or uncertain request stays on its own event until resolved,
+  // An in-flight or finishing request stays on its own event until resolved,
   // so a retry never books an event other than the one on screen.
   const [held, setHeld] = createSignal<PublicEvent>();
   const event = () => held() ?? props.event;
   // Memoized so a refetched copy of the same event keeps the selection.
   const eventId = createMemo(() => event().id);
-  const locked = () => flow.submitting() || flow.uncertain();
+  const locked = () => flow.submitting() || flow.finishing();
   const [date, setDate] = createSignal('');
   const [zone, setZone] = createSignal(
     Intl.DateTimeFormat().resolvedOptions().timeZone
   );
   const [name, setName] = createSignal('');
-  const [email, setEmail] = createSignal('');
+  const [email, setEmail] = createSignal(props.guest?.email ?? '');
   const [answers, setAnswers] = createSignal<Record<string, string>>({});
   createEffect(
     on(
@@ -62,37 +118,14 @@ export function BookingPicker(props: {
       { defer: true }
     )
   );
-  const today = () => {
-    const parts = new Intl.DateTimeFormat('en', {
-      timeZone: zone(),
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date());
-    return ['year', 'month', 'day']
-      .map((k) => parts.find((p) => p.type === k)?.value)
-      .join('-');
-  };
-  const currentMonth = () => new Date(`${today().slice(0, 7)}-01T00:00:00Z`);
+  const today = () => zonedDay(zone());
+  const currentMonth = () => today().slice(0, 7);
   const [month, setMonth] = createSignal(currentMonth());
   const shiftMonth = (by: number) =>
-    setMonth(
-      new Date(
-        Date.UTC(month().getUTCFullYear(), month().getUTCMonth() + by, 1)
-      )
-    );
-  const days = () =>
-    Array.from(
-      {
-        length: new Date(
-          Date.UTC(month().getUTCFullYear(), month().getUTCMonth() + 1, 0)
-        ).getUTCDate(),
-      },
-      (_, i) =>
-        new Date(
-          Date.UTC(month().getUTCFullYear(), month().getUTCMonth(), i + 1)
-        )
-    );
+    setMonth(shiftAvailabilityMonth(`${month()}-01`, by).slice(0, 7));
+  // Complete weeks, including the neighboring month, so a week that crosses
+  // the boundary stays selectable.
+  const days = () => availabilityMonth(`${month()}-01`);
   const choose = (value: string) => {
     setDate(value);
     fireAndForget(flow.chooseDate(event().id, value, zone()), 'scheduling');
@@ -110,7 +143,7 @@ export function BookingPicker(props: {
     });
     const receipt = flow.receipt();
     if (receipt) props.onReceipt(receipt);
-    if (!flow.uncertain()) setHeld(undefined);
+    if (!flow.finishing()) setHeld(undefined);
   };
   return (
     <section class="@container overflow-hidden rounded-2xl border border-edge-muted bg-surface-1 text-ink">
@@ -197,6 +230,22 @@ export function BookingPicker(props: {
                 {flow.error()}
               </p>
             </Show>
+            <Show when={flow.finishState()}>
+              {(state) => (
+                <div
+                  role="status"
+                  class="mb-5 flex items-start gap-3 rounded-lg bg-surface-0 p-3 text-sm"
+                >
+                  <Show when={state() !== 'paused'}>
+                    <Spinner decorative size="sm" class="mt-0.5" />
+                  </Show>
+                  <div>
+                    <p class="font-medium">{finishTitle(state())}</p>
+                    <p class="mt-1 text-ink-muted">{finishHint(state())}</p>
+                  </div>
+                </div>
+              )}
+            </Show>
             <Show
               when={!flow.selected()}
               fallback={
@@ -258,17 +307,22 @@ export function BookingPicker(props: {
                   <Button
                     type="submit"
                     variant="primary"
-                    disabled={flow.submitting() || props.preview}
+                    disabled={
+                      (locked() && flow.finishState() !== 'paused') ||
+                      props.preview
+                    }
                   >
                     {props.preview
                       ? 'Booking is off in preview'
-                      : flow.submitting()
-                        ? 'Booking…'
-                        : flow.uncertain()
-                          ? 'Check booking status'
-                          : event().requiresConfirmation
-                            ? 'Request booking'
-                            : 'Confirm booking'}
+                      : flow.finishState() === 'paused'
+                        ? 'Try again'
+                        : flow.finishing()
+                          ? 'Finishing booking…'
+                          : flow.submitting()
+                            ? 'Booking…'
+                            : event().requiresConfirmation
+                              ? 'Request booking'
+                              : 'Confirm booking'}
                   </Button>
                   <p class="text-xs leading-relaxed text-ink-muted">
                     Your details are shared with the meeting hosts.
@@ -284,11 +338,7 @@ export function BookingPicker(props: {
                 <div class="min-w-0">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-sm font-medium">
-                      {month().toLocaleDateString([], {
-                        timeZone: 'UTC',
-                        month: 'long',
-                        year: 'numeric',
-                      })}
+                      {monthLabel(month())}
                     </span>
                     <div class="flex gap-1">
                       <Button
@@ -320,26 +370,18 @@ export function BookingPicker(props: {
                         </span>
                       )}
                     </For>
-                    <For each={Array.from({ length: month().getUTCDay() })}>
-                      {() => <span />}
-                    </For>
                     <For each={days()}>
-                      {(d) => (
+                      {(day) => (
                         <Button
                           type="button"
-                          variant={
-                            date() === dateKey(d) ? 'secondary' : 'ghost'
-                          }
+                          variant={date() === day ? 'secondary' : 'ghost'}
                           class="h-auto w-full aspect-square"
-                          aria-pressed={date() === dateKey(d)}
-                          disabled={dateKey(d) < today()}
-                          aria-label={d.toLocaleDateString([], {
-                            timeZone: 'UTC',
-                            dateStyle: 'full',
-                          })}
-                          onClick={() => choose(dateKey(d))}
+                          aria-pressed={date() === day}
+                          disabled={day < today()}
+                          aria-label={dayLabel(day)}
+                          onClick={() => choose(day)}
                         >
-                          {d.getUTCDate()}
+                          {Number(day.slice(8))}
                         </Button>
                       )}
                     </For>

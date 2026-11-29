@@ -106,11 +106,17 @@ export type AppEvents = {
     /** From the step opening to AI's first suggestion showing; null if none did. */
     first_suggestion_ms: number | null;
   };
+  /** How the tools step's inbox read ended: suggestions, or the plain catalog. */
+  onboarding_v4_tool_suggestions: {
+    outcome: 'ready' | 'fallback';
+    duration_ms: number;
+  };
   /** What happened on the team step. */
   onboarding_v4_team: {
     action:
       | 'created'
       | 'joined_invite'
+      | 'joined_domain_team'
       | 'already_on_team'
       | 'invite_link_copied'
       | 'referrals_sent'
@@ -145,6 +151,10 @@ export type AppEvents = {
    */
   onboarding_v4_desktop_handoff: {
     action: 'viewed' | 'download_app' | 'continue_in_browser';
+  };
+  /** The last screen of a sign-up the native app started in the browser. */
+  onboarding_v4_app_handoff: {
+    action: 'viewed' | 'open_app' | 'switch_account';
   };
 
   subscription_start: Record<string, unknown>;
@@ -325,9 +335,17 @@ export type AppEvents = {
       | 'macro-calls'
       | 'macro-agents'
       | 'macro-macrod'
+      | 'macro-routines'
+      | 'macro-skills'
+      | 'macro-forms'
       | 'macro-github'
       | 'macro-scheduling'
-      | 'macro-whatsapp';
+      | 'macro-whatsapp'
+      | 'macro-company-graph'
+      | 'macro-ai-tagging'
+      | 'macro-automatic-permissions'
+      | 'macro-workspace-events'
+      | 'macro-unified-search';
     /** `support_clicked`: the dialog's "Talk to us" link under the video. */
     action: 'opened' | 'played' | 'dismissed' | 'support_clicked';
   };

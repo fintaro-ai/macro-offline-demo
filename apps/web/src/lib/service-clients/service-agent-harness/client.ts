@@ -27,21 +27,29 @@ import type {
   CreateAgentSessionResponse,
   DiscoverAgentCapabilitiesRequest,
   DiscoverAgentCapabilitiesResponse,
+  DocumentBuildResponse,
   ExecutionRecord,
+  JobCancel,
   LoadAgentModelsRequest,
   LoadAgentModelsResponse,
   PreviewAgentSessionsResponse,
   PullRequestSessionsResponse,
   PullRequestsSessionsResponse,
+  RunDocumentProgram,
+  RuntimeBypassOfferResponse,
   SandboxSize,
   SandboxSizeBody,
   ScreenTicket,
   ScreenTicketRequest,
   SessionAutoArchiveResponse,
   SessionPullRequestsResponse,
+  SessionThreadRepliesResponse,
+  SetSessionThreadRepliesRequest,
   SharePermissionV2,
+  StoppedAskingDto,
   ToolApprovalAnswerDto,
   UpdateSharePermissionRequestV2,
+  UserExecutionReceipt,
   Voice,
   WarmAgentSessionResponse,
 } from './generated/schemas';
@@ -49,18 +57,63 @@ import {
   type NO_RUNTIME_ACCESS_ERROR,
   readNoRuntimeAccessError,
 } from './no-runtime-access';
+import {
+  isSessionIdTaken,
+  SESSION_ID_TAKEN,
+  SESSION_ID_TAKEN_TEXT,
+} from './session-id-taken';
 
 export type {
   ArchiveCause,
   AutoArchiveOverridesBody,
   AutoArchivePreferencesBody,
   CodingPreferencesBody,
+  DocumentBuildResponse,
+  RunDocumentProgram,
   SandboxSize,
   SandboxSizeBody,
   SessionAutoArchiveResponse,
+  SessionThreadRepliesResponse,
+  UserExecutionReceipt,
 };
 
 const agentHarnessHost = SERVER_HOSTS['agent-harness'];
+
+/** A document program run's errors; `DOCUMENT_CHANGED` asks for a fresh build. */
+const documentProgramError: ErrorResponseHandler<'DOCUMENT_CHANGED'> = async (
+  response
+) => {
+  if (response.status !== 409) return sessionError(response);
+  return {
+    code: 'DOCUMENT_CHANGED',
+    message: 'This page changed since it was opened; it is reloading.',
+  };
+};
+
+/**
+ * A document build's errors. `BUILD_UNAVAILABLE` means the document can't
+ * be built for this viewer (outside the rollout, gone, not HTML), so the
+ * preview shows the file as it is; `BUILD_TOO_LARGE` that it is over the
+ * size a build takes, so its programs can't run; `SERVER_ERROR` is worth
+ * retrying.
+ */
+const documentBuildError: ErrorResponseHandler<
+  'BUILD_UNAVAILABLE' | 'BUILD_TOO_LARGE' | 'SERVER_ERROR'
+> = async (response) => {
+  if (response.status === 413)
+    return {
+      code: 'BUILD_TOO_LARGE',
+      message: 'This page is too large to build.',
+    };
+  if (response.status === 404 || response.status === 422)
+    return { code: 'BUILD_UNAVAILABLE', message: 'This page can’t be built.' };
+  if (response.status >= 500)
+    return {
+      code: 'SERVER_ERROR',
+      message: `The page build failed (HTTP ${response.status}).`,
+    };
+  return sessionError(response);
+};
 
 /** Session endpoints return safe, user-facing errors as plain text. */
 const sessionError: ErrorResponseHandler<never> = async (response) => {
@@ -69,6 +122,7 @@ const sessionError: ErrorResponseHandler<never> = async (response) => {
     : '';
   return {
     code: response.status === 401 ? 'UNAUTHORIZED' : 'HTTP_ERROR',
+    status: response.status,
     message:
       message === 'repository is not available to this user'
         ? 'Connect GitHub to Macro with access to the selected repository, or choose a repository your Macro account can access.'
@@ -82,6 +136,20 @@ const sessionAiError: ErrorResponseHandler<
   (await readAiUsageLimitError(response)) ??
   (await readNoRuntimeAccessError(response)) ??
   (await sessionError(response));
+
+const sessionCreateError: ErrorResponseHandler<
+  | typeof AI_USAGE_LIMIT_ERROR
+  | typeof NO_RUNTIME_ACCESS_ERROR
+  | typeof SESSION_ID_TAKEN
+> = async (response) => {
+  if (await isSessionIdTaken(response))
+    return {
+      code: SESSION_ID_TAKEN,
+      status: 409,
+      message: SESSION_ID_TAKEN_TEXT,
+    };
+  return sessionAiError(response);
+};
 
 export const PROVIDER_CREDENTIAL_REJECTED =
   'PROVIDER_CREDENTIAL_REJECTED' as const;
@@ -262,12 +330,14 @@ export const agentHarnessServiceClient = {
   create(request: CreateAgentSessionRequest) {
     return fetchWithToken<
       CreateAgentSessionResponse,
-      typeof AI_USAGE_LIMIT_ERROR | typeof NO_RUNTIME_ACCESS_ERROR
+      | typeof AI_USAGE_LIMIT_ERROR
+      | typeof NO_RUNTIME_ACCESS_ERROR
+      | typeof SESSION_ID_TAKEN
     >(`${agentHarnessHost}/agent-sessions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
-      errorResponseHandler: sessionAiError,
+      errorResponseHandler: sessionCreateError,
     });
   },
 
@@ -377,10 +447,10 @@ export const agentHarnessServiceClient = {
   },
 
   /** The actions waiting to dispatch in this session, oldest first. */
-  queue(sessionId: string) {
+  queue(sessionId: string, init: { signal?: AbortSignal } = {}) {
     return fetchWithToken<AgentSessionQueueResponse>(
       `${agentHarnessHost}/agent-sessions/${sessionId}/queue`,
-      { method: 'GET' }
+      { method: 'GET', signal: init.signal }
     );
   },
 
@@ -512,6 +582,30 @@ export const agentHarnessServiceClient = {
     );
   },
 
+  /** Whether the session answers unmentioned replies in its thread, and whether the caller may change that. */
+  getSessionThreadReplies(sessionId: string) {
+    return fetchWithToken<SessionThreadRepliesResponse>(
+      `${agentHarnessHost}/agent-sessions/${sessionId}/thread-replies`,
+      { method: 'GET', errorResponseHandler: sessionError }
+    );
+  },
+
+  /** Edit access; while paused, the agent answers only messages that mention it. */
+  setSessionThreadReplies(
+    sessionId: string,
+    request: SetSessionThreadRepliesRequest
+  ) {
+    return fetchWithToken<SetSessionThreadRepliesRequest>(
+      `${agentHarnessHost}/agent-sessions/${sessionId}/thread-replies`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+        errorResponseHandler: sessionError,
+      }
+    );
+  },
+
   /**
    * The session's latest captured changes: changed files with statuses and
    * line counts, plus how the latest capture attempt went.
@@ -520,6 +614,50 @@ export const agentHarnessServiceClient = {
     return fetchWithToken<ExecutionRecord>(
       `${agentHarnessHost}/agent-sessions/${sessionId}/code-executions/${executionId}`,
       { method: 'GET', errorResponseHandler: sessionError }
+    );
+  },
+
+  /**
+   * The stored HTML document's build, as the server made it: the page to
+   * render and its program ids, or the author's problems.
+   */
+  getDocumentBuild(documentId: string, signal?: AbortSignal) {
+    return fetchWithToken<
+      DocumentBuildResponse,
+      'BUILD_UNAVAILABLE' | 'BUILD_TOO_LARGE' | 'SERVER_ERROR'
+    >(`${agentHarnessHost}/documents/${documentId}/build`, {
+      method: 'GET',
+      signal,
+      errorResponseHandler: documentBuildError,
+    });
+  },
+
+  /**
+   * Run one program of the build a page shows, as the user, and wait for its
+   * outcome. Answers 409 when the document changed since that build.
+   */
+  runDocumentProgram(
+    documentId: string,
+    request: RunDocumentProgram,
+    signal?: AbortSignal
+  ) {
+    return fetchWithToken<UserExecutionReceipt, 'DOCUMENT_CHANGED'>(
+      `${agentHarnessHost}/documents/${documentId}/code-executions`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+        signal,
+        errorResponseHandler: documentProgramError,
+      }
+    );
+  },
+
+  /** Stop a background job; it settles as cancelled within about a second. */
+  cancelCodeExecutionJob(sessionId: string, executionId: string) {
+    return fetchWithToken<JobCancel>(
+      `${agentHarnessHost}/agent-sessions/${sessionId}/code-executions/${executionId}/cancel`,
+      { method: 'POST', errorResponseHandler: sessionError }
     );
   },
 
@@ -623,6 +761,29 @@ export const agentHarnessServiceClient = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answer }),
       }
+    );
+  },
+
+  /**
+   * What stopping the session's permission requests on its runtime would
+   * change, when the caller may make every change; `offer` is null otherwise.
+   */
+  runtimeBypassOffer(sessionId: string) {
+    return fetchWithToken<RuntimeBypassOfferResponse>(
+      `${agentHarnessHost}/agent-sessions/${sessionId}/runtime-bypass`,
+      { errorResponseHandler: sessionError }
+    );
+  },
+
+  /**
+   * Turn on the session's runtime bypass, and the agent's own choice when
+   * that asks too. The session stops asking once a permission request is
+   * answered. 409 when nothing the caller may change would stop it.
+   */
+  stopAskingOnRuntime(sessionId: string) {
+    return fetchWithToken<StoppedAskingDto>(
+      `${agentHarnessHost}/agent-sessions/${sessionId}/runtime-bypass`,
+      { method: 'POST', errorResponseHandler: sessionError }
     );
   },
 

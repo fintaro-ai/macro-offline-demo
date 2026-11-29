@@ -79,6 +79,7 @@ pub struct ApiStates<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes
     agent_git: Router,
     sharing: Router,
     routine_sessions: Router,
+    agent_wakes: Router,
     coding_agents: Router,
     claude_access: Router,
     capabilities: Router,
@@ -89,10 +90,13 @@ pub struct ApiStates<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes
     session_tasks: Router,
     updates: Router,
     auto_archive: Router,
+    thread_replies: Router,
     work_registrations: Router,
     tool_approvals: Router,
+    agent_tool_permissions: Router,
     app_connections: Router,
     code_executions: Router,
+    document_programs: Router,
     activity: Router,
     notifications: Router,
     operational_telemetry: Router,
@@ -143,6 +147,7 @@ impl<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes>
             agent_git: Router::new(),
             sharing: Router::new(),
             routine_sessions: Router::new(),
+            agent_wakes: Router::new(),
             coding_agents: Router::new(),
             claude_access: Router::new(),
             capabilities: Router::new(),
@@ -153,10 +158,13 @@ impl<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes>
             session_tasks: Router::new(),
             updates: Router::new(),
             auto_archive: Router::new(),
+            thread_replies: Router::new(),
             work_registrations: Router::new(),
             tool_approvals: Router::new(),
+            agent_tool_permissions: Router::new(),
             app_connections: Router::new(),
             code_executions: Router::new(),
+            document_programs: Router::new(),
             activity: Router::new(),
             notifications: Router::new(),
             operational_telemetry: Router::new(),
@@ -249,9 +257,21 @@ impl<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes>
         self
     }
 
+    /// Attach the user-scoped runs of programs embedded in documents.
+    pub fn with_document_programs(mut self, router: Router) -> Self {
+        self.document_programs = router;
+        self
+    }
+
     /// Attach internal-only routine routes with their independent domain service.
     pub fn with_routine_sessions(mut self, router: Router) -> Self {
         self.routine_sessions = router;
+        self
+    }
+
+    /// Attach agent accounts' wake telemetry routes.
+    pub fn with_agent_wakes(mut self, router: Router) -> Self {
+        self.agent_wakes = router;
         self
     }
 
@@ -297,6 +317,12 @@ impl<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes>
         self
     }
 
+    /// Attach the routes pausing a session's unmentioned thread replies.
+    pub fn with_thread_replies(mut self, router: Router) -> Self {
+        self.thread_replies = router;
+        self
+    }
+
     /// Attach the routes registering sessions as the caller's work.
     pub fn with_work_registrations(mut self, router: Router) -> Self {
         self.work_registrations = router;
@@ -306,6 +332,12 @@ impl<T, R, Opener, Bots, Requests, Access, Auth, Models, Changes>
     /// Attach the routes answering tool calls held for the owner's approval.
     pub fn with_tool_approvals(mut self, router: Router) -> Self {
         self.tool_approvals = router;
+        self
+    }
+
+    /// Attach agents' and sessions' tool permissions (`agent_permissions`).
+    pub fn with_agent_tool_permissions(mut self, router: Router) -> Self {
+        self.agent_tool_permissions = router;
         self
     }
 
@@ -466,16 +498,20 @@ where
         .merge(agent_sandbox_size_router(states.read.clone()))
         .merge(agent_coding_preferences_router(states.read))
         .merge(states.auto_archive)
+        .merge(states.thread_replies)
         .merge(states.work_registrations)
         .merge(agent_models_router(states.models))
         .merge(agent_repositories_router(states.repositories))
         .merge(states.routine_sessions)
+        .merge(states.document_programs)
+        .merge(states.agent_wakes)
         .merge(states.coding_agents)
         .merge(states.claude_access)
         .merge(states.capabilities)
         .merge(states.voices)
         .merge(states.mode_choice)
         .merge(states.conversations)
+        .merge(states.agent_tool_permissions)
         .nest("/universal_input", states.universal_input)
         .nest("/runtime", runtime_gateway_router(states.gateway))
         .merge(states.operational_telemetry)

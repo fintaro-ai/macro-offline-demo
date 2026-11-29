@@ -4,18 +4,12 @@
 
 use std::{sync::Arc, time::Duration};
 
-use agent::{Message, PredefinedModel};
+use agent_loop::{Message, PredefinedModel};
 use ai_billing::{AiAdmissionError, AiAdmissionService};
 use ai_usage::{AiFeature, UsageContext, UsageRecorder};
 use document_sub_type::DocumentSubType;
 use futures::StreamExt as _;
 use macro_user_id::user_id::MacroUserIdStr;
-use models_search::channel::ChannelNameSearchRequest;
-use models_search::unified::{
-    UnifiedSearchIndex, UnifiedSearchRequest, UnifiedSearchResponseItem,
-    entity_filters_from_include,
-};
-use models_search::{MatchType, SearchOn, TermMatching};
 use rootcause::compat::IntoRootcause as _;
 use scheduled_action::domain::drafts::finding::{
     DraftCall, DraftCallError, ItemKind, NameAnswer, NameAnswers, NameAsked, NameLookupError,
@@ -23,6 +17,12 @@ use scheduled_action::domain::drafts::finding::{
 };
 use scheduled_action::domain::ports::{DraftModel, NameLookups};
 use search_service_client::SearchServiceClient;
+use search_types::channel::ChannelNameSearchRequest;
+use search_types::unified::{
+    UnifiedSearchIndex, UnifiedSearchRequest, UnifiedSearchResponseItem,
+    entity_filters_from_include,
+};
+use search_types::{MatchType, SearchOn, TermMatching};
 
 #[cfg(test)]
 mod test;
@@ -62,7 +62,7 @@ impl DraftModel for RouterDraftModels {
         owner: &MacroUserIdStr<'static>,
         call: DraftCall<'_>,
     ) -> Result<String, DraftCallError> {
-        agent::complete_with_history_and_params(
+        agent_loop::complete_with_history_and_params(
             PredefinedModel::Fast.to_string(),
             call.system,
             vec![Message::user(call.prompt.to_owned())],
@@ -139,8 +139,10 @@ impl SearchNames {
                 query: query.to_owned(),
                 match_type: MatchType::Exact,
                 filters: entity_filters_from_include(indexes.clone(), Default::default()),
+                filter_expression: None,
                 search_on: SearchOn::Name,
                 include_crm: false,
+                include_database_rows: false,
                 calendar_event_scope: Default::default(),
                 // A name is a strict AND of its words, never a passage match.
                 term_matching: TermMatching::All,

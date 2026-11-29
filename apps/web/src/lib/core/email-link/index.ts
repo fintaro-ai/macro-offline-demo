@@ -1,4 +1,5 @@
 import { ROUTER_BASE_CONCAT, toBaseRelative } from '@app/constants/routerBase';
+import { t } from '@app/lib/i18n';
 import { updateUserAuth } from '@core/auth';
 import {
   createNativeAuthSession,
@@ -11,6 +12,11 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { isPlatform } from '@core/util/platform';
 import { Telemetry } from '@macro-inc/observability';
 import { useInitGmailLink } from '@queries/auth';
+import {
+  currentQueryAccount,
+  isCurrentQueryAccount,
+  type QueryAccount,
+} from '@queries/auth/account-scope';
 import { useInitOutlookLink } from '@queries/auth/outlook-link';
 import { invalidateUserInfo } from '@queries/auth/user-info';
 import { invalidateEmailLinks, useEmailLinksQuery } from '@queries/email/link';
@@ -28,10 +34,13 @@ import {
 import type {
   ListLinksResponse,
   ResyncResponse,
+  UserProvider,
 } from '@service-email/generated/schemas';
 import type { UseQueryResult } from '@tanstack/solid-query';
+import type { DialogHandle } from '@ui';
 import { err, okAsync, ResultAsync } from 'neverthrow';
-import { createMemo, createSignal, getOwner } from 'solid-js';
+import { batch, createMemo, createSignal, getOwner } from 'solid-js';
+import { match } from 'ts-pattern';
 import { inboxAuthorizationUrl } from './consent';
 import {
   announceAlreadyConnected,
@@ -255,10 +264,13 @@ const TOO_MANY_PENDING_LINKS_MESSAGE =
 
 type AddInboxOptions = {
   scopes?: ConsentScopes;
-  provider?: 'GMAIL' | 'OUTLOOK';
+  provider?: UserProvider;
   reconnectLinkId?: string;
   emailAddress?: string;
 };
+
+/** How an add-inbox attempt ended; see {@link useAddInboxFlow}. */
+export type AddInboxOutcome = 'left' | 'finished' | 'stopped';
 
 /**
  * Starts the add-inbox flow: fetches the selected provider's authorization URL and
@@ -351,13 +363,14 @@ export function useAddInboxFlow() {
         })
       : initGmailLink.mutateAsync({ originalUrl, scopes, reconnectLinkId });
 
+  /** Whether the native flow got as far as completing the link. */
   const startNativeFlow = async (
     scopes: ConsentScopes,
     provider: 'GMAIL' | 'OUTLOOK',
     addition: InboxAddition | undefined,
     reconnectLinkId?: string,
     emailAddress?: string
-  ) => {
+  ): Promise<boolean> => {
     const session = createNativeAuthSession('inbox-link-callback');
     const result = await initialize(
       session.callbackUrl,
@@ -368,14 +381,14 @@ export function useAddInboxFlow() {
     if (result.isErr()) {
       if (isPaymentRequired(result.error)) {
         showPaywall(PaywallKey.MULTI_INBOX);
-        return;
+        return false;
       }
       if (isTooManyPendingLinks(result.error)) {
         toast.failure(TOO_MANY_PENDING_LINKS_MESSAGE);
-        return;
+        return false;
       }
       toast.failure('Failed to start inbox connection');
-      return;
+      return false;
     }
 
     const auth = await session.authenticate(
@@ -384,10 +397,11 @@ export function useAddInboxFlow() {
     if (!auth.success) {
       if (auth.error === 'User canceled login') announceConsentCancelled();
       else toast.failure('Failed to add inbox');
-      return;
+      return false;
     }
 
     await completeNativeLink(result.value.link_id, false, addition);
+    return true;
   };
 
   // Reconnects, account hints, and calendar consent may target an existing
@@ -413,20 +427,102 @@ export function useAddInboxFlow() {
     };
   };
 
-  return async (options?: AddInboxOptions) => {
+  const reconnectingImap = new Set<string>();
+  const connectImap = async (
+    viewer: QueryAccount | undefined,
+    options?: AddInboxOptions,
+    chooser?: DialogHandle
+  ): Promise<void> => {
+    const linkId = options?.reconnectLinkId;
+    if (linkId && reconnectingImap.has(linkId)) {
+      chooser?.close();
+      return;
+    }
+    if (linkId) reconnectingImap.add(linkId);
+    try {
+      const { openImapConnection } = await import('./ImapConnectDialog');
+      if (!isCurrentQueryAccount(viewer) || (chooser && !chooser.isOpen()))
+        return;
+      // Keep the chooser's scrim until the lazy form is ready, then change both
+      // entries in one commit so the background never becomes undimmed.
+      const connection = batch(() => {
+        const pending = openImapConnection(
+          owner,
+          options?.emailAddress,
+          linkId
+        );
+        chooser?.close();
+        return pending;
+      });
+      const result = await connection;
+      if (!isCurrentQueryAccount(viewer) || !result) return;
+      await match(result)
+        .with({ type: 'payment_required' }, () => {
+          showPaywall(PaywallKey.MULTI_INBOX);
+        })
+        .with({ type: 'connected' }, async () => {
+          invalidateEmailLinks();
+          await invalidateUserInfo();
+          toast.success(
+            t(linkId ? 'imap.inboxReconnected' : 'imap.inboxConnected')
+          );
+        })
+        .with({ type: 'oauth' }, ({ provider, emailAddress }) =>
+          connectInbox(
+            { provider, emailAddress: options?.emailAddress },
+            emailAddress
+          )
+        )
+        .exhaustive();
+    } finally {
+      if (linkId) reconnectingImap.delete(linkId);
+      chooser?.close();
+    }
+  };
+
+  /**
+   * Resolves `'left'` when consent continues outside this page (a web
+   * redirect or the system browser), `'finished'` when the flow ran here
+   * (native consent or the IMAP form), and `'stopped'` when nothing started
+   * (no provider chosen, paywall, or a failure already shown as a toast).
+   */
+  const connectInbox = async (
+    options?: AddInboxOptions,
+    setupLoginHint?: string
+  ): Promise<AddInboxOutcome> => {
+    const viewer = currentQueryAccount();
     const scopes = options?.scopes ?? 'gmail';
-    const provider = options?.provider ?? (await selectEmailProvider(owner));
-    if (!provider) return;
+    let connectingImap: Promise<void> | undefined;
+    const provider =
+      options?.provider ??
+      (await selectEmailProvider(
+        owner,
+        scopes === 'gmail',
+        (provider, chooser) => {
+          if (provider === 'IMAP') {
+            connectingImap = connectImap(viewer, options, chooser);
+          } else {
+            chooser.close();
+          }
+        }
+      ));
+    if (!provider) return 'stopped';
+    if (provider === 'IMAP') {
+      await (connectingImap ?? connectImap(viewer, options));
+      return 'finished';
+    }
     const addition = await plainAddition(provider, scopes, options);
+    // The form can suggest a sign-in address without targeting an existing inbox.
+    const loginHint = setupLoginHint ?? options?.emailAddress;
     if (isNativeMobilePlatform()) {
-      await startNativeFlow(
+      const completed = await startNativeFlow(
         scopes,
         provider,
         addition,
         options?.reconnectLinkId,
-        options?.emailAddress
+        loginHint
       );
-      return;
+      return completed ? 'finished' : 'stopped';
     }
 
     const desktop = isPlatform('desktop');
@@ -449,30 +545,38 @@ export function useAddInboxFlow() {
       });
       const authorizationUrl = inboxAuthorizationUrl(
         result.value.authorization_url,
-        options?.emailAddress
+        loginHint
       );
       if (desktop) {
-        await Telemetry.span('email.link.open_browser', async (span) => {
-          span.setAttr('email.link.id', result.value.link_id);
-          const opened = await openDesktopAuthSession(authorizationUrl);
-          if (!opened.success) {
-            span.error('Unable to open account connection browser');
-            toast.failure(
-              'Failed to open the browser to connect your account. Please try again.'
-            );
+        const opened = await Telemetry.span(
+          'email.link.open_browser',
+          async (span) => {
+            span.setAttr('email.link.id', result.value.link_id);
+            const opened = await openDesktopAuthSession(authorizationUrl);
+            if (!opened.success) {
+              span.error('Unable to open account connection browser');
+              toast.failure(
+                'Failed to open the browser to connect your account. Please try again.'
+              );
+            }
+            return opened.success;
           }
-        });
-        return;
+        );
+        return opened ? 'left' : 'stopped';
       }
       window.location.href = authorizationUrl;
-    } else if (isPaymentRequired(result.error)) {
+      return 'left';
+    }
+    if (isPaymentRequired(result.error)) {
       showPaywall(PaywallKey.MULTI_INBOX);
     } else if (isTooManyPendingLinks(result.error)) {
       toast.failure(TOO_MANY_PENDING_LINKS_MESSAGE);
     } else {
       toast.failure('Failed to start inbox connection');
     }
+    return 'stopped';
   };
+  return (options?: AddInboxOptions) => connectInbox(options);
 }
 
 /**

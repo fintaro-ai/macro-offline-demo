@@ -1,5 +1,6 @@
 import { throwOnErr } from '@core/util/result';
 import { dssFetch } from './client';
+import type { McpClientKind } from './generated/schemas/mcpClientKind';
 import type { Message as StoredMessage } from './generated/schemas/message';
 import type { MessageCursor } from './generated/schemas/messageCursor';
 import type { MessageParent } from './generated/schemas/messageParent';
@@ -9,7 +10,9 @@ import type { ThreadPatch } from './generated/schemas/threadPatch';
 import type { ThreadState } from './generated/schemas/threadState';
 
 export type { CountedReaction } from './generated/schemas/countedReaction';
+export type { LinkPreview } from './generated/schemas/linkPreview';
 export type { MessageAttachment } from './generated/schemas/messageAttachment';
+export type { MessageVisibility } from './generated/schemas/messageVisibility';
 export type { MessageParent, PostMessage, ThreadPatch };
 
 /**
@@ -28,9 +31,18 @@ export type MessageSender = {
   triggered_by?: string | null;
   /** The client the user triggered it through, such as "Claude Code". */
   triggered_via?: string | null;
+  /** The product the server verified that client as, for its mark. */
+  triggered_via_kind?: McpClientKind | null;
 };
 
-export type Message = StoredMessage & { sender?: MessageSender };
+export type Message = StoredMessage & {
+  sender?: MessageSender;
+  /**
+   * Set on the client when `link_previews` arrive on their own event: the
+   * message text they were computed from, which may be newer than `content`.
+   */
+  link_previews_content?: string;
+};
 export type MessageThread = Omit<StoredMessageThread, 'root' | 'replies'> & {
   root: Message;
   replies: Message[];
@@ -153,6 +165,12 @@ export const entityMessagesClient = {
       `${path(parent)}/items/${encodeURIComponent(id)}/reactions`,
       'POST',
       { emoji, add, nonce }
+    );
+  },
+  removeLinkPreviews(parent: MessageParent, id: string) {
+    return request<Message>(
+      `${path(parent)}/items/${encodeURIComponent(id)}/link_previews`,
+      'DELETE'
     );
   },
   patchThread(parent: MessageParent, rootId: string, patch: ThreadPatch) {

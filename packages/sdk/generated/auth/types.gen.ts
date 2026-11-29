@@ -24,6 +24,35 @@ export type AgentApiKey = {
 export type AgentApiKeyProvider = 'anthropic' | 'openai';
 
 /**
+ * An agent's inbox, as admins see it.
+ */
+export type AgentInbox = {
+    /**
+     * Its address, once the provider gave one.
+     */
+    address?: string | null;
+    failure?: null | AgentInboxFailure;
+    /**
+     * A stand-in provider serves it: no real mail moves.
+     */
+    fakeProvider: boolean;
+    /**
+     * Where it is.
+     */
+    state: AgentInboxState;
+};
+
+/**
+ * Why an inbox couldn't be created.
+ */
+export type AgentInboxFailure = 'not_configured' | 'address_taken' | 'quota_exceeded' | 'team_limit' | 'unavailable' | 'rejected';
+
+/**
+ * Where an agent's inbox is.
+ */
+export type AgentInboxState = 'provisioning' | 'active' | 'failed' | 'pausing' | 'paused' | 'releasing' | 'released';
+
+/**
  * What an agent needs to start using the SDK.
  */
 export type AgentSetupResponse = {
@@ -134,6 +163,62 @@ export type BillingInterval = 'month' | 'year';
  * Where a computer's billing stands, as its team sees it.
  */
 export type BillingStatus = 'purchasing' | 'active' | 'past_due' | 'ending' | 'ended' | 'comped';
+
+/**
+ * Address is present only for an exact active mailbox binding.
+ */
+export type BrainMailboxAddress = {
+    /**
+     * Exact mailbox address.
+     */
+    address: string;
+    state: 'provisioned';
+} | {
+    state: 'in_progress';
+} | {
+    state: 'unavailable';
+};
+
+/**
+ * Generic error without mailbox metadata.
+ */
+export type BrainMailboxErrorBody = {
+    message: string;
+};
+
+/**
+ * Viewer-safe fields for an inbox row.
+ */
+export type BrainMailboxMessage = {
+    from: string;
+    id: string;
+    receivedAt: string;
+    subject: string;
+    threadId: string;
+};
+
+/**
+ * A page of authorized inbound mail.
+ */
+export type BrainMailboxPage = {
+    items: Array<BrainMailboxMessage>;
+    nextCursor?: string | null;
+};
+
+/**
+ * Independently authorized thread.
+ */
+export type BrainMailboxThread = {
+    messages: Array<BrainMailboxThreadMessage>;
+};
+
+/**
+ * One checked thread message and its plain-text body, when present.
+ */
+export type BrainMailboxThreadMessage = {
+    summary: BrainMailboxMessage;
+    text?: string | null;
+};
 
 /**
  * A card network.
@@ -533,6 +618,11 @@ export type CreateTeamAgent = {
      */
     avatarUrl?: string | null;
     /**
+     * Give the agent its own email inbox once its computer is bought. An
+     * inbox that can't be made never fails the invite.
+     */
+    inbox?: boolean;
+    /**
      * What the agent is responsible for. Seeds its workspace; when this and
      * `personality` are empty the agent asks its owner what to take on.
      */
@@ -756,10 +846,36 @@ export type CursorModelsResponse = {
 export type DenyReason = 'allowance_exhausted' | 'free_allowance_exhausted' | 'overage_limit_reached' | 'overage_payment_failed';
 
 /**
+ * The team whose auto-join domain matches the user's email domain, offered
+ * to the user before they accept.
+ */
+export type DomainTeam = {
+    /**
+     * Id of the team.
+     */
+    team_id: string;
+    /**
+     * Name of the team.
+     */
+    team_name: string;
+};
+
+/**
+ * The team the caller may join because it claims their email domain.
+ */
+export type DomainTeamResponse = {
+    team?: null | DomainTeam;
+};
+
+/**
  * What the provider selector offers the requesting user.
  */
 export type EmailConnectionProviders = {
     gmail: boolean;
+    /**
+     * Whether the user may connect a mailbox with IMAP and SMTP.
+     */
+    imap: boolean;
     /**
      * Whether this user may start a new Outlook connection: the deployment
      * switch and their `enable-outlook` flag.
@@ -772,6 +888,11 @@ export type EmailConnectionProviders = {
      */
     outlook_admin_consent_url?: string | null;
 };
+
+/**
+ * A keyboard shortcut layout for Email, modelled on another email app.
+ */
+export type EmailHotkeyProfile = 'superhuman';
 
 /**
  * Empty response is required due to custom fetch forcing `response.json()`
@@ -829,6 +950,10 @@ export type EnrichedGithubPullRequest = {
      */
     comments?: Array<GithubPullRequestComment> | null;
     /**
+     * The base repository's default branch, when known.
+     */
+    defaultBranch?: string | null;
+    /**
      * The number of deleted lines reported by GitHub, when enrichment succeeds.
      */
     deletions?: number | null;
@@ -840,6 +965,10 @@ export type EnrichedGithubPullRequest = {
      * A compact label suitable for display in the UI.
      */
     displayName: string;
+    /**
+     * When GitHub opened the pull request, when known.
+     */
+    githubCreatedAt?: string | null;
     /**
      * The stored GitHub association key, in `owner/repo/pull/number` format.
      */
@@ -870,6 +999,10 @@ export type EnrichedGithubPullRequest = {
      * The GitHub repository name.
      */
     repo: string;
+    /**
+     * The users asked to review, when known.
+     */
+    requestedReviewers?: Array<GithubPullRequestUser> | null;
     /**
      * Each reviewer's latest submitted review, when known. Stored metadata merges this per
      * reviewer, so a write that knows one review keeps the others.
@@ -1090,6 +1223,7 @@ export type GithubPullRequestComment = {
      * Only ever present on `review_comment` sources.
      */
     pullRequestReviewId?: number | null;
+    reviewState?: null | GithubPullRequestReviewState;
     /**
      * The GitHub source for the comment, such as `issue_comment` or `review_comment`.
      */
@@ -1468,6 +1602,20 @@ export type InviteToTeamRequest = {
 };
 
 /**
+ * The result of joining the team that claims the caller's email domain.
+ */
+export type JoinTeamByDomainResponse = {
+    /**
+     * True when the caller was already on the team and nothing changed.
+     */
+    already_member: boolean;
+    /**
+     * The team the caller joined.
+     */
+    team_id: string;
+};
+
+/**
  * The result of opening a team invite link.
  */
 export type JoinTeamByInviteLinkResponse = {
@@ -1637,11 +1785,22 @@ export type PatchTeamMemberPlanRequest = {
 export type PatchTeamRequest = {
     default_link_share?: null | LinkShare;
     language?: null | Language;
+    /**
+     * The static file id of the team's logo, shown to every member in place
+     * of the app rail's create button. Omit to leave unchanged or pass `null`
+     * to remove it. The file must be a PNG, JPEG, WebP or GIF image the
+     * caller uploaded.
+     */
+    logo_file_id?: string | null;
     member_crm_access?: null | PatchTeamMemberCrmAccess;
     /**
      * The new name for the team
      */
     name?: string | null;
+    /**
+     * Reject task completion while an unfinished dependency remains. Omit to leave unchanged.
+     */
+    prevent_completing_blocked_tasks?: boolean | null;
     /**
      * The new slug for the team. This is normalized to SCREAMING_SNAKE_CASE.
      */
@@ -1828,6 +1987,55 @@ export type ProfilePictureUpload = {
 export type ProfilePictures = {
     pictures: Array<UserProfilePicture>;
 };
+
+/**
+ * The current public computer catalog.
+ */
+export type PublicComputerCatalog = {
+    /**
+     * Current versioned resource tiers, in catalog order.
+     */
+    plans: Array<PublicComputerPlan>;
+    /**
+     * Whether public pricing is available.
+     */
+    pricing: PublicComputerPricing;
+};
+
+/**
+ * The published specification for a computer tier.
+ */
+export type PublicComputerPlan = {
+    /**
+     * The versioned identity of this specification.
+     */
+    catalogId: string;
+    /**
+     * Total disk quota in GiB.
+     */
+    diskGib: number;
+    /**
+     * The display label from the computer size.
+     */
+    label: string;
+    /**
+     * Memory limit in GiB.
+     */
+    memoryGib: number;
+    /**
+     * The computer size.
+     */
+    size: ComputerSize;
+    /**
+     * Virtual CPU count.
+     */
+    vcpus: number;
+};
+
+/**
+ * Public pricing availability.
+ */
+export type PublicComputerPricing = 'unavailable';
 
 /**
  * What the public welcome page learns about a link.
@@ -2097,6 +2305,25 @@ export type SendMobileWelcomeEmailResponse = {
      * Whether the lead was enrolled (false if they were already enrolled previously)
      */
     sent: boolean;
+};
+
+/**
+ * What a page asks for when it hands its session to an app.
+ */
+export type SessionCreationRequest = {
+    /**
+     * `BASE64URL(SHA-256(verifier))` (PKCE `S256`) of the verifier the
+     * redeeming app holds.
+     */
+    challenge: string;
+};
+
+/**
+ * A session code for the caller's session, redeemable once, within five
+ * minutes, with the verifier behind the request's challenge.
+ */
+export type SessionCreationResponse = {
+    sessionCode: string;
 };
 
 /**
@@ -2412,6 +2639,11 @@ export type SystemStatusHistory = {
 };
 
 /**
+ * A keyboard shortcut layout for Tasks, modelled on another task app.
+ */
+export type TasksHotkeyProfile = 'linear';
+
+/**
  * The Team struct
  */
 export type Team = {
@@ -2421,8 +2653,8 @@ export type Team = {
      */
     allow_non_admin_invites: boolean;
     /**
-     * The email domain new users are automatically joined to this team
-     * with, when automatic domain joining is enabled (None otherwise).
+     * The email domain whose users may join this team without an invite,
+     * once they accept it (None when domain joining is off).
      */
     auto_join_domain?: string | null;
     /**
@@ -2439,8 +2671,17 @@ export type Team = {
     enterprise: boolean;
     id: string;
     language?: null | Language;
+    /**
+     * The static file id of the team's logo, an image every member sees in
+     * place of the app rail's create button. `None` when the team has none.
+     */
+    logo_file_id?: string | null;
     name: string;
     owner_id: string;
+    /**
+     * Whether tasks owned by this team cannot complete while blocked.
+     */
+    prevent_completing_blocked_tasks: boolean;
     slug: string;
 };
 
@@ -2461,6 +2702,7 @@ export type TeamAgent = {
      * Admin who invited the agent.
      */
     createdBy?: string | null;
+    inbox?: null | AgentInbox;
     /**
      * What the agent is responsible for.
      */
@@ -2866,6 +3108,15 @@ export type UsageSnapshot = {
 };
 
 /**
+ * The keyboard shortcut layouts a user picked per area of the app. `None`
+ * keeps Macro's own shortcuts there.
+ */
+export type UserHotkeyProfiles = {
+    email: null | EmailHotkeyProfile;
+    tasks: null | TasksHotkeyProfile;
+};
+
+/**
  * The interface language a user picked for themselves. `None` follows their
  * team's language, else their browser's.
  */
@@ -2942,6 +3193,17 @@ export type UserTokensResponse = {
      * The users refresh token
      */
     refresh_token: string;
+};
+
+/**
+ * A session code and the verifier of the challenge it was minted with.
+ */
+export type VerifiedSessionLoginRequest = {
+    sessionCode: string;
+    /**
+     * The PKCE verifier whose `S256` challenge the code was minted with.
+     */
+    verifier: string;
 };
 
 export type DeleteAgentApiKeyData = {
@@ -3317,6 +3579,19 @@ export type PollCodexLoginResponses = {
 };
 
 export type PollCodexLoginResponse = PollCodexLoginResponses[keyof PollCodexLoginResponses];
+
+export type ListPublicComputerCatalogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/computers/catalog';
+};
+
+export type ListPublicComputerCatalogResponses = {
+    200: PublicComputerCatalog;
+};
+
+export type ListPublicComputerCatalogResponse = ListPublicComputerCatalogResponses[keyof ListPublicComputerCatalogResponses];
 
 export type DeleteCursorApiKeyData = {
     body?: never;
@@ -4197,6 +4472,10 @@ export type SsoLoginData = {
          * **OPTIONAL**. If the sign-in started on the agent signup page. A new account becomes an agent.
          */
         is_agent: boolean;
+        /**
+         * With `is_mobile`: base64url(SHA-256(verifier)), unpadded. The session code then redeems only with that verifier in the `x-session-code-verifier` header.
+         */
+        session_code_challenge?: string;
     };
     url: '/login/sso';
 };
@@ -4448,27 +4727,53 @@ export type SendReferralCodeResponses = {
 export type SendReferralCodeResponse = SendReferralCodeResponses[keyof SendReferralCodeResponses];
 
 export type SessionCreationData = {
-    body?: never;
+    body: SessionCreationRequest;
     path?: never;
     query?: never;
     url: '/session';
 };
 
 export type SessionCreationErrors = {
-    400: string;
+    400: ErrorResponse;
     500: ErrorResponse;
 };
 
 export type SessionCreationError = SessionCreationErrors[keyof SessionCreationErrors];
 
 export type SessionCreationResponses = {
-    200: EmptyResponse;
+    200: SessionCreationResponse;
 };
 
-export type SessionCreationResponse = SessionCreationResponses[keyof SessionCreationResponses];
+export type SessionCreationResponse2 = SessionCreationResponses[keyof SessionCreationResponses];
+
+export type SessionLoginVerifiedData = {
+    body: VerifiedSessionLoginRequest;
+    path?: never;
+    query?: never;
+    url: '/session/login';
+};
+
+export type SessionLoginVerifiedErrors = {
+    400: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type SessionLoginVerifiedError = SessionLoginVerifiedErrors[keyof SessionLoginVerifiedErrors];
+
+export type SessionLoginVerifiedResponses = {
+    200: UserTokensResponse;
+};
+
+export type SessionLoginVerifiedResponse = SessionLoginVerifiedResponses[keyof SessionLoginVerifiedResponses];
 
 export type SessionLoginData = {
     body?: never;
+    headers?: {
+        /**
+         * The verifier whose S256 challenge the sign-in sent as `session_code_challenge`. A code minted with a challenge redeems only with it, and a request that sends one redeems only such a code.
+         */
+        'x-session-code-verifier'?: string | null;
+    };
     path: {
         /**
          * The session code
@@ -4938,6 +5243,26 @@ export type PatchTeamCrmSettingsResponses = {
 
 export type PatchTeamCrmSettingsResponse2 = PatchTeamCrmSettingsResponses[keyof PatchTeamCrmSettingsResponses];
 
+export type GetTeamByDomainData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/team/domain';
+};
+
+export type GetTeamByDomainErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetTeamByDomainError = GetTeamByDomainErrors[keyof GetTeamByDomainErrors];
+
+export type GetTeamByDomainResponses = {
+    200: DomainTeamResponse;
+};
+
+export type GetTeamByDomainResponse = GetTeamByDomainResponses[keyof GetTeamByDomainResponses];
+
 export type SendTeamDomainNoticeData = {
     body?: never;
     path?: never;
@@ -4958,6 +5283,28 @@ export type SendTeamDomainNoticeResponses = {
 };
 
 export type SendTeamDomainNoticeResponse = SendTeamDomainNoticeResponses[keyof SendTeamDomainNoticeResponses];
+
+export type JoinTeamByDomainData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/team/domain/join';
+};
+
+export type JoinTeamByDomainErrors = {
+    401: ErrorResponse;
+    404: ErrorResponse;
+    409: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type JoinTeamByDomainError = JoinTeamByDomainErrors[keyof JoinTeamByDomainErrors];
+
+export type JoinTeamByDomainResponses = {
+    200: JoinTeamByDomainResponse;
+};
+
+export type JoinTeamByDomainResponse2 = JoinTeamByDomainResponses[keyof JoinTeamByDomainResponses];
 
 export type InviteToTeamData = {
     body: InviteToTeamRequest;
@@ -5416,6 +5763,72 @@ export type DeleteTeamAgentResponses = {
 
 export type DeleteTeamAgentResponse = DeleteTeamAgentResponses[keyof DeleteTeamAgentResponses];
 
+export type GetTeamAgentInboxData = {
+    body?: never;
+    path: {
+        /**
+         * The agent's Macro user id.
+         */
+        agent_user_id: string;
+    };
+    query?: never;
+    url: '/team_agents/{agent_user_id}/inbox';
+};
+
+export type GetTeamAgentInboxErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    /**
+     * No such agent, or it has no inbox
+     */
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetTeamAgentInboxError = GetTeamAgentInboxErrors[keyof GetTeamAgentInboxErrors];
+
+export type GetTeamAgentInboxResponses = {
+    200: AgentInbox;
+};
+
+export type GetTeamAgentInboxResponse = GetTeamAgentInboxResponses[keyof GetTeamAgentInboxResponses];
+
+export type AddTeamAgentInboxData = {
+    body?: never;
+    path: {
+        /**
+         * The agent's Macro user id.
+         */
+        agent_user_id: string;
+    };
+    query?: never;
+    url: '/team_agents/{agent_user_id}/inbox';
+};
+
+export type AddTeamAgentInboxErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+    /**
+     * No email provider is set up, or email inboxes didn't answer
+     */
+    503: ErrorResponse;
+};
+
+export type AddTeamAgentInboxError = AddTeamAgentInboxErrors[keyof AddTeamAgentInboxErrors];
+
+export type AddTeamAgentInboxResponses = {
+    /**
+     * The inbox; `failed` with a reason when the provider refused, `provisioning` while it keeps trying
+     */
+    200: AgentInbox;
+};
+
+export type AddTeamAgentInboxResponse = AddTeamAgentInboxResponses[keyof AddTeamAgentInboxResponses];
+
 export type GetTeamAgentVoiceData = {
     body?: never;
     path: {
@@ -5473,6 +5886,86 @@ export type SetTeamAgentVoiceResponses = {
 };
 
 export type SetTeamAgentVoiceResponse = SetTeamAgentVoiceResponses[keyof SetTeamAgentVoiceResponses];
+
+export type GetBrainMailboxAddressData = {
+    body?: never;
+    path: {
+        user_id: string;
+    };
+    query: {
+        teamId: string;
+    };
+    url: '/team_agents/{user_id}/email/address';
+};
+
+export type GetBrainMailboxAddressErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: BrainMailboxErrorBody;
+};
+
+export type GetBrainMailboxAddressError = GetBrainMailboxAddressErrors[keyof GetBrainMailboxAddressErrors];
+
+export type GetBrainMailboxAddressResponses = {
+    200: BrainMailboxAddress;
+};
+
+export type GetBrainMailboxAddressResponse = GetBrainMailboxAddressResponses[keyof GetBrainMailboxAddressResponses];
+
+export type GetBrainMailboxInboxData = {
+    body?: never;
+    path: {
+        user_id: string;
+    };
+    query: {
+        teamId: string;
+        subject?: string;
+        from?: string;
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/team_agents/{user_id}/email/inbox';
+};
+
+export type GetBrainMailboxInboxErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: BrainMailboxErrorBody;
+};
+
+export type GetBrainMailboxInboxError = GetBrainMailboxInboxErrors[keyof GetBrainMailboxInboxErrors];
+
+export type GetBrainMailboxInboxResponses = {
+    200: BrainMailboxPage;
+};
+
+export type GetBrainMailboxInboxResponse = GetBrainMailboxInboxResponses[keyof GetBrainMailboxInboxResponses];
+
+export type GetBrainMailboxThreadData = {
+    body?: never;
+    path: {
+        user_id: string;
+        thread_id: string;
+    };
+    query: {
+        teamId: string;
+    };
+    url: '/team_agents/{user_id}/email/threads/{thread_id}';
+};
+
+export type GetBrainMailboxThreadErrors = {
+    401: ErrorResponse;
+    403: ErrorResponse;
+    404: BrainMailboxErrorBody;
+};
+
+export type GetBrainMailboxThreadError = GetBrainMailboxThreadErrors[keyof GetBrainMailboxThreadErrors];
+
+export type GetBrainMailboxThreadResponses = {
+    200: BrainMailboxThread;
+};
+
+export type GetBrainMailboxThreadResponse = GetBrainMailboxThreadResponses[keyof GetBrainMailboxThreadResponses];
 
 export type AgentSetupData = {
     body?: never;
@@ -5563,6 +6056,48 @@ export type PatchUserGroupResponses = {
 };
 
 export type PatchUserGroupResponse = PatchUserGroupResponses[keyof PatchUserGroupResponses];
+
+export type GetUserHotkeyProfilesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/user/hotkey-profiles';
+};
+
+export type GetUserHotkeyProfilesErrors = {
+    401: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type GetUserHotkeyProfilesError = GetUserHotkeyProfilesErrors[keyof GetUserHotkeyProfilesErrors];
+
+export type GetUserHotkeyProfilesResponses = {
+    200: UserHotkeyProfiles;
+};
+
+export type GetUserHotkeyProfilesResponse = GetUserHotkeyProfilesResponses[keyof GetUserHotkeyProfilesResponses];
+
+export type PutUserHotkeyProfilesData = {
+    body: UserHotkeyProfiles;
+    path?: never;
+    query?: never;
+    url: '/user/hotkey-profiles';
+};
+
+export type PutUserHotkeyProfilesErrors = {
+    400: ErrorResponse;
+    401: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type PutUserHotkeyProfilesError = PutUserHotkeyProfilesErrors[keyof PutUserHotkeyProfilesErrors];
+
+export type PutUserHotkeyProfilesResponses = {
+    200: UserHotkeyProfiles;
+};
+
+export type PutUserHotkeyProfilesResponse = PutUserHotkeyProfilesResponses[keyof PutUserHotkeyProfilesResponses];
 
 export type GetUserLanguageData = {
     body?: never;

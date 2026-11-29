@@ -23,15 +23,18 @@ that release; an initial pending selection still waits for its file card.
 scroll anchoring stays in `Stack` and also reacts to later highlighting.
 Both queues are scoped to their respective Solid owners. A host that animates
 an exit retains those owners until the visual exit completes.
+Annotation roots inherit the mounting Solid owner so deferred Pierre callbacks
+retain provider context and clean up with the file.
 
 Each file is an outlined `@ui` `Card` with a 40px sticky header: a ghost
 disclosure button, the status letter and `text-xs` path (directory in
 `text-ink-subtle`), and `text-xs` counts. Both default and custom headers use
 an opaque `bg-surface` with `hover:overlay-hover`, so diff text never shows through
-the sticky row on hover. Hovering the header highlights the row but does not toggle
-it; only the disclosure and path controls toggle collapse. Toolbar parts use
-standard `Button` and `Tabs` sizes, and backgrounds come from the
-card's depth.
+the sticky row on hover. By default, only the disclosure and path controls toggle
+collapse. Hosts can opt into `collapseOnHeaderClick`; non-interactive header space
+then toggles the file while buttons, links, form controls, and composite control
+groups keep their own actions. Toolbar parts use standard `Button` and `Tabs`
+sizes, and backgrounds come from the card's depth.
 The disclosure caret keeps `aria-expanded` and rotates with the diff state, but
 an expanded diff does not give its Button a selected fill. Open popup triggers
 and genuine `aria-pressed` action toggles keep their separate active styling.
@@ -48,6 +51,17 @@ The host composes the rest:
   lit line is the one found. Omit these for a read-only diff.
 - Toolbar parts, `DiffView.CollapseAll` and `DiffView.StyleToggle`, anywhere
   inside `Root`.
+- Host-only stack layout through `contentClass`, `headerClass`, and per-card
+  `fileClass`, plus optional Pierre `hunkSeparators`. PR cards use a solid surface
+  and translucent edge; omitted props retain the shared agent-session defaults.
+- File-level `footer` content when stored comments do not include a reliable diff
+  side. Do not invent line anchors from incomplete comment metadata.
+- Optional `scrollElement` uses a host page as the vertical scroll owner. Viewport
+  gating, file/line anchoring, and user-input release bind to that element;
+  `stickyOffset` accounts for host tabs/toolbars in headers and file jumps.
+  Omit both props to retain the standalone agent-session scroller and offsets.
+- Optional `StyleToggle.splitDisabled` keeps the Split choice visible but inactive
+  when the host cannot fit side-by-side diffs; the default remains enabled.
 - Collapse state that persists, by passing `collapse`; the default lives in memory.
   Files with at most 40 additions + deletions start expanded; larger files start
   collapsed. Individual toggles and Collapse all / Expand all override defaults.

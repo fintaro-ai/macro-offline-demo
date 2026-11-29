@@ -19,9 +19,9 @@
 
 use std::{future::Future, sync::Arc};
 
+use ai_chat::domain::ports::ChatService;
 use call::domain::ports::CallService;
 use channels::domain::ports::ChannelService;
-use chat::domain::ports::ChatService;
 use databases::domain::ports::DatabasesService;
 use documents_hex::domain::ports::DocumentService;
 use email::domain::ports::EmailService;
@@ -31,6 +31,7 @@ use entity_access::domain::{
     },
     ports::EntityAccessService,
 };
+use entity_kind::{Entity, EntityType};
 use entity_mutation::{
     DeleteEntityPermanently, DuplicateEntity, DuplicateEntityRequest, EntityMutationActor,
     EntityMutationEffect, EntityMutationErrorCode, EntityMutationService, EntityMutationSuccess,
@@ -41,8 +42,7 @@ use entity_mutation::{
 use entity_registry::PurgeOwnedEntity;
 use futures::{StreamExt, stream};
 use macro_user_id::user_id::MacroUserIdStr;
-use model_entity::{Entity, EntityType};
-use models_permissions::share_permission::{
+use permissions_types::share_permission::{
     UpdateSharePermissionRequestV2, access_level::AccessLevel,
 };
 use projects_hex::domain::{duplicate::ProjectDuplicator, ports::ProjectService};
@@ -507,6 +507,7 @@ where
             | EntityType::AgentSession
             | EntityType::ScheduledAction
             | EntityType::Harness
+            | EntityType::Dashboard
             | EntityType::DatabaseRow
             | EntityType::Initiative
             | EntityType::ExternalChat => {
@@ -567,6 +568,7 @@ where
             | EntityType::AgentSession
             | EntityType::ScheduledAction
             | EntityType::Harness
+            | EntityType::Dashboard
             | EntityType::Initiative
             | EntityType::ExternalChat
             | EntityType::DatabaseRow => {
@@ -621,6 +623,7 @@ where
             | EntityType::AgentSession
             | EntityType::ScheduledAction
             | EntityType::Harness
+            | EntityType::Dashboard
             | EntityType::Initiative
             // Databases are shared by granting access directly; they carry no
             // public/channel share policy.
@@ -684,6 +687,7 @@ where
             | EntityType::AgentSession
             | EntityType::ScheduledAction
             | EntityType::Harness
+            | EntityType::Dashboard
             | EntityType::DatabaseRow
             | EntityType::Initiative
             | EntityType::ExternalChat => {
@@ -722,6 +726,7 @@ where
             | EntityType::AgentSession
             | EntityType::ScheduledAction
             | EntityType::Harness
+            | EntityType::Dashboard
             | EntityType::DatabaseRow
             | EntityType::Initiative
             | EntityType::ExternalChat => {
@@ -780,6 +785,7 @@ where
             | EntityType::AgentSession
             | EntityType::ScheduledAction
             | EntityType::Harness
+            | EntityType::Dashboard
             | EntityType::DatabaseRow
             | EntityType::Initiative
             | EntityType::ExternalChat => {
@@ -930,6 +936,7 @@ where
             | EntityType::AgentSession
             | EntityType::ScheduledAction
             | EntityType::Harness
+            | EntityType::Dashboard
             | EntityType::Initiative
             | EntityType::ExternalChat
             | EntityType::Form

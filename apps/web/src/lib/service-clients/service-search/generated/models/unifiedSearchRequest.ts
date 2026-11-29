@@ -19,6 +19,11 @@ events shared with a channel the caller belongs to that are on none of
 their calendars. */
   calendar_event_scope?: CalendarEventSearchScope;
   collapse?: UnifiedSearchRequestCollapse;
+  /** Additional document/property expression in the GraphQL Soup filter shape.
+Restricts results to documents; supports Boolean composition and is ANDed
+with flat filters and access checks.
+Unsupported scopes and predicates are rejected rather than ignored. */
+  filter_expression?: unknown;
   /** Entity filters in the same shape as soup. Entity types with a NIL UUID in their primary ID field are excluded from search. */
   filters?: EntityFilters;
   /** Opt in to searching the caller's team CRM companies (name/domain).
@@ -26,6 +31,11 @@ Off by default: CRM results are only included when this is true and
 the caller has a qualifying team membership. CRM has no content
 index, so it is searched only under Name / NameContent. */
   include_crm?: boolean;
+  /** Opt in to searching the rows of the caller's databases: a row's title,
+text and link cells, and the labels of its select and tag cells.
+Searched only while database row search is on for the caller, under
+`partial` or `exact` matching. Off by default. */
+  include_database_rows?: boolean;
   /** How to match the search terms. 'exact' for precise case-sensitive phrase matches, 'partial' for prefix/partial matches. REQUIRED field. */
   match_type: MatchType;
   /** The search query string. Must not be empty; one character is enough.

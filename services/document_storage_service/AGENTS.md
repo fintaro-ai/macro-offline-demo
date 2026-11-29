@@ -16,6 +16,11 @@ threads, pins, recents, notifications, folders, activity.
 - `src/api.rs`: route module list — `documents`, `items`, `entity`,
   `folders_query`, `graphql_soup`, `threads`, `annotations`, `history`,
   `pins`, `recents`, `notification`, `instructions`, `internal`.
+- `/artifacts` mounts `crates/artifacts`' API; `src/outbound/artifacts.rs`
+  adapts the documents creator and artifact content tokens to its ports.
+  `api.rs` dispatches by `Host` first: `<document_id>.<ArtifactContentUrl host>`
+  goes only to the artifact content router, every other host to the API.
+  See [artifacts](../../docs/architecture/artifacts.md).
 - `/databases/query` mounts the `databases_sql` HTTP adapter, sharing the database/access services and the primary Soup reader; SQL authorization stays in its domain service. Browser people SQL executes separately in local Turso; there is no dedicated `/databases/read` endpoint or deployment prerequisite for browser execution.
 - `src/service/task_templates.rs`: composes task-template policy with primary-backed Teams roles; `src/api/task_templates.rs` exposes versioned REST routes, including replay-safe client creation IDs. See `docs/guides/task-templates.md`.
 - `/channel-labels` retains legacy participant-only label semantics; additive `/channel-sections` mounts `channel_labels` with `for_sections` services for exclusive manual or name-rule membership and visible unjoined team channels.
@@ -24,16 +29,31 @@ threads, pins, recents, notifications, folders, activity.
   its named read (`contactsNamedBy`) goes through the same `FlaggedContactReads`.
   Compose primary-backed graph and name readers in `server.rs`, and insert the
   context through the shared GraphQL HTTP/websocket request-data function.
+- Insert `task_dependency_loader` alongside the property loader for both HTTP and websocket requests; dependency facts use the shared properties domain and canonical document access receipts.
 - `src/api/graphql_soup.rs`: the `/items/soup/graphql` (+
   `/items/soup/graphql/ws` subscriptions; mounted under `ITEMS_PATH`, and
   `no_scope_reaches_graphql_where_it_is_mounted` holds `agent_correlation`'s
   `ANY_WRITE` to that mount) GraphQL API — the frontend's main read path for Home/Recent/
   search ("Soup" items); see `crates/graphql_soup` for resolvers/loaders.
+- `src/api/graphql_soup/stream.rs`: `POST /soup/graphql/stream` (streamed
+  cache sync): plans a pass's lanes from the client's saved lane state, runs
+  their paged Soup and calendar queries with the `/soup/graphql` request
+  context and writes NDJSON; 426 for a body whose sync protocol it does not
+  speak; one open stream per user per task (409)
+  and at most `MAX_STREAMS_PER_TASK` open per task (503 with `Retry-After`);
+  a per-user budget across tasks in Redis (`stream/budget.rs`: stream starts
+  per minute, page time per hour; 429 with `Retry-After`, open when Redis is
+  down).
+  Open streams take turns on `PAGE_SLOTS` pages at once, so the number of
+  streams does not change what they ask of the database. Lanes, planning,
+  lane loop, turns and wire format: `crates/soup_sync_stream`.
 - `src/server.rs`: composition root, including access-request routes and the
   tracked delivery dispatcher; `src/outbound/access_requests.rs` composes the
   notification/withdrawal/realtime ports. Policy lives in `crates/access_requests`.
   It also builds the attention feeds (Home's work feed and the notifications
   inbox) from one set of `attention_feed` adapters, triggers and viewer lookup.
+- `src/imported_channel_updates.rs`: drains committed archive changes through
+  the existing Soup fanout with current channel membership.
 - `src/external_chat.rs`: composes `ExternalChatService<WhatsAppProvider>`,
   mounts `/external-chats` (`crates/external_chat`) and `/whatsapp`
   (`crates/whatsapp_linked`) and runs the notification/import worker (LISTEN
@@ -49,8 +69,9 @@ threads, pins, recents, notifications, folders, activity.
   `src/api/swagger.rs` lists their OpenAPI paths and schemas, while
   `src/server.rs` supplies the per-caller start limiter.
 - `src/service/entity_mutation.rs`: generic entity-mutation plumbing used
-  across item types. Folder duplication, trash, restore and permanent delete
-  run on their own task (`run_on_own_task`), so a dropped request cannot stop
+  across item types. Document and initiative appearance reuse the owning
+  domain services and return updated Soup effects. Folder duplication, trash,
+  restore and permanent delete run on their own task (`run_on_own_task`), so a dropped request cannot stop
   them partway; duplication copies documents and chats through
   `entity_mutation/project_contents.rs`, the projects domain's
   `ProjectContentCopier` port.
@@ -70,7 +91,7 @@ threads, pins, recents, notifications, folders, activity.
   committed write, so they share `event_broker_tracker`'s bounded shutdown
   drain with event broker publishes.
 - `src/service/delete_document_worker.rs`: background worker handling document
-  deletion side effects (feature-gated: `delete_document_worker`).
+  deletion side effects (feature-gated: `delete_document_worker`). Property cleanup runs before document deletion to retain task subtype metadata; cleanup failures leave the message unacknowledged for retry.
 - `src/released_attachments.rs`: drains `released_email_attachment_documents`
   on LISTEN `email_attachment_documents_released` and a one-minute sweep,
   through the documents domain's `ReleasedAttachmentService`, which trashes
@@ -100,6 +121,12 @@ threads, pins, recents, notifications, folders, activity.
   `service-storage/openapi.json` and its clients.
 - Add a config value or feature-gated behavior: `src/config.rs` → the
   `[features]` table in `Cargo.toml` if it should be independently toggleable.
+
+Organization-action writers use the shared default-off
+`enable-mailbox-action-chunks` service flag (`email-mailbox-actions` context).
+Composition owns the cancellable 60-second poll and injects one switch into the
+email repository; enable only after all grouped-receipt readers are deployed.
+Missing or failed reads preserve the single-command writer.
 
 ## Checks
 
@@ -143,10 +170,16 @@ threads, pins, recents, notifications, folders, activity.
   `graphql_time_report_context` serves `timeSummary` from the same service.
 - Provision required `POSTHOG_API_KEY` before startup; the flag client
   evaluates `enable-programmatic-calls` per caller for the explicit call start,
-  join, and leave routes; failures disable those routes.
+  join, and leave routes; failures disable those routes. It also evaluates
+  `enable-scheduled-call-resume` for a scheduled meeting's owner when a join
+  finds no live session; failures start a new call. Local stacks always resume.
 
 - Compose Soup without a separate property-definition reader; REST and GraphQL validate DATE range inputs before calling the service.
 
+- Debug builds run tokio workers with 8 MiB stacks (`src/main.rs`): unoptimized
+  futures give every awaited sub-future a full-size slot in its caller's poll
+  frame, and the Soup request chain overflows the 2 MiB default. Release builds
+  keep the default.
 - Several behaviors are Cargo-feature-gated (`connection_gateway`,
   `delete_document_worker`, `location_check`, all on by `default`) — a feature
   disabled locally can hide a bug that only shows in deployed builds.
@@ -188,6 +221,7 @@ threads, pins, recents, notifications, folders, activity.
 - The GraphQL calendar feed (occurrence ranges and `calendarChanges`) reads the
   primary, like the REST calendar routes: a `refresh_calendar` poke goes out as
   a write commits, so a replica-backed delta misses the change it announces.
+- Every shared message writer supplies the bots-owned ephemeral settings reader; private thread delivery and reads follow `docs/architecture/private-message-threads.md`.
 - Thread edits (`api/threads/edit_thread.rs`) and saved view definition
   creates and updates refuse sharing changes from a scoped agent session
   (`agent_correlation::context::refuse_sharing`, 403); a new sharing field
@@ -201,6 +235,8 @@ threads, pins, recents, notifications, folders, activity.
 - Negotiate Mail cache profiles through `x-macro-mail-cache-profile` (CORS-enabled HTTP) and `mailCacheProfile` (WebSocket connection init); preserve authenticated connection data and default unknown capabilities to v2.
 
 - The HTTP boundary validates agent correlation; activity consumption restores Kafka envelope attribution before materialization.
+- Compose activity ingestion with `service/activity/persistence.rs`'s `PgChannelActivityRepo` so timeline facts and their channel changes commit together; `timeline_activity` forwards the returned receipt's sequence on each activity.
+- Admit channel-timeline activity batches through the shared message-write gate before opening a transaction; acquire unique channel permits in sorted order and retain all through commit. A refused admission is retried with backoff (permits released while waiting), because an error from this repository ends the activity consumer's run.
 
 ## Passwords vault
 

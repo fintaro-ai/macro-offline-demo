@@ -2,8 +2,8 @@ use email::domain::{
     mailbox::{MailboxError, catalog::*},
     models::EmailBackfillStatus,
 };
+use email_types::service::backfill::BackfillJobStatus;
 use macro_user_id::user_id::MacroUserIdStr;
-use models_email::service::backfill::BackfillJobStatus;
 
 pub struct PgInboxCatalog(pub sqlx::PgPool);
 impl InboxCatalogRepository for PgInboxCatalog {
@@ -18,6 +18,8 @@ impl InboxCatalogRepository for PgInboxCatalog {
                 .into_iter()
                 .map(|inbox| InboxCatalogFacts {
                     link: inbox.link,
+                    mailbox_issue: inbox.mailbox_issue,
+                    mailbox_retry_at: inbox.mailbox_retry_at,
                     settings: inbox.settings,
                     latest_backfill_status: inbox.latest_backfill_status.map(
                         |status| match status {

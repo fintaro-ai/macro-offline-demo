@@ -15,6 +15,7 @@ import { toast } from '@core/component/Toast/Toast';
 import { ShareTrigger } from '@core/component/TopBar/ShareButton';
 import { triggerFocusNewElement } from '@core/directive/focusInput';
 import { isMobile } from '@core/mobile/isMobile';
+import ArrowsClockwiseIcon from '@icon/system/regular/arrows-clockwise.svg';
 import DuplicateIcon from '@icon/system/regular/copy.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import RenameIcon from '@icon/system/regular/pencil-line.svg';
@@ -113,7 +114,7 @@ function DatabaseTitleMenu(
     get table() {
       return props.activeTable;
     },
-    onImported: (tableId) => props.onSelectTable(tableId),
+    onTableAdded: (tableId) => props.onSelectTable(tableId),
   });
   const entity = () => props.header.entity(props.detail);
   const rows = () =>
@@ -126,7 +127,7 @@ function DatabaseTitleMenu(
     {
       label: t('entityActions.askMacro'),
       icon: ChatWithAgentIcon,
-      group: 'macro',
+      group: 'most-used',
       disabledReason: props.openingChat ? 'Opening the chat…' : undefined,
       action: props.onOpenChat,
     },
@@ -141,7 +142,7 @@ function DatabaseTitleMenu(
           id: row,
           label: t('entityActions.duplicate'),
           icon: DuplicateIcon,
-          group: 'file',
+          group: 'modify',
           action: () => {
             if (!actions.duplicating) actions.onDuplicate();
           },
@@ -155,7 +156,7 @@ function DatabaseTitleMenu(
           id: row,
           label: t('entityActions.rename'),
           icon: RenameIcon,
-          group: 'file',
+          group: 'modify',
           action: () => {
             // iOS raises the keyboard only for a focus inside the tap.
             triggerFocusNewElement(RENAME_FIELD_SELECTOR, { touchOnly: true });
@@ -174,7 +175,7 @@ function DatabaseTitleMenu(
           id: row,
           label: 'Import CSV',
           icon: UploadIcon,
-          group: 'file',
+          group: 'modify',
           action: transfers.chooseCsv,
         };
 
@@ -183,15 +184,24 @@ function DatabaseTitleMenu(
           id: row,
           label: 'Webhooks',
           icon: WebhookIcon,
-          group: 'file',
+          group: 'modify',
           action: transfers.openWebhooks,
+        };
+
+      if (row === 'sync')
+        return {
+          id: row,
+          label: t('databaseSyncs.syncFrom'),
+          icon: ArrowsClockwiseIcon,
+          group: 'modify',
+          action: transfers.openSync,
         };
 
       return {
         id: row,
         label: 'Download table as CSV',
         icon: DownloadIcon,
-        group: 'file',
+        group: 'share-export',
         action: transfers.exportCsv,
       };
     });

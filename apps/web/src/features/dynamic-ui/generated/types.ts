@@ -72,6 +72,45 @@ export type CardItemType =
   | 'form'
   | 'initiative';
 
+/**
+ *  Which answer columns a chart plots, named as the SELECT returns them:
+ *  the SDK's SavedQueryChart.
+ */
+export type ChartColumns = ChartColumns_Serialize | ChartColumns_Deserialize;
+
+/**
+ *  Which answer columns a chart plots, named as the SELECT returns them:
+ *  the SDK's SavedQueryChart.
+ */
+export type ChartColumns_Deserialize = {
+  /**  The labels: the x axis, or the pie's slices. */
+  x: string;
+  /**  One to five numeric columns. */
+  y: string[];
+  title?: string;
+  /**  A column whose values split the one y series. */
+  color?: string;
+  stack?: boolean;
+};
+
+/**
+ *  Which answer columns a chart plots, named as the SELECT returns them:
+ *  the SDK's SavedQueryChart.
+ */
+export type ChartColumns_Serialize = {
+  /**  The labels: the x axis, or the pie's slices. */
+  x: string;
+  /**  One to five numeric columns. */
+  y: string[];
+  title?: string;
+  /**  A column whose values split the one y series. */
+  color?: string;
+  stack?: boolean;
+};
+
+/**  How a chart plots the answer. */
+export type ChartMode = 'bar' | 'line' | 'area' | 'scatter' | 'pie';
+
 /**  Bounds on a timestamp, as ISO 8601 strings. */
 export type DateRangeFilter =
   | DateRangeFilter_Serialize
@@ -477,6 +516,53 @@ export type Query_Serialize = {
   emailView?: EmailView;
 };
 
+/**  Where a stat's number comes from. */
+export type StatSource = StatSource_Serialize | StatSource_Deserialize;
+
+/**  Where a stat's number comes from. */
+export type StatSource_Deserialize =
+  /**
+   *  A saved query's answer: its last row's last column. Order a series by
+   *  time so the last row is the latest.
+   */
+  | ({ kind: 'query'; queryId: string } & { query?: never })
+  /**  How many items a filter matches, counted up to 100. */
+  | ({ kind: 'count'; query: Query_Deserialize } & { queryId?: never });
+
+/**  Where a stat's number comes from. */
+export type StatSource_Serialize =
+  /**
+   *  A saved query's answer: its last row's last column. Order a series by
+   *  time so the last row is the latest.
+   */
+  | ({ kind: 'query'; queryId: string } & { query?: never })
+  /**  How many items a filter matches, counted up to 100. */
+  | ({ kind: 'count'; query: Query_Serialize } & { queryId?: never });
+
+/**  One page of tabs. */
+export type Tab = Tab_Serialize | Tab_Deserialize;
+
+/**  One page of tabs. */
+export type Tab_Deserialize = {
+  label: string;
+  children: Widget_Deserialize[];
+};
+
+/**  One page of tabs. */
+export type Tab_Serialize = {
+  label: string;
+  children: Widget_Serialize[];
+};
+
+/**  Where a table's rows come from. */
+export type TableSource =
+  /**  A saved query's answer. */
+  | { kind: 'query'; queryId: string }
+  /**  A database view's rows, as its grid shows them. */
+  | { kind: 'view'; databaseId: string; viewId: string };
+/**  The period a spend pane's bars cover. */
+export type SpendBucket = 'day' | 'week' | 'month' | 'year';
+
 /**  How selected tags combine: items with any of them, or with all of them. */
 export type TagFilterMode = 'any' | 'all';
 
@@ -588,6 +674,11 @@ export type View_Serialize = {
   widgets: Widget_Serialize[];
 };
 
+/**  The wakes a wakes widget shows, by where they stand. */
+export type WakeStatusFilter =
+  /**  Still running. */
+  'running' | 'ok' | 'failed' | 'timeout' | 'cancelled';
+
 /**
  *  One block of a view. Layout is order-driven; nesting is achieved with the
  *  `container` widget.
@@ -603,11 +694,17 @@ export type Widget_Deserialize =
    *  Markdown text: the narrative between the other widgets. Its type is
    *  "md", never "markdown".
    */
-  | ({ type: 'md'; markdown: string } & {
+  | ({ type: 'md'; id?: string; markdown: string } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -618,21 +715,38 @@ export type Widget_Deserialize =
       label?: never;
       limit?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
       title?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  A chronological sequence of events. Great for "what happened" answers. */
   | ({
       type: 'timeline';
+      id?: string;
       title?: string;
       events: TimelineEvent_Deserialize[];
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       expiresAt?: never;
       gap?: never;
@@ -643,8 +757,18 @@ export type Widget_Deserialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -653,6 +777,7 @@ export type Widget_Deserialize =
    */
   | ({
       type: 'list';
+      id?: string;
       title?: string;
       source: ListSource_Deserialize;
       /**  Group rows by a facet. */
@@ -660,10 +785,16 @@ export type Widget_Deserialize =
       /**  Cap the number of rows shown. */
       limit?: number;
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -673,20 +804,37 @@ export type Widget_Deserialize =
       label?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  A single channel message with surrounding context. */
   | ({
       type: 'channelMessage';
+      id?: string;
       /**  The channel the message belongs to. */
       channelId: string;
       /**  The message to render. */
       messageId: string;
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -697,9 +845,19 @@ export type Widget_Deserialize =
       label?: never;
       limit?: never;
       markdown?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
       title?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -707,11 +865,22 @@ export type Widget_Deserialize =
    *  and attendees, loaded live from the user's calendars. Use it whenever
    *  an answer is about calendar events instead of listing them in text.
    */
-  | ({ type: 'events'; title?: string; events: AgendaEvent_Deserialize[] } & {
+  | ({
+      type: 'events';
+      id?: string;
+      title?: string;
+      events: AgendaEvent_Deserialize[];
+    } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       expiresAt?: never;
       gap?: never;
@@ -722,8 +891,18 @@ export type Widget_Deserialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -733,11 +912,17 @@ export type Widget_Deserialize =
    *  item, and a routine's card can pause it or run it now. Use a list
    *  widget for longer sets.
    */
-  | ({ type: 'cards'; title?: string; items: CardItem[] } & {
+  | ({ type: 'cards'; id?: string; title?: string; items: CardItem[] } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -748,8 +933,18 @@ export type Widget_Deserialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -758,11 +953,22 @@ export type Widget_Deserialize =
    *  what it is for. Use it whenever an answer is about tags, instead of a
    *  table or a list in markdown.
    */
-  | ({ type: 'tags'; title?: string; tags: TagNode_Deserialize[] } & {
+  | ({
+      type: 'tags';
+      id?: string;
+      title?: string;
+      tags: TagNode_Deserialize[];
+    } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -774,7 +980,17 @@ export type Widget_Deserialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -783,11 +999,17 @@ export type Widget_Deserialize =
    *  items macro.agentSessions.updates() returned, unchanged, whenever it
    *  returns any: these cards are the only place the user can answer them.
    */
-  | ({ type: 'agentUpdates'; items: AgentUpdateItem[] } & {
+  | ({ type: 'agentUpdates'; id?: string; items: AgentUpdateItem[] } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -798,9 +1020,19 @@ export type Widget_Deserialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
       title?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -817,9 +1049,15 @@ export type Widget_Deserialize =
       /**  RFC 3339 expiry; omit for a token that does not expire. */
       expiresAt?: string;
     } & {
+      agentId?: never;
       align?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       gap?: never;
@@ -829,14 +1067,121 @@ export type Widget_Deserialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
       title?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  An agent account's wakes, newest first: what woke it, whether it is
+   *  still running, how long it took, what it cost when known, and what
+   *  came of it. Only the agent and the owners and admins of its teams can
+   *  read them; others see that they have no access.
+   */
+  | ({
+      type: 'wakes';
+      title?: string;
+      /**  The agent account's user id, e.g. what macro.me() returns for it. */
+      agentId: string;
+      /**  Only wakes in this status. */
+      status?: WakeStatusFilter;
+      /**  Cap the number of rows shown. Defaults to 25. */
+      limit?: number;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      id?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  One wake's model session as a waterfall: its prompt, turns and tool
+   *  calls with their timing, tokens and results. Use the wake id a wakes
+   *  widget or the SDK's wake list shows.
+   */
+  | ({
+      type: 'trace';
+      title?: string;
+      /**  The agent account's user id. */
+      agentId: string;
+      /**  The wake's id. */
+      wakeId: string;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      id?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
       wrap?: never;
     })
   /**  A nestable flex container of widgets. */
   | ({
       type: 'container';
+      id?: string;
       direction?: Direction;
       /**  Tailwind-ish gap step, 0-8. Defaults to 3. */
       gap?: Gap;
@@ -846,8 +1191,14 @@ export type Widget_Deserialize =
       title?: string;
       children: Widget_Deserialize[];
     } & {
+      agentId?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       events?: never;
       expiresAt?: never;
       groupBy?: never;
@@ -856,8 +1207,444 @@ export type Widget_Deserialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
+    })
+  /**
+   *  Panes in columns, filled left to right and wrapping: the layout of a
+   *  monitor. On a phone the grid is one column, in the same order.
+   */
+  | ({
+      type: 'grid';
+      title?: string;
+      /**  How many columns, 1-12. */
+      columns: number;
+      /**
+       *  How many columns each child spans, in the children's order; a child
+       *  without one spans one column.
+       */
+      spans?: number[];
+      /**
+       *  Every row's height in pixels, 64-800; rows fit their panes when
+       *  omitted.
+       */
+      rowHeight?: number;
+      /**  Compact panes, with less padding and smaller text, for a monitor. */
+      dense?: boolean;
+      children: Widget_Deserialize[];
+    } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      sessionId?: never;
+      source?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  Named pages, one shown at a time: a dashboard's sections. */
+  | ({ type: 'tabs'; tabs: Tab_Deserialize[] } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  One number with its label, read live as the viewer. */
+  | ({
+      type: 'stat';
+      label: string;
+      source: StatSource_Deserialize;
+      /**  Show the change from the answer's previous row (query sources only). */
+      delta?: boolean;
+      /**  Draw the answer's last column across its rows (query sources only). */
+      sparkline?: boolean;
+      dense?: boolean;
+    } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      spans?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      title?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  An agent's sessions and the sub-agents they started, as a tree with
+   *  live status and the questions waiting on someone.
+   */
+  | ({
+      type: 'sessions';
+      /**  The agent account's user id; omitted, the dashboard's agent. */
+      agentId?: string;
+      title?: string;
+      /**  Cap the number of top-level sessions shown, 1-50. */
+      limit?: number;
+      dense?: boolean;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  A saved query's answer drawn as a chart, as a document's live answer
+   *  draws it.
+   */
+  | ({
+      type: 'chart';
+      /**  The id database.saveQuery returned. */
+      queryId: string;
+      mode: ChartMode;
+      chart: ChartColumns_Deserialize;
+      dense?: boolean;
+    } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      title?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  What an agent did in the workspace, newest first: everything it did,
+   *  or only what one of its sessions did.
+   */
+  | ({
+      type: 'activity';
+      /**  The agent account's user id; omitted, the dashboard's agent. */
+      agentId?: string;
+      /**  Only this agent session's activity. */
+      sessionId?: string;
+      title?: string;
+      /**  Cap the number of entries shown, 1-50. */
+      limit?: number;
+      dense?: boolean;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  Rows read live as the viewer, read-only. */
+  | ({ type: 'table'; title?: string; source: TableSource; dense?: boolean } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  The routines an agent owns, with each one's next run and last result. */
+  | ({
+      type: 'routines';
+      /**  The agent account's user id; omitted, the dashboard's agent. */
+      agentId?: string;
+      title?: string;
+      dense?: boolean;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  The items a saved view lists, with its filters and grouping, read live
+   *  as the viewer.
+   */
+  | ({ type: 'savedView'; viewId: string; title?: string; dense?: boolean } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  An agent's AI cost as a bar chart, one bar per day, week, month or
+   *  year.
+   */
+  | ({
+      type: 'spend';
+      /**  The agent account's user id; omitted, the dashboard's agent. */
+      agentId?: string;
+      /**  One bar per this period; day when omitted. */
+      bucket?: SpendBucket;
+      title?: string;
+      dense?: boolean;
+    } & {
+      align?: never;
+      botId?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
     });
 
 /**
@@ -869,11 +1656,17 @@ export type Widget_Serialize =
    *  Markdown text: the narrative between the other widgets. Its type is
    *  "md", never "markdown".
    */
-  | ({ type: 'md'; markdown: string } & {
+  | ({ type: 'md'; id?: string; markdown: string } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -884,17 +1677,38 @@ export type Widget_Serialize =
       label?: never;
       limit?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
       title?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  A chronological sequence of events. Great for "what happened" answers. */
-  | ({ type: 'timeline'; title?: string; events: TimelineEvent_Serialize[] } & {
+  | ({
+      type: 'timeline';
+      id?: string;
+      title?: string;
+      events: TimelineEvent_Serialize[];
+    } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       expiresAt?: never;
       gap?: never;
@@ -905,8 +1719,18 @@ export type Widget_Serialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -915,6 +1739,7 @@ export type Widget_Serialize =
    */
   | ({
       type: 'list';
+      id?: string;
       title?: string;
       source: ListSource_Serialize;
       /**  Group rows by a facet. */
@@ -922,10 +1747,16 @@ export type Widget_Serialize =
       /**  Cap the number of rows shown. */
       limit?: number;
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -935,20 +1766,37 @@ export type Widget_Serialize =
       label?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  A single channel message with surrounding context. */
   | ({
       type: 'channelMessage';
+      id?: string;
       /**  The channel the message belongs to. */
       channelId: string;
       /**  The message to render. */
       messageId: string;
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -959,9 +1807,19 @@ export type Widget_Serialize =
       label?: never;
       limit?: never;
       markdown?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
       title?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -969,11 +1827,22 @@ export type Widget_Serialize =
    *  and attendees, loaded live from the user's calendars. Use it whenever
    *  an answer is about calendar events instead of listing them in text.
    */
-  | ({ type: 'events'; title?: string; events: AgendaEvent_Serialize[] } & {
+  | ({
+      type: 'events';
+      id?: string;
+      title?: string;
+      events: AgendaEvent_Serialize[];
+    } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       expiresAt?: never;
       gap?: never;
@@ -984,8 +1853,18 @@ export type Widget_Serialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -995,11 +1874,17 @@ export type Widget_Serialize =
    *  item, and a routine's card can pause it or run it now. Use a list
    *  widget for longer sets.
    */
-  | ({ type: 'cards'; title?: string; items: CardItem[] } & {
+  | ({ type: 'cards'; id?: string; title?: string; items: CardItem[] } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -1010,8 +1895,18 @@ export type Widget_Serialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -1020,11 +1915,22 @@ export type Widget_Serialize =
    *  what it is for. Use it whenever an answer is about tags, instead of a
    *  table or a list in markdown.
    */
-  | ({ type: 'tags'; title?: string; tags: TagNode_Serialize[] } & {
+  | ({
+      type: 'tags';
+      id?: string;
+      title?: string;
+      tags: TagNode_Serialize[];
+    } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -1036,7 +1942,17 @@ export type Widget_Serialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -1045,11 +1961,17 @@ export type Widget_Serialize =
    *  items macro.agentSessions.updates() returned, unchanged, whenever it
    *  returns any: these cards are the only place the user can answer them.
    */
-  | ({ type: 'agentUpdates'; items: AgentUpdateItem[] } & {
+  | ({ type: 'agentUpdates'; id?: string; items: AgentUpdateItem[] } & {
+      agentId?: never;
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
@@ -1060,9 +1982,19 @@ export type Widget_Serialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
       title?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -1079,9 +2011,15 @@ export type Widget_Serialize =
       /**  RFC 3339 expiry; omit for a token that does not expire. */
       expiresAt?: string;
     } & {
+      agentId?: never;
       align?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       gap?: never;
@@ -1091,14 +2029,121 @@ export type Widget_Serialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
       title?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  An agent account's wakes, newest first: what woke it, whether it is
+   *  still running, how long it took, what it cost when known, and what
+   *  came of it. Only the agent and the owners and admins of its teams can
+   *  read them; others see that they have no access.
+   */
+  | ({
+      type: 'wakes';
+      title?: string;
+      /**  The agent account's user id, e.g. what macro.me() returns for it. */
+      agentId: string;
+      /**  Only wakes in this status. */
+      status?: WakeStatusFilter;
+      /**  Cap the number of rows shown. Defaults to 25. */
+      limit?: number;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      id?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  One wake's model session as a waterfall: its prompt, turns and tool
+   *  calls with their timing, tokens and results. Use the wake id a wakes
+   *  widget or the SDK's wake list shows.
+   */
+  | ({
+      type: 'trace';
+      title?: string;
+      /**  The agent account's user id. */
+      agentId: string;
+      /**  The wake's id. */
+      wakeId: string;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      id?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
       wrap?: never;
     })
   /**  A nestable flex container of widgets. */
   | ({
       type: 'container';
+      id?: string;
       direction?: Direction;
       /**  Tailwind-ish gap step, 0-8. Defaults to 3. */
       gap?: Gap;
@@ -1108,8 +2153,14 @@ export type Widget_Serialize =
       title?: string;
       children: Widget_Serialize[];
     } & {
+      agentId?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       events?: never;
       expiresAt?: never;
       groupBy?: never;
@@ -1118,6 +2169,442 @@ export type Widget_Serialize =
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
+      wakeId?: never;
+    })
+  /**
+   *  Panes in columns, filled left to right and wrapping: the layout of a
+   *  monitor. On a phone the grid is one column, in the same order.
+   */
+  | ({
+      type: 'grid';
+      title?: string;
+      /**  How many columns, 1-12. */
+      columns: number;
+      /**
+       *  How many columns each child spans, in the children's order; a child
+       *  without one spans one column.
+       */
+      spans?: number[];
+      /**
+       *  Every row's height in pixels, 64-800; rows fit their panes when
+       *  omitted.
+       */
+      rowHeight?: number;
+      /**  Compact panes, with less padding and smaller text, for a monitor. */
+      dense?: boolean;
+      children: Widget_Serialize[];
+    } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      sessionId?: never;
+      source?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  Named pages, one shown at a time: a dashboard's sections. */
+  | ({ type: 'tabs'; tabs: Tab_Serialize[] } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  One number with its label, read live as the viewer. */
+  | ({
+      type: 'stat';
+      label: string;
+      source: StatSource_Serialize;
+      /**  Show the change from the answer's previous row (query sources only). */
+      delta?: boolean;
+      /**  Draw the answer's last column across its rows (query sources only). */
+      sparkline?: boolean;
+      dense?: boolean;
+    } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      spans?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      title?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  An agent's sessions and the sub-agents they started, as a tree with
+   *  live status and the questions waiting on someone.
+   */
+  | ({
+      type: 'sessions';
+      /**  The agent account's user id; omitted, the dashboard's agent. */
+      agentId?: string;
+      title?: string;
+      /**  Cap the number of top-level sessions shown, 1-50. */
+      limit?: number;
+      dense?: boolean;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  A saved query's answer drawn as a chart, as a document's live answer
+   *  draws it.
+   */
+  | ({
+      type: 'chart';
+      /**  The id database.saveQuery returned. */
+      queryId: string;
+      mode: ChartMode;
+      chart: ChartColumns_Serialize;
+      dense?: boolean;
+    } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      title?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  What an agent did in the workspace, newest first: everything it did,
+   *  or only what one of its sessions did.
+   */
+  | ({
+      type: 'activity';
+      /**  The agent account's user id; omitted, the dashboard's agent. */
+      agentId?: string;
+      /**  Only this agent session's activity. */
+      sessionId?: string;
+      title?: string;
+      /**  Cap the number of entries shown, 1-50. */
+      limit?: number;
+      dense?: boolean;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  Rows read live as the viewer, read-only. */
+  | ({ type: 'table'; title?: string; source: TableSource; dense?: boolean } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  The routines an agent owns, with each one's next run and last result. */
+  | ({
+      type: 'routines';
+      /**  The agent account's user id; omitted, the dashboard's agent. */
+      agentId?: string;
+      title?: string;
+      dense?: boolean;
+    } & {
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  The items a saved view lists, with its filters and grouping, read live
+   *  as the viewer.
+   */
+  | ({ type: 'savedView'; viewId: string; title?: string; dense?: boolean } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  An agent's AI cost as a bar chart, one bar per day, week, month or
+   *  year.
+   */
+  | ({
+      type: 'spend';
+      /**  The agent account's user id; omitted, the dashboard's agent. */
+      agentId?: string;
+      /**  One bar per this period; day when omitted. */
+      bucket?: SpendBucket;
+      title?: string;
+      dense?: boolean;
+    } & {
+      align?: never;
+      botId?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
     });

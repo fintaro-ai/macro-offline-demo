@@ -295,6 +295,8 @@ successfully rather than hashing the empty JavaScript placeholder.
 | `/app/calendar/<month-or-week-or-day>` | Calendar; the focused event, its occurrence, and the locator range use `sN.calendar.*` |
 | `/app/calendar` | Redirects to `/app/calendar/<month-or-week-or-day>` at the remembered period (Day on phones and Week on desktop by default), keeping an `eventId` |
 | `/app/scheduling` | Scheduling workspace: booking links, availability, bookings, insights, and booking page |
+| `/app/contracts` | Contracts workspace: packet databases, packet drawer, new packet flow (flag `enable-contracts`; under More by default) |
+| `/app/sign/<token>` | A recipient's signing page; no login, outside the app shell |
 | `/app/external` | External: link a personal WhatsApp account and adopt independently shared WhatsApp groups (requires the `enable-whatsapp-linked` flag; see [External](external.md)) |
 | `/app/<document-type>/<uuid>` | Legacy document URL (including `md`, `pdf`, `canvas`, `spreadsheet`, and the other Drive document types); redirects to `/app/drive/<document-type>/<uuid>` |
 | `/app/database/<uuid>` | A database with table and board views (requires the Databases flag). Links and opens outside Drive stay at this URL; opened from Drive, it shows inline at `/app/drive/database/<uuid>`. `?tableId=…&viewId=…` opens that table and view |
@@ -321,6 +323,15 @@ pages outside the app (`/app/login`, `/app/welcome`, `/app/signup`,
 replaced with `/app`, which goes to Home or to login. An unknown split among app
 splits (`/app/mail/~/garbage`) shows the in-split 404 instead. A split that
 navigates to a page outside the app replaces every split; Back restores them.
+
+Account-only splits (Home, Tasks, Projects, Channels, Mail, Calendar, and the
+other workspaces) show **Sign in to view this page** with Login and Sign Up
+once the session is confirmed signed out, never an indefinite loader. While
+identity is unresolved they keep their loading skeleton. Public Drive document
+links stay readable signed out; see the documents guide. Login and Sign Up,
+here and in the signed-out banner and Drive prompt, store the page URL in
+`sessionStorage` (`redirectUrl`), and signing in returns to it; a new account
+that goes through onboarding lands on Home instead.
 
 Search-result locations use pane-local namespaces: `channels` (message/thread),
 `email-detail` (message), `markdown-detail` (node), `pdf-detail` (page and highlight
@@ -368,7 +379,8 @@ fall back to legacy document routes. This uses touch detection, not the native-a
 check: in DevTools, enable touch emulation rather than only narrowing the viewport.
 Legacy document URLs upgrade to Drive only when desktop detail rendering is enabled.
 
-The outer navigation rail uses 20px icons in 40px buttons with 4px gaps.
+The outer navigation rail uses 20px icons in 40px buttons with 4px gaps (16px
+icons in 32px buttons when Settings → Dock is set to **Small**).
 Command and create-menu headers have 20px horizontal and 12px vertical padding.
 
 Splits: the app is a tiling window manager. Active light-theme panes are white;
@@ -464,6 +476,13 @@ change the saved desktop sidebar preference. Resizing a hosted detail preserves
 its mounted editor; existing narrow-touch standalone route transitions still
 apply. Ordinary wide-touch selections stay inline; modifier actions retain
 new-split behavior.
+
+On wide touch, Email, Files, Tasks, Calendar, Chat, and Notifications head their
+left pane (the list, or Calendar's sidebar) with the view's name and **Hide
+side pane**. Hiding it gives the open item the width; **Show side pane**, the
+first island of that item's top bar, brings it back. The choice is saved per
+view, and the pane stays while nothing is open beside it. Narrow touch and
+desktop have neither control.
 
 At 720px or narrower, touch navigation keeps its existing single-pane behavior.
 Chat shows its full-frame conversation feed without a sidebar or expand button;
@@ -589,7 +608,8 @@ the main title when hidden, with separate preferences per block type.
 Desktop splits, including a single split in the browser or native app, appear as
 individually bordered panels with 8px corners and 6px top, right, and bottom
 insets and 6px resizable gaps between them, side by side and stacked. The
-leftmost panels sit flush against the app rail, which has no right divider.
+panels sit flush against the app rail, which has no divider; the inset is on
+every other side (6px top, right, and bottom with the default left dock).
 Touch layouts keep their existing presentation.
 
 Split focus mode (`Shift+Esc`) floats the active split in a rounded, bordered
@@ -631,13 +651,51 @@ stay centered and the preview body fills the remaining height below the divider.
 
 The outer sidebar is an icon rail; labels appear in tooltips.
 
-Open **More → Customize sidebar** to show, hide, or reorder available apps.
+With `enable-single-sidebar` (desktop only; on in dev), a 256px **App
+navigation** sidebar replaces the icon rail; every app keeps its own navigation
+in its split. Top to bottom: **Collapse sidebar**, then **New** (the create
+launcher) and **Search** rows, the pinned apps (Email, Calendar, Tasks and Drive
+until changed; same unread dots, counts, next-meeting badge and open-in-split
+menu as the rail), **More…**, up to eight **Favorites**, **Recents**, and Help
+and Settings at the bottom. More… opens any app that isn't pinned and has a
+**Pin to sidebar** submenu that pins or unpins any app; a pinned row's context
+menu also has **Unpin from sidebar**. Pins are saved per user. Recents lists the
+30 most recently updated items from Home's All tab, opening where each kind of
+item opens; its **Unread only** switch filters them and is remembered.
+Collapse folds the sidebar to the icon rail, whose top button widens it again;
+the choice is saved. While the flag loads, the rail shows. Check: pin Agents
+from More… → Pin to sidebar, reload, and confirm it stays pinned; turn on Unread
+only and confirm read items leave Recents.
+
+**Settings → Dock** (`/app/settings/dock`, desktop only) moves the rail to the
+left (default), top, right, or bottom edge of the window, and sets it **Large**
+(56px bar, 40px buttons) or **Small** (44px bar, 32px buttons). **App
+alignment** **Center** puts the apps and More in the middle of the bar, with
+Create and Search at its start and the footer at its end. The page's **Apps**
+section is the same show, hide and reorder list as **More → Customize sidebar**.
+Its **Team logo** section lets a team admin upload a PNG, JPEG, WebP or GIF
+(stored as the team's `logo_file_id` through `PATCH /team`) that replaces + on
+every member's Create button; members see it read-only, and without a team the
+section is disabled with a note. **Show team logo on my dock** puts + back for
+one user. Edge, size, alignment and that switch are saved per device (`macro:dock` in localStorage,
+read by the boot shell in `index.html`) and apply at once. Tooltips and rail menus open away from the
+dock's edge; on the top or bottom edge the apps run left to right, with the
+footer actions at the far end. The rail sets `--dock-inset-left|right|bottom` on the root to its thickness on
+its edge, so corner overlays (toasts, incoming calls) stay clear of it. Verify
+each edge and size, a rail tooltip, the More menu, and a toast with a bottom
+or right dock.
+
+Open **More → Customize sidebar** (or Settings → Dock → **Apps**) to show,
+hide, or reorder available apps.
 On desktop, drag an app by its **Reorder <name>** handle; Up/Down on the focused
 handle also moves it. Touch devices offer move buttons. Home stays first and
 cannot be hidden. Verify that hovering within a destination row keeps the drag
-preview stable, dropping saves the order, and reopening retains it. In short
-desktop windows, the rail shows only whole app buttons: apps that don't fit move
-to the top of More in rail order, and More and the footer remain reachable.
+preview stable, dropping saves the order, and reopening retains it. When the
+rail is too short for its apps (a short window, or a narrow one with the dock on
+the top or bottom edge), it shows only whole app buttons: apps that don't fit
+move to the top of More in rail order, and More and the footer remain reachable.
+The room is measured along the dock for each size and alignment
+(`rail-fit.ts`).
 Touch devices retain the flag-gated Reviews tab in Tasks.
 Scheduling appears in Customize sidebar only when the calendar-scheduling flag is
 on. It starts hidden in More, including for existing sidebar preferences. Enable
@@ -674,6 +732,10 @@ Above Settings, the question-mark **Help** button opens a menu: **Message
 support** opens your support channel (hidden when you have none), **Book a call**
 opens the booking page, and **Email** starts an email to support.
 
+While an import runs or waits to be dismissed, an imports button (`1 import`)
+sits above the mobile app link and Help; it opens the
+[import tray](setup-cards.md#import-tray) list beside the rail.
+
 The rail highlights the workspace shown by the **active split**, not every app
 named in the multi-split URL. Nested details keep their owning workspace selected
 (for example, a thread under Email or a document under Home). Selection changes
@@ -699,6 +761,20 @@ leave the saved snapshot unchanged. Direct links and explicit Shift/open-in-spli
 actions keep their requested destination. Closing a detail before switching apps
 remembers the list, not the closed detail. Views unmount normally; this is not a
 keep-alive cache for editors or other transient UI.
+The exception is the Android app with `enable-mobile-parked-dock-views` on: a
+dock tap parks the dock view it leaves (kept mounted, hidden and inert), and a
+tap on a parked view shows it as it was, without rendering it again, so its
+open search page, Notifications scroll, Calendar position and other in-memory
+state come back too. Only the view at the root of the stack is parked: a
+channel or document opened above it closes on the switch as before, and Search
+always starts fresh. Up to the flag payload's `maxParked` views (five by
+default) stay parked; the least recently shown is dropped past that, as are all
+of them on sign-out or an account change, and a dropped view resumes through
+the memory above. A parked view holds its query results and applies the latest
+once shown, never takes Back or focus, and records no perf flows; the
+navigation span's `navigation.restored_from_parked` says whether a switch was a
+restore. Check a switch back keeps the scroll and current rows, Back at a dock
+root still leaves the app, and a link to a parked view opens it once.
 On desktop, if the remembered detail is already open in another split or
 its inline preview, switching apps opens the requested app's list in the target
 split instead of moving focus to the existing detail. For example, with Home on
@@ -725,7 +801,8 @@ Noise does not light either dot. These are presence indicators, not counts; they
 do not fetch additional pages to find every unread item. These dots and the
 unread checks described below are the rail's with `enable-unified-notifications`
 off; with it on, the buttons follow the Notifications inbox's unread rows
-instead (see [Notifications](notifications.md)).
+instead, or Mail's and Chat's own views while unread numbers show (see
+[Notifications](notifications.md)).
 Home uses `HomeUnreadPresence` over its existing 100-item Signal/unread candidate
 page, with one state-only notification witness per entity (plus one reminder
 witness for email). It must not fetch full notification history just to draw the
@@ -744,7 +821,8 @@ after a failed refresh. Verify both unreachable services while the OS reports
 online and a paused offline transport, then reconnect without remounting chrome.
 Opening a view alone does not clear its dot — reading or completing the represented
 items does. The button's
-accessible description is `Unread items` while its dot is active.
+accessible description is `Unread items` while its dot is active without a
+number, and the count while a number shows.
 The Home dot stops checking rows at the first eligible unread item, using the
 same Signal membership, channel/thread scoping, and local read/done overrides as
 the list. Check that reading that item keeps the dot lit if another loaded row
@@ -1501,8 +1579,9 @@ then **Move up** /
 focus on the moved card), **Duplicate** and **Delete step**.
 
 **Add trigger** opens a menu with **Search triggers** and one row per kind:
-**Schedule** (**On a schedule**, **Once**), **Email**, **Tasks**, **Channels**,
-**Documents**, **Calls** and **GitHub**. Each row opens a submenu of its events, each with a
+**Schedule** (**On a schedule**, **Once**), **Places** (**Arrive at a place**,
+**Leave a place**), **Email**, **Tasks**, **Channels**, **Documents**, **Calls**
+and **GitHub**. Each row opens a submenu of its events, each with a
 one-line description of what makes it fire. Typing flattens the list: a typed
 schedule such as **every weekday at 9am** becomes the top row with its time
 zone, and matching events show their group at the right. Arrow keys, Enter and
@@ -1518,14 +1597,35 @@ agents create through the SDK to check back later), runs within about a second
 of its time, runs as soon as it is saved when the time has passed, and then
 shows **Completed**.
 
+**Arrive at a place** and **Leave a place** open a panel with **Place name**,
+**Use my current location** (the browser's location; a blocked or failed read
+shows its reason under the button), **Latitude** and **Longitude** (pasting
+`40.7128, -74.006` into either fills both), **Within** (100 m, 200 m, 500 m,
+1 km, 5 km; 200 m by default) and **Run when I** (**Arrive** / **Leave**). It
+saves a `location` trigger (`{type: 'location', place: {name, latitude,
+longitude, radius_meters}, on}`) and its chip reads **Arrive at Office** or
+**Leave Office**. Only the Macro iOS and Android apps detect crossings, so the
+panel notes that the phone needs location access set to **Always**; in the
+phone app it also shows the current access, with **Allow location access**
+while the system can still ask. The signed-in phone app keeps the OS watching
+the places of the user's enabled routines (`GET
+/scheduled-actions/location/fences`) on start, on return to the foreground and
+whenever a routine changes; it registers the phone for reports (`POST
+/scheduled-actions/location/devices`) once there is a place, and removes the
+device on sign-out. Only **Allow location access** asks the system for access;
+the sync never does. The span is
+`routines.geofence_sync`. Runs it starts read **Arrived at Office** or **Left
+Office** in run history.
+
 On a routine's page each trigger reads as a sentence of tokens: the event
-(**New email received**) or schedule (**Weekdays at 9:00 AM**), then **in** and
+(**New email received**), schedule (**Weekdays at 9:00 AM**) or place
+(**Arrive at Office**), then **in** and
 what it watches (**Your inbox**, or a channel, document or task picker that
 saves as soon as you pick). The event token opens the same menu to switch to
 another event (keeping what still applies: a GitHub trigger keeps its
 repositories, bot setting and filters you added; choosing the current event
 changes nothing), with **Remove trigger** at the end;
-a schedule token opens its panel (a bottom sheet on phones), where **Done**
+a schedule or place token opens its panel (a bottom sheet on phones), where **Done**
 applies changes, **Cancel** leaves it unchanged and **Remove trigger** removes
 it. Filters hang below on a
 connector: **✦ Only if | question | ×** for an AI check, or **+ Filter** to add
@@ -1574,7 +1674,7 @@ on GitHub triggers, which have no Macro item.
 
 Presets and **Any GitHub event** only receive events selected on the installed
 GitHub App. Account linking alone does not enable delivery. The
-[registration guide](../../crates/github/README.md) lists the reviewed
+[registration guide](../../crates/integrations/github/README.md) lists the reviewed
 subscriptions and manual permission approval steps; changing its checked-in
 specification does not change the live app. After adding subscriptions, verify
 a controlled repository's delivery and matching routine history. Wildcard
@@ -1842,6 +1942,11 @@ earlier ones. Partial local contacts never trigger a remote suggestion search. T
 and many recent tasks containing “task”: the project should appear in the first
 preview rows and stay near the top in **View all**. Select it with Enter or a
 phone tap and confirm a project mention is inserted.
+
+Where list-aware contact reading is enabled, personal mention windows rank
+teammates first, then interacted or invited contacts, then connected Gmail,
+Outlook and IMAP inbox contacts. IMAP shares the inbox group in server search
+and local picker priority.
 
 Document, project and call discussion composers (including replies and edits)
 use the same paged personal directory. Channel people remain participant-scoped,
@@ -2226,7 +2331,10 @@ the share at tablet width and then narrow the window. In the drawer, the title
 row ends in Share, the selected items sit under it, and the To box wraps its
 chips, followed by `Send As Group Message`, an `Access:` row, and the message.
 Focus starts in `To: Email or group`, which lists people and every channel and
-group chat except DMs, whatever its size. With two or more people and no channel,
+group chat except DMs, whatever its size. Check typing there with thousands of
+groups: the text keeps up with the keys, and the people already listed who
+still match it stay listed until the contact read for it lands, while no other
+person shows before then. With two or more people and no channel,
 `Send As Group Message` is on and sends one group message; turned off, each
 person gets their own message. The access selector at the end of the To row
 (the `Access:` row on phones) sets the access level for items you own. It

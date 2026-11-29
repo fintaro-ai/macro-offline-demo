@@ -9,13 +9,16 @@ use axum::response::IntoResponse as _;
 use github::inbound::github_sync_router::GithubSyncRouterState;
 use macro_axum_utils::compose_layers;
 use macro_tower_layers::MacroRequestIdAndTracingLayer;
-use model::version::{ServiceNameState, VersionedApiServiceName, validate_api_version};
 use search_service::SearchHandlerState;
+use shared_types::version::{ServiceNameState, VersionedApiServiceName, validate_api_version};
 use std::time::Duration;
 use tower::ServiceBuilder;
 use tower_http::compression::CompressionLayer;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
+
+#[cfg(test)]
+mod refuse_programs_test;
 
 // Utilities
 pub(crate) mod context;
@@ -53,11 +56,12 @@ pub const MACRO_INTERNAL_USER_ID: &str = "macro|INTERNAL@macro.com";
 
 pub(crate) async fn setup_and_serve(state: ApiContext) -> anyhow::Result<()> {
     let sync_sessions = state.sync_sessions.clone();
+    let artifact_content = state.artifact_content.clone();
     let correlation = agent_correlation::inbound::CorrelationState::new(
         state.db.clone(),
         state.jwt_validation_args.clone(),
     );
-    let app = api_router(state.clone())
+    let api = api_router(state.clone())
         .layer(axum::middleware::from_fn_with_state(
             correlation,
             agent_correlation::inbound::propagate,
@@ -92,6 +96,13 @@ pub(crate) async fn setup_and_serve(state: ApiContext) -> anyhow::Result<()> {
             SwaggerUi::new("/dss/docs")
                 .url("/dss/api-doc/openapi.json", swagger::ApiDoc::openapi()),
         );
+    // Artifact pages run agent-written scripts on their own origin: requests
+    // for that host reach only the content router, and no other host reaches it.
+    let app = artifacts::inbound::content_router::dispatch_by_host(
+        api,
+        artifacts::inbound::content_router::content_router(artifact_content.state),
+        artifact_content.origin,
+    );
 
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{}", state.config.port))
         .await
@@ -121,17 +132,23 @@ fn items_router(state: ApiContext) -> Router<ApiContext> {
         soup::inbound::axum_router::soup_router(state.soup_router_state.clone()),
         &state,
     )
-    .merge(refuse_programs(graphql_soup::router(), &state))
+    .merge(refuse_programs(
+        graphql_soup::router(),
+        state.authorization_state.clone(),
+    ))
 }
 
 /// GraphQL lets a client pick its fields and aliases, so no response
 /// rewrite can find a sign-in email in it; programs use the SDK's REST item
 /// routes instead, which nothing program-side ever stops doing.
-fn refuse_programs<S: Clone + Send + Sync + 'static>(
+fn refuse_programs<S, Svc>(
     router: Router<S>,
-    state: &ApiContext,
-) -> Router<S> {
-    let authorization = state.authorization_state.clone();
+    authorization: macro_authorization::MacroAuthorizationState<Svc>,
+) -> Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+    Svc: macro_authorization::MacroAuthorizationService,
+{
     router.layer(axum::middleware::from_fn(
         move |request: axum::extract::Request, next: axum::middleware::Next| {
             let authorization = authorization.clone();
@@ -142,7 +159,7 @@ fn refuse_programs<S: Clone + Send + Sync + 'static>(
                     tracing::warn!("refused GraphQL to a program");
                     return (
                         axum::http::StatusCode::FORBIDDEN,
-                        axum::Json(model::response::ErrorResponse {
+                        axum::Json(shared_types::response::ErrorResponse {
                             message: "GraphQL is not available to programs; use the SDK's workspace and search methods.".into(),
                         }),
                     )
@@ -166,7 +183,7 @@ fn hide_sign_in_emails_from_programs<S: Clone + Send + Sync + 'static>(
             authorization.clone(),
             request,
             next,
-            models_email::sign_in_email::hide_sign_in_emails,
+            email_types::sign_in_email::hide_sign_in_emails,
         )
     }))
 }
@@ -197,7 +214,9 @@ fn api_router(state: ApiContext) -> Router {
         )
         .nest(
             "/cal",
-            cal::inbound::cal_webhook_router::cal_webhook_router(state.cal_webhook_state.clone()),
+            calcom_webhooks::inbound::cal_webhook_router::cal_webhook_router(
+                state.cal_webhook_state.clone(),
+            ),
         );
 
     // Internal call router — agent-authenticated via x-macro-internal-call header.
@@ -217,6 +236,10 @@ fn api_router(state: ApiContext) -> Router {
             github::inbound::github_sync_router::github_sync_router(
                 github_sync_service_router_state,
             ),
+        )
+        .nest(
+            "/artifacts",
+            artifacts::inbound::axum_router::artifacts_router(state.artifacts_state.clone()),
         )
         .nest(
             "/documents",
@@ -288,7 +311,7 @@ fn api_router(state: ApiContext) -> Router {
         )
         .nest(
             "/properties",
-            properties::inbound::axum_router::router()
+            properties_inbound::axum_router::router()
                 .with_state(PropertiesHandlerState::from_ref(&state)),
         )
         .nest(
@@ -300,8 +323,8 @@ fn api_router(state: ApiContext) -> Router {
         )
         .nest(
             "/sync_service",
-            sync_service_hex::inbound::axum_router::sync_service_router(
-                sync_service_hex::inbound::axum_router::SyncServiceRouterState {
+            document_sync::inbound::axum_router::sync_service_router(
+                document_sync::inbound::axum_router::SyncServiceRouterState {
                     service: state.sync_service_client.clone(),
                     authorization_state: state.authorization_state.clone(),
                 },
@@ -309,7 +332,7 @@ fn api_router(state: ApiContext) -> Router {
         )
         .nest(
             "/comms",
-            channels::inbound::list_router::channel_list_router(state.channel_list_state.clone()),
+            channels_inbound::list_router::channel_list_router(state.channel_list_state.clone()),
         )
         .nest("/entity", entity::router())
         .merge(calendar_events::inbound::axum_router::calendar_router(
@@ -333,8 +356,8 @@ fn api_router(state: ApiContext) -> Router {
         ))
         .nest(
             "/channels",
-            channels::inbound::axum_router::channels_router(state.channels_state.clone()).merge(
-                channels::inbound::axum_router::channel_access_requests_router(
+            channels_inbound::axum_router::channels_router(state.channels_state.clone()).merge(
+                channels_inbound::axum_router::channel_access_requests_router(
                     state.channels_state.clone(),
                 ),
             ),
@@ -380,6 +403,10 @@ fn api_router(state: ApiContext) -> Router {
             ),
         )
         .nest(
+            "/dashboards",
+            dashboards::inbound::axum_router::dashboards_router(state.dashboard_state.clone()),
+        )
+        .nest(
             "/account-managers",
             account_manager::inbound::axum_router::account_manager_router(
                 state.account_manager_state.clone(),
@@ -417,17 +444,16 @@ fn api_router(state: ApiContext) -> Router {
         )
         .nest(
             "/initiatives",
-            initiative::inbound::axum_router::initiative_router(state.initiative_state.clone())
-                .merge(
-                    initiative::inbound::axum_router::initiative_activity_router(
-                        state.initiative_activity_state.clone(),
-                    ),
+            project::inbound::axum_router::initiative_router(state.initiative_state.clone()).merge(
+                project::inbound::axum_router::initiative_activity_router(
+                    state.initiative_activity_state.clone(),
                 ),
+            ),
         )
         .nest(
             "/databases",
             databases::inbound::axum_router::databases_router(state.databases_state.clone())
-                .merge(databases_sql::inbound::axum_router::sql_router(
+                .merge(database_sql_runner::inbound::axum_router::sql_router(
                     state.sql_state.clone(),
                 ))
                 .merge(databases::inbound::starter_router::starter_router(
@@ -472,15 +498,17 @@ fn api_router(state: ApiContext) -> Router {
         )
         .nest(
             "/webhook",
-            webhook::inbound::axum_router::webhook_router(state.webhook_state.clone()).merge(
-                webhook::inbound::stream_router::webhook_stream_router(
-                    state.sse_stream_state.clone(),
-                ),
-            ),
+            webhook::inbound::axum_router::webhook_router(state.webhook_state.clone()),
         )
+        .merge(event_stream::inbound::stream_router::event_stream_router(
+            state.sse_stream_state.clone(),
+        ))
         .nest(
             "/crm",
             crm::inbound::axum_router::crm_router(state.crm_state.clone())
+                .merge(crm::inbound::company_list::router(
+                    state.crm_company_list_state.clone(),
+                ))
                 .nest(
                     "/pipelines",
                     crm::inbound::pipelines::router(state.pipeline_state.clone()),
@@ -517,8 +545,8 @@ fn api_router(state: ApiContext) -> Router {
                 )
                 .nest(
                     "/sync_service",
-                    sync_service_hex::inbound::axum_router::sync_service_router(
-                        sync_service_hex::inbound::axum_router::SyncServiceRouterState {
+                    document_sync::inbound::axum_router::sync_service_router(
+                        document_sync::inbound::axum_router::SyncServiceRouterState {
                             service: state.sync_service_client.clone(),
                             authorization_state: state.authorization_state.clone(),
                         },

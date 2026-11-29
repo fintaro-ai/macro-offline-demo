@@ -83,7 +83,7 @@ const replyTarget = z.discriminatedUnion('kind', [
 // End of the LEGACY conversation schemas.
 
 // The trigger: mirrors the Rust `TriggerContext` wire shape in
-// crates/trigger_context/src/lib.rs.
+// crates/types/trigger_context/src/lib.rs.
 
 const triggerPerson = z.object({
   id: z.string().min(1),
@@ -326,7 +326,23 @@ const routineEvent = z.discriminatedUnion('event', [
       payload: z.unknown().optional(),
     }),
   }),
+  z.object({
+    event: z.literal('webhook'),
+    request: z.object({
+      body: z.string(),
+      content_type: z.string().min(1).optional(),
+    }),
+  }),
 ]);
+
+const placeWatch = z.object({
+  name: z.string().min(1),
+  latitude: z.number(),
+  longitude: z.number(),
+  radius_meters: z.number().int().positive(),
+});
+
+const placeTransition = z.enum(['arrive', 'leave']);
 
 const routineFiring = z.discriminatedUnion('type', [
   z.object({
@@ -337,6 +353,12 @@ const routineFiring = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('manual'),
     requested_at: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('location'),
+    place: placeWatch,
+    on: placeTransition,
+    reported_at: z.string().min(1),
   }),
   z.object({
     type: z.literal('event'),
@@ -354,6 +376,11 @@ const routineTrigger = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('once'),
     at: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('location'),
+    place: placeWatch,
+    on: placeTransition,
   }),
   z.object({
     type: z.literal('events'),

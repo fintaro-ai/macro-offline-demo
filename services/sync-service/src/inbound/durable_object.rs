@@ -419,7 +419,7 @@ impl SyncSession {
 
         // Broadcast initial sync to any sockets that connected before init landed.
         if let Ok(state) = self.document_state().await
-            && let Ok(snapshot) = state.export_shallow_snapshot()
+            && let Ok(snapshot) = state.export_compact_snapshot(document_id)
         {
             let awareness = self.awareness.encode_all();
             for ws in &self.state.get_websockets() {
@@ -498,6 +498,7 @@ impl SyncSession {
             Some(serde_json::from_slice(&bytes)?)
         };
 
+        let state = maybe_404!(self.document_state().await)?;
         let frontiers = match body.and_then(|request| request.version_id) {
             Some(version) => {
                 let Ok(peer) = version.peer.parse::<u64>() else {
@@ -506,14 +507,17 @@ impl SyncSession {
                 if version.counter < 0 {
                     return Ok(response(400));
                 }
-                Some(ExportMode::StateOnly(Some(Cow::Owned(
-                    loro::Frontiers::ID(loro::ID::new(peer, version.counter)),
-                ))))
+                let Some(frontiers) =
+                    state.frontiers_at_change(loro::ID::new(peer, version.counter))
+                else {
+                    return Ok(response(400));
+                };
+                Some(ExportMode::StateOnly(Some(Cow::Owned(frontiers))))
             }
             None => None,
         };
 
-        let out = maybe_404!(self.document_state().await)?
+        let out = state
             .export_snapshot(frontiers)
             .context("Couldn't export snapshot")?;
         Ok(ResponseBuilder::new().body(ResponseBody::Body(out)))
@@ -669,7 +673,7 @@ impl SyncSession {
             let snapshot = self
                 .document_state()
                 .await
-                .and_then(|state| state.export_shallow_snapshot());
+                .and_then(|state| state.export_compact_snapshot(document_id));
 
             if let Ok(snapshot) = snapshot {
                 // Size of the initial sync this connect sent — the server end
@@ -738,16 +742,19 @@ impl SyncSession {
 
         if snapshot_storage.has_snapshot().await? {
             self.maybe_set_document_id(document_id).await?;
-            // set up session storage
-            let dkv_storage = DurableKVStorage::new(self.state.storage());
-            let session_storage = Rc::new(SessionStorage::new(
-                snapshot_storage,
-                dkv_storage,
-                session_kind_from_storage_key(document_id),
-            ));
-            *self
+            // Keep bookkeeping paired with the cached document. Replacing only
+            // storage here loses unresolved rows and notification debt on HTTP.
+            let mut cached = self
                 .session_storage
-                .lock("SyncSession::session_storage set within exists") = Some(session_storage);
+                .lock("SyncSession::exists storage cache");
+            if cached.is_none() {
+                let dkv_storage = DurableKVStorage::new(self.state.storage());
+                *cached = Some(Rc::new(SessionStorage::new(
+                    snapshot_storage,
+                    dkv_storage,
+                    session_kind_from_storage_key(document_id),
+                )));
+            }
             return Ok(true);
         }
         Ok(false)

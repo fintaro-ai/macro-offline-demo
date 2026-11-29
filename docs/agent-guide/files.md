@@ -33,10 +33,18 @@ copy, and updating team/link/channel access on desktop and touch. Call-record
 permanent deletion and team sharing also use these mutations. A denied or failed
 GraphQL write must not retry through REST or report success; mixed bulk actions
 retain successful siblings. Chats can't be duplicated: the copy action skips them,
-and a bulk copy that includes one fails before any write. Restore immediately after trash and confirm the row
+and a bulk copy that includes one fails before any write. For a GraphQL delete,
+check that maintained lists stay hidden through the handoff from the optimistic
+overlay to the returned tombstone without issuing another list request. With the
+cache disabled, the write's post-commit list reads drive the same handoff.
+When a list still shows the deleted row after a minute, its overlay must stay
+until the list catches up or unmounts.
+Restore immediately after trash and confirm the row
 returns without waiting for retained deletion markers to expire, even if the
-trash's background refresh failed. A delete started after the restore request
-must still hide its row. Deletion and restore overlays distinguish entity type as
+trash's background refresh failed. Check the same restore from a sibling tab.
+A delete sent after the restore request must still hide its row, including
+when the restore arrived during the delete's access lookup. Deletion and
+restore overlays distinguish entity type as
 well as ID, so an unrelated conversation with the same ID remains visible.
 Deleting a non-owned item still only removes it from history. Forking a markdown
 history version still uses REST because GraphQL duplication copies current content.
@@ -48,11 +56,7 @@ database names and **Filter → Type → Database** narrows the list. **New →
 Database** creates and opens a database from file tabs or the folder overview;
 it is absent inside a folder because a new database starts at the root; move
 it in afterwards.
-Database rows open their database block, including Enter and Open in new split.
-Right-click (or long-press) a database for the same entity actions as other
-Drive rows: Open in new split, Rename (edit or owner), Favorite, Copy Link,
-Copy ID, Share, Move to folder and Remove from folder (owner), and Delete
-(owner). Duplicate stays omitted because databases have no duplicate API.
+Database row context menus and long-press sheets use the shared entity order: Open in new split (when available), Share, Favorite, Copy Link, Copy ID, Rename (edit or owner), Move to folder and Remove from folder (owner), then Delete (owner). Duplicate stays omitted because databases have no duplicate API.
 The owner can also drag a database or form row onto a folder (a sidebar folder
 or a folder row), or pick **Move to folder** from the database page's ⋯ menu or
 the form's title menu. A filed database or form appears in that folder's
@@ -119,7 +123,7 @@ New file/folder and import controls remain pinned.
 The Drive sidebar's import card (**Import files**, see
 [setup cards](setup-cards.md#import-from-connected-apps)) lists Notion; its
 **Import** (or a successful **Connect**) opens a new agent chat beside Drive
-that sends "Import my Notion workspace into Macro." (the agent plans with ImportFromNotion, or shows the
+that sends "Import my Notion workspace into Macro." (the agent plans with `macro.imports.notion.plan`, or shows the
 Notion connect chip first; a user on a team is first asked whether to share
 the import with the team, keep it personal, or let AI decide per page, and a
 user without a team gets a personal import without being asked). The plan
@@ -250,9 +254,7 @@ search remains available. Right-click any Drive view, the Drive folder overview,
 or a folder at any depth for **Open in new split**, **Open in current split**, and
 **Open fullscreen** (when multiple splits are open). Opening a location in a new
 split clears search and filters in the destination, leaving the original split
-unchanged. Folder menus also offer Favorite/Unfavorite, Mute/Unmute notifications
-with the shared timed-mute presets and custom time picker, Duplicate, Copy Link, Copy ID, Share, and
-owner-only Rename, Move to folder, and Delete, matching the folder's row menu in the Drive list.
+unchanged. Folder menus group available actions as open choices; Share and Favorite; Copy Link and Copy ID; owner-only Rename, Duplicate and Move to folder; Mute/Unmute notifications with timed presets and a custom time picker; then owner-only Delete. The folder's Drive row uses the same actions.
 **Duplicate** on a folder (also in its "…" menu and row menu) makes "<name> copy"
 beside it (or at the top level without edit access to its parent), copying its
 subfolders, documents, tasks, and chats; email threads filed in it stay with the
@@ -301,8 +303,11 @@ On touch devices, the folder composer uses the same bottom drawer as Task, with
 the name and tags fields; the upload area and file/folder picker buttons are hidden.
 Expanding into a split keeps the draft. Creation preserves the current location
 and offers an **Open** toast action when finished. On failure, the toast’s **Retry**
-action restores the draft, retaining any created folder and only unsuccessful uploads. Close an unused draft
-without submitting when verifying against hosted dev data. In a folder
+action restores the draft, retaining any created folder and only unsuccessful
+uploads. Keep a relevant tag-filtered list open to verify that it reads again
+after the tags commit and shows the folder. A tag save queued after the folder
+is created finishes when connectivity returns.
+Close an unused draft without submitting when verifying against hosted dev data. In a folder
 opened in its own split or an inline preview, drop files from the computer onto
 the empty state or file list, then reopen the folder to verify membership.
 Check both one file and multiple files; the nested list drop target must retain
@@ -336,6 +341,25 @@ switch from the sidebar sheet; on narrow desktop layouts the header keeps a plai
 title and navigation goes through the hamburger overlay. Location, search,
 filters, expanded folders, list focus, and scroll position are restored when
 returning from an opened file.
+
+## Fusion imports
+
+Behind `enable-fusion-import` (loading counts as off), the Drive card's
+**Import files** dialog lists **Autodesk Fusion** ("CAD designs and their
+versions"), and Settings → Integrations' Autodesk row offers **Import**
+beside Connect. With the flag off the row, the card's logo and the Settings
+Import are all absent, and the Autodesk row reads like any connector.
+**Connect Autodesk Fusion** connects the `autodesk` app. **Import**
+opens an agent chat beside Drive with "Import my Fusion designs into Macro.":
+the agent uses `ImportFromFusion` to `browse` hubs, projects and folders, asks
+which designs to bring, `import`s them, and keeps calling `sync` as
+each report says (with its `nextCursor`, or the same `itemIds` while
+`remaining` is above 0). Each Fusion item becomes one Drive file document, and
+each of its versions one version of that document, oldest first; a later
+`sync` adds only new versions. The tool renders as one row ("Browse Autodesk
+Fusion", "Import N Fusion designs", "Sync Fusion versions") whose toggle shows
+the tool's message, and never writes to Autodesk. `src/features/connector-import/browser-test/`
+covers the row with the flag on and off, on desktop and phone.
 
 ## Zooming opened images
 
@@ -375,7 +399,10 @@ header exposes **Download** on desktop, phone, and tablet. The file menu uses
 the same action. Video routes also expose it in their header; channel videos
 expose it over the player on hover or keyboard focus (always visible on touch)
 and in the expanded viewer. Linked video cards also offer Download in their
-preview header without opening the file.
+preview header without opening the file. An email attachment chip's download
+segment saves the attachment under its original name, without filing a Drive
+copy, in the browser and in the desktop, iOS and Android apps. It hands off
+like the action below but shows no progress, Cancel or Retry.
 
 - Click Download once. The control shows preparation progress when the server
   provides a length, disables repeat clicks, and offers Cancel. Browser users
@@ -393,7 +420,9 @@ preview header without opening the file.
   for another attempt and does not report success.
 - Installed iOS binaries without the optional file-export bridge use the system
   share sheet for saving too. After a slow preparation, tap **Save file** to open
-  it, then choose Save to Files or another available system action. The dedicated
+  it, then choose Save to Files or another available system action. An email
+  attachment chip has no button of its own to tap again, so its **File ready**
+  notice carries the **Save file** button. The dedicated
   save picker becomes available when the new native binary ships.
 - Change files or close the viewer during preparation: the old request must stop
   and must not save a late response. Close the expanded viewer with Escape and
@@ -451,3 +480,42 @@ end toast, and the uploaded tree in Drive. To check resuming, reload during
 **Processing**, open a second tab of the same account, and keep a tab of that
 account open while another sends a folder. Delete the uploaded folders
 afterwards.
+
+## Redesigned Drive workspace (`enable-drive-redesign`)
+
+When the `enable-drive-redesign` feature flag is active (defaults on in local
+development, off in deployed environments), Drive mounts a rebuilt desktop and
+touch workspace via `drive-redesign-entry.tsx` (FE-70) while leaving the
+existing workspace intact when the flag is off.
+
+- **Unified browsing**: **My Drive** defaults to **Browse** mode (top-level
+  owned folders alongside unfiled files, with **Folders first** ordering) and
+  offers a one-click **All files** flat view. **Shared with me** surfaces
+  shared folders alongside shared files, and the sidebar splits **My folders**
+  from **Shared folders** with drag-and-drop spring-loaded auto-expand and
+  hover `+` subfolder creation.
+- **View modes & navigation**: Desktop switches between **List** (with inline
+  folder disclosure up to 3 levels deep and **Recent** time buckets), two-band
+  **Grid** (**Folders** + **Files** cards), and Finder-style **Miller Columns**
+  with a right-hand file preview column. Drop-target breadcrumbs collapse deep
+  trails with an overflow menu and keep **Search** and **Filters** available
+  inside folders, with a **Search all of Drive** escape hatch and dismissible
+  active filter chips.
+- **Quick Look, inline editing, Trash, & Undo**: Press `Space` on any item to
+  toggle the **Quick Look / Details** inspector pane (`Preview` + `Details`).
+  `Cmd/Ctrl+Shift+N` creates folders inline, `F2` renames inline (selecting
+  only the filename stem before the extension), and **Move**, **Rename**, and
+  **Move to Trash** record entries in an undo stack (`Cmd/Ctrl+Z` or toast
+  **Undo**). Dedicated **Starred** (`/app/drive/starred`) and **Trash**
+  (`/app/drive/trash`) views support one-click **Restore**, **Delete forever**,
+  and **Empty Trash**, plus a sidebar Trash drop target.
+- **Touch / mobile**: Phone and tablet devices get a dedicated floating header
+  with location title, expandable folder-scoped search, List/Grid toggle,
+  universal Sort & Filter drawer (available inside folders), scrollable touch
+  breadcrumbs, 44px+ rows/cards, and bottom item action sheets with inline
+  rename.
+
+Verification: run the backend-free Playwright regression suite with
+`bunx playwright test --config src/features/drive-view/browser-test/playwright.config.ts`
+from `apps/web`, and verify live persistence on a seeded local stack with
+`enable-drive-redesign` on and off.

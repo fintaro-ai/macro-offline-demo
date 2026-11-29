@@ -10,7 +10,7 @@ use axum::{
     routing::post,
 };
 use email::domain::mailbox::watches::{WatchHint, WatchNotification};
-use email_api_client::domain::models::ProviderId;
+use email_api_client_core::models::ProviderId;
 use serde::Deserialize;
 use uuid::Uuid;
 

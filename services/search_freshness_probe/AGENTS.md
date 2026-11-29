@@ -58,7 +58,7 @@ dedicated probe user. Required, no fallback. `ENVIRONMENT` picks the gateway
 
 ## Checks
 
-- `cargo test -p search_freshness_probe` (no database needed; `SQLX_OFFLINE=true`)
+- `cargo test -p search_freshness_probe` (`SQLX_OFFLINE` unset; no database needed)
 
 ## Gotchas
 

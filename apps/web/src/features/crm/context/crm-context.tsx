@@ -20,6 +20,7 @@ export type ActivityFilters = {
   clear(): void;
 };
 
+import type { CrmContactPhone } from '../core/contact';
 import type {
   CrmDisplayOptions,
   CrmListColumnId,
@@ -33,7 +34,11 @@ import type { MergeCommands, MergeRecordType } from '../core/merge';
 import type { CrmActivityTab } from '../core/navigation';
 import type { Pipeline } from '../core/pipeline';
 import type { PipelineEntryRecord } from '../core/pipeline-entry';
-import type { CrmRecordScope, CrmTaskRecord } from '../core/record';
+import type {
+  CrmRecordRef,
+  CrmRecordScope,
+  CrmTaskRecord,
+} from '../core/record';
 import type {
   BlockedDomainsSource,
   CompanyContactsFilter,
@@ -114,6 +119,8 @@ export type CrmContext = {
     type: 'company' | 'contact';
     id: string;
   }): Promise<boolean>;
+  /** Starts an agent chat with the record mentioned. */
+  askMacro(record: CrmRecordRef): void;
   createNavigation(): {
     splitId: string | undefined;
     openWithSplit(
@@ -285,6 +292,7 @@ export type CrmContext = {
     filter: Accessor<CompanyContactsFilter | undefined>
   ): CompanyContactsSource;
   createContactSource(id: Accessor<string>): ContactSource;
+  createContactPhones(id: Accessor<string>): CrmQuery<CrmContactPhone[]>;
   createTeamSource(): TeamSource;
   createTeamConfigSource(): TeamConfigSource;
   createBlockedDomains(): BlockedDomainsSource;
@@ -293,14 +301,15 @@ export type CrmContext = {
   createPersonalViews(): PersonalViewsSource;
   createTeamViews(): TeamViewsSource;
   createLists(teamId: Accessor<string | undefined>): ListsSource;
-  createCompany(): CrmMutation<
-    { name: string; domain?: string },
-    { id: string }
-  >;
+  createCompany(
+    allowQueue?: boolean
+  ): CrmMutation<{ name: string; domain?: string }, { id?: string }>;
   createCompanyImporter(): CompanyImporter;
-  createContact(): CrmMutation<
+  createContact(
+    allowQueue?: boolean
+  ): CrmMutation<
     { companyId?: string; name: string; email?: string },
-    { id: string }
+    { id?: string }
   >;
   renameCompany(): CrmMutation<{ companyId: string; name: string }>;
   renameContact(): CrmMutation<{
@@ -323,6 +332,10 @@ export type CrmContext = {
   }>;
   hideCompany(): CrmMutation<{ companyId: string; hidden: boolean }>;
   hideContact(): CrmMutation<{ contactId: string; hidden: boolean }>;
+  setContactPhones(): CrmMutation<
+    { contactId: string; phones: string[] },
+    CrmContactPhone[]
+  >;
   setEmailSync(): CrmMutation<{ companyId: string; emailSync: boolean }>;
 };
 const Context = createContext<CrmContext>();

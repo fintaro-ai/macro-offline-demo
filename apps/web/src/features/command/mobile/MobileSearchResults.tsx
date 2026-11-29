@@ -20,6 +20,7 @@ import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component
 import { toast } from '@core/component/Toast/Toast';
 import type { QuickAccessItem } from '@core/context/quickAccess';
 import { useIsAuthenticated, useUserId } from '@core/context/user';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { useOpenDirectMessage } from '@core/util/open-direct-message';
 import { isTransientRequestError } from '@core/util/request-error';
@@ -32,6 +33,7 @@ import {
   type SearchLocation,
 } from '@entity';
 import { Telemetry } from '@macro-inc/observability';
+import { useVerifiedDocuments } from '@queries/soup/graphql/verify-documents';
 import { useDatabaseDiscoverySync } from '@queries/storage/databases';
 import { Button, CommandMenuListItem } from '@ui';
 import {
@@ -49,6 +51,7 @@ import { useUniversalInputEnabled } from '../../universal-input/use-universal-in
 import { ItemDisplay } from '../CommandItem';
 import { searchIndexCategory } from '../category-search-filters';
 import { commandSearchResultKey } from '../contact-items';
+import { featuredCommandDocumentIds } from '../core/featured-documents';
 import {
   type EntitySearchCategory,
   useEntitySearch,
@@ -142,6 +145,10 @@ function MobileNameResults(props: {
     discard: source.hasAuthoritativeError,
   });
   const items = results.items;
+  // The rows shown, which after Back keep their saved order.
+  useVerifiedDocuments(() =>
+    featuredCommandDocumentIds(items(), props.query())
+  );
   const restoration = createSearchScrollRestoration({
     key: 'mobileSearch.nameScroll',
     accountId: () => props.accountId,
@@ -227,7 +234,10 @@ function MobileNameResults(props: {
   };
   return (
     <div
-      ref={setContainer}
+      ref={(element) => {
+        setContainer(element);
+        followContentInsetBottom(element);
+      }}
       onWheel={restoration.cancel}
       onTouchStart={restoration.cancel}
       onPointerDown={restoration.cancel}
@@ -387,7 +397,10 @@ function MobileFullTextResults(props: {
   };
   return (
     <div
-      ref={setContainer}
+      ref={(element) => {
+        setContainer(element);
+        followContentInsetBottom(element);
+      }}
       role="region"
       aria-label={t('commandMenu.searchResults')}
       onScroll={loadMoreNearEnd}

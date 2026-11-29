@@ -10,11 +10,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use agent::structured_output::{DynamicSchema, dynamic_structured_completion};
-use agent::{Message, PredefinedModel};
 use agent_code_mode::domain::symbol_reference;
 use agent_egress::outbound::macro_mcp::MacroApiTokenSigner;
-use code_execution::domain::{
+use agent_loop::structured_output::{DynamicSchema, dynamic_structured_completion};
+use agent_loop::{Message, PredefinedModel};
+use code_execution_core::{
     CheckError, ExecuteRequest, Outcome, ProgramChecker, ProgramExecutor, ProgramImports,
     RunEnvironment, SdkEndpoints, SourceFile, Unattended, operations, sdk_declaration_files,
     sdk_declarations,
@@ -327,14 +327,22 @@ impl<Credentials: RoutineCredentials> RoutineCode for SdkRoutineCode<Credentials
         let environment = RunEnvironment {
             token,
             trace_headers: crate::code_mode::trace_headers(),
-            endpoints: self.endpoints.clone(),
+            // A dry run's credential signs the dry-run scope.
+            endpoints: crate::code_mode::run_endpoints(&self.endpoints, run.dry_run),
             session_id: None,
             execution_id: None,
             unattended: Some(Unattended {
                 arguments,
                 dry_run: run.dry_run,
             }),
-            egress: self.egress.egress(owner).await,
+            egress: self
+                .egress
+                .egress_for(
+                    owner,
+                    run.dry_run
+                        .then_some(agent_correlation::scope::SessionScope::DryRun),
+                )
+                .await,
         };
         let (progress, mut updates) = tokio::sync::mpsc::channel(512);
         let started = Instant::now();

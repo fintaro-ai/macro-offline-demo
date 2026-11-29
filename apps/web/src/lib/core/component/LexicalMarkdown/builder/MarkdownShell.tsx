@@ -49,6 +49,7 @@ import {
   createFilesReadyHandler,
   getDragDropPosition,
 } from '../utils/fileUploadUtils';
+import { $enterContinuesList } from './enterKeyUtils';
 import { MarkdownShellContent } from './MarkdownShellContent';
 import type { EditorBuilder, EditorComponentProps } from './types';
 
@@ -162,6 +163,9 @@ export const MarkdownShell: Component<MarkdownShellProps> = (props) => {
           Object.defineProperty(e, 'shiftKey', { value: false });
           return false;
         }
+        // Single-line editors have no list handling: a pasted list there
+        // keeps the field's own Enter.
+        if (!builderConfig.singleLine && $enterContinuesList(e)) return false;
         const captured = onEnter(e, markdownState());
         if (captured) {
           e.preventDefault();
@@ -297,6 +301,8 @@ export const MarkdownShell: Component<MarkdownShellProps> = (props) => {
               showOpenTabs={builderConfig.mentions?.showOpenTabs}
               entities={builderConfig.mentions?.entities}
               users={builderConfig.mentions?.users}
+              agents={builderConfig.mentions?.agents}
+              onAgentMention={builderConfig.mentions?.onAgentMention}
               transformUsers={builderConfig.mentions?.transformUsers}
               onUserMention={builderConfig.mentions?.onUserMention}
               onDocumentMention={builderConfig.mentions?.onDocumentMention}

@@ -327,6 +327,31 @@ describe('coordinator runtime protocol', () => {
     );
   });
 
+  it('accepts only the row shapes the engine knows', () => {
+    const request = {
+      filters: {},
+      sortMethod: 'UPDATED_AT',
+      sortDirection: 'DESC',
+      limit: 20,
+      baseline: [],
+      liveQuery: {
+        id: 'view',
+        document: 'fragment Item on GraphqlSoupChannel { id }',
+        fragmentName: 'Item',
+      },
+    };
+    const valid = (row: unknown) =>
+      isCacheRequest({
+        id: 1,
+        kind: 'entity-filter',
+        request: { ...request, liveQuery: { ...request.liveQuery, row } },
+      });
+    expect(valid('channel-list')).toBe(true);
+    expect(valid(undefined)).toBe(true);
+    expect(valid('document-list')).toBe(false);
+    expect(valid(1)).toBe(false);
+  });
+
   it('validates Mail pages and reads through a position', () => {
     const request = {
       filters: {},
@@ -367,6 +392,57 @@ describe('coordinator runtime protocol', () => {
         baseline: Array(5001).fill(baseline[0]),
       })
     ).toBe(false);
+  });
+
+  it('validates streamed sync requests', () => {
+    const args = {
+      url: 'https://api.example.test/items/soup/graphql/stream',
+      headers: { 'x-macro-mail-cache-profile': 'v2' },
+      pass: 'second',
+      maxPages: 20,
+      calendar: { timeZone: 'Europe/Berlin' },
+      completedSince: '2026-11-01T00:00:00.000Z',
+      skipLanes: ['email-older'],
+      queries: { SoupBackfill: 'query SoupBackfill { user { id } }' },
+    };
+    const valid = (value: unknown) =>
+      isCacheRequest({ id: 1, kind: 'sync-start', args: value });
+    expect(valid(args)).toBe(true);
+    expect(
+      valid({
+        url: args.url,
+        headers: {},
+        pass: 'first',
+        maxPages: 0,
+        queries: {},
+      })
+    ).toBe(true);
+    expect(isCacheRequest({ id: 1, kind: 'sync-stop' })).toBe(true);
+    expect(isCacheRequest({ id: 1, kind: 'sync-state' })).toBe(true);
+    for (const invalid of [
+      { ...args, url: 'file:///stream' },
+      { ...args, headers: { bad: 1 } },
+      { ...args, pass: undefined },
+      { ...args, pass: 'third' },
+      { ...args, maxPages: -1 },
+      { ...args, extra: true },
+      { ...args, lanes: [] },
+      { ...args, calendar: { timeZone: '' } },
+      { ...args, calendar: { timeZone: 'UTC', coverage: [] } },
+      { ...args, completedSince: 5 },
+      { ...args, skipLanes: ['Tasks'] },
+      { ...args, skipLanes: Array(257).fill('tasks') },
+      { ...args, queries: undefined },
+      { ...args, queries: { SoupBackfill: 1 } },
+      {
+        ...args,
+        queries: Object.fromEntries(
+          Array.from({ length: 65 }, (_, index) => [`Q${index}`, 'query'])
+        ),
+      },
+    ]) {
+      expect(valid(invalid)).toBe(false);
+    }
   });
 
   it('validates calendar range, commit, and uncertain-event requests', () => {

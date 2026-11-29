@@ -2,18 +2,15 @@ use std::sync::Arc;
 
 use analytics_client::AnalyticsClient;
 use axum::extract::FromRef;
-use channels::{
-    domain::{
-        service::ChannelServiceImpl,
-        side_effects::{ChannelSideEffectService, SpawnedChannelEventDispatcher},
-    },
-    outbound::{
-        connection_gateway_realtime::ConnectionGatewayChannelRealtimePublisher,
-        contacts_dispatcher::ContactsChannelDispatcher,
-        notification_sender::NotificationChannelSender,
-        pg_channel_reference_share_permissions::PgChannelReferenceSharePermissions,
-        pg_channels_repo::PgChannelsRepo, pg_side_effect_context::PgChannelSideEffectContext,
-    },
+use channels::domain::{
+    service::ChannelServiceImpl,
+    side_effects::{ChannelSideEffectService, SpawnedChannelEventDispatcher},
+};
+use channels_outbound::{
+    connection_gateway_realtime::ConnectionGatewayChannelRealtimePublisher,
+    contacts_dispatcher::ContactsChannelDispatcher, notification_sender::NotificationChannelSender,
+    pg_channel_reference_share_permissions::PgChannelReferenceSharePermissions,
+    pg_channels_repo::PgChannelsRepo, pg_side_effect_context::PgChannelSideEffectContext,
 };
 use contacts::{
     domain::{list_writes::ListWritesGate, service::SqsContactsIngress},
@@ -26,7 +23,7 @@ pub(crate) type GatedContactsIngress = ListWritesGate<
     feature_flags::outbound::posthog::PostHogFeatureFlags,
 >;
 use entity_access::domain::service::EntityAccessServiceImpl;
-use entity_access::outbound::PgAccessRepository;
+use entity_access_outbound::PgAccessRepository;
 use foreign_entity::domain::service::ForeignEntityServiceImpl;
 use foreign_entity::outbound::pg_foreign_entity_repo::PgForeignEntityRepo;
 use github::domain::service::GithubLinkServiceImpl;
@@ -50,10 +47,9 @@ use macro_env::Environment;
 use macro_env_var::env_var;
 use macro_event_broker::{KafkaEventPublisher, MacroEventBrokerService};
 use native_app_service::{domain::service::NativeAppServiceImpl, outbound::DefaultBundleFetcher};
-use notification::outbound::queue::SqsQueue;
-use notification::{
-    domain::service::SqsNotificationIngress, outbound::rate_limit::RedisRateLimitAdapter,
-};
+use notification::domain::service::SqsNotificationIngress;
+use notification_outbound::queue::SqsQueue;
+use notification_outbound::rate_limit::RedisRateLimitAdapter;
 use rate_limit::domain::service::RateLimitServiceImpl;
 use referral::{domain::service::ReferralServiceImpl, outbound::pg_referral_repo::PgReferralRepo};
 use remote_env_var::LocalOrRemoteSecret;
@@ -68,7 +64,6 @@ use system_status::{
         pg_system_status_repo::PgSystemStatusRepo,
     },
 };
-use tokio_util::task::TaskTracker;
 use user_language::{
     domain::service::UserLanguageServiceImpl, outbound::pg_user_language_repo::PgUserLanguageRepo,
 };
@@ -80,7 +75,7 @@ use cursor_api_key::cipher::CursorApiKeyCipher;
 
 pub(crate) type NotificationIngressType = SqsNotificationIngress<SqsQueue>;
 pub(crate) type AuthenticationEventBroker =
-    MacroEventBrokerService<KafkaEventPublisher, TaskTracker>;
+    MacroEventBrokerService<KafkaEventPublisher, macro_event_broker::TrackedSpawner>;
 
 pub(crate) type ChannelServiceType = ChannelServiceImpl<
     PgChannelsRepo,
@@ -123,6 +118,9 @@ pub(crate) type SubscriptionStatusServiceType =
         StripePlanGatewayType,
     >;
 
+pub(crate) type SubteamServiceType = teams::domain::subteam::service::SubteamServiceImpl<
+    teams::outbound::subteam_repo::PgSubteamRepository,
+>;
 pub(crate) type DomainNoticeServiceType = teams::domain::domain_notice::DomainNoticeServiceImpl<
     teams::outbound::colleague_directory::ContactsColleagueDirectory<
         contacts::domain::list_reads::FlaggedContactReads<
@@ -143,7 +141,7 @@ pub(crate) type DomainNoticeServiceType = teams::domain::domain_notice::DomainNo
 pub(crate) type TeamsServiceType = teams::domain::team_service::TeamServiceImpl<
     teams::outbound::team_repo::TeamRepositoryImpl,
     teams::outbound::customer_repo::CustomerRepositoryImpl,
-    ChannelServiceType,
+    crate::outbound::team_channels::ChannelServiceTeamChannels<ChannelServiceType>,
     UserRolesAndPermissionsServiceImpl<MacroDB>,
     NotificationIngressType,
     teams::outbound::crm_enqueuer::SqsCrmEnqueuer,
@@ -151,7 +149,7 @@ pub(crate) type TeamsServiceType = teams::domain::team_service::TeamServiceImpl<
     teams::outbound::team_analytics::AnalyticsClientTeamAnalytics,
     teams::outbound::contacts_enqueuer::ContactsIngressEnqueuer<GatedContactsIngress>,
     AuthenticationEventBroker,
-    AiBillingServiceType,
+    teams::outbound::billing_seats::BillingOpenSeatRelease<AiBillingServiceType>,
     crate::outbound::team_owned_entity_cleanup::TeamOwnedEntityCleanupAdapter<
         bots::outbound::pg_bots_repo::PgBotsRepo,
         entity_registry::EntityRegistryServiceImpl<entity_registry::PgEntityRegistryRepository>,
@@ -239,6 +237,10 @@ pub(crate) type TeamAgentsServiceType = team_agents::domain::service::TeamAgentS
         NotificationIngressType,
         team_agents::outbound::pg_team_agents_repo::PgTeamAgentsRepo,
     >,
+    team_agents::domain::inbox::InboxService<
+        team_agents::outbound::pg_agent_inboxes::PgAgentInboxes,
+        team_agents::outbound::email_service_mailboxes::EmailServiceMailboxes,
+    >,
 >;
 
 pub(crate) type FavoritesServiceType = favorites::domain::service::FavoritesServiceImpl<
@@ -319,6 +321,7 @@ pub(crate) struct ApiContext {
     pub user_roles_and_permissions_service: Arc<UserRolesAndPermissionsServiceImpl<MacroDB>>, // Note: since FromRef doesn't support generics we have to specify the concrete types here
     pub teams_service: Arc<TeamsServiceType>,
     pub domain_notice_service: Arc<DomainNoticeServiceType>,
+    pub subteam_service: Arc<SubteamServiceType>,
     pub channel_service: Arc<ChannelServiceType>,
     pub channel_messages: Arc<dyn messages::domain::api::MessageCommands>,
     pub favorites_service: Arc<FavoritesServiceType>,
@@ -343,9 +346,13 @@ pub(crate) struct ApiContext {
     pub stripe_inbox: Arc<StripeInboxType>,
     /// Invites and removes agent teammates, and issues their enrollments.
     pub team_agents_service: Arc<TeamAgentsServiceType>,
+    /// The signed Brain Email fixture on its dedicated local database.
+    pub brain_mailbox: Option<crate::outbound::brain_mailbox_fixture::BrainMailboxState>,
     /// AI allowances, credits, and overage
     pub ai_billing_service: Arc<AiBillingServiceType>,
     pub ai_payment_gateway: Arc<ai_billing::outbound::StripePaymentGateway>,
+    /// User-specific availability for the IMAP provider in the inbox chooser.
+    pub email_connection_flags: Option<feature_flags::outbound::posthog::PostHogFeatureFlags>,
     /// Whether Gmail link consent requests the Google Calendar scope.
     pub calendar_scope_enabled: bool,
     /// Google's OAuth authorization endpoint, where a Gmail link sends the browser.

@@ -43,7 +43,7 @@ once there is more than one thing), an entity's comments, a task assignment, a
 pull request, a calendar event, an access request or grant, or an agent session.
 A top-level message that mentions you has its own row, with its thread; an
 entity's comments stay on one row even when one mentions you. The server decides
-all of this (`crates/notification_inbox/src/domain/rows.rs`), so live updates and
+all of this (`crates/notifications/notification_inbox/src/domain/rows.rs`), so live updates and
 reads stack the same way. A row shows who it is from (an avatar, an initial for a
 sender known only by name such as an email's, or the kind of notification for a
 reminder), with a badge on the avatar's corner saying what kind it is, in the theme's color for
@@ -457,10 +457,11 @@ up", with the failure reason the computer's status shows). They carry the
 computer id, name, and outcome; opening one reopens that computer's setup
 dialog on Bring your AI (see the Macro computers walkthrough in
 [settings.md](settings.md)). An agent teammate's computer notifies its
-inviter with the agent instead (`agent { userId, name }`): "<name> is ready",
-with **Message <name>** and, for owners and admins, **Connect Claude plan**, or
-"<name> couldn't be set up" with **Retry**; opening it goes to the DM or to
-Team → Members (see Agent teammates in [settings.md](settings.md)).
+inviter with the agent instead (`agent { userId, name }`). **<name> is ready**
+appears in the inbox and opens the DM. A failed setup shows
+**<name> couldn't be set up** with **Retry** in the in-app notice and opens
+**Team → Members** from the inbox. See [Agent teammates](settings.md#agent-teammates)
+for invite progress and the Claude action in the DM.
 
 ## Pings
 
@@ -591,10 +592,15 @@ their own ring and never use these sounds. Only unseen notifications play,
 notifications within 1.5 s of a sound share it, and only the Macro tab the
 person last focused or touched plays, so several tabs ding once. Closing that
 tab hands sound back to the others until one is focused. Mouse, touch, Enter,
-and Space activation unlock audio even while sounds are off, so enabling a
-sound setting also unlocks playback. A cue that cannot resume audio within
-250 ms stays silent rather than playing on a later gesture. Notification sounds
-use the system-default output; call cues follow the selected call speaker.
+and Space activation unlock audio only while notification sounds are on for
+this person on this device; turning them on unlocks within that tap, and a
+change saved in another tab applies here too. With sounds off, taps start no
+audio at all; a preview plays, then lets audio suspend. Audio also suspends
+while the page is hidden (another app or tab, the iOS app in the background)
+once the last cue ends, and resumes for the next sound or tap. A cue that
+cannot resume audio within 250 ms stays silent rather than playing on a later
+gesture. Notification sounds use the system-default output; call cues follow
+the selected call speaker.
 
 When Macro plays a sound for a notification, its browser or macOS alert is
 sent silent so the person hears one sound. macOS builds older than the
@@ -615,7 +621,9 @@ Mobile push sent while the app is not open is unchanged.
 The backend-free desktop/phone regression drives the real settings section,
 persistence, previews, and delivery through a stand-in notification feed:
 `bunx playwright test --config src/features/notification-sounds/browser-test/playwright.config.ts`
-(from `apps/web`). To check real delivery, turn sounds on, click anywhere in
+(from `apps/web`). It also checks that taps start no `AudioContext` while
+sounds are off, that one runs once they are on, and that it suspends while
+the page is hidden and when a stand-in call ends. To check real delivery, turn sounds on, click anywhere in
 Macro, and trigger a mention from another session; then turn Mentions off and
 check that the next mention is quiet.
 

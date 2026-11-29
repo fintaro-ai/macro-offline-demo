@@ -199,10 +199,44 @@ This browser flow must not open a native authentication session. Verify the
 redirect separately from provider completion; arbitrary development hostnames
 are not on the hosted OAuth redirect allowlist.
 
+## Native first screen and browser sign-up
+
+Signed out, the iOS and Android apps open on `/welcome`: `Welcome to Macro`
+with `Create new account` and `Log in` (`/login`; iOS keeps
+`Continue with Apple` there). Native `/signup` shows the same screen, and
+native `/onboarding` redirects to `/`.
+
+`Create new account` opens the web sign-up in the system browser at
+`https://www.macro.com/app/signup?app_challenge=…&app_handoff=…` (the
+development build uses `dev.macro.com`, which the app claims as its own link,
+so start the browser leg of a dev test from a browser). The app keeps the
+verifier of that challenge. The browser first ends any session it holds
+(only `/signup` takes a challenge, and the parameters leave the URL), so
+the account the app receives is the one signed in there; if it can't, the
+tab signs up without handing back. The browser tab then runs the normal sign-up and
+onboarding, plan step included; where it would enter the web app (onboarding
+finished, or an account that already existed), it shows `Your workspace is
+ready.` with `Open Macro`, a `macro:///login?token=…&app_handoff=…` link to a
+one-time code bound to the challenge (`POST /session`). `/login` redeems it
+with the verifier (`POST /session/login`) and enters the app. `Use a different
+account` signs the browser out in place and returns to sign-up. The code is
+minted ahead, again every four minutes, and a second after each tap, so
+tapping again works; a hidden tab mints only once it is shown again. The
+browser tab remembers the app in sessionStorage for a day; other tabs sign up
+normally.
+
+Check: tap `Create new account`, sign up in the browser, tap `Open Macro`,
+allow `Open in Macro?`, and land in the app signed in, both with the app still
+running and after force-quitting it. Tapping `Open Macro` a second time after
+a sign-in must not sign the app out. Traces: `auth.app_signup.start` (app),
+`auth.app_handoff.mint` (browser) and `auth.app_handoff.redeem` (app) share
+`auth.app_handoff.id`. The browser leg on its own: the onboarding fixture's
+`?app` and `?view=app`; the first screen: the auth fixture's `?page=welcome`.
+
 ## Native iOS 27
 
-The native welcome screen offers `Create new account` and `Log into existing
-account` before the login form. Startup and background/foreground resume work
+The native welcome screen offers `Create new account` and `Log in` before the
+login form. Startup and background/foreground resume work
 with the scene lifecycle enabled; Macro remains single-window on iPhone and
 iPad. The iPad welcome screen can show an `Optimized for iPhone` notice.
 Mobile resume is delivered per window, independently of ordinary focus changes.
@@ -240,8 +274,7 @@ If a signed-out page shows the bottom `Login` / `Sign Up` banner, both buttons
 must sit above Android's navigation bar. Verify that `Login` is tappable with
 three-button navigation as well as gesture navigation.
 
-The Android welcome screen also offers `Create new account` and `Log into existing
-account`. Google sign-in opens a system browser Auth Tab; completing or canceling
+The Android welcome screen also offers `Create new account` and `Log in`. Google sign-in opens a system browser Auth Tab; completing or canceling
 returns to Macro. Cancel and retry should open a fresh attempt. Enter provider
 passwords and verification codes only in that browser, never in agent messages.
 For browsers using the Custom Tabs fallback, verify that the callback returns to
@@ -369,10 +402,13 @@ authorization, and a connection that no longer counts shows Connect.
 A failed connection-status read disables every tile until its explicit retry. Verify unknown
 status never launches a duplicate OAuth flow and continuation remains possible.
 Someone already on a team when they leave the tools step (joined by invite
-link or by domain) never sees the team step: Continue goes to the plan step, or
-finishes for a licensed member, and Back from plan returns to tools. Pending
-email invites still show on the team step for acceptance, and a team created
-there shows the **You're on <team>** confirmation. Team setup retains invite
+link) never sees the team step: Continue goes to the plan step, or finishes for
+a licensed member, and Back from plan returns to tools. Signing up never adds
+anyone to a team. Pending email invites and the team whose auto-join domain
+matches the viewer's email (**<team> is open to everyone at your company**)
+show on the team step, each with **Join**; joining, or creating a team there,
+shows the **You're on <team>** confirmation. **Settings → Team** offers the
+same domain team to a viewer with no team. Team setup retains invite
 acceptance, domain suggestions, and editable invite recipients; submitting the
 form sends real invitations.
 On the create-team form, type a workspace name and edit a teammate address,
@@ -391,7 +427,7 @@ join back on restores its earlier setting. Each switch has an info button
 beside it that explains the setting in a tooltip on hover or focus, and in a
 popover on tap on touch devices; pressing it never toggles the switch. Creating the team does not leave the step: it
 switches to the **You're on <team>** confirmation, the same panel members who
-were already on a team (auto-joined or invite-accepted) see. That panel has
+were already on a team (joined through an invite link) see. That panel has
 **Copy invite link** beside **Continue**; it copies the team's
 `/app/team-invite?link=` URL, creating the link when the team has none. Members
 who may invite (admins and owners, or anyone when non-admin invites are on) can
@@ -407,7 +443,9 @@ can be sent, the addresses stay on screen. On phones, the paired buttons stack
 full width.
 
 Members with an active or trialing license, including a license from their team,
-finish directly from the team step without visiting the plan page. The Continue
+finish directly from the team step without visiting the plan page; a licensed
+team owner instead continues to the optional demo call step (see
+[onboarding](onboarding.md#demo-call-step--apponboarding)). The Continue
 button reads "Opening your workspace…" while saving; a failed save leaves the
 team step available to retry. Checkout returns still use the plan step to confirm
 payment. Session refreshes must preserve the mounted onboarding flow so
@@ -453,6 +491,32 @@ email can open a specific step with `/app/onboarding?step=<step>` (see
 [onboarding](onboarding.md#resume-link)). The step is kept in
 localStorage for that user. A checkout return or an in-progress Google sign-up
 still wins, then saved progress, then the link.
+
+## Agent-led setup links
+
+Accounts set up by the person's own AI agent over MCP are agent-led. While
+agent-led setup is switched on (`ENABLE_AGENT_SETUP` on the MCP server), an
+MCP sign-in that created the account, or the person's first Setup tool call,
+marks the onboarding row agent-led and completes the tutorial, so
+`/app/onboarding` is never forced on them. Accounts people already had are left
+as they were.
+`GET /onboarding` exposes `agent_led_at` and `agent_client` for a first-visit
+view.
+
+The agent sends the person to `/app/connect/:app?account=<email>&expires=<unix>`
+to connect one tool (`notion`, `linear`, `slack`, `gmail`, `outlook`, or
+another connectable app slug). The page renders in the auth shell. A browser
+that never signed in to the web app (the agent's MCP sign-in doesn't) shows
+**Sign in to Macro** and returns to the link. The page refuses an account other
+than `account`, shows an expired message once `expires` has passed, and
+otherwise opens the tool's consent flow right away: Pipedream Connect for
+apps, the inbox-link redirect for `gmail` (Google) and `outlook` (Microsoft),
+both asking for mail and calendar, with no provider chooser (the inbox
+callback returns to the link). If consent never leaves the page (paywall or a
+failed start), it shows **Connect** to retry. Failures show a fixed message,
+never the provider's error text. Once connected it tells the person to go back
+to their agent. Opening a link for an app that is already connected shows the
+connected state without starting a flow.
 
 ## Public onboarding preview
 

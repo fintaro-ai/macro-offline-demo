@@ -1,14 +1,14 @@
 use std::sync::{Arc, Mutex};
 
+use ::ai_chat::domain::events::{
+    ChatCopiedMetadata, ChatCreatedMetadata, ChatDeletedMetadata, ChatMessageDeletedMetadata,
+    ChatMessageRole, ChatMessageSentMetadata, ChatPermanentlyDeletedMetadata, ChatRestoredMetadata,
+    ChatTopicEvent, ChatUpdatedMetadata,
+};
 use ::call::domain::events::{
     CallArchiveReason, CallRecordArchivedMetadata, CallRecordDeletedMetadata,
     CallRecordSummarizedMetadata, CallRecordUpdatedMetadata, CallRecordingReadyMetadata,
     CallStartedMetadata, CallTopicEvent,
-};
-use ::chat::domain::events::{
-    ChatCopiedMetadata, ChatCreatedMetadata, ChatDeletedMetadata, ChatMessageDeletedMetadata,
-    ChatMessageRole, ChatMessageSentMetadata, ChatPermanentlyDeletedMetadata, ChatRestoredMetadata,
-    ChatTopicEvent, ChatUpdatedMetadata,
 };
 use ::email::domain::events::{
     EmailEventOrigin, EmailMacroEvent, EmailTopicEvent, LinkConnectedMetadata,
@@ -37,26 +37,26 @@ use documents::domain::events::{
     DocumentSyncContentUpdatedMetadata, DocumentTopicEvent, DocumentUpdatedMetadata,
     EmailAttachmentsReleasedMetadata, InteractionReason,
 };
+use folder::domain::events::{
+    ProjectCreatedMetadata, ProjectDeletedMetadata, ProjectPermanentlyDeletedMetadata,
+    ProjectRestoredMetadata, ProjectTopicEvent, ProjectUpdatedMetadata, ProjectUploadedMetadata,
+};
 use macro_event_broker::{Event, EventBrokerError, MacroEvent as _, MessageParts};
 use macro_event_topics::{
     MacroCalendarTopic, MacroCallsTopic, MacroChannelsTopic, MacroChatsTopic, MacroDocumentsTopic,
     MacroEmailTopic, MacroProjectsTopic, MacroPropertiesTopic, Topic as _,
 };
 use macro_user_id::user_id::MacroUserIdStr;
-use model::document::FileType;
 use model_owner::Owner;
-use models_properties::{
-    DataType, EntityType, PropertyOwner, service::property_option::PropertyOptionValue,
-};
-use projects::domain::events::{
-    ProjectCreatedMetadata, ProjectDeletedMetadata, ProjectPermanentlyDeletedMetadata,
-    ProjectRestoredMetadata, ProjectTopicEvent, ProjectUpdatedMetadata, ProjectUploadedMetadata,
-};
 use properties::domain::events::{
     EntityPropertiesClearedMetadata, EntityPropertyDeletedMetadata, EntityPropertyUpdatedMetadata,
     PropertyCreatedMetadata, PropertyDeletedMetadata, PropertyOptionCreatedMetadata,
     PropertyOptionDeletedMetadata, PropertyOptionUpdatedMetadata, PropertyTopicEvent,
 };
+use properties_types::{
+    DataType, EntityType, PropertyOwner, service::property_option::PropertyOptionValue,
+};
+use shared_types::document::FileType;
 use uuid::Uuid;
 
 use messages::domain::models::MessageParent;
@@ -868,6 +868,7 @@ fn message_event_cases() -> Vec<(MessageTopicEvent, MessageEventDescription)> {
     let channel = MessageParent::Channel(CHANNEL_ID);
     let document = MessageParent::parse("document", "doc-1").unwrap();
     let posted = |parent: MessageParent| MessagePostedMetadata {
+        visibility: Default::default(),
         parent,
         message_id: MESSAGE_ID,
         thread_id: None,
@@ -1355,6 +1356,7 @@ fn property_event_cases() -> Vec<(PropertyTopicEvent, PropertyEventDescription<'
             PropertyTopicEvent::OptionCreated(PropertyOptionCreatedMetadata {
                 option_id: PROPERTY_OPTION_ID,
                 property_definition_id: PROPERTY_DEFINITION_ID,
+                owner: None,
                 actor_user_id: actor_user_id.clone(),
                 value: PropertyOptionValue::String("Open".to_string()),
                 color: None,
@@ -1369,6 +1371,7 @@ fn property_event_cases() -> Vec<(PropertyTopicEvent, PropertyEventDescription<'
             PropertyTopicEvent::OptionUpdated(PropertyOptionUpdatedMetadata {
                 option_id: PROPERTY_OPTION_ID,
                 property_definition_id: PROPERTY_DEFINITION_ID,
+                owner: None,
                 actor_user_id: actor_user_id.clone(),
                 value: PropertyOptionValue::String("Done".to_string()),
                 color: Some("#ffffff".to_string()),
@@ -1383,6 +1386,7 @@ fn property_event_cases() -> Vec<(PropertyTopicEvent, PropertyEventDescription<'
             PropertyTopicEvent::OptionDeleted(PropertyOptionDeletedMetadata {
                 option_id: PROPERTY_OPTION_ID,
                 property_definition_id: PROPERTY_DEFINITION_ID,
+                owner: None,
                 actor_user_id: actor_user_id.clone(),
                 value: PropertyOptionValue::String("Done".to_string()),
             }),
@@ -1867,6 +1871,7 @@ fn agent_session_lifecycle_decodes_and_routes_by_session() {
     let identity = SessionIdentity {
         session_id: id,
         session_name: "Indexed session".into(),
+        visibility: Default::default(),
         bot_id: serde_json::from_value(serde_json::json!(Uuid::from_u128(2))).unwrap(),
         bot_name: "Agent".into(),
         owner_id: user_id(),
@@ -2937,7 +2942,7 @@ async fn a_settled_session_never_holds_the_reread_its_next_turn_needs() {
             action_id: serde_json::from_value(serde_json::json!(Uuid::from_u128(3))).unwrap(),
             actor: None,
             announcement_message_id: None,
-            stop_reason: "end_turn".into(),
+            stop_reason: ::agent_session::domain::events::AgentTurnStopReason::EndTurn,
             queued_remaining: 0,
         })
     });

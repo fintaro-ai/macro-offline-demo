@@ -64,7 +64,10 @@ export function AccessDenied(props: {
   );
   return (
     <Show when={!props.source.notFound()} fallback={<NotFound />}>
-      <Unauthorized noun={props.noun}>
+      <Unauthorized
+        noun={props.noun}
+        itemName={props.source.state()?.entityName ?? undefined}
+      >
         <Show when={authenticated()}>
           <div class="mt-6 flex w-full flex-col gap-3 text-sm">
             <Show

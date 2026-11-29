@@ -300,6 +300,11 @@ export type AgentConversationsDto = {
 };
 
 /**
+ * What produced the response.
+ */
+export type AgentKind = 'system_bot' | 'owned_bot' | 'teammate';
+
+/**
  * Which kind of agent a prompt is sent to.
  */
 export type AgentMode = 'chat' | 'code';
@@ -744,6 +749,53 @@ export type AgentSetModelAction = {
      * The model slug the agent should switch to.
      */
     model: string;
+};
+
+/**
+ * An agent's permissions as they apply to the caller.
+ */
+export type AgentToolPermissions = {
+    /**
+     * The agent (or persona) id.
+     */
+    agentId: BotId;
+    /**
+     * The caller may change and reset them.
+     */
+    canEdit: boolean;
+    /**
+     * The caller may tighten them.
+     */
+    canTighten: boolean;
+    /**
+     * Every catalog group with its five actions.
+     */
+    groups: Array<ToolPermissionGroup>;
+    /**
+     * Whose settings these are.
+     */
+    kind: ToolPermissionPolicyKind;
+    /**
+     * The policy's stable id.
+     */
+    policyId: ToolPermissionPolicyId;
+    /**
+     * How many operations are not always allowed.
+     */
+    restricted: number;
+    /**
+     * The saved settings.
+     */
+    rules: Array<ToolPermissionRule>;
+    /**
+     * The agent's restrictions on itself for this session, when the view is
+     * of a session.
+     */
+    sessionRules?: Array<ToolPermissionRule> | null;
+    /**
+     * The registry version the resolution used.
+     */
+    version: string;
 };
 
 /**
@@ -1911,7 +1963,7 @@ export type EmailSuggestions = {
 /**
  * The type of an entity in Macro
  */
-export type EntityType = 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+export type EntityType = 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
 
 /**
  * A plain old json error response for use with axum.
@@ -1973,6 +2025,7 @@ export type ExecutionRecord = {
      * Execution identity.
      */
     executionId: ExecutionId;
+    job?: null | JobInfo;
     /**
      * JSON returned by the program, if successful.
      */
@@ -1994,7 +2047,32 @@ export type ExecutionRecord = {
 /**
  * The recorded outcome of a program.
  */
-export type ExecutionStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out';
+export type ExecutionStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out' | 'interrupted';
+
+/**
+ * Where an export page starts: after this row.
+ */
+export type ExportCursor = {
+    /**
+     * The last row's `created_at`.
+     */
+    afterCreatedAt: string;
+    /**
+     * The last row's id.
+     */
+    afterId: string;
+};
+
+/**
+ * One page of the export.
+ */
+export type ExportPage = {
+    /**
+     * Rows in `(created_at, id)` order.
+     */
+    items: Array<FeedbackEvent>;
+    next: null | ExportCursor;
+};
 
 /**
  * The provider-side identity of an externally-served session.
@@ -2053,6 +2131,109 @@ export type ExtractInputResponse = InputSuggestions & {
      * Revision echoed from the extraction request.
      */
     revision: number;
+};
+
+/**
+ * A failed feedback request's body.
+ */
+export type FeedbackErrorBody = {
+    /**
+     * A stable code for refusals a client handles: `subject_not_in_container`,
+     * `not_agent_authored`, `id_taken`, `program_run`.
+     */
+    code?: string | null;
+    /**
+     * What went wrong.
+     */
+    message: string;
+};
+
+/**
+ * One stored row, as the eval export reads it: ratings, changes and
+ * retractions alike.
+ */
+export type FeedbackEvent = {
+    /**
+     * The bot that produced it.
+     */
+    agentBotId: string | null;
+    agentKind: null | AgentKind;
+    /**
+     * The session that produced the response.
+     */
+    agentSessionId: string | null;
+    /**
+     * The teammate account that produced it.
+     */
+    agentUserId: string | null;
+    /**
+     * Session, message parent or routine id.
+     */
+    containerId: string;
+    /**
+     * When it was written.
+     */
+    createdAt: string;
+    /**
+     * The session's harness at rating time.
+     */
+    harness: string | null;
+    /**
+     * The row's id.
+     */
+    id: string;
+    /**
+     * For a message, its parent's type.
+     */
+    messageParentType: string | null;
+    /**
+     * The session's model at rating time.
+     */
+    model: string | null;
+    /**
+     * The note.
+     */
+    note: string | null;
+    rating: null | Rating;
+    /**
+     * Session, message or run id.
+     */
+    subjectId: string;
+    /**
+     * What kind of response.
+     */
+    subjectKind: SubjectKind;
+    /**
+     * Where the response was seen.
+     */
+    surface: Surface;
+    /**
+     * The rating request's trace.
+     */
+    traceId: string | null;
+    /**
+     * The turn, for a session reply.
+     */
+    turn: number | null;
+    /**
+     * Who rated (a Macro user id).
+     */
+    userId: string;
+};
+
+/**
+ * One person's current feedback on one response.
+ */
+export type FeedbackState = {
+    /**
+     * The current note.
+     */
+    note: string | null;
+    rating: null | Rating;
+    /**
+     * When the current state was written; `None` when nothing was.
+     */
+    updatedAt: string | null;
 };
 
 /**
@@ -2166,6 +2347,37 @@ export type IntentScore = {
      * Independent probability between zero and one.
      */
     score: number;
+};
+
+/**
+ * What asking a job to stop did, as `{"outcome": ...}`.
+ */
+export type JobCancel = {
+    outcome: 'requested';
+} | {
+    outcome: 'already_settled';
+};
+
+/**
+ * A background job's facts, kept on its execution record.
+ */
+export type JobInfo = {
+    /**
+     * When it stops at the latest.
+     */
+    deadline: string;
+    /**
+     * It settled before its program ever started: nothing ran.
+     */
+    neverRan?: boolean;
+    /**
+     * When it was launched.
+     */
+    startedAt: string;
+    /**
+     * What the agent called it, shown on its card.
+     */
+    title: string;
 };
 
 /**
@@ -2283,6 +2495,32 @@ export type LogFrameDto = {
     direction: LogDirectionDto;
 };
 
+/**
+ * An operation a change would have made more permissive.
+ */
+export type LoosenedOperation = {
+    /**
+     * Its state before.
+     */
+    from: ToolPermissionState;
+    /**
+     * What it does, for a person.
+     */
+    label: string;
+    /**
+     * The raw operationId.
+     */
+    operation: string;
+    /**
+     * The SDK's spec name.
+     */
+    service: string;
+    /**
+     * Its state after.
+     */
+    to: ToolPermissionState;
+};
+
 export type MacroUserIdStr = string;
 
 /**
@@ -2360,6 +2598,42 @@ export type MonthlyWeekday = {
 };
 
 /**
+ * One person's current rating of one response in a container.
+ */
+export type MyFeedback = {
+    /**
+     * The note.
+     */
+    note: string | null;
+    /**
+     * The rating.
+     */
+    rating: Rating;
+    /**
+     * The rated session, message or run.
+     */
+    subjectId: string;
+    /**
+     * The turn, for a session reply.
+     */
+    turn: number | null;
+    /**
+     * When it was written.
+     */
+    updatedAt: string;
+};
+
+/**
+ * The caller's current ratings in one container.
+ */
+export type MyFeedbackResponse = {
+    /**
+     * One per rated response; retracted ratings are left out.
+     */
+    items: Array<MyFeedback>;
+};
+
+/**
  * Editable fields for note inference, before submission and identity resolution.
  */
 export type NoteSuggestions = {
@@ -2392,6 +2666,12 @@ export type OpenInApp = {
      */
     placement?: UiPlacement;
 };
+
+/**
+ * What an operation does to its group's data, the unit a person allows,
+ * asks about or refuses.
+ */
+export type PermissionAction = 'create' | 'read' | 'update' | 'destroy' | 'send';
 
 /**
  * The decision carried by an [`AgentPermissionAction`].
@@ -2603,6 +2883,33 @@ export type QueuedActionDto = {
      */
     prompt?: string | null;
 };
+
+/**
+ * A rating, or a change to one.
+ */
+export type RateFeedbackBody = {
+    /**
+     * A UUIDv7 the client mints per action and sends again on retry.
+     */
+    id: string;
+    /**
+     * An optional note, at most 4000 characters; empty means none.
+     */
+    note?: string | null;
+    /**
+     * Up or down.
+     */
+    rating: Rating;
+    /**
+     * Where the response was seen.
+     */
+    surface: Surface;
+};
+
+/**
+ * Thumbs up or down.
+ */
+export type Rating = 'up' | 'down';
 
 /**
  * A dispatch result; unfinished work is never reported as success.
@@ -2842,6 +3149,8 @@ export type RoutineCause = {
 } | {
     type: 'manual';
 } | {
+    type: 'location';
+} | {
     /**
      * The event.
      */
@@ -2853,7 +3162,7 @@ export type RoutineCause = {
  * Named compute tier for a managed sandbox.
  *
  * The API and database store the name. CPU, RAM, and disk live in
- * `crates/agent_harness/sandbox_sizes.json`.
+ * `crates/agents/agent_harness/sandbox_sizes.json`.
  */
 export type SandboxSize = 'small' | 'default' | 'large';
 
@@ -3025,6 +3334,25 @@ export type SessionStatusDto = {
 };
 
 /**
+ * Whether a session answers unmentioned replies in the thread it was started from.
+ */
+export type SessionThreadRepliesResponse = {
+    /**
+     * The caller may pause or resume it: edit access to the session.
+     */
+    canChange: boolean;
+    /**
+     * The session was started from a thread. Only such a session answers replies there, so
+     * only it can be paused.
+     */
+    fromThread: boolean;
+    /**
+     * The agent answers only messages that mention it.
+     */
+    paused: boolean;
+};
+
+/**
  * Request body for archiving or unarchiving an agent session.
  */
 export type SetAgentSessionArchivedRequest = {
@@ -3032,6 +3360,16 @@ export type SetAgentSessionArchivedRequest = {
      * Archive the session, or restore it.
      */
     archived: boolean;
+};
+
+/**
+ * Pause or resume a session's unmentioned thread replies.
+ */
+export type SetSessionThreadRepliesRequest = {
+    /**
+     * Answer only messages that mention the agent, or resume answering replies.
+     */
+    paused: boolean;
 };
 
 export type SharePermissionV2 = {
@@ -3067,6 +3405,16 @@ export type StartFreshAgentConversationRequest = {
      */
     sessionId: string;
 };
+
+/**
+ * What kind of response was rated.
+ */
+export type SubjectKind = 'agent_session_turn' | 'message' | 'routine_run' | 'suggestion';
+
+/**
+ * Where the person saw the response; the only context the client reports.
+ */
+export type Surface = 'agents_view' | 'agent_block' | 'message_timeline' | 'message_thread' | 'routine_run' | 'suggestion_row' | 'suggestion_tile' | 'suggestion_draft';
 
 /**
  * Task facets match the shared search editor; assignee and creator are distinct.
@@ -3117,6 +3465,20 @@ export type TaskSuggestions = {
 };
 
 /**
+ * The result of a tightening.
+ */
+export type TightenToolPermissionsResponse = {
+    /**
+     * Where it was saved.
+     */
+    appliedTo: ToolPermissionAppliedTo;
+    /**
+     * The permissions now.
+     */
+    permissions: AgentToolPermissions;
+};
+
+/**
  * Which authenticated participant's access a tool call requests.
  */
 export type ToolActor = 'requester' | 'owner';
@@ -3130,6 +3492,274 @@ export type ToolApprovalAnswerDto = 'approve' | 'approve_and_remember' | 'deny' 
  * Where a held tool call stands once answered.
  */
 export type ToolApprovalStatusDto = 'pending' | 'approved' | 'denied' | 'cancelled' | 'expired';
+
+/**
+ * One action of a group, resolved.
+ */
+export type ToolPermissionAction = {
+    /**
+     * The action.
+     */
+    action: PermissionAction;
+    /**
+     * `group_action`, `default` or `session`.
+     */
+    origin: ToolPermissionOrigin;
+    /**
+     * The operations whose state differs from `state`.
+     */
+    overrides: Array<ToolPermissionOverride>;
+    /**
+     * The state of its operations that have no setting of their own.
+     */
+    state: ToolPermissionState;
+    /**
+     * How many operations the group has with this action.
+     */
+    tools: number;
+};
+
+/**
+ * Where a tightening was saved.
+ */
+export type ToolPermissionAppliedTo = 'agent' | 'session';
+
+/**
+ * Every group, action and operation a permission can name.
+ */
+export type ToolPermissionCatalog = {
+    /**
+     * The five actions, in display order.
+     */
+    actions: Array<ToolPermissionCatalogAction>;
+    /**
+     * The groups, in display order.
+     */
+    groups: Array<ToolPermissionCatalogGroup>;
+    /**
+     * The registry version; the same in every permissions view it resolved.
+     */
+    version: string;
+};
+
+/**
+ * An action, as the catalog describes it to a person.
+ */
+export type ToolPermissionCatalogAction = {
+    /**
+     * The action.
+     */
+    action: PermissionAction;
+    /**
+     * What it covers.
+     */
+    description: string;
+    /**
+     * Its display name, e.g. "Delete".
+     */
+    name: string;
+};
+
+/**
+ * A group and its operations, as the catalog lists them.
+ */
+export type ToolPermissionCatalogGroup = {
+    /**
+     * What it covers.
+     */
+    description: string;
+    /**
+     * Stable id.
+     */
+    id: string;
+    /**
+     * Display name.
+     */
+    name: string;
+    /**
+     * Its operations, in registry order.
+     */
+    tools: Array<ToolPermissionCatalogTool>;
+};
+
+/**
+ * One classified SDK operation.
+ */
+export type ToolPermissionCatalogTool = {
+    /**
+     * Its action.
+     */
+    action: PermissionAction;
+    /**
+     * What it does, for a person.
+     */
+    label: string;
+    /**
+     * The raw operationId.
+     */
+    operation: string;
+    /**
+     * The SDK's spec name.
+     */
+    service: string;
+};
+
+/**
+ * One requested change. `state: None` removes the setting: a tool falls back
+ * to its group's action, a group's action to always. `always` on a group's
+ * action removes it too, since that is its default.
+ */
+export type ToolPermissionChange = {
+    state?: null | ToolPermissionState;
+    /**
+     * What to change.
+     */
+    target: ToolPermissionTarget;
+};
+
+/**
+ * Changes to an agent's permissions.
+ */
+export type ToolPermissionChanges = {
+    /**
+     * Between 1 and 200 changes, applied together.
+     */
+    changes: Array<ToolPermissionChange>;
+};
+
+/**
+ * Why a request was refused.
+ */
+export type ToolPermissionError = {
+    /**
+     * `invalid`, `unknown_target`, `forbidden`, `needs_person`, `not_found`,
+     * `would_loosen` or `internal`.
+     */
+    code: string;
+    /**
+     * What went wrong, for a person.
+     */
+    message: string;
+    /**
+     * For `would_loosen`: the operations the change would have loosened.
+     */
+    operations?: Array<LoosenedOperation> | null;
+    /**
+     * For `unknown_target`: the targets the registry does not have.
+     */
+    targets?: Array<ToolPermissionTarget> | null;
+};
+
+/**
+ * One group, resolved.
+ */
+export type ToolPermissionGroup = {
+    /**
+     * All five actions, in display order.
+     */
+    actions: Array<ToolPermissionAction>;
+    /**
+     * The group id.
+     */
+    group: string;
+};
+
+/**
+ * Where an effective state comes from.
+ */
+export type ToolPermissionOrigin = 'tool' | 'group_action' | 'default' | 'session';
+
+/**
+ * An operation whose state differs from its group's action.
+ */
+export type ToolPermissionOverride = {
+    /**
+     * What it does, for a person.
+     */
+    label: string;
+    /**
+     * The raw operationId.
+     */
+    operation: string;
+    /**
+     * `tool` or `session`.
+     */
+    origin: ToolPermissionOrigin;
+    /**
+     * The SDK's spec name.
+     */
+    service: string;
+    /**
+     * Its effective state.
+     */
+    state: ToolPermissionState;
+};
+
+/**
+ * A policy's stable id: the same for as long as the policy exists, whatever
+ * its owner or settings.
+ */
+export type ToolPermissionPolicyId = string;
+
+/**
+ * Whether the permissions are an owned agent's or the caller's own for a
+ * built-in persona.
+ */
+export type ToolPermissionPolicyKind = 'agent' | 'persona';
+
+/**
+ * A stored setting.
+ */
+export type ToolPermissionRule = {
+    /**
+     * Its state.
+     */
+    state: ToolPermissionState;
+    /**
+     * What it applies to.
+     */
+    target: ToolPermissionTarget;
+    /**
+     * When it was last set.
+     */
+    updatedAt: string;
+    /**
+     * The agent set it by restricting itself.
+     */
+    viaAgent: boolean;
+};
+
+/**
+ * How an operation may be called. Ordered from most to least permissive, so
+ * `max` is the more restrictive of two states.
+ */
+export type ToolPermissionState = 'always' | 'ask' | 'never';
+
+/**
+ * What a stored setting applies to: every operation of a group's action, or
+ * one operation.
+ */
+export type ToolPermissionTarget = {
+    /**
+     * The action.
+     */
+    action: PermissionAction;
+    /**
+     * A registry group id, e.g. `documents`.
+     */
+    group: string;
+    kind: 'group_action';
+} | {
+    kind: 'tool';
+    /**
+     * The raw operationId, e.g. `delete_document`.
+     */
+    operation: string;
+    /**
+     * The SDK's spec name, e.g. `storage`.
+     */
+    service: string;
+};
 
 /**
  * What opened a session.
@@ -3568,6 +4198,419 @@ export type RetryAgentConversationTurnResponses = {
 
 export type RetryAgentConversationTurnResponse = RetryAgentConversationTurnResponses[keyof RetryAgentConversationTurnResponses];
 
+export type AgentFeedbackMyTurnFeedbackData = {
+    body?: never;
+    path: {
+        session_id: string;
+    };
+    query?: never;
+    url: '/agent-feedback/agent-sessions/{session_id}/mine';
+};
+
+export type AgentFeedbackMyTurnFeedbackErrors = {
+    401: unknown;
+    403: unknown;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackMyTurnFeedbackError = AgentFeedbackMyTurnFeedbackErrors[keyof AgentFeedbackMyTurnFeedbackErrors];
+
+export type AgentFeedbackMyTurnFeedbackResponses = {
+    200: MyFeedbackResponse;
+};
+
+export type AgentFeedbackMyTurnFeedbackResponse = AgentFeedbackMyTurnFeedbackResponses[keyof AgentFeedbackMyTurnFeedbackResponses];
+
+export type AgentFeedbackRetractTurnData = {
+    body?: never;
+    path: {
+        session_id: string;
+        turn: number;
+    };
+    query: {
+        /**
+         * A UUIDv7 the client mints per action and sends again on retry.
+         */
+        id: string;
+        /**
+         * Where the response was seen.
+         */
+        surface: Surface;
+    };
+    url: '/agent-feedback/agent-sessions/{session_id}/turns/{turn}';
+};
+
+export type AgentFeedbackRetractTurnErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    403: unknown;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    409: FeedbackErrorBody;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackRetractTurnError = AgentFeedbackRetractTurnErrors[keyof AgentFeedbackRetractTurnErrors];
+
+export type AgentFeedbackRetractTurnResponses = {
+    204: void;
+};
+
+export type AgentFeedbackRetractTurnResponse = AgentFeedbackRetractTurnResponses[keyof AgentFeedbackRetractTurnResponses];
+
+export type AgentFeedbackRateTurnData = {
+    body: RateFeedbackBody;
+    path: {
+        session_id: string;
+        turn: number;
+    };
+    query?: never;
+    url: '/agent-feedback/agent-sessions/{session_id}/turns/{turn}';
+};
+
+export type AgentFeedbackRateTurnErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    403: unknown;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    409: FeedbackErrorBody;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackRateTurnError = AgentFeedbackRateTurnErrors[keyof AgentFeedbackRateTurnErrors];
+
+export type AgentFeedbackRateTurnResponses = {
+    200: FeedbackState;
+};
+
+export type AgentFeedbackRateTurnResponse = AgentFeedbackRateTurnResponses[keyof AgentFeedbackRateTurnResponses];
+
+export type AgentFeedbackRetractMessageData = {
+    body?: never;
+    path: {
+        parent_type: string;
+        parent_id: string;
+        message_id: string;
+    };
+    query: {
+        /**
+         * A UUIDv7 the client mints per action and sends again on retry.
+         */
+        id: string;
+        /**
+         * Where the response was seen.
+         */
+        surface: Surface;
+    };
+    url: '/agent-feedback/messages/{parent_type}/{parent_id}/items/{message_id}';
+};
+
+export type AgentFeedbackRetractMessageErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    403: FeedbackErrorBody;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    409: FeedbackErrorBody;
+    /**
+     * Not an agent's message in this parent
+     */
+    422: FeedbackErrorBody;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackRetractMessageError = AgentFeedbackRetractMessageErrors[keyof AgentFeedbackRetractMessageErrors];
+
+export type AgentFeedbackRetractMessageResponses = {
+    204: void;
+};
+
+export type AgentFeedbackRetractMessageResponse = AgentFeedbackRetractMessageResponses[keyof AgentFeedbackRetractMessageResponses];
+
+export type AgentFeedbackRateMessageData = {
+    body: RateFeedbackBody;
+    path: {
+        parent_type: string;
+        parent_id: string;
+        message_id: string;
+    };
+    query?: never;
+    url: '/agent-feedback/messages/{parent_type}/{parent_id}/items/{message_id}';
+};
+
+export type AgentFeedbackRateMessageErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    403: FeedbackErrorBody;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    409: FeedbackErrorBody;
+    /**
+     * Not an agent's message in this parent
+     */
+    422: FeedbackErrorBody;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackRateMessageError = AgentFeedbackRateMessageErrors[keyof AgentFeedbackRateMessageErrors];
+
+export type AgentFeedbackRateMessageResponses = {
+    200: FeedbackState;
+};
+
+export type AgentFeedbackRateMessageResponse = AgentFeedbackRateMessageResponses[keyof AgentFeedbackRateMessageResponses];
+
+export type AgentFeedbackMyMessageFeedbackData = {
+    body?: never;
+    path: {
+        parent_type: string;
+        parent_id: string;
+    };
+    query?: never;
+    url: '/agent-feedback/messages/{parent_type}/{parent_id}/mine';
+};
+
+export type AgentFeedbackMyMessageFeedbackErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    403: FeedbackErrorBody;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackMyMessageFeedbackError = AgentFeedbackMyMessageFeedbackErrors[keyof AgentFeedbackMyMessageFeedbackErrors];
+
+export type AgentFeedbackMyMessageFeedbackResponses = {
+    200: MyFeedbackResponse;
+};
+
+export type AgentFeedbackMyMessageFeedbackResponse = AgentFeedbackMyMessageFeedbackResponses[keyof AgentFeedbackMyMessageFeedbackResponses];
+
+export type AgentFeedbackMyRunFeedbackData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/agent-feedback/routines/{id}/mine';
+};
+
+export type AgentFeedbackMyRunFeedbackErrors = {
+    401: unknown;
+    403: unknown;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackMyRunFeedbackError = AgentFeedbackMyRunFeedbackErrors[keyof AgentFeedbackMyRunFeedbackErrors];
+
+export type AgentFeedbackMyRunFeedbackResponses = {
+    200: MyFeedbackResponse;
+};
+
+export type AgentFeedbackMyRunFeedbackResponse = AgentFeedbackMyRunFeedbackResponses[keyof AgentFeedbackMyRunFeedbackResponses];
+
+export type AgentFeedbackRetractRunData = {
+    body?: never;
+    path: {
+        id: string;
+        run_id: string;
+    };
+    query: {
+        /**
+         * A UUIDv7 the client mints per action and sends again on retry.
+         */
+        id: string;
+        /**
+         * Where the response was seen.
+         */
+        surface: Surface;
+    };
+    url: '/agent-feedback/routines/{id}/runs/{run_id}';
+};
+
+export type AgentFeedbackRetractRunErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    403: unknown;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    409: FeedbackErrorBody;
+    /**
+     * Not a run of this routine
+     */
+    422: FeedbackErrorBody;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackRetractRunError = AgentFeedbackRetractRunErrors[keyof AgentFeedbackRetractRunErrors];
+
+export type AgentFeedbackRetractRunResponses = {
+    204: void;
+};
+
+export type AgentFeedbackRetractRunResponse = AgentFeedbackRetractRunResponses[keyof AgentFeedbackRetractRunResponses];
+
+export type AgentFeedbackRateRunData = {
+    body: RateFeedbackBody;
+    path: {
+        id: string;
+        run_id: string;
+    };
+    query?: never;
+    url: '/agent-feedback/routines/{id}/runs/{run_id}';
+};
+
+export type AgentFeedbackRateRunErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    403: unknown;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    409: FeedbackErrorBody;
+    /**
+     * Not a run of this routine
+     */
+    422: FeedbackErrorBody;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackRateRunError = AgentFeedbackRateRunErrors[keyof AgentFeedbackRateRunErrors];
+
+export type AgentFeedbackRateRunResponses = {
+    200: FeedbackState;
+};
+
+export type AgentFeedbackRateRunResponse = AgentFeedbackRateRunResponses[keyof AgentFeedbackRateRunResponses];
+
+export type AgentFeedbackMySuggestionFeedbackData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Comma-separated suggestion ids, at most 100. Ids that aren't the
+         * caller's suggestions, or that they haven't rated, are absent from the
+         * answer.
+         */
+        ids: string;
+    };
+    url: '/agent-feedback/suggestions/mine';
+};
+
+export type AgentFeedbackMySuggestionFeedbackErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackMySuggestionFeedbackError = AgentFeedbackMySuggestionFeedbackErrors[keyof AgentFeedbackMySuggestionFeedbackErrors];
+
+export type AgentFeedbackMySuggestionFeedbackResponses = {
+    200: MyFeedbackResponse;
+};
+
+export type AgentFeedbackMySuggestionFeedbackResponse = AgentFeedbackMySuggestionFeedbackResponses[keyof AgentFeedbackMySuggestionFeedbackResponses];
+
+export type AgentFeedbackRetractSuggestionData = {
+    body?: never;
+    path: {
+        suggestion_id: string;
+    };
+    query: {
+        /**
+         * A UUIDv7 the client mints per action and sends again on retry.
+         */
+        id: string;
+        /**
+         * Where the response was seen.
+         */
+        surface: Surface;
+    };
+    url: '/agent-feedback/suggestions/{suggestion_id}';
+};
+
+export type AgentFeedbackRetractSuggestionErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    /**
+     * Not the caller's suggestion, or sent by a program
+     */
+    403: FeedbackErrorBody;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    409: FeedbackErrorBody;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackRetractSuggestionError = AgentFeedbackRetractSuggestionErrors[keyof AgentFeedbackRetractSuggestionErrors];
+
+export type AgentFeedbackRetractSuggestionResponses = {
+    204: void;
+};
+
+export type AgentFeedbackRetractSuggestionResponse = AgentFeedbackRetractSuggestionResponses[keyof AgentFeedbackRetractSuggestionResponses];
+
+export type AgentFeedbackRateSuggestionData = {
+    body: RateFeedbackBody;
+    path: {
+        suggestion_id: string;
+    };
+    query?: never;
+    url: '/agent-feedback/suggestions/{suggestion_id}';
+};
+
+export type AgentFeedbackRateSuggestionErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    /**
+     * Not the caller's suggestion, or sent by a program
+     */
+    403: FeedbackErrorBody;
+    /**
+     * Agent feedback is off for the caller
+     */
+    404: unknown;
+    409: FeedbackErrorBody;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackRateSuggestionError = AgentFeedbackRateSuggestionErrors[keyof AgentFeedbackRateSuggestionErrors];
+
+export type AgentFeedbackRateSuggestionResponses = {
+    200: FeedbackState;
+};
+
+export type AgentFeedbackRateSuggestionResponse = AgentFeedbackRateSuggestionResponses[keyof AgentFeedbackRateSuggestionResponses];
+
 export type ChooseAgentModeData = {
     body: AgentModeChoiceRequest;
     path?: never;
@@ -3777,7 +4820,7 @@ export type CreateAgentSessionErrors = {
     422: string;
     500: string;
     /**
-     * AI usage validation unavailable; retry later
+     * AI usage validation unavailable or reply admission busy; retry later
      */
     503: AiAdmissionErrorBody;
 };
@@ -4212,6 +5255,34 @@ export type GetCodeExecutionResponses = {
 
 export type GetCodeExecutionResponse = GetCodeExecutionResponses[keyof GetCodeExecutionResponses];
 
+export type CancelCodeExecutionJobData = {
+    body?: never;
+    path: {
+        /**
+         * Owning session
+         */
+        session_id: string;
+        /**
+         * The background job's execution id
+         */
+        execution_id: string;
+    };
+    query?: never;
+    url: '/agent-sessions/{session_id}/code-executions/{execution_id}/cancel';
+};
+
+export type CancelCodeExecutionJobErrors = {
+    401: unknown;
+    403: unknown;
+    404: unknown;
+};
+
+export type CancelCodeExecutionJobResponses = {
+    200: JobCancel;
+};
+
+export type CancelCodeExecutionJobResponse = CancelCodeExecutionJobResponses[keyof CancelCodeExecutionJobResponses];
+
 export type ListExecutionConnectedAppsData = {
     body?: never;
     path: {
@@ -4401,7 +5472,7 @@ export type ControlAgentSessionErrors = {
     422: string;
     500: string;
     /**
-     * AI usage validation unavailable, or replica draining; retry later
+     * AI usage validation unavailable, replica draining, or reply admission busy; retry later
      */
     503: AiAdmissionErrorBody;
 };
@@ -4885,6 +5956,64 @@ export type LinkAgentSessionTaskResponses = {
 
 export type LinkAgentSessionTaskResponse = LinkAgentSessionTaskResponses[keyof LinkAgentSessionTaskResponses];
 
+export type GetAgentSessionThreadRepliesData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the agent session
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/agent-sessions/{session_id}/thread-replies';
+};
+
+export type GetAgentSessionThreadRepliesErrors = {
+    401: string;
+    403: string;
+    404: string;
+    500: string;
+};
+
+export type GetAgentSessionThreadRepliesError = GetAgentSessionThreadRepliesErrors[keyof GetAgentSessionThreadRepliesErrors];
+
+export type GetAgentSessionThreadRepliesResponses = {
+    200: SessionThreadRepliesResponse;
+};
+
+export type GetAgentSessionThreadRepliesResponse = GetAgentSessionThreadRepliesResponses[keyof GetAgentSessionThreadRepliesResponses];
+
+export type PutAgentSessionThreadRepliesData = {
+    body: SetSessionThreadRepliesRequest;
+    path: {
+        /**
+         * ID of the agent session
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/agent-sessions/{session_id}/thread-replies';
+};
+
+export type PutAgentSessionThreadRepliesErrors = {
+    401: string;
+    403: string;
+    404: string;
+    /**
+     * The session was not started from a thread
+     */
+    409: string;
+    500: string;
+};
+
+export type PutAgentSessionThreadRepliesError = PutAgentSessionThreadRepliesErrors[keyof PutAgentSessionThreadRepliesErrors];
+
+export type PutAgentSessionThreadRepliesResponses = {
+    200: SetSessionThreadRepliesRequest;
+};
+
+export type PutAgentSessionThreadRepliesResponse = PutAgentSessionThreadRepliesResponses[keyof PutAgentSessionThreadRepliesResponses];
+
 export type AnswerAgentSessionToolApprovalData = {
     body: AnswerToolApprovalRequest;
     path: {
@@ -4926,6 +6055,32 @@ export type AnswerAgentSessionToolApprovalResponses = {
 };
 
 export type AnswerAgentSessionToolApprovalResponse = AnswerAgentSessionToolApprovalResponses[keyof AnswerAgentSessionToolApprovalResponses];
+
+export type GetAgentSessionToolPermissionsData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the agent session
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/agent-sessions/{session_id}/tool-permissions';
+};
+
+export type GetAgentSessionToolPermissionsErrors = {
+    401: string;
+    403: ToolPermissionError;
+    404: ToolPermissionError;
+};
+
+export type GetAgentSessionToolPermissionsError = GetAgentSessionToolPermissionsErrors[keyof GetAgentSessionToolPermissionsErrors];
+
+export type GetAgentSessionToolPermissionsResponses = {
+    200: AgentToolPermissions;
+};
+
+export type GetAgentSessionToolPermissionsResponse = GetAgentSessionToolPermissionsResponses[keyof GetAgentSessionToolPermissionsResponses];
 
 export type OpenInAppData = {
     body: OpenInApp;
@@ -5022,6 +6177,29 @@ export type RegisterAgentSessionWorkResponses = {
 
 export type RegisterAgentSessionWorkResponse = RegisterAgentSessionWorkResponses[keyof RegisterAgentSessionWorkResponses];
 
+export type GetAgentToolPermissionCatalogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/agent-tool-permissions/catalog';
+};
+
+export type GetAgentToolPermissionCatalogErrors = {
+    401: string;
+    /**
+     * Agent permissions are off
+     */
+    404: ToolPermissionError;
+};
+
+export type GetAgentToolPermissionCatalogError = GetAgentToolPermissionCatalogErrors[keyof GetAgentToolPermissionCatalogErrors];
+
+export type GetAgentToolPermissionCatalogResponses = {
+    200: ToolPermissionCatalog;
+};
+
+export type GetAgentToolPermissionCatalogResponse = GetAgentToolPermissionCatalogResponses[keyof GetAgentToolPermissionCatalogResponses];
+
 export type ListAgentWorkRegistrationsData = {
     body?: never;
     path?: never;
@@ -5041,6 +6219,122 @@ export type ListAgentWorkRegistrationsResponses = {
 };
 
 export type ListAgentWorkRegistrationsResponse = ListAgentWorkRegistrationsResponses[keyof ListAgentWorkRegistrationsResponses];
+
+export type ResetAgentToolPermissionsData = {
+    body?: never;
+    path: {
+        /**
+         * The agent or built-in persona
+         */
+        agent_id: string;
+    };
+    query?: never;
+    url: '/agents/{agent_id}/tool-permissions';
+};
+
+export type ResetAgentToolPermissionsErrors = {
+    401: string;
+    /**
+     * May not edit the agent, or not a person's own session (needs_person)
+     */
+    403: ToolPermissionError;
+    404: ToolPermissionError;
+};
+
+export type ResetAgentToolPermissionsError = ResetAgentToolPermissionsErrors[keyof ResetAgentToolPermissionsErrors];
+
+export type ResetAgentToolPermissionsResponses = {
+    200: AgentToolPermissions;
+};
+
+export type ResetAgentToolPermissionsResponse = ResetAgentToolPermissionsResponses[keyof ResetAgentToolPermissionsResponses];
+
+export type GetAgentToolPermissionsData = {
+    body?: never;
+    path: {
+        /**
+         * The agent or built-in persona
+         */
+        agent_id: string;
+    };
+    query?: never;
+    url: '/agents/{agent_id}/tool-permissions';
+};
+
+export type GetAgentToolPermissionsErrors = {
+    401: string;
+    403: ToolPermissionError;
+    404: ToolPermissionError;
+};
+
+export type GetAgentToolPermissionsError = GetAgentToolPermissionsErrors[keyof GetAgentToolPermissionsErrors];
+
+export type GetAgentToolPermissionsResponses = {
+    200: AgentToolPermissions;
+};
+
+export type GetAgentToolPermissionsResponse = GetAgentToolPermissionsResponses[keyof GetAgentToolPermissionsResponses];
+
+export type SetAgentToolPermissionsData = {
+    body: ToolPermissionChanges;
+    path: {
+        /**
+         * The agent or built-in persona
+         */
+        agent_id: string;
+    };
+    query?: never;
+    url: '/agents/{agent_id}/tool-permissions';
+};
+
+export type SetAgentToolPermissionsErrors = {
+    400: ToolPermissionError;
+    401: string;
+    /**
+     * May not edit the agent, or not a person's own session (needs_person)
+     */
+    403: ToolPermissionError;
+    404: ToolPermissionError;
+};
+
+export type SetAgentToolPermissionsError = SetAgentToolPermissionsErrors[keyof SetAgentToolPermissionsErrors];
+
+export type SetAgentToolPermissionsResponses = {
+    200: AgentToolPermissions;
+};
+
+export type SetAgentToolPermissionsResponse = SetAgentToolPermissionsResponses[keyof SetAgentToolPermissionsResponses];
+
+export type TightenAgentToolPermissionsData = {
+    body: ToolPermissionChanges;
+    path: {
+        /**
+         * The agent or built-in persona
+         */
+        agent_id: string;
+    };
+    query?: never;
+    url: '/agents/{agent_id}/tool-permissions/tighten';
+};
+
+export type TightenAgentToolPermissionsErrors = {
+    400: ToolPermissionError;
+    401: string;
+    403: ToolPermissionError;
+    404: ToolPermissionError;
+    /**
+     * The change would make an operation more permissive (would_loosen)
+     */
+    422: ToolPermissionError;
+};
+
+export type TightenAgentToolPermissionsError = TightenAgentToolPermissionsErrors[keyof TightenAgentToolPermissionsErrors];
+
+export type TightenAgentToolPermissionsResponses = {
+    200: TightenToolPermissionsResponse;
+};
+
+export type TightenAgentToolPermissionsResponse = TightenAgentToolPermissionsResponses[keyof TightenAgentToolPermissionsResponses];
 
 export type ListCodingAgentsData = {
     body?: never;
@@ -5206,6 +6500,41 @@ export type ClaudeSignOutResponses = {
 };
 
 export type ClaudeSignOutResponse = ClaudeSignOutResponses[keyof ClaudeSignOutResponses];
+
+export type AgentFeedbackExportEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The previous page's `next.afterCreatedAt`; with `afterId`.
+         */
+        afterCreatedAt?: string;
+        /**
+         * The previous page's `next.afterId`; with `afterCreatedAt`.
+         */
+        afterId?: string;
+        /**
+         * Rows per page, 1 to 1000; 500 when absent.
+         */
+        limit?: number;
+    };
+    url: '/internal/agent-feedback/events';
+};
+
+export type AgentFeedbackExportEventsErrors = {
+    400: FeedbackErrorBody;
+    401: unknown;
+    403: unknown;
+    503: FeedbackErrorBody;
+};
+
+export type AgentFeedbackExportEventsError = AgentFeedbackExportEventsErrors[keyof AgentFeedbackExportEventsErrors];
+
+export type AgentFeedbackExportEventsResponses = {
+    200: ExportPage;
+};
+
+export type AgentFeedbackExportEventsResponse = AgentFeedbackExportEventsResponses[keyof AgentFeedbackExportEventsResponses];
 
 export type ClassifyData = {
     body: ClassifyInputRequest;

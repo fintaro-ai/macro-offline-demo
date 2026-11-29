@@ -206,6 +206,7 @@ const SOUP_CONSUMER_RESTART_MAX_DELAY_SECS: u64 = 60;
 const SOUP_CONSUMER_RESTART_ALERT_THRESHOLD: u32 = 5;
 
 const DEFAULT_POSTHOG_HOST: &str = "https://us.i.posthog.com";
+const LINK_PREVIEW_FLAG_TIMEOUT: Duration = Duration::from_secs(2);
 
 fn soup_consumer_restart_delay(consecutive_failures: u32) -> Duration {
     let exponent = consecutive_failures.saturating_sub(1).min(6);
@@ -464,6 +465,23 @@ async fn run_server() -> anyhow::Result<()> {
         config.environment,
     )
     .map_err(|error| anyhow::anyhow!("invalid feature flag configuration: {error}"))?;
+    let mailbox_action_chunks =
+        email::domain::models::mailbox_action::MailboxActionChunking::default();
+    consumer_tracker.spawn(feature_flags::polling::run(
+        Some(flags.clone()),
+        feature_flags::polling::DefaultOffFlag {
+            key: email::domain::models::mailbox_action::MAILBOX_ACTION_CHUNKS_FLAG,
+            name: "mailbox action chunks",
+            context: feature_flags::ServiceContext::new(
+                email::domain::models::mailbox_action::MAILBOX_ACTION_FLAGS_CONTEXT,
+            ),
+            set: {
+                let switch = mailbox_action_chunks.clone();
+                move |enabled| switch.set(enabled)
+            },
+        },
+        consumer_cancellation_token.clone().cancelled_owned(),
+    ));
     // DSS only reads CRM rows — no-op resolver keeps reqwest/scraper
     // out of this binary.
     let crm_service = crm::domain::service::CrmServiceImpl::new(
@@ -491,9 +509,11 @@ async fn run_server() -> anyhow::Result<()> {
         macro_service_urls::AuthServiceUrl::new()?.to_string(),
     ));
     let email_service = EmailServiceImpl::new(
-        EmailPgRepo::new(db.clone()).with_rule_discovery(Arc::new(
-            crm::outbound::email_rule_discovery::PgEmailRuleDiscovery,
-        )),
+        EmailPgRepo::new(db.clone())
+            .with_rule_discovery(Arc::new(
+                crm::outbound::email_rule_discovery::PgEmailRuleDiscovery,
+            ))
+            .with_action_chunking(mailbox_action_chunks),
         frecency_service.clone(),
         sqs_client.clone(),
         crm_service.clone(),
@@ -679,11 +699,10 @@ async fn run_server() -> anyhow::Result<()> {
             entity_access_management::outbound::PgRepository::new(db.clone()),
         );
 
-    let chat_mutation_service =
-        Arc::new(chat::domain::service::ChatServiceImpl::new_without_tools(
-            chat::outbound::postgres::PgChatRepo::new(db.clone(), owned_entity_registrar.clone()),
-            entity_access_management_service.clone(),
-        ));
+    let chat_mutation_service = Arc::new(chat::domain::service::ChatServiceImpl::new(
+        chat::outbound::postgres::PgChatRepo::new(db.clone(), owned_entity_registrar.clone()),
+        entity_access_management_service.clone(),
+    ));
 
     let project_service = Arc::new(ProjectServiceImpl::new(
         PgProjectRepo::new(db.clone(), owned_entity_registrar.clone()),
@@ -1069,6 +1088,9 @@ async fn run_server() -> anyhow::Result<()> {
             repository: passwords_repository.clone(),
             provider: passwords_provider,
             availability: passwords_availability,
+            // No provisioner is composed yet: a missing namespace stays
+            // `vault_not_provisioned` and no setup state is recorded.
+            setup: Arc::new(passwords::outbound::vault_setup::NoVaultSetup),
         }),
         authorization: authorization_state.clone(),
     };
@@ -1093,6 +1115,10 @@ async fn run_server() -> anyhow::Result<()> {
         passwords_agent_state.service.clone(),
         consumer_cancellation_token.clone(),
     ));
+    consumer_tracker.spawn(crate::passwords_cleanup::resume_vault_setup(
+        passwords_state.service.clone(),
+        consumer_cancellation_token.clone(),
+    ));
     consumer_tracker.spawn(crate::released_attachments::run(
         documents_hex::domain::released_attachments::ReleasedAttachmentService::new(
             documents_hex::outbound::pg_released_attachments::PgReleasedAttachmentRepo::new(
@@ -1106,18 +1132,32 @@ async fn run_server() -> anyhow::Result<()> {
     let call_service_builder = call_service_builder.with_channel_threads(Arc::new(
         call::outbound::channel_threads::MessageChannelThreads::new(call_root_poster.clone()),
     ));
-    let search_term_matching: Arc<dyn search_service::TermMatchingRollout> =
+    let search_rollout = |flag: &'static str| -> Arc<dyn search_service::SearchRollout> {
         match config.environment {
-            Environment::Local => Arc::new(search_service::LocalTermMatching),
-            _ => Arc::new(search_service::FlaggedTermMatching::new(flags.clone())),
-        };
+            Environment::Local => Arc::new(search_service::LocalRollout),
+            _ => Arc::new(search_service::FlaggedRollout::new(flags.clone(), flag)),
+        }
+    };
+    let search_term_matching = search_rollout(search_service::DYNAMIC_TERM_MATCHING_FLAG);
+    let search_database_rows = search_rollout(search_service::DATABASE_ROW_SEARCH_FLAG);
     let call_service_builder = call_service_builder.with_programmatic_call_gate(
         call::outbound::programmatic_calls::FlaggedProgrammaticCalls(flags.clone()),
     );
+    let call_service_builder = match config.environment {
+        Environment::Local => call_service_builder.with_scheduled_call_resume_gate(
+            call::outbound::scheduled_call_resume::AlwaysResumeScheduledCalls,
+        ),
+        _ => call_service_builder.with_scheduled_call_resume_gate(
+            call::outbound::scheduled_call_resume::FlaggedScheduledCallResume(flags.clone()),
+        ),
+    };
     let call_public_rate_limiter = RateLimitServiceImpl {
         repo: RedisRateLimitAdapter {
             redis: redis_client.clone(),
         },
+    };
+    let sync_stream_budget = RedisRateLimitAdapter {
+        redis: redis_client.clone(),
     };
     let call_service = Arc::new(call_service_builder.with_start_limiter(
         call::inbound::axum_router::RateLimitedCallStarts(call_public_rate_limiter.clone()),
@@ -1328,7 +1368,7 @@ async fn run_server() -> anyhow::Result<()> {
     );
     consumer_tracker.spawn({
         let cancellation_token = consumer_cancellation_token.clone();
-        let activity_repo = activity::outbound::pg_activity_repo::PgActivityRepo::new(db.clone());
+        let activity_repo = crate::service::activity::PgChannelActivityRepo::new(db.clone());
         let activity_realtime = activity::domain::announcements::ActivityAnnouncements::new(
             activity::KafkaActivityRealtimePublisher::new(macro_event_broker.clone()),
             crate::service::activity::EntityAccessActivityAudience::new(
@@ -1381,11 +1421,11 @@ async fn run_server() -> anyhow::Result<()> {
         }
     });
 
-    // Links archived calls to the CRM records of the people on them.
+    // Links archived and imported calls to the CRM records of the people on them.
     let crm_call_link_brokers = config.kafka_brokers.as_ref().to_string();
     consumer_tracker.spawn({
         let cancellation_token = consumer_cancellation_token.clone();
-        let consumer = crm::inbound::call_archived::CallArchivedConsumer::new(
+        let consumer = crm::inbound::call_events::CallLinkConsumer::new(
             crm::domain::call_links::CallRecordLinker::new(
                 call::domain::service::CallRecordQueryServiceImpl::new(PgCallRepo::new(
                     db.clone(),
@@ -1635,9 +1675,33 @@ async fn run_server() -> anyhow::Result<()> {
         .with_group_recipients(channels::domain::group_mentions::ChannelGroupRecipients(
             PgChannelsRepo::new(db.clone()),
         ))
+        .with_ephemeral_agents(bots::outbound::pg_bots_repo::PgBotsRepo::new(db.clone()))
         .with_mention_extractor(lexical_mention_extractor::LexicalMentionExtractor::new(
             lexical_client.clone(),
         ))
+        // Channel messages keep previews of the pages they link to, read with
+        // the SSRF-safe unfurl fetcher by the link preview consumer below, for
+        // the people the `enable-link-previews` flag is on for.
+        .with_link_previews(
+            lexical_mention_extractor::LexicalLinkExtractor::new(lexical_client.clone()),
+            messages::outbound::unfurl_link_previews::UnfurlLinkPreviews::new(Arc::new(
+                unfurl::domain::service::UnfurlServiceImpl::new(
+                    unfurl::outbound::ReqwestUnfurlFetcher::new()
+                        .context("failed to build ReqwestUnfurlFetcher")?,
+                ),
+            )),
+            messages::outbound::flagged_link_previews::FlaggedLinkPreviews(
+                feature_flags::outbound::posthog::PostHogFeatureFlags::new(
+                    config.posthog_host.value().unwrap_or(DEFAULT_POSTHOG_HOST),
+                    config.posthog_api_key.as_ref().to_owned(),
+                    // Mostly read by the background refresh, so it can wait
+                    // longer than the call-start path before counting as off.
+                    LINK_PREVIEW_FLAG_TIMEOUT,
+                    config.environment,
+                )
+                .map_err(|error| anyhow::anyhow!("invalid feature flag configuration: {error}"))?,
+            ),
+        )
         .with_references(
             messages::outbound::entity_access_audience::EntityAccessMessageReferences(
                 (*entity_access_service).clone(),
@@ -1738,6 +1802,44 @@ async fn run_server() -> anyhow::Result<()> {
                             error = ?error,
                             "user picture fan-out consumer exited unexpectedly"
                         );
+                    }
+                }
+
+                tokio::select! {
+                    biased;
+                    _ = cancellation_token.cancelled() => break,
+                    _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                }
+            }
+        }
+    });
+
+    let link_preview_brokers = config.kafka_brokers.as_ref().to_string();
+    consumer_tracker.spawn({
+        let cancellation_token = consumer_cancellation_token.clone();
+        let message_service = message_service.clone();
+        async move {
+            loop {
+                if cancellation_token.is_cancelled() {
+                    break;
+                }
+
+                tracing::info!("starting link preview consumer");
+                let result = messages::inbound::link_preview_consumer::run_link_preview_consumer(
+                    &link_preview_brokers,
+                    message_service.clone(),
+                    cancellation_token.cancelled(),
+                )
+                .await;
+
+                if cancellation_token.is_cancelled() {
+                    break;
+                }
+
+                match result {
+                    Ok(()) => tracing::error!("link preview consumer exited unexpectedly"),
+                    Err(error) => {
+                        tracing::error!(error = ?error, "link preview consumer exited unexpectedly");
                     }
                 }
 
@@ -2376,6 +2478,12 @@ async fn run_server() -> anyhow::Result<()> {
             db.clone(),
             owned_entity_registrar.clone(),
         );
+        let dependency_neighbors =
+            soup_realtime::outbound::task_dependency_neighbors::PropertiesTaskDependencyNeighbors(
+                properties::outbound::task_dependency_state::PgTaskDependencyStateRepository::new(
+                    db.clone(),
+                ),
+            );
         let brokers = config.kafka_brokers.as_ref().to_string();
         let entity_access_service = entity_access_service.as_ref().clone();
         let macro_event_broker = macro_event_broker.clone();
@@ -2398,6 +2506,7 @@ async fn run_server() -> anyhow::Result<()> {
                         &soup_realtime::outbound::agent_sessions::AgentSessionPullRequestLookup(
                             session_repo.clone(),
                         ),
+                        &dependency_neighbors,
                         cancellation_token.cancelled(),
                     )
                     .await;
@@ -2443,6 +2552,15 @@ async fn run_server() -> anyhow::Result<()> {
         }
     });
 
+    consumer_tracker.spawn(crate::imported_channel_updates::run(
+        db.clone(),
+        SoupRealtimeServiceImpl::new(
+            EntityAccessExpander::new(entity_access_service.as_ref().clone()),
+            KafkaSoupRealtimePublisher::new(macro_event_broker.clone()),
+        ),
+        consumer_cancellation_token.clone(),
+    ));
+
     let favorites_mutation_service = Arc::new(FavoritesMutationServiceImpl::new(
         favorites_service.clone(),
         entity_access_service.clone(),
@@ -2455,6 +2573,11 @@ async fn run_server() -> anyhow::Result<()> {
             entity_access_service.clone(),
             macro_service_urls::AppServiceUrl::new()?,
         ),
+    ));
+    let dashboard_service = Arc::new(dashboards::domain::service::DashboardServiceImpl::new(
+        dashboards::outbound::pg_dashboard_repo::PgDashboardRepo::new(db.clone()),
+        dashboards::outbound::access::EntityDashboardAccess(entity_access_service.clone()),
+        dashboards::outbound::gate::FlaggedDashboards(flags.clone()),
     ));
     let user_api_key_service = Arc::new(UserApiKeyServiceImpl::new(PgUserApiKeysRepo::new(
         db.clone(),
@@ -2505,21 +2628,20 @@ async fn run_server() -> anyhow::Result<()> {
             ),
             authorization_state.clone(),
         );
-    // Calendar writes belong to calendar_service; each GraphQL mutation then
-    // answers from the primary so it reads the state its write committed.
-    let graphql_calendar_mutation_context = graphql_calendar::CalendarGraphqlMutationContext::new(
-        Arc::new(
-            calendar_events::outbound::calendar_service_mutations::CalendarServiceMutations::new(
-                macro_service_urls::CalendarServiceUrl::new()
-                    .context("calendar service url")?
-                    .to_string(),
-                config.internal_api_key.to_string(),
-            ),
+    // Calendar writes belong to calendar_service, through a client each
+    // GraphQL request rebuilds to forward its caller's program; each mutation
+    // then answers from the primary so it reads the state its write committed.
+    let graphql_calendar_mutations = Arc::new(
+        calendar_events::outbound::calendar_service_mutations::CalendarServiceMutations::new(
+            macro_service_urls::CalendarServiceUrl::new()
+                .context("calendar service url")?
+                .to_string(),
+            config.internal_api_key.to_string(),
         ),
-        Arc::new(
-            calendar_events::domain::changes::CalendarChangeService::new(
-                calendar_events::outbound::pg::PgCalendarRepository::new(db.clone()),
-            ),
+    );
+    let graphql_calendar_committed_changes = Arc::new(
+        calendar_events::domain::changes::CalendarChangeService::new(
+            calendar_events::outbound::pg::PgCalendarRepository::new(db.clone()),
         ),
     );
 
@@ -2609,7 +2731,7 @@ async fn run_server() -> anyhow::Result<()> {
     let owned_purge_state = DssOwnedPurgeState::new(
         document_purger.clone(),
         Arc::new(
-            chat::domain::service::ChatServiceImpl::new_without_tools(
+            chat::domain::service::ChatServiceImpl::new(
                 chat::outbound::postgres::PgChatRepo::new(
                     db.clone(),
                     owned_entity_registrar.clone(),
@@ -2638,6 +2760,7 @@ async fn run_server() -> anyhow::Result<()> {
                 sqs_client.clone(),
                 macro_event_broker.clone(),
             )),
+            initiative_service.clone(),
         ));
 
     // Routine writes still use the scheduled-action service. Read from the
@@ -2734,6 +2857,57 @@ async fn run_server() -> anyhow::Result<()> {
     // Resumes clears a crashed or redeployed instance left partway.
     consumer_tracker.spawn(graphql_notification_inbox_context.clone().recover_clears());
 
+    let artifact_origin =
+        artifacts::wiring::content_origin(&macro_service_urls::ArtifactContentUrl::new()?)?;
+    let artifact_service = Arc::new(artifacts::wiring::build_service(
+        db.clone(),
+        macro_aws_config::s3_client().await,
+        config.document_storage_bucket.as_ref(),
+        crate::outbound::artifacts::DocumentsForArtifacts::new(
+            document_creator.clone(),
+            document_service.clone(),
+        ),
+        crate::outbound::artifacts::ArtifactContentViewTokens::new(
+            config.document_permission_jwt.as_ref(),
+        ),
+        crate::outbound::artifacts::ConnectionGatewayArtifactNotifier::new(
+            conn_gateway_client.clone(),
+        ),
+        crate::outbound::artifacts::CanvasesForArtifacts::new(
+            channels_service.clone(),
+            documents_hex::domain::canvas::CanvasEmbedder::new(
+                document_service.clone(),
+                Arc::new(
+                    documents_hex::outbound::editing_worker_client::ReqwestEditingWorkerClient::from_url(
+                        AiEditingWorkerUrl::new()?.to_string(),
+                    )
+                    .with_internal_auth_key(Some(config.internal_api_key.to_string())),
+                ),
+                config.document_permission_jwt.as_ref().to_string(),
+            ),
+        ),
+        artifact_origin.clone(),
+    ));
+    let artifact_content = crate::api::context::DssArtifactContent {
+        state: artifacts::inbound::content_router::ContentRouterState::new(
+            artifact_service.clone(),
+            artifact_origin.clone(),
+            artifacts::inbound::content_router::ContentHeaders::new(
+                &artifacts::wiring::frame_ancestors(
+                    &macro_service_urls::AppServiceUrl::new()?,
+                    config.environment,
+                )?,
+            )?,
+        ),
+        origin: artifact_origin,
+    };
+    let artifacts_state = artifacts::inbound::axum_router::ArtifactsRouterState::new(
+        artifact_service,
+        entity_access_service.clone(),
+        authorization_state.clone(),
+        non_user_owners,
+    );
+
     let sync_sessions =
         sync_router::session::SyncSessionFactory::new(SyncServiceUrl::new()?.as_ref().parse()?)?;
     // GraphQL and REST share one saved-view service; each committed write
@@ -2747,7 +2921,10 @@ async fn run_server() -> anyhow::Result<()> {
         ),
     ));
     let api_context = ApiContext {
+        artifacts_state,
+        artifact_content,
         search_term_matching,
+        search_database_rows,
         search_lanes: Arc::new(search_service::SearchLanes::new(
             search_service::LanePolicy::DEFAULT,
         )),
@@ -2793,6 +2970,10 @@ async fn run_server() -> anyhow::Result<()> {
         time_report_state,
         account_manager_state: AccountManagerRouterState::new(
             account_manager_service,
+            authorization_state.clone(),
+        ),
+        dashboard_state: dashboards::inbound::axum_router::DashboardRouterState::new(
+            dashboard_service,
             authorization_state.clone(),
         ),
         user_api_key_state: UserApiKeyRouterState::new(
@@ -2852,6 +3033,12 @@ async fn run_server() -> anyhow::Result<()> {
             email::outbound::FocusPgRepository(readonly_db.clone()),
         )),
         graphql_crm_context: graphql_crm::CrmGraphqlContext::new(pipeline_service.clone()),
+        graphql_crm_mutation_context: graphql_crm::CrmMutationContext::new(
+            Arc::new(crm_service.clone()),
+            entity_access_service.clone(),
+        )
+        .with_merge_service(merge_service.clone(), entity_access_service.clone())
+        .with_pipeline_service(pipeline_service.clone(), entity_access_service.clone()),
         graphql_initiative_context: graphql_initiative::InitiativeGraphqlContext::new(
             initiative_service.clone(),
             entity_access_service.clone(),
@@ -2871,7 +3058,8 @@ async fn run_server() -> anyhow::Result<()> {
         ),
         graphql_contacts_context,
         graphql_calendar_context,
-        graphql_calendar_mutation_context,
+        graphql_calendar_mutations,
+        graphql_calendar_committed_changes,
         initiative_state: InitiativeRouterState::new(
             initiative_service,
             entity_access_service.clone(),
@@ -3048,6 +3236,7 @@ async fn run_server() -> anyhow::Result<()> {
         call_state,
         call_webhook_state,
         call_public_rate_limiter,
+        sync_stream_budget,
         webhook_state,
         sse_stream_state,
         call_internal_state,
@@ -3066,6 +3255,12 @@ async fn run_server() -> anyhow::Result<()> {
         pipeline_workflow_state: crm::inbound::pipeline_workflows::PipelineWorkflowRouterState {
             workflows: pipeline_workflows,
             transfer: crm_transfer,
+            authorization: authorization_state.clone(),
+        },
+        company_listing_state: crm::inbound::company_listing::CompanyListingRouterState {
+            crm: Arc::new(crm_service.clone()),
+            properties: properties_service.clone(),
+            access: entity_access_service.clone(),
             authorization: authorization_state.clone(),
         },
         crm_state: crm::inbound::axum_router::CrmRouterState {

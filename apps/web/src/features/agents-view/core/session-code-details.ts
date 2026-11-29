@@ -1,13 +1,15 @@
+export type SessionPullRequest = {
+  id?: string;
+  number: number;
+  url: string;
+  status?: 'open' | 'draft' | 'merged' | 'closed';
+};
+
 /** The persisted coding context shown in conversation rows and previews. */
 export type SessionCodeDetails = {
   repository?: string;
   branch?: string;
-  pullRequest?: {
-    id?: string;
-    number: number;
-    url: string;
-    status?: 'open' | 'draft' | 'merged' | 'closed';
-  };
+  pullRequest?: SessionPullRequest;
 };
 
 /** Accept repository URLs and SSH remotes without displaying credentials. */

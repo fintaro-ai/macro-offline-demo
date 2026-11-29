@@ -1,4 +1,12 @@
+import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { useOpenAgentDm } from '@app/features/agent-dms/open-agent-dm';
+import {
+  AgentPermissionsPage,
+  AgentPermissionsSection,
+  type PermissionFocus,
+  useAgentPermissionsAvailable,
+  useAgentPermissionsFlag,
+} from '@app/features/agent-permissions';
 import {
   type AgentKind,
   isCoderHarness,
@@ -19,7 +27,10 @@ import {
   modelLabel,
 } from '@core/component/AI/constant/model-label';
 import { toast } from '@core/component/Toast/Toast';
-import { ENABLE_AGENT_DMS } from '@core/constant/featureFlags';
+import {
+  ENABLE_AGENT_DMS,
+  enableAiBuddyMascot,
+} from '@core/constant/featureFlags';
 import {
   MACRO_AGENT_BOT_ID,
   MACRO_HARNESS_NAME,
@@ -34,6 +45,7 @@ import ArrowLeftIcon from '@icon/system/regular/arrow-left.svg';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import PencilIcon from '@icon/system/regular/pencil-simple.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
+import ShieldCheckIcon from '@icon/system/regular/shield-check.svg';
 import AgentIcon from '@icon/system/regular/sparkle.svg';
 import TerminalIcon from '@icon/system/regular/terminal-window.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
@@ -44,6 +56,10 @@ import {
   saveAgentApiKey,
   useAgentApiKeyQuery,
 } from '@queries/agents/agent-api-key';
+import {
+  saveAgentMemory,
+  useAgentMemoryQuery,
+} from '@queries/agents/agent-memory';
 import {
   type AgentWithHarnessId,
   type CreateAgentParams,
@@ -69,8 +85,9 @@ import {
 import type { AgentModelDto } from '@service-agent-harness/generated/schemas/agentModelDto';
 import type { AgentMcpServer } from '@service-storage/generated/schemas/agentMcpServer';
 import type { AgentMcpServers } from '@service-storage/generated/schemas/agentMcpServers';
+import type { AgentMemory } from '@service-storage/generated/schemas/agentMemory';
 import { useSearchParams } from '@solidjs/router';
-import { ApiKeyInput, Avatar, Button, Dialog, Panel } from '@ui';
+import { ApiKeyInput, Avatar, Button, Checkbox, Dialog, Panel } from '@ui';
 import { tourTarget } from '@ui/components/Tour';
 import {
   createEffect,
@@ -97,6 +114,7 @@ import { AgentSetupStrips } from './components/agent-setup-strips';
 import { AutoArchiveSetting } from './components/auto-archive-setting';
 import { CodingPreferencesSetting } from './components/coding-preferences-setting';
 import { AgentInstructionsEditor } from './components/instructions-editor';
+import { MascotPicker } from './components/mascot-picker';
 import { SettingsSelect } from './components/settings-select';
 import { WhereItRunsOption } from './components/where-it-runs-option';
 import {
@@ -205,6 +223,25 @@ export function Agents(props: {
     }
   };
   const [editingAgent, setEditingAgent] = createSignal<AgentWithHarnessId>();
+  const permissionsFlag = useAgentPermissionsFlag();
+  // Macro's shield shows only when the API has its permissions (not on a 404).
+  const macroPermissions = useAgentPermissionsAvailable(() => MACRO_NEW_BOT_ID);
+  // An agent's permissions page opened from the list (Macro's shield) or a
+  // link; Back returns to the list.
+  const [permissionsFor, setPermissionsFor] = createSignal<{
+    agentId: string;
+    name: string;
+    persona: boolean;
+    focus?: PermissionFocus;
+  }>();
+  const openMacroPermissions = (focus?: PermissionFocus) =>
+    setPermissionsFor({
+      // The Macro persona's agent is the new Macro bot.
+      agentId: MACRO_NEW_BOT_ID,
+      name: MACRO_AGENT.name,
+      persona: true,
+      focus,
+    });
   const [deletingAgent, setDeletingAgent] = createSignal<AgentWithHarnessId>();
   const channelDirectory = useChannelDirectory();
   const currentUserId = useUserId();
@@ -335,6 +372,7 @@ export function Agents(props: {
     on(agentSettingsRequest, (request) => {
       if (request?.type !== 'create') return;
       setEditingAgent(undefined);
+      setPermissionsFor(undefined);
       setCreateHarnessId(request.harnessId);
       setCreating(true);
       consumeAgentSettingsRequest(request.id);
@@ -351,10 +389,47 @@ export function Agents(props: {
       );
       if (agent?.editable && agent.persistedAgent) {
         setCreating(false);
+        setPermissionsFor(undefined);
         setEditingAgent(agent.persistedAgent);
       }
       consumeAgentSettingsRequest(request.id);
     })
+  );
+
+  // A permissions link: wait for the list, then open the page for Macro or
+  // an agent the viewer manages; anything else stays on the list.
+  createEffect(
+    on(
+      [agentSettingsRequest, () => agentsQuery.isPending, permissionsFlag],
+      ([request]) => {
+        // Waits for the flag too: still loading is not off.
+        if (request?.type !== 'permissions' || agentsQuery.isPending) return;
+        if (!permissionsFlag()) return;
+        consumeAgentSettingsRequest(request.id);
+        setCreating(false);
+        setEditingAgent(undefined);
+        if (
+          request.agentId === MACRO_NEW_BOT_ID ||
+          request.agentId === MACRO_AGENT_BOT_ID
+        ) {
+          openMacroPermissions(request.focus);
+          return;
+        }
+        const agent = agents().find(
+          (candidate) => candidate.id === request.agentId
+        );
+        setPermissionsFor(
+          agent?.editable
+            ? {
+                agentId: agent.id,
+                name: agent.name,
+                persona: false,
+                focus: request.focus,
+              }
+            : undefined
+        );
+      }
+    )
   );
 
   const createAgent = async (agent: CreateAgentParams) => {
@@ -412,7 +487,8 @@ export function Agents(props: {
           !creating() &&
           !creatingFromLink() &&
           !props.createKind &&
-          !editingAgent()
+          !editingAgent() &&
+          !permissionsFor()
         }
       >
         <SettingsPage
@@ -457,6 +533,11 @@ export function Agents(props: {
                           : undefined
                       }
                       messagePending={agentDm?.pending()}
+                      onPermissions={
+                        macroPermissions() && agent.id === MACRO_AGENT_BOT_ID
+                          ? () => openMacroPermissions()
+                          : undefined
+                      }
                       onEdit={
                         agent.editable && agent.persistedAgent
                           ? () => setEditingAgent(agent.persistedAgent)
@@ -518,6 +599,18 @@ export function Agents(props: {
             onDelete={
               canDeleteAgent(agent) ? () => setDeletingAgent(agent) : undefined
             }
+          />
+        )}
+      </Show>
+      <Show when={!props.createKind && permissionsFor()} keyed>
+        {(target) => (
+          <AgentPermissionsPage
+            agentId={target.agentId}
+            agentName={target.name}
+            persona={target.persona}
+            backLabel={t('nav.agents')}
+            focus={target.focus}
+            onBack={() => setPermissionsFor(undefined)}
           />
         )}
       </Show>
@@ -597,6 +690,7 @@ function AgentRow(props: {
   onDelete?: () => void;
   onMessage?: () => void;
   messagePending?: boolean;
+  onPermissions?: () => void;
 }) {
   return (
     <div class="flex items-center gap-4 px-6 py-4 mobile:items-start touch:px-4">
@@ -631,6 +725,24 @@ function AgentRow(props: {
             >
               <ChatIcon class="size-3 touch:size-6 shrink-0 pointer-events-none" />
               Message
+            </Button>
+          )}
+        </Show>
+        <Show when={props.onPermissions}>
+          {(onPermissions) => (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('agentPermissions.agentPermissions', {
+                agent: props.agent.name,
+              })}
+              tooltip={t('agentPermissions.agentPermissions', {
+                agent: props.agent.name,
+              })}
+              onClick={onPermissions()}
+            >
+              <ShieldCheckIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
             </Button>
           )}
         </Show>
@@ -764,6 +876,8 @@ function AgentEditorPage(props: {
     props.agent?.bot.avatar_url ?? undefined
   );
   const uploadAvatar = useUploadAgentAvatarMutation();
+  const mascotFlag = useFeatureFlag(enableAiBuddyMascot);
+  const [mascotOpen, setMascotOpen] = createSignal(false);
   const [uploadingAvatar, setUploadingAvatar] = createSignal(false);
   const busy = () => props.pending || uploadingAvatar();
   const [instructions, setInstructions] = createSignal(
@@ -903,6 +1017,9 @@ function AgentEditorPage(props: {
     (allowPermissionBypass() && autoAcceptChoice());
   // The saved choice, or none: an agent that never chose follows its
   // harness, so a fresh form and a re-picked runtime both start from there.
+  const [isEphemeral, setIsEphemeral] = createSignal(
+    props.agent?.is_ephemeral ?? false
+  );
   const [codingChoice, setCodingChoice] = createSignal<boolean | undefined>(
     props.agent?.is_coding ??
       (props.initialKind ? props.initialKind === 'coder' : undefined)
@@ -916,6 +1033,10 @@ function AgentEditorPage(props: {
   let pageContentRef: HTMLDivElement | undefined;
 
   const [setup, setSetup] = createSignal<'cursor' | 'pairing'>();
+  // Permissions open as a subpage; the form's unsaved edits stay in these
+  // signals meanwhile.
+  const [permissionsOpen, setPermissionsOpen] = createSignal(false);
+  const permissionsFlag = useAgentPermissionsFlag();
   const [advancedOpen, setAdvancedOpen] = createSignal(false);
   const cursorHarness = () =>
     props.connectedHarnesses.find((harness) => harness.id === 'cursor');
@@ -1041,6 +1162,37 @@ function AgentEditorPage(props: {
     </div>
   );
   const modelField = () => <div class="max-w-[280px]">{modelPicker()}</div>;
+
+  // What the agent remembers across conversations: it writes here when asked
+  // to remember something, and its owners can correct it. Edited against the
+  // revision it was loaded at, so a memory the agent changed meanwhile is
+  // never overwritten unseen.
+  const memory = useAgentMemoryQuery(() => props.agent?.bot.id);
+  const loadedMemory = () => (memory.isSuccess ? memory.data : undefined);
+  const [memoryDraft, setMemoryDraft] = createSignal<string>();
+  // The memory the draft was started from; a reload while editing must not
+  // move the edit onto a revision the user never saw.
+  const [memoryBase, setMemoryBase] = createSignal<AgentMemory>();
+  const editMemory = (markdown: string) => {
+    if (memoryBase() === undefined) setMemoryBase(loadedMemory());
+    setMemoryDraft(markdown);
+  };
+  const saveMemory = async (agentId: string) => {
+    const base = memoryBase();
+    const draft = memoryDraft()?.trim();
+    if (!base || draft === undefined || draft === base.content) return;
+    try {
+      await saveAgentMemory(agentId, base.revision, draft);
+    } catch (error) {
+      toast.failure(
+        `The agent was saved, but not its memory: ${
+          error instanceof Error && error.message
+            ? error.message
+            : 'something went wrong'
+        }`
+      );
+    }
+  };
 
   // An agent that runs in Macro on an Anthropic or OpenAI model can run on
   // its own API key instead of Macro usage. The key is write-only: a saved
@@ -1254,9 +1406,10 @@ function AgentEditorPage(props: {
       teamId: selectedTeamId(),
       autoAcceptPermissions: autoAcceptPermissions(),
       isCoding: isCoding(),
+      isEphemeral: isEphemeral(),
     });
     if (!saved) return;
-    await saveApiKey(saved);
+    await Promise.all([saveApiKey(saved), saveMemory(saved)]);
     close();
   };
 
@@ -1277,6 +1430,16 @@ function AgentEditorPage(props: {
       </Match>
       <Match when={setup() === 'pairing'}>
         <RuntimePairingPage onClose={finishSetup} />
+      </Match>
+      <Match when={permissionsOpen() && props.agent}>
+        {(agent) => (
+          <AgentPermissionsPage
+            agentId={agent().bot.id}
+            agentName={agent().bot.name}
+            backLabel={agent().bot.name}
+            onBack={() => setPermissionsOpen(false)}
+          />
+        )}
       </Match>
       <Match when={!setup()}>
         <SettingsPage
@@ -1307,7 +1470,7 @@ function AgentEditorPage(props: {
                 title="Profile"
                 description="How this agent appears in channels and mentions."
               >
-                <div class="flex items-center gap-3 border-b border-edge-muted pb-4">
+                <div class="flex flex-wrap items-center gap-3 border-b border-edge-muted pb-4">
                   <button
                     type="button"
                     aria-label="Upload avatar"
@@ -1329,7 +1492,7 @@ function AgentEditorPage(props: {
                       }}
                     />
                   </button>
-                  <div class="min-w-0 flex-1">
+                  <div class="min-w-32 flex-1">
                     <div class="text-sm font-medium text-ink">Avatar</div>
                     <div class="mt-0.5 text-xs text-ink-muted">
                       Optional · square images work best
@@ -1348,17 +1511,39 @@ function AgentEditorPage(props: {
                       )
                     }
                   />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy()}
-                    onClick={() => avatarInputRef?.click()}
-                  >
-                    <UploadIcon class="size-3 touch:size-6 shrink-0 pointer-events-none" />
-                    {uploadingAvatar() ? 'Uploading…' : 'Upload'}
-                  </Button>
+                  <div class="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={busy()}
+                      onClick={() => avatarInputRef?.click()}
+                    >
+                      <UploadIcon class="size-3 touch:size-6 shrink-0 pointer-events-none" />
+                      {uploadingAvatar() ? 'Uploading…' : 'Upload'}
+                    </Button>
+                    <Show when={mascotFlag().enabled}>
+                      <Button
+                        type="button"
+                        variant="accent"
+                        size="sm"
+                        disabled={busy()}
+                        aria-expanded={mascotOpen()}
+                        onClick={() => setMascotOpen(!mascotOpen())}
+                      >
+                        {mascotOpen() ? 'Hide mascots' : 'Choose mascot'}
+                      </Button>
+                    </Show>
+                  </div>
                 </div>
+
+                <Show when={mascotFlag().enabled}>
+                  <MascotPicker
+                    open={mascotOpen()}
+                    disabled={busy()}
+                    onApply={handleAvatarInput}
+                  />
+                </Show>
 
                 <div class="mt-4 grid grid-cols-1 gap-3 @min-[440px]:grid-cols-2">
                   <label class="flex flex-col gap-1.5">
@@ -1398,6 +1583,7 @@ function AgentEditorPage(props: {
                 description="Instructions the agent receives at the start of every conversation."
               >
                 <AgentInstructionsEditor
+                  label="Instructions"
                   markdown={instructions()}
                   onChange={setInstructions}
                   disabled={props.pending}
@@ -1405,6 +1591,35 @@ function AgentEditorPage(props: {
                   placeholder="Describe your agent’s role, how it should work, and what a good result looks like…"
                 />
               </AgentFormSection>
+
+              <Show when={props.agent}>
+                <AgentFormSection
+                  title="Memory"
+                  description="What this agent remembers across conversations. It adds to this when someone asks it to remember something; everyone who uses it shares it."
+                >
+                  <Show
+                    when={loadedMemory()}
+                    fallback={
+                      <p class="text-xs text-ink-extra-muted">
+                        {memory.isError
+                          ? 'Memory couldn’t be loaded.'
+                          : 'Loading memory…'}
+                      </p>
+                    }
+                  >
+                    {(loaded) => (
+                      <AgentInstructionsEditor
+                        label="Memory"
+                        markdown={memoryDraft() ?? loaded().content}
+                        onChange={editMemory}
+                        disabled={busy()}
+                        class="rounded-lg border border-edge-muted bg-input px-3 py-2.5 focus-within:border-accent"
+                        placeholder="Nothing yet. Ask the agent to remember something, or write what it should keep in mind…"
+                      />
+                    )}
+                  </Show>
+                </AgentFormSection>
+              </Show>
 
               <AgentFormSection
                 title="Where it runs"
@@ -1572,6 +1787,39 @@ function AgentEditorPage(props: {
                     settings to enable this option.
                   </p>
                 </Show>
+              </AgentFormSection>
+
+              <Show when={permissionsFlag() && props.agent}>
+                {(agent) => (
+                  <AgentPermissionsSection
+                    agentId={agent().bot.id}
+                    onManage={() => setPermissionsOpen(true)}
+                  />
+                )}
+              </Show>
+
+              <AgentFormSection
+                title="Thread privacy"
+                description="Automatically keep threads private when this agent is mentioned."
+              >
+                <Checkbox
+                  checked={isEphemeral()}
+                  onChange={setIsEphemeral}
+                  disabled={busy()}
+                  class="items-start"
+                >
+                  <Checkbox.Control class="mt-0.5" />
+                  <div class="flex flex-col gap-1">
+                    <Checkbox.Label class="text-sm font-medium text-ink">
+                      Ephemeral agent
+                    </Checkbox.Label>
+                    <Checkbox.Description class="text-xs leading-relaxed text-ink-muted">
+                      Only the person who @mentions this agent can see the
+                      mentioning message, agent replies, and further messages in
+                      that thread. Everything stays saved in their history.
+                    </Checkbox.Description>
+                  </div>
+                </Checkbox>
               </AgentFormSection>
 
               <AgentFormSection

@@ -10,6 +10,7 @@ import { MonthYearPickerPopover } from '@app/features/calendar/components/month-
 import { SourceControls } from '@app/features/calendar/components/SourceControls';
 import { useCalendarComposerHost } from '@app/features/calendar/context/calendar-composer-host-context';
 import { useCalendarNavigation } from '@app/features/calendar/context/calendar-navigation-context';
+import { useSetCalendarColor } from '@app/features/calendar/hooks/use-calendar-color';
 import { useCalendarOccurrenceData } from '@app/features/calendar/hooks/use-calendar-occurrence-data';
 import {
   type TeamOooWindow,
@@ -19,6 +20,7 @@ import {
 import { miniMonthMarkers } from '@app/features/calendar/primitives/mini-month-markers';
 import {
   DEFAULT_CALENDAR_SOURCE,
+  TASKS_CALENDAR_COLOR,
   TEAM_OOO_SOURCE_ID,
 } from '@app/features/calendar/types';
 import { calendarMonthLabel } from '@app/features/calendar/utils/calendar-label';
@@ -30,6 +32,7 @@ import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { enableCalendarTeamOoo } from '@core/constant/featureFlags';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import { createCalendarOccurrenceQueryRange } from '@queries/calendar/occurrences';
 import { Key } from '@solid-primitives/keyed';
@@ -51,6 +54,7 @@ import {
   CalendarCreateBookingLinkItem,
   CalendarCreateCallItem,
   CalendarCreateEventItem,
+  CalendarCreateTaskItem,
 } from './CalendarCreateItems';
 import { CalendarCreateMenu } from './CalendarCreateMenu';
 import { ConnectCalendarsPromotion } from './ConnectCalendarsPromotion';
@@ -154,39 +158,68 @@ function UpcomingEventsSection() {
   );
 }
 
-function CalendarSourcesSection() {
+function CalendarTasksToggle() {
   const calendarView = useCalendarView();
-  const [open, setOpen] = createSignal(true);
 
   return (
-    <Show
-      when={calendarView
-        .sources()
-        .some((source) => source.id !== DEFAULT_CALENDAR_SOURCE.id)}
+    <Checkbox
+      size="sm"
+      checked={calendarView.showDueTasks}
+      onChange={calendarView.setShowDueTasks}
+      title="Show tasks with due dates"
+      class="flex h-(--sidebar-row-height) w-full min-w-0 gap-3 rounded-lg px-(--sidebar-item-inset) text-sm text-ink-muted hover:bg-hover hover:text-ink touch:h-11"
     >
-      <CollapsibleSection.Root
-        sectionId="calendars"
-        sectionLabel="Calendars"
-        open={open()}
-        onOpenChange={setOpen}
-      >
-        <CollapsibleSection.Header>
-          <CollapsibleSection.Trigger>
-            <span class="min-w-0 truncate">Calendars</span>
-            <CollapsibleSection.Indicator />
-          </CollapsibleSection.Trigger>
-        </CollapsibleSection.Header>
-        <CollapsibleSection.Content>
-          <SourceControls
-            ref={tourTarget(CALENDAR_TOUR.sources)}
-            sources={calendarView.sources()}
-            isVisible={calendarView.isSourceVisible}
-            onVisibilityChange={calendarView.setSourceVisibility}
-            onGroupVisibilityChange={calendarView.setSourcesVisibility}
-          />
-        </CollapsibleSection.Content>
-      </CollapsibleSection.Root>
-    </Show>
+      <Checkbox.Control />
+      <Checkbox.Label class="flex min-w-0 flex-1 items-center gap-2">
+        <span
+          aria-hidden="true"
+          class="size-2.5 shrink-0 rounded-sm"
+          style={{ 'background-color': TASKS_CALENDAR_COLOR }}
+        />
+        <span class="min-w-0 flex-1 truncate">Tasks</span>
+      </Checkbox.Label>
+    </Checkbox>
+  );
+}
+
+function CalendarSourcesSection() {
+  const calendarView = useCalendarView();
+  const setCalendarColor = useSetCalendarColor();
+  const [open, setOpen] = createSignal(true);
+  const showAccounts = () =>
+    calendarView
+      .sources()
+      .some((source) => source.id !== DEFAULT_CALENDAR_SOURCE.id);
+
+  return (
+    <CollapsibleSection.Root
+      sectionId="calendars"
+      sectionLabel="Calendars"
+      open={open()}
+      onOpenChange={setOpen}
+    >
+      <CollapsibleSection.Header>
+        <CollapsibleSection.Trigger>
+          <span class="min-w-0 truncate">Calendars</span>
+          <CollapsibleSection.Indicator />
+        </CollapsibleSection.Trigger>
+      </CollapsibleSection.Header>
+      <CollapsibleSection.Content>
+        <div class="flex min-w-0 flex-col gap-(--sidebar-row-gap)">
+          <Show when={showAccounts()}>
+            <SourceControls
+              ref={tourTarget(CALENDAR_TOUR.sources)}
+              sources={calendarView.sources()}
+              isVisible={calendarView.isSourceVisible}
+              onVisibilityChange={calendarView.setSourceVisibility}
+              onGroupVisibilityChange={calendarView.setSourcesVisibility}
+              onColorChange={setCalendarColor}
+            />
+          </Show>
+          <CalendarTasksToggle />
+        </div>
+      </CollapsibleSection.Content>
+    </CollapsibleSection.Root>
   );
 }
 
@@ -407,6 +440,7 @@ function DesktopCalendarSidebar() {
           presentation="sidebar"
         >
           <CalendarCreateEventItem onSelect={closeOverlay} />
+          <CalendarCreateTaskItem onSelect={closeOverlay} />
           <CalendarCreateCallItem onSelect={closeOverlay} />
           <CalendarCreateBookingLinkItem onSelect={closeOverlay} />
         </CalendarCreateMenu>
@@ -438,7 +472,10 @@ function DesktopCalendarSidebar() {
       </ViewSidebar.Content>
       {/* Outside the scrolling list, so a long list never slides it under Settings. */}
       <ConnectCalendarsPromotion class="px-(--sidebar-gutter) pt-2" />
-      <ViewSidebar.Footer class="border-0 touch:pb-[calc(var(--mobile-content-inset-bottom,0px)+0.75rem)]">
+      <ViewSidebar.Footer
+        ref={followContentInsetBottom}
+        class="border-0 touch:pb-[calc(var(--mobile-content-inset-bottom,0px)+0.75rem)]"
+      >
         <ViewSidebar.Nav aria-label={t('calendar.tools')}>
           <CalendarSettingsDropdown sidebar />
         </ViewSidebar.Nav>

@@ -13,6 +13,8 @@ references into Macro as channels. It sends no emails or notifications.
   domain crates together; don't add that coordination to either crate's own
   adapter.
 - `src/composition/channel_sink.rs`: writes imported conversations as channels.
+  Creation, roster and activity transactions record Soup updates for committed
+  changes. Completion queues the final update and marks the progress receipt.
 - `src/composition/reference_reconciliation.rs` + `src/composition/references.rs`:
   resolving cross-message references (replies, mentions) after import.
 - `src/composition/authorizer.rs`: access checks.
@@ -24,7 +26,7 @@ references into Macro as channels. It sends no emails or notifications.
 - Owns: turning a parsed Slack archive into Macro channels/messages and
   reconciling references, as a durable, resumable process.
 - Not here: parsing the Slack export format or the import job ledger →
-  `crates/import`; Slack API/domain types → `crates/slack_integration`.
+  `crates/integrations/import`; Slack API/domain types → `crates/comms/slack_integration`.
 
 ## Checks
 
@@ -32,6 +34,7 @@ references into Macro as channels. It sends no emails or notifications.
 
 ## Gotchas
 
+- Acquire channel message-write admission before the historical write transaction and hold it through checkpoint commit. Reference repair discovers its candidate without a fence, then rechecks its identity under the write fence after admission; skip changed, locked or ineligible jobs with a worker-owned keyset cursor that survives capped passes and resets only at the end of the keyspace.
 - `tests/archive_import/process_recovery.rs` exercises killing the process
   mid-import; `kill_boundaries.sql` encodes the exact points it resumes from —
   a new write step likely needs a new boundary there.

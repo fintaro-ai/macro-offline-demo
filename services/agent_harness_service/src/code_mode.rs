@@ -1,12 +1,13 @@
 //! Composition of code execution credentials with the harness's owner approval gate.
 use agent_code_mode::domain::{
-    CodeModeError, ExecutionCredentials, ExecutionIdentity, IssuedRun, UserExecutionCredentials,
+    CodeModeError, ExecutionCredentials, ExecutionIdentity, IssuedRun, ProgramLanguage,
+    UserExecutionCredentials,
 };
 use agent_correlation::domain::{CorrelationRepository, SessionScope};
 use agent_egress::outbound::macro_mcp::{MacroApiTokenSigner, SignedCorrelation};
 use agent_inmem::domain::tool_gate::{NativeToolGate, NativeToolVerdict};
 use async_trait::async_trait;
-use code_execution::domain::{Egress, RunEnvironment, SdkEndpoints};
+use code_execution_core::{Egress, RunEnvironment, SdkEndpoints};
 use feature_flags::FeatureFlags;
 use macro_user_id::user_id::MacroUserIdStr;
 use std::{collections::BTreeMap, sync::Arc};
@@ -228,9 +229,10 @@ impl ExecutionCredentials for RunCredentials {
         &self,
         identity: &ExecutionIdentity,
         source: &str,
+        language: ProgramLanguage,
         cancel: CancellationToken,
     ) -> Result<IssuedRun, CodeModeError> {
-        let actor = approve_run(self.gate.as_ref(), identity, source, &cancel).await?;
+        let actor = approve_run(self.gate.as_ref(), identity, source, language, &cancel).await?;
         let scope = scope_of(self.scopes.as_ref(), identity.session.as_uuid()).await?;
         let correlation = self
             .correlations
@@ -279,12 +281,13 @@ impl ExecutionCredentials for RunCredentials {
     }
 }
 
-/// Credentials for public MCP runs: the signed-in user, with no session, and
-/// the agent the run's posts are attributed to: an agent caller (a self-hosted
-/// agent's call through egress) as itself, any other caller as the Macro bot,
-/// labelled with the MCP client's name - the same attribution the direct MCP
-/// tools give. The MCP client asks the user before each tool call, so there is
-/// no owner gate.
+/// Credentials for user-scoped runs from the public MCP and the in-app chat:
+/// the signed-in user, with no session, and the agent the run's posts are
+/// attributed to: an agent caller (a self-hosted agent's call through egress)
+/// as itself, any other caller as the Macro bot, labelled with the MCP client's
+/// name - the same attribution the direct tools give. Neither has an owner
+/// gate: the MCP client asks the user before each tool call, and a chat turn
+/// is the user's own prompt, like the direct chat tools it replaces.
 pub struct UserRunCredentials {
     pub egress: EgressRollout,
     pub signer: MacroApiTokenSigner,
@@ -329,7 +332,7 @@ impl UserExecutionCredentials for UserRunCredentials {
                 user,
                 60,
                 Some(agent.as_uuid()),
-                caller.via().map(str::to_owned),
+                caller.via(),
                 None,
                 correlation,
             )
@@ -365,6 +368,60 @@ pub(crate) fn trace_headers() -> BTreeMap<String, String> {
         .collect()
 }
 
+/// The backend rollout for OCaml programs in `ExecuteCode`. Off everywhere
+/// until the flag is created in PostHog (at 0%) and targeted.
+pub const OCAML_FLAG: &str = "enable-ocaml-code-mode";
+
+/// [`OCAML_FLAG`] for a session owner. Without a flag client (local stacks
+/// without PostHog) or when the flags can't be read, it is off.
+pub struct OcamlFlag<Flags>(pub Option<Flags>);
+
+#[async_trait]
+impl<Flags: feature_flags::FeatureFlags + 'static> agent_code_mode::domain::OcamlRollout
+    for OcamlFlag<Flags>
+{
+    async fn enabled(&self, owner: &MacroUserIdStr<'static>) -> bool {
+        let Some(flags) = &self.0 else {
+            return false;
+        };
+        flags
+            .load(owner)
+            .await
+            .inspect_err(|error| {
+                tracing::warn!(error = ?error, "could not read the OCaml code mode flag");
+            })
+            .is_ok_and(|snapshot| snapshot.is_enabled(OCAML_FLAG))
+    }
+}
+
+/// The backend rollout for agent permissions, on top of [`OCAML_FLAG`]:
+/// permissions apply to OCaml programs only. Off everywhere until the flag is
+/// created in PostHog and targeted.
+pub const PERMISSIONS_FLAG: &str = "enable-agent-permissions";
+
+/// [`PERMISSIONS_FLAG`] and [`OCAML_FLAG`] for a user. Without a flag client
+/// (local stacks without PostHog) or when the flags can't be read, it is off.
+pub struct PermissionsFlag<Flags>(pub Option<Flags>);
+
+impl<Flags: feature_flags::FeatureFlags + 'static>
+    agent_permissions::domain::ports::PermissionsRollout for PermissionsFlag<Flags>
+{
+    async fn enabled(&self, user: &MacroUserIdStr<'static>) -> bool {
+        let Some(flags) = &self.0 else {
+            return false;
+        };
+        flags
+            .load(user)
+            .await
+            .inspect_err(|error| {
+                tracing::warn!(error = ?error, "could not read the agent permissions flag");
+            })
+            .is_ok_and(|snapshot| {
+                snapshot.is_enabled(OCAML_FLAG) && snapshot.is_enabled(PERMISSIONS_FLAG)
+            })
+    }
+}
+
 macro_env_var::env_var! { struct DocumentStorageServiceCloudfrontDistributionUrl; }
 
 /// A host code mode's SDK reaches, named as the SDK names it. The test
@@ -398,7 +455,20 @@ enum SdkHost {
 impl SdkHost {
     /// Its base URL in this environment.
     fn url(self) -> anyhow::Result<String> {
-        use macro_service_urls::*;
+        use agent_harness_service_url::AgentHarnessServiceUrl;
+        use ai_editing_worker_url::AiEditingWorkerUrl;
+        use auth_service_url::AuthServiceUrl;
+        use calendar_service_url::CalendarServiceUrl;
+        use connection_gateway_url::ConnectionGatewayUrl;
+        use contacts_service_url::ContactsServiceUrl;
+        use document_cognition_service_url::DocumentCognitionServiceUrl;
+        use document_storage_service_url::DocumentStorageServiceUrl;
+        use email_service_url::EmailServiceUrl;
+        use notification_service_url::NotificationServiceUrl;
+        use scheduled_action_service_url::ScheduledActionServiceUrl;
+        use static_file_public_url::StaticFilePublicUrl;
+        use static_file_service_url::StaticFileServiceUrl;
+        use unfurl_service_url::UnfurlServiceUrl;
         Ok(match self {
             Self::DocumentContent => {
                 DocumentStorageServiceCloudfrontDistributionUrl::new()?.to_string()
@@ -430,7 +500,7 @@ pub fn sdk_endpoints() -> anyhow::Result<SdkEndpoints> {
         .collect::<anyhow::Result<_>>()?;
     Ok(SdkEndpoints {
         hosts,
-        web_app_url: macro_service_urls::AppServiceUrl::new()?.to_string(),
+        web_app_url: app_service_url::AppServiceUrl::new()?.to_string(),
     })
 }
 
@@ -443,9 +513,15 @@ async fn approve_run(
     gate: &dyn NativeToolGate,
     identity: &ExecutionIdentity,
     source: &str,
+    language: ProgramLanguage,
     cancel: &CancellationToken,
 ) -> Result<macro_user_id::user_id::MacroUserIdStr<'static>, CodeModeError> {
-    let args = serde_json::json!({"source": source, "acting_as": identity.acting_as, "turn_id": identity.turn});
+    let mut args = serde_json::json!({"source": source, "acting_as": identity.acting_as, "turn_id": identity.turn});
+    // The approver sees what the source is written in. JavaScript, the
+    // default, is left out, so its hold reads as it did before OCaml.
+    if language != ProgramLanguage::Javascript {
+        args["language"] = serde_json::json!(language);
+    }
     let verdict = tokio::select! {
         biased;
         _ = cancel.cancelled() => return Err(CodeModeError::Forbidden),

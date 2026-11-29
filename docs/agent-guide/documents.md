@@ -59,14 +59,17 @@ auth response to check this on desktop and touch devices. Account-only lists, co
 notifications, activity, and gateway/storage WebSockets must stay idle until
 sign-in; public document metadata, properties, and sync still load normally.
 Check that signing in restores account services and signing out stops them.
+A Public link set to Comment or Edit still gives signed-out readers View only:
+the backend refuses their comments, edits, and renames.
 Private files still prompt for sign-in. Signed-out Drive list URLs (My Files,
 Recent, Shared with me, or folders without a document target) show **Sign in to
 view your files** with Login and Sign Up actions, never an indefinite loader.
 
 Opening a private file link while signed in shows **You don't have access to
-this file**, the signed-in email, and **Request access**. View is selected by
-default; choose View, Comment, or Edit where supported, submit, then verify
-**Request sent** and **Cancel request**.
+this file**, the file's name, the signed-in email, and **Request access**. The
+name comes from the access-request state, not from the document, which never
+loads. View is selected by default; choose View, Comment, or Edit where
+supported, submit, then verify **Request sent** and **Cancel request**.
 On touch devices, document links open the full-page document route; the same
 request controls appear there, including at phone widths.
 The document stays unavailable until its owner approves. The open denied view
@@ -279,6 +282,20 @@ Embeds hide the dot grid. The bottom-left zoom toolbar has minus and plus button
 around the current zoom percentage. Click the percentage for the shared canvas
 zoom menu: Zoom In/Out, Zoom to fit, and 25%, 50%, 100%, or 200% presets.
 
+## Unsaved edits and lost connection
+
+A Markdown document warns its viewer at the top of the page, and keeps the
+warning in view while they scroll:
+
+- **Changes not saved** (an alert) once an edit has waited 10 s for the server
+  to acknowledge it, including edits left unsent by an earlier session. A
+  viewer who can't edit doesn't get it.
+- **Not connected** once the document has been disconnected for 10 s.
+
+Retry reconnects and resends at once. The warning clears as soon as every edit is
+delivered and, after a drop, the server has sent the document again (an open
+socket alone isn't enough); short reconnects and slow acks never show it.
+
 ## Create a document from an editor
 
 Type `/document` in a Markdown slash menu and choose **Document**. The popover
@@ -296,6 +313,11 @@ and the composer reopens with the title, body, and tags for retry.
 tags, opens it in an adjacent split, and inserts its mention in the source editor.
 An empty title uses **New Note** when expanding.
 **Create → Document** continues to open a document directly.
+
+To verify initial tags, keep a list filtered to one of the selected tags open
+while creating the document. The list reads again after the tag save commits
+and shows the document. If connectivity drops after creation, the tag save can
+queue and finish when connectivity returns.
 
 ## Create a task from a Markdown selection
 
@@ -388,6 +410,33 @@ it; folding the section holding the caret moves the caret to the heading. Code:
 `LexicalMarkdown/plugins/heading-folds`, controls in
 `component/misc/HeadingFoldControls.tsx`.
 
+## Prompt blocks
+
+A prompt block is a full-width card holding a prompt anyone who reads it can
+send to an agent. It is a code block in the `prompt` language, saved as a
+```` ```prompt ```` fence. Create one by typing `/prompt` (choose **Prompt**),
+or open a code block's type menu (its language label, top left) and choose
+**Executable prompt**; the same menu turns it back into code. The card's header
+reads **Prompt** with an agent picker and **Run** at the top right; its text
+is plain prose with no line numbers.
+
+The picker starts on **Auto** (Macro where the composer's Auto mode is off) and
+lists the agents and coding agents that can start. Auto picks Chat or Code per
+prompt, as the new chat composer does. **Run** opens a **Run this prompt?**
+confirmation showing the whole prompt and warning that the agent acts on the
+viewer's workspace; **Cancel** does nothing, **Proceed** starts a session with
+the prompt as its first message and opens it in a new split (full screen on a
+phone). Read-only viewers can run a prompt too.
+
+Prompt blocks are offered in documents, collaborative surfaces (task and
+project descriptions), channel and thread composers, comment composers, and
+the task and document composers. Email composers, agent composers, and
+plain-text hosts (a WhatsApp group) do not offer them, and a received email
+renders a prompt fence as ordinary code. Code: `features/prompt-block`, wired
+through `LexicalMarkdown/plugins/code/prompt-blocks.ts` (`withCode({
+promptBlocks: true })` opts an editor in), `CodeBoxAccessory.tsx`, and the
+static renderer's `StaticPromptBlock`.
+
 ## Databases in documents
 
 Opening the slash menu with `/` lists Normal Text, headings, and the other
@@ -427,6 +476,11 @@ to a question about a database. Answers run with each reader's database access a
 refresh when referenced tables change. See
 [Databases](databases.md#ai-questions-and-live-answers) for the question box, source
 picker, displays, and editing.
+
+The question box opens, with focus in it, only on the page that inserted the
+answer. Collaborators see the unanswered question closed, so their focus stays
+where they were typing. Check with a second person typing in another split
+while the first inserts **Query**.
 
 ## Spreadsheets
 
@@ -766,9 +820,9 @@ Select data without its header when sorting. A concurrent edit cancels a pending
 sort; references elsewhere in the sheet are not rewritten to follow sorted rows.
 
 The footer's bottom-right **Import and export → Import…** accepts `.csv` and `.xlsx`.
-Right-click a row number or column letter for Macro's contextual menu: clipboard actions,
-clear, hide/unhide, resize and fit-to-data; columns also offer whole-sheet sorting.
-The menu keeps an existing whole-row/column selection when opened within it.
+Right-click a row number or column letter for Macro's contextual menu: Copy first;
+Cut, Paste and Paste values only, insert, clear, resize and fit-to-data together;
+column sorting; Hide/Unhide; then Delete. The menu keeps an existing whole-row/column selection when opened within it.
 Insert/delete shifts cells, references and named ranges in local workbooks and in
 saved workbooks while connected; the commands are disabled while a saved workbook
 is offline or reconnecting. A collaborator's change that arrives while the cells
@@ -902,8 +956,9 @@ iPhone WebKit projects. Chromium uses trusted touch drags; WebKit uses native ta
 and mouse-pointer handle drags. A reduced test viewport only checks layout; verify
 actual keyboard resizing and iOS gesture behavior in the simulator or on a device.
 
-Right-click a cell for the Macro cell menu: Cut, Copy, Paste, Paste values only,
-Clear values, Clear formatting, Fill down/right, and Comment on saved workbooks.
+Right-click a cell for the Macro cell menu: Copy first; then Cut, Paste,
+Paste values only, Clear values, Clear formatting, Fill down/right, cell controls,
+and Comment on saved workbooks.
 Right-click inside a selected range to act on that range; outside it targets the
 clicked cell. **Shift + F10** or the keyboard context-menu key opens the same menu
 for the selection; Escape returns focus to the grid. Fill requires a multi-cell
@@ -1806,21 +1861,16 @@ Layout and test hooks:
   layers snap to guides and to the edges of visible columns and rows of the
   frames they are over, as well as to other layers.
 - **Context menu** (`fig-context-menu`): right-clicking a layer on the
-  canvas selects it (a selection it belongs to is kept) and lists Figma's
-  layer actions with their shortcuts, as `fig-menu-<action>` items: `copy`,
-  `paste-here`, `paste-replace`, `copy-png`, `bring-to-front`,
-  `bring-forward`, `send-backward`, `send-to-back`, `group`, `ungroup`,
-  `frame-selection`, `add-auto-layout` / `remove-auto-layout`,
-  `create-component`, `detach-instance`, `toggle-visible`, `toggle-locked`,
-  `flip-horizontal` (⇧H), `flip-vertical` (⇧V), `rename`, and `delete`
-  (read-only viewers get copy, copy as PNG, and zoom to selection). On
-  empty canvas: `paste-here` (pastes copied layers with their top left at
-  the click, into the frame there), `toggle-ui`, `toggle-rulers`, `toggle-pixel-grid`,
-  `toggle-outline`, the zoom actions, and `select-all`. `paste-replace`
-  puts the pasted layers in place of the selection, centered on it, in one
-  undo step. Both paste what is on the system clipboard (layers from any
-  file or tab, as ⌘V does) when the browser lets the page read it, and
-  otherwise the layers copied in this design.
+  canvas selects it (a selection it belongs to is kept). The menu groups
+  `copy` and `copy-png` first; paste, arrange, structure, flip and rename
+  actions next; visibility and lock controls after those; and `delete` last.
+  Read-only viewers get zoom to selection before copy actions. On empty
+  canvas, the menu offers `paste-here`, `toggle-ui`, `toggle-rulers`,
+  `toggle-pixel-grid`, `toggle-outline`, zoom actions, and `select-all`.
+  `paste-replace` puts the pasted layers in place of the selection, centered
+  on it, in one undo step. Both paste what is on the system clipboard (layers
+  from any file or tab, as ⌘V does) when the browser lets the page read it,
+  and otherwise the layers copied in this design.
 - **Design panel** (`fig-design-panel`, toggled with ⌥8): the fixed selection
   header offers Create component (`fig-create-component`) and Boolean operations
   for editable selections. Design and Prototype
@@ -2102,7 +2152,7 @@ bunx vite --config src/features/block-fig/browser-test/vite.config.ts
 # http://127.0.0.1:3019/?file=showcase.fig
 ```
 
-It opens files from `crates/fig_engine/tests/fixtures` (the synthetic
+It opens files from `crates/engines/fig_engine/tests/fixtures` (the synthetic
 `showcase.fig`, `design-system.fig` with components, a component set,
 properties, and styles, and `prototype.fig`, a clickable prototype), or from any directory named by `FIG_CORPUS_DIR`; the header
 also opens a local `.fig`. `?edit` makes the file editable and `?new` opens a
@@ -2290,7 +2340,7 @@ menus) makes a new one with a single 1920 × 1080 artboard. Both are behind
 the `enable-ai-editor` PostHog flag (on by default in development builds;
 `ENABLE_AI_EDITOR` overrides it); with the flag off the block offers the
 file for download. The file is read, rendered, and edited by the Rust
-`ai_engine` compiled to WebAssembly, in a primary worker plus up to three
+`illustrator_engine` compiled to WebAssembly, in a primary worker plus up to three
 tile-raster helpers; the canvas composites tiles at the device pixel ratio
 over a gray pasteboard and redraws only what an edit changed.
 
@@ -2309,7 +2359,7 @@ faithfully is listed in `ai-warnings`.
 
 Everyone with the file open edits it live. Changes go through the sync
 service as the Loro maps `aiMeta`, `aiDoc`, `aiNodes`, and `aiImages`
-(`ai_engine::collab`); the stored `.ai` stays the base everyone opens, and
+(`illustrator_engine::collab`); the stored `.ai` stays the base everyone opens, and
 the first person who can edit seeds the shared copy. Each person creates
 objects in an id session (1–4095) picked at random among those the people
 present do not use, published in their presence. Undo takes back only your
@@ -2430,7 +2480,7 @@ Illustrator documents (`ai`). All three are design files in the `vector`
 association, beside Figma designs, so a Photoshop document is never handled
 as a picture, despite its `image/vnd.adobe.photoshop` media type: the image
 block and image attachments for the agent skip it. The backend reads these
-documents with the Rust `psd_engine` and `ai_engine`, the same engines the
+documents with the Rust `psd_engine` and `illustrator_engine`, the same engines the
 browser editors run as WebAssembly.
 
 Macro AI reads them with `ReadPhotoshopDocument` and
@@ -2445,7 +2495,7 @@ attaching one points the agent at its tool):
 - Illustrator: the artboards with their names, positions, and sizes in
   points, then the layer tree from top to bottom with each object's kind,
   name, id, position, size, fill, and stroke, and the text of text objects
-  with their fonts (`ai_engine::describe::outline`).
+  with their fonts (`illustrator_engine::describe::outline`).
 
 Descriptions stop at about 60,000 characters. The tools open files up to
 300 MB; a Photoshop document whose layers decode to more than 512 MB of
@@ -2674,9 +2724,10 @@ carrying the meeting link; verify on a finished call's `Properties`.
 
 ## Native offline reopening
 
-On native mobile, previously opened Markdown documents/tasks can reopen after an
-app restart using their cached body and last-known permissions. Warm the document
-online first, then restart with API traffic blocked: verify the existing body,
+In the native apps (desktop, iOS, and Android), previously opened Markdown
+documents/tasks can reopen after an app restart using their cached body and
+last-known permissions. Warm the document online first, then restart with API
+traffic blocked: verify the existing body,
 make a disposable edit, and restart offline again to check local recovery.
 Restoring connectivity must reauthorize synchronization before queued edits reach
 the server; verify the server copy, not just the still-cached editor text.
@@ -3171,7 +3222,9 @@ preview on the left and a timeline graph plus sessions on the right. History is
 no longer a side-panel section and its file-menu item is hidden on mobile.
 Scrub the graph to preview a point in time, or select a session to see its changes.
 **Current version** returns the preview to the live version; **Fork** copies the
-selected version into a separate document. **Close history** or Escape returns
+selected version into a separate document, including concurrent edits from that
+moment. History preview never checks the live collab document out to an old
+frontier. **Close history** or Escape returns
 to the mounted editor without losing its scroll position. The two columns scroll
 independently, and other app splits remain available.
 
@@ -3250,6 +3303,145 @@ standalone desktop blocks and Drive detail views. Switch to Code to inspect or
 edit the source, then back to Render to see the current preview. Other code file
 types do not show these tabs.
 
+### Program blocks in HTML previews
+
+With the `enable-html-code-mode` flag on (on by default in dev and on every
+local stack), an HTML document opened in Render shows the server's build of
+its saved source, not the raw file. The build turns two kinds of block into
+code:
+
+- Each `<script type="text/macro" id="…" lang="ts">` is a program that runs on
+  the server as the viewer. Its default export takes `(args, { macro }:
+  ProgramContext)`, where `macro` is the Macro SDK already signed in, and
+  returns plain JSON, at most 1000 KB of it. Its first parameter, if any, is an
+  object type. The `id` must be a JavaScript identifier, not a reserved word
+  or `run`, and a document holds at most 16 programs.
+- A page with neither kind of block renders as it is, exactly as with the
+  flag off: CDN scripts, styles, fonts and images work there.
+- The one `<script type="module" lang="ts">` is the page's client code. It
+  imports each program as a typed function from `macro:programs` and `on` from
+  `macro:client`. A call resolves to the program's value as JSON: a `Date`
+  becomes a string and a handle its `toJSON()`. Other scripts are left as they
+  are and can't call programs.
+
+The server type-checks the programs, then the client with them, so a call with
+the wrong arguments fails the build. A failed build shows its problems by
+block (`program tasks`, `client script`) in place of the page. Switching from
+Code to Render builds once the editor's save lands, so the preview shows what
+was just typed. A build the server fails is retried, then shows an error with
+a Retry button. Program source
+never reaches the page, the frame never holds a credential and never sends
+code: a run names a program of the build the page shows, and the server
+refuses it with "this page changed" if the saved document has changed since,
+after which the preview fetches the new build. A failed run rejects the
+page's call with the program's error, and the preview also shows the latest
+failed run's message in a notice above the page (role `alert`, with a
+Dismiss button), so a page that doesn't catch it still shows what went wrong. A run lasts at most 30 seconds,
+counting any wait: a viewer runs two programs at once, and further calls wait
+on the server for one to finish rather than fail, failing only if their 30
+seconds pass first. Its writes stand as the user's own, with no agent attribution. Neither
+programs nor the client script can import packages (`npm:` or remote modules):
+write plain TypeScript against the DOM and the SDK.
+
+`on(events, handler, { ids })` delivers the viewer's live entity events (the
+same names as the SDK's `macro.events`, such as `document.created`,
+`document.updated` and `message.posted`; tasks are documents) and returns an
+`off` function. The handler gets `{ type, id }`, the event name and the entity
+it is about, never its data: call the program again to read what changed.
+`document.updated` means a rename, move or sharing change. A task's Status,
+Assignee or Due change emits no event yet, and content edits arrive only as
+`document.interaction`, about every 5 seconds while someone types and when a
+document is opened or closed; so a page reloads after its own writes and when
+it regains focus (`window.addEventListener('focus', …)`). Pass
+`ids` to hear about specific entities only; a message event is about its
+conversation, so narrow `message.*` by channel or document id. After a
+reconnect, or a reopen for changed subscriptions, the handler gets `{ type:
+'macro.resync' }`, because events in the gap are lost; a refused subscription
+(an empty or blank id, or one the server refuses) gets `{ type: 'macro.error',
+message }`, and a refused stream is not retried.
+The app keeps one server event stream per open preview, filtered and
+access-checked on the server, and closes it with the preview. A page may hold
+16 subscriptions.
+
+Three limits shape these pages. The built page runs under a strict
+Content-Security-Policy with no network: inline scripts and styles only,
+images, fonts and media only as `data:` or `blob:` URLs, and no `fetch`,
+beacons, remote scripts, stylesheets, fonts or image URLs, so every read and
+write goes through a program. The frame is sandboxed with scripts only, so a
+`<form>` never submits: use buttons and key handlers. Programs have no
+`setTimeout`, `setInterval` or `setImmediate`, so they cannot sleep or poll; a
+call to one fails the build (the page's own script can use them). A program
+takes at most two parameters, its arguments object and `{ macro }:
+ProgramContext`, or the build fails naming it.
+
+What the policy can't stop, the build and the frame refuse. A page with
+programs can't have `<meta http-equiv="refresh">`, connection hints (`<link
+rel="preconnect">`, `dns-prefetch`, `prefetch`, `prerender`) or nested frames
+(`<iframe>`, `<frame>`, `<object>`, `<embed>`): the build fails naming each,
+and ones a script adds later are removed. WebRTC (`RTCPeerConnection`) is
+unavailable. Links don't navigate: a `#fragment` link scrolls to its target,
+and every other link, `download` or `ping` does nothing. A page that navigates
+itself anyway (setting `location`, a refresh its script adds, or a click it
+dispatches on a link outside the document) is closed, and the preview shows
+"This page tried to navigate away" in its place. The request it started has
+already gone out by then, carrying whatever the page put in its URL: closing
+the frame stops only what the page would do next.
+
+A stored page over 2 MiB isn't built: one with programs says it is too large
+to run, and a page without programs renders as it is. When the page changes
+in another tab, the next call fails with "this page changed", the preview
+loads the new build, and a notice above it says the page was updated and to
+try again. A refetch of the same build (on reconnecting, or regaining focus)
+keeps the page, its state and its live events, which send `macro.resync` once
+the stream reopens. If the app moves the preview frame in its layout, the
+page loads again from the start in place, and keeps running.
+
+```html
+<ul id="out"></ul>
+<script type="text/macro" id="tasks" lang="ts">
+  export default async function ({ query }: { query: string }, { macro }: ProgramContext) {
+    const found = [];
+    for await (const task of macro.tasks.search(query, { pageSize: 5 })) {
+      found.push(task);
+      if (found.length === 5) break;
+    }
+    return (await macro.tasks.summaries(found)).map((summary) => summary.name);
+  }
+</script>
+<script type="module" lang="ts">
+  import { on } from 'macro:client';
+  import { tasks } from 'macro:programs';
+
+  const out = document.getElementById('out')!;
+  async function load() {
+    const names = await tasks({ query: 'launch' });
+    out.replaceChildren(...names.map((name) => Object.assign(document.createElement('li'), { textContent: name })));
+  }
+  on(['document.created', 'document.updated', 'document.deleted'], load);
+  await load();
+</script>
+```
+
+Agents publish such a page with the SDK's `macro.documents.publishPage({ name,
+html, project })`, which uploads it, builds it and returns `{ document, build,
+problems }`: each problem names its block, and `build: 'built'` means the page
+built. Once the page is saved it never throws: `busy` asks for a republish
+later, and `unavailable` means live pages aren't available to the account. They fix it with `document.republishPage(html)`, which saves the whole
+page as a new version of the same document and builds again. Both work inside
+code mode. A plain upload or an edit in Drive builds when the page is first
+opened.
+
+To check it, publish such a page (or upload the file), open it, and confirm the list fills in Render;
+then rename a matching task in another split and watch the list follow without
+a reload. Change `query: 'launch'` to `query: 42`, save, and reopen Render: it
+shows the type error against `client script` instead of the page. With the
+flag off, or for a page with no program blocks, the preview renders the file
+as plain sandboxed HTML. In traces,
+`document_programs.build` covers a build (with `cached`), `block_code.run_document_program`
+and `document_programs.run` each run (with `queued_ms`, the wait for one of the
+viewer's two slots), and `block_code.document_events.stream`
+each stream connection, with the events it delivered.
+
 ## Large-document undo checks
 
 In a disposable Markdown document, change several paragraphs in one edit, then
@@ -3264,6 +3456,11 @@ from `apps/web`. In traces, `editor.undo` / `editor.redo` carry
 `document.id` and `editor.node_count`; the `editor.history.loro` child covers
 Loro's undo and the mirror read, and `editor.history.apply` lasts until the
 reconciled editor update commits.
+
+For in-place collaborative edits, open a disposable Markdown document in two
+editors. Change an existing equation in one, then type alongside it in the
+other. Verify both editors show the new equation and the added text, and
+reload one editor to confirm the two edits persisted.
 
 ### Task mention status
 

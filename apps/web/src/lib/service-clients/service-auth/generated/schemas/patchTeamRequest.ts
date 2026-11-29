@@ -6,8 +6,10 @@
  */
 import type { PatchTeamRequestDefaultLinkShare } from './patchTeamRequestDefaultLinkShare';
 import type { PatchTeamRequestLanguage } from './patchTeamRequestLanguage';
+import type { PatchTeamRequestLogoFileId } from './patchTeamRequestLogoFileId';
 import type { PatchTeamRequestMemberCrmAccess } from './patchTeamRequestMemberCrmAccess';
 import type { PatchTeamRequestName } from './patchTeamRequestName';
+import type { PatchTeamRequestPreventCompletingBlockedTasks } from './patchTeamRequestPreventCompletingBlockedTasks';
 import type { PatchTeamRequestSlug } from './patchTeamRequestSlug';
 import type { PatchTeamRequestUserRoleUpdates } from './patchTeamRequestUserRoleUpdates';
 
@@ -17,9 +19,16 @@ import type { PatchTeamRequestUserRoleUpdates } from './patchTeamRequestUserRole
 export interface PatchTeamRequest {
   default_link_share?: PatchTeamRequestDefaultLinkShare;
   language?: PatchTeamRequestLanguage;
+  /** The static file id of the team's logo, shown to every member in place
+of the app rail's create button. Omit to leave unchanged or pass `null`
+to remove it. The file must be a PNG, JPEG, WebP or GIF image the
+caller uploaded. */
+  logo_file_id?: PatchTeamRequestLogoFileId;
   member_crm_access?: PatchTeamRequestMemberCrmAccess;
   /** The new name for the team */
   name?: PatchTeamRequestName;
+  /** Reject task completion while an unfinished dependency remains. Omit to leave unchanged. */
+  prevent_completing_blocked_tasks?: PatchTeamRequestPreventCompletingBlockedTasks;
   /** The new slug for the team. This is normalized to SCREAMING_SNAKE_CASE. */
   slug?: PatchTeamRequestSlug;
   /** Role updates to apply to team users */

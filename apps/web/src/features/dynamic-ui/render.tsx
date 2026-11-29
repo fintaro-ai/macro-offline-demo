@@ -11,13 +11,25 @@ import type {
 } from './view';
 import { AgentUpdates } from './widgets/AgentUpdates';
 import { BotCredential } from './widgets/BotCredential';
+import { Activity } from './widgets/agent-panes/Activity';
+import { Routines } from './widgets/agent-panes/Routines';
+import { Sessions } from './widgets/agent-panes/Sessions';
+import { Spend } from './widgets/agent-panes/Spend';
 import { Cards } from './widgets/Cards';
 import { ChannelMessage } from './widgets/ChannelMessage';
+import { Chart } from './widgets/Chart';
 import { Events } from './widgets/Events';
+import { Grid } from './widgets/Grid';
 import { List } from './widgets/List';
 import { Md } from './widgets/Md';
+import { SavedView } from './widgets/SavedView';
+import { Stat } from './widgets/Stat';
+import { Table } from './widgets/Table';
+import { Tabs } from './widgets/Tabs';
 import { Tags } from './widgets/Tags';
 import { Timeline } from './widgets/Timeline';
+import { Trace } from './widgets/Trace';
+import { Wakes } from './widgets/Wakes';
 
 /**
  * The single, exhaustive node renderer. One `match()` arm per widget `type`
@@ -26,19 +38,42 @@ import { Timeline } from './widgets/Timeline';
  * and no `<Dynamic>`: adding a widget means adding one arm here (and the
  * `.exhaustive()` keeps it honest).
  */
-export function Render(props: { node: Widget }): JSX.Element {
+export function Render(props: {
+  node: Widget;
+  /** A view title handed to a lone channel thread card (`titledWidgets`). */
+  caption?: string;
+}): JSX.Element {
   return match(props.node)
     .with({ type: 'md' }, (n) => <Md {...n} />)
     .with({ type: 'timeline' }, (n) => <Timeline {...n} />)
-    .with({ type: 'channelMessage' }, (n) => <ChannelMessage {...n} />)
+    .with({ type: 'channelMessage' }, (n) => (
+      <ChannelMessage {...n} caption={props.caption} />
+    ))
     .with({ type: 'list' }, (n) => <List {...n} />)
     .with({ type: 'events' }, (n) => <Events {...n} />)
     .with({ type: 'cards' }, (n) => <Cards {...n} />)
     .with({ type: 'tags' }, (n) => <Tags {...n} />)
     .with({ type: 'agentUpdates' }, (n) => <AgentUpdates {...n} />)
     .with({ type: 'botCredential' }, (n) => <BotCredential {...n} />)
+    .with({ type: 'wakes' }, (n) => <Wakes {...n} />)
+    .with({ type: 'trace' }, (n) => <Trace {...n} />)
     .with({ type: 'container' }, (n) => <Container node={n} />)
+    .with({ type: 'grid' }, (n) => <Grid {...n} render={renderChild} />)
+    .with({ type: 'tabs' }, (n) => <Tabs {...n} render={renderChild} />)
+    .with({ type: 'stat' }, (n) => <Stat {...n} />)
+    .with({ type: 'chart' }, (n) => <Chart {...n} />)
+    .with({ type: 'table' }, (n) => <Table {...n} />)
+    .with({ type: 'savedView' }, (n) => <SavedView {...n} />)
+    .with({ type: 'sessions' }, (n) => <Sessions {...n} />)
+    .with({ type: 'activity' }, (n) => <Activity {...n} />)
+    .with({ type: 'routines' }, (n) => <Routines {...n} />)
+    .with({ type: 'spend' }, (n) => <Spend {...n} />)
     .exhaustive();
+}
+
+/** Layouts draw their children through the same dispatch. */
+function renderChild(child: Widget): JSX.Element {
+  return <Render node={child} />;
 }
 
 /**
@@ -51,6 +86,15 @@ const FULL_WIDTH_TYPES: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'events',
   'tags',
   'agentUpdates',
+  'grid',
+  'tabs',
+  'table',
+  'savedView',
+  'sessions',
+  'activity',
+  'routines',
+  'wakes',
+  'trace',
 ]);
 
 /**
@@ -151,7 +195,7 @@ export function Compose(props: { view: ComposedView }): JSX.Element {
       >
         <View title={shown().title}>
           <For each={shown().widgets}>
-            {(widget) => <Render node={widget} />}
+            {(widget) => <Render node={widget} caption={shown().caption} />}
           </For>
         </View>
       </Suspense>

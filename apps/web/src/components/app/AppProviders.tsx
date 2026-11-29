@@ -1,5 +1,7 @@
 import { useAccessRequestInvalidations } from '@app/features/access-requests/use-access-request-invalidations';
 import { AgentNavigationProvider } from '@app/features/agent-navigation/views/agent-navigation';
+import { useUploadBrowserCalendarColors } from '@app/features/calendar/hooks/use-calendar-color';
+import { AppHotkeyProfilesProvider } from '@app/features/hotkey-profiles/hotkey-profiles';
 import { IncomingMeetingInvitationsProvider } from '@app/features/meetings/incoming-meeting-invitations';
 import { quietHoursMute } from '@app/features/notification-sounds/core/quiet-hours';
 import { readNotificationSoundSettings } from '@app/features/notification-sounds/primitives/sound-settings';
@@ -9,6 +11,7 @@ import {
 } from '@app/features/notification-sounds/use-notification-sounds';
 import { usePendingNotificationNavigationEffect } from '@app/features/notifications/PendingNotificationNavigationEffect';
 import { RoutineDraftsHost } from '@app/features/routines/routine-drafts-host';
+import { useRoutineGeofenceSync } from '@app/features/routines/routine-geofence-sync';
 import { SearchProvider } from '@app/features/soup/search/context';
 import { usePosthog } from '@app/lib/analytics/posthog';
 import { useInterfaceLanguageSync } from '@app/lib/i18n/use-interface-language-sync';
@@ -133,7 +136,9 @@ export function AppProviders(props: ParentProps) {
     channelDirectory.complete() ? channelDirectory.channels() : undefined
   );
   useCalendarCache(() => userId() !== undefined);
+  useUploadBrowserCalendarColors();
   useWarmPromptDismissals(userId);
+  useRoutineGeofenceSync(userId);
   useResumeFolderUploads(userId);
   useInterfaceLanguageSync();
 
@@ -142,13 +147,15 @@ export function AppProviders(props: ParentProps) {
       <ConfiguredGlobalAppStateProvider>
         <MutationUndoProvider>
           <SearchProvider>
-            <IncomingMeetingInvitationsProvider>
-              {/* Ownerless dialogs inherit app state, not a transient menu owner. */}
-              <ImperativeDialogHost />
-              <AgentNavigationProvider>
-                <RoutineDraftsHost>{props.children}</RoutineDraftsHost>
-              </AgentNavigationProvider>
-            </IncomingMeetingInvitationsProvider>
+            <AppHotkeyProfilesProvider>
+              <IncomingMeetingInvitationsProvider>
+                {/* Ownerless dialogs inherit app state, not a transient menu owner. */}
+                <ImperativeDialogHost />
+                <AgentNavigationProvider>
+                  <RoutineDraftsHost>{props.children}</RoutineDraftsHost>
+                </AgentNavigationProvider>
+              </IncomingMeetingInvitationsProvider>
+            </AppHotkeyProfilesProvider>
           </SearchProvider>
         </MutationUndoProvider>
       </ConfiguredGlobalAppStateProvider>

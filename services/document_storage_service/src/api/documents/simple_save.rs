@@ -14,14 +14,14 @@ use axum::{
 };
 use entity_access::inbound::axum_extractors::DocumentAccessExtractor;
 use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
-use model::document::response::DocumentResponseMetadata;
-use model::{
+use permissions_types::share_permission::access_level::EditAccessLevel;
+use s3_key::build_cloud_storage_bucket_document_key;
+use serde::Deserialize;
+use shared_types::document::response::DocumentResponseMetadata;
+use shared_types::{
     document::{DocumentBasic, FileType, FileTypeExt},
     response::{GenericErrorResponse, GenericResponse},
 };
-use models_permissions::share_permission::access_level::EditAccessLevel;
-use s3_key::build_cloud_storage_bucket_document_key;
-use serde::Deserialize;
 
 /// Largest request `simple_save` accepts: a file of up to 100 MiB plus its
 /// multipart framing. Presentations edited in the browser are saved whole,
@@ -31,6 +31,15 @@ pub(in crate::api) const MAX_BODY_BYTES: usize = 100 * 1024 * 1024 + 64 * 1024;
 #[derive(Deserialize)]
 pub struct Params {
     pub document_id: String,
+}
+
+/// Multipart body of `simple_save`.
+#[derive(utoipa::ToSchema)]
+pub struct SimpleSaveRequest {
+    /// The file's new content, saved as the document's next version.
+    #[schema(value_type = String, format = Binary)]
+    #[expect(dead_code, reason = "documents the multipart field the handler reads")]
+    pub file: Vec<u8>,
 }
 
 /// For any file that isn't PDF or DOCX, use this endpoint for saving.
@@ -44,6 +53,7 @@ pub struct Params {
         params(
             ("document_id" = String, Path, description = "Document ID")
         ),
+        request_body(content = SimpleSaveRequest, content_type = "multipart/form-data"),
         responses(
             (status = 200, body=SaveDocumentResponse),
             (status = 401, body=GenericErrorResponse),

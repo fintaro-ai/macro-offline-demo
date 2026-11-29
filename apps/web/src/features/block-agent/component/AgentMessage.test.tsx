@@ -20,6 +20,9 @@ const renderTelemetry = vi.hoisted(() => ({
 vi.mock('../context/AgentSessionContext', () => ({
   useOptionalAgentSession: renderTelemetry.context,
 }));
+vi.mock('./MakeDocumentFromMessage', () => ({
+  MakeDocumentFromMessage: () => null,
+}));
 
 // The layer under test is how a message lays its parts out — which calls fold
 // into a group and at what index — so every part renderer and ui primitive
@@ -744,11 +747,31 @@ describe('Message tool runs', () => {
     // No saved record yet: the fold's receipt rows stand for each program.
     expect(view.getAllByTestId('group')).toHaveLength(1);
     const group = view.getByTestId('group');
-    expect(group.dataset.count).toBe('4');
+    // The failed program named no step, so it adds none.
+    expect(group.dataset.count).toBe('3');
     expect(group.dataset.failureTally).toBe('false');
     expect(
       view.getAllByTestId('thought').every((row) => group.contains(row))
     ).toBe(true);
+  });
+
+  it('counts a loop in a receipt as one step before its record loads', () => {
+    const view = render(() => (
+      <Message
+        message={message([program('find')], { kind: 'end_turn' }, [
+          row('find:0', 'Get Contacts'),
+          row('find:1', 'Get User Names With Email'),
+          row('find:2', 'Get User Names With Email'),
+          row('find:3', 'Get User Names With Email'),
+          row('find:4', 'Get Thread', 'failed'),
+          row('find:5', 'Get Thread', 'failed'),
+        ])}
+        inFlight={false}
+      />
+    ));
+    const group = view.getByTestId('group');
+    expect(group.dataset.count).toBe('3');
+    expect(group.dataset.failed).toBe('1');
   });
 
   it("names a running program's observed operations ahead of its receipt", () => {
@@ -796,6 +819,76 @@ describe('Message tool runs', () => {
     const group = view.getByTestId('group');
     expect(group.dataset.count).toBe('5');
     expect(group.dataset.failureTally).toBe('false');
+  });
+
+  it('opens no group for a settled run whose only program named no step', () => {
+    const view = render(() => (
+      <Message
+        message={message(
+          [program('failed'), text('That did not work.')],
+          { kind: 'end_turn' },
+          [row('failed', 'A step failed', 'failed')]
+        )}
+        inFlight={false}
+      />
+    ));
+    expect(view.queryByTestId('group')).toBeNull();
+    expect(view.container.textContent).not.toMatch(/A step failed|1 tool/);
+  });
+
+  it("leaves a program that named no step out of its run's count", () => {
+    const view = render(() => (
+      <Message
+        message={message(
+          [
+            program('failed'),
+            tool('a'),
+            program('stopped'),
+            program('found'),
+            text('Done.'),
+          ],
+          { kind: 'end_turn' },
+          [
+            row('failed', 'A step failed', 'failed'),
+            row('a', 'Read', 'completed', 'a.rs'),
+            row('stopped', 'Step interrupted', 'interrupted'),
+            row('found', 'Finished a step'),
+          ]
+        )}
+        inFlight={false}
+      />
+    ));
+    // A program that finished without naming a step still counts, as before.
+    expect(view.getByTestId('group').dataset.count).toBe('2');
+  });
+
+  it("opens no group for a settled run whose program's placeholder is stale", () => {
+    const view = render(() => (
+      <Message
+        message={message(
+          [program('stale', 'running'), text('Something went wrong.')],
+          { kind: 'end_turn' },
+          [row('stale', 'Working on it', 'running')]
+        )}
+        inFlight={false}
+      />
+    ));
+    expect(view.queryByTestId('group')).toBeNull();
+    expect(view.container.textContent).not.toMatch(/Working on it|1 tool/);
+  });
+
+  it('counts a running program before it names a step', () => {
+    const view = render(() => (
+      <Message
+        message={message([program('starting', 'running')], null, [
+          row('starting', 'Working on it', 'running'),
+        ])}
+        inFlight
+      />
+    ));
+    const group = view.getByTestId('group');
+    expect(group.dataset.count).toBe('1');
+    expect(group.dataset.liveLine).toBe('true');
   });
 
   it('opens a live run before its first call names itself', () => {

@@ -5,21 +5,20 @@ use analytics_client::{
     AnalyticsClient, AnalyticsClientConfig, GoogleAnalyticsConfig, MetaConfig, PostHogConfig,
 };
 use anyhow::{Context, anyhow};
+use app_service_url::AppServiceUrl;
 use bots::outbound::pg_bots_repo::PgBotsRepo;
-use channels::{
-    domain::{
-        service::ChannelServiceImpl,
-        side_effects::{ChannelSideEffectService, SpawnedChannelEventDispatcher},
-    },
-    outbound::{
-        connection_gateway_realtime::ConnectionGatewayChannelRealtimePublisher,
-        contacts_dispatcher::ContactsChannelDispatcher,
-        notification_sender::NotificationChannelSender,
-        pg_channel_reference_share_permissions::PgChannelReferenceSharePermissions,
-        pg_channels_repo::PgChannelsRepo, pg_side_effect_context::PgChannelSideEffectContext,
-    },
+use channels::domain::{
+    service::ChannelServiceImpl,
+    side_effects::{ChannelSideEffectService, SpawnedChannelEventDispatcher},
+};
+use channels_outbound::{
+    connection_gateway_realtime::ConnectionGatewayChannelRealtimePublisher,
+    contacts_dispatcher::ContactsChannelDispatcher, notification_sender::NotificationChannelSender,
+    pg_channel_reference_share_permissions::PgChannelReferenceSharePermissions,
+    pg_channels_repo::PgChannelsRepo, pg_side_effect_context::PgChannelSideEffectContext,
 };
 use connection_gateway_client::ConnectionGatewayClient;
+use connection_gateway_url::ConnectionGatewayUrl;
 use contacts::{
     domain::{
         list_writes::{ContactListWrites, ListWritesGate},
@@ -28,7 +27,10 @@ use contacts::{
     outbound::ingress::SqsContactsQueue,
 };
 use document_storage_service_client::DocumentStorageServiceClient;
-use entity_access::{domain::service::EntityAccessServiceImpl, outbound::PgAccessRepository};
+use document_storage_service_url::DocumentStorageServiceUrl;
+use email_service_url::EmailServiceUrl;
+use entity_access::domain::service::EntityAccessServiceImpl;
+use entity_access_outbound::PgAccessRepository;
 use entity_registry::{EntityRegistryServiceImpl, PgEntityRegistryRepository};
 use foreign_entity::{
     domain::service::ForeignEntityServiceImpl,
@@ -45,6 +47,7 @@ use github_pull_requests::{
     domain::service::GithubPullRequestServiceImpl,
     outbound::pg_github_pull_request_repo::PgGithubPullRequestRepo,
 };
+use google_oauth_authorization_url::GoogleOauthAuthorizationUrl;
 use loops_client::LoopsClient;
 use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use macro_authorization::{
@@ -52,25 +55,22 @@ use macro_authorization::{
     PgUserApiKeyAuthorizationRepo, PgUserApiKeyAuthorizer,
 };
 use macro_event_broker::{KafkaEventPublisher, MacroEventBrokerService};
-use macro_service_urls::{
-    AppServiceUrl, ConnectionGatewayUrl, DocumentStorageServiceUrl, EmailServiceUrl,
-    GoogleOauthAuthorizationUrl, StaticFilePublicUrl, StaticFileServiceUrl,
-};
 use native_app_service::{
     domain::{models::PlatformData, service::NativeAppServiceImpl},
     outbound::DefaultBundleFetcher,
 };
-use notification::outbound::queue::SqsQueue;
-use notification::{
-    domain::service::SqsNotificationIngress, outbound::rate_limit::RedisRateLimitAdapter,
-};
+use notification::domain::service::SqsNotificationIngress;
+use notification_outbound::queue::SqsQueue;
+use notification_outbound::rate_limit::RedisRateLimitAdapter;
 use rate_limit::domain::service::RateLimitServiceImpl;
 use roles_and_permissions::{
     domain::service::UserRolesAndPermissionsServiceImpl, outbound::pgpool::MacroDB,
 };
 use secretsmanager_client::SecretManager;
 use sqlx::postgres::PgPoolOptions;
+use static_file_public_url::StaticFilePublicUrl;
 use static_file_service_client::StaticFileServiceClient;
+use static_file_service_url::StaticFileServiceUrl;
 use teams::{
     domain::team_service::TeamServiceImpl,
     outbound::{
@@ -89,6 +89,10 @@ use system_status::{
         connection_gateway_broadcaster::ConnectionGatewayStatusBroadcaster,
         pg_system_status_repo::PgSystemStatusRepo,
     },
+};
+use user_hotkey_profiles::{
+    domain::service::UserHotkeyProfilesServiceImpl,
+    outbound::pg_user_hotkey_profiles_repo::PgUserHotkeyProfilesRepo,
 };
 use user_language::{
     domain::service::UserLanguageServiceImpl, outbound::pg_user_language_repo::PgUserLanguageRepo,
@@ -479,7 +483,7 @@ async fn run_server() -> anyhow::Result<()> {
     let macro_event_broker = MacroEventBrokerService::new(
         KafkaEventPublisher::new(config.kafka_brokers.as_ref())
             .context("failed to create kafka event publisher")?,
-        event_broker_tracker.clone(),
+        macro_event_broker::TrackedSpawner::new(event_broker_tracker.clone()),
     );
     let entity_access_service_impl = Arc::new(EntityAccessServiceImpl::new(
         PgAccessRepository::new(db.clone()),
@@ -510,8 +514,8 @@ async fn run_server() -> anyhow::Result<()> {
     let channel_messages: Arc<dyn messages::domain::api::MessageCommands> = Arc::new(
         messages::domain::service::MessageService::new(
             messages::outbound::pg_message_repo::PgMessageRepository::new(db.clone())
-                .with_initiatives(initiative::domain::lookup::InitiativeLookup::new(
-                    initiative::outbound::PgInitiativeRepo::new(db.clone()),
+                .with_initiatives(project::outbound::InitiativeMessageParentReader::new(
+                    project::outbound::PgInitiativeRepo::new(db.clone()),
                 ))
                 .with_crm(crm::outbound::lookup::PgCrmParentReader::new(db.clone())),
             messages::domain::effects::MessageEffects::new(
@@ -527,10 +531,11 @@ async fn run_server() -> anyhow::Result<()> {
                     messages::outbound::connection_gateway::ConnectionGatewayMessages(
                         connection_gateway_client.clone(),
                     ),
-                    channels::outbound::pg_agent_creations::PgAgentCreations::new(db.clone()),
+                    channels_outbound::pg_agent_creations::PgAgentCreations::new(db.clone()),
                 ),
             ),
         )
+        .with_ephemeral_agents(bots::outbound::pg_bots_repo::PgBotsRepo::new(db.clone()))
         .with_group_recipients(channels::domain::group_mentions::ChannelGroupRecipients(
             PgChannelsRepo::new(db.clone()),
         ))
@@ -572,6 +577,9 @@ async fn run_server() -> anyhow::Result<()> {
     let user_language_service = Arc::new(UserLanguageServiceImpl::new(PgUserLanguageRepo::new(
         db.clone(),
     )));
+    let user_hotkey_profiles_service = Arc::new(UserHotkeyProfilesServiceImpl::new(
+        PgUserHotkeyProfilesRepo::new(db.clone()),
+    ));
 
     // Invites that turn into teammates and referrals that sign up earn the
     // inviter AI credit (or more free allowance).
@@ -646,8 +654,7 @@ async fn run_server() -> anyhow::Result<()> {
             feature_flags
                 .clone()
                 .map(hosted_runtimes::domain::rollout::ComputerRollout::new)
-                .unwrap_or_default()
-                .with_allowlist(config.computer_rollout_allowlist()?),
+                .unwrap_or_default(),
         ),
     );
     let gtm_invite_service = Arc::new(gtm_invite_service);
@@ -703,8 +710,9 @@ async fn run_server() -> anyhow::Result<()> {
     // The harness and scheduled-action services validate the fleet-wide
     // internal key, not this service's own inbound key.
     let internal_key = config.service_internal_auth_key.to_string();
-    let harness_url = macro_service_urls::AgentHarnessServiceUrl::new()?.to_string();
-    let scheduled_action_url = macro_service_urls::ScheduledActionServiceUrl::new()?.to_string();
+    let harness_url = agent_harness_service_url::AgentHarnessServiceUrl::new()?.to_string();
+    let scheduled_action_url =
+        scheduled_action_service_url::ScheduledActionServiceUrl::new()?.to_string();
     let team_owned_entity_cleanup = TeamOwnedEntityCleanupAdapter::new(
         Arc::new(
             passwords::outbound::postgres::PgRepository::new(db.clone())
@@ -736,7 +744,7 @@ async fn run_server() -> anyhow::Result<()> {
     let teams_service_impl = TeamServiceImpl::new_with_analytics(
         teams_repo_impl.clone(),
         customer_repo_impl,
-        channel_service.clone(),
+        crate::outbound::team_channels::ChannelServiceTeamChannels(channel_service.clone()),
         user_roles_and_permissions_service.clone(),
         notification_ingress_service.clone(),
         crm_enqueuer,
@@ -745,15 +753,21 @@ async fn run_server() -> anyhow::Result<()> {
     )
     .with_contacts_enqueuer(contacts_enqueuer)
     .with_event_broker(macro_event_broker.clone())
-    .with_open_seat_release((*ai_billing_service).clone())
+    .with_open_seat_release(teams::outbound::billing_seats::BillingOpenSeatRelease(
+        (*ai_billing_service).clone(),
+    ))
     .with_owned_entity_cleanup(team_owned_entity_cleanup)
     .with_crm_access_rollout(crm_access_rollout)
-    .with_invite_rewarder(Arc::new(invite_rewards));
+    .with_invite_rewarder(Arc::new(invite_rewards))
+    .with_logo_files(Arc::new(
+        teams::outbound::team_logo_files::StaticFileTeamLogos::new(
+            static_file_service_client.clone(),
+        ),
+    ));
     let computer_rollout = feature_flags
         .clone()
         .map(hosted_runtimes::domain::rollout::ComputerRollout::new)
-        .unwrap_or_default()
-        .with_allowlist(config.computer_rollout_allowlist()?);
+        .unwrap_or_default();
     let computer_prices = config.computer_prices()?;
     let computer_repo =
         hosted_runtimes::outbound::pg::PgComputerRepo::new(db.clone(), computer_policy);
@@ -782,7 +796,7 @@ async fn run_server() -> anyhow::Result<()> {
         )),
         team_agents::outbound::agent_git_repos::AgentGitRepos::new(
             agent_git::client::AgentGitClient::new(
-                macro_service_urls::AgentGitServiceUrl::new()?.to_string(),
+                agent_git_service_url::AgentGitServiceUrl::new()?.to_string(),
                 internal_key.clone(),
             )
             .map_err(|error| anyhow::anyhow!("{error:?}"))?,
@@ -1000,10 +1014,21 @@ async fn run_server() -> anyhow::Result<()> {
         ),
     ));
 
+    let brain_mailbox = crate::outbound::brain_mailbox_fixture::configure(
+        config.environment,
+        &db,
+        entity_access_service_impl.clone(),
+        authorization_state.clone(),
+    );
     let server_result = api::setup_and_serve(
         ApiContext {
             inbox_connections: Arc::new(email::domain::inbox_entitlement::InboxConnectionService(
-                email::outbound::EmailPgRepo::new(db.clone()),
+                email::outbound::EmailPgRepo::new(
+                    db.clone(),
+                    std::sync::Arc::new(entity_access_outbound::PgAccessRepository::new(
+                        db.clone(),
+                    )),
+                ),
             )),
             db,
             github_link_service: Arc::new(github_link_service_impl),
@@ -1030,6 +1055,7 @@ async fn run_server() -> anyhow::Result<()> {
             signup_policy,
             rate_limit_service: rate_limit,
             event_broker: macro_event_broker.clone(),
+            email_connection_flags: feature_flags,
             calendar_scope_enabled: config.calendar_scope_enabled,
             google_authorization_url,
             account_link_state_key,
@@ -1051,6 +1077,7 @@ async fn run_server() -> anyhow::Result<()> {
             stripe_inbox,
             computer_service,
             team_agents_service,
+            brain_mailbox,
             domain_notice_service,
             channel_service: Arc::new(channel_service),
             channel_messages,
@@ -1058,6 +1085,7 @@ async fn run_server() -> anyhow::Result<()> {
             entity_access_service: entity_access_service_impl,
             referral_service: Arc::new(referral_service),
             user_language_service,
+            user_hotkey_profiles_service,
             gtm_invite_service,
             system_status_service,
             native_app_service: Arc::new(NativeAppServiceImpl {

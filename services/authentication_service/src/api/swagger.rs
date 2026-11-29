@@ -12,7 +12,7 @@ use gtm_invite::inbound::axum_router::dto::{
     CreateGtmInviteLinkRequest, GtmInviteLink, GtmInviteLinkList, GtmInviteLinkStatus,
     GtmInviteOffer, GtmInviteOfferStatus, PublicGtmInviteLink, RedeemGtmInviteLinkRequest,
 };
-use model::authentication::login::request::{AppleLoginRequest, PasswordRequest};
+use shared_types::authentication::login::request::{AppleLoginRequest, PasswordRequest};
 use system_status::domain::models::{CurrentSystemStatus, StatusUpdate, SystemStatus};
 use system_status::inbound::axum_router::SystemStatusHistory;
 use teams::domain::model::{
@@ -20,11 +20,18 @@ use teams::domain::model::{
     PatchTeamRequest, PatchTeamUserRole, Team, TeamInviteDetails, TeamInviteLinkTeam,
     TeamInviteLinkToken, TeamMember, TeamPlan, TeamRole, TeamWithMembers,
 };
+use teams::domain::subteam::{
+    Subteam, SubteamColor, SubteamJoinPolicy, SubteamMember, SubteamRole,
+};
 use teams::inbound::axum_router::domain_notice::SendDomainNoticeResponse;
 use teams::inbound::axum_router::get_team_invites::TeamInvitesResponse as TeamTeamInvitesResponse;
 use teams::inbound::axum_router::get_user_invites::TeamInvitesResponse as UserTeamInvitesResponse;
 use teams::inbound::axum_router::invite_link::{
     CreatedTeamInviteLinkResponse, JoinTeamByInviteLinkResponse, TeamInviteLinkResponse,
+};
+use teams::inbound::axum_router::subteams::{
+    CreateSubteamRequest, ListSubteamsResponse, NestSubteamRequest, SaveSubteamMemberRequest,
+    UpdateSubteamRequest,
 };
 use teams::inbound::axum_router::toggle_auto_join_domain::ToggleAutoJoinDomainResponse;
 use teams::inbound::axum_router::toggle_non_admin_invites::ToggleNonAdminInvitesResponse;
@@ -64,14 +71,17 @@ use crate::api::{
     email, github_pull_requests, health, jwt, link, login, logout, merge, mobile_welcome_email,
     oauth, oauth2, permissions, session, user,
 };
-use model::authentication::login::response::SsoRequiredResponse;
-use model::authentication::{
+use shared_types::authentication::login::response::SsoRequiredResponse;
+use shared_types::authentication::{
     login::request::PasswordlessRequest, permission::Permission, user::GetUserInfo,
 };
-use model::response::{EmptyResponse, ErrorResponse, UserTokensResponse};
-use model::user::{
+use shared_types::response::{EmptyResponse, ErrorResponse, UserTokensResponse};
+use shared_types::user::{
     Language, ProfilePictureQueryParams, ProfilePictures, PutUserNameQueryParams, UserLanguage,
     UserName, UserNames, UserProfilePicture,
+};
+use user_hotkey_profiles::domain::models::{
+    EmailHotkeyProfile, TasksHotkeyProfile, UserHotkeyProfiles,
 };
 
 #[derive(OpenApi)]
@@ -177,6 +187,7 @@ use model::user::{
 
                 /// /session
                 session::session_login::handler,
+                session::session_login::verified_handler,
                 session::session_creation::handler,
 
                 /// /email
@@ -195,6 +206,7 @@ use model::user::{
                 teams::inbound::axum_router::patch_team::handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::patch_team_crm_settings::handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::toggle_auto_join_domain::handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                hosted_runtimes::inbound::public_catalog::list,
                 hosted_runtimes::inbound::axum_router::list::<hosted_runtimes::outbound::pg::PgComputerRepo, crate::outbound::computer_billing::TeamComputerBilling<crate::api::context::TeamsServiceType>, hosted_runtimes::domain::service::SystemClock, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 hosted_runtimes::inbound::axum_router::offers::<hosted_runtimes::outbound::pg::PgComputerRepo, crate::outbound::computer_billing::TeamComputerBilling<crate::api::context::TeamsServiceType>, hosted_runtimes::domain::service::SystemClock, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 hosted_runtimes::inbound::axum_router::purchase_offers::<hosted_runtimes::outbound::pg::PgComputerRepo, crate::outbound::computer_billing::TeamComputerBilling<crate::api::context::TeamsServiceType>, hosted_runtimes::domain::service::SystemClock, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
@@ -214,6 +226,11 @@ use model::user::{
                 team_agents::inbound::axum_router::agent_online_handler::<crate::api::context::TeamAgentsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 team_agents::inbound::axum_router::get_team_agent_voice_handler::<crate::api::context::TeamAgentsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 team_agents::inbound::axum_router::set_team_agent_voice_handler::<crate::api::context::TeamAgentsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                team_agents::inbound::axum_router::get_team_agent_inbox_handler::<crate::api::context::TeamAgentsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                team_agents::inbound::axum_router::add_team_agent_inbox_handler::<crate::api::context::TeamAgentsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                team_agents::inbound::brain_mailbox::brain_mailbox_address::<crate::outbound::brain_mailbox_fixture::LocalBrainMailboxSource, team_agents::outbound::pg_team_agents_repo::PgTeamAgentsRepo, crate::outbound::brain_mailbox_fixture::LocalBrainMailboxFlags, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                team_agents::inbound::brain_mailbox::brain_mailbox_inbox::<crate::outbound::brain_mailbox_fixture::LocalBrainMailboxSource, team_agents::outbound::pg_team_agents_repo::PgTeamAgentsRepo, crate::outbound::brain_mailbox_fixture::LocalBrainMailboxFlags, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                team_agents::inbound::brain_mailbox::brain_mailbox_thread::<crate::outbound::brain_mailbox_fixture::LocalBrainMailboxSource, team_agents::outbound::pg_team_agents_repo::PgTeamAgentsRepo, crate::outbound::brain_mailbox_fixture::LocalBrainMailboxFlags, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::domain_notice::handler::<crate::api::context::DomainNoticeServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::toggle_non_admin_invites::handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::reject_invitation::handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
@@ -227,10 +244,20 @@ use model::user::{
                 teams::inbound::axum_router::invite_link::delete_handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::invite_link::get_team_handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
                 teams::inbound::axum_router::invite_link::join_handler::<crate::api::context::TeamsServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                teams::inbound::axum_router::subteams::list_handler::<crate::api::context::SubteamServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                teams::inbound::axum_router::subteams::create_handler::<crate::api::context::SubteamServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                teams::inbound::axum_router::subteams::update_handler::<crate::api::context::SubteamServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                teams::inbound::axum_router::subteams::nest_handler::<crate::api::context::SubteamServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                teams::inbound::axum_router::subteams::delete_handler::<crate::api::context::SubteamServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                teams::inbound::axum_router::subteams::save_member_handler::<crate::api::context::SubteamServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
+                teams::inbound::axum_router::subteams::remove_member_handler::<crate::api::context::SubteamServiceType, crate::api::context::EntityAccessServiceType, crate::api::context::AuthorizationService>,
 
                 /// /user/language
                 user_language::inbound::axum_router::get_user_language_handler::<crate::api::context::UserLanguageServiceType, crate::api::context::AuthorizationService>,
                 user_language::inbound::axum_router::put_user_language_handler::<crate::api::context::UserLanguageServiceType, crate::api::context::AuthorizationService>,
+                /// /user/hotkey-profiles
+                user_hotkey_profiles::inbound::axum_router::get_user_hotkey_profiles_handler::<crate::api::context::UserHotkeyProfilesServiceType, crate::api::context::AuthorizationService>,
+                user_hotkey_profiles::inbound::axum_router::put_user_hotkey_profiles_handler::<crate::api::context::UserHotkeyProfilesServiceType, crate::api::context::AuthorizationService>,
                 /// /referral
                 referral::inbound::axum_router::get_referral_code_handler::<crate::api::context::ReferralServiceType, crate::api::context::RateLimiter, crate::api::context::AuthorizationService>,
                 referral::inbound::axum_router::post_referral_invite_handler::<crate::api::context::ReferralServiceType, crate::api::context::RateLimiter, crate::api::context::AuthorizationService>,
@@ -276,10 +303,16 @@ use model::user::{
                         UserName,
                         UserLanguage,
                         Language,
+                        UserHotkeyProfiles,
+                        EmailHotkeyProfile,
+                        TasksHotkeyProfile,
                         UserNames,
                         GetNamesWithEmailRequestBody,
                         PostGetNamesRequestBody,
                         UserTokensResponse,
+                        crate::api::session::session_creation::SessionCreationRequest,
+                        crate::api::session::session_creation::SessionCreationResponse,
+                        crate::api::session::session_login::VerifiedSessionLoginRequest,
                         UserLinkResponse,
                         MacroApiTokenResponse,
                         ResendFusionauthVerifyUserEmailRequest,
@@ -372,7 +405,7 @@ use model::user::{
                         PatchUserOnboardingRequest,
 
                         // Teams
-                        models_permissions::share_permission::LinkShare,
+                        permissions_types::share_permission::LinkShare,
                         TeamRole,
                         TeamMember,
                         Team,
@@ -392,6 +425,9 @@ use model::user::{
                         team_agents::domain::models::TeamAgents,
                         team_agents::domain::models::TeamAgentStatus,
                         team_agents::domain::models::CreateTeamAgent,
+                        team_agents::domain::inbox::AgentInbox,
+                        team_agents::domain::inbox::AgentInboxState,
+                        team_agents::domain::inbox::AgentInboxFailure,
                         team_agents::domain::voice::AgentVoice,
                         hosted_runtimes::domain::models::ComputerStatusKind,
                         hosted_runtimes::domain::models::BillingStatus,
@@ -423,6 +459,16 @@ use model::user::{
                         TeamInviteLinkToken,
                         TeamTeamInvitesResponse,
                         UserTeamInvitesResponse,
+                        Subteam,
+                        SubteamColor,
+                        SubteamJoinPolicy,
+                        SubteamMember,
+                        SubteamRole,
+                        ListSubteamsResponse,
+                        CreateSubteamRequest,
+                        UpdateSubteamRequest,
+                        NestSubteamRequest,
+                        SaveSubteamMemberRequest,
 
                         // Mobile welcome email
                         mobile_welcome_email::SendMobileWelcomeEmailRequest,
@@ -438,12 +484,59 @@ use model::user::{
     )]
 pub struct ApiDoc;
 
+pub(super) fn runtime_openapi(brain_mailbox_enabled: bool) -> utoipa::openapi::OpenApi {
+    let mut spec = ApiDoc::openapi();
+    if !brain_mailbox_enabled {
+        spec.paths
+            .paths
+            .retain(|path, _| !path.starts_with("/team_agents/{user_id}/email/"));
+        if let Some(components) = &mut spec.components {
+            components
+                .schemas
+                .retain(|name, _| !name.starts_with("BrainMailbox"));
+        }
+    }
+    spec
+}
+
 #[cfg(test)]
 mod test;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn brain_mailbox_openapi_is_local_and_keeps_the_wire_contract() {
+        let local = serde_json::to_value(runtime_openapi(true)).unwrap();
+        let standard = serde_json::to_value(runtime_openapi(false)).unwrap();
+        for (suffix, operation_id, schema) in [
+            (
+                "address",
+                "get_brain_mailbox_address",
+                "BrainMailboxAddress",
+            ),
+            ("inbox", "get_brain_mailbox_inbox", "BrainMailboxPage"),
+            (
+                "threads/{thread_id}",
+                "get_brain_mailbox_thread",
+                "BrainMailboxThread",
+            ),
+        ] {
+            let path = format!("/team_agents/{{user_id}}/email/{suffix}");
+            assert!(standard["paths"].get(&path).is_none());
+            assert!(standard["components"]["schemas"].get(schema).is_none());
+            let operation = &local["paths"][&path]["get"];
+            assert_eq!(operation["operationId"], operation_id);
+            assert!(operation["parameters"].as_array().unwrap().iter().any(
+                |parameter| parameter["name"] == "teamId" && parameter["required"] == true
+            ));
+            assert_eq!(
+                operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+                format!("#/components/schemas/{schema}")
+            );
+        }
+    }
 
     #[test]
     fn github_pull_requests_openapi_includes_enrich_path() {

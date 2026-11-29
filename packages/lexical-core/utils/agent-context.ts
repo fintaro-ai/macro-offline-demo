@@ -14,7 +14,7 @@ import { markdownToEmbeddingText } from './parsers';
 
 /**
  * Why an agent was called, and what about. Mirrors the Rust `TriggerContext`
- * in `crates/trigger_context/src/lib.rs` exactly as it arrives on the
+ * in `crates/types/trigger_context/src/lib.rs` exactly as it arrives on the
  * wire: snake_case fields, optional fields absent rather than null.
  */
 export type TriggerContext =
@@ -207,6 +207,7 @@ export type RoutineContext = {
 export type RoutineTrigger =
   | { type: 'schedule'; cron: string; timezone: string }
   | { type: 'once'; at: string }
+  | { type: 'location'; place: PlaceWatch; on: PlaceTransition }
   | {
       type: 'events';
       events: string[];
@@ -214,10 +215,21 @@ export type RoutineTrigger =
       entity_ids?: string[];
       /** Which GitHub deliveries, for the `github` event. */
       github?: GithubWatch;
-      /** Exact payload tests, as a reader would state them. */
+      /** Exact tests on a GitHub payload or JSON webhook body, as a reader would state them. */
       payload_match?: string[];
       condition?: string;
     };
+
+/** A place a routine watches: a circle around a point. */
+export type PlaceWatch = {
+  name: string;
+  latitude: number;
+  longitude: number;
+  radius_meters: number;
+};
+
+/** Crossing into or out of a place. */
+export type PlaceTransition = 'arrive' | 'leave';
 
 /** The GitHub deliveries a routine watches. Empty lists match everything. */
 export type GithubWatch = {
@@ -232,6 +244,12 @@ export type GithubWatch = {
 export type RoutineFiring =
   | { type: 'scheduled'; scheduled_for: string; schedule: string }
   | { type: 'manual'; requested_at: string }
+  | {
+      type: 'location';
+      place: PlaceWatch;
+      on: PlaceTransition;
+      reported_at: string;
+    }
   | {
       type: 'event';
       event: RoutineEvent;
@@ -275,7 +293,8 @@ export type RoutineEvent =
     }
   | { event: 'call_started'; call: CallStartedSnapshot }
   | { event: 'call_ended'; call: CallSnapshot }
-  | { event: 'github'; delivery: GithubDelivery };
+  | { event: 'github'; delivery: GithubDelivery }
+  | { event: 'webhook'; request: WebhookRequest };
 
 /** A delivery from Macro's GitHub App. */
 export type GithubDelivery = {
@@ -286,6 +305,13 @@ export type GithubDelivery = {
   sender?: string;
   /** Without GitHub's API links; absent when too large to carry. Untrusted. */
   payload?: unknown;
+};
+
+/** A POST to a routine's webhook URL, from anyone who holds the URL. */
+export type WebhookRequest = {
+  /** At most 64 KiB of text. Untrusted. */
+  body: string;
+  content_type?: string;
 };
 
 /** A call that just started, read under the routine owner's access. */
@@ -651,7 +677,11 @@ function anchorNode(anchor: AgentContextAnchor): FxpNode {
     .with({ type: 'spreadsheet' }, ({ sheetId, sheetName, range }) =>
       el(
         'anchor',
-        [note('Use ReadSpreadsheet to read the live cells in this range.')],
+        [
+          note(
+            'Read the live cells in this range: take the sheet named sheetName from macro.documents.spreadsheet(document).read(), then call read({ sheet, ranges: [range] }).'
+          ),
+        ],
         { type: 'spreadsheet', sheetId, sheetName, range }
       )
     )
@@ -881,7 +911,11 @@ function commentAnchorNode(anchor: CommentAnchor): FxpNode {
     .with({ type: 'spreadsheet' }, ({ sheet_id, sheet_name, range }) =>
       el(
         'anchor',
-        [note('Use ReadSpreadsheet to read the live cells in this range.')],
+        [
+          note(
+            'Read the live cells in this range: take the sheet named sheetName from macro.documents.spreadsheet(document).read(), then call read({ sheet, ranges: [range] }).'
+          ),
+        ],
         { type: 'spreadsheet', sheet_id, sheet_name, range }
       )
     )
@@ -1466,6 +1500,16 @@ function routineEventChildren(event: RoutineEvent): FxpNode[] {
         })
       ),
     ])
+    .with({ event: 'webhook' }, ({ request }) => [
+      el(
+        'webhook',
+        [
+          note('Sent to the webhook URL of the routine by whoever holds it.'),
+          el('body', [text(request.body)]),
+        ],
+        present({ content_type: request.content_type })
+      ),
+    ])
     .exhaustive();
 }
 
@@ -1486,6 +1530,19 @@ function routineFiringNodes(firing: RoutineFiring): FxpNode[] {
         requested_at,
       }),
     ])
+    .with({ type: 'location' }, ({ place, on, reported_at }) => [
+      el(
+        'location',
+        [
+          note(
+            on === 'arrive'
+              ? 'The routine ran because its owner arrived at this place.'
+              : 'The routine ran because its owner left this place.'
+          ),
+        ],
+        { ...placeAttributes(place), on, reported_at }
+      ),
+    ])
     .with({ type: 'event' }, ({ event, conditions }) => [
       el('event', routineEventChildren(event), { type: event.event }),
       ...(conditions === undefined || conditions.length === 0
@@ -1502,12 +1559,24 @@ function routineFiringNodes(firing: RoutineFiring): FxpNode[] {
     .exhaustive();
 }
 
+function placeAttributes(place: PlaceWatch) {
+  return {
+    place: place.name,
+    latitude: String(place.latitude),
+    longitude: String(place.longitude),
+    radius_meters: String(place.radius_meters),
+  };
+}
+
 function routineTriggerNode(trigger: RoutineTrigger): FxpNode {
   return match(trigger)
     .with({ type: 'schedule' }, ({ cron, timezone }) =>
       el('schedule', [], { cron, timezone })
     )
     .with({ type: 'once' }, ({ at }) => el('once', [], { at }))
+    .with({ type: 'location' }, ({ place, on }) =>
+      el('location', [], { ...placeAttributes(place), on })
+    )
     .with(
       { type: 'events' },
       ({ events, entity_ids, github, payload_match, condition }) =>

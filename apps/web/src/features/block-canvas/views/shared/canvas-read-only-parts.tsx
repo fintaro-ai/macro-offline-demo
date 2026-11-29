@@ -1,19 +1,12 @@
-import { DocumentPreviewContent } from '@core/component/DocumentPreview';
-import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import type { GraphicsEditor } from '@macro-inc/graphics';
 import type { GraphicsPresence } from '@macro-inc/graphics/loro';
 import {
   attachPresencePointer,
   GraphicsPresenceOverlay,
 } from '@macro-inc/graphics/loro/solid';
+import { GraphicsSurface } from '@macro-inc/graphics/solid';
 import {
-  ConnectorView,
-  EllipseView,
-  GraphicsSurface,
-  RectangleView,
-  TextView,
-} from '@macro-inc/graphics/solid';
-import {
+  type Accessor,
   createContext,
   createSignal,
   onCleanup,
@@ -22,16 +15,21 @@ import {
   Show,
   useContext,
 } from 'solid-js';
+import { ARTIFACT_CONTROLS_SELECTOR } from '../../constants';
+import type { CanvasFocusRequest } from '../../core/view';
+import { ArtifactControls } from '../artifact-controls';
 import { ArtifactPresentation } from '../artifact-presentation';
 import { CanvasArtifactView } from '../artifact-view';
-import { CanvasMediaView } from '../embedded-items';
-import { CanvasTextContent } from '../text-content';
+import { CanvasArtifactEmbed } from '../../block-embed-adapter';
+import { CanvasDocumentView } from '../embedded-items';
+import { STATIC_ITEM_RENDERERS } from '../static-item-renderers';
 import { createCanvasFraming } from './canvas-framing';
 
 export type CanvasReadOnlyViewProps = {
   editor: GraphicsEditor;
   presence?: GraphicsPresence;
   fitOnLoad?: boolean;
+  focus?: Accessor<CanvasFocusRequest | undefined>;
 };
 
 export type CanvasReadOnlyTool = 'select' | 'pan';
@@ -43,6 +41,7 @@ function createCanvasReadOnlyView(props: CanvasReadOnlyViewProps) {
   const [tool, setTool] = createSignal<CanvasReadOnlyTool>('select');
   const [activeArtifact, setActiveArtifact] = createSignal<string>();
   const [presenting, setPresenting] = createSignal<string>();
+  const [activeEmbed, setActiveEmbed] = createSignal<string>();
   const [scale, setScale] = createSignal(editor.getCamera().scale);
   const [hasSelection, setHasSelection] = createSignal(
     editor.getSession().selectedIds.length > 0
@@ -82,11 +81,14 @@ function createCanvasReadOnlyView(props: CanvasReadOnlyViewProps) {
     },
     fit: framing.fit,
     fitSelection: framing.fitSelection,
+    frameOnLoad: framing.frameOnLoad,
     frameWithin: framing.frameWithin,
     activeArtifact,
     setActiveArtifact,
     presenting,
     setPresenting,
+    activeEmbed,
+    setActiveEmbed,
   };
 }
 
@@ -112,13 +114,11 @@ function Root(props: ParentProps<CanvasReadOnlyViewProps>) {
     if (!host) return;
     if (props.presence)
       onCleanup(attachPresencePointer(host, props.editor, props.presence));
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry?.contentRect.width || !entry.contentRect.height) return;
-      if (props.fitOnLoad !== false) view.fit();
-      observer.disconnect();
-    });
-    observer.observe(host);
-    onCleanup(() => observer.disconnect());
+    view.frameOnLoad(
+      host,
+      () => props.fitOnLoad,
+      () => props.focus?.()
+    );
   });
   return (
     <CanvasReadOnlyPartsContext.Provider value={view}>
@@ -176,48 +176,51 @@ function Surface(surfaceProps: {
           yieldToPage: () => surfaceProps.yieldToPage?.() ?? false,
           ignoreTarget: (target) =>
             target instanceof Element &&
-            !!target.closest('[data-graphics-item]') &&
-            !!target.closest('button,a,input,select,textarea,[role="button"]'),
+            (!!target.closest(ARTIFACT_CONTROLS_SELECTOR) ||
+              (!!target.closest('[data-graphics-item]') &&
+                !!target.closest(
+                  'button,a,input,select,textarea,[role="button"]'
+                ))),
         }}
         gridColor="transparent"
         renderers={{
+          ...STATIC_ITEM_RENDERERS,
           artifact: (p) => (
             <CanvasArtifactView
               {...p}
               active={view.activeArtifact() === p.item.id}
               onEnter={() => view.setActiveArtifact(p.item.id)}
               onExit={() => view.setActiveArtifact(undefined)}
-              onPresent={() => view.setPresenting(p.item.id)}
             />
-          ),
-          connector: (p) => (
-            <ConnectorView {...p} contentView={CanvasTextContent} />
-          ),
-          rectangle: (p) => (
-            <RectangleView {...p} contentView={CanvasTextContent} />
-          ),
-          ellipse: (p) => (
-            <EllipseView {...p} contentView={CanvasTextContent} />
-          ),
-          text: (p) => <TextView {...p} contentView={CanvasTextContent} />,
-          image: (p) => (
-            <CanvasMediaView {...p} playing={false} onStop={() => {}} />
-          ),
-          video: (p) => (
-            <CanvasMediaView {...p} playing={false} onStop={() => {}} />
           ),
           document: (p) => (
-            <DocumentPreviewContent
-              documentInfo={{
-                id: p.item.geometry.documentId,
-                type: fileTypeToBlockName(p.item.geometry.fileType),
-                params: {},
-                isOpenable: true,
-              }}
-            />
+            // Artifact pages are for viewing, so viewers get them live too.
+            <Show
+              when={p.item.geometry.fileType === 'artifact'}
+              fallback={STATIC_ITEM_RENDERERS.document?.(p)}
+            >
+              <CanvasDocumentView
+                {...p}
+                embedView={CanvasArtifactEmbed}
+                active={view.activeEmbed() === p.item.id}
+                onEnter={() => view.setActiveEmbed(p.item.id)}
+                onExit={() => view.setActiveEmbed(undefined)}
+              />
+            </Show>
           ),
         }}
-      />
+      >
+        <Show when={!view.presenting()}>
+          <ArtifactControls
+            editor={props.editor}
+            editable={false}
+            activeId={view.activeArtifact()}
+            onInteract={view.setActiveArtifact}
+            onDone={() => view.setActiveArtifact(undefined)}
+            onPresent={view.setPresenting}
+          />
+        </Show>
+      </GraphicsSurface>
       <Show when={props.presence}>
         {(presence) => (
           <GraphicsPresenceOverlay

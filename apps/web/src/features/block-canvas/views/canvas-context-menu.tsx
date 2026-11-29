@@ -13,6 +13,7 @@ import ArrowUp from '@icon/system/regular/arrow-up.svg';
 import Clipboard from '@icon/system/regular/clipboard.svg';
 import Copy from '@icon/system/regular/copy.svg';
 import DownloadSimple from '@icon/system/regular/download-simple.svg';
+import LinkIcon from '@icon/system/regular/link.svg';
 import Scissors from '@icon/system/regular/scissors.svg';
 import SelectionAll from '@icon/system/regular/selection-all.svg';
 import SelectionPlus from '@icon/system/regular/selection-plus.svg';
@@ -33,6 +34,8 @@ export function CanvasContextMenu(props: {
     onCopy: () => void;
     onSave: () => void;
   };
+  /** Present with exactly one item selected. */
+  onCopyItemLink?: () => void;
   onClose: () => void;
 }) {
   const selected = () => props.state.selection().length > 0;
@@ -47,14 +50,15 @@ export function CanvasContextMenu(props: {
         }}
       >
         <MenuItem
-          text="Cut"
-          icon={Scissors}
-          hotkeyToken={TOKENS.canvas.cut}
-          disabled={!selected()}
-          onClick={() =>
-            fireAndForget(props.clipboard.cut(), 'canvas-clipboard')
-          }
+          text="Select all"
+          icon={SelectionAll}
+          hotkeyToken={TOKENS.canvas.selectAll}
+          onClick={() => {
+            props.state.chooseTool('select');
+            props.state.editor.execute(selectAllCommand, undefined);
+          }}
         />
+        <MenuSeparator />
         <MenuItem
           text="Copy"
           icon={Copy}
@@ -62,6 +66,26 @@ export function CanvasContextMenu(props: {
           disabled={!selected()}
           onClick={() =>
             fireAndForget(props.clipboard.copy(), 'canvas-clipboard')
+          }
+        />
+        <Show when={props.imageActions}>
+          {(actions) => (
+            <MenuItem
+              text="Copy image"
+              icon={Copy}
+              disabled={actions().disabled}
+              onClick={() => actions().onCopy()}
+            />
+          )}
+        </Show>
+        <MenuSeparator />
+        <MenuItem
+          text="Cut"
+          icon={Scissors}
+          hotkeyToken={TOKENS.canvas.cut}
+          disabled={!selected()}
+          onClick={() =>
+            fireAndForget(props.clipboard.cut(), 'canvas-clipboard')
           }
         />
         <MenuItem
@@ -87,26 +111,13 @@ export function CanvasContextMenu(props: {
           disabled={!selected()}
           onClick={props.state.duplicate}
         />
+        <MenuItem
+          text="Copy link to element"
+          icon={LinkIcon}
+          disabled={!props.onCopyItemLink}
+          onClick={() => props.onCopyItemLink?.()}
+        />
         <MenuSeparator />
-        <Show when={props.imageActions}>
-          {(actions) => (
-            <>
-              <MenuItem
-                text="Copy image"
-                icon={Copy}
-                disabled={actions().disabled}
-                onClick={() => actions().onCopy()}
-              />
-              <MenuItem
-                text="Save image"
-                icon={DownloadSimple}
-                disabled={actions().disabled}
-                onClick={() => actions().onSave()}
-              />
-              <MenuSeparator />
-            </>
-          )}
-        </Show>
         <MenuItem
           text="Group"
           icon={SelectionPlus}
@@ -151,18 +162,23 @@ export function CanvasContextMenu(props: {
           </ContextMenuContent>
         </ContextMenu.Sub>
         <MenuSeparator />
-        <MenuItem
-          text="Select all"
-          icon={SelectionAll}
-          hotkeyToken={TOKENS.canvas.selectAll}
-          onClick={() => {
-            props.state.chooseTool('select');
-            props.state.editor.execute(selectAllCommand, undefined);
-          }}
-        />
+        <Show when={props.imageActions}>
+          {(actions) => (
+            <>
+              <MenuItem
+                text="Save image"
+                icon={DownloadSimple}
+                disabled={actions().disabled}
+                onClick={() => actions().onSave()}
+              />
+              <MenuSeparator />
+            </>
+          )}
+        </Show>
         <MenuItem
           text="Delete"
           icon={Trash}
+          class="text-failure-ink"
           hotkeyToken={TOKENS.canvas.delete}
           disabled={!selected()}
           onClick={props.state.editor.deleteSelection}

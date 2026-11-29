@@ -22,8 +22,9 @@ use connectors::inbound::axum_router::{self as connectors_api};
 use connectors::inbound::callbacks::{self as connectors_callbacks};
 use connectors::inbound::dto::{
     AddServerRequest, CatalogAppResponse, CatalogPageResponse, ConnectStepResponse, ConnectorKind,
-    ConnectorResponse, ConnectorStatus, ConnectorTarget, UpdateConnectorRequest,
+    ConnectorResponse, ConnectorStatus, ConnectorTarget, OrgSetupResponse, UpdateConnectorRequest,
 };
+use database_syncs::inbound::axum_router::{self as database_syncs_api, ListDatabaseSyncsResponse};
 use image_generation::inbound::axum_router::{self as image_generation_api};
 use import::inbound::axum_router::{self as import_api, RunImportRequest};
 use memory::inbound::axum_router::{
@@ -35,14 +36,14 @@ use crate::cognition::api::preview::get_batch_preview::{
     GetBatchPreviewRequest, GetBatchPreviewResponse,
 };
 
-use chat::domain::models::{ChatResponse, FreeTierModel, GetChatResponse, WebCitation};
-use chat::inbound::http::router::{
+use ai_chat::domain::models::{ChatResponse, FreeTierModel, GetChatResponse, WebCitation};
+use ai_chat::inbound::http::router::{
     self as chat_router, CallToolRequest, CallToolResponse, CreateChatRequest,
     GetChatPermissionsResponse, PatchChatRequest, RejectToolCallRequest, UpdateToolCallRequest,
     UpdateToolResponseRequest,
 };
 
-use model::{
+use shared_types::{
     chat::{
         AttachmentMetadata, AttachmentType, Chat, ChatAttachment, ChatHistory, ChatMessage,
         ChatMessageWithAttachments, ConversationRecord, MessageWithAttachments, NewAttachment,
@@ -52,9 +53,9 @@ use model::{
     version::DocumentCognitionServiceApiVersion,
 };
 
-use model::citations::DocumentTextPart;
-use models_dcs::api::ChatHistoryBatchMessagesRequest;
-use models_permissions::share_permission::channel_share_permission::UpdateOperation;
+use dcs_types::api::ChatHistoryBatchMessagesRequest;
+use permissions_types::share_permission::channel_share_permission::UpdateOperation;
+use shared_types::citations::DocumentTextPart;
 use utoipa::OpenApi;
 
 // TODO: update to a real license - I added this bc it's required by orval
@@ -109,6 +110,12 @@ use utoipa::OpenApi;
             import_api::workspace_report_handler,
             import_api::cancel_workspace_handler,
             import_api::cancel_notion_handler,
+            database_syncs_api::sources_handler,
+            database_syncs_api::create_synced_database_handler,
+            database_syncs_api::create_sync_handler,
+            database_syncs_api::list_syncs_handler,
+            database_syncs_api::sync_now_handler,
+            database_syncs_api::delete_sync_handler,
             import_api::ledger::list_entities_handler,
             import_api::ledger::track_entity_handler,
             import_api::ledger::decline_entity_handler,
@@ -136,8 +143,8 @@ use utoipa::OpenApi;
                 StringIDResponse,
                 GenericErrorResponse,
                 // Permissions V2
-                models_permissions::share_permission::LinkShare, models_permissions::share_permission::access_level::AccessLevel, models_permissions::share_permission::SharePermissionV2, models_permissions::share_permission::UpdateSharePermissionRequestV2, // Share permission
-                models_permissions::share_permission::channel_share_permission::ChannelSharePermission, models_permissions::share_permission::channel_share_permission::UpdateChannelSharePermission, // Channel share permissions
+                permissions_types::share_permission::LinkShare, permissions_types::share_permission::access_level::AccessLevel, permissions_types::share_permission::SharePermissionV2, permissions_types::share_permission::UpdateSharePermissionRequestV2, // Share permission
+                permissions_types::share_permission::channel_share_permission::ChannelSharePermission, permissions_types::share_permission::channel_share_permission::UpdateChannelSharePermission, // Channel share permissions
 
                 // Chat
                 Chat,
@@ -203,8 +210,8 @@ use utoipa::OpenApi;
                 StructuredCompletionRequest,
                 StructuredCompletionResponse,
                 StructuredCompletionError,
-                jev::domain::DecisionRequest,
-                jev::domain::DecisionResponse,
+                jev_classifier::domain::DecisionRequest,
+                jev_classifier::domain::DecisionResponse,
                 decisions::DecisionErrorBody,
                 image_generation_api::GenerateImageRequest,
                 image_generation_api::GenerateImageResponse,
@@ -223,7 +230,7 @@ use utoipa::OpenApi;
                 skills::inbound::axum_router::SkillsResponse,
                 skills::inbound::axum_router::SkillContentResponse,
                 skills::inbound::axum_router::SkillErrorBody,
-                agent::structured_output::DynamicSchema,
+                agent_loop::structured_output::DynamicSchema,
 
                 // Memory
                 MemoryResponse,
@@ -241,6 +248,21 @@ use utoipa::OpenApi;
                 activity::inbound::axum_router::ActivityErrorBody,
 
                 // Import pipeline
+                ListDatabaseSyncsResponse,
+                database_syncs::domain::models::AvailableSources,
+                database_syncs::domain::models::DatabaseSync,
+                database_syncs::domain::models::DetachReason,
+                database_syncs::domain::models::DetachedColumn,
+                database_syncs::domain::models::GranolaAvailability,
+                database_syncs::domain::models::GranolaField,
+                database_syncs::domain::models::NewSync,
+                database_syncs::domain::models::NotionAvailability,
+                database_syncs::domain::models::NotionDataSourceSummary,
+                database_syncs::domain::models::SyncFailure,
+                database_syncs::domain::models::SyncField,
+                database_syncs::domain::models::SyncSource,
+                database_syncs::domain::models::SyncStatus,
+                database_syncs::domain::models::SyncedColumn,
                 import::domain::models::ImportState,
                 import::domain::models::ImportEntity,
                 import::domain::models::ImportRun,
@@ -298,6 +320,7 @@ use utoipa::OpenApi;
                 UpdateConnectorRequest,
                 CatalogPageResponse,
                 CatalogAppResponse,
+                OrgSetupResponse,
                 model_error_response::ErrorResponse,
             ),
         ),

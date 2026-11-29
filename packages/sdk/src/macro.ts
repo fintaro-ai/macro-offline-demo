@@ -1,10 +1,12 @@
 import type { MacroOpts } from './config';
 import { AccountManagerNamespace } from './entities/account-managers/namespace';
 import { ActivityNamespace } from './entities/activity/namespace';
+import { AgentMailboxNamespace } from './entities/agent-mailbox/namespace';
 import { AgentSessionNamespace } from './entities/agent-sessions/namespace';
 import { AgentNamespace } from './entities/agents/namespace';
 import { AiNamespace } from './entities/ai/namespace';
 import { ApiKeyNamespace } from './entities/api-keys/namespace';
+import { ArtifactNamespace } from './entities/artifacts/namespace';
 import { BotsNamespace } from './entities/bots/namespace';
 import { CalendarNamespace } from './entities/calendar/namespace';
 import { CallRecordNamespace } from './entities/calls/namespace';
@@ -12,6 +14,7 @@ import { ChannelNamespace } from './entities/channels/namespace';
 import { ChatNamespace } from './entities/chats/namespace';
 import { ConnectedAppNamespace } from './entities/connected-apps/namespace';
 import { CrmNamespace } from './entities/crm/namespace';
+import { DashboardNamespace } from './entities/dashboards/namespace';
 import { DatabaseNamespace } from './entities/databases/namespace';
 import { DocumentNamespace } from './entities/documents/namespace';
 import { EmailNamespace } from './entities/email/namespace';
@@ -145,6 +148,15 @@ export {
   type OpResultOf,
 } from './entities/databases/database';
 export type { DatabaseRow } from './entities/databases/row';
+export {
+  DatabaseSync,
+  type DatabaseSyncColumn,
+  type DatabaseSyncDetachedColumn,
+  type DatabaseSyncJSON,
+  type DatabaseSyncSource,
+  type DatabaseSyncSources,
+  NotionDataSource,
+} from './entities/databases/sync';
 export type { DatabaseTable } from './entities/databases/table';
 export type { DatabaseView } from './entities/databases/view';
 export type { DatabaseWebhook } from './entities/databases/webhook';
@@ -255,6 +267,9 @@ export class Macro<T extends MacroOpts = MacroOpts> {
 
   readonly ai: AiNamespace;
 
+  /** Publish web pages as artifacts, version them and place them on canvases. */
+  readonly artifacts: ArtifactNamespace;
+
   readonly bots: BotsNamespace;
 
   readonly calendar: CalendarNamespace;
@@ -268,6 +283,9 @@ export class Macro<T extends MacroOpts = MacroOpts> {
 
   /** The current user's WhatsApp account and chat list; add chats from it. */
   readonly whatsapp: WhatsAppNamespace;
+
+  /** An agent teammate's own mailbox: its address, messages, sends and replies. */
+  readonly agentMailbox: AgentMailboxNamespace;
 
   readonly chats: ChatNamespace;
 
@@ -294,7 +312,10 @@ export class Macro<T extends MacroOpts = MacroOpts> {
 
   /** Generate images with AI and attach them to messages. */
   readonly images: ImagesNamespace;
-  /** The import ledger: external items proposed for, or copied into, Macro. */
+  /**
+   * Imports: the ledger of external items proposed for, or copied into,
+   * Macro, and reviewed Notion, Linear and Jira workspace imports.
+   */
   readonly imports: ImportNamespace;
   /** Search the public web and read web pages. */
   readonly web: WebNamespace;
@@ -306,6 +327,9 @@ export class Macro<T extends MacroOpts = MacroOpts> {
   readonly activity: ActivityNamespace;
   /** Your own profile: set your name and profile picture. */
   readonly me: MeNamespace;
+
+  /** Saved, versioned views shown full-page in the app, such as an agent's home dashboard. */
+  readonly dashboards: DashboardNamespace;
 
   readonly notifications: NotificationNamespace;
 
@@ -366,18 +390,21 @@ export class Macro<T extends MacroOpts = MacroOpts> {
     this.apiKeys = new ApiKeyNamespace(client);
     this.accountManagers = new AccountManagerNamespace(client);
     this.me = new MeNamespace(client);
+    this.dashboards = new DashboardNamespace(client);
     this.harnesses = new HarnessNamespace(client);
     this.meetings = new MeetingNamespace(client);
     this.githubPullRequests = new GithubPullRequestNamespace(client);
     this.entityMentions = new EntityMentionNamespace(client);
     this.agentSessions = new AgentSessionNamespace(client);
     this.ai = new AiNamespace(client);
+    this.artifacts = new ArtifactNamespace(client);
     this.bots = new BotsNamespace(client);
     this.calendar = new CalendarNamespace(client);
     this.calls = new CallRecordNamespace(client);
     this.channels = new ChannelNamespace(client);
     this.externalChats = new ExternalChatsNamespace(client);
     this.whatsapp = new WhatsAppNamespace(client);
+    this.agentMailbox = new AgentMailboxNamespace(client);
     this.chats = new ChatNamespace(client);
     this.crm = new CrmNamespace(client);
     this.databases = new DatabaseNamespace(client);
@@ -435,6 +462,14 @@ export class Macro<T extends MacroOpts = MacroOpts> {
 }
 
 export {
+  AgentMailMessage,
+  type AgentMailReplyOptions,
+} from './entities/agent-mailbox/message';
+export type {
+  AgentMailPage,
+  AgentMailSendOptions,
+} from './entities/agent-mailbox/namespace';
+export {
   type AgentActivity,
   type AgentActivityOptions,
   AgentInvocation,
@@ -472,11 +507,40 @@ export type { SessionView } from './entities/agent-sessions/view';
 export {
   Agent,
   type AgentApps,
+  type AgentMemory,
   type AgentOptions,
   type AgentPatch,
 } from './entities/agents/agent';
 export type { CodingAgent } from './entities/agents/namespace';
+export type {
+  PermissionAction,
+  TightenedToolPermissions,
+  ToolPermissionCatalog,
+  ToolPermissionChange,
+  ToolPermissionChanges,
+  ToolPermissionDefault,
+  ToolPermissionGroup,
+  ToolPermissionRule,
+  ToolPermissionState,
+  ToolPermissionTarget,
+  ToolPermissions,
+} from './entities/agents/tool-permissions';
 export { UserApiKey } from './entities/api-keys/api-key';
+export {
+  Artifact,
+  type ArtifactFile,
+  type ArtifactPlacement,
+  ArtifactScene,
+  ArtifactVersion,
+  type PlaceArtifactOptions,
+  type PublishArtifactOptions,
+} from './entities/artifacts/artifact';
+export type {
+  ArtifactFileSource,
+  ArtifactFiles,
+  ArtifactSceneInput,
+} from './entities/artifacts/bundle';
+export type { CreateArtifactOptions } from './entities/artifacts/namespace';
 export {
   Bot,
   type BotOwner,
@@ -511,7 +575,6 @@ export type {
   ReplyContext,
 } from './entities/channels/message';
 export { ChannelPicture } from './entities/channels/picture';
-export { ChatGeneration, ChatMessage } from './entities/chats/generation';
 export type {
   ConnectedAppKind,
   ConnectedToolResult,
@@ -521,6 +584,11 @@ export type {
   ConnectorInspection,
 } from './entities/connected-apps/connector';
 export type { ConnectMcpServerResponse } from './entities/connected-apps/namespace';
+export type {
+  CompanyListing,
+  ListCompaniesOptions,
+  ListedCompany,
+} from './entities/crm/namespace';
 export {
   CrmPipeline,
   PipelineColumn,
@@ -543,6 +611,14 @@ export {
   type PipelineOptionCounts,
   type PipelineRecordInput,
 } from './entities/crm/pipeline-entry';
+export {
+  Dashboard,
+  type DashboardVersionEntry,
+  type DashboardView,
+  type DashboardWidget,
+  type UpdateDashboardOptions,
+} from './entities/dashboards/dashboard';
+export { DashboardNamespace } from './entities/dashboards/namespace';
 export type {
   DatabaseQueryOptions,
   DatabaseQueryResult,
@@ -570,13 +646,22 @@ export {
   EditOutcomeUnknownError,
 } from './entities/documents/ai-edit';
 export { DocumentAnchor } from './entities/documents/anchor';
+export type { FileContent } from './entities/documents/file-content';
+export {
+  type DocumentEditConflict,
+  DocumentEditConflictError,
+  DocumentEditInvalidError,
+  DocumentLexical,
+  type DocumentLexicalCommitOptions,
+  type DocumentLexicalCommitResult,
+} from './entities/documents/document-lexical';
 export {
   DocumentChangedError,
   type DocumentMarkdown,
   type DocumentMarkdownWritten,
+  DocumentTooLargeError,
   type SetContentOptions,
 } from './entities/documents/markdown';
-export type { FileContent } from './entities/documents/namespace';
 export {
   CommentQuoteNotPlacedError,
   type TextComment,
@@ -611,6 +696,17 @@ export type {
   GenerateImageOptions,
 } from './entities/images/namespace';
 export {
+  type ImportSharing,
+  type NotionPlanOptions,
+  NotionWorkspaceImport,
+  type TrackerImportSource,
+  TrackerWorkspaceImport,
+  WorkspaceImport,
+  type WorkspaceImportReport,
+  type WorkspaceImportSource,
+  type WorkspacePlanOptions,
+} from './entities/imports/workspace-import';
+export {
   Initiative,
   type InitiativeActivityEntry,
   type InitiativeOptions,
@@ -623,6 +719,18 @@ export type {
   InitiativeSummary,
 } from './entities/initiatives/namespace';
 export {
+  type BlockPosition,
+  DocumentBlock,
+  type DocumentBlockChange,
+  type DocumentBlocks,
+  DocumentBusyError,
+  type MarkdownEditMatchingBlock,
+  type MarkdownEditOperation,
+  type MarkdownEditOptions,
+  type MarkdownEditResult,
+  MarkdownEditsRefusedError,
+} from './entities/markdown-edits/markdown-edits';
+export {
   MeNamespace,
   type UpdateMeOptions,
   type UploadProfilePictureOptions,
@@ -632,7 +740,11 @@ export type {
   ExplicitMemory,
   MemoryEdit,
 } from './entities/memory/namespace';
-export type { TimelineOptions } from './entities/messages/thread';
+export type {
+  TimelineEntry,
+  TimelineOptions,
+  TimelinePage,
+} from './entities/messages/thread';
 export { type MessageParent, MessageThread } from './entities/messages/thread';
 export type {
   AgentAccessRequest,
@@ -741,7 +853,21 @@ export {
   ExternalProfilePicture,
   type ProfilePicture,
 } from './entities/users/profile-picture';
-export type { ActivityReport } from './entities/users/user';
+export type {
+  ActivityReport,
+  AgentSpend,
+  AgentSpendBucket,
+  AgentRoutineList,
+  AgentRoutineSummary,
+  AgentRoutineTriggerKind,
+} from './entities/users/user';
+export {
+  AgentWake,
+  type AgentWakeFilter,
+  type AgentWakeStatusFilter,
+  type WakeRecord,
+  type WakeTrace,
+} from './entities/users/wake';
 export type {
   WebFetchOptions,
   WebFetchResponse,

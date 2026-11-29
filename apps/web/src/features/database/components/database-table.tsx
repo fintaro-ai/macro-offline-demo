@@ -24,10 +24,12 @@ import {
   createSignal,
   For,
   type JSX,
+  Match,
   on,
   onCleanup,
   onMount,
   Show,
+  Switch,
   untrack,
 } from 'solid-js';
 import { createHorizontalReorder } from '../../../components/drag-drop/create-horizontal-reorder';
@@ -36,6 +38,7 @@ import { DragSessionSensors } from '../../../components/drag-drop/drag-session-s
 import { InsertionLine } from '../../../components/drag-drop/insertion-line';
 import {
   ContextMenuContent,
+  MenuGroup,
   MenuItem,
   MenuSeparator,
 } from '../../../lib/core/component/ContextMenu';
@@ -57,6 +60,7 @@ import type {
   GridCellControl,
   GridCellEditorOptions,
 } from '../core/grid-cell-editor';
+import { databaseRecordMenuGroups } from '../core/record-menu';
 import { canEditCell, type DatabaseRow } from '../core/table';
 import {
   cellRangeBounds,
@@ -66,6 +70,13 @@ import type { DatabaseTableModel } from '../primitives/table-model';
 import type { DatabaseColumnHeaderProps } from './database-column-header';
 import { DatabaseColumnHeader } from './database-column-header';
 import { DatabaseTableSummary } from './database-table-summary';
+import {
+  canReportRowHeightMismatch,
+  ROW_HEIGHT_CHECK_INTERVAL_MS,
+  type RowHeightSample,
+  reportRowHeightMismatch,
+  sampleRow,
+} from './row-height-telemetry';
 
 /** The cell this client has focused, as shared with the table's other viewers. */
 export type DatabaseCellFocus = {
@@ -121,6 +132,8 @@ const UPGRADE_BUDGET_MS = 50;
 /** Rows turn live only once scrolling has paused this long. */
 const UPGRADE_DELAY_MS = 400;
 const PENDING_ROW_COUNT = 100;
+/** Settle time before row heights are compared, after previews turn live. */
+const ROW_HEIGHT_CHECK_DELAY_MS = 2000;
 
 export type DatabaseTableProps = {
   model: DatabaseTableModel;
@@ -466,10 +479,43 @@ export function DatabaseTable(props: DatabaseTableProps) {
     if (!scrolling() && upgradeFrame === undefined)
       upgradeFrame = requestAnimationFrame(upgradePreviews);
   }, UPGRADE_DELAY_MS);
+  // Diagnostics: once scrolling settles and previews have turned live, compare
+  // the mounted rows' heights with the slots the virtualizer laid them out in.
+  let lastRowHeightCheck = Number.NEGATIVE_INFINITY;
+  const checkRowHeights = debounce(() => {
+    const now = performance.now();
+    if (
+      scrolling() ||
+      !scrollContainer.clientHeight ||
+      now - lastRowHeightCheck < ROW_HEIGHT_CHECK_INTERVAL_MS ||
+      !canReportRowHeightMismatch(now)
+    )
+      return;
+    lastRowHeightCheck = now;
+    const samples: RowHeightSample[] = [];
+    for (const element of virtualizer.elementsCache.values()) {
+      const index = Number(element.dataset.index);
+      const slot = virtualizer.measurementsCache[index]?.size;
+      if (element.isConnected && slot !== undefined)
+        samples.push(sampleRow(element, index, slot));
+    }
+    reportRowHeightMismatch({
+      samples,
+      estimate: rowHeight(),
+      columnKinds: columns().map((column) => column.dataType),
+      fontsLoaded: document.fonts?.status === 'loaded',
+      viewportWidth: window.innerWidth,
+    });
+  }, ROW_HEIGHT_CHECK_DELAY_MS);
   const changeScrolling = (isScrolling: boolean) => {
     setScrolling(isScrolling);
-    if (isScrolling) scheduleUpgrades.clear();
-    else scheduleUpgrades();
+    if (isScrolling) {
+      scheduleUpgrades.clear();
+      checkRowHeights.clear();
+    } else {
+      scheduleUpgrades();
+      checkRowHeights();
+    }
   };
   /** Rows in view while idle, and rows a focus or edit is waiting for. */
   const mountsLive = (rowId: string, index: number) =>
@@ -478,6 +524,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
     pendingEdit?.rowId === rowId;
   onCleanup(() => {
     if (upgradeFrame !== undefined) cancelAnimationFrame(upgradeFrame);
+    checkRowHeights.clear();
   });
   let rowHeightMeasured = false;
   const virtualizer = createVirtualizer<HTMLDivElement, HTMLDivElement>({
@@ -507,14 +554,12 @@ export function DatabaseTable(props: DatabaseTableProps) {
         : instance.itemSizeCache.get(
             instance.options.getItemKey(instance.indexFromElement(element))
           );
+      // Resizing this row lays out every unmeasured row at the new estimate.
+      // Clearing the size cache here would also drop the sizes of rows
+      // measured in this batch, and their observer won't report them again.
       if (entry && size && !rowHeightMeasured) {
         rowHeightMeasured = true;
-        // Rows mounted before this were cached at the old estimate; correcting
-        // them one by one would move every row below each, many times over.
-        if (size !== rowHeight()) {
-          setRowHeight(size);
-          queueMicrotask(() => instance.measure());
-        }
+        setRowHeight(size);
       }
       return size || rowHeight();
     },
@@ -1071,6 +1116,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                           role="row"
                           data-index={index()}
                           data-grid-row-id={row().rowId}
+                          data-grid-preview={live() ? undefined : ''}
                           data-highlighted={highlighted() ? '' : undefined}
                           aria-rowindex={index() + 2}
                           // Opaque, with its tints layered on top: a row taller
@@ -1086,8 +1132,11 @@ export function DatabaseTable(props: DatabaseTableProps) {
                           style={{
                             ...position(),
                             // A preview keeps the live row's height, so rows
-                            // below don't move when it turns live.
-                            height: live() ? undefined : `${rowHeight()}px`,
+                            // below don't move when it turns live. It may grow
+                            // past it: a fixed height would clip a taller row.
+                            'min-height': live()
+                              ? undefined
+                              : `${rowHeight()}px`,
                             'grid-template-columns': template(),
                           }}
                           // A touch may start a swipe; turning the row live then
@@ -1276,86 +1325,109 @@ export function DatabaseTable(props: DatabaseTableProps) {
                   });
                 }}
               >
-                <Show
-                  when={
-                    props.canEdit &&
-                    contextField() &&
-                    canEditCell(contextField()!)
-                  }
+                <For
+                  each={databaseRecordMenuGroups({
+                    editCell:
+                      !!props.canEdit &&
+                      !!contextField() &&
+                      canEditCell(contextField()!),
+                    saved: !props.isUnsavedRow?.(contextRowId()),
+                    rename:
+                      !!props.canEdit &&
+                      !!renameField() &&
+                      contextTarget()?.columnId !== renameField()?.id,
+                    duplicate: !!props.canEdit && !!props.onDuplicate,
+                    delete: !!props.canEdit && !!props.onRequestDelete,
+                  })}
                 >
-                  <MenuItem
-                    closeOnSelect
-                    icon={PencilIcon}
-                    text="Edit cell"
-                    onClick={() =>
-                      deferAction(() =>
-                        control(
-                          contextRowId(),
-                          contextTarget()!.columnId!
-                        )?.edit()
-                      )
-                    }
-                  />
-                </Show>
-                <Show when={!props.isUnsavedRow?.(contextRowId())}>
-                  <MenuItem
-                    closeOnSelect
-                    icon={ArrowSquareOutIcon}
-                    text="Open record"
-                    onClick={() =>
-                      deferAction(() => props.onOpen(contextRowId()))
-                    }
-                  />
-                  <Show
-                    when={
-                      props.canEdit &&
-                      renameField() &&
-                      contextTarget()?.columnId !== renameField()?.id
-                    }
-                  >
-                    <MenuItem
-                      closeOnSelect
-                      icon={PencilIcon}
-                      text="Rename"
-                      onClick={() =>
-                        deferAction(() =>
-                          control(contextRowId(), renameField()!.id)?.edit()
-                        )
-                      }
-                    />
-                  </Show>
-                  <Show when={props.canEdit && props.onDuplicate}>
-                    <MenuItem
-                      closeOnSelect
-                      icon={CopyIcon}
-                      text="Duplicate"
-                      disabled={props.pending}
-                      onClick={() =>
-                        deferAction(() => {
-                          fireAndForget(
-                            props.onDuplicate?.(contextRowId()),
-                            'database'
-                          );
-                        })
-                      }
-                    />
-                  </Show>
-                  <Show when={props.canEdit && props.onRequestDelete}>
-                    <MenuSeparator />
-                    <MenuItem
-                      closeOnSelect
-                      icon={TrashIcon}
-                      text="Delete record"
-                      class="text-failure"
-                      disabled={props.pending}
-                      onClick={() =>
-                        deferAction(() =>
-                          props.onRequestDelete?.(contextRowId())
-                        )
-                      }
-                    />
-                  </Show>
-                </Show>
+                  {(section, index) => (
+                    <>
+                      <Show when={index() > 0}>
+                        <MenuSeparator class="touch:border-transparent" />
+                      </Show>
+                      <MenuGroup class={index() > 0 ? 'touch:mt-2' : undefined}>
+                        <For each={section}>
+                          {(action) => (
+                            <Switch>
+                              <Match when={action === 'edit-cell'}>
+                                <MenuItem
+                                  closeOnSelect
+                                  icon={PencilIcon}
+                                  text="Edit cell"
+                                  onClick={() =>
+                                    deferAction(() =>
+                                      control(
+                                        contextRowId(),
+                                        contextTarget()!.columnId!
+                                      )?.edit()
+                                    )
+                                  }
+                                />
+                              </Match>
+                              <Match when={action === 'open'}>
+                                <MenuItem
+                                  closeOnSelect
+                                  icon={ArrowSquareOutIcon}
+                                  text="Open record"
+                                  onClick={() =>
+                                    deferAction(() =>
+                                      props.onOpen(contextRowId())
+                                    )
+                                  }
+                                />
+                              </Match>
+                              <Match when={action === 'rename'}>
+                                <MenuItem
+                                  closeOnSelect
+                                  icon={PencilIcon}
+                                  text="Rename"
+                                  onClick={() =>
+                                    deferAction(() =>
+                                      control(
+                                        contextRowId(),
+                                        renameField()!.id
+                                      )?.edit()
+                                    )
+                                  }
+                                />
+                              </Match>
+                              <Match when={action === 'duplicate'}>
+                                <MenuItem
+                                  closeOnSelect
+                                  icon={CopyIcon}
+                                  text="Duplicate"
+                                  disabled={props.pending}
+                                  onClick={() =>
+                                    deferAction(() => {
+                                      fireAndForget(
+                                        props.onDuplicate?.(contextRowId()),
+                                        'database'
+                                      );
+                                    })
+                                  }
+                                />
+                              </Match>
+                              <Match when={action === 'delete'}>
+                                <MenuItem
+                                  closeOnSelect
+                                  icon={TrashIcon}
+                                  text="Delete record"
+                                  class="text-failure"
+                                  disabled={props.pending}
+                                  onClick={() =>
+                                    deferAction(() =>
+                                      props.onRequestDelete?.(contextRowId())
+                                    )
+                                  }
+                                />
+                              </Match>
+                            </Switch>
+                          )}
+                        </For>
+                      </MenuGroup>
+                    </>
+                  )}
+                </For>
               </ContextMenuContent>
             </ContextMenu.Portal>
           </ContextMenu>

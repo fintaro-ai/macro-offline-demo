@@ -3,10 +3,15 @@ import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { isRecord, type PaneId, useSplitRouter } from '@app/lib/split-router';
 import { useIsAuthenticated } from '@core/auth';
 import { LoadingBlock } from '@core/component/LoadingBlock';
+import { usePaneHidden } from '@core/context/pane-visibility';
+import { LoginButton } from '@core/component/TopBar/LoginButton';
+import { EmptyStatePanel } from '@ui';
 import {
   type Component,
+  createEffect,
   type JSX,
   Match,
+  on,
   onMount,
   Show,
   Switch,
@@ -16,13 +21,39 @@ import { useSplitPanelOrThrow } from '../layoutUtils';
 
 export function usePageViewTracking(pageTitle: string) {
   const analytics = useAnalytics();
-  onMount(() => {
+  const hidden = usePaneHidden();
+  const track = () => {
     analytics.pageView(pageTitle);
     analytics.track('open_view', { viewId: pageTitle });
+  };
+  // A view still loading when it was parked opens when it is shown.
+  onMount(() => {
+    if (!hidden()) track();
   });
+  // A parked view shown again is opened again, as when it remounted.
+  createEffect(
+    on(hidden, (isHidden, wasHidden) => {
+      if (wasHidden === true && !isHidden) track();
+    })
+  );
 }
 
-/** Renders `View` once signed in; `Pending`, if given, draws while sign-in is confirmed. */
+function SignedOutRoute() {
+  return (
+    <EmptyStatePanel
+      centered
+      title="Sign in to view this page"
+      description="This page is available after you sign in."
+    >
+      <LoginButton />
+    </EmptyStatePanel>
+  );
+}
+
+/**
+ * Renders `View` once signed in; `Pending`, if given, draws while sign-in is
+ * confirmed. A confirmed sign-out shows Login and Sign Up.
+ */
 export function withAuth<P extends object>(
   View: Component<P>,
   Pending?: Component
@@ -33,6 +64,9 @@ export function withAuth<P extends object>(
       <Switch fallback={<LoadingBlock />}>
         <Match when={authenticated()}>
           <View {...props} />
+        </Match>
+        <Match when={authenticated() === false}>
+          <SignedOutRoute />
         </Match>
         <Match when={Pending && authenticated() === undefined}>
           {Pending && <Pending />}

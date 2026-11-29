@@ -64,8 +64,10 @@ export function getFreePlanCheckoutRequest(
   trialEligible: boolean,
   interval: BillingInterval
 ) {
+  // `type` comes back on the success URL so the return can value the conversion by plan.
   return {
     plan,
+    type: plan,
     interval: soldAt(plan, interval) ? interval : ('month' as const),
     onboardingTrial: plan === 'premium' && trialEligible,
   };

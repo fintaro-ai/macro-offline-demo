@@ -1,4 +1,6 @@
 /** Top-aligned agent messages with end-following for overflowing transcripts. */
+
+import type { FeedbackSurface } from '@app/features/agent-feedback/core/subject';
 import { ScrollToBottomOverlay } from '@channel/Channel/ScrollToBottomOverlay';
 import {
   ThreadList,
@@ -20,14 +22,23 @@ import { match } from 'ts-pattern';
 import { RuntimeRefusalRow } from '../components/runtime-refusal-row';
 import { SessionEventRow } from '../components/session-event-row';
 import { useAgentSession } from '../context/AgentSessionContext';
+import { useJobReveal } from '../context/job-reveal';
 import type { AgentMessageTarget } from '../core/search-location';
+import { codeExecutionReceipt } from '../state/code-execution';
 import { isLiveTurn, liveTurnMessage } from '../state/live-turn';
 import { timelineNotifications } from '../state/session-notifications';
 import { WorkingLine } from '../ui/WorkingLine';
 import { Message } from './AgentMessage';
 import { ReplyToSelection } from './ReplyToSelection';
 
-export function Transcript(props: { searchTarget?: AgentMessageTarget }) {
+/** Space between the touch jump-to-latest button and the composer below it. */
+const JUMP_BUTTON_GAP_PX = 12;
+
+export function Transcript(props: {
+  searchTarget?: AgentMessageTarget;
+  /** Where the host shows the session; agent replies get thumbs when set. */
+  feedbackSurface?: FeedbackSurface;
+}) {
   const {
     messages,
     metadata,
@@ -141,18 +152,50 @@ export function Transcript(props: { searchTarget?: AgentMessageTarget }) {
       }
     )
   );
+  // The running chip above the composer asks for a job's card: scroll its
+  // message into the virtual list, then the card itself into view.
+  const jobReveal = useJobReveal();
+  if (jobReveal) {
+    const unregister = jobReveal.register((jobId) => {
+      const handle = navigation();
+      const entry = [...messageById()].find(([, message]) =>
+        message.parts.some(
+          (part) =>
+            part.kind === 'tool_use' &&
+            codeExecutionReceipt(part)?.executionId === jobId
+        )
+      );
+      if (!handle || !entry || !handle.scrollToMessage(entry[0])) return;
+      requestAnimationFrame(() =>
+        transcriptEl()
+          ?.querySelector(`[data-background-job="${CSS.escape(jobId)}"]`)
+          ?.scrollIntoView({ block: 'center' })
+      );
+    });
+    onCleanup(unregister);
+  }
   // Insets belong in virtual measurements, not CSS padding outside the sizer.
   // ThreadList preserves the end pin across keyboard/viewport and inset resizes.
   const insets = () =>
     isTouchDevice()
-      ? {
-          start: (splitPanel?.contentOffsetTop() ?? 0) + 16,
-          end: FloatRegions.hostHeight(),
-        }
+      ? { start: (splitPanel?.contentOffsetTop() ?? 0) + 16, end: 0 }
       : { start: 16, end: 0 };
 
+  // On touch the composer floats over the bottom of the pane, with a clear
+  // strip under it where the dock would be. The transcript ends where that
+  // floating chrome begins, so no text scrolls behind the composer or shows
+  // in the strip below it.
+  const bottomClearance = () =>
+    isTouchDevice()
+      ? { 'margin-bottom': `${FloatRegions.hostHeight()}px` }
+      : undefined;
+
   return (
-    <div class="relative flex-1 min-h-0" ref={setTranscriptEl}>
+    <div
+      class="relative flex-1 min-h-0"
+      style={bottomClearance()}
+      ref={setTranscriptEl}
+    >
       <ThreadList
         keys={keys}
         shortListAlign="start"
@@ -212,6 +255,7 @@ export function Transcript(props: { searchTarget?: AgentMessageTarget }) {
                   <Message
                     message={message()}
                     inFlight={isLiveTurn(message(), liveTurn())}
+                    feedbackSurface={props.feedbackSurface}
                   />
                 </div>
               )}
@@ -221,6 +265,7 @@ export function Transcript(props: { searchTarget?: AgentMessageTarget }) {
       </ThreadList>
       <ScrollToBottomOverlay
         scrollState={scrollState}
+        touchBottom={JUMP_BUTTON_GAP_PX}
         onScrollToBottom={(behavior) => {
           setHighlightedId(undefined);
           navigation()?.scrollToLatest(behavior);

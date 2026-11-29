@@ -14,6 +14,7 @@ import { MaybeSoupEntityActionDrawerManager } from '@app/features/soup';
 import { withEntityNotifications } from '@app/features/soup/entity-notifications';
 import { ViewTour } from '@app/features/tours/ViewTour';
 import { TutorialPill } from '@app/features/video-tutorials';
+import { t } from '@app/lib/i18n';
 import { SplitRouter } from '@app/lib/split-router';
 import { usePending } from '@app/observability/flow';
 import { ChannelDetailLayout } from '@channel/Channel/ChannelDetailLayout';
@@ -71,6 +72,8 @@ import {
 import { createChannelDetailSource } from './queries/channel-detail-source';
 import { useChannelListSearchPool } from './queries/channel-list-search-pool';
 import { createChannelSearchSource } from './queries/channel-search-source';
+import { ChannelSidebarDesktop } from './redesign/views/ChannelSidebarDesktop';
+import { ChannelSidebarMobile } from './redesign/views/mobile/ChannelSidebarMobile';
 import { channelsTour } from './tour';
 
 const ChannelSourcesContext =
@@ -94,7 +97,11 @@ function MobileChannelsList(props: {
     setSelectedChannel,
     sectionsEnabled,
     sectionsLoading,
+    redesignEnabled,
+    redesignLoading,
   } = useChannelsView();
+  const isRedesign = () => redesignEnabled?.() ?? false;
+  const isRedesignLoading = () => redesignLoading?.() ?? false;
   const panel = useSplitPanelOrThrow();
   const notificationSource = useGlobalNotificationSource();
   const orchestrator = useGlobalBlockOrchestrator();
@@ -165,23 +172,34 @@ function MobileChannelsList(props: {
       .flatMap((favorite) => channelsById.get(favorite.entityId) ?? []);
   });
   return (
-    <Show when={!sectionsLoading()}>
+    <Show when={!sectionsLoading() && !isRedesignLoading()}>
       <Show
-        when={sectionsEnabled()}
+        when={isRedesign()}
         fallback={
-          <ChannelsMobileView
-            source={mobileSearchSource}
-            pinned={pinned().slice(0, MAX_PINNED_CHANNELS)}
-            searchQuery={mobileSearchText()}
-            onClearSearch={() => SearchState.setQuery('')}
-            openPreview={mobileLayout() ? undefined : openPreview}
-          />
+          <Show
+            when={sectionsEnabled()}
+            fallback={
+              <ChannelsMobileView
+                source={mobileSearchSource}
+                pinned={pinned().slice(0, MAX_PINNED_CHANNELS)}
+                searchQuery={mobileSearchText()}
+                onClearSearch={() => SearchState.setQuery('')}
+                openPreview={mobileLayout() ? undefined : openPreview}
+              />
+            }
+          >
+            <MobileSectionsView
+              sources={props.sources}
+              localChannels={listChannels}
+              pinned={pinned()}
+              openPreview={mobileLayout() ? undefined : openPreview}
+            />
+          </Show>
         }
       >
-        <MobileSectionsView
+        <ChannelSidebarMobile
           sources={props.sources}
           localChannels={listChannels}
-          pinned={pinned()}
           openPreview={mobileLayout() ? undefined : openPreview}
         />
       </Show>
@@ -196,32 +214,43 @@ function DesktopChannelsRail(props: {
   onSearchOpenChange: (open: boolean) => void;
 }) {
   const listChannels = props.localChannels;
-  const { sectionsEnabled } = useChannelsView();
+  const { sectionsEnabled, redesignEnabled } = useChannelsView();
+  const isRedesign = () => redesignEnabled?.() ?? false;
   const [searchQuery, setSearchQuery] = createSignal('');
   const searchSource = createChannelSearchSource({
     additionalLocalChannels: listChannels,
     text: searchQuery,
-    enabled: () => props.searchOpen && !sectionsEnabled(),
+    enabled: () => !isRedesign() && props.searchOpen && !sectionsEnabled(),
     scope: () => 'search',
     source: () => props.sources.search,
   });
   const sectionSearch = createSectionSearchSource({
-    enabled: () => props.searchOpen && sectionsEnabled(),
+    enabled: () => !isRedesign() && props.searchOpen && sectionsEnabled(),
     text: searchQuery,
     recent: () => props.sources.search,
     localChannels: listChannels,
   });
   return (
-    <ChannelsRail
-      sources={{
-        ...props.sources,
-        search: sectionsEnabled() ? sectionSearch : searchSource,
-      }}
-      searchQuery={searchQuery()}
-      onSearchQueryChange={setSearchQuery}
-      searchOpen={props.searchOpen}
-      onSearchOpenChange={props.onSearchOpenChange}
-    />
+    <Show
+      when={isRedesign()}
+      fallback={
+        <ChannelsRail
+          sources={{
+            ...props.sources,
+            search: sectionsEnabled() ? sectionSearch : searchSource,
+          }}
+          searchQuery={searchQuery()}
+          onSearchQueryChange={setSearchQuery}
+          searchOpen={props.searchOpen}
+          onSearchOpenChange={props.onSearchOpenChange}
+        />
+      }
+    >
+      <ChannelSidebarDesktop
+        sources={props.sources}
+        localChannels={listChannels}
+      />
+    </Show>
   );
 }
 
@@ -255,6 +284,7 @@ type ChannelsAsideList = ViewShellRootProps['asideList'];
 
 function ChannelsViewRoot(props: {
   registerAsideList: (list: (() => ChannelsAsideList) | undefined) => void;
+  registerEmpty: (empty: (() => boolean) | undefined) => void;
 }) {
   const panel = useSplitPanelOrThrow();
   const {
@@ -264,9 +294,14 @@ function ChannelsViewRoot(props: {
     mobileLayout,
     sectionsLoading,
     sectionsEnabled,
+    redesignEnabled,
+    redesignLoading,
     selectedChannel,
     setSelectedChannel,
   } = useChannelsView();
+  const flagsLoading = () =>
+    sectionsLoading() || (redesignLoading?.() ?? false);
+  const isRedesign = () => redesignEnabled?.() ?? false;
   const threadsTab = () => !isTouchDevice() && tab() === 'threads';
   // Threads fill Main like a conversation, so going back leaves them first.
   const returnToList = () => {
@@ -276,7 +311,7 @@ function ChannelsViewRoot(props: {
   // Narrow desktop, the rail and the conversation take turns at full width.
   // The loading spinner has no rail to take turns with.
   props.registerAsideList(() =>
-    isTouchDevice() || sectionsLoading()
+    isTouchDevice() || flagsLoading()
       ? undefined
       : {
           open: selectedChannel() !== undefined || threadsTab(),
@@ -284,12 +319,25 @@ function ChannelsViewRoot(props: {
         }
   );
   onCleanup(() => props.registerAsideList(undefined));
+  props.registerEmpty(() => selectedChannel() === undefined);
+  onCleanup(() => props.registerEmpty(undefined));
   const [railSearchOpen, setRailSearchOpen] = createSignal(false);
-  const localChannels = useChannelListSearchPool();
+  // The redesigned sidebar searches `useChannelDirectory()` lazily inside
+  // Quick Switch instead of eagerly converting thousands of directory channels
+  // into `ChannelEntity` rows on Chat open.
+  const localChannels = useChannelListSearchPool(() => !isRedesign());
 
   const sources = useChannelsSources(
     (scope) => {
       if (isTouchDevice()) {
+        if (isRedesign()) {
+          return (
+            scope === 'recents' ||
+            scope === 'team_channels' ||
+            scope === 'channels' ||
+            scope === 'direct_messages'
+          );
+        }
         return (
           scope === 'recents' ||
           (!sectionsLoading() &&
@@ -297,7 +345,16 @@ function ChannelsViewRoot(props: {
             scope === 'direct_messages')
         );
       }
-      if (sectionsLoading()) return false;
+      if (flagsLoading()) return false;
+      if (isRedesign()) {
+        if (scope === 'search') return false;
+        if (scope === 'threads') return tab() === 'threads';
+        if (tab() !== 'browse') return false;
+        if (scope === 'direct_messages') {
+          return state.expandedGroups.direct_messages;
+        }
+        return true;
+      }
       if (railSearchOpen()) return scope === 'search';
       if (scope === 'search') return false;
       if (scope === 'recents') return tab() === 'recents';
@@ -316,7 +373,7 @@ function ChannelsViewRoot(props: {
     <ListEntityMetadataQueryProvider>
       <StaticMarkdownContext>
         <Show
-          when={!sectionsLoading()}
+          when={!flagsLoading()}
           fallback={
             <div class="grid size-full place-items-center">
               <SpinnerIcon
@@ -585,12 +642,15 @@ export function ChannelsView(props: ChannelsViewProps) {
   const inlinePreviewLayout = useInlinePreviewLayout();
   // The selection lives in the provider, which needs the shell around it.
   const [asideList, setAsideList] = createSignal<() => ChannelsAsideList>();
+  const [empty, setEmpty] = createSignal<() => boolean>();
   return (
     <DebugSuspense name="ChannelsView.root">
       <SplitPanel.Root>
         <SplitPanel.Body>
           <ViewShell.Root
             asidePreferenceKey="channels"
+            title={t('nav.chat')}
+            mainEmpty={empty()?.()}
             aside={
               inlinePreviewLayout() ? { preserveDuringResize: false } : false
             }
@@ -601,6 +661,7 @@ export function ChannelsView(props: ChannelsViewProps) {
             <ChannelsViewProvider initialState={props.initialState}>
               <ChannelsViewRoot
                 registerAsideList={(list) => setAsideList(() => list)}
+                registerEmpty={(next) => setEmpty(() => next)}
               />
             </ChannelsViewProvider>
           </ViewShell.Root>

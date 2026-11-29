@@ -16,10 +16,15 @@ import {
 } from '../ai-usage-limit';
 import type { AddServerRequest } from './generated/schemas/addServerRequest';
 import type { CatalogPage } from './generated/schemas/catalogPage';
+import type { ConnectDialpadRequest } from './generated/schemas/connectDialpadRequest';
+import type { ConnectDialpadResponse } from './generated/schemas/connectDialpadResponse';
 import type { Connector } from './generated/schemas/connector';
 import type { ConnectStep } from './generated/schemas/connectStep';
 import type { DatabaseQueryAnswer } from './generated/schemas/databaseQueryAnswer';
 import type { DatabaseQueryRequest } from './generated/schemas/databaseQueryRequest';
+import type { DecisionRequest } from './generated/schemas/decisionRequest';
+import type { DecisionResponse } from './generated/schemas/decisionResponse';
+import type { DialpadConnectionResponse } from './generated/schemas/dialpadConnectionResponse';
 import type { GetBatchPreviewRequest } from './generated/schemas/getBatchPreviewRequest';
 import type { GetBatchPreviewResponse } from './generated/schemas/getBatchPreviewResponse';
 import type { GetChatPermissionsResponse } from './generated/schemas/getChatPermissionsResponse';
@@ -212,6 +217,37 @@ export const cognitionApiServiceClient = {
     return await dcsFetch(`/connectors/${args.key}`, { method: 'DELETE' });
   },
 
+  /** The user's Dialpad call sync. */
+  async getDialpadConnection() {
+    return await dcsFetch<DialpadConnectionResponse>(
+      `/integrations/dialpad/connection`,
+      { method: 'GET' }
+    );
+  },
+
+  /** Start connecting Dialpad; answers the Macro Connect URL to open. */
+  async connectDialpad(args: ConnectDialpadRequest) {
+    return await dcsFetch<ConnectDialpadResponse>(
+      `/integrations/dialpad/connection`,
+      { method: 'POST', body: JSON.stringify(args) }
+    );
+  },
+
+  /** Finish connecting after the user approved Dialpad in Macro Connect. */
+  async completeDialpadConnection() {
+    return await dcsFetch<DialpadConnectionResponse>(
+      `/integrations/dialpad/connection/complete`,
+      { method: 'POST' }
+    );
+  },
+
+  /** Stop syncing Dialpad calls. Imported calls stay. */
+  async disconnectDialpad() {
+    return await dcsFetch(`/integrations/dialpad/connection`, {
+      method: 'DELETE',
+    });
+  },
+
   async databaseQuery(args: DatabaseQueryRequest) {
     return fetchWithToken<DatabaseQueryAnswer, typeof AI_USAGE_LIMIT_ERROR>(
       `${dcsHost}/database-query`,
@@ -233,6 +269,21 @@ export const cognitionApiServiceClient = {
         body: JSON.stringify(args),
         errorResponseHandler: aiUsageErrorResponseHandler,
       })
+    ).map((result) => result);
+  },
+
+  /** Named yes/no classification backed by Jev (`POST /decisions`). */
+  async decide(args: DecisionRequest, signal?: AbortSignal) {
+    return (
+      await fetchWithToken<DecisionResponse, typeof AI_USAGE_LIMIT_ERROR>(
+        `${dcsHost}/decisions`,
+        {
+          method: 'POST',
+          body: JSON.stringify(args),
+          signal,
+          errorResponseHandler: aiUsageErrorResponseHandler,
+        }
+      )
     ).map((result) => result);
   },
 };

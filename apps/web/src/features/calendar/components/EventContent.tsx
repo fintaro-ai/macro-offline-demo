@@ -1,5 +1,6 @@
-import type { EventContentArg } from '@fullcalendar/core';
+import CheckSquareIcon from '@icon/system/regular/check-square.svg';
 import ExclamationIcon from '@icon/system/regular/exclamation-mark.svg';
+import SquareIcon from '@icon/system/regular/square.svg';
 import { cn } from '@ui';
 import { Show } from 'solid-js';
 import type { CalendarEvent, CalendarTimeFormat } from '../types';
@@ -11,7 +12,11 @@ import {
 
 interface EventContentProps {
   event: CalendarEvent;
-  renderProps: EventContentArg;
+  renderProps: {
+    event: { allDay: boolean };
+    view: { type: string };
+    timeText: string;
+  };
   isSelected: boolean;
   timeFormat: CalendarTimeFormat;
   isNarrow?: boolean;
@@ -100,6 +105,18 @@ export function EventContent(props: EventContentProps) {
             isMonthView() ? 'shrink' : 'shrink-0'
           )}
         >
+          <Show when={props.event.taskDue}>
+            {(task) => (
+              <Show
+                when={task().completed}
+                fallback={
+                  <SquareIcon aria-hidden="true" class="size-2.5 shrink-0" />
+                }
+              >
+                <CheckSquareIcon aria-hidden="true" class="size-2.5 shrink-0" />
+              </Show>
+            )}
+          </Show>
           <Show when={everyoneElseDeclined()}>
             <span
               role="img"

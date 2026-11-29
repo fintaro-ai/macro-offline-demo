@@ -2,6 +2,11 @@ import { formatTimeLabel, getDefaultTimezone } from '@core/util/cron';
 import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
+import {
+  describeLocationTrigger,
+  locationTriggerSchema,
+  validateLocationTrigger,
+} from './location-trigger';
 
 export const scheduleTriggerSchema = z.object({
   id: z.string(),
@@ -76,13 +81,14 @@ export const routineTriggerSchema = z.discriminatedUnion('kind', [
           'call.started',
           'call.ended',
           'github',
+          'webhook',
         ])
       )
       .min(1),
     ids: z.array(z.string().uuid()).optional(),
     /** Only for `github`. */
     github: githubSelectorSchema.optional(),
-    /** Only for `github`: payload tests that must all pass. */
+    /** Only for `github` and `webhook`: payload tests that must all pass. */
     match: z.array(payloadTestSchema).optional(),
     /** Only for task property change events. */
     property: propertySelectorSchema.optional(),
@@ -99,6 +105,7 @@ export const routineTriggerSchema = z.discriminatedUnion('kind', [
     /** Yes/no question the event's content must answer with yes. */
     condition: z.string().optional(),
   }),
+  locationTriggerSchema,
 ]);
 export type ScheduleTriggerDraft = z.infer<typeof scheduleTriggerSchema>;
 export type RoutineTriggerDraft = z.infer<typeof routineTriggerSchema>;
@@ -111,6 +118,7 @@ export const routineEventGroups = [
   'Email',
   'Calls',
   'GitHub',
+  'Webhooks',
 ] as const;
 export type RoutineEventGroup = (typeof routineEventGroups)[number];
 type TriggerPreset = Pick<EventTriggerDraft, 'github' | 'match' | 'property'>;
@@ -347,6 +355,13 @@ export const routineEvents: {
       'Any event Macro’s GitHub app receives, narrowed by the event names, actions, and payload tests you choose.',
     preset: github([]),
   },
+  {
+    value: 'webhook',
+    label: 'Webhook received',
+    group: 'Webhooks',
+    description:
+      'Another app or script POSTs text to this routine’s secret URL. The routine gets the text as sent.',
+  },
 ];
 
 // Preserve saved selectors while keeping the creation menu focused on the
@@ -450,10 +465,12 @@ export type EventScopeKind =
   | 'THREAD'
   | 'CALL_RECORD'
   | 'CHANNEL'
-  | 'GITHUB';
+  | 'GITHUB'
+  | 'WEBHOOK';
 
 export function eventScopeKind(trigger: EventTriggerDraft): EventScopeKind {
   if (trigger.events.includes('github')) return 'GITHUB';
+  if (trigger.events.includes('webhook')) return 'WEBHOOK';
   if (trigger.events.every((event) => event.startsWith('task.'))) return 'TASK';
   if (trigger.events.every((event) => event.startsWith('document.')))
     return 'DOCUMENT';
@@ -474,6 +491,7 @@ export function conditionPlaceholder(trigger: EventTriggerDraft) {
     .with('CHANNEL', () => 'Is someone asking for help?')
     .with('CALL_RECORD', () => 'Was this a call with a customer?')
     .with('GITHUB', () => 'Does this failure look like a flaky test?')
+    .with('WEBHOOK', () => 'Is this alert about production?')
     .exhaustive();
 }
 
@@ -485,7 +503,8 @@ export function isGlobalEvent(events: readonly RoutineEventName[]) {
       event === 'email.labeled' ||
       event === 'call.started' ||
       event === 'call.ended' ||
-      event === 'github'
+      event === 'github' ||
+      event === 'webhook'
   );
 }
 
@@ -681,52 +700,64 @@ export function validateTriggers(
   if (!triggers.length)
     return 'Add a trigger to tell this routine when to run.';
   const events = triggers.filter((trigger) => trigger.kind === 'event');
-  const scheduleCount = triggers.length - events.length;
-  if (scheduleCount + Number(events.length > 0) > 16)
-    return 'A routine can have up to 16 schedule and activity trigger groups.';
+  // Activity filters share one trigger; every schedule and place is its own.
+  const ownTriggerCount = triggers.length - events.length;
+  if (ownTriggerCount + Number(events.length > 0) > 16)
+    return 'A routine can have up to 16 schedule, place and activity trigger groups.';
   if (events.length > 32)
     return 'A routine can have up to 32 activity filters.';
   for (const trigger of triggers) {
-    if (trigger.kind === 'event') {
-      const error = validateEventTrigger(trigger, creating);
-      if (error) return error;
-      continue;
-    }
-    if (trigger.frequency === 'once') {
-      const at = new Date(trigger.onceAt).getTime();
-      if (!Number.isFinite(at))
-        return 'Choose a date and time for the one-off trigger.';
-      if (creating && at <= Date.now())
-        return 'Choose a future time for the one-off trigger.';
-      continue;
-    }
-    if (trigger.frequency === 'custom') {
-      const parts = trigger.cron.trim().split(/\s+/);
-      if (
-        parts.length < 6 ||
-        parts.length > 7 ||
-        parts.some((part) => !/^[-\w*/?,]+$/.test(part))
+    const error = match(trigger)
+      .with({ kind: 'event' }, (event) => validateEventTrigger(event, creating))
+      .with({ kind: 'schedule' }, (schedule) =>
+        validateScheduleTrigger(schedule, creating)
       )
-        return 'Use a cron expression with seconds, minutes, hours, day, month, weekday, and an optional year.';
-    } else if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trigger.time))
-      return 'Choose a valid time.';
-    if (trigger.frequency === 'week' && !trigger.daysOfWeek.length)
-      return 'Select at least one day for the weekly trigger.';
-    if (
-      trigger.frequency === 'month' &&
-      (!/^\d+$/.test(trigger.dayOfMonth) ||
-        Number(trigger.dayOfMonth) < 1 ||
-        Number(trigger.dayOfMonth) > 31)
-    )
-      return 'Choose a day between 1 and 31.';
-    try {
-      new Intl.DateTimeFormat(undefined, { timeZone: trigger.timezone });
-    } catch {
-      return 'Choose a valid time zone.';
-    }
+      .with({ kind: 'location' }, validateLocationTrigger)
+      .exhaustive();
+    if (error) return error;
   }
   return null;
 }
+
+function validateScheduleTrigger(
+  trigger: ScheduleTriggerDraft,
+  creating: boolean
+): string | null {
+  if (trigger.frequency === 'once') {
+    const at = new Date(trigger.onceAt).getTime();
+    if (!Number.isFinite(at))
+      return 'Choose a date and time for the one-off trigger.';
+    if (creating && at <= Date.now())
+      return 'Choose a future time for the one-off trigger.';
+    return null;
+  }
+  if (trigger.frequency === 'custom') {
+    const parts = trigger.cron.trim().split(/\s+/);
+    if (
+      parts.length < 6 ||
+      parts.length > 7 ||
+      parts.some((part) => !/^[-\w*/?,]+$/.test(part))
+    )
+      return 'Use a cron expression with seconds, minutes, hours, day, month, weekday, and an optional year.';
+  } else if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(trigger.time))
+    return 'Choose a valid time.';
+  if (trigger.frequency === 'week' && !trigger.daysOfWeek.length)
+    return 'Select at least one day for the weekly trigger.';
+  if (
+    trigger.frequency === 'month' &&
+    (!/^\d+$/.test(trigger.dayOfMonth) ||
+      Number(trigger.dayOfMonth) < 1 ||
+      Number(trigger.dayOfMonth) > 31)
+  )
+    return 'Choose a day between 1 and 31.';
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: trigger.timezone });
+  } catch {
+    return 'Choose a valid time zone.';
+  }
+  return null;
+}
+
 /** Cron day numbers (1 is Sunday) in the order a week reads, Monday first. */
 const WEEK_ORDER = ['2', '3', '4', '5', '6', '7', '1'];
 const DAY_NAMES: Record<string, { short: string; plural: string }> = {
@@ -829,7 +860,14 @@ function describeOnce(onceAt: string): string {
  * email received", without its time zone.
  */
 export function describeTrigger(trigger: RoutineTriggerDraft): string {
-  if (trigger.kind === 'event') return eventTriggerLabel(trigger);
+  return match(trigger)
+    .with({ kind: 'event' }, eventTriggerLabel)
+    .with({ kind: 'schedule' }, describeSchedule)
+    .with({ kind: 'location' }, describeLocationTrigger)
+    .exhaustive();
+}
+
+function describeSchedule(trigger: ScheduleTriggerDraft): string {
   const time = formatTimeLabel(trigger.time);
   return match(trigger.frequency)
     .with('week', () => `${describeDays(trigger.daysOfWeek)} at ${time}`)
@@ -859,10 +897,20 @@ export type TriggerKind =
   | 'document'
   | 'channel'
   | 'call'
-  | 'github';
+  | 'github'
+  | 'webhook'
+  | 'location';
 
 export function triggerKind(trigger: RoutineTriggerDraft): TriggerKind {
-  if (trigger.kind === 'schedule') return 'schedule';
+  return match(trigger)
+    .returnType<TriggerKind>()
+    .with({ kind: 'schedule' }, () => 'schedule')
+    .with({ kind: 'location' }, () => 'location')
+    .with({ kind: 'event' }, eventTriggerKind)
+    .exhaustive();
+}
+
+function eventTriggerKind(trigger: EventTriggerDraft): TriggerKind {
   return match(eventScopeKind(trigger))
     .returnType<TriggerKind>()
     .with('THREAD', () => 'email')
@@ -871,6 +919,7 @@ export function triggerKind(trigger: RoutineTriggerDraft): TriggerKind {
     .with('CALL_RECORD', () => 'call')
     .with('CHANNEL', () => 'channel')
     .with('GITHUB', () => 'github')
+    .with('WEBHOOK', () => 'webhook')
     .exhaustive();
 }
 
@@ -884,10 +933,16 @@ export function summarizeTriggerLabels(labels: string[]): string {
 export function describeTriggers(triggers: RoutineTriggerDraft[]): string {
   return summarizeTriggerLabels(
     triggers.map((trigger) =>
-      trigger.kind === 'event'
-        ? eventTriggerLabel(trigger)
-        : (triggerFrequencies.find((f) => f.value === trigger.frequency)
-            ?.label ?? 'Scheduled')
+      match(trigger)
+        .with({ kind: 'event' }, eventTriggerLabel)
+        .with(
+          { kind: 'schedule' },
+          (schedule) =>
+            triggerFrequencies.find((f) => f.value === schedule.frequency)
+              ?.label ?? 'Scheduled'
+        )
+        .with({ kind: 'location' }, describeLocationTrigger)
+        .exhaustive()
     )
   );
 }

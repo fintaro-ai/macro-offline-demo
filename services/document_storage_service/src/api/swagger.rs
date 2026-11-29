@@ -77,7 +77,7 @@ use channel_labels::domain::models::{
 use channel_labels::inbound::axum_router::{
     CreateChannelLabelRequest, RenameChannelLabelRequest, SetChannelLabelRequest,
 };
-use channels::inbound::axum_router::{
+use channels_inbound::axum_router::{
     ApiActivity, ApiAttachmentChannelReference, ApiAttachmentCommentReference,
     ApiAttachmentEntityReference, ApiAttachmentGenericReference, ApiChannelAttachment,
     ApiChannelAttachmentsPage, ApiChannelDetail, ApiChannelParticipant, ApiParticipantRole,
@@ -87,6 +87,9 @@ use channels::inbound::axum_router::{
 use collab_surface::domain::models::SurfaceState;
 use collab_surface::inbound::axum_router::{
     CollabSurfaceResponse, CollabSurfaceTokenResponse, EnsureCollabSurfaceRequest,
+};
+use database_sql_runner::inbound::axum_router::{
+    SaveQueryChart as DatabaseSaveQueryChart, SaveQueryRequest as DatabaseSaveQueryRequest,
 };
 use databases::domain::journal::{
     ColumnChangeKind as DatabaseColumnChangeKind, RowChangeKind as DatabaseRowChangeKind,
@@ -116,8 +119,29 @@ use databases::inbound::axum_router::{CreateDatabaseRequest, duplicate::Duplicat
 use databases::outbound::gateway_event_publisher::{
     AwarenessRelay as DatabaseAwarenessRelay, TableChanged as DatabaseTableChanged,
 };
-use databases_sql::inbound::axum_router::{
-    SaveQueryChart as DatabaseSaveQueryChart, SaveQueryRequest as DatabaseSaveQueryRequest,
+use databases_types::views::{
+    CardPosition as DatabaseCardPosition, Conjunction as DatabaseFilterConjunction, DatabaseView,
+    DateOperator as DatabaseDateOperator, FilterCondition as DatabaseFilterCondition,
+    FilterGroup as DatabaseFilterGroup, FilterNode as DatabaseFilterNode,
+    FilterTest as DatabaseFilterTest, Lane as DatabaseBoardLane, LaneKey as DatabaseLaneKey,
+    NewView as DatabaseNewView, NumberOperator as DatabaseNumberOperator,
+    PresenceOperator as DatabasePresenceOperator, RequestedLayout as DatabaseRequestedLayout,
+    SetOperator as DatabaseSetOperator, SortDirection as DatabaseSortDirection,
+    SortKey as DatabaseSortKey, TextOperator as DatabaseTextOperator,
+    ViewColumn as DatabaseViewColumn, ViewLayout as DatabaseViewLayout,
+    ViewPosition as DatabaseViewPosition, ViewQuery as DatabaseViewQuery,
+};
+use databases_types::{
+    CellValue as DatabaseCellValue, CellWrite as DatabaseCellWrite,
+    ColumnChange as DatabaseColumnChange, ColumnKind as DatabaseColumnKind,
+    ColumnResult as DatabaseColumnResult, DatabaseOp, EntityKind as DatabaseEntityKind,
+    EntityRef as DatabaseEntityRef, NewColumn as DatabaseNewColumn, NewOption as DatabaseNewOption,
+    OpResult as DatabaseOpResult, OptionRef as DatabaseOptionRef, RowChange as DatabaseRowChange,
+    RowChanges as DatabaseRowChanges, RowsChange as DatabaseRowsChange,
+    RowsResult as DatabaseRowsResult, TableChange as DatabaseTableChange,
+    TableResult as DatabaseTableResult, TakenId as DatabaseTakenId,
+    VersionedTable as DatabaseVersionedTable, ViewChange as DatabaseViewChange,
+    ViewResult as DatabaseViewResult,
 };
 use document_sub_type::DocumentSubType;
 use documents_hex::inbound::axum_router::{
@@ -137,19 +161,23 @@ use github_pull_requests::inbound::changes_router::{
     ChangedFileDto, ChangesetDto, ChangesetSourceDto, FileChangeKindDto, GitRefDto,
     GithubPullRequestChangesPatchResponse, GithubPullRequestChangesResponse,
 };
-use initiative::domain::models::{
+use permissions_types::share_permission::channel_share_permission::UpdateOperation;
+use project::domain::models::{
     CreateInitiativeRequest, InitialPropertyValue, InitiativeDetail, InitiativeId, InitiativeList,
     InitiativeSummary, UpdateInitiativeRequest,
 };
-use initiative::domain::reads::{
+use project::domain::reads::{
     InitiativePage, InitiativePageRow, InitiativePropertySnapshot, InitiativeSort,
 };
-use initiative::inbound::axum_router::description::InitiativeDescription;
-use model::document::response::{
+use project::inbound::axum_router::description::InitiativeDescription;
+use projects_hex::inbound::axum_router::delete_project::{
+    ProjectDeleteResponse, ProjectDeleteResponseData,
+};
+use shared_types::document::response::{
     CreateDocumentRequest, CreateDocumentResponse, CreateDocumentResponseData,
     DocumentResponseMetadata,
 };
-use model::{
+use shared_types::{
     annotations::AnnotationIncrementalUpdate,
     chat::Chat,
     document::{
@@ -177,43 +205,6 @@ use model::{
     user_document_view_location::UserDocumentViewLocation,
     version::DocumentStorageServiceApiVersion,
 };
-use models_databases::views::{
-    CardPosition as DatabaseCardPosition, Conjunction as DatabaseFilterConjunction, DatabaseView,
-    DateOperator as DatabaseDateOperator, FilterCondition as DatabaseFilterCondition,
-    FilterGroup as DatabaseFilterGroup, FilterNode as DatabaseFilterNode,
-    FilterTest as DatabaseFilterTest, Lane as DatabaseBoardLane, LaneKey as DatabaseLaneKey,
-    NewView as DatabaseNewView, NumberOperator as DatabaseNumberOperator,
-    PresenceOperator as DatabasePresenceOperator, RequestedLayout as DatabaseRequestedLayout,
-    SetOperator as DatabaseSetOperator, SortDirection as DatabaseSortDirection,
-    SortKey as DatabaseSortKey, TextOperator as DatabaseTextOperator,
-    ViewColumn as DatabaseViewColumn, ViewLayout as DatabaseViewLayout,
-    ViewPosition as DatabaseViewPosition, ViewQuery as DatabaseViewQuery,
-};
-use models_databases::{
-    CellValue as DatabaseCellValue, CellWrite as DatabaseCellWrite,
-    ColumnChange as DatabaseColumnChange, ColumnKind as DatabaseColumnKind,
-    ColumnResult as DatabaseColumnResult, DatabaseOp, EntityKind as DatabaseEntityKind,
-    EntityRef as DatabaseEntityRef, NewColumn as DatabaseNewColumn, NewOption as DatabaseNewOption,
-    OpResult as DatabaseOpResult, OptionRef as DatabaseOptionRef, RowChange as DatabaseRowChange,
-    RowChanges as DatabaseRowChanges, RowsChange as DatabaseRowsChange,
-    RowsResult as DatabaseRowsResult, TableChange as DatabaseTableChange,
-    TableResult as DatabaseTableResult, TakenId as DatabaseTakenId,
-    VersionedTable as DatabaseVersionedTable, ViewChange as DatabaseViewChange,
-    ViewResult as DatabaseViewResult,
-};
-use models_permissions::share_permission::channel_share_permission::UpdateOperation;
-use models_soup::call_record::{SoupCallRecord, SoupCallRecordParticipant};
-use models_soup::chat::SoupChat;
-use models_soup::document::SoupDocument;
-use models_soup::email_thread::{
-    SoupAttachment, SoupContact, SoupEmailThreadPreview, SoupEnrichedEmailThreadPreview, SoupLabel,
-    SoupLabelListVisibility, SoupLabelType, SoupMessageListVisibility,
-};
-use models_soup::foreign_entity::SoupForeignEntity;
-use models_soup::project::SoupProject;
-use projects_hex::inbound::axum_router::delete_project::{
-    ProjectDeleteResponse, ProjectDeleteResponseData,
-};
 use soup::domain::models::{SoupItemWithProperties, SoupPropertiesField};
 use soup::inbound::axum_router::{
     ApiGroupByField, ApiGroupMeta, GroupedSoupGroupPage, GroupedSoupInitialPage, GroupedSoupPage,
@@ -221,6 +212,15 @@ use soup::inbound::axum_router::{
     PostGroupedSoupAstRequest, PostSoupAstRequest, PostSoupRequest, PropertyBucketing,
     PropertyDateRange, PropertyDateRanges, SoupApiItem, SoupApiSort, SoupPage,
 };
+use soup_types::call_record::{SoupCallRecord, SoupCallRecordParticipant};
+use soup_types::chat::SoupChat;
+use soup_types::document::SoupDocument;
+use soup_types::email_thread::{
+    SoupAttachment, SoupContact, SoupEmailThreadPreview, SoupEnrichedEmailThreadPreview, SoupLabel,
+    SoupLabelListVisibility, SoupLabelType, SoupMessageListVisibility,
+};
+use soup_types::foreign_entity::SoupForeignEntity;
+use soup_types::project::SoupProject;
 use time_tracking::domain::models::{
     LoggedTime, RunningTimer, StartedTimer, StoppedTimer, TaskTimeTotal, TimeEntry,
     TimeEntryCursor, TimeEntryPage, TimeEntrySource, TimerState,
@@ -265,6 +265,7 @@ use email_policy::EmailPolicySchemas;
         passwords::inbound::router::activity,
         passwords::inbound::router::grants,
         passwords::inbound::router::share,
+        passwords::inbound::router::vault_readiness,
         passwords::inbound::router::folders,
         passwords::inbound::router::create_folder,
         passwords::inbound::router::remove_folder,
@@ -326,8 +327,12 @@ use email_policy::EmailPolicySchemas;
         documents_hex::inbound::axum_router::get_location::get_location_v3_handler,
         documents_hex::inbound::axum_router::get_text::get_text_handler,
         documents_hex::inbound::axum_router::ai_edit::ai_edit_handler,
+        documents_hex::inbound::axum_router::lexical::get_lexical_handler,
+        documents_hex::inbound::axum_router::lexical::commit_lexical_handler,
         documents_hex::inbound::axum_router::markdown_body::get_markdown_handler,
         documents_hex::inbound::axum_router::markdown_body::write_markdown_handler,
+        documents_hex::inbound::axum_router::markdown_edits::get_markdown_blocks_handler,
+        documents_hex::inbound::axum_router::markdown_edits::edit_markdown_handler,
         documents_hex::inbound::axum_router::comment_on_text::comment_on_text_handler,
         documents_hex::inbound::axum_router::canvas::canvas_scene_handler,
         documents_hex::inbound::axum_router::canvas::render_canvas_handler,
@@ -392,7 +397,7 @@ use email_policy::EmailPolicySchemas;
         soup::inbound::axum_router::post_grouped_soup_ast_handler,
 
         // channel list (comms hex)
-        channels::inbound::list_router::get_channels_handler,
+        channels_inbound::list_router::get_channels_handler,
 
         // messages (channels and documents)
         messages::inbound::axum_router::timeline,
@@ -409,6 +414,7 @@ use email_policy::EmailPolicySchemas;
         messages::inbound::axum_router::edit,
         messages::inbound::axum_router::delete_message,
         messages::inbound::axum_router::react,
+        messages::inbound::axum_router::remove_link_previews,
         messages::inbound::axum_router::get_thread,
         messages::inbound::axum_router::patch_thread,
         messages::inbound::axum_router::delete_thread,
@@ -416,33 +422,33 @@ use email_policy::EmailPolicySchemas;
         messages::inbound::axum_router::legacy,
 
         // channels
-        channels::inbound::axum_router::create_channel_handler,
-        channels::inbound::axum_router::get_or_create_dm_handler,
-        channels::inbound::axum_router::get_or_create_private_handler,
-        channels::inbound::axum_router::patch_channel_handler,
-        channels::inbound::axum_router::profile_picture::set_channel_picture_handler,
-        channels::inbound::axum_router::delete_channel_handler,
-        channels::inbound::axum_router::add_participants_handler,
-        channels::inbound::axum_router::share_with_channel_handler,
-        channels::inbound::axum_router::remove_participants_handler,
-        channels::inbound::axum_router::get_channel_join_link_handler,
-        channels::inbound::axum_router::join_channel_by_code_handler,
-        channels::inbound::axum_router::join_channel_handler,
-        channels::inbound::axum_router::leave_channel_handler,
-        channels::inbound::axum_router::get_channel_attachments_handler,
-        channels::inbound::axum_router::get_channel_handler,
-        channels::inbound::axum_router::get_channel_participants_handler,
-        channels::inbound::axum_router::get_batch_channel_preview_handler,
-        channels::inbound::axum_router::create_mention_handler,
-        channels::inbound::axum_router::delete_mention_handler,
-        channels::inbound::axum_router::get_attachment_references_handler,
-        channels::inbound::axum_router::get_activity_handler,
-        channels::inbound::axum_router::access_requests::my_access_request_handler,
-        channels::inbound::axum_router::access_requests::request_access_handler,
-        channels::inbound::axum_router::access_requests::cancel_access_request_handler,
-        channels::inbound::axum_router::access_requests::get_access_request_handler,
-        channels::inbound::axum_router::access_requests::resolve_access_request_handler,
-        channels::inbound::axum_router::post_activity_handler,
+        channels_inbound::axum_router::create_channel_handler,
+        channels_inbound::axum_router::get_or_create_dm_handler,
+        channels_inbound::axum_router::get_or_create_private_handler,
+        channels_inbound::axum_router::patch_channel_handler,
+        channels_inbound::axum_router::profile_picture::set_channel_picture_handler,
+        channels_inbound::axum_router::delete_channel_handler,
+        channels_inbound::axum_router::add_participants_handler,
+        channels_inbound::axum_router::share_with_channel_handler,
+        channels_inbound::axum_router::remove_participants_handler,
+        channels_inbound::axum_router::get_channel_join_link_handler,
+        channels_inbound::axum_router::join_channel_by_code_handler,
+        channels_inbound::axum_router::join_channel_handler,
+        channels_inbound::axum_router::leave_channel_handler,
+        channels_inbound::axum_router::get_channel_attachments_handler,
+        channels_inbound::axum_router::get_channel_handler,
+        channels_inbound::axum_router::get_channel_participants_handler,
+        channels_inbound::axum_router::get_batch_channel_preview_handler,
+        channels_inbound::axum_router::create_mention_handler,
+        channels_inbound::axum_router::delete_mention_handler,
+        channels_inbound::axum_router::get_attachment_references_handler,
+        channels_inbound::axum_router::get_activity_handler,
+        channels_inbound::axum_router::access_requests::my_access_request_handler,
+        channels_inbound::axum_router::access_requests::request_access_handler,
+        channels_inbound::axum_router::access_requests::cancel_access_request_handler,
+        channels_inbound::axum_router::access_requests::get_access_request_handler,
+        channels_inbound::axum_router::access_requests::resolve_access_request_handler,
+        channels_inbound::axum_router::post_activity_handler,
 
         // harnesses
         harnesses::inbound::axum_router::create_pairing_handler,
@@ -465,6 +471,8 @@ use email_policy::EmailPolicySchemas;
         bots::inbound::axum_router::list_agents_handler,
         bots::inbound::axum_router::update_agent_handler,
         bots::inbound::axum_router::patch_agent_handler,
+        bots::inbound::axum_router::get_agent_memory_handler,
+        bots::inbound::axum_router::update_agent_memory_handler,
         bots::inbound::axum_router::list_bots_handler,
         bots::inbound::axum_router::create_bot_handler,
         bots::inbound::axum_router::get_self_bot_handler,
@@ -525,7 +533,9 @@ use email_policy::EmailPolicySchemas;
         webhook::inbound::axum_router::list_webhooks,
         webhook::inbound::axum_router::patch_webhook,
         webhook::inbound::axum_router::validate_webhook,
-        webhook::inbound::stream_router::stream_events,
+        event_stream::inbound::stream_router::stream_events,
+        event_stream::inbound::stream_router::stream_events_alias,
+        event_stream::inbound::stream_router::event_catalog,
         call::inbound::axum_router::ring_status_handler,
         call::inbound::axum_router::decline_ring_handler,
         call::inbound::axum_router::transcript_handler,
@@ -648,17 +658,17 @@ use email_policy::EmailPolicySchemas;
         reminders::inbound::axum_router::set_email_followup_handler,
         reminders::inbound::axum_router::email_collection::list_email_reminders_handler,
         // initiatives
-        initiative::inbound::axum_router::list::list_initiatives_handler,
-        initiative::inbound::axum_router::page::page_initiatives_handler,
-        initiative::inbound::axum_router::description::get_initiative_description_handler,
-        initiative::inbound::axum_router::create::create_initiative_handler,
-        initiative::inbound::axum_router::get::get_initiative_handler,
-        initiative::inbound::axum_router::activity::get_initiative_activity_handler,
-        initiative::inbound::axum_router::update::update_initiative_handler,
-        initiative::inbound::axum_router::delete::delete_initiative_handler,
-        initiative::inbound::axum_router::appearance::set_initiative_appearance,
+        project::inbound::axum_router::list::list_initiatives_handler,
+        project::inbound::axum_router::page::page_initiatives_handler,
+        project::inbound::axum_router::description::get_initiative_description_handler,
+        project::inbound::axum_router::create::create_initiative_handler,
+        project::inbound::axum_router::get::get_initiative_handler,
+        project::inbound::axum_router::activity::get_initiative_activity_handler,
+        project::inbound::axum_router::update::update_initiative_handler,
+        project::inbound::axum_router::delete::delete_initiative_handler,
+        project::inbound::axum_router::appearance::set_initiative_appearance,
         // databases
-        databases_sql::inbound::axum_router::query_databases_handler,
+        database_sql_runner::inbound::axum_router::query_databases_handler,
         databases::inbound::axum_router::list_databases_handler,
         databases::inbound::starter_router::ensure_starter_handler,
         databases::inbound::axum_router::create_database_handler,
@@ -674,7 +684,7 @@ use email_policy::EmailPolicySchemas;
         databases::inbound::axum_router::duplicate::duplicate_database_handler,
         databases::inbound::axum_router::sharing::get_permissions_handler,
         databases::inbound::axum_router::sharing::update_permissions_handler,
-        databases_sql::inbound::axum_router::save_query_handler,
+        database_sql_runner::inbound::axum_router::save_query_handler,
         databases::inbound::axum_router::saved_queries::get_query_handler,
         databases::inbound::axum_router::casts::column_casts_handler,
         databases::inbound::axum_router::casts::column_conversion_handler,
@@ -723,7 +733,7 @@ use email_policy::EmailPolicySchemas;
         github::inbound::github_sync_router::install_sync_handler,
 
         // /internal/sync_service
-        sync_service_hex::inbound::axum_router::bulk_wakeup_handler,
+        document_sync::inbound::axum_router::bulk_wakeup_handler,
 
         // /crm
         crm::inbound::pipelines::create,
@@ -785,6 +795,7 @@ use email_policy::EmailPolicySchemas;
         crm::inbound::axum_router::get_contact_by_email::handler,
         crm::inbound::axum_router::get_company_by_domain::handler,
         crm::inbound::axum_router::search_contacts::handler,
+        crm::inbound::company_list::handler,
         crm::inbound::axum_router::get_company::handler,
         crm::inbound::axum_router::previews::handler,
         crm::inbound::axum_router::create_company::handler,
@@ -844,14 +855,14 @@ use email_policy::EmailPolicySchemas;
             documents_hex::domain::models::SetSkillDescriptionRequest,
             documents_hex::domain::models::SkillDescriptionBody,
             documents_hex::domain::models::PropertyInput,
-            models_properties::api::requests::SetPropertyValue,
+            properties_types::api::requests::SetPropertyValue,
             ::task_templates::domain::TaskTemplateConfiguration,
             ::task_templates::domain::PropertyDefault,
             ::task_templates::domain::TaskTemplate,
             ::task_templates::domain::CreateTaskTemplateRequest,
             ::task_templates::domain::UpdateTaskTemplateRequest,
-            models_properties::shared::EntityReference,
-            models_properties::shared::EntityType, // Quick create task
+            properties_types::shared::EntityReference,
+            properties_types::shared::EntityType, // Quick create task
             CreateBulkDocumentResponseData,
             CreateBulkDocumentResponse, // Create document bulk
             GetDocumentListResult,
@@ -1075,9 +1086,9 @@ use email_policy::EmailPolicySchemas;
             InitiativeId,
             InitiativeSummary,
             InitiativeDetail,
-            initiative::domain::history::InitiativeActivityPage,
-            initiative::domain::history::InitiativeActivityRecord,
-            initiative::domain::history::InitiativeActivityCursor,
+            project::domain::history::InitiativeActivityPage,
+            project::domain::history::InitiativeActivityRecord,
+            project::domain::history::InitiativeActivityCursor,
             InitiativeList,
             InitiativePage,
             InitiativePageRow,
@@ -1116,12 +1127,12 @@ use email_policy::EmailPolicySchemas;
             GroupedSoupPage,
 
             // Channel list (comms hex)
-            channels::inbound::list_router::ApiChannelListPage,
-            channels::inbound::list_router::ApiChannelWithLatest,
-            channels::inbound::list_router::ApiChannelListMessage,
-            channels::inbound::list_router::ApiChannelListParticipant,
-            channels::inbound::list_router::ApiChannelListType,
-            channels::inbound::list_router::ApiParticipantListRole,
+            channels_inbound::list_router::ApiChannelListPage,
+            channels_inbound::list_router::ApiChannelWithLatest,
+            channels_inbound::list_router::ApiChannelListMessage,
+            channels_inbound::list_router::ApiChannelListParticipant,
+            channels_inbound::list_router::ApiChannelListType,
+            channels_inbound::list_router::ApiParticipantListRole,
 
             // Messages (channels and documents)
             messages::domain::models::MessageParent,
@@ -1139,6 +1150,7 @@ use email_policy::EmailPolicySchemas;
             messages::domain::models::ImportedAuthor,
             messages::domain::models::CountedReaction,
             messages::domain::models::MessageAttachment,
+            messages::domain::models::LinkPreview,
             messages::domain::models::NewAttachment,
             messages::domain::ports::MessageCursor,
             messages::domain::ports::MessageDirection,
@@ -1229,6 +1241,8 @@ use email_policy::EmailPolicySchemas;
             bots::domain::models::PatchAgentRequest,
             bots::domain::models::AgentHarnessSelection,
             bots::domain::models::AgentChannelSelection,
+            bots::domain::models::AgentMemory,
+            bots::domain::models::UpdateAgentMemoryRequest,
             bots::domain::models::Bot,
             bots::domain::models::BotKind,
             bots::domain::models::BotOwner,
@@ -1265,6 +1279,7 @@ use email_policy::EmailPolicySchemas;
             call::domain::models::TranscriptSegmentRequest,
             call::domain::models::CallRecord,
             call::domain::models::CallRecordParticipant,
+            call::domain::models::CallRecordSession,
             call::domain::models::CallRecordTranscriptSegment,
             call::domain::models::EditCallRecordRequest,
             call::domain::models::EditCallTranscriptRequest,
@@ -1283,6 +1298,27 @@ use email_policy::EmailPolicySchemas;
             webhook::domain::events::WebhookEvent,
             call::domain::notification_events::CallNotificationEvent,
             call::domain::notification_events::CallNotificationMetadata,
+            email::domain::notification_events::EmailNotificationEvent,
+            email::domain::events::EmailEventOrigin,
+            email::domain::events::LabelRef,
+            email::domain::events::LinkDisconnectReason,
+            email::domain::events::SendCancelReason,
+            email::domain::events::LinkConnectedMetadata,
+            email::domain::events::LinkDisconnectedMetadata,
+            email::domain::events::LinkReauthRequiredMetadata,
+            email::domain::events::MessageReceivedMetadata,
+            email::domain::events::MessageDraftSyncedMetadata,
+            email::domain::events::MessageSentMetadata,
+            email::domain::events::MessageDeletedMetadata,
+            email::domain::events::MessageSendQueuedMetadata,
+            email::domain::events::MessageSendCancelledMetadata,
+            email::domain::events::ThreadArchivedMetadata,
+            email::domain::events::ThreadTrashedMetadata,
+            email::domain::events::ThreadReadMetadata,
+            email::domain::events::ThreadStarredMetadata,
+            email::domain::events::ThreadSpamChangedMetadata,
+            email::domain::events::ThreadProjectChangedMetadata,
+            email::domain::events::ThreadLabelsUpdatedMetadata,
             webhook::domain::models::CreateWebhookRequest,
             webhook::domain::models::CreateWebhookResponse,
             webhook::domain::models::ListWebhooksResponse,
@@ -1290,6 +1326,9 @@ use email_policy::EmailPolicySchemas;
             webhook::domain::models::ValidateWebhookResponse,
             webhook::domain::models::Webhook,
             webhook::domain::models::WebhookFilter,
+            event_stream::inbound::stream_router::EventCatalog,
+            event_stream::domain::catalog::CatalogEntry,
+            event_stream::domain::catalog::AudienceClass,
             webhook::domain::models::WebhookStatus,
             webhook::domain::models::WebhookValidationTestEvent,
             dictation::inbound::axum_router::TranscribeResponse,
@@ -1298,13 +1337,13 @@ use email_policy::EmailPolicySchemas;
 
 
             // Permissions V2
-            models_permissions::share_permission::LinkShare,
-            models_permissions::share_permission::access_level::AccessLevel,
-            models_permissions::share_permission::SharePermissionV2,
+            permissions_types::share_permission::LinkShare,
+            permissions_types::share_permission::access_level::AccessLevel,
+            permissions_types::share_permission::SharePermissionV2,
             crate::service::entity_mutation::ThreadChannelShare,
-            models_permissions::share_permission::UpdateSharePermissionRequestV2, // Share permission
-            models_permissions::share_permission::channel_share_permission::ChannelSharePermission,
-            models_permissions::share_permission::channel_share_permission::UpdateChannelSharePermission, // Channel share permissions
+            permissions_types::share_permission::UpdateSharePermissionRequestV2, // Share permission
+            permissions_types::share_permission::channel_share_permission::ChannelSharePermission,
+            permissions_types::share_permission::channel_share_permission::UpdateChannelSharePermission, // Channel share permissions
             entity::get_entity_permission::EntityPermissionResponse,
             entity_access::domain::models::EntityPermission,
             entity_access::domain::models::ParticipantRole,
@@ -1364,8 +1403,8 @@ use email_policy::EmailPolicySchemas;
             documents_hex::domain::models::GithubPullRequestTasksResponse,
 
             // Sync service
-            sync_service_hex::domain::models::BulkWakeupRequest,
-            sync_service_hex::domain::models::BulkWakeupResponse,
+            document_sync::domain::models::BulkWakeupRequest,
+            document_sync::domain::models::BulkWakeupResponse,
 
             // CRM
             crm::inbound::axum_router::set_email_sync::SetEmailSyncRequest,
@@ -1430,6 +1469,7 @@ impl utoipa::Modify for FormsApiAddon {
     fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
         openapi.merge(forms::inbound::axum_router::FormsApi::openapi());
         openapi.merge(database_webhooks::inbound::axum_router::DatabaseWebhooksApi::openapi());
+        openapi.merge(artifacts::inbound::axum_router::ArtifactsApi::openapi());
     }
 }
 

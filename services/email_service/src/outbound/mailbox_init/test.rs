@@ -249,7 +249,10 @@ async fn gmail_reservation_counts_outlook_and_allows_only_verified_reconnect(db:
         sqlx::query!("INSERT INTO email_links(id,macro_id,fusionauth_user_id,email_address,provider) VALUES($1,$2,$3,$4,$5::text::email_user_provider_enum)",Uuid::now_v7(),owner.1.as_ref(),owner.0.to_string(),address,provider).execute(&db).await.unwrap();
     }
     let admission = email::domain::inbox_entitlement::InboxConnectionService(
-        email::outbound::EmailPgRepo::new(db.clone()),
+        email::outbound::EmailPgRepo::new(
+            db.clone(),
+            std::sync::Arc::new(entity_access_outbound::PgAccessRepository::new(db.clone())),
+        ),
     );
     let gmail =
         sqlx::query_scalar!("SELECT id FROM email_links WHERE email_address='gmail@example.com'")
@@ -296,7 +299,7 @@ async fn gmail_reservation_counts_outlook_and_allows_only_verified_reconnect(db:
     ));
     assert!(matches!(
         lock_gmail_connection(&mut tx, owner.1.as_ref(), "outlook@example.com").await,
-        Err(InitializationError::PaymentRequired)
+        Err(InitializationError::IdentityConflict)
     ));
     lock_gmail_connection(&mut tx, owner.1.as_ref(), "GMAIL@example.com")
         .await
@@ -333,7 +336,7 @@ async fn admission_pause_rejects_new_mailbox_but_preserves_reconnect(db: PgPool)
 #[sqlx::test(migrator = "MACRO_DB_MIGRATIONS")]
 async fn reconnect_resumes_organization_commands_under_the_new_grant(db: PgPool) {
     use email::domain::{
-        mailbox::commands::MailboxCommandRepository,
+        mailbox::{SyncClaim, commands::MailboxCommandRepository},
         models::mailbox_action::{MailboxAction, MailboxActionTarget, PendingMailboxState},
         ports::EmailRepo,
     };
@@ -375,7 +378,10 @@ async fn reconnect_resumes_organization_commands_under_the_new_grant(db: PgPool)
         },
     };
     let target = |is_read| target_for(message, "outlook-message", is_read);
-    let repo = email::outbound::EmailPgRepo::new(db.clone());
+    let repo = email::outbound::EmailPgRepo::new(
+        db.clone(),
+        std::sync::Arc::new(entity_access_outbound::PgAccessRepository::new(db.clone())),
+    );
     let retrying = repo
         .enqueue_mailbox_action(
             link,
@@ -394,8 +400,13 @@ async fn reconnect_resumes_organization_commands_under_the_new_grant(db: PgPool)
         )
         .await
         .unwrap();
-    let sync = email::outbound::mailbox_pg::PgMailboxSync::new(db.clone());
-    let lease = sync.claim_command(Uuid::now_v7()).await.unwrap().unwrap();
+    let sync = email::outbound::mailbox_pg::PgMailboxSync::new(
+        db.clone(),
+        email::domain::models::UserProvider::Outlook,
+    );
+    let SyncClaim::Acquired(lease) = sync.claim_command(Uuid::now_v7()).await.unwrap() else {
+        panic!("expected the queued command to be claimed");
+    };
     assert_eq!(lease.id, retrying);
     // An authorization failure releases the lease for a later retry.
     sync.release_command(&lease, 300).await.unwrap();
@@ -459,7 +470,9 @@ async fn reconnect_resumes_organization_commands_under_the_new_grant(db: PgPool)
     );
     let mut resumed = Vec::new();
     for _ in 0..2 {
-        let lease = sync.claim_command(Uuid::now_v7()).await.unwrap().unwrap();
+        let SyncClaim::Acquired(lease) = sync.claim_command(Uuid::now_v7()).await.unwrap() else {
+            panic!("expected the resumed command to be claimed");
+        };
         resumed.push((lease.id, lease.mailbox.sync_generation));
     }
     resumed.sort();

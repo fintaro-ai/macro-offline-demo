@@ -15,6 +15,11 @@ note: |-
   `files` in each ts-/tsx-feature-* rule. Block-agent uses `ui/` for
   presentation and `component/` for composition.
 files:
+  - apps/web/src/features/block-pr/queries/**
+  - apps/web/src/features/block-pr/primitives/**
+  - apps/web/src/features/block-pr/components/**
+  - apps/web/src/features/block-pr/views/**
+  - apps/web/src/features/block-pr/context/**
   - apps/web/src/features/time-tracking/queries/**
   - apps/web/src/features/time-tracking/primitives/**
   - apps/web/src/features/time-tracking/components/**
@@ -30,11 +35,21 @@ files:
   - apps/web/src/features/entity-appearance/components/**
   - apps/web/src/features/entity-appearance/views/**
   - apps/web/src/features/entity-appearance/context/**
+  - apps/web/src/features/agent-feedback/queries/**
+  - apps/web/src/features/agent-feedback/primitives/**
+  - apps/web/src/features/agent-feedback/components/**
+  - apps/web/src/features/agent-feedback/views/**
+  - apps/web/src/features/agent-feedback/context/**
   - apps/web/src/features/passwords/queries/**
   - apps/web/src/features/passwords/primitives/**
   - apps/web/src/features/passwords/components/**
   - apps/web/src/features/passwords/views/**
   - apps/web/src/features/passwords/context/**
+  - apps/web/src/features/agent-permissions/queries/**
+  - apps/web/src/features/agent-permissions/primitives/**
+  - apps/web/src/features/agent-permissions/components/**
+  - apps/web/src/features/agent-permissions/views/**
+  - apps/web/src/features/agent-permissions/context/**
   - apps/web/src/features/notifications-inbox/queries/**
   - apps/web/src/features/notifications-inbox/primitives/**
   - apps/web/src/features/channel-notification-stacks/primitives/**
@@ -124,6 +139,11 @@ files:
   - apps/web/src/features/usage/components/**
   - apps/web/src/features/usage/views/**
   - apps/web/src/features/usage/context/**
+  - apps/web/src/features/contracts/context/**
+  - apps/web/src/features/contracts/queries/**
+  - apps/web/src/features/contracts/primitives/**
+  - apps/web/src/features/contracts/components/**
+  - apps/web/src/features/contracts/views/**
   - apps/web/src/features/crm/queries/**
   - apps/web/src/features/crm/primitives/**
   - apps/web/src/features/crm/components/**
@@ -217,6 +237,10 @@ files:
   - apps/web/src/features/block-form/primitives/**
   - apps/web/src/features/block-form/components/**
   - apps/web/src/features/block-form/views/**
+  - apps/web/src/features/prompt-block/context/**
+  - apps/web/src/features/prompt-block/primitives/**
+  - apps/web/src/features/prompt-block/components/**
+  - apps/web/src/features/prompt-block/views/**
 rule:
   kind: string
   regex: ^['"](@service-storage/graphql-soup|@core/context/user|@core/user|@property/hooks|@property/editor/hooks|@core/component/LexicalMarkdown/component/core/BlockLink|@app/lib/analytics/posthog)

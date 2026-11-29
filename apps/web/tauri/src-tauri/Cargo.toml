@@ -40,6 +40,7 @@ default = ["auto_apply_update"]
 cef = ["dep:minidump"]
 
 [dependencies]
+async-trait = { workspace = true }
 http = "1"
 log = "0.4"
 logger = { path = "../logger" }
@@ -55,7 +56,7 @@ reqwest = { workspace = true, features = ["cookies", "stream"] }
 serde_qs = "0.15.0"
 tauri = { workspace = true, features = ["devtools", "protocol-asset"] }
 tauri-plugin-deep-link = "=2.4.5"
-tokio-util = { version = "0.7", features = ["io"] }
+tokio-util = { workspace = true, features = ["io"] }
 # sean/cookie-store-path includes ws-replay-buffer. Keep both plugin revs identical
 # and the TauriMessage/ReplayEnvelope types in
 # packages/collaboration/src/websocket/platform/tauri-websocket.ts in sync when bumping
@@ -179,6 +180,7 @@ tauri-plugin-android-auth = { path = "../android_auth_plugin" }
 tauri-plugin-android-mobile = { path = "../android_mobile_plugin" }
 tauri-plugin-android-push = { path = "../android_push_plugin" }
 tauri-plugin-call-kit = { path = "../callkit_plugin" }
+tauri-plugin-geofence = { path = "../geofence_plugin" }
 tauri-plugin-network-status = { path = "../network_status_plugin" }
 
 [target.'cfg(target_os = "ios")'.dependencies]
@@ -188,6 +190,7 @@ tracing-oslog = { version = "0.3" }
 tauri-plugin-call-kit = { path = "../callkit_plugin" }
 tauri-plugin-edit-menu = { path = "../edit_menu_plugin" }
 tauri-plugin-file-export = { path = "../file_export_plugin" }
+tauri-plugin-geofence = { path = "../geofence_plugin" }
 tauri-plugin-input-accessory = { path = "../input_accessory_plugin" }
 tauri-plugin-layout = { path = "../layout_plugin" }
 tauri-plugin-network-status = { path = "../network_status_plugin" }

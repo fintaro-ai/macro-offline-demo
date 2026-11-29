@@ -11,8 +11,12 @@ export const authKeys = createQueryKeys('auth', {
   cursorApiKeyStatus: null,
   cursorModels: null,
   githubLinkStatus: null,
-  emailConnectionProviders: null,
+  emailConnectionProviders: (viewerId?: string, session?: number) => [
+    viewerId,
+    session,
+  ],
   userInfo: null,
+  userHotkeyProfiles: null,
   userLanguage: null,
   userName: (
     viewerId: string,

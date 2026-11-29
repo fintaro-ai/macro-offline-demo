@@ -21,6 +21,12 @@ export function shouldShowScrollToBottomButton(
 type ScrollToBottomOverlayProps = {
   scrollState: Accessor<ThreadListScrollState | undefined>;
   onScrollToBottom: (behavior?: ScrollBehavior) => void;
+  /**
+   * The touch button's distance from the bottom of its container. Defaults
+   * to clearing the floating bottom chrome, for a list that scrolls behind
+   * it; a list that ends above that chrome passes its own gap.
+   */
+  touchBottom?: number;
 };
 
 export function ScrollToBottomOverlay(props: ScrollToBottomOverlayProps) {
@@ -37,6 +43,7 @@ export function ScrollToBottomOverlay(props: ScrollToBottomOverlayProps) {
           fallback={
             <button
               type="button"
+              data-scroll-to-bottom
               class="absolute top-4 left-1/2 -translate-x-1/2 z-10 rounded-full px-3 py-1.5 text-xs bg-surface border border-edge-muted shadow-lg not-touch:hover:overlay-hover not-touch:active:overlay-active"
               onClick={() => {
                 props.onScrollToBottom();
@@ -48,8 +55,10 @@ export function ScrollToBottomOverlay(props: ScrollToBottomOverlayProps) {
         >
           <div
             data-scroll-to-bottom
-            class="absolute z-10 right-[calc(var(--safe-right,0px)+var(--mobile-chrome-gutter))]"
-            style={{ bottom: `${FloatRegions.hostHeight() + 12}px` }}
+            class="absolute z-10 right-(--mobile-chrome-gutter)"
+            style={{
+              bottom: `${props.touchBottom ?? FloatRegions.hostHeight() + 12}px`,
+            }}
           >
             <MobileDockIsland>
               <MobileDockButton

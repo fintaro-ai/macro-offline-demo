@@ -15,9 +15,17 @@ export function selectDriveDatabases(
 ): DatabaseEntity[] {
   const { location, scope } = selection;
   if (!userId || scope === 'attachments') return [];
-  if (location.kind === 'tab' && location.tab === 'recent') return [];
+  if (
+    location.kind === 'tab' &&
+    (location.tab === 'recent' ||
+      location.tab === 'starred' ||
+      location.tab === 'trash')
+  )
+    return [];
   if (location.kind === 'folder' && !location.id) return [];
 
+  const hasExplicitCreatorFilter =
+    (selection.facets['created-by']?.length ?? 0) > 0;
   const search = selection.search.trim().toLocaleLowerCase();
   return listed.flatMap(({ database, grant }) => {
     if (database.trashed_at || hidden.has(database.id)) return [];
@@ -33,6 +41,7 @@ export function selectDriveDatabases(
       location.kind === 'tab' &&
       location.tab === 'owned' &&
       scope === 'default' &&
+      !hasExplicitCreatorFilter &&
       database.owner_id !== userId
     )
       return [];

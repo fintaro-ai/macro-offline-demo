@@ -7,6 +7,7 @@ import type { RoutineSuggestions } from '@service-scheduled-action/generated/sch
 import { createSignal } from 'solid-js';
 import { createStore, produce, unwrap } from 'solid-js/store';
 import type {
+  DomainTeam,
   InviteOffer,
   Loadable,
   OnboardingContext,
@@ -41,9 +42,12 @@ export type FakeOnboardingWorld = {
   inboxesToConnect: string[];
   /** Whether the server lets this user connect an Outlook inbox. */
   outlookAvailable: boolean;
+  imapSuggestion?: string;
   record: OnboardingRecord;
   teams: Team[];
   invites: TeamInvite[];
+  /** The team open to the viewer's email domain, if any. */
+  domainTeam: DomainTeam | null;
   contacts: string[];
   catalog: Tool[];
   /** The apps the user holds, with the server's status for each. */
@@ -71,12 +75,15 @@ export type FakeOnboardingWorld = {
   routineCreateFailures: string[];
   /** Routines created from suggestions, by suggestion id. */
   routinesCreated: string[];
+  /** Session codes minted for the native app, in order. */
+  appSessionCodes: string[];
   /** Capabilities that fail, with the message they report. */
   failures: Partial<
     Record<
       | 'emailAccounts'
       | 'record'
       | 'teams'
+      | 'domainTeam'
       | 'catalog'
       | 'createTeam'
       | 'joinTeam'
@@ -86,7 +93,8 @@ export type FakeOnboardingWorld = {
       | 'planCatalog'
       | 'trialEligibility'
       | 'checkout'
-      | 'completion',
+      | 'completion'
+      | 'appSessionCode',
       string
     >
   >;
@@ -110,6 +118,7 @@ export function defaultFakeWorld(): FakeOnboardingWorld {
     record: { status: 'active', suggestedTeamDomain: 'acme.com' },
     teams: [],
     invites: [],
+    domainTeam: null,
     contacts: ['grace@acme.com', 'alan@acme.com', 'friend@gmail.com'],
     catalog: ['Linear', 'Notion', 'GitHub', 'Slack', 'Figma', 'HubSpot'].map(
       (name) => ({
@@ -166,6 +175,7 @@ export function defaultFakeWorld(): FakeOnboardingWorld {
     routineCatalog: TEST_CATALOG,
     routineCreateFailures: [],
     routinesCreated: [],
+    appSessionCodes: [],
     failures: {},
   };
 }
@@ -270,6 +280,7 @@ export function createFakeOnboarding(
         })
       );
     },
+    createImapSuggestion: () => () => world.imapSuggestion,
     createOutlookAvailability: () => () => world.outlookAvailable,
     createToolCatalog: () => {
       const [search, setSearch] = createSignal('');
@@ -329,6 +340,7 @@ export function createFakeOnboarding(
     createTeamDirectory: () => ({
       teams: () => loadable('teams', () => world.teams),
       invites: () => loadable('teams', () => world.invites),
+      domainTeam: () => loadable('domainTeam', () => world.domainTeam),
       contacts: () => ({ t: 'ready', value: world.contacts }),
       retry: () => call('retryTeams'),
     }),
@@ -338,7 +350,7 @@ export function createFakeOnboarding(
       );
       fail('createTeam');
       update((draft) => {
-        draft.teams = [{ name }];
+        draft.teams = [{ name, owned: true }];
       });
     },
     joinTeam: async (inviteId) => {
@@ -347,7 +359,16 @@ export function createFakeOnboarding(
       update((draft) => {
         const invite = draft.invites.find((item) => item.id === inviteId);
         draft.invites = draft.invites.filter((item) => item.id !== inviteId);
-        if (invite) draft.teams = [{ name: `${invite.invitedBy}'s team` }];
+        if (invite)
+          draft.teams = [{ name: `${invite.invitedBy}'s team`, owned: false }];
+      });
+    },
+    joinDomainTeam: async () => {
+      call('joinDomainTeam');
+      fail('joinTeam');
+      update((draft) => {
+        if (draft.domainTeam) draft.teams = [{ name: draft.domainTeam.name }];
+        draft.domainTeam = null;
       });
     },
     copyTeamInviteLink: async () => {
@@ -443,6 +464,21 @@ export function createFakeOnboarding(
         return `routine-${suggestion.id}`;
       },
     }),
+    mintAppSessionCode: async (handoff) => {
+      call(`mintAppSessionCode:${handoff.handoffId}`);
+      if (world.failures.appSessionCode) return undefined;
+      const code = `fake-app-code-${world.appSessionCodes.length + 1}`;
+      update((draft) => {
+        draft.appSessionCodes.push(code);
+      });
+      return code;
+    },
+    signOut: async () => {
+      call('signOut');
+      update((draft) => {
+        draft.viewer = null;
+      });
+    },
     repairTutorial: async () => {
       call('repairTutorial');
       update((draft) => {
@@ -457,6 +493,8 @@ export function createFakeOnboarding(
     },
     createGithubStars: () => () => world.githubStars,
     track: (event, data) => setEvents((list) => [...list, { event, data }]),
+    trackSubscriptionStarted: (viewerId, tier) =>
+      call(`trackSubscriptionStarted:${viewerId}:${tier}`),
     notifyFailure: (message) => setNotifications((list) => [...list, message]),
   };
 

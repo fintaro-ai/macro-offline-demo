@@ -1,4 +1,5 @@
 import { Input } from '@channel/Input/Input';
+import { keepToastsClearOf } from '@core/component/Toast/toast-clearance';
 import { ComposerSurface } from '@ui';
 import { createSignal, type ParentProps } from 'solid-js';
 import { MobileComposerContext } from './context';
@@ -26,7 +27,10 @@ export function MobileComposerRoot(props: MobileComposerRootProps) {
       value={{ collapsed: () => props.collapsed, setAttachmentHeight }}
     >
       <ComposerSurface
-        ref={props.onSurfaceRef}
+        ref={(element) => {
+          props.onSurfaceRef(element);
+          keepToastsClearOf(element);
+        }}
         classList={{ 'outline-2 outline-accent': props.isItemDraggedOver }}
         as="div"
         data-agent-composer="chat"

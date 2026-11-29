@@ -2,7 +2,7 @@
 
 How Macro computers work: hosted VMs a team buys, each running macrod so it
 shows up in Settings → Runtimes like a paired machine. The code lives in
-`crates/hosted_runtimes` (see its `AGENTS.md` for navigation), with the control
+`crates/agents/hosted_runtimes` (see its `AGENTS.md` for navigation), with the control
 plane wired in `services/agent_harness_service/src/computers.rs` and the routes
 mounted by authentication_service.
 Their isolation and threat model is in
@@ -68,21 +68,19 @@ Their isolation and threat model is in
 
 ## Rollout
 
-`domain::rollout::ComputerRollout` reads `enable-macro-computers` for the
-authenticated Macro user through `feature_flags`. Missing providers, missing
-flags and load errors refuse team purchase and offers with 403.
+`domain::rollout::ComputerRollout`, the only rollout gate, reads
+`enable-macro-computers` for the authenticated Macro user through
+`feature_flags`. Missing providers, missing flags and load errors refuse team
+purchase and offers with 403.
 Composition roots inject it with `with_rollout`; `offers` takes the caller
 user id. Existing reads and management, Stripe reconciliation and workers remain
 available when rollout is off. The web hides the computer UI with rollout off
 while existing computers keep running and billing: the flag is a sales kill
 switch, not a way to manage computers.
 
-Dev only, `COMPUTERS_ROLLOUT_ALLOWLIST` (comma-separated Macro user ids, read by
-authentication_service and agent_harness_service) admits those users without the
-flag, so a deployment can be tested before its PostHog targeting exists. Startup
-refuses it in production. The web shows the computer UI from the backend's
-answer (`GET /team/computers/rollout`, the same `ComputerRollout` check), never
-from its own PostHog read, so the flag and the allowlist drive both.
+The web shows the computer UI from the backend's answer
+(`GET /team/computers/rollout`, the same `ComputerRollout` check), never from
+its own PostHog read.
 
 ## Explicit configuration
 
@@ -487,7 +485,7 @@ attempt, so a busy database never fails a computer or abandons a removal.
   to the agent's inviter by the agent's name, but only when it failed: macrod
   connecting doesn't start the agent, so "<name> is ready" is sent by the auth
   service when the agent first reports online (`POST /team_agents/me/online`,
-  `crates/team_agents/AGENTS.md`), under the same notification id.
+  `crates/agents/team_agents/AGENTS.md`), under the same notification id.
 - **Failed first start**: the first start lasts until setup completes and,
   for an agent teammate's computer, until the agent reports online
   (`awaiting_agent`; the report applies `AgentOnline`, and an
@@ -613,7 +611,7 @@ One computer's first setup is one trace, rooted at the purchase (Buy computer). 
   `generation`, `billing_kind` and `capacity_waited`. A rolled-back
   transaction can export a wait that a retry exports again.
 - `Enrollment.traceparent` carries the setup context to macrod; see
-  `crates/coding_agent_worker/AGENTS.md`.
+  `crates/agents/macrod/AGENTS.md`.
 - Fleet work and billing work emit one span per claimed effect, with errors
   marked even when retry scheduling succeeds.
 - Metrics: `computer.setup.phase.duration` (seconds, by `phase`),

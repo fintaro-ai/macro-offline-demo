@@ -13,17 +13,20 @@ import {
 import { Button } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import { ArtifactInspector } from '../../components/artifact-inspector';
-import { ArtifactLibraryInspector } from '../../components/artifact-library-inspector';
 import { ConnectorInspector } from '../../components/connector-inspector';
 import { SelectionLayoutInspector } from '../../components/selection-layout-inspector';
 import { StyleInspector } from '../../components/style-inspector';
 import { TextInspector } from '../../components/text-inspector';
-import { useArtifactLibrary } from '../../context/artifact-library';
-import { setDocumentDisplayCommand } from '../../core/document-display';
+import {
+  setDocumentDisplayCommand,
+  setDocumentSubpathCommand,
+} from '../../core/document-display';
 import {
   selectionLayoutCommand,
   selectionLayoutInfo,
 } from '../../core/selection-layout';
+import { SlideTransitionInspector } from '../transitions/slide-transition-inspector';
+import { ArtifactSceneField } from '../embedded-items';
 import { useCanvasView } from './canvas-view-parts';
 
 /**
@@ -45,7 +48,6 @@ export function CanvasInspectorSections(sectionProps: {
   const layout = createMemo(() =>
     selectionLayoutInfo(state.snapshot(), state.selection())
   );
-  const artifacts = useArtifactLibrary();
   const selectedArtifact = () => {
     const item = selectedItem();
     return item?.type === 'artifact' ? item : undefined;
@@ -232,14 +234,7 @@ export function CanvasInspectorSections(sectionProps: {
                 if (ids) editor.execute(setPresentationOrderCommand, { ids });
               }}
             />
-            <Show when={artifacts.edit}>
-              {(edit) => (
-                <ArtifactLibraryInspector
-                  library={artifacts.library()}
-                  onEdit={edit()}
-                />
-              )}
-            </Show>
+            <SlideTransitionInspector editor={editor} slide={artifact()} />
           </>
         )}
       </Show>
@@ -291,6 +286,15 @@ export function CanvasInspectorSections(sectionProps: {
                 ? 'Open item'
                 : 'Open document'}
             </button>
+            <ArtifactSceneField
+              item={item()}
+              onChange={(id, subpath) =>
+                editor.execute(setDocumentSubpathCommand, {
+                  id,
+                  subpath,
+                })
+              }
+            />
             <Show when={item().geometry.display === 'embed'}>
               <button
                 type="button"
@@ -304,6 +308,25 @@ export function CanvasInspectorSections(sectionProps: {
                 }}
               >
                 Use preview card
+              </button>
+            </Show>
+            <Show
+              when={
+                item().geometry.fileType === 'artifact' &&
+                item().geometry.display !== 'embed'
+              }
+            >
+              <button
+                type="button"
+                class="mx-3 mb-3 rounded border border-edge-muted p-2 text-xs hover:bg-hover"
+                onClick={() =>
+                  editor.execute(setDocumentDisplayCommand, {
+                    id: item().id,
+                    display: 'embed',
+                  })
+                }
+              >
+                Show page
               </button>
             </Show>
           </>

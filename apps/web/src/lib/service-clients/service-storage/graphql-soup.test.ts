@@ -130,6 +130,33 @@ describe('email thread sort keys', () => {
     }
   );
 
+  it("shows a folder page's own message and date, not the shared fields", () => {
+    const folderRow = {
+      ...thread,
+      emailName: 'Kept in the inbox',
+      snippet: 'Inbox reply',
+      senderName: 'Hal',
+      pagePreview: {
+        sortTs: '2026-09-27T10:00:00+00:00',
+        subject: 'Trashed',
+        snippet: 'Trashed original',
+        isDraft: false,
+        senderEmail: 'grace@example.com',
+        senderName: 'Grace',
+        senderPhotoUrl: null,
+      },
+    } as unknown as SoupItemFieldsFragment;
+    expect(
+      mapGraphqlSoupItem(folderRow, { emailView: 'TRASH' })?.data
+    ).toMatchObject({
+      name: 'Trashed',
+      snippet: 'Trashed original',
+      senderName: 'Grace',
+      senderEmail: 'grace@example.com',
+      sortTs: '2026-09-27T10:00:00+00:00',
+    });
+  });
+
   it('falls back to the thread update time when the view has no key', () => {
     const bare = {
       ...thread,
@@ -307,10 +334,13 @@ it('maps agent sessions without discarding persona, favorites or notifications',
     pullRequestState: 'MERGED',
     pullRequestId: 'linked-pr',
     turnState: 'idle',
-    bot: {
+    botProfile: {
       id: 'bot',
       name: 'Ada',
+      handle: 'ada',
       avatarUrl: null,
+      deletedAt: null,
+      isSystem: false,
     },
     threadId: null,
     source: 'ROUTINE',
@@ -354,6 +384,7 @@ it('maps agent sessions without discarding persona, favorites or notifications',
 const mocks = vi.hoisted(() => {
   let enabled = true;
   let tauri = false;
+  let mobile = false;
   let signedIn = true;
   let releaseApi: (() => void) | undefined;
   let markApiStarted: (() => void) | undefined;
@@ -377,7 +408,7 @@ const mocks = vi.hoisted(() => {
     dispose: vi.fn(() => cleanupOrder.push('host')),
     enqueueOptimisticMutation: vi.fn(async () => {
       queuedMutationCount += 1;
-      return { transactionId: 'tx-1' };
+      return { transactionId: 'tx-1', initialClaim: { kind: 'not-runnable' } };
     }),
     commitOptimisticWrite: vi.fn(async () => {
       queuedMutationCount -= 1;
@@ -400,6 +431,14 @@ const mocks = vi.hoisted(() => {
   const realtimeClient = { kind: 'realtime' };
   const replaceSubscriptions = vi.fn();
   const subscriptionsConnected = vi.fn();
+  const socketConnected = vi.fn();
+  const socketClosed = vi.fn();
+  const updatesLiveSince = vi.fn((): number | undefined => undefined);
+  // The `on` handlers of each graphql-ws client the page created.
+  const websocketHandlers: Array<{
+    connected?: (socket: unknown) => void;
+    closed?: (event: unknown) => void;
+  }> = [];
   const platformFetch = vi.fn();
   const toastFailure = vi.fn();
   return {
@@ -415,6 +454,12 @@ const mocks = vi.hoisted(() => {
     set tauri(value: boolean) {
       tauri = value;
     },
+    get mobile() {
+      return mobile;
+    },
+    set mobile(value: boolean) {
+      mobile = value;
+    },
     get signedIn() {
       return signedIn;
     },
@@ -426,6 +471,7 @@ const mocks = vi.hoisted(() => {
     apiStarted,
     releaseApi: () => releaseApi?.(),
     resetQueue: () => {
+      websocketHandlers.length = 0;
       queuedMutationCount = 0;
       cleanupOrder.length = 0;
       initializationErrorHandler = undefined;
@@ -447,6 +493,10 @@ const mocks = vi.hoisted(() => {
     realtimeClient,
     replaceSubscriptions,
     subscriptionsConnected,
+    socketConnected,
+    socketClosed,
+    updatesLiveSince,
+    websocketHandlers,
     initializeCrmCacheOwner: vi.fn(async () => {}),
     cachedQuery: vi.fn(),
     platformFetch,
@@ -517,7 +567,12 @@ vi.mock('@core/util/reloadForNewerBuild', () => ({
 }));
 vi.mock('@core/util/platform', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@core/util/platform')>()),
-  isPlatform: () => false,
+  isPlatform: (target: string | string[]) => {
+    if (!mocks.mobile) return false;
+    return Array.isArray(target)
+      ? target.includes('ios') || target.includes('android')
+      : target === 'ios' || target === 'android';
+  },
   isTauri: () => mocks.tauri,
 }));
 // Recovery lifecycle is covered with its real store in local-drafts.test.ts.
@@ -619,7 +674,12 @@ vi.mock('@macro-inc/observability', async (importOriginal) => {
 });
 vi.mock('@service-auth/fetch', () => ({ getMacroApiToken: vi.fn() }));
 vi.mock('graphql-ws', () => ({
-  createClient: () => ({ subscribe: vi.fn(), dispose: vi.fn() }),
+  createClient: (options: {
+    on?: (typeof mocks.websocketHandlers)[number];
+  }) => {
+    mocks.websocketHandlers.push(options.on ?? {});
+    return { subscribe: vi.fn(), dispose: vi.fn() };
+  },
 }));
 vi.mock('../../queries/optimistic-resolvers', () => ({
   soupOptimisticResolvers: [],
@@ -648,6 +708,9 @@ vi.mock('./graphql-soup-websocket', () => ({
   createGraphqlSoupSubscriptionsLifecycle: () => ({
     replace: mocks.replaceSubscriptions,
     connected: mocks.subscriptionsConnected,
+    socketConnected: mocks.socketConnected,
+    socketClosed: mocks.socketClosed,
+    updatesLiveSince: mocks.updatesLiveSince,
     dispose: vi.fn(() => mocks.recordSubscriptionDisposal()),
   }),
 }));
@@ -953,6 +1016,7 @@ describe('GraphQL Soup document sub types', () => {
       const { mapGraphqlSoupItem } = await import('./graphql-soup');
       const item = {
         __typename: 'GraphqlSoupDocument',
+        taskDependencies: null,
         appearance: null,
         id: 'doc-sub-type',
         entityType: 'DOCUMENT' as GraphqlSoupEntityType,
@@ -987,6 +1051,7 @@ describe('GraphQL Soup browser cache session gate', () => {
     vi.clearAllMocks();
     mocks.enabled = true;
     mocks.tauri = false;
+    mocks.mobile = false;
     mocks.signedIn = true;
     mocks.resetQueue();
     mocks.platformFetch.mockReset();
@@ -1492,6 +1557,45 @@ describe('GraphQL Soup browser cache session gate', () => {
     );
   });
 
+  it('never sends @fromCache fields and passes other requests through unchanged', async () => {
+    mocks.platformFetch.mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ data: { user: { id: 'user-1' } } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+    );
+    const soup = await import('./graphql-soup');
+    const query = `query Page {
+      user {
+        id
+        messages {
+          id @cacheOnly
+          preparedBody(version: 1) @fromCache { html }
+        }
+      }
+    }`;
+    await soup.dssGraphqlFetch('http://dss.test/graphql', {
+      method: 'POST',
+      body: JSON.stringify({ query }),
+    });
+    const unrelated: RequestInit = {
+      method: 'POST',
+      body: JSON.stringify({ query: 'query Viewer { user { id } }' }),
+    };
+    await soup.dssGraphqlFetch('http://dss.test/graphql', unrelated);
+
+    const [transport, passthrough] = mocks.platformFetch.mock.calls.map(
+      (call) => call[1] as RequestInit
+    );
+    const sent = (JSON.parse(transport?.body as string) as { query: string })
+      .query;
+    expect(sent).not.toContain('preparedBody');
+    expect(sent).not.toContain('@');
+    expect(sent).toMatch(/messages\s*{\s*id\s*}/);
+    expect(passthrough?.body).toBe(unrelated.body);
+  });
+
   it.each([
     'Cannot query field "cacheProjection" on type "GraphqlSoupEntity".',
     'Unknown field "cacheProjection" on type "GraphqlSoupEntity".',
@@ -1646,30 +1750,32 @@ describe('GraphQL Soup browser cache session gate', () => {
     }
   );
 
-  it('leaves a hydration request once its signal aborts', async () => {
-    let left = false;
-    // Like urql's, the request ends only when its subscriber leaves: urql
-    // replaces a fetch signal with its own.
-    const held = make<never>(() => () => {
-      left = true;
-    });
-    mocks.cachedQuery.mockReturnValue(
-      Object.assign(held, { toPromise: () => pipe(held, toPromise) })
-    );
-    const soup = await import('./graphql-soup');
-    const controller = new AbortController();
+  it.each(['hydrateGraphqlSoup', 'fetchGraphqlSoup'] as const)(
+    '%s leaves a pending query when its signal aborts',
+    async (read) => {
+      let left = false;
+      // Like urql's, the request ends only when its subscriber leaves.
+      const held = make<never>(() => () => {
+        left = true;
+      });
+      mocks.cachedQuery.mockReturnValue(
+        Object.assign(held, { toPromise: () => pipe(held, toPromise) })
+      );
+      const soup = await import('./graphql-soup');
+      const controller = new AbortController();
 
-    const hydrated = soup.hydrateGraphqlSoup(
-      parse('query Page { user { id } }'),
-      {},
-      { signal: controller.signal }
-    );
-    const settled = expect(hydrated).rejects.toThrow('deadline');
-    controller.abort(new Error('deadline'));
+      const result = soup[read](
+        parse('query Page { user { id } }'),
+        {},
+        { signal: controller.signal }
+      );
+      const settled = expect(result).rejects.toThrow('deadline');
+      controller.abort(new Error('deadline'));
 
-    await vi.waitFor(() => expect(left).toBe(true));
-    await settled;
-  });
+      await settled;
+      expect(left).toBe(true);
+    }
+  );
 
   it('latches an activated client through a flag change until navigation', async () => {
     const apiStarted = mocks.apiStarted();
@@ -2489,6 +2595,21 @@ describe('GraphQL Soup browser cache session gate', () => {
     }
   });
 
+  it('says since when updates reached the cache, as its subscriptions hear the socket', async () => {
+    const soup = await import('./graphql-soup');
+    expect(soup.graphqlSoupCacheUpdatesLiveSince()).toBeUndefined();
+    soup.getGraphqlSoupClient();
+    const socket = mocks.websocketHandlers.at(-1);
+    socket?.connected?.({});
+    expect(mocks.socketConnected).toHaveBeenCalledOnce();
+    socket?.closed?.({});
+    expect(mocks.socketClosed).toHaveBeenCalledOnce();
+
+    mocks.updatesLiveSince.mockReturnValue(1_000);
+    expect(soup.graphqlSoupCacheUpdatesLiveSince()).toBe(1_000);
+    mocks.updatesLiveSince.mockReset();
+  });
+
   it('records a cache that stays off, once, and goes on trying', async () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -2556,6 +2677,27 @@ describe('GraphQL Soup browser cache session gate', () => {
     expect(mocks.createTauriCacheHost).toHaveBeenCalledOnce();
     expect(mocks.createWorkerCacheHost).not.toHaveBeenCalled();
     expect(WorkerConstructor).not.toHaveBeenCalled();
+  });
+
+  it('caps the native GraphQL cache hot tier on mobile platforms only', async () => {
+    mocks.tauri = true;
+    mocks.mobile = true;
+    const mobileSoup = await import('./graphql-soup');
+    mobileSoup.getGraphqlSoupClient();
+    expect(mocks.createTauriCacheHost).toHaveBeenCalledWith(
+      expect.objectContaining({ hotCapacity: 2_500 })
+    );
+    mobileSoup.setGraphqlSoupSessionActive(false);
+
+    vi.resetModules();
+    mocks.createTauriCacheHost.mockClear();
+    mocks.tauri = true;
+    mocks.mobile = false;
+    const desktopSoup = await import('./graphql-soup');
+    desktopSoup.getGraphqlSoupClient();
+    expect(mocks.createTauriCacheHost.mock.calls[0]?.[0]).not.toHaveProperty(
+      'hotCapacity'
+    );
   });
 });
 

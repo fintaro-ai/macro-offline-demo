@@ -4,7 +4,7 @@ use axum::extract::{Path, State};
 use axum::response::{IntoResponse, Json, Response};
 use email::domain::mailbox::lifecycle::InboxActor;
 use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
-use model::response::ErrorResponse;
+use shared_types::response::ErrorResponse;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -16,6 +16,9 @@ pub struct ResyncResponse {
     pub backfill_job_id: Uuid,
     /// True when a backfill was already running and this call was a no-op.
     pub already_in_progress: bool,
+    /// Provider pacing remains in force even when the owner requests a resync.
+    #[serde(default)]
+    pub provider_retry_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
 /// Re-syncs a linked inbox by enqueuing a fresh backfill.
@@ -57,6 +60,7 @@ pub async fn resync_link_handler(
     Ok(Json(ResyncResponse {
         backfill_job_id: result.run_id,
         already_in_progress: result.already_in_progress,
+        provider_retry_at: result.provider_retry_at,
     })
     .into_response())
 }

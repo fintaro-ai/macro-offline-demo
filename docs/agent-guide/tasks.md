@@ -1,13 +1,26 @@
 # Tasks
 
-On touch, **Show sidebar** stays on the left while **Search** and **Filters** float on the right over the full-height list with a list-local top fade. The initial chrome inset, tutorial, warning rows, and touch column headings scroll with the tasks. Above 720px on touch, the task or project list remains left of an empty or selected detail preview. At every touch width, Show sidebar opens navigation (task views, projects, saved views) in a sheet; there are no view pills.
+On touch, **Show sidebar** stays on the left while **Search** and **Filters** float on the right over the full-height list with a list-local top fade. The initial chrome inset, tutorial, warning rows, and touch column headings scroll with the tasks. Above 720px on touch, the task or project list remains left of an empty or selected detail preview. At every touch width, Show sidebar opens navigation (task views, projects, saved views) in a sheet; there are no view pills. With a task or project open, **Hide side pane** in the list's title row collapses the list beside it (see [navigation](navigation.md)).
 Search uses the same 40px glass island as Filters. Tasks and Projects lists reserve the greater of the bottom safe area and floating controls, plus 16px, so the final row can scroll fully clear of them.
+
+## Dependencies and blocked tasks
+
+- Edit **Depends On** to choose prerequisite tasks, or **Blocking** to choose tasks that depend on the current task. Both directions use the existing task picker in the properties panel.
+- Adding or removing a link updates both tasks immediately. Failed writes roll back both sides. Editing either direction requires edit access to added and removed tasks only. Retained inaccessible tasks do not prevent unrelated edits.
+- Status, Depends On, and Blocking stay attached to tasks and do not offer **Remove from entity**. Clear relationship values through the task picker instead; custom properties retain their removal action.
+- A task shows **Blocked** while it is not Completed and at least one existing prerequisite is not Completed. Completed tasks hide the badge; Canceled prerequisites still block. Completing or reopening a prerequisite updates the dependent tasks.
+- Desktop rows, phone rows, and board cards share the Blocked badge. Task details show status icons only for accessible prerequisites; unavailable tasks reveal no name or individual completion state. The task's aggregate Blocked state remains visible across prerequisite access boundaries.
+- Team admins can enable **Prevent completing blocked tasks** in **Settings → Team → General**. The default is off. When enabled, completion is rejected by every backend Status writer; **Open blocker** opens an unfinished prerequisite in the app's split layout after rollback, without reloading the page.
+- Self-dependencies and direct two-task cycles are rejected; longer cycles are allowed. Deleted prerequisites no longer block a task; losing access hides their details without changing the dependency.
+- If unreadable prerequisites prevent proving an optimistic unblock, the badge stays conservative until the authoritative response arrives. The team completion guard still uses the full canonical dependency graph, not the viewer's redacted prerequisite list.
+
+Search keeps its original result order and index-based filter membership while refreshing dependency and Status assignments; unrelated properties stay intact. If dependency enrichment fails, search rows remain available without enrichment badges. Primary search failures still show the normal list error. A later successful dependency refresh restores badges.
 
 ## Surface
 
 The main Tasks list (List layout, not project or CRM task lists) starts with the Tasks `TutorialRow` (from `features/video-tutorials`) once that video is in its catalog; it sits outside the virtualized rows, so list keyboard focus skips it.
 
-`Go to Tasks` → `/app/component/tasks`. Task views: `My tasks`, `All tasks`, and `Created by me`.
+`Go to Tasks` → `/app/component/tasks`. Task views: `My tasks` and `All tasks`. My tasks includes tasks assigned to or created by the viewer, once each, with the existing completion and other filters.
 The single-row desktop header contains the title, `Filter`, a separate
 `Task layout` single-select icon group for `List`, `Board`, and enabled `Gantt`,
 `Sort`, `Group`, `New`, and an expandable Search icon
@@ -53,12 +66,12 @@ the rows and hovering a submenu hands focus to it as usual. The mobile drawer ha
 AI box.
 Search the Tasks or Projects list from the header's expandable Search icon; the
 desktop sidebar has no search field.
+Task text search executes the same document/property filter expression as the list, including creator-or-assignee membership, saved-view refinements, and missing-date negation.
 The desktop sidebar and toolbar `New` menus offer `Task`, `Subtask`, `Project` (when
 Projects is enabled), and `Tag`. Task and Project open their existing composers;
 Tag opens the tag editor, with personal scope selected and team sharing available
 when the user has a team. The Projects list uses the same menu. The collapsible
-**Projects** section contains **My projects** (assigned to the viewer), **All
-projects**, and **Created by me**. Its plus opens the project composer.
+**Projects** section contains **My projects** (assigned to or owned by the viewer) and **All projects**. Its plus opens the project composer.
 Saved project views follow those built-in views inside the same section, with
 **Create view** last. Saved task views likewise follow the built-in task views.
 Both lists appear in the shared desktop sidebar and **Show sidebar** touch drawer.
@@ -156,7 +169,7 @@ to read the full value. On desktop, an assignee's hover card in a list row or a
 board card offers **Filter by <name>** for each assignee, as a tag chip's card
 does for its tag: it replaces the current filters, the default status filter
 included, with that one assignee and keeps the tab, so on **My tasks** it lists
-the tasks you share with them and on **All tasks** all of theirs, completed ones
+their tasks that you created or are also assigned to, and on **All tasks** all of theirs, completed ones
 too. A filtered assignee outside the team keeps their
 name in the Assignee filter.
 Editable property controls use ghost-button hover styling. Empty values are
@@ -605,8 +618,8 @@ Saved views are available on main Tasks, not inside Project or CRM task lists.
 With `enableEntityAppearance` enabled, owners can choose **Change icon** in a saved view's sidebar or header action menu. Desktop embeds the shared icon/color picker; touch opens its sheet. Pick an icon, change its color, choose an emoji, then Remove: every choice saves immediately and Remove preserves the color. Confirm sidebar and breadcrumb agree, including with unsaved filters. Disable the flag: saved appearance remains, but editing disappears and open pickers close. Another team member can see a shared view's appearance but cannot edit it.
 
 - Desktop **Save view** and draft **Cancel** are separate standalone buttons with a gap, not segments of a button group.
-- When filters, due date, layout, grouping, or sort differ from the built-in tab defaults, the filled **Save view** button appears immediately left of Filters on desktop and in an edge-to-edge mobile banner above the filter drawer footer. The borderless banner overlays content on a drawer-colored backing and has a leading bookmark icon on its button. Base settings and search alone do not show the banner. It captures current filters, relative due-date presets or custom calendar bounds, layout, grouping, and ordered sort directions, but excludes text search and scroll state. My Tasks adds **Me** to Assignee; Created by me adds it to Created by. Additional people in the same filter use OR matching.
-- Saved views use the normal Assignee and Created by filters, not a separate Scope control. **Me** stays relative; its tooltip says “Matches whoever opens this saved view.” A named person stays fixed. Removing Me removes that restriction.
+- When filters, due date, layout, grouping, or sort differ from the built-in tab defaults, the filled **Save view** button appears immediately left of Filters on desktop and in an edge-to-edge mobile banner above the filter drawer footer. The borderless banner overlays content on a drawer-colored backing and has a leading bookmark icon on its button. Base settings and search alone do not show the banner. It captures current filters, relative due-date presets or custom calendar bounds, layout, grouping, and ordered sort directions, but excludes text search and scroll state. Saving My tasks preserves its viewer-relative creator-or-assignee scope independently of the editable filters. Values within each person filter use OR matching; separate filters still combine with AND.
+- Saved views use the normal Assignee and Created by filters, not a separate Scope control. **Me** stays relative; its tooltip says “Matches whoever opens this saved view.” A named person stays fixed. Removing Me removes that explicit person filter, not a captured My tasks membership scope.
 - Temporary filter, due-date, layout, grouping, or sort edits show a filled **Save changes** button and **Reset**. Opening or resetting a saved view restores all five, including due-date grouping and property sorts. Older definitions without a due-date filter remain unrestricted. Mobile still displays a list without replacing the stored desktop layout. On desktop, right-click a sidebar view or use its hover/focus **…** button for **Edit**, **Duplicate**, **Copy link**, and confirmed **Delete**. On touch, long-press the saved-view row to open these options in a sheet without selecting the view. On desktop, the selected view's topbar shows its saved icon and color before its name and an unframed ghost overflow button immediately after it. On touch, the sidebar sheet's rows carry those menus; creation and draft cancellation appear in the filter drawer's overlay banner above the footer; Save changes and Reset sit on the footer's right, opposite Clear all, not below the tabs. Non-owners cannot rename, share, overwrite, or delete a shared view.
 - **Edit** opens the shared create/edit dialog with the saved name and team-sharing checkbox prefilled, without saving temporary filter, layout, grouping, or sort changes. Edit and delete dialog titles identify the saved view by name and wrap long names. Both create and edit modes use a 600px-wide dialog that stays within narrow viewports. **Duplicate** opens a private copy with a prefilled “(copy)” name and the original icon and color; duplicating the selected view includes its temporary settings. If the original has unsupported or invalid settings, the dialog warns that the copy omits them and leaves the original unchanged. Edit and Delete leave the current selection unchanged; Duplicate immediately selects its new draft.
 - The optional **Share with team** checkbox shares only the view definition. Its adjacent info icon shows the explanation on hover; click, tap, or keyboard activation opens it without changing the checkbox. Each teammate still sees only permitted items. Both the owner and viewer must currently belong to that team; leaving disables access and rejoining restores it.
@@ -643,6 +656,9 @@ viewport is measurable. Refetches and later resizes do not reset the scroll.
 Bars use the app's neutral depth-two surface without an outline, with a small
 status-colored indicator. In light mode, bars have a stronger solid neutral fill,
 and item panels have a subtle neutral fill and clearer border.
+Click the task status icon in either a bar or the item list to open the same
+status selector as List view. Choosing a status updates the task without opening
+its details or dragging it; clicking the title or the rest of the bar opens it.
 Dark-mode base surfaces stay unchanged. Active items due within seven calendar
 days use a danger-color background gradient at the due-date edge, blending into
 the neutral fill toward the left and strengthening as the deadline approaches.
@@ -1058,7 +1074,8 @@ a collapsible Favorites section below the views (hidden when there are none).
 Favorite rows open the PR in Reviews (Shift-click opens another split), and their
 context menu can remove the favorite. PR favorites also open in Reviews from the
 global Favorites sidebar or command menu. A PR row's context menu offers **Open
-in new split**, **Copy Link**, and **Open on GitHub**.
+in new split**, **Open in new tab** when supported, **Open on GitHub**, then
+**Copy Link**.
 
 Select a PR to open `/app/reviews/pr/<foreignEntityId>` in the Reviews shell.
 Opening a PR refreshes it from GitHub in the background for viewers with a
@@ -1338,7 +1355,7 @@ Disable the flag and confirm the original task-button behavior remains unchanged
 
 Choose a view in the `Projects` section in Tasks, or open
 `/app/component/tasks-projects` for All projects. Project view links use the Tasks
-search namespace: `tasks.tab=my-projects`, `projects`, or `created-projects`.
+search namespace: `tasks.tab=my-projects` or `projects`. Legacy `created-projects` links and stored tabs open My projects; `created-by-me` task links open My tasks.
 The collection header keeps its title/navigation on the left and search/filter
 controls on the right. Built-in scopes and saved views stay in the shared Tasks
 sidebar, without header tabs or a saved-view selector. In project detail, the phone title island shows the project appearance
@@ -1391,11 +1408,10 @@ entry. Projects without a due date have explicitly open-ended bars. Mobile
 continues to render the project list.
 
 Right-click a project row for its context menu; the row takes focus, as in
-Tasks. Every project offers `Open in new split` (disabled when no split fits),
-`Copy Link` (the Overview link), `Copy ID`, and `Share`, which opens the same
-Share menu as the project's top bar. Edit access adds `Rename`, which opens a
-name dialog, and the `Set status` and `Set priority` submenus; owners also get
-`Delete`, which confirms first and leaves the project's tasks in place.
+Tasks. The menu groups available Open in new split and tab choices first,
+then Share, Copy Link and Copy ID, and editable Rename, appearance, Set status,
+and Set priority. Owners also get Delete last; it confirms first and leaves
+the project's tasks in place. Share opens the same menu as the project's top bar.
 Right-clicking one of several checked rows acts on the whole selection and
 offers only `Set status`, `Set priority`, and, when you own every project,
 `Delete`. A partially failed delete keeps only the failed projects in the
@@ -1405,10 +1421,10 @@ Priority choice as its own row. Use disposable projects: these actions change
 hosted data.
 
 Project rows in shared lists (Home's Projects filter, Search) use the shared
-row menu: `Open in new split`, `Copy Link`, `Copy ID`, and `Share`, plus
-`Rename` and `Delete` on projects you own. These rows carry no access level,
-so an editor who doesn't own the project gets neither; several owned projects
-offer only `Delete`. The dialogs are the Projects list's own.
+row menu: Open in new split (when available), Share, Copy Link, Copy ID,
+then owner-only Rename and Delete. These rows carry no access level, so
+an editor who does not own the project gets neither edit action; several
+owned projects offer only Delete. The dialogs are the Projects list's own.
 
 While a project page shows its Overview, Cmd+K lists `Copy link` and `Copy ID`
 (the same URL and id as the title menu), plus the tag and notification commands
@@ -1470,6 +1486,9 @@ in the project title and Projects row menus, copy `/app/initiative/<project-id>`
 which opens the project in Tasks; pasting it, or an older
 `/app/component/initiative-view~<project-id>~overview` link, into a markdown
 editor inserts a project mention. A link to a project discussion stays a link.
+Projects need an account to open, even with a Public link: signed out, the
+project page shows **Sign in to view this page** with Login and Sign Up, never
+an indefinite loader.
 Project properties live in the shared floating information panel and honor
 project access. Editors can rename the project; its owner can delete it.
 Deleting a project leaves its tasks in the workspace.
@@ -1602,8 +1621,7 @@ Use **Create view**, after the built-in project views and any saved views in
 layout, then choose **Save view**. Name the view and optionally share it with
 the current team. The same list appears in the desktop sidebar and shared
 hamburger drawer on touch, without a project header picker or built-in tab strip.
-Opening it reapplies its settings; search text and scroll are not saved. Assigned
-to me and Created by me remain relative to whoever opens the definition.
+Opening it reapplies its settings; search text and scroll are not saved. My projects stays relative to whoever opens the definition. Old saved creator scopes open My projects without rewriting the server definition on load.
 On touch, hold a saved row for its options sheet; desktop keeps the hover More
 menu. Rename changes its name/sharing, Duplicate creates a private copy, and
 Delete requires confirmation.
@@ -1650,6 +1668,20 @@ not included in this discussion section.
 Click or tap the linked message to clear its highlight; the loaded discussion
 and expanded replies stay in place. Following another message link highlights
 its target again.
+
+## Linear shortcuts
+
+With **Linear shortcuts in Tasks** on (Settings → Keyboard shortcuts, flag
+`enable-hotkey-profiles`), Linear's keys take over Macro's on the same keys in
+the main Tasks view (list and open task; Projects and CRM task lists keep
+Macro's keys). `C` creates a task, `S`/`P`/`A`/`L` open status, priority,
+assignee and tags (replacing Sort and expand group), `I` assigns to me,
+`Cmd+Opt+1`–`5` set a status, `Shift+D`/`Cmd+Shift+D` set or clear the due
+date, `Shift+E` story points, `m` then `b` dependencies (replacing Move to
+folder), `Cmd+Shift+O` a sub-task, `Shift+P` adds to a project, `Esc` closes an
+open task, and `g a`/`g b`/`g e`/`g x`/`g d` go to My tasks, the backlog (my
+tasks not started), All tasks, completed and canceled tasks, and the board.
+`?` labels the profile's keys and lists what they replaced.
 
 ## Bulk delete
 
@@ -1709,9 +1741,11 @@ with the PR's status, title, `owner/repo#N`, and line changes. Clicking it opens
 Macro in a new split (in place on touch devices); a PR Macro has not synced yet opens on
 GitHub instead.
 
-Assignees lists and searches current team members and available agents, keeping
-each surface's existing search placeholder, styling, and selected-first ordering
-when opening the picker. Unsearched, it lists you, then team members, then agents
+Assignees lists and searches you, current team members and available agents,
+keeping each surface's existing search placeholder, styling, and selected-first
+ordering when opening the picker. You are listed once, also without a team, so
+an account with no team can assign itself (and see the item under **My tasks**
+or **My projects**). Unsearched, it lists you, then team members, then agents
 with Macro first; the Tasks filter keeps the saved-view **Me** above you, and the
 other Assignee filters put **Unassigned** right after you. A search ranks names
 as the @ menu does, lists an agent only when its name or handle holds the typed
@@ -1816,7 +1850,7 @@ tags start expanded. Filter-menu options continue to show full tag names.
 
 ## Tasks — `/app/component/tasks`
 
-Task navigation uses `My Tasks`, `All Tasks`, and `Created by me`. The desktop
+Task navigation uses `My Tasks` and `All Tasks`. The desktop
 sidebar has the full-width `New` menu and a collapsible list of task favorites;
 tag filtering lives in the `Filter` menu. Favorite rows open their tasks.
 Normal row and favorite activation replaces the list with the editable task

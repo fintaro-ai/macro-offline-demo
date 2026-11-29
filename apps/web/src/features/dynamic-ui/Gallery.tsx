@@ -1,8 +1,12 @@
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { aiChatTheme } from '@core/component/LexicalMarkdown/theme';
-import { ErrorBoundary, For, Suspense } from 'solid-js';
+import { useUserId } from '@core/context/user';
+import { Input } from '@ui';
+import { createSignal, ErrorBoundary, For, Show, Suspense } from 'solid-js';
+import { createStore } from 'solid-js/store';
 import type { View, Widget } from './view';
 import { Widget as WidgetNS } from './widget';
+import { AgentScope } from './widgets/panes/agent-scope';
 
 /**
  * Debug gallery for the dynamic-ui widget library.
@@ -36,6 +40,20 @@ const SAMPLE_ENTITIES = [
   { id: DOC_SHOWCASE, type: 'document' as const },
   { id: CH_MACRO, type: 'channel' as const },
 ];
+
+// The agent account whose wakes the wakes and trace widgets read, and one of
+// its wakes. The app drops a URL's query on load, so set them in this
+// browser: localStorage['dynamic-ui-gallery-wakes'] = '{"agent":"<user id>","wake":"<wake id>"}'.
+function galleryWakes(): { agent: string; wake: string } {
+  const fallback = { agent: 'macro|agent@example.com', wake: 'wake-1' };
+  try {
+    const saved = localStorage.getItem('dynamic-ui-gallery-wakes');
+    return saved ? { ...fallback, ...JSON.parse(saved) } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+const { agent: AGENT_ID, wake: WAKE_ID } = galleryWakes();
 
 // --- individual widget catalog: ONE section per widget ----------------------
 const CATALOG: Array<{ label: string; widget: Widget }> = [
@@ -77,6 +95,19 @@ const CATALOG: Array<{ label: string; widget: Widget }> = [
           future: true,
         },
       ],
+    },
+  },
+  {
+    label: 'wakes',
+    widget: { type: 'wakes', title: 'Wakes', agentId: AGENT_ID },
+  },
+  {
+    label: 'trace',
+    widget: {
+      type: 'trace',
+      title: 'Trace',
+      agentId: AGENT_ID,
+      wakeId: WAKE_ID,
     },
   },
   {
@@ -330,6 +361,129 @@ const COMPOSED: View[] = [
   },
 ];
 
+// --- dashboard panes ------------------------------------------------------
+// Saved questions, databases and saved views belong to whoever is signed in,
+// so the gallery takes their ids in the fields above the dashboard; an empty
+// field reads an id nobody can read, which shows that pane's "No access".
+const NOBODY = '00000000-0000-7000-8000-000000000000';
+const DASHBOARD_IDS = [
+  'scalarQuery',
+  'seriesQuery',
+  'rowsQuery',
+  'databaseId',
+  'databaseView',
+  'savedView',
+] as const;
+type DashboardIds = Record<(typeof DASHBOARD_IDS)[number], string>;
+
+function dashboardView(ids: DashboardIds): View {
+  const galleryId = (name: keyof DashboardIds) => ids[name].trim() || NOBODY;
+  const seriesQuery = galleryId('seriesQuery');
+  return {
+    title: 'Operations dashboard',
+    widgets: [
+      {
+        type: 'tabs',
+        tabs: [
+          {
+            label: 'Monitor',
+            children: [
+              {
+                type: 'grid',
+                columns: 12,
+                spans: [3, 3, 3, 3, 6, 6, 12],
+                children: [
+                  {
+                    type: 'stat',
+                    label: 'Invites sent',
+                    source: {
+                      kind: 'query',
+                      queryId: galleryId('scalarQuery'),
+                    },
+                  },
+                  {
+                    type: 'stat',
+                    label: 'Invites per day',
+                    source: { kind: 'query', queryId: seriesQuery },
+                    delta: true,
+                    sparkline: true,
+                  },
+                  {
+                    type: 'stat',
+                    label: 'Open tasks',
+                    source: {
+                      kind: 'count',
+                      query: {
+                        documentWhere: [
+                          {
+                            op: 'not',
+                            clause: { include: { documentDone: true } },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                  {
+                    type: 'stat',
+                    label: 'Unreadable',
+                    source: { kind: 'query', queryId: NOBODY },
+                  },
+                  {
+                    type: 'chart',
+                    queryId: seriesQuery,
+                    mode: 'bar',
+                    chart: {
+                      x: 'day',
+                      y: ['invites'],
+                      title: 'Invites by day',
+                    },
+                  },
+                  {
+                    type: 'chart',
+                    queryId: seriesQuery,
+                    mode: 'line',
+                    chart: { x: 'day', y: ['invites'], title: 'Trend' },
+                  },
+                  {
+                    type: 'table',
+                    title: 'Latest rows',
+                    source: { kind: 'query', queryId: galleryId('rowsQuery') },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            label: 'Work',
+            children: [
+              {
+                type: 'grid',
+                columns: 2,
+                dense: true,
+                children: [
+                  {
+                    type: 'savedView',
+                    viewId: galleryId('savedView'),
+                  },
+                  {
+                    type: 'table',
+                    title: 'Database view',
+                    source: {
+                      kind: 'view',
+                      databaseId: galleryId('databaseId'),
+                      viewId: galleryId('databaseView'),
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function DemoCell(props: { label: string; children: any }) {
   return (
     <div class="flex flex-col gap-2 rounded-lg border border-edge-muted p-3">
@@ -378,6 +532,14 @@ export default function Gallery() {
 }
 
 function GalleryBody() {
+  const [ids, setIds] = createStore<DashboardIds>({
+    scalarQuery: '',
+    seriesQuery: '',
+    rowsQuery: '',
+    databaseId: '',
+    databaseView: '',
+    savedView: '',
+  });
   return (
     <StaticMarkdownContext theme={aiChatTheme}>
       <div class="size-full overflow-auto bg-surface">
@@ -405,6 +567,32 @@ function GalleryBody() {
             </div>
           </section>
 
+          <section class="flex flex-col gap-3">
+            <h2 class="text-ink text-base font-semibold">Dashboard panes</h2>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <For each={DASHBOARD_IDS}>
+                {(name) => (
+                  <Input
+                    size="sm"
+                    aria-label={name}
+                    placeholder={name}
+                    value={ids[name]}
+                    onChange={(event) =>
+                      setIds(name, event.currentTarget.value)
+                    }
+                  />
+                )}
+              </For>
+            </div>
+            <div class="rounded-lg border border-edge-muted p-4">
+              <Show when={JSON.stringify(ids)} keyed>
+                <WidgetNS.Compose view={dashboardView(ids)} />
+              </Show>
+            </div>
+          </section>
+
+          <AgentPanesSection />
+
           <section class="flex flex-col gap-4">
             <h2 class="text-ink text-base font-semibold">Composed views</h2>
             <For each={COMPOSED}>
@@ -418,5 +606,66 @@ function GalleryBody() {
         </div>
       </div>
     </StaticMarkdownContext>
+  );
+}
+
+/**
+ * Agent panes (with `enable-agent-dashboards`): each reads the agent named
+ * in the field as you, so an agent you can't oversee shows No access. The
+ * field defaults to you, which every pane can read.
+ */
+function AgentPanesSection() {
+  const viewer = useUserId();
+  const [agent, setAgent] = createSignal('');
+  const [session, setSession] = createSignal('');
+  const agentId = () => agent().trim() || viewer();
+  const panes = (): Widget[] => [
+    { type: 'sessions', limit: 5 },
+    { type: 'activity', limit: 8 },
+    ...(session().trim()
+      ? [
+          {
+            type: 'activity',
+            title: 'One session',
+            sessionId: session().trim(),
+            limit: 8,
+          } as const,
+        ]
+      : []),
+    { type: 'routines' },
+    { type: 'spend', bucket: 'day' },
+    { type: 'spend', bucket: 'month', dense: true, title: 'Spend by month' },
+  ];
+  return (
+    <section class="flex flex-col gap-3">
+      <h2 class="text-ink text-base font-semibold">Agent panes</h2>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <Input
+          aria-label="Agent user id"
+          placeholder="Agent user id (macro|…); empty reads yours"
+          value={agent()}
+          onInput={(event) => setAgent(event.currentTarget.value)}
+        />
+        <Input
+          aria-label="Agent session id"
+          placeholder="Agent session id for one session's activity"
+          value={session()}
+          onInput={(event) => setSession(event.currentTarget.value)}
+        />
+      </div>
+      <Show when={agentId()} keyed>
+        {(id) => (
+          <AgentScope agentId={id}>
+            <For each={panes()}>
+              {(widget) => (
+                <DemoCell label={widget.type}>
+                  <WidgetNS.Render node={widget} />
+                </DemoCell>
+              )}
+            </For>
+          </AgentScope>
+        )}
+      </Show>
+    </section>
   );
 }

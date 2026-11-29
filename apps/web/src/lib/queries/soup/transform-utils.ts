@@ -34,10 +34,11 @@ import type {
   TeamEntity,
   WithSearch,
 } from '@entity';
-import { type GithubPullRequestLabel, toSubType } from '@entity/types/entity';
+import { toSubType } from '@entity/types/entity';
 import type { DirectoryChannel } from '@queries/channel/directory-core';
 import { resolveNotifiedAt } from '@queries/soup/normalized-cache/notified-floor';
 import { resolveOwnTouch } from '@queries/soup/normalized-cache/own-touch';
+import type { EnrichedGithubPullRequest } from '@service-auth/generated/schemas';
 import type {
   CallRecordSearchResult,
   ChannelSearchResult,
@@ -49,11 +50,11 @@ import type {
   UnifiedSearchResponseItem,
 } from '@service-search/generated/models';
 import type {
-  GithubPullRequest,
   SoupAttachment,
   SoupCalendarEventTime,
   SoupPage,
   SoupProperty,
+  StoredGithubPullRequest,
 } from '@service-storage/generated/schemas';
 import type { ChannelType } from '@service-storage/generated/schemas/channelType';
 import type { SoupItemWithCalendarInvite } from '@service-storage/graphql-soup';
@@ -364,6 +365,9 @@ export const createSearchResponseItemMapper = (
     switch (result.type) {
       case 'agentSession':
         return [mapAgentSessionSearchResult(result)];
+      // A row is not an entity; Cmd+K and the AI search tool list rows themselves.
+      case 'databaseRow':
+        return [];
       case 'company': {
         const primaryDomain = result.domains[0]?.domain;
         const nameHighlight = result.nameHighlighted
@@ -710,32 +714,25 @@ export const isDisplayableSoupItem = (
  * soup view's sort and the row date fall back to their own column
  * (`updatedAt`/`createdAt`/`viewedAt`) instead of pinning the thread to 1970.
  */
-function normalizeSentinelTs(
+export function normalizeSentinelTs(
   ts: string | null | undefined
 ): string | undefined {
   if (!ts) return undefined;
   return Date.parse(ts) > 0 ? ts : undefined;
 }
 
-function isCalendarAttachment(attachment: SoupAttachment): boolean {
+export function isCalendarAttachment(
+  attachment: Pick<SoupAttachment, 'mimeType' | 'filename'>
+): boolean {
   return (
     attachment.mimeType === 'text/calendar' ||
     attachment.filename?.toLowerCase().endsWith('.ics') === true
   );
 }
 
-function withRawNotifications<T extends SoupEntity>(
-  entity: T,
-  item: DisplayableSoupItem
-): T {
-  const notifications = (item as SoupItemWithOptionalNotifications).data
-    .notifications;
-  if (!Array.isArray(notifications)) return entity;
-  return { ...entity, notifications } as T;
-}
-
-function calendarReminderTimestamp(
-  item: Extract<DisplayableSoupItem, { tag: 'calendarEvent' }>
+export function calendarReminderTimestamp(
+  lastReminderFiredAt: string | null | undefined,
+  notifications: readonly Notification[] | null | undefined
 ): string | undefined {
   let latest: string | undefined;
   let latestMs = -Infinity;
@@ -747,9 +744,7 @@ function calendarReminderTimestamp(
     }
   };
 
-  include(item.data.lastReminderFiredAt);
-  const notifications = (item as SoupItemWithOptionalNotifications).data
-    .notifications;
+  include(lastReminderFiredAt);
   for (const notification of notifications ?? []) {
     if (
       !notification.deleted_at &&
@@ -879,6 +874,7 @@ export const mapApiSoupItemToEntity = (
         participantIds: item.data.participants.map((p) => p.userId),
         guests: item.data.guests,
         summary: item.data.summary ?? undefined,
+        provider: item.data.provider ?? undefined,
         properties: item.data.properties,
       } satisfies CallEntity;
     })
@@ -916,15 +912,11 @@ export const mapApiSoupItemToEntity = (
       frecencyScore: item.frecency_score ?? 0,
     }))
     .with({ tag: 'foreignEntity' }, (item) => {
-      // `authorLogin`/`authorId`/`labels` are enrichment-only fields the
-      // backend now returns but that aren't on the base generated schema yet.
-      const metadata = item.data.metadata as unknown as GithubPullRequest & {
-        authorLogin?: string | null;
-        authorId?: number | null;
-        labels?: GithubPullRequestLabel[] | null;
-        description?: string | null;
-        head?: { name?: string | null } | null;
-      };
+      // ForeignEntity metadata is opaque JSON; PR writers use the generated
+      // enrichment contract, with the listing's shared typed review decision.
+      const metadata = item.data
+        .metadata as unknown as EnrichedGithubPullRequest &
+        Pick<StoredGithubPullRequest, 'reviewDecision' | 'head'>;
 
       let status: GithubPullRequestEntity['metadata']['status'] = 'open';
 
@@ -961,6 +953,15 @@ export const mapApiSoupItemToEntity = (
           authorId: metadata.authorId ?? undefined,
           description: metadata.description ?? undefined,
           headBranch: metadata.head?.name ?? undefined,
+          draft: metadata.draft ?? undefined,
+          requestedReviewerGithubUserIds:
+            metadata.requestedReviewerGithubUserIds ?? [],
+          reviews: metadata.reviews ?? [],
+          reviewDecision: metadata.reviewDecision ?? undefined,
+          mergedBy: metadata.mergedBy,
+          closedBy: metadata.closedBy,
+          mergedAt: metadata.mergedAt,
+          closedAt: metadata.closedAt,
         },
       };
 
@@ -982,6 +983,8 @@ export const mapApiSoupItemToEntity = (
     }))
     .with({ tag: 'document' }, (item) => ({
       ...item.data,
+      isBlocked: item.taskDependencies?.isBlocked,
+      openBlockerIds: item.taskDependencies?.openBlockerIds,
       createdAt: item.data.createdAt,
       updatedAt: item.data.updatedAt,
       type: item.tag,
@@ -1048,28 +1051,56 @@ export const mapApiSoupItemToEntity = (
       ownerId: '',
     }));
 
-  // Attached once for every tag: only touched_by_me pages carry the field,
-  // and the Recent feed's client sort reads it off the entity. Resolved
-  // through the own-touch floor so a touched refetch that outran the
-  // activity consumer can't move a freshly-touched row back down.
-  const touchedAt = resolveOwnTouch(entity.id, item.touched_at ?? null);
+  const notifications = (item as SoupItemWithOptionalNotifications).data
+    .notifications;
+  return finishSoupEntity(entity, {
+    serverTouchedAt: item.touched_at,
+    serverNotifiedAt:
+      item.notified_at ??
+      (item.tag === 'calendarEvent'
+        ? calendarReminderTimestamp(
+            item.data.lastReminderFiredAt,
+            notifications
+          )
+        : null),
+    isFavorited: item.is_favorited,
+    notifications,
+  });
+};
+
+/**
+ * The facts every Soup entity carries beside its own fields, applied after
+ * its kind is mapped.
+ */
+export function finishSoupEntity<T extends SoupEntity>(
+  entity: T,
+  facts: {
+    serverTouchedAt: string | null | undefined;
+    serverNotifiedAt: string | null | undefined;
+    isFavorited: boolean | undefined;
+    notifications: Notification[] | null | undefined;
+  }
+): T {
+  // Only touched_by_me pages carry the field, and the Recent feed's client
+  // sort reads it off the entity. Resolved through the own-touch floor so a
+  // touched refetch that outran the activity consumer can't move a
+  // freshly-touched row back down.
+  const touchedAt = resolveOwnTouch(entity.id, facts.serverTouchedAt ?? null);
   const touched = touchedAt ? { ...entity, touchedAt } : entity;
   // Calendar sync can update old events long after their reminders fired.
-  // Without the server's notified_at sort, use the attached reminder's
-  // delivery time (or REST delivery stamp) rather than that metadata update.
-  // The explicit server stamp and newer websocket floor still take priority.
-  const notifiedAt = resolveNotifiedAt(
-    entity.id,
-    item.notified_at ??
-      (item.tag === 'calendarEvent' ? calendarReminderTimestamp(item) : null)
-  );
+  // Without the server's notified_at sort, the caller passes the attached
+  // reminder's delivery time (or REST delivery stamp) rather than that
+  // metadata update. The explicit server stamp and newer websocket floor
+  // still take priority.
+  const notifiedAt = resolveNotifiedAt(entity.id, facts.serverNotifiedAt);
   const notified = notifiedAt ? { ...touched, notifiedAt } : touched;
-
-  return withRawNotifications(
-    { ...notified, isFavorited: item.is_favorited },
-    item
-  );
-};
+  const finished = { ...notified, isFavorited: facts.isFavorited };
+  return (
+    Array.isArray(facts.notifications)
+      ? { ...finished, notifications: facts.notifications }
+      : finished
+  ) as T;
+}
 
 const toCalendarEventTime = (
   time: SoupCalendarEventTime

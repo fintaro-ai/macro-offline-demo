@@ -11,11 +11,11 @@ use email::domain::{
     mailbox::MailboxError,
     recent_inbox::{DEFAULT_RECENT_MESSAGES, DEFAULT_SNIPPET_CHARS, RecentMailFolder, WindowRead},
 };
+use email_types::email::service::message::RecentInboxMessagesResponse;
 use macro_authorization::{InternalOnly, MacroAuthorizationExtractor};
 use macro_user_id::user_id::MacroUserIdStr;
-use model::response::ErrorResponse;
-use models_email::email::service::message::RecentInboxMessagesResponse;
 use serde::Deserialize;
+use shared_types::response::ErrorResponse;
 
 use crate::api::context::{ApiContext, AuthorizationService};
 
@@ -122,5 +122,8 @@ pub(crate) async fn handler(
         }
     };
 
-    Ok(Json(RecentInboxMessagesResponse { messages }))
+    Ok(Json(RecentInboxMessagesResponse {
+        messages: messages.messages,
+        unreadable_mailboxes: messages.unreadable_mailboxes,
+    }))
 }

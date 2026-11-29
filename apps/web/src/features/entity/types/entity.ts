@@ -2,8 +2,12 @@ import type { DateValue } from '@core/util/date';
 import type { ArchiveCause } from '@service-agent-harness/generated/schemas';
 import type { ApiLabel } from '@service-email/generated/schemas';
 import type {
+  CallProvider,
   GithubPullRequestCheckRun,
   GithubPullRequestComment,
+  GithubPullRequestReview,
+  GithubPullRequestReviewDecision,
+  GithubPullRequestUser,
   SoupCountedReaction,
   SoupLabel,
   SoupMessageAttachment,
@@ -91,6 +95,17 @@ export type GithubPullRequestEntity = ForeignEntityBase & {
     headBranch?: string;
     /** Whether the pull request is a draft, when known. */
     draft?: boolean;
+    /** Outstanding review requests use stable GitHub user IDs. */
+    requestedReviewerGithubUserIds?: string[];
+    /** Each reviewer's latest submitted review. */
+    reviews?: GithubPullRequestReview[];
+    reviewDecision?: GithubPullRequestReviewDecision | null;
+    /** Live conflict result; omitted until GitHub can determine mergeability. */
+    hasConflicts?: boolean;
+    mergedBy?: GithubPullRequestUser | null;
+    closedBy?: GithubPullRequestUser | null;
+    mergedAt?: string | null;
+    closedAt?: string | null;
   };
 };
 
@@ -268,6 +283,9 @@ export type BaseDocumentEntity = EntityBase & {
   projectId?: string;
   subType?: SubType;
   properties?: SoupProperty[];
+  /** Batched authoritative dependency facts from GraphQL. */
+  isBlocked?: boolean;
+  openBlockerIds?: readonly string[];
 };
 
 export type TaskEntity = EntityBase & {
@@ -275,6 +293,9 @@ export type TaskEntity = EntityBase & {
   fileType: 'md';
   subType: { type: 'task'; is_completed?: boolean };
   projectId?: string;
+  /** Batched authoritative dependency facts from GraphQL. */
+  isBlocked?: boolean;
+  openBlockerIds?: readonly string[];
 };
 
 export type SnippetEntity = EntityBase & {
@@ -382,6 +403,8 @@ export type CallEntity = EntityBase & {
   participantIds: string[];
   guests?: CallGuest[];
   summary?: string;
+  /** Where an imported call came from; absent for a Macro call. */
+  provider?: CallProvider;
   properties?: SoupProperty[];
 };
 

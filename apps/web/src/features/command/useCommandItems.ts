@@ -1,4 +1,5 @@
 import { GO_TO_COMMAND_SCOPE, GO_TO_LEADER_KEY } from '@app/constants/hotkeys';
+import type { DatabaseRowMatch } from '@app/features/block-database/queries/row-search';
 import { inEnglish } from '@app/lib/i18n';
 import type {
   EntityItem,
@@ -12,14 +13,18 @@ import {
 } from '@core/hotkey/getCommands';
 import { activeScope, hotkeyScopeTree } from '@core/hotkey/state';
 import type { HotkeyCommand, ValidHotkey } from '@core/hotkey/types';
+import { compareCommandPrecedence } from '@core/hotkey/utils';
 import type { TimestampedItem } from '@core/util/freshSort';
 import { mergeSortedArrays } from '@core/util/list';
 import type { CrmContactEntity } from '@entity';
+import { useVerifiedDocuments } from '@queries/soup/graphql/verify-documents';
 import { type Accessor, createMemo } from 'solid-js';
+import { featuredCommandDocumentIds } from './core/featured-documents';
 import {
   type CreateProjectCommandItem,
   newProjectCommand,
 } from './project-items';
+import type { DatabaseRowSource } from './queries/database-rows';
 import { useEntitySearch } from './queries/entity-search';
 import { sameRankInput } from './rank-command-search-items';
 import { getCommandLastUsedAt } from './recency';
@@ -64,13 +69,25 @@ type AskAiItem = {
   query: string;
 };
 
+/** A database row the server search found for the typed query. */
+type DatabaseRowItem = {
+  id: string;
+  kind: 'database-row';
+  bucket: 'database-row';
+  searchText: string;
+  sortTimestamp: number;
+  timestamps: TimestampedItem;
+  data: DatabaseRowMatch;
+};
+
 /** Combined item type for command menu (quickAccess items + commands) */
 type CommandMenuItem =
   | QuickAccessItem
   | CommandItem
   | SearchItem
   | AskAiItem
-  | CreateProjectCommandItem;
+  | CreateProjectCommandItem
+  | DatabaseRowItem;
 
 export type PaginationControls = {
   windowKey?: Accessor<string | undefined>;
@@ -106,6 +123,28 @@ function isSearchItem(item: CommandMenuItem): item is SearchItem {
 
 function isAskAiItem(item: CommandMenuItem): item is AskAiItem {
   return item.kind === 'ask-ai';
+}
+
+function isDatabaseRowItem(item: CommandMenuItem): item is DatabaseRowItem {
+  return item.kind === 'database-row';
+}
+
+/** Categories whose typed searches also list matching database rows. */
+const DATABASE_ROW_CATEGORIES: ReadonlySet<CategoryFilter> = new Set([
+  'all',
+  'documents',
+]);
+
+function makeDatabaseRowItem(row: DatabaseRowMatch): DatabaseRowItem {
+  return {
+    id: `database-row:${row.rowId}`,
+    kind: 'database-row',
+    bucket: 'database-row',
+    searchText: row.title,
+    sortTimestamp: 0,
+    timestamps: { viewedAt: undefined, updatedAt: undefined },
+    data: row,
+  };
 }
 
 /** Categories that surface a "Search for [query]" row in the command menu */
@@ -272,6 +311,32 @@ function useCommandsList(
     hideCommandsWithoutHotkeys: false,
     ignoreInputFocused: true,
   });
+  // A turned-on hotkey profile's keys run its own commands; they're listed
+  // hidden when they only run an existing action under another key.
+  const profileCommands = getActiveCommandsFromScope(scopeId, {
+    hideCommandsWithoutHotkeys: true,
+    ignoreInputFocused: true,
+    includeHidden: true,
+  }).filter((command) => command.profile);
+  const keysTakenByProfile = (command: CommandWithInfo) => {
+    const token = command.hotkeyToken;
+    // The token display shows the profile's key for an action it runs.
+    if (
+      command.profile ||
+      (token && profileCommands.some((p) => p.aliasOf?.includes(token)))
+    ) {
+      return false;
+    }
+    return Boolean(
+      command.hotkeys?.length &&
+        command.hotkeys.every((key) =>
+          profileCommands.some(
+            (p) =>
+              p.scopeLevel <= command.scopeLevel && p.hotkeys?.includes(key)
+          )
+        )
+    );
+  };
   const goToCommands = getActiveCommandsFromScope(GO_TO_COMMAND_SCOPE, {
     sortByScopeLevel: false,
     hideShadowedCommands: false,
@@ -282,9 +347,7 @@ function useCommandsList(
   // The command each go-to letter runs: a focused view's letter runs before
   // the app's, which then shows no keys.
   const goToKeyOwners = new Map<ValidHotkey, CommandWithInfo>();
-  for (const command of [...goToCommands].sort(
-    (a, b) => (b.handlerPriority ?? 0) - (a.handlerPriority ?? 0)
-  )) {
+  for (const command of [...goToCommands].sort(compareCommandPrecedence)) {
     for (const hotkey of command.hotkeys ?? []) {
       if (!goToKeyOwners.has(hotkey)) goToKeyOwners.set(hotkey, command);
     }
@@ -328,6 +391,7 @@ function useCommandsList(
         {
           displayHotkeySequence: (command) =>
             surfacedHotkeySequences.get(command),
+          hideHotkey: keysTakenByProfile,
         }
       ),
       ...availableItems(goToCommands, {
@@ -361,6 +425,11 @@ export function useCommandItems(
       search: Accessor<string>,
       active: Accessor<boolean>
     ) => CommandContactSource;
+    /** Finds database rows for typed All and Files queries. */
+    databaseRowDiscovery?: (
+      search: Accessor<string>,
+      active: Accessor<boolean>
+    ) => DatabaseRowSource;
   }
 ) {
   const showSearchRow = options?.showSearchRow ?? true;
@@ -376,6 +445,16 @@ export function useCommandItems(
     excludeEmails: true,
     contactDiscovery: options?.contactDiscovery,
   });
+  const databaseRows = options?.databaseRowDiscovery?.(
+    query,
+    () =>
+      entityEnabled() &&
+      DATABASE_ROW_CATEGORIES.has(categoryFilter()) &&
+      query().trim().length > 0
+  );
+  const rowItems = createMemo(() =>
+    (databaseRows?.rows() ?? []).map(makeDatabaseRowItem)
+  );
   const categoryItems = (): CommandMenuItem[] => {
     if (
       commandScopeCommands().length > 0 ||
@@ -433,6 +512,7 @@ export function useCommandItems(
             : []),
           ...topCommands,
           ...rest,
+          ...rowItems(),
         ];
       }
     }
@@ -440,23 +520,41 @@ export function useCommandItems(
     if (shouldShowSearchRow(q)) {
       // With no direct results the menu would only offer search, so also
       // offer handing the query to AI.
-      if (ranked.length === 0) {
+      if (ranked.length === 0 && rowItems().length === 0) {
         return [makeSearchItem(q, categoryFilter()), makeAskAiItem(q)];
       }
-      return [makeSearchItem(q, categoryFilter()), ...ranked];
+      return [makeSearchItem(q, categoryFilter()), ...ranked, ...rowItems()];
     }
 
-    return ranked;
+    return [...ranked, ...rowItems()];
   });
+
+  useVerifiedDocuments(() =>
+    featuredCommandDocumentIds(filteredItems(), query())
+  );
 
   return {
     items: filteredItems,
     isLoadingEntities: entities.isLoadingEntities,
     isSearchingEntities: entities.isSearchingEntities,
     isSettling: entities.isSettling,
+    isSearchingDatabaseRows: () => databaseRows?.isLoading() ?? false,
     pagination: entities.pagination,
   };
 }
 
-export type { AskAiItem, CommandMenuItem, SearchItem, UserItem };
-export { isAskAiItem, isCommandItem, isEntityItem, isSearchItem, isUserItem };
+export type {
+  AskAiItem,
+  CommandMenuItem,
+  DatabaseRowItem,
+  SearchItem,
+  UserItem,
+};
+export {
+  isAskAiItem,
+  isCommandItem,
+  isDatabaseRowItem,
+  isEntityItem,
+  isSearchItem,
+  isUserItem,
+};

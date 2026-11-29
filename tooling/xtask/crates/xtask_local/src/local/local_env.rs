@@ -63,6 +63,11 @@ pub struct LocalEnv {
     /// single-instance CDN port, which nothing on a named instance serves;
     /// the proxy's `/static-file/*` block is what does.
     static_file_public_url: String,
+    /// Host artifact pages are served under, as
+    /// `OVERRIDE_ARTIFACT_CONTENT_URL`. Browsers open
+    /// `<document_id>.artifacts.localhost` on this instance's published
+    /// document storage port, which `*.localhost` resolves to.
+    artifact_content_url: String,
     infra: InfraEnv,
     storage: StorageEnv,
     queues: QueueEnv,
@@ -112,6 +117,10 @@ impl LocalEnv {
             frontend_port,
             mcp_client_public_url: format!("{frontend_origin}/cognition"),
             static_file_public_url: format!("{public_origin}/static-file"),
+            artifact_content_url: format!(
+                "http://artifacts.localhost:{}",
+                instance.port(Port::DocStorage)
+            ),
             frontend_origin,
             external_egress_url: tunnels.egress.map(str::to_owned).unwrap_or_else(|| {
                 format!(
@@ -162,6 +171,10 @@ impl LocalEnv {
         env.insert(
             "OVERRIDE_STATIC_FILE_PUBLIC_URL".into(),
             self.static_file_public_url.clone(),
+        );
+        env.insert(
+            "OVERRIDE_ARTIFACT_CONTENT_URL".into(),
+            self.artifact_content_url.clone(),
         );
         // Pipedream's hosted Connect UI refuses to be opened from an origin
         // outside this list, and document_cognition's own local default only
@@ -429,6 +442,10 @@ impl InfraEnv {
             "MCP_OAUTH_KMS_KEY_ID".into(),
             resources::MCP_OAUTH_KMS_ALIAS.into(),
         );
+        env.insert(
+            "AGENT_MAILBOX_KMS_KEY_ID".into(),
+            resources::AGENT_MAILBOX_KMS_ALIAS.into(),
+        );
         // Dummy creds: the SDK talks to LocalStack, never real AWS.
         env.insert("AWS_ACCESS_KEY_ID".into(), "test".into());
         env.insert("AWS_SECRET_ACCESS_KEY".into(), "test".into());
@@ -480,7 +497,7 @@ impl QueueEnv {
                 env.insert(key.into(), form.value(queue.name));
             }
         }
-        // Without these the `ai_tools` SQS client is built with no queue name
+        // Without these the `agent_tools` SQS client is built with no queue name
         // and every enqueue fails, so an agent session can neither send email
         // nor sync thread labels. Deployed environments set them in Doppler.
         env.insert("ENABLE_EMAIL_SCHEDULED_QUEUE".into(), "true".into());
@@ -517,10 +534,7 @@ impl MailEnv {
 /// The agent harness: which bot it answers for, and where its sandboxes come
 /// from.
 ///
-/// Local stacks run sandboxes on the developer's own Docker daemon, so no
-/// Daytona account is involved. `DAYTONA_API_KEY` is seeded empty so Doppler
-/// cannot bill Daytona, while still leaving the key in the map for
-/// `DAYTONA_API_KEY=... DEV_DANGEROUS_LOCAL_CONTAINERS=false just run_local`.
+/// Local stacks run sandboxes on the developer's own Docker daemon.
 /// The sandbox holds no GitHub credential at all: it clones through the
 /// egress proxy.
 ///
@@ -530,9 +544,8 @@ impl MailEnv {
 /// in code, served wherever `ENVIRONMENT` is not production.
 struct AgentHarnessEnv {
     bot_id: &'static str,
-    snapshot: &'static str,
     /// Image the local provider runs. `run_local` / `stack up` `docker build`
-    /// `crates/agent_harness/container` to this tag (BuildKit cache is the
+    /// `crates/agents/agent_harness/container` to this tag (BuildKit cache is the
     /// freshness check).
     image: &'static str,
     /// Network sandboxes join, so this service can dial their sidecars and a
@@ -553,7 +566,6 @@ impl AgentHarnessEnv {
         AgentHarnessEnv {
             // bot_id::MACRO_CODER_BOT_ID, a first-party bot with no row.
             bot_id: "00000000-0000-0000-0000-00000000a9e7",
-            snapshot: "macro-agent-harness",
             image: super::sandbox_image::DEFAULT_LOCAL_TAG,
             network: instance.network_services(),
             // With a tunnel, every client - the Cursor cloud, but also local
@@ -574,8 +586,6 @@ impl AgentHarnessEnv {
 
     fn write(&self, env: &mut BTreeMap<String, String>) {
         env.insert("HARNESS_BOT_ID".into(), self.bot_id.into());
-        env.insert("DAYTONA_SNAPSHOT".into(), self.snapshot.into());
-        env.insert("DAYTONA_API_KEY".into(), String::new());
         env.insert("DEV_DANGEROUS_LOCAL_CONTAINERS".into(), "true".into());
         env.insert("LOCAL_CONTAINER_IMAGE".into(), self.image.into());
         env.insert("LOCAL_CONTAINER_NETWORK".into(), self.network.clone());
@@ -751,6 +761,8 @@ impl BootStubEnv {
             "MACRO_DB_URL".into(),
             "postgres://user:password@postgres:5432/macrodb".into(),
         );
+        // email_service requires an Apollo key even when enrichment is unused.
+        env.insert("APOLLO_API_KEY".into(), "local-apollo-key".into());
         // The harness requires Pipedream credentials even when integrations
         // are unused. Real credentials can override these boot placeholders.
         env.insert(
@@ -785,7 +797,7 @@ impl BootStubEnv {
             "DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_SIGNER_PRIVATE_KEY".into(),
             "local".into(),
         );
-        // The `ai_tools` tool-context env (document_storage_service builds one
+        // The `agent_tools` tool-context env (document_storage_service builds one
         // at boot) reads this as a separate secret-name var.
         env.insert(
             "DOCUMENT_STORAGE_SERVICE_CLOUDFRONT_SIGNER_PRIVATE_KEY_SECRET_NAME".into(),
@@ -846,7 +858,7 @@ impl BootStubEnv {
             "STRIPE_WEBHOOK_SECRET_KEY".into(),
             "local-stripe-webhook-secret".into(),
         );
-        // ai_billing's mandatory pricing (crates/ai_billing/src/config.rs). Every
+        // ai_billing's mandatory pricing (crates/billing/ai_billing/src/config.rs). Every
         // host that composes billing refuses to boot without all five; these
         // mirror the published plan table ($5 free cap, $15 Pro, $45 Business,
         // $150 Max, list price + 25%). Doppler's shared_ai configs are authoritative.

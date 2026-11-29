@@ -171,6 +171,13 @@ function DesktopCalendarSettings(props: {
           >
             <span class="flex-1 truncate">Show weekends</span>
           </Dropdown.CheckboxItem>
+          <Dropdown.CheckboxItem
+            checked={calendarView.showDueTasks}
+            closeOnSelect={false}
+            onChange={calendarView.setShowDueTasks}
+          >
+            <span class="flex-1 truncate">Show tasks</span>
+          </Dropdown.CheckboxItem>
 
           <Dropdown.Sub>
             <Dropdown.SubTrigger>

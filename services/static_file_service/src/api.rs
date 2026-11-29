@@ -13,7 +13,7 @@ use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use macro_authorization::{InternalAuthConfig, MacroAuthJwtValidator, MacroAuthorizationState};
-use macro_service_urls::StaticFilePublicUrl;
+use static_file_public_url::StaticFilePublicUrl;
 use std::sync::Arc;
 use tower_http::limit::RequestBodyLimitLayer;
 use utoipa::OpenApi;
@@ -111,8 +111,11 @@ fn app(state: AppState, jwt_validation_args: JwtValidationArgs) -> Router {
                 .url("/api/api-doc/openapi.json", swagger::ApiDoc::openapi()),
         )
         .layer(axum::middleware::from_fn_with_state(
-            jwt_validation_args,
-            agent_correlation::inbound::enforce_signed_scope,
+            agent_correlation::inbound::SignedScopeState {
+                jwt: jwt_validation_args,
+                specs: &["static-files"],
+            },
+            agent_correlation::inbound::enforce_signed_scope_serving,
         ))
         .layer(macro_cors::cors_layer())
         .layer(DefaultBodyLimit::disable())

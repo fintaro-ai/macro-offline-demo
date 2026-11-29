@@ -23,8 +23,8 @@ pub use MockS3Client as S3;
 pub use S3Client as S3;
 use tokio::sync::Semaphore;
 
-use model::document::{ContentType, FileType};
 use model_owner::Owner;
+use shared_types::document::{ContentType, FileType};
 
 #[derive(Clone, Debug)]
 pub struct S3Client {
@@ -159,6 +159,12 @@ impl S3Client {
             document_id,
         )
         .await
+    }
+
+    /// Deletes every object of an artifact document.
+    pub async fn delete_artifact_objects(&self, document_id: &str) -> anyhow::Result<()> {
+        delete::delete_artifact_objects(&self.inner, &self.document_storage_bucket, document_id)
+            .await
     }
 
     pub async fn exists(&self, key: &str) -> anyhow::Result<bool> {

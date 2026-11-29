@@ -111,6 +111,7 @@ function RecoveryEditor(props: { durable: boolean }) {
           return undefined;
         },
       },
+      pushUndo: () => ({ dispose: () => {} }),
       blockingNotice: async () => {},
       confirm: async () => false,
       reportError: () => {},

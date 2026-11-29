@@ -4,9 +4,9 @@ use email::domain::models::{EmailThreadPreview, PreviewCursorQuery};
 use email::domain::ports::EmailRepo;
 use email::outbound::EmailPgRepo;
 use email::outbound::label_state_pg::PgLabelCatalog;
+use email_types::service;
+use email_types::service::attachment::AttachmentUploadMetadata;
 use macro_user_id::user_id::MacroUserIdStr;
-use models_email::service;
-use models_email::service::attachment::AttachmentUploadMetadata;
 use std::collections::{HashMap, HashSet};
 
 impl InboxSyncHistoryFacts for PgInboxSync {
@@ -189,10 +189,15 @@ impl InboxSyncNotificationFacts for PgInboxSync {
         query: PreviewCursorQuery,
         owner: MacroUserIdStr<'static>,
     ) -> Result<Vec<EmailThreadPreview>, Self::Err> {
-        EmailPgRepo::new(self.0.clone())
-            .previews_for_view_cursor(query, owner)
-            .await
-            .map_err(anyhow::Error::from)
-            .map_err(Into::into)
+        EmailPgRepo::new(
+            self.0.clone(),
+            std::sync::Arc::new(entity_access_outbound::PgAccessRepository::new(
+                self.0.clone(),
+            )),
+        )
+        .previews_for_view_cursor(query, owner)
+        .await
+        .map_err(anyhow::Error::from)
+        .map_err(Into::into)
     }
 }

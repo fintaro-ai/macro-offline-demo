@@ -1,6 +1,7 @@
 import { match } from 'ts-pattern';
 import type {
   AgentMcpServers,
+  AgentMemory as AgentMemoryRecord,
   Agent as AgentRecord,
   CreateAgentRequest,
   PatchAgentRequest,
@@ -11,6 +12,12 @@ import { Channel } from '../channels/channel';
 import { MacroEntity } from '../entity';
 import { Harness } from '../harnesses/harness';
 import type { Team } from '../teams/team';
+import {
+  type TightenedToolPermissions,
+  type ToolPermissionChanges,
+  type ToolPermissions,
+  toolPermissions,
+} from './tool-permissions';
 
 /**
  * The settings {@link Agent.update} changes; each one left out keeps its
@@ -35,6 +42,8 @@ export type AgentPatch = {
   autoAcceptPermissions?: boolean;
   /** A coding agent (`true`) or a chat agent (`false`). */
   isCoding?: boolean;
+  /** Mentions start a private thread (`true`) or a shared one (`false`). */
+  isEphemeral?: boolean;
 };
 
 /** Agent creation and replacement settings. */
@@ -48,6 +57,7 @@ export type AgentOptions = Omit<
   | 'channel_scope'
   | 'default_model'
   | 'is_coding'
+  | 'is_ephemeral'
 > & {
   /** Channels the agent can access. */
   channels?: Channel[];
@@ -65,6 +75,18 @@ export type AgentOptions = Omit<
   defaultModel: string;
   /** Whether this is a coding agent. */
   isCoding: boolean;
+  /** Mentions start a private thread saved only in the invoking user's history. */
+  isEphemeral?: boolean;
+};
+
+/** What an agent remembers across its sessions, whoever starts them. */
+export type AgentMemory = {
+  /** The remembered markdown; empty before anything is remembered. */
+  content: string;
+  /** The revision to pass to the next {@link Agent.updateMemory}; 0 before the first write. */
+  revision: number;
+  /** When the memory last changed; undefined before the first write. */
+  updatedAt: string | undefined;
 };
 
 /** The connected apps an agent's sessions are handed. */
@@ -160,6 +182,9 @@ export class Agent extends MacroEntity<AgentRecord> {
   /** Default model. */
   readonly defaultModel = this.field('default_model');
 
+  /** Whether mentions start private, durable threads. */
+  readonly isEphemeral = this.field('is_ephemeral');
+
   /** Visible channels. */
   readonly channels = this.mappedField('channel_ids', (ids) =>
     ids.map((id) => Channel.byId(this.client, id)),
@@ -169,6 +194,40 @@ export class Agent extends MacroEntity<AgentRecord> {
   readonly host = this.mappedField('harness_id', (id) =>
     id ? Harness.byId(this.client, id) : undefined,
   );
+
+  /**
+   * What the agent remembers across its sessions, and its revision.
+   *
+   * @readonly
+   * @idempotent
+   */
+  async memory(): Promise<AgentMemory> {
+    return agentMemory(
+      unwrap(
+        await this.client.storage.getAgentMemory({
+          path: { agent_id: this.id },
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Replace what the agent remembers, whole. Fails without changing anything
+   * when the memory is no longer at `revision`, as when the agent remembered
+   * something since it was read: read it again and reconcile.
+   *
+   * @destructive
+   */
+  async updateMemory(content: string, revision: number): Promise<AgentMemory> {
+    return agentMemory(
+      unwrap(
+        await this.client.storage.updateAgentMemory({
+          path: { agent_id: this.id },
+          body: { content, revision },
+        }),
+      ),
+    );
+  }
 
   /**
    * Change only the settings in `patch`; every setting left out keeps its
@@ -190,6 +249,47 @@ export class Agent extends MacroEntity<AgentRecord> {
   }
 
   /**
+   * Which Macro SDK operations this agent's programs may call: always, ask
+   * (only after a person approves) or never: a default per action, each
+   * group's exceptions to it, and per operation. For a built-in persona, your own settings for it; when the
+   * agent itself reads them in a session, that session's restrictions too.
+   *
+   * @readonly
+   */
+  async toolPermissions(): Promise<ToolPermissions> {
+    const view = unwrap(
+      await this.client.agentHarness.getAgentToolPermissions({
+        path: { agent_id: this.id },
+      }),
+    );
+    return toolPermissions(this, view);
+  }
+
+  /**
+   * Make this agent's tool permissions stricter: set an action's default
+   * (`{ kind: 'action', action }`), a group's action or an operation to
+   * `ask` or `never`. It can never loosen them; a change that would let any
+   * operation, default or group's action run more freely is refused with the
+   * operations it would loosen, and nothing changes. To get a permission loosened, ask
+   * the person to change it in Macro. It is saved to the agent when the
+   * person the agent acts for may edit it, otherwise for this session only.
+   *
+   * @write
+   * @idempotent
+   */
+  async tightenToolPermissions(
+    changes: ToolPermissionChanges,
+  ): Promise<TightenedToolPermissions> {
+    const { appliedTo, permissions } = unwrap(
+      await this.client.agentHarness.tightenAgentToolPermissions({
+        path: { agent_id: this.id },
+        body: { changes },
+      }),
+    );
+    return { appliedTo, permissions: toolPermissions(this, permissions) };
+  }
+
+  /**
    * Replace every setting, including the name, handle and owning team:
    * fields left out of `options` return to their defaults. Use
    * {@link Agent.update} to change some settings and keep the rest.
@@ -205,6 +305,14 @@ export class Agent extends MacroEntity<AgentRecord> {
       }),
     );
   }
+}
+
+function agentMemory(record: AgentMemoryRecord): AgentMemory {
+  return {
+    content: record.content,
+    revision: record.revision,
+    updatedAt: record.updated_at ?? undefined,
+  };
 }
 
 function agentPatchBody(patch: AgentPatch): PatchAgentRequest {
@@ -245,6 +353,7 @@ function agentPatchBody(patch: AgentPatch): PatchAgentRequest {
     body.auto_accept_permissions = patch.autoAcceptPermissions;
   }
   if (patch.isCoding !== undefined) body.is_coding = patch.isCoding;
+  if (patch.isEphemeral !== undefined) body.is_ephemeral = patch.isEphemeral;
   return body;
 }
 
@@ -272,6 +381,7 @@ export function agentBody(options: AgentOptions): CreateAgentRequest {
     channelScope,
     defaultModel,
     isCoding,
+    isEphemeral,
     ...rest
   } = options;
   return {
@@ -284,5 +394,6 @@ export function agentBody(options: AgentOptions): CreateAgentRequest {
     channel_scope: channelScope,
     default_model: defaultModel,
     is_coding: isCoding,
+    is_ephemeral: isEphemeral,
   };
 }

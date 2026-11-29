@@ -255,6 +255,10 @@ export function invalidateSchedules() {
     queryClient.invalidateQueries({
       queryKey: scheduledActionKeys.unusableItems._def,
     }),
+    // A routine's places change with its triggers and whether it is enabled.
+    queryClient.invalidateQueries({
+      queryKey: scheduledActionKeys.locationFences.queryKey,
+    }),
   ]);
 }
 

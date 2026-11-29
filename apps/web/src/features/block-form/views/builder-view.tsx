@@ -5,6 +5,7 @@ import {
   type MobileCreateMenuItem,
 } from '@components/app/mobile/MobileCreateMenu';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
@@ -26,6 +27,7 @@ import {
 import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 import {
   type Accessor,
+  type Component,
   createMemo,
   createSignal,
   createUniqueId,
@@ -36,6 +38,7 @@ import {
   Switch,
   untrack,
 } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 import { match } from 'ts-pattern';
 import { v7 as uuidv7 } from 'uuid';
 import {
@@ -140,6 +143,8 @@ type BuilderViewProps = {
   /** Registers writes a preview waits for, while the builder is open. */
   trackWrites: TrackWrites;
   onOpenDatabase: (databaseId: string) => void;
+  /** The host's entry under the add actions until the form has a question: its tutorial. */
+  signpost?: Component;
 };
 
 /**
@@ -619,6 +624,7 @@ function BuilderCanvas(
         viewport = element;
         setOutlineViewport(element);
         setViewportHeight(element.clientHeight);
+        followContentInsetBottom(element);
       }}
       data-form-builder-background
       class="@container/builder relative h-full min-h-0 overflow-y-auto bg-canvas-base touch:pb-(--mobile-content-inset-bottom)"
@@ -1174,6 +1180,19 @@ function BuilderCanvas(
                   </Button>
                 </Show>
               </div>
+            </Show>
+            <Show
+              when={
+                !layout().sections.some(
+                  (section) => section.questions.length > 0
+                ) && props.signpost
+              }
+            >
+              {(signpost) => (
+                <div class="mt-6 flex justify-center">
+                  <Dynamic component={signpost()} />
+                </div>
+              )}
             </Show>
           </div>
         </div>

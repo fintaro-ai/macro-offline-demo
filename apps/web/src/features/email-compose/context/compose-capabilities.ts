@@ -10,7 +10,6 @@ import type { LocalDraft } from '../core/local-draft';
 import type { DraftFormAttachment } from '../primitives/email-form-state';
 
 export interface EmailInbox extends SenderInbox {
-  provider?: 'GMAIL' | 'OUTLOOK';
   settings: {
     signature?: string | null;
     signature_on_replies_forwards?: boolean | null;
@@ -262,7 +261,7 @@ export interface EmailDelivery {
   sendLocked?: (draftId: string | undefined) => boolean;
   /** Durable sends on their way; cancelled, failed and scheduled sends are excluded. */
   outgoing?: () => OutgoingEmail[];
-  /** Reports each change until the send is sent, fails, is cancelled, or leaves this device. */
+  /** Emits only changed progress and stops after a final outcome or when the send leaves this device. */
   watchSend?(
     sendAttemptId: string,
     changed: (progress: EmailSendProgress) => void
@@ -372,6 +371,8 @@ export interface EmailComposeFeedback {
     alert(message: string, options?: ComposeNoticeOptions): number | undefined;
     dismiss(id: number): void;
   };
+  /** Lets the app's undo keys (z, ⌘Z) run `undo` until it is disposed. */
+  pushUndo(undo: () => void): { dispose(): void };
   /** A modal notice with a single acknowledgement; resolves when dismissed. */
   blockingNotice(input: { title: string; body: string }): Promise<void>;
   /** A modal choice; resolves true only when the user confirms. */
@@ -489,6 +490,8 @@ export interface EmailComposeHost {
   /** The draft a reload should reopen, or undefined when there is none. */
   recordDraft?: (draftId: string | undefined) => void;
   goBack?: () => void;
+  /** Leaves the composer: back to what it replaced, or closes its own split. */
+  close?: () => void;
   registerBack?: (handler: () => boolean) => void;
 }
 export interface EmailUndoHandle {

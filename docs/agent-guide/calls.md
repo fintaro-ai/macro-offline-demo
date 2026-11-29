@@ -31,8 +31,11 @@ notification delivery. Verify that a second participant still receives the ring
 and can join, and that leaving immediately does not leave a recording running.
 Join actions target the selected live call ID. If that session ends, Join and
 recovery show an ended-call error instead of starting another session. Leaving
-while others remain and then joining keeps the same call history entry; after
-the last participant leaves, use Start call or Call again to start a new entry.
+while others remain and then joining keeps the same call history entry. After
+the last participant leaves, a scheduled call rejoined through its link before
+its scheduled end resumes as the same entry (with
+`enable-scheduled-call-resume`); otherwise, and for channel and instant calls,
+use Start call or Call again to start a new entry.
 Check a stale incoming notification and a disconnect during permission setup:
 neither may create or join a replacement call. These joins work for signed-in
 human sessions with `enable-programmatic-calls` off as well as on.
@@ -108,9 +111,14 @@ Call cues follow the speaker selected in the call controls; notification sounds
 and settings previews still use the system-default output. Outside a call, or
 with no speaker selected, cues play without taking the device's audio session,
 so music or podcasts from other apps keep playing on iPhone. Mouse, touch, Enter,
-and Space activation unlock audio, including when enabling sounds. A browser
-that cannot resume audio promptly drops the cue rather than replaying it on a
-later click.
+and Space activation unlock call audio only while a browser call is starting
+or running and Call sounds is on; the Join or Start tap itself unlocks it. When
+the call ends, audio suspends after the leave chime, and it also suspends while
+the page is hidden, resuming for the next cue or tap. The player lives in the
+call provider rather than around each call: the leave chime plays as the call
+state clears, and the player holds no audio context until a call unlocks it. A
+browser that cannot resume audio promptly drops the cue rather than replaying
+it on a later click.
 
 `Call/primitives/call-sounds.ts` exchanges explicit visit announcements over the
 room's reliable data channel; RTC roster changes never make sounds. Announcements
@@ -232,6 +240,22 @@ desktop and phone, except when already connected. This is separate from the live
 call controls. `call_transcript_id=<segmentId>` seeks the matching segment;
 `call_message_id=<messageId>` opens the phone Chat tab and highlights the message.
 
+A scheduled call that emptied and was rejoined before its scheduled end is one
+entry with several parts, one per room session. When the ended record has more
+than one session, a `Part 1`, `Part 2`, … switcher (the shared Tabs control, each
+tab's time range as its tooltip and accessible description) sits directly under
+the player. The player and the transcript show the selected part, with transcript
+times and chat jump chips relative to that part's recording, and the transcript
+interleaves only that part's messages; Summary, Call chat, participants and
+Details stay whole-call. When playback reaches the end of a part, it continues
+with the next part at the same speed; a paused seek to the end does not. A part
+without a recording shows only its tabs and transcript. A `call_transcript_id` link to a
+line in another part selects that part, then seeks. On phones the switcher sits
+between the player and the identity block, full width up to three parts and
+scrolling sideways beyond; the mini and pinned players play the selected part.
+While the call is live again the record shows the live call without parts; they
+return when it ends. A record with one session shows no switcher.
+
 Check a saved call with recording, transcript, summary, chat and attachments at
 1920x1080, 1440x900, 1280x800 and 1024x768, in splits on both sides of the 1108px
 call-column threshold, in 680px and 480px splits, and at 390x844 with touch emulation. Cover
@@ -246,6 +270,13 @@ return, a second split, and Back/Forward.
 Saved call route loading records `call.record` and `call.discussion` phases on the
 existing view trace. Reading-tab selections record `call.detail.tab`; attributes
 contain only the call ID and tab kind, never transcript or message contents.
+Part selections record `call.detail.part` with `call.id`, `call.part` (the 0-based
+session index), `call.parts` and `call.part.trigger` (`tab`, `ended` or
+`transcript_link`).
+
+Check that leaving and rejoining a scheduled call before its end keeps one entry
+with two parts (switch parts, play through the end of Part 1, open a transcript link
+into Part 2, and download each part), and that an instant call does not.
 
 ### Imported Granola meetings
 
@@ -261,8 +292,33 @@ Soup lists without a refresh; history is not backfilled. Imported calls appear
 in `All` and `Attended`, never in a channel's `Calls` tab, and open in the
 normal call detail with title, summary, attendees
 (shown as guests), and transcript but no recording. Rename and delete do not
-apply to imported calls yet. Webhooks require a public HTTPS cognition callback origin (`CognitionPublicUrl`);
+apply to imported calls yet. A database table can mirror these meetings (see
+Synced tables in `databases.md`); each import marks it to run within seconds.
+Webhooks require a public HTTPS cognition callback origin (`CognitionPublicUrl`);
 on a laptop stack, expose the webhook path with a tunnel such as Tailscale Funnel.
+
+### Imported Dialpad calls
+
+Connecting Dialpad in **Settings → Integrations** (through Macro Connect) is
+the setup; the user may choose to import the last 7, 30 or 90 days. Each
+answered Dialpad call the user is on becomes a private call about a minute
+after Dialpad finishes its transcript, titled `Call with <name or number>`,
+with the connected user as a Macro participant and the caller as a guest (a
+phone number when there is no name), the transcript, and Dialpad's AI recap
+and action items as the summary. A call Dialpad has no transcript for imports
+without one; if Dialpad cannot serve the transcript right now, the import
+retries. A call that keeps failing retries for about three hours; Settings
+then shows **Some calls not imported** until Dialpad sends a new event for it
+or the user reconnects. If importing past calls fails, Settings shows **Past calls retrying** while it backs off and tries again. If setup keeps failing for
+about a day, it stops and Settings shows **Setup could not finish** until the
+user reconnects.
+Missed calls and voicemails are not imported. Webhooks need the same public
+HTTPS cognition origin as Granola (tunnel `/cognition/integrations/dialpad/webhooks`
+locally).
+
+Imported calls show their source: a **Granola** or **Dialpad** badge on Calls
+list rows, and a badge beside the call title that opens the call in the
+provider when it has a link.
 
 A channel's `Calls` tab lists that channel's recordings with the same rows, filtered
 by the channel id. Its search field matches call names and transcripts in that
@@ -310,6 +366,38 @@ Your current call uses the waveform as its channel icon and shows live
 participant avatars.
 Ringing conversations keep their existing Answer and Decline actions; these
 use the real incoming-call signal rather than treating every active call as ringing.
+
+### Incoming call banners
+
+On desktop, a ringing channel or DM call also appears as a rounded card centered
+at the top of the window on every page of the app's split layout (not a meeting page, where
+Join could not open the channel), so it can be answered without opening Chat. It
+shows the caller's profile picture (initials when there is none, `?` when the
+caller is unknown) and name, one line saying where they are calling
+(`Calling you` for a DM, a group chat or a meeting invitation, `Calling you in
+#channel` for a channel), and `Decline` and `Join`. The 30-second countdown is a
+bar along the card's top edge. These run the same actions as the Chat sidebar
+row: `Join` opens the channel and joins that call ID, and `Decline` stops the
+ring on the user's other tabs and devices.
+
+Several ringing calls (channel calls and meeting invitations alike) stack like
+notifications: the newest in front, two older ones peeking out underneath, only
+the front card's buttons usable. Clicking the stack (or the `Show all N
+incoming calls` strip under it, which is the keyboard path) fans every call out
+below with its own buttons, under an `N incoming calls` label and `Show less`;
+the stack folds back by itself once the calls it was opened with are gone.
+A call in a conversation that is open on screen (a split, a popover or an
+inline preview such as Chat's; not a background desktop tab) is left out of the
+stack, since that conversation has its own call controls; it comes back as
+soon as the conversation is closed or navigated away from while it still rings.
+Cards sit below the macOS title bar, take no focus, and put the buttons below
+the caller in a narrow window. Phones and tablets (touch) don't show the stack:
+they answer channel calls from Chat and the native call screens, and meeting
+invitations keep their own card at the bottom left.
+Ring one locally with `window.macroDebugIncomingCall({ channelId, createdBy })`
+in a dev build (`macroClearDebugIncomingCalls()` clears them), and a meeting
+invitation with `window.macroDebugMeetingInvitation({ createdBy })`. A new call
+is announced to screen readers; an open stack taller than the screen scrolls.
 
 Only the current call's desktop Chat sidebar row, channel-header duration pill
 and app-rail item use live waveforms; all other call and phone surfaces use the
@@ -398,6 +486,29 @@ right before backgrounding the app each end the call without a PiP or drawer
 returning, and that tapping Join afterwards still rejoins a call that is
 still running.
 
+In the iOS app, a signed-in member's quick calls and meeting links run on the
+same native CallKit session as channel calls, so they keep going while the app
+is in the background; iOS suspends the web view's own media there. Signed-out
+guests, the web, desktop and Android keep browser media
+(`meetings/core/meeting-media-path.ts`). So do channel-linked meeting links,
+which may reach people outside the channel; such a call still drops in the
+background unless it is joined from the channel itself. The native call is keyed
+`meeting:<callId>` instead of a channel (`Call/native-call-key.ts`), so the
+channel lifecycle ignores it and opening the drawer or PiP returns to the
+meeting page. That page shows the meeting's chat with **Open call** and
+**Leave** behind the native drawer, which it opens on arrival; ending the call
+from the drawer or CallKit leaves the meeting like **Leave**, without ending
+whichever call replaced it. A joined meeting holds off automatic reloads; if
+the web view reloads anyway, the call island's Leave still ends the orphaned
+native call. Native media
+starts with the microphone on and the camera off, so the waiting room offers
+no device choices there and says so instead, and asks for no microphone or
+camera, even while sign-in is still loading; mute or turn on the camera on the
+call screen. `meeting.join` records `call.media.path` (`native` or `browser`).
+Verify on a physical iPhone: start a quick call and join a meeting link, open
+another app for a minute, and come back still in the call; reopen the meeting
+from PiP and from the drawer's thumbnail; and end it from the drawer.
+
 Native call logs go to the unified log (subsystem: the app's bundle id,
 category `CallKit`) at notice level, so they survive on the device. Collect
 them from a connected iPhone with
@@ -416,7 +527,9 @@ that the failure is caused by an unsupported media format.
 Where a call shows the block header's "…" menu (Rename, Delete), that menu
 also offers **Download** when the call has a recording. It saves the recording
 under the call's name with the recording's extension (`<name>.mp4`), through the
-same download flow and confirmations as Drive files.
+same download flow and confirmations as Drive files. A call with several parts
+offers **Download part 1**, **Download part 2**, … instead, one per part with a
+recording, saved as `<name> (Part N).mp4`.
 
 ### Call links and guests — `/app/meet/join/:shareToken`
 

@@ -1,5 +1,6 @@
 import { usePendingEntityAppearance } from '@app/features/entity-appearance/queries/pending-appearance';
 import { createUrqlInfiniteQuery } from '@app/lib/urql-solid';
+import { createPagedNetworkRevalidation } from '@app/lib/urql-solid/paged-network-revalidation';
 import { isResponseFreeNetworkError } from '@core/util/request-error';
 import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';
 import { registerActivityRevalidator } from '@queries/activity/push-registry';
@@ -33,6 +34,22 @@ export function projectSoupInput(filters: ProjectFilters): SoupInput {
   if (!input?.initial) throw new Error('Initiative Soup input is unavailable');
   const predicates: GraphqlInitiativeExpr[] = [{ literal: { include: true } }];
   if (filters.owner) predicates.push({ literal: { owner: filters.owner } });
+  if (filters.ownerOrAssignee) {
+    predicates.push({
+      or: {
+        left: { literal: { owner: filters.ownerOrAssignee } },
+        right: {
+          literal: {
+            property: {
+              entityType: 'INITIATIVE',
+              propertyDefinitionId: SYSTEM_PROPERTY_IDS.ASSIGNEES,
+              value: { entityRef: filters.ownerOrAssignee },
+            },
+          },
+        },
+      },
+    });
+  }
   if (filters.query)
     predicates.push({ literal: { nameContains: filters.query } });
   if (filters.dueBefore)
@@ -127,6 +144,12 @@ export function createProjectSoupSource(
   const pendingAppearance = usePendingEntityAppearance();
   const input = createMemo(() => projectSoupInput(filters()));
   const client = createMemo(soupClient);
+  // Without the cache, a committed write reads the list again in cursor order.
+  const networkRevalidation = createPagedNetworkRevalidation(() => query, {
+    client,
+    chain: () => JSON.stringify(input()),
+    reads: enabled,
+  });
   const query = createUrqlInfiniteQuery<
     ProjectSoupQuery,
     ProjectSoupQueryVariables,
@@ -136,6 +159,7 @@ export function createProjectSoupSource(
     return {
       query: ProjectSoupDocument,
       client: client(),
+      context: { networkRevalidation: networkRevalidation() },
       enabled: enabled(),
       initialPageParam: null,
       requestPolicy: 'cache-and-network',

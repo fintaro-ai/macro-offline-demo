@@ -60,8 +60,8 @@ export type AiFeature = 'chat' | 'memory' | 'automation' | 'dynamic_completions_
  * A structured part within an assistant message.
  *
  * When the model responds with tool calls the full turn is persisted as a
- * flat sequence of these parts.  [`crate::convert::to_rig_messages`]
- * reconstructs the turn boundaries that providers expect.
+ * flat sequence of these parts. `agent`'s `to_rig_messages` reconstructs the
+ * turn boundaries that providers expect.
  */
 export type AssistantMessagePart = {
     /**
@@ -227,10 +227,38 @@ export type CatalogApp = {
      * The display name.
      */
     name: string;
+    orgSetup?: null | CatalogOrgSetup;
     /**
      * Its canonical slug.
      */
     slug: string;
+};
+
+/**
+ * Setup an admin of the user's organization must do at the vendor.
+ */
+export type CatalogOrgSetup = {
+    /**
+     * The URL the admin adds, when a step adds one.
+     */
+    allowlistUrl?: string | null;
+    /**
+     * Connecting fails until this is done. Otherwise it works with less
+     * access.
+     */
+    required: boolean;
+    /**
+     * Where the admin does it.
+     */
+    settingsUrl: string;
+    /**
+     * The steps, in order.
+     */
+    steps: Array<string>;
+    /**
+     * One sentence on what the admin does and what happens without it.
+     */
+    summary: string;
 };
 
 /**
@@ -667,6 +695,20 @@ export type CreateChatRequest = {
 };
 
 /**
+ * A sync to create, under an id its client minted so a retry finds it.
+ */
+export type CreateDatabaseSyncRequest = {
+    /**
+     * Its id, minted by the client (UUIDv7).
+     */
+    id: string;
+    /**
+     * What it mirrors.
+     */
+    source: DatabaseSyncSource;
+};
+
+/**
  * What a successful tool call committed to the user's databases.
  */
 export type DatabaseChange = {
@@ -719,6 +761,199 @@ export type DatabaseQueryRequest = {
     prompt: string;
     schema: unknown;
     sql: string;
+};
+
+/**
+ * A table of a database kept in sync with a source.
+ */
+export type DatabaseSync = {
+    /**
+     * The columns it writes.
+     */
+    columns: Array<DatabaseSyncColumn>;
+    /**
+     * Creation time.
+     */
+    createdAt: string;
+    /**
+     * Who created it; its writes act with their access and read the source
+     * through their connection.
+     */
+    createdBy: string;
+    /**
+     * The database.
+     */
+    databaseId: string;
+    /**
+     * The columns it stopped writing.
+     */
+    detachedColumns: Array<DatabaseSyncDetachedColumn>;
+    /**
+     * Identifier.
+     */
+    id: string;
+    /**
+     * When a run last succeeded.
+     */
+    lastSyncedAt: string | null;
+    /**
+     * What it mirrors.
+     */
+    source: DatabaseSyncSource;
+    /**
+     * How its last run went.
+     */
+    status: DatabaseSyncStatus;
+    /**
+     * The table the sync writes.
+     */
+    tableId: string;
+};
+
+/**
+ * A column the sync writes, and the field it holds.
+ */
+export type DatabaseSyncColumn = {
+    /**
+     * The column.
+     */
+    column: string;
+    /**
+     * The source field.
+     */
+    field: DatabaseSyncField;
+};
+
+/**
+ * Why a column stopped syncing.
+ */
+export type DatabaseSyncDetachReason = 'deleted' | 'type_changed';
+
+/**
+ * A column that no longer syncs. Its cells stay as they are, and the sync
+ * never adds its field back.
+ */
+export type DatabaseSyncDetachedColumn = {
+    /**
+     * The column.
+     */
+    column: string;
+    /**
+     * The source field it held.
+     */
+    field: DatabaseSyncField;
+    /**
+     * Why it stopped.
+     */
+    reason: DatabaseSyncDetachReason;
+};
+
+/**
+ * Why a sync's last run failed.
+ */
+export type DatabaseSyncFailure = 'source_disconnected' | 'source_not_found' | 'source_unavailable' | 'creator_lost_access' | 'database_unavailable' | 'internal';
+
+/**
+ * A source field a column of a synced table holds.
+ */
+export type DatabaseSyncField = {
+    /**
+     * Which one.
+     */
+    field: DatabaseSyncGranolaField;
+    source: 'granola';
+} | {
+    /**
+     * The property's id, which survives renames.
+     */
+    propertyId: string;
+    source: 'notion';
+};
+
+/**
+ * One field of a Granola meeting a synced table keeps.
+ */
+export type DatabaseSyncGranolaField = 'title' | 'date' | 'attendees' | 'summary' | 'link' | 'call';
+
+/**
+ * Whether the user has connected Granola.
+ */
+export type DatabaseSyncGranolaSource = {
+    /**
+     * Whether a Granola connection syncs meetings into Macro.
+     */
+    connected: boolean;
+};
+
+/**
+ * A Notion data source the creator's connection can read.
+ */
+export type DatabaseSyncNotionDataSource = {
+    /**
+     * The data source.
+     */
+    id: string;
+    /**
+     * Its title.
+     */
+    title: string;
+};
+
+/**
+ * Whether the user has connected Notion, and what it can read.
+ */
+export type DatabaseSyncNotionSource = {
+    /**
+     * Whether Notion is connected.
+     */
+    connected: boolean;
+    /**
+     * The data sources the connection can read, most recently edited
+     * first; empty when not connected.
+     */
+    dataSources: Array<DatabaseSyncNotionDataSource>;
+};
+
+/**
+ * What a synced table mirrors.
+ */
+export type DatabaseSyncSource = {
+    kind: 'granola_meetings';
+} | {
+    /**
+     * The data source.
+     */
+    dataSourceId: string;
+    kind: 'notion_data_source';
+};
+
+/**
+ * What a user can sync a table from.
+ */
+export type DatabaseSyncSources = {
+    /**
+     * Granola meetings.
+     */
+    granola: DatabaseSyncGranolaSource;
+    /**
+     * Notion data sources.
+     */
+    notion: DatabaseSyncNotionSource;
+};
+
+/**
+ * How a sync stands.
+ */
+export type DatabaseSyncStatus = {
+    state: 'pending';
+} | {
+    state: 'synced';
+} | {
+    /**
+     * Why.
+     */
+    failure: DatabaseSyncFailure;
+    state: 'failed';
 };
 
 /**
@@ -822,7 +1057,7 @@ export type Entity = {
 /**
  * The type of an entity in Macro
  */
-export type EntityType = 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat';
+export type EntityType = 'user' | 'chat' | 'channel' | 'channel_message' | 'document' | 'project' | 'email_thread' | 'calendar_event' | 'team' | 'call' | 'foreign_entity' | 'static_file' | 'crm_company' | 'crm_contact' | 'crm_pipeline' | 'reminder' | 'harness' | 'skill' | 'agent_session' | 'scheduled_action' | 'initiative' | 'database' | 'database_row' | 'form' | 'external_chat' | 'dashboard';
 
 /**
  * Error response body.
@@ -887,7 +1122,7 @@ export type FeatureUsage = {
  * - ContentType::mime_type() - Gets MIME type for ContentType
  *
  */
-export type FileType = 'docx' | 'pdf' | 'md' | 'spreadsheet' | 'canvas' | 'coffee' | 'cson' | 'iced' | 'c' | 'i' | 'cpp' | 'cppm' | 'cc' | 'ccm' | 'cxx' | 'cxxm' | 'cplusplus' | 'cplusplusm' | 'hpp' | 'hh' | 'hxx' | 'hplusplus' | 'h' | 'ii' | 'ino' | 'inl' | 'ipp' | 'ixx' | 'tpp' | 'txx' | 'hppin' | 'hin' | 'cu' | 'cuh' | 'cs' | 'csx' | 'cake' | 'css' | 'dart' | 'diff' | 'patch' | 'rej' | 'dockerfile' | 'containerfile' | 'go' | 'handlebars' | 'hbs' | 'hjs' | 'hlsl' | 'hlsli' | 'fx' | 'fxh' | 'vsh' | 'psh' | 'cginc' | 'compute' | 'html' | 'htm' | 'shtml' | 'xhtml' | 'xht' | 'mdoc' | 'jsp' | 'asp' | 'aspx' | 'jshtm' | 'volt' | 'ejs' | 'rhtml' | 'ini' | 'conf' | 'properties' | 'cfg' | 'directory' | 'gitattributes' | 'gitconfig' | 'gitmodules' | 'editorconfig' | 'repo' | 'java' | 'jav' | 'jsx' | 'js' | 'es6' | 'mjs' | 'cjs' | 'pac' | 'json' | 'bowerrc' | 'jscsrc' | 'webmanifest' | 'jsmap' | 'cssmap' | 'tsmap' | 'har' | 'jslintrc' | 'jsonld' | 'geojson' | 'ipynb' | 'vuerc' | 'jsonc' | 'eslintrc' | 'eslintrcjson' | 'jsfmtrc' | 'jshintrc' | 'swcrc' | 'hintrc' | 'babelrc' | 'jsonl' | 'ndjson' | 'codesnippets' | 'jl' | 'jmd' | 'sty' | 'cls' | 'bbx' | 'cbx' | 'tex' | 'ltx' | 'ctx' | 'bib' | 'less' | 'log' | 'lua' | 'mak' | 'mk' | 'mkd' | 'mdwn' | 'mdown' | 'markdown' | 'markdn' | 'mdtxt' | 'mdtext' | 'workbook' | 'm' | 'mm' | 'pl' | 'pm' | 'pod' | 't' | 'psgi' | 'raku' | 'rakumod' | 'rakutest' | 'rakudoc' | 'nqp' | 'p6' | 'pl6' | 'pm6' | 'php' | 'php4' | 'php5' | 'phtml' | 'ctp' | 'ps1' | 'psm1' | 'psd1' | 'pssc' | 'psrc' | 'py' | 'rpy' | 'pyw' | 'cpy' | 'gyp' | 'gypi' | 'pyi' | 'ipy' | 'pyt' | 'r' | 'rhistory' | 'rprofile' | 'rt' | 'cshtml' | 'razor' | 'rb' | 'rbx' | 'rjs' | 'gemspec' | 'rake' | 'ru' | 'erb' | 'podspec' | 'rbi' | 'rs' | 'scss' | 'sass' | 'shader' | 'sh' | 'bash' | 'bashrc' | 'bashaliases' | 'bashprofile' | 'bashlogin' | 'ebuild' | 'eclass' | 'profile' | 'bashlogout' | 'xprofile' | 'xsession' | 'xsessionrc' | 'zsh' | 'zshrc' | 'zprofile' | 'zlogin' | 'zlogout' | 'zshenv' | 'zshtheme' | 'fish' | 'ksh' | 'csh' | 'cshrc' | 'tcshrc' | 'yashrc' | 'yashprofile' | 'sql' | 'dsql' | 'swift' | 'ts' | 'cts' | 'mts' | 'tsx' | 'tsbuildinfo' | 'xml' | 'xsd' | 'ascx' | 'atom' | 'axml' | 'axaml' | 'bpmn' | 'cpt' | 'csl' | 'csproj' | 'csprojuser' | 'dita' | 'ditamap' | 'dtd' | 'ent' | 'mod' | 'dtml' | 'fsproj' | 'fxml' | 'iml' | 'isml' | 'jmx' | 'launch' | 'menu' | 'mxml' | 'nuspec' | 'opml' | 'owl' | 'proj' | 'props' | 'pt' | 'publishsettings' | 'pubxml' | 'pubxmluser' | 'rbxlx' | 'rbxmx' | 'rdf' | 'rng' | 'rss' | 'shproj' | 'storyboard' | 'targets' | 'tld' | 'tmx' | 'vbproj' | 'vbprojuser' | 'vcxproj' | 'vcxprojfilters' | 'wsdl' | 'wxi' | 'wxl' | 'wxs' | 'xaml' | 'xbl' | 'xib' | 'xlf' | 'xliff' | 'xpdl' | 'xul' | 'xoml' | 'xsl' | 'xslt' | 'yaml' | 'yml' | 'eyaml' | 'eyml' | 'cff' | 'yamltmlanguage' | 'yamltmpreferences' | 'yamltmtheme' | 'winget' | 'txt' | 'csv' | 'tsv' | 'jpeg' | 'jpg' | 'png' | 'gif' | 'svg' | 'webp' | 'avif' | 'bmp' | 'ico' | 'tiff' | 'tif' | 'heic' | 'heif' | 'tar' | 'targz' | 'tgz' | 'gz' | 'bz2' | 'tarbz2' | 'tbz2' | 'z' | 'tarz' | 'lz' | 'tarlz' | 'xz' | 'tarxz' | 'txz' | 'lzma' | 'tarlzma' | 'rar' | 'sevenz' | 'zst' | 'tarzst' | 'tzst' | 'zip' | 'exe' | 'msi' | 'dll' | 'bat' | 'cmd' | 'com' | 'appimage' | 'app' | 'bin' | 'deb' | 'rpm' | 'apk' | 'dmg' | 'pkg' | 'crx' | 'xpi' | 'mp3' | 'wav' | 'ogg' | 'flac' | 'aac' | 'm4a' | 'wma' | 'mid' | 'midi' | 'mp4' | 'mkv' | 'webm' | 'avi' | 'mov' | 'wmv' | 'mpg' | 'mpeg' | 'm4v' | 'flv' | 'f4v' | 'threegp' | 'ttf' | 'otf' | 'woff' | 'woff2' | 'eot' | 'rtf' | 'odt' | 'ods' | 'odp' | 'odg' | 'odf' | 'epub' | 'mobi' | 'azw' | 'azw3' | 'djvu' | 'xls' | 'xlsm' | 'ppt' | 'doc' | 'pptx' | 'xlsx' | 'db' | 'sqlite' | 'sqlite3' | 'mdb' | 'accdb' | 'dbf' | 'plist' | 'toml' | 'env' | 'dot' | 'gv' | 'torrent' | 'ics' | 'vcf' | 'ai' | 'eps' | 'ps' | 'dxf' | 'dwg' | 'fig' | 'psd' | 'psb' | 'stl' | 'obj' | 'fbx' | 'blend' | 'dae' | 'threeds' | 'gltf' | 'glb' | 'vhd' | 'vhdx' | 'vmdk' | 'ova' | 'ovf' | 'iso' | 'img' | 'swf';
+export type FileType = 'docx' | 'pdf' | 'md' | 'spreadsheet' | 'canvas' | 'artifact' | 'coffee' | 'cson' | 'iced' | 'c' | 'i' | 'cpp' | 'cppm' | 'cc' | 'ccm' | 'cxx' | 'cxxm' | 'cplusplus' | 'cplusplusm' | 'hpp' | 'hh' | 'hxx' | 'hplusplus' | 'h' | 'ii' | 'ino' | 'inl' | 'ipp' | 'ixx' | 'tpp' | 'txx' | 'hppin' | 'hin' | 'cu' | 'cuh' | 'cs' | 'csx' | 'cake' | 'css' | 'dart' | 'diff' | 'patch' | 'rej' | 'dockerfile' | 'containerfile' | 'go' | 'handlebars' | 'hbs' | 'hjs' | 'hlsl' | 'hlsli' | 'fx' | 'fxh' | 'vsh' | 'psh' | 'cginc' | 'compute' | 'html' | 'htm' | 'shtml' | 'xhtml' | 'xht' | 'mdoc' | 'jsp' | 'asp' | 'aspx' | 'jshtm' | 'volt' | 'ejs' | 'rhtml' | 'ini' | 'conf' | 'properties' | 'cfg' | 'directory' | 'gitattributes' | 'gitconfig' | 'gitmodules' | 'editorconfig' | 'repo' | 'java' | 'jav' | 'jsx' | 'js' | 'es6' | 'mjs' | 'cjs' | 'pac' | 'json' | 'bowerrc' | 'jscsrc' | 'webmanifest' | 'jsmap' | 'cssmap' | 'tsmap' | 'har' | 'jslintrc' | 'jsonld' | 'geojson' | 'ipynb' | 'vuerc' | 'jsonc' | 'eslintrc' | 'eslintrcjson' | 'jsfmtrc' | 'jshintrc' | 'swcrc' | 'hintrc' | 'babelrc' | 'jsonl' | 'ndjson' | 'codesnippets' | 'jl' | 'jmd' | 'sty' | 'cls' | 'bbx' | 'cbx' | 'tex' | 'ltx' | 'ctx' | 'bib' | 'less' | 'log' | 'lua' | 'mak' | 'mk' | 'mkd' | 'mdwn' | 'mdown' | 'markdown' | 'markdn' | 'mdtxt' | 'mdtext' | 'workbook' | 'm' | 'mm' | 'pl' | 'pm' | 'pod' | 't' | 'psgi' | 'raku' | 'rakumod' | 'rakutest' | 'rakudoc' | 'nqp' | 'p6' | 'pl6' | 'pm6' | 'php' | 'php4' | 'php5' | 'phtml' | 'ctp' | 'ps1' | 'psm1' | 'psd1' | 'pssc' | 'psrc' | 'py' | 'rpy' | 'pyw' | 'cpy' | 'gyp' | 'gypi' | 'pyi' | 'ipy' | 'pyt' | 'r' | 'rhistory' | 'rprofile' | 'rt' | 'cshtml' | 'razor' | 'rb' | 'rbx' | 'rjs' | 'gemspec' | 'rake' | 'ru' | 'erb' | 'podspec' | 'rbi' | 'rs' | 'scss' | 'sass' | 'shader' | 'sh' | 'bash' | 'bashrc' | 'bashaliases' | 'bashprofile' | 'bashlogin' | 'ebuild' | 'eclass' | 'profile' | 'bashlogout' | 'xprofile' | 'xsession' | 'xsessionrc' | 'zsh' | 'zshrc' | 'zprofile' | 'zlogin' | 'zlogout' | 'zshenv' | 'zshtheme' | 'fish' | 'ksh' | 'csh' | 'cshrc' | 'tcshrc' | 'yashrc' | 'yashprofile' | 'sql' | 'dsql' | 'swift' | 'ts' | 'cts' | 'mts' | 'tsx' | 'tsbuildinfo' | 'xml' | 'xsd' | 'ascx' | 'atom' | 'axml' | 'axaml' | 'bpmn' | 'cpt' | 'csl' | 'csproj' | 'csprojuser' | 'dita' | 'ditamap' | 'dtd' | 'ent' | 'mod' | 'dtml' | 'fsproj' | 'fxml' | 'iml' | 'isml' | 'jmx' | 'launch' | 'menu' | 'mxml' | 'nuspec' | 'opml' | 'owl' | 'proj' | 'props' | 'pt' | 'publishsettings' | 'pubxml' | 'pubxmluser' | 'rbxlx' | 'rbxmx' | 'rdf' | 'rng' | 'rss' | 'shproj' | 'storyboard' | 'targets' | 'tld' | 'tmx' | 'vbproj' | 'vbprojuser' | 'vcxproj' | 'vcxprojfilters' | 'wsdl' | 'wxi' | 'wxl' | 'wxs' | 'xaml' | 'xbl' | 'xib' | 'xlf' | 'xliff' | 'xpdl' | 'xul' | 'xoml' | 'xsl' | 'xslt' | 'yaml' | 'yml' | 'eyaml' | 'eyml' | 'cff' | 'yamltmlanguage' | 'yamltmpreferences' | 'yamltmtheme' | 'winget' | 'txt' | 'csv' | 'tsv' | 'jpeg' | 'jpg' | 'png' | 'gif' | 'svg' | 'webp' | 'avif' | 'bmp' | 'ico' | 'tiff' | 'tif' | 'heic' | 'heif' | 'tar' | 'targz' | 'tgz' | 'gz' | 'bz2' | 'tarbz2' | 'tbz2' | 'z' | 'tarz' | 'lz' | 'tarlz' | 'xz' | 'tarxz' | 'txz' | 'lzma' | 'tarlzma' | 'rar' | 'sevenz' | 'zst' | 'tarzst' | 'tzst' | 'zip' | 'exe' | 'msi' | 'dll' | 'bat' | 'cmd' | 'com' | 'appimage' | 'app' | 'bin' | 'deb' | 'rpm' | 'apk' | 'dmg' | 'pkg' | 'crx' | 'xpi' | 'mp3' | 'wav' | 'ogg' | 'flac' | 'aac' | 'm4a' | 'wma' | 'mid' | 'midi' | 'mp4' | 'mkv' | 'webm' | 'avi' | 'mov' | 'wmv' | 'mpg' | 'mpeg' | 'm4v' | 'flv' | 'f4v' | 'threegp' | 'ttf' | 'otf' | 'woff' | 'woff2' | 'eot' | 'rtf' | 'odt' | 'ods' | 'odp' | 'odg' | 'odf' | 'epub' | 'mobi' | 'azw' | 'azw3' | 'djvu' | 'xls' | 'xlsm' | 'ppt' | 'doc' | 'pptx' | 'xlsx' | 'db' | 'sqlite' | 'sqlite3' | 'mdb' | 'accdb' | 'dbf' | 'plist' | 'toml' | 'env' | 'dot' | 'gv' | 'torrent' | 'ics' | 'vcf' | 'ai' | 'eps' | 'ps' | 'dxf' | 'dwg' | 'fig' | 'psd' | 'psb' | 'stl' | 'obj' | 'fbx' | 'blend' | 'dae' | 'threeds' | 'gltf' | 'glb' | 'vhd' | 'vhdx' | 'vmdk' | 'ova' | 'ovf' | 'iso' | 'img' | 'swf';
 
 /**
  * A `provider/model` id every user may request without professional features.
@@ -1231,6 +1466,25 @@ export type ImportEntity = {
 };
 
 /**
+ * Error body for a request the caller can fix.
+ */
+export type ImportErrorBody = {
+    /**
+     * What to do about it.
+     */
+    code: ImportErrorCode;
+    /**
+     * The explanation.
+     */
+    error: string;
+};
+
+/**
+ * Why an import request could not go ahead, for the caller to act on.
+ */
+export type ImportErrorCode = 'sharing_required' | 'not_connected' | 'not_ready';
+
+/**
  * What an imported item is in its source system. Each source has its own
  * kinds; a Notion database and a Notion page, or a Linear project and a
  * Linear issue, are tracked and deduplicated separately.
@@ -1380,6 +1634,16 @@ export type LinearIssueMeta = {
  * Defines who can access an item through its share link.
  */
 export type LinkShare = 'PUBLIC' | 'TEAM';
+
+/**
+ * A database's syncs.
+ */
+export type ListDatabaseSyncsResponse = {
+    /**
+     * Oldest first.
+     */
+    syncs: Array<DatabaseSync>;
+};
 
 export type MacroUserIdStr = string;
 
@@ -1882,6 +2146,11 @@ export type NotionReviewOmissionCount = {
 export type NotionReviewOmissionKind = 'left_out' | 'excluded' | 'by_hand';
 
 /**
+ * Who a Notion workspace import shares what it writes with.
+ */
+export type NotionSharing = 'team' | 'personal' | 'ai';
+
+/**
  * A first-tab choice when Notion omitted the view from a reference.
  */
 export type NotionTabChoice = {
@@ -1953,6 +2222,16 @@ export type NotionViewChangeKind = 'filter' | 'layout' | 'sort' | 'visibility' |
  */
 export type OnboardingRow = {
     /**
+     * The MCP client that led setup (its registered name, e.g.
+     * `claude-code`), when known.
+     */
+    agent_client?: string | null;
+    /**
+     * When the person's own AI agent took over setup over MCP. `Some` means
+     * the account is agent-led: it skips the web flow.
+     */
+    agent_led_at?: string | null;
+    /**
      * When the flow completed, if it has.
      */
     completed_at?: string | null;
@@ -2011,6 +2290,18 @@ export type PatchChatRequest = {
      */
     projectId?: string | null;
     sharePermission?: null | UpdateSharePermissionRequestV2;
+};
+
+/**
+ * Body for planning a workspace import.
+ */
+export type PlanWorkspaceImportRequest = {
+    /**
+     * Notion only: page or database URLs (or ids) to import, each with
+     * everything under it. Empty plans everything the connection can see.
+     */
+    roots?: Array<string>;
+    sharing?: null | NotionSharing;
 };
 
 /**
@@ -3417,6 +3708,10 @@ export type CallToolErrors = {
      */
     400: string;
     /**
+     * A program asked to run the call; only the user approves it
+     */
+    403: string;
+    /**
      * Tool call not found
      */
     404: string;
@@ -3777,6 +4072,216 @@ export type GenerateDatabaseQueryResponses = {
 };
 
 export type GenerateDatabaseQueryResponse = GenerateDatabaseQueryResponses[keyof GenerateDatabaseQueryResponses];
+
+export type CreateSyncedDatabaseData = {
+    body: CreateDatabaseSyncRequest;
+    path?: never;
+    query?: never;
+    url: '/databases/syncs';
+};
+
+export type CreateSyncedDatabaseErrors = {
+    /**
+     * Missing or invalid credentials
+     */
+    401: ErrorResponse;
+    /**
+     * The source was not found, or the connection may not read it
+     */
+    404: ErrorResponse;
+    /**
+     * The source is not connected, or the id names another sync
+     */
+    409: ErrorResponse;
+    500: ErrorResponse;
+    /**
+     * The source could not be read
+     */
+    502: ErrorResponse;
+};
+
+export type CreateSyncedDatabaseError = CreateSyncedDatabaseErrors[keyof CreateSyncedDatabaseErrors];
+
+export type CreateSyncedDatabaseResponses = {
+    201: DatabaseSync;
+};
+
+export type CreateSyncedDatabaseResponse = CreateSyncedDatabaseResponses[keyof CreateSyncedDatabaseResponses];
+
+export type ListDatabaseSyncSourcesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/databases/syncs/sources';
+};
+
+export type ListDatabaseSyncSourcesErrors = {
+    /**
+     * Missing or invalid credentials
+     */
+    401: ErrorResponse;
+    500: ErrorResponse;
+    /**
+     * Notion could not be read
+     */
+    502: ErrorResponse;
+};
+
+export type ListDatabaseSyncSourcesError = ListDatabaseSyncSourcesErrors[keyof ListDatabaseSyncSourcesErrors];
+
+export type ListDatabaseSyncSourcesResponses = {
+    200: DatabaseSyncSources;
+};
+
+export type ListDatabaseSyncSourcesResponse = ListDatabaseSyncSourcesResponses[keyof ListDatabaseSyncSourcesResponses];
+
+export type ListDatabaseSyncsData = {
+    body?: never;
+    path: {
+        /**
+         * Database id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/databases/{id}/syncs';
+};
+
+export type ListDatabaseSyncsErrors = {
+    /**
+     * Missing or invalid credentials
+     */
+    401: ErrorResponse;
+    /**
+     * No edit access to the database
+     */
+    403: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type ListDatabaseSyncsError = ListDatabaseSyncsErrors[keyof ListDatabaseSyncsErrors];
+
+export type ListDatabaseSyncsResponses = {
+    200: ListDatabaseSyncsResponse;
+};
+
+export type ListDatabaseSyncsResponse2 = ListDatabaseSyncsResponses[keyof ListDatabaseSyncsResponses];
+
+export type CreateDatabaseSyncData = {
+    body: CreateDatabaseSyncRequest;
+    path: {
+        /**
+         * Database id
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/databases/{id}/syncs';
+};
+
+export type CreateDatabaseSyncErrors = {
+    /**
+     * Missing or invalid credentials
+     */
+    401: ErrorResponse;
+    /**
+     * No edit access to the database
+     */
+    403: ErrorResponse;
+    /**
+     * The source was not found, or the connection may not read it
+     */
+    404: ErrorResponse;
+    /**
+     * The source is not connected, or the id names another sync
+     */
+    409: ErrorResponse;
+    500: ErrorResponse;
+    /**
+     * The source could not be read
+     */
+    502: ErrorResponse;
+};
+
+export type CreateDatabaseSyncError = CreateDatabaseSyncErrors[keyof CreateDatabaseSyncErrors];
+
+export type CreateDatabaseSyncResponses = {
+    201: DatabaseSync;
+};
+
+export type CreateDatabaseSyncResponse = CreateDatabaseSyncResponses[keyof CreateDatabaseSyncResponses];
+
+export type DeleteDatabaseSyncData = {
+    body?: never;
+    path: {
+        /**
+         * Database id
+         */
+        id: string;
+        /**
+         * Sync id
+         */
+        sync_id: string;
+    };
+    query?: never;
+    url: '/databases/{id}/syncs/{sync_id}';
+};
+
+export type DeleteDatabaseSyncErrors = {
+    /**
+     * Missing or invalid credentials
+     */
+    401: ErrorResponse;
+    /**
+     * No edit access to the database
+     */
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type DeleteDatabaseSyncError = DeleteDatabaseSyncErrors[keyof DeleteDatabaseSyncErrors];
+
+export type DeleteDatabaseSyncResponses = {
+    204: void;
+};
+
+export type DeleteDatabaseSyncResponse = DeleteDatabaseSyncResponses[keyof DeleteDatabaseSyncResponses];
+
+export type RunDatabaseSyncData = {
+    body?: never;
+    path: {
+        /**
+         * Database id
+         */
+        id: string;
+        /**
+         * Sync id
+         */
+        sync_id: string;
+    };
+    query?: never;
+    url: '/databases/{id}/syncs/{sync_id}/run';
+};
+
+export type RunDatabaseSyncErrors = {
+    /**
+     * Missing or invalid credentials
+     */
+    401: ErrorResponse;
+    /**
+     * No edit access to the database
+     */
+    403: ErrorResponse;
+    404: ErrorResponse;
+    500: ErrorResponse;
+};
+
+export type RunDatabaseSyncError = RunDatabaseSyncErrors[keyof RunDatabaseSyncErrors];
+
+export type RunDatabaseSyncResponses = {
+    202: unknown;
+};
 
 export type DecisionsData = {
     body: DecisionRequest;
@@ -4211,6 +4716,41 @@ export type CancelWorkspaceHandlerResponses = {
 };
 
 export type CancelWorkspaceHandlerResponse = CancelWorkspaceHandlerResponses[keyof CancelWorkspaceHandlerResponses];
+
+export type PlanWorkspaceHandlerData = {
+    body: PlanWorkspaceImportRequest;
+    path: {
+        source: ImportSource;
+    };
+    query?: never;
+    url: '/import/workspaces/{source}/plan';
+};
+
+export type PlanWorkspaceHandlerErrors = {
+    /**
+     * Not a source planned here (Slack, HubSpot), a root that is not a Notion id, or roots on a Linear or Jira import
+     */
+    400: unknown;
+    /**
+     * Sharing must be chosen, or the source is not connected
+     */
+    409: ImportErrorBody;
+    /**
+     * Internal server error
+     */
+    500: unknown;
+};
+
+export type PlanWorkspaceHandlerError = PlanWorkspaceHandlerErrors[keyof PlanWorkspaceHandlerErrors];
+
+export type PlanWorkspaceHandlerResponses = {
+    /**
+     * Where planning stands
+     */
+    200: NotionImportReport;
+};
+
+export type PlanWorkspaceHandlerResponse = PlanWorkspaceHandlerResponses[keyof PlanWorkspaceHandlerResponses];
 
 export type ConnectorOauthCallbackData = {
     body?: never;

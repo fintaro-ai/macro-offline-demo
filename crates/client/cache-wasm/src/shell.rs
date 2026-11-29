@@ -46,6 +46,7 @@ mod authority;
 mod calendar;
 mod people;
 mod salvage;
+mod sync;
 #[cfg(test)]
 mod test;
 #[cfg(test)]
@@ -158,6 +159,12 @@ struct JsQueryRegistration {
 struct JsWriteResult {
     #[serde(skip_serializing_if = "Option::is_none")]
     unchanged_views: Option<Vec<String>>,
+    /// How long proving `unchanged_views` took, whether or not it succeeded.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    proof_ms: Option<f64>,
+    /// Set when the proof ran and failed, so every view reads again.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    proof_failed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     field_changes: Option<Vec<cache_core::field_changes::RecordFieldChange>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -540,6 +547,8 @@ enum JsRollbackOptimisticWriteResult {
 fn js_write_result(result: WriteResult, ops: &OpInterner) -> JsWriteResult {
     JsWriteResult {
         unchanged_views: None,
+        proof_ms: None,
+        proof_failed: false,
         field_changes: result.field_changes,
         identity_errors: result.identity_errors,
         unwritable_response: result.unwritable_response,
@@ -568,6 +577,8 @@ struct CacheState {
     scope: String,
     hot_capacity: Option<u32>,
     reset_required: bool,
+    /// The streamed sync run in progress, if any (one per database).
+    sync_run: Option<cache_core::sync::SyncRun>,
     /// A hydrate whose projections were computed and whose write is still to
     /// run (`prepareHydrate`, then `commitHydrate`).
     prepared_hydrate: Option<PreparedHydrate>,
@@ -893,6 +904,20 @@ impl CacheState {
         result: Result<T, EngineError<TursoStorageError>>,
     ) -> Result<T, JsValue> {
         result.map_err(|error| self.engine_error(error))
+    }
+
+    fn projection_failure(
+        &mut self,
+        failure: soup_filter_cache_adapter::host_projections::ProjectionFailure<TursoStorageError>,
+    ) -> JsValue {
+        use soup_filter_cache_adapter::host_projections::ProjectionFailure;
+        match failure {
+            ProjectionFailure::Engine(error) => self.engine_error(error),
+            ProjectionFailure::Adapter(error) => err_js(error),
+            ProjectionFailure::Passes(WritePassError::Notification(error)) => err_js(error),
+            ProjectionFailure::Passes(WritePassError::Projection(error))
+            | ProjectionFailure::Projection(error) => self.mail_projection_error(error),
+        }
     }
 
     fn mail_projection_error(&mut self, error: MailProjectionError<TursoStorageError>) -> JsValue {
@@ -1360,6 +1385,7 @@ async fn open_cache_inner(
                 scope,
                 hot_capacity,
                 reset_required: false,
+                sync_run: None,
                 prepared_hydrate: None,
                 #[cfg(test)]
                 projection_reads: 0,
@@ -2015,6 +2041,21 @@ impl CacheEngine {
         })
     }
 
+    /// Flushes the WAL when a COMMIT appended to it since the last flush, so
+    /// every write so far survives an OS crash or power loss. Cache COMMITs
+    /// do not flush; the worker calls this once writes go quiet and before it
+    /// lets the database go. Resolves to whether it flushed.
+    #[wasm_bindgen(js_name = flushWal)]
+    pub fn flush_wal(&self) -> js_sys::Promise {
+        let state = self.state.clone();
+        future_to_promise(async move {
+            let mut state = state.lock().await;
+            let result = turso_storage(state.engine_mut()?.storage()).flush_wal();
+            let flushed = state.engine_result(result.map_err(EngineError::Storage))?;
+            Ok(JsValue::from_bool(flushed))
+        })
+    }
+
     /// Returns the current in-memory cache revision as an unsigned decimal string.
     #[wasm_bindgen(js_name = currentRevision)]
     pub fn current_revision(&self) -> js_sys::Promise {
@@ -2274,6 +2315,8 @@ impl CacheEngine {
                             .map(|revision| revision.parse::<cache_core::revision::CacheRevision>())
                             .transpose()
                             .map_err(err_js)?;
+                        let row =
+                            soup_filter_cache_adapter::channel_list_row::live_row_shape(live.row);
                         let result = state
                             .engine_mut()?
                             .read_live_query(
@@ -2282,6 +2325,7 @@ impl CacheEngine {
                                     query,
                                     baseline,
                                     selection,
+                                    row,
                                 },
                                 since,
                             )
@@ -2450,8 +2494,21 @@ impl CacheEngine {
                 }
             };
             let result = state.engine_result(result)?;
-
-            to_js(&js_write_result(result, &ops.borrow()))
+            let mut written = js_write_result(result, &ops.borrow());
+            // The live views this write left as they were, which a hydrate
+            // already reports, so their readers skip a read. Optional: a
+            // failed proof leaves every view to read again.
+            if written.revision_advanced
+                && !written.reset
+                && let Ok(engine) = state.engine_mut()
+            {
+                let started = crate::query_telemetry::now_ms();
+                let proof = engine.unchanged_observed_windows().await;
+                written.proof_failed = proof.is_err();
+                written.unchanged_views = proof.ok();
+                written.proof_ms = Some(crate::query_telemetry::now_ms() - started);
+            }
+            to_js(&written)
         })
     }
 
@@ -2596,6 +2653,7 @@ impl CacheEngine {
         client_metadata: JsValue,
         uncertain_calendar_event_keys: JsValue,
         generation: Option<String>,
+        task_dependency_recipe: JsValue,
     ) -> js_sys::Promise {
         let state = self.state.clone();
         let ops = self.ops.clone();
@@ -2625,6 +2683,12 @@ impl CacheEngine {
             let empty = serde_json::json!({});
             let projection_data = if admitted { &data } else { &empty };
 
+            let task_dependency_recipe: Option<cache_core::task_dependency::TaskDependencyRecipe> =
+                if task_dependency_recipe.is_null() || task_dependency_recipe.is_undefined() {
+                    None
+                } else {
+                    Some(serde_wasm_bindgen::from_value(task_dependency_recipe).map_err(err_js)?)
+                };
             let link_patches: Vec<OptimisticLinkPatch> = parse_vec(link_patches)?;
             let revalidations: Vec<QueryRevalidation> = parse_vec(revalidations)?;
             let identity_bindings: Vec<cache_core::identity::IdentityBinding> =
@@ -2694,6 +2758,7 @@ impl CacheEngine {
             };
             let origin = origin_op_id.map(|name| ops.borrow_mut().intern(&name));
             let input = BeginOptimisticWrite {
+                task_dependency_recipe: task_dependency_recipe.as_ref(),
                 client_metadata: client_metadata.as_ref(),
                 uuid: &uuid,
                 query: &query,
@@ -3188,6 +3253,8 @@ impl CacheEngine {
         future_to_promise(async move {
             let mut state = state.lock().await;
             state.forget_prepared_projections();
+            // A run's saved state goes with the records it described.
+            state.sync_run = None;
             let forgotten = salvage::forget(&state.sidecar).await;
             let result = state.engine_mut()?.clear().await;
             let revision = state.engine_result(result)?;
@@ -3216,6 +3283,8 @@ impl CacheEngine {
                     closed_js_error()
                 }
             })?;
+            // A run's saved state goes with the database it described.
+            state.sync_run = None;
             let scope = state.scope.clone();
             let hot_capacity = state.hot_capacity;
             let owner = match discard_storage(engine.into_storage(), &state.sidecar).await {
@@ -3260,6 +3329,7 @@ impl CacheEngine {
                     closed_js_error()
                 }
             })?;
+            state.sync_run = None;
             let closed =
                 close_storage(&state.scope, engine.into_storage(), state.reset_required).await;
             let owner = match closed {

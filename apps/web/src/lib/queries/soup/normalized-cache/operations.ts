@@ -14,10 +14,11 @@ import {
   type QueryKey,
 } from '@tanstack/solid-query';
 import { isAfter } from 'date-fns';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 import { queryClient } from '../../client';
 import { soupQueryExcludesDone } from '../excludes-done';
 import { refreshActiveGraphqlSoupQueries } from '../graphql/active-queries';
+import { admitsCreatedEntity } from '../graphql/mail-list-revalidation';
 import type { SoupAstItemsPage } from '../items';
 import { soupKeys } from '../keys';
 import {
@@ -149,12 +150,13 @@ function updateSoupEntity<T extends SoupEntityTag>(
   };
 }
 
-/** Apply a row read from the server to every list holding it, without
- * cancelling a list revalidation it may accompany. */
+/** Apply a server row to every list holding it. A realtime push cancels older
+ * reads of those lists; ordinary hydration preserves its accompanying read. */
 export function hydrateSoupEntity<T extends SoupEntityTag>(
-  partial: SoupEntityPartial<T>
+  partial: SoupEntityPartial<T>,
+  cancelRefetches = false
 ): void {
-  updateSoupEntity(partial, false);
+  updateSoupEntity(partial, cancelRefetches);
 }
 
 export function getSoupEntityById(entityId: string): SoupApiItem | undefined {
@@ -276,18 +278,32 @@ export function invalidateSoupQueriesReferencing(ids: string[]): void {
 }
 
 /** Mark every soup list query stale. Use `invalidateSoupEntity` when the entity ID is known. */
-export function invalidateAllSoup(): void {
+export function invalidateAllSoup(
+  refetchType: 'active' | 'none' = 'active'
+): void {
+  // Gateway hints mark REST caches stale without bypassing mounted readers'
+  // paging gates. GraphQL readers maintain their records through the live cache.
+  const options = {
+    refetchType,
+    predicate:
+      refetchType === 'none'
+        ? (query: Query) => !query.queryKey.includes('graphql')
+        : undefined,
+  };
   queryClient.invalidateQueries({
     queryKey: soupKeys.items._def,
+    ...options,
   });
   queryClient.invalidateQueries({
     queryKey: soupKeys.astItems._def,
+    ...options,
   });
   // Expanded single-group caches back grouped views' rows (mail/inbox group
   // by date); leaving them stale keeps removed rows hidden even after their
   // parent queries refetch.
   queryClient.invalidateQueries({
     queryKey: soupKeys.groupedGroup._def,
+    ...options,
   });
 }
 
@@ -297,16 +313,11 @@ export function hasSoupEntity(entityId: string): boolean {
 
 /** Channels nest the id under `data.channel.id`; call records under `data.callId`. */
 export function getSoupItemId(item: SoupApiItem): string {
-  switch (item.tag) {
-    case 'channel':
-      return item.data.channel.id;
-    case 'call':
-      return item.data.callId;
-    case 'channelThread':
-      return item.data.id;
-    default:
-      return item.data.id;
-  }
+  return match(item)
+    .with({ tag: 'channel' }, ({ data }) => data.channel.id)
+    .with({ tag: 'call' }, ({ data }) => data.callId)
+    .with({ data: { id: P.string } }, ({ data }) => data.id)
+    .exhaustive(() => '');
 }
 
 /**
@@ -748,7 +759,10 @@ export async function refetchSoupEntity(
   if (entityType === 'team') return;
 
   if (options?.refreshGraphql) {
-    fireAndForget(refreshActiveGraphqlSoupQueries(), 'soup-normalized-cache');
+    fireAndForget(
+      refreshActiveGraphqlSoupQueries({ where: admitsCreatedEntity }),
+      'soup-normalized-cache'
+    );
   }
 
   // GraphQL lists never read this cache, so a miss means no REST list shows
@@ -1049,6 +1063,7 @@ function getSearchResultId(result: UnifiedSearchResponseItem): string {
     .with({ type: 'company' }, (r) => r.id)
     .with({ type: 'calendarEvent' }, (r) => r.id)
     .with({ type: 'agentSession' }, (r) => r.id)
+    .with({ type: 'databaseRow' }, (r) => r.row_id)
     .exhaustive(() => '');
 }
 

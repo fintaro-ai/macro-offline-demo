@@ -4,6 +4,7 @@ import {
   TraceFlow,
   usePending,
 } from '@app/observability/flow';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui';
 import {
@@ -133,6 +134,8 @@ type FormPageProps = {
   preview: Pick<Preview, 'trackWrites' | 'trackLayout'>;
   onTabChange: (tab: FormTab) => void;
   onOpenDatabase: (databaseId: string) => void;
+  /** The host's entry in the Build tab until the form has a question: its tutorial. */
+  signpost?: Component;
   onOpenShare: () => void;
   onTrashed: () => void;
 };
@@ -170,6 +173,7 @@ function EditorPanels(
       active={props.tab === 'build'}
       trackWrites={props.preview.trackWrites}
       onOpenDatabase={props.onOpenDatabase}
+      signpost={props.signpost}
     />
   );
   const sharing = (
@@ -249,7 +253,10 @@ export function FormPageView(props: FormPageProps) {
                 }
                 fallback={
                   <div
-                    ref={respondScroll}
+                    ref={(element) => {
+                      respondScroll = element;
+                      followContentInsetBottom(element);
+                    }}
                     class="h-full min-h-0 overflow-y-auto touch:pb-(--mobile-content-inset-bottom)"
                   >
                     <RespondView

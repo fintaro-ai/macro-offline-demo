@@ -101,6 +101,7 @@ export function onlyToolLookups(parts: readonly AssistantMessagePart[]) {
  */
 const STANDALONE_TOOLS: ReadonlySet<string> = new Set([
   'CreateCalendarEvent',
+  'StartAgentSession',
   'DispatchCodingAgent',
   'DisplayResults',
   'GenerateImage',

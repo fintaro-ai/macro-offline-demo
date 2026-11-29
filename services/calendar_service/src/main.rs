@@ -3,6 +3,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context;
+use app_service_url::AppServiceUrl;
+use auth_service_url::AuthServiceUrl;
 use calendar_events::outbound::gateway_refresh::GatewayCalendarRefresh;
 use calendar_events::{
     domain::{mutations::CalendarMutationServiceImpl, service::CalendarService},
@@ -16,6 +18,8 @@ use calendar_service::calendar_ratelimit::CalendarRateLimiter;
 use calendar_service::calendar_reauth::LinkManagerReauthNotifier;
 use calendar_service::calendar_tokens::CalendarTokenProviderAdapter;
 use calendar_service::config::{Config, calendar_watch_config};
+use connection_gateway_url::ConnectionGatewayUrl;
+use document_storage_service_url::DocumentStorageServiceUrl;
 use macro_auth::middleware::decode_jwt::JwtValidationArgs;
 use macro_authorization::{
     InternalAuthConfig, MacroAuthJwtValidator, MacroAuthorizationState,
@@ -24,9 +28,6 @@ use macro_authorization::{
 use macro_entrypoint::MacroEntrypoint;
 use macro_env::Environment;
 use macro_event_broker::{KafkaEventPublisher, MacroEventBrokerService};
-use macro_service_urls::{
-    AppServiceUrl, AuthServiceUrl, ConnectionGatewayUrl, DocumentStorageServiceUrl,
-};
 use sqlx::postgres::PgPoolOptions;
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
@@ -106,7 +107,7 @@ async fn main() -> anyhow::Result<()> {
     let macro_event_broker = MacroEventBrokerService::new(
         KafkaEventPublisher::new(config.kafka_brokers.as_ref())
             .context("failed to create kafka event publisher")?,
-        event_broker_tracker.clone(),
+        macro_event_broker::TrackedSpawner::new(event_broker_tracker.clone()),
     );
 
     // Refreshes follow a committed write, so they share the broker's
@@ -148,6 +149,9 @@ async fn main() -> anyhow::Result<()> {
         ),
         calendar_events::domain::changes::CalendarChangeLogRetention::new(
             PgCalendarRepository::new(db.clone()),
+        ),
+        messages::domain::changes::ChannelChangeLogRetention::new(
+            messages::outbound::pg_message_repo::PgMessageRepository::new(db.clone()),
         ),
         config.calendar_sync_enabled,
         worker_cancellation_token.clone(),
@@ -207,16 +211,17 @@ async fn main() -> anyhow::Result<()> {
             config.calendar_team_sharing_enabled,
         ),
     );
-    let outlook_provider = email_api_client::OutlookApiClientRepository::with_gate(Arc::new(
-        email_api_client::outbound::microsoft_gate::RedisMicrosoftRequestGate::new(
+    let outlook_provider =
+        email_api_client_outbound::OutlookApiClientRepository::with_gate(Arc::new(
+            email_api_client_outbound::microsoft_gate::RedisMicrosoftRequestGate::new(
+                redis_conn.clone(),
+                email_api_client_outbound::microsoft_gate::RequestBudget::Live,
+            ),
+        ))?
+        .with_rejected_token_refresh(Arc::new(CalendarTokenProviderAdapter::new(
             redis_conn.clone(),
-            email_api_client::outbound::microsoft_gate::RequestBudget::Live,
-        ),
-    ))?
-    .with_rejected_token_refresh(Arc::new(CalendarTokenProviderAdapter::new(
-        redis_conn.clone(),
-        Arc::new(auth_service_client.clone()),
-    )));
+            Arc::new(auth_service_client.clone()),
+        )));
     let outlook_loops = config.outlook_loops();
     tracing::info!(
         outlook_sync = outlook_loops.sync,
@@ -318,22 +323,30 @@ async fn main() -> anyhow::Result<()> {
             config.internal_api_key.to_string(),
         ),
     );
-    let scheduling_service = Arc::new(calendar_scheduling::domain::service::Service::new(
-        calendar_scheduling::outbound::postgres::PostgresRepository::new(db.clone()),
-        calendar_scheduling::outbound::macro_services::MacroCalendars::with_meeting_links(
-            calendar_service.clone(),
-            calendar_mutation_service.clone(),
-            meeting_links.clone(),
-            match config.environment {
-                Environment::Production => Some("https://macro.com".into()),
-                Environment::Develop => Some("https://dev.macro.com".into()),
-                Environment::Local => None,
-            },
+    let scheduling_service = Arc::new(
+        calendar_scheduling::domain::service::Service::new(
+            calendar_scheduling::outbound::postgres::PostgresRepository::new(db.clone()),
+            calendar_scheduling::outbound::macro_services::MacroCalendars::with_meeting_links(
+                calendar_service.clone(),
+                calendar_mutation_service.clone(),
+                meeting_links.clone(),
+                match config.environment {
+                    Environment::Production => Some("https://macro.com".into()),
+                    Environment::Develop => Some("https://dev.macro.com".into()),
+                    Environment::Local => None,
+                },
+            ),
+            calendar_scheduling::outbound::macro_services::MacroDirectory(
+                teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
+            ),
+        )
+        .with_attendance_source(
+            calendar_scheduling::outbound::attendance::MacroCallAttendance::new(
+                call::outbound::meeting_attendance::PgMeetingAttendanceReader::new(db.clone()),
+                reqwest::Url::parse(AppServiceUrl::new()?.as_str())?,
+            ),
         ),
-        calendar_scheduling::outbound::macro_services::MacroDirectory(
-            teams::outbound::team_repo::TeamRepositoryImpl::new(db.clone()),
-        ),
-    ));
+    );
     if config.calendar_sync_enabled {
         worker_tracker.spawn(scheduling_recovery::run(
             scheduling_service.clone(),
@@ -341,7 +354,8 @@ async fn main() -> anyhow::Result<()> {
         ));
     }
     let api_result = calendar_service::api::setup_and_serve(ApiContext {
-        correlation: agent_correlation::inbound::CorrelationState::new(db.clone(), jwt_args),
+        correlation: agent_correlation::inbound::CorrelationState::new(db.clone(), jwt_args)
+            .serving(&["calendar"]),
         config: Arc::new(config),
         authorization_state,
         calendar_service,

@@ -8,6 +8,7 @@ import type {
   RoutineSuggestions,
 } from '@service-scheduled-action/generated/schemas';
 import { type Accessor, createContext, useContext } from 'solid-js';
+import type { AppHandoff } from '../core/app-handoff';
 import type { CheckoutTerms } from '../core/checkout';
 import type { EmailAccount } from '../core/email-accounts';
 import type {
@@ -42,7 +43,7 @@ export type OnboardingRecord = {
   suggestedTeamDomain: string | undefined;
 };
 
-export type InboxProvider = 'google' | 'microsoft';
+export type InboxProvider = 'google' | 'microsoft' | 'imap';
 
 export type EmailAccountsSource = {
   accounts: Accessor<Loadable<readonly EmailAccount[]>>;
@@ -77,12 +78,20 @@ export type ConnectedToolsSource = {
   retry(): void;
 };
 
-export type Team = { name: string };
+export type Team = {
+  name: string;
+  /** The viewer created (owns) this team. */
+  owned: boolean;
+};
 export type TeamInvite = { id: string; invitedBy: string };
+/** The team that lets people on the viewer's email domain join. */
+export type DomainTeam = { name: string };
 
 export type TeamDirectorySource = {
   teams: Accessor<Loadable<readonly Team[]>>;
   invites: Accessor<Loadable<readonly TeamInvite[]>>;
+  /** Null when no team lets people on the viewer's email domain join. */
+  domainTeam: Accessor<Loadable<DomainTeam | null>>;
   /** At most PREFILL_CAP same-domain invite suggestions, not a contact catalog. */
   contacts: Accessor<Loadable<readonly string[]>>;
   retry(): void;
@@ -122,7 +131,16 @@ export type OnboardingContext = {
    * user may connect an Outlook inbox. False until both are known.
    */
   createOutlookAvailability(): Accessor<boolean>;
+  /** Verified sign-in address offered for IMAP enrollment. */
+  createImapSuggestion(): Accessor<string | undefined>;
   createToolCatalog(): ToolCatalogSource;
+  /**
+   * Recent message counts per sender domain across the viewer's own inboxes,
+   * read live from the mail provider: onboarding runs before the backfill.
+   */
+  createSenderDomainCounts(
+    domains: readonly string[]
+  ): Accessor<Loadable<Readonly<Record<string, number>>>>;
   /**
    * Independent provider states. `poll` re-checks while connections change.
    */
@@ -147,6 +165,9 @@ export type OnboardingContext = {
   }): Promise<void>;
   /** Rejects on failure; the capability reports its own errors. */
   joinTeam(inviteId: string): Promise<void>;
+  /** Joins the viewer's domain team. Rejects on failure; the capability
+   * reports its own errors. */
+  joinDomainTeam(): Promise<void>;
   /**
    * Copies the viewer's team invite link, creating the link when the team has
    * none. Rejects on failure; the capability reports its own result.
@@ -197,11 +218,24 @@ export type OnboardingContext = {
    */
   startSuggestionGeneration(): void;
   createRoutinesStep(): RoutinesStepSource;
+  /**
+   * A one-time code that signs the native app into this session; it redeems
+   * only with the verifier behind the handoff's challenge. Undefined when it
+   * could not be minted.
+   */
+  mintAppSessionCode(handoff: AppHandoff): Promise<string | undefined>;
+  /**
+   * Signs this browser out in place and returns to sign-up, so another
+   * account can sign up or in. Reports its own failure.
+   */
+  signOut(): Promise<void>;
   /** Finishes a tutorial flag left behind by a completed onboarding record. */
   repairTutorial(): Promise<void>;
   applyAccent(color: string, viewerId: string): void;
   createGithubStars(): Accessor<number | undefined>;
   track: TrackOnboarding;
+  /** Reports a server-confirmed subscription from checkout to ad platforms. */
+  trackSubscriptionStarted(viewerId: string, tier: PaidPlanTier): void;
   notifyFailure(message: string): void;
 };
 

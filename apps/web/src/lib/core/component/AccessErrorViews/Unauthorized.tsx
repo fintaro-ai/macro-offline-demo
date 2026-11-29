@@ -12,7 +12,12 @@ import { openLoginModal } from '../TopBar/LoginButton';
  * phone sheet does not stretch to the full-page empty state.
  */
 export default function Unauthorized(
-  props: ParentProps<{ noun?: string; compact?: boolean }>
+  props: ParentProps<{
+    noun?: string;
+    compact?: boolean;
+    /** Name of the item, so a shared link says what it points at. */
+    itemName?: string;
+  }>
 ) {
   const currentUserEmail = useEmail();
 
@@ -24,8 +29,25 @@ export default function Unauthorized(
   });
 
   const title = () => `You don't have access to this ${props.noun ?? 'file'}`;
-  const description = () =>
+  const signedIn = () =>
     currentUserEmail() ? `Signed in as ${currentUserEmail()}` : undefined;
+  // Keep the description absent entirely when there is nothing to say, so the
+  // panel does not reserve its spacing for an empty paragraph.
+  const description = () =>
+    props.itemName || currentUserEmail() ? (
+      <>
+        <Show when={props.itemName}>
+          {(name) => (
+            <span class="line-clamp-3 block break-words font-medium text-ink">
+              {name()}
+            </span>
+          )}
+        </Show>
+        <Show when={signedIn()}>
+          {(line) => <span class="block">{line()}</span>}
+        </Show>
+      </>
+    ) : undefined;
 
   return (
     <Show
@@ -36,10 +58,8 @@ export default function Unauthorized(
           class="flex flex-col items-center py-6 text-center"
         >
           <h2 class="text-base font-semibold text-ink">{title()}</h2>
-          <Show when={description()}>
-            {(signedIn) => (
-              <p class="mt-3 text-sm/6 text-ink-muted">{signedIn()}</p>
-            )}
+          <Show when={signedIn()}>
+            {(line) => <p class="mt-3 text-sm/6 text-ink-muted">{line()}</p>}
           </Show>
           {props.children}
         </div>

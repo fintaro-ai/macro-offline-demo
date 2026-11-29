@@ -1,8 +1,8 @@
 //! Composition root of the search freshness probe: one probe per entity type,
 //! all acting as the probe user through the public gateway.
 
+use api_gateway_url::ApiGatewayUrl;
 use macro_entrypoint::{MacroEntrypoint, shutdown_signal};
-use macro_service_urls::ApiGatewayUrl;
 use search_freshness_probe::config::Config;
 use search_freshness_probe::domain::model::CrowdedPrefix;
 use search_freshness_probe::domain::ports::Rotation;

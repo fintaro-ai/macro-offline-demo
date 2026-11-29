@@ -18,8 +18,8 @@ async function copyToClipboard(text: string, confirmation: string) {
 
 /**
  * A pull request's "…" menu: the state changes it offers now (Merge only
- * once its checks pass, as on the header button), its GitHub link, and its
- * branch.
+ * once checks pass and no conflict is known, as on the header button), its
+ * GitHub link, and its branch.
  */
 export function usePrFileOperations(
   detail: Accessor<PrForeignEntityData | undefined>,
@@ -33,6 +33,7 @@ export function usePrFileOperations(
       .all()
       .filter((action) => !action.disabledReason)
       .map((action) => ({
+        group: 'state',
         label: action.label,
         icon: action.icon,
         action: action.run,
@@ -40,7 +41,7 @@ export function usePrFileOperations(
 
     operations.push(
       {
-        group: 'sharing',
+        group: 'copy',
         label: t('entityActions.copyGithubLink'),
         icon: Link,
         action: () =>
@@ -53,7 +54,7 @@ export function usePrFileOperations(
           ),
       },
       {
-        group: 'sharing',
+        group: 'open',
         label: t('entityActions.openOnGitHub'),
         icon: ArrowSquareOutIcon,
         action: () => openExternalUrl(githubUrl),
@@ -62,7 +63,7 @@ export function usePrFileOperations(
     const headBranch = data.headBranch;
     if (headBranch) {
       operations.push({
-        group: 'sharing',
+        group: 'copy',
         label: t('entityActions.copyBranchName'),
         icon: GitBranch,
         action: () =>

@@ -43,6 +43,11 @@ export interface CalendarSource {
   name: string;
   /** Semantic CSS color used for events from this source. */
   color: string;
+  /**
+   * Whether `color` is the person's own choice for this calendar, not the
+   * account default or the provider's.
+   */
+  hasCustomColor?: boolean;
   /** Connected inbox address, when the source came from a visible calendar. */
   emailAddress?: string;
   /** Connected inbox link that syncs this calendar, for grouping by account. */
@@ -156,10 +161,24 @@ export interface CalendarEvent {
   location?: string;
   /** Optional event description. */
   description?: string;
+  /**
+   * A task drawn on its due date. Absent on calendar events. The chip opens
+   * the task and is not an event the viewer can edit.
+   */
+  taskDue?: {
+    taskId: string;
+    completed: boolean;
+  };
 }
 
 /** Source id every teammate out-of-office event carries; hiding it hides the overlay. */
 export const TEAM_OOO_SOURCE_ID = 'team-ooo';
+
+/** Calendar id for due-date task chips, so they color as one source. */
+export const TASKS_SOURCE_ID = 'tasks';
+
+/** Swatch and chip color for due-date tasks. */
+export const TASKS_CALENDAR_COLOR = 'var(--color-success)';
 
 /** Google's default guest policy, for events Macro builds itself. */
 export const DEFAULT_GUEST_POLICY: GuestPolicy = {

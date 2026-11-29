@@ -20,13 +20,14 @@ import type { EntityFilters } from '@service-storage/generated/schemas/entityFil
 import type { Params } from '@service-storage/generated/schemas/params';
 import type { PostSoupAstRequestAllOf } from '@service-storage/generated/schemas/postSoupAstRequestAllOf';
 import type { PostSoupRequest } from '@service-storage/generated/schemas/postSoupRequest';
+import { until } from '@solid-primitives/promise';
 import {
   type InfiniteData,
   infiniteQueryOptions,
   type StaleTime,
   useInfiniteQuery,
 } from '@tanstack/solid-query';
-import { type Accessor, onCleanup } from 'solid-js';
+import { type Accessor, getOwner, onCleanup, runWithOwner } from 'solid-js';
 import type { QueryRevalidation } from '../../graphql-cache/exchange/optimistic';
 import { queryClient } from '../client';
 import { registerActiveGraphqlSoupQuery } from './graphql/active-queries';
@@ -64,6 +65,9 @@ export type SoupAstItemsQueryArgs = {
 
 export type SoupApiItemFilter = (item: SoupApiItem) => boolean;
 
+/** A Soup view's membership test for a mapped row, on GraphQL views. */
+export type SoupEntityFilter = (entity: EntityData) => boolean;
+
 export interface SoupItemsQueryOptions {
   networkPaused?: boolean;
   keepPreviousData?: boolean;
@@ -89,7 +93,7 @@ export interface SoupItemsQueryOptions {
   onBeforeGraphqlRefresh?: () => void;
   /**
    * The reader neither shows nor filters or sorts by notification or read
-   * state, so writes that change only that state skip reading it again.
+   * state, so it reads the lighter preview projection.
    */
   ignoresNotifications?: boolean;
 }
@@ -128,8 +132,13 @@ export type SoupAstItemsData = {
   /** Descending page coverage, independent of optimistic/local row membership. */
   oldestFetchedTimestamp?: number;
   groups: GroupMeta[] | undefined;
-  /** Raw API item pool. Only present when query is grouped. */
+  /** Raw REST item pool. Only present when a REST query is grouped. */
   itemsById?: SoupAstItemsGroupedPage['items'];
+  /**
+   * Every displayable GraphQL row's entity by row id (listed or not), for
+   * grouped views and cached Mail: the GraphQL counterpart of `itemsById`.
+   */
+  entitiesById?: Record<string, EntityData>;
 };
 
 type RestSoupAstItemsMeta = SoupItemsQueryOptions['meta'];
@@ -369,6 +378,8 @@ export type SoupAstItemsQuery = {
   resetToInitialPage(): void;
   /** Forces the selected transport to refetch from the network. */
   refresh(): Promise<void>;
+  /** Cache-maintained heads are bounded; other readers reload their chain. */
+  refreshHead(): Promise<void>;
 };
 
 /**
@@ -395,6 +406,10 @@ export function useSoupAstItemsQuery(
   args: Accessor<SoupAstItemsQueryArgs>,
   options?: Accessor<SoupItemsQueryOptions>
 ): SoupAstItemsQuery {
+  const owner = getOwner();
+  const lifetime = new AbortController();
+  let automaticRestRefresh: Promise<void> | undefined;
+  onCleanup(() => lifetime.abort());
   const queryEnabled = () => options?.().enabled !== false;
   const graphqlRequested = () => args().transport !== 'rest';
 
@@ -410,6 +425,9 @@ export function useSoupAstItemsQuery(
       localReconciliation: options?.().graphqlLocalReconciliation,
       showSupportedForeignEntities: options?.().showSupportedForeignEntities,
       staleTime: graphqlStaleTime(options?.().staleTime),
+      // As the registry refresh below does: a read of the flat list replaces
+      // pages the caller loaded beside it.
+      beforeNetworkRevalidation: options?.().onBeforeGraphqlRefresh,
     })
   );
   const graphqlGroupedQuery = createGraphqlGroupedSoupAstItemsQuery(
@@ -465,7 +483,6 @@ export function useSoupAstItemsQuery(
       }),
       // Grouped lists don't report it yet, so writes still read them again.
       cacheMaintained: () => activeGraphqlQuery().cacheMaintained?.() ?? false,
-      ignoresNotifications: () => options?.().ignoresNotifications ?? false,
     })
   );
 
@@ -570,6 +587,8 @@ export function useSoupAstItemsQuery(
       if (usesGraphql()) {
         await activeGraphqlQuery().fetchNextPage();
       } else {
+        if (automaticRestRefresh)
+          await Promise.allSettled([automaticRestRefresh]);
         await restQuery.fetchNextPage();
       }
     },
@@ -577,6 +596,8 @@ export function useSoupAstItemsQuery(
       if (usesGraphql()) {
         await activeGraphqlQuery().refresh();
       } else {
+        if (automaticRestRefresh)
+          await Promise.allSettled([automaticRestRefresh]);
         await restQuery.refetch();
       }
     },
@@ -587,10 +608,37 @@ export function useSoupAstItemsQuery(
       graphqlGroupedQuery.resetToInitialPage();
       if (!usesGraphql()) resetRestToInitialPage();
     },
+    async refreshHead() {
+      if (!queryEnabled()) return;
+      if (usesGraphql()) {
+        const reader = activeGraphqlQuery();
+        if (reader.refreshHead) await reader.refreshHead();
+        else await reader.refresh();
+        return;
+      }
+      // REST has no maintained membership cache. Keep its full refresh, but
+      // coalesce it and serialize foreground paging behind this one request.
+      if (automaticRestRefresh) return automaticRestRefresh;
+      const scope = JSON.stringify(args());
+      const pending = (async () => {
+        await runWithOwner(owner, () => until(() => !restQuery.isFetching));
+        lifetime.signal.throwIfAborted();
+        if (!queryEnabled() || scope !== JSON.stringify(args())) return;
+        await restQuery.refetch({ throwOnError: true });
+      })();
+      automaticRestRefresh = pending;
+      try {
+        await pending;
+      } finally {
+        if (automaticRestRefresh === pending) automaticRestRefresh = undefined;
+      }
+    },
     async refresh() {
       if (usesGraphql()) {
         await activeGraphqlQuery().refresh();
       } else {
+        if (automaticRestRefresh)
+          await Promise.allSettled([automaticRestRefresh]);
         await restQuery.refetch({ throwOnError: true });
       }
     },

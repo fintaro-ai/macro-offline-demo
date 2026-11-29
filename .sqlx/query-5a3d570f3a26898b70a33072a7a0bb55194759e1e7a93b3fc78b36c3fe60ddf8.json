@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+<<<<<<<< HEAD:.sqlx/query-5a3d570f3a26898b70a33072a7a0bb55194759e1e7a93b3fc78b36c3fe60ddf8.json
+  "query": "INSERT INTO comms_messages(id, parent_entity_type, parent_entity_id, thread_id,\n                    sender_id, triggered_by_user_id, triggered_via, content, client_message_id,\n                    guest_name, kind, visibility)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+========
+  "query": "INSERT INTO comms_messages(id, parent_entity_type, parent_entity_id, thread_id,\n                    sender_id, triggered_by_user_id, triggered_via, triggered_via_kind, content,\n                    client_message_id, guest_name, kind)\n               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+>>>>>>>> 11c01cef7f (demo(upstream-pr): apply open PR #9961):.sqlx/query-dca7393fd61aed35f0a0bad84e6f96870278c1ae98f7d0b632ee3e57dab84523.json
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+<<<<<<<< HEAD:.sqlx/query-5a3d570f3a26898b70a33072a7a0bb55194759e1e7a93b3fc78b36c3fe60ddf8.json
+  "hash": "5a3d570f3a26898b70a33072a7a0bb55194759e1e7a93b3fc78b36c3fe60ddf8"
+========
+  "hash": "dca7393fd61aed35f0a0bad84e6f96870278c1ae98f7d0b632ee3e57dab84523"
+>>>>>>>> 11c01cef7f (demo(upstream-pr): apply open PR #9961):.sqlx/query-dca7393fd61aed35f0a0bad84e6f96870278c1ae98f7d0b632ee3e57dab84523.json
+}

@@ -78,7 +78,7 @@ type AstBody = Partial<Record<TargetAstKey, RestAst>> & {
   /** CRM-address and CRM-domain filters are REST-only today. */
   eca?: string[];
   ecd?: string[];
-  emailView?: 'inbox' | 'drafts' | 'sent' | 'all';
+  emailView?: 'inbox' | 'drafts' | 'sent' | 'all' | 'spam' | 'trash';
 };
 
 type LiteralMapper<TLiteral> = (literal: unknown) => TLiteral;
@@ -122,7 +122,7 @@ function unsupported(reason: string, ...rejected: unknown[]): never {
 }
 
 function compileExpr<TLiteral>(
-  ast: RestAst,
+  ast: unknown,
   mapLiteral: LiteralMapper<TLiteral>
 ): GraphqlExprInput<TLiteral> {
   return compileExprWithLeaf(ast, (literal) => ({
@@ -145,13 +145,27 @@ const MAX_EXPR_DEPTH = 62;
  * shape, so their variables and normalized-cache entries stay the same.
  */
 function compileExprWithLeaf<TLiteral>(
-  ast: RestAst,
+  value: unknown,
   mapLeaf: (literal: unknown) => GraphqlExprInput<TLiteral>
 ): GraphqlExprInput<TLiteral> {
+  if (!isRestAst(value)) unsupported('invalid expression shape');
+  const ast = value;
   const compiled = compileExprNode(ast, mapLeaf);
   return jsonDepth(compiled) > MAX_EXPR_DEPTH
     ? compileExprNode(balanceOperatorRuns(ast), mapLeaf)
     : compiled;
+}
+
+function isRestAst(value: unknown): value is RestAst {
+  if (typeof value !== 'object' || value === null) return false;
+  if (Object.keys(value).length !== 1) return false;
+  if ('l' in value) return true;
+  if ('!' in value) return isRestAst(value['!']);
+  if (!('&' in value || '|' in value)) return false;
+
+  const [pair] = Object.values(value);
+  if (!Array.isArray(pair) || pair.length !== 2) return false;
+  return pair.every(isRestAst);
 }
 
 function compileExprNode<TLiteral>(
@@ -317,6 +331,13 @@ function mapDocumentSubType(value: unknown): 'TASK' | 'SNIPPET' | 'SKILL' {
   unsupported('unsupported document subType', subType);
 }
 
+function mapShareSource(value: unknown): 'DIRECT' | 'TEAM_OR_CHANNEL' {
+  const source = mapString(value, 'shareSource');
+  if (source === 'direct') return 'DIRECT';
+  if (source === 'team_or_channel') return 'TEAM_OR_CHANNEL';
+  unsupported(`unsupported shareSource ${source}`);
+}
+
 function mapChannelType(
   value: unknown
 ): 'PUBLIC' | 'PRIVATE' | 'DIRECT_MESSAGE' | 'TEAM' {
@@ -422,6 +443,8 @@ function mapDocumentLiteral(literal: unknown): GraphqlDocumentLiteralInput {
       return { crmAssociated: mapCrmAssociation(value) };
     case 'nc':
       return { nameContains: mapString(value, 'nameContains') };
+    case 'ss':
+      return { shareSource: mapShareSource(value) };
     default:
       unsupported('document literal with an unknown key', field);
   }
@@ -452,6 +475,8 @@ function mapProjectLiteral(literal: unknown): GraphqlProjectLiteralInput {
       return { createdAt: mapDateLiteral(value) };
     case 'ua':
       return { updatedAt: mapDateLiteral(value) };
+    case 'ss':
+      return { shareSource: mapShareSource(value) };
     default:
       unsupported('project literal with an unknown key', field);
   }
@@ -463,6 +488,7 @@ function mapInitiativeLiteral(literal: unknown): GraphqlInitiativeLiteralInput {
   if (field === 'id') return { id: mapString(value, 'id') };
   if (field === 'o') return { owner: mapString(value, 'owner') };
   if (field === 'ns') return { notificationState: mapNotificationState(value) };
+  if (field === 'prop') return { property: mapPropertiesLiteral(value) };
   return unsupported('initiative literal with an unknown key', field);
 }
 
@@ -846,6 +872,10 @@ function mapEmailView(
       return 'SENT';
     case 'all':
       return 'ALL';
+    case 'spam':
+      return 'SPAM';
+    case 'trash':
+      return 'TRASH';
     case undefined:
       return undefined;
     default:
@@ -853,7 +883,9 @@ function mapEmailView(
   }
 }
 
-function assertGraphqlCompatibleBody(body: AstBody): void {
+function assertGraphqlCompatibleBody(
+  body: Pick<SoupAstBody, 'eca' | 'ecd'>
+): void {
   if (body.eca !== undefined) {
     unsupported(
       'CRM-scoped email address filters are not supported by GraphQL Soup yet'
@@ -866,7 +898,9 @@ function assertGraphqlCompatibleBody(body: AstBody): void {
   }
 }
 
-function makeGraphqlFilters(body: AstBody): GraphqlEntityFilterAstInput {
+export function makeGraphqlFilters(
+  body: SoupAstBody
+): GraphqlEntityFilterAstInput {
   assertGraphqlCompatibleBody(body);
   const filters: GraphqlEntityFilterAstInput = {};
   if (body.favorites_only !== undefined)

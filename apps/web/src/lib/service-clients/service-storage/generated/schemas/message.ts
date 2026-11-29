@@ -6,6 +6,7 @@
  */
 
 import type { CountedReaction } from './countedReaction';
+import type { LinkPreview } from './linkPreview';
 import type { MessageAttachment } from './messageAttachment';
 import type { MessageBotProfile } from './messageBotProfile';
 import type { MessageDeletedAt } from './messageDeletedAt';
@@ -17,6 +18,8 @@ import type { MessageParent } from './messageParent';
 import type { MessageThreadId } from './messageThreadId';
 import type { MessageTriggeredBy } from './messageTriggeredBy';
 import type { MessageTriggeredVia } from './messageTriggeredVia';
+import type { MessageTriggeredViaKind } from './messageTriggeredViaKind';
+import type { MessageVisibility } from './messageVisibility';
 import type { SimpleMention } from './simpleMention';
 
 /**
@@ -41,6 +44,9 @@ export interface Message {
   imported_author?: MessageImportedAuthor;
   /** What this message is. */
   kind?: MessageKind;
+  /** Previews of the pages a channel message links to, in text order.
+Filled in shortly after a post or edit; empty until then. */
+  link_previews?: LinkPreview[];
   /** Tracked mentions, retained when a caller changes attachments only. */
   mentions: SimpleMention[];
   /** Entity that owns this conversation. */
@@ -56,6 +62,9 @@ export interface Message {
   /** Self-reported name of the client the user triggered it through, such
 as "Claude Code"; a display label only. */
   triggered_via?: MessageTriggeredVia;
+  triggered_via_kind?: MessageTriggeredViaKind;
   /** Last persisted update. */
   updated_at: string;
+  /** Audience fixed when the thread was created. */
+  visibility?: MessageVisibility;
 }

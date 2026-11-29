@@ -9,6 +9,7 @@ import {
   setCreateMenuOpen,
   useCreateCommands,
 } from '@app/features/command/Launcher';
+import { openCommandMenuCategory } from '@app/features/command/open-command-menu-category';
 import { openMacroMcpSetupModal } from '@app/features/integrations/mcp-setup/MacroMcpSetupModal';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { inEnglish, t } from '@app/lib/i18n';
@@ -25,7 +26,7 @@ import {
 } from '@core/constant/SettingsState';
 import { getShortcutSheet, type ShortcutSheet } from '@core/hotkey/getCommands';
 import { registerHotkey } from '@core/hotkey/hotkeys';
-import { activeScope, setActiveScope } from '@core/hotkey/state';
+import { activeScope } from '@core/hotkey/state';
 import { TOKENS } from '@core/hotkey/tokens';
 import type { ValidHotkey } from '@core/hotkey/types';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -65,18 +66,18 @@ import { ResultAsync } from 'neverthrow';
 import { type Component, onCleanup, Show } from 'solid-js';
 import { useSplitLayout } from './split-layout/layout';
 
-// `keyword` is the English name, kept as a search term in every language;
+// `keywords` are English names, kept as search terms in every language;
 // `label` is the displayed (translated) name.
 const COMMAND_MENU_CATEGORY_HOTKEYS: Array<{
   category: CategoryFilter;
   hotkey: ValidHotkey;
-  keyword: string;
+  keywords: string[];
   label: string;
 }> = [
   {
     category: 'all',
     hotkey: 'l',
-    keyword: 'All',
+    keywords: ['All'],
     get label() {
       return t('commandMenu.categoryAll');
     },
@@ -84,7 +85,7 @@ const COMMAND_MENU_CATEGORY_HOTKEYS: Array<{
   {
     category: 'commands',
     hotkey: 'm',
-    keyword: 'Command',
+    keywords: ['Command'],
     get label() {
       return t('commandMenu.categoryCommands');
     },
@@ -92,7 +93,7 @@ const COMMAND_MENU_CATEGORY_HOTKEYS: Array<{
   {
     category: 'chats',
     hotkey: 'a',
-    keyword: 'Agents',
+    keywords: ['Agents'],
     get label() {
       return t('commandMenu.categoryAgents');
     },
@@ -100,7 +101,7 @@ const COMMAND_MENU_CATEGORY_HOTKEYS: Array<{
   {
     category: 'documents',
     hotkey: 'f',
-    keyword: 'Files',
+    keywords: ['Files'],
     get label() {
       return t('commandMenu.categoryFiles');
     },
@@ -108,7 +109,7 @@ const COMMAND_MENU_CATEGORY_HOTKEYS: Array<{
   {
     category: 'tasks',
     hotkey: 't',
-    keyword: 'Tasks',
+    keywords: ['Tasks'],
     get label() {
       return t('commandMenu.categoryTasks');
     },
@@ -116,7 +117,7 @@ const COMMAND_MENU_CATEGORY_HOTKEYS: Array<{
   {
     category: 'channels',
     hotkey: 'c',
-    keyword: 'Channels',
+    keywords: ['Channels', 'Chat'],
     get label() {
       return t('commandMenu.categoryChannels');
     },
@@ -124,7 +125,7 @@ const COMMAND_MENU_CATEGORY_HOTKEYS: Array<{
   {
     category: 'dms',
     hotkey: 'p',
-    keyword: 'People',
+    keywords: ['People'],
     get label() {
       return t('commandMenu.categoryPeople');
     },
@@ -137,12 +138,15 @@ function useHotkeyAnalytics(): void {
   const track = (
     description: string,
     token: string | undefined,
-    key: string
+    key: string,
+    profile: string | undefined
   ) => {
     analytics.track('hotkey_use', {
       action: description,
       token,
       key,
+      // The shortcut profile whose key this was, if one ran it.
+      hotkey_profile: profile,
     });
   };
 
@@ -172,7 +176,12 @@ function useHotkeyAnalytics(): void {
       debouncedTrack.clear();
     }
 
-    trackFn(description, command.hotkeyToken, pressedKeysString);
+    trackFn(
+      description,
+      command.hotkeyToken,
+      pressedKeysString,
+      command.profile?.id
+    );
 
     lastFired = pressedKeysString;
   });
@@ -352,14 +361,10 @@ export default function GlobalShortcuts() {
       description: () =>
         t('commands.openCategoryNamed', { category: item.label }),
       keyDownHandler: () => {
-        setActiveScope('global');
-        CommandState.setCategoryFilter(item.category);
-        CommandState.setQuery('');
-        CommandState.setSelectedIndex(0);
-        CommandState.open();
+        openCommandMenuCategory(item.category);
         return true;
       },
-      keywords: ['command menu', 'palette', 'category', item.keyword],
+      keywords: ['command menu', 'palette', 'category', ...item.keywords],
       runWithInputFocused: true,
     });
   }
@@ -551,58 +556,6 @@ export default function GlobalShortcuts() {
         // static and system-driven theme modes.
         setVisibleTheme(theme.id);
         applyTheme(resolveActiveThemeId());
-        analytics.track('theme_changed', { themeId: theme.id });
-        return true;
-      },
-      runWithInputFocused: true,
-      displayComponent: () => <ThemeDisplay theme={theme} />,
-      onHighlight: () => previewTheme(theme.id),
-      onHighlightEnd: scheduleThemePreviewEnd,
-    });
-  });
-
-  const setPreferredLightScope = registerHotkey({
-    scopeId: 'global',
-    description: () => t('commands.setDefaultLightTheme'),
-    keyDownHandler: () => {
-      return true;
-    },
-    activateCommandScope: true,
-    runWithInputFocused: true,
-  });
-
-  themes().forEach((theme) => {
-    registerHotkey({
-      scopeId: setPreferredLightScope.commandScopeId,
-      description: `${theme.name}`,
-      keyDownHandler: () => {
-        setLightModeTheme(theme.id);
-        analytics.track('theme_changed', { themeId: theme.id });
-        return true;
-      },
-      runWithInputFocused: true,
-      displayComponent: () => <ThemeDisplay theme={theme} />,
-      onHighlight: () => previewTheme(theme.id),
-      onHighlightEnd: scheduleThemePreviewEnd,
-    });
-  });
-
-  const setPreferredDarkScope = registerHotkey({
-    scopeId: 'global',
-    description: () => t('commands.setDefaultDarkTheme'),
-    keyDownHandler: () => {
-      return true;
-    },
-    activateCommandScope: true,
-    runWithInputFocused: true,
-  });
-
-  themes().forEach((theme) => {
-    registerHotkey({
-      scopeId: setPreferredDarkScope.commandScopeId,
-      description: `${theme.name}`,
-      keyDownHandler: () => {
-        setDarkModeTheme(theme.id);
         analytics.track('theme_changed', { themeId: theme.id });
         return true;
       },

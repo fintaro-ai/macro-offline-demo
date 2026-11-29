@@ -1,6 +1,8 @@
 import { ROUTER_BASE_CONCAT } from '@app/constants/routerBase';
 import { teamInviteLinkUrl } from '@app/features/settings/TeamInviteLinkSection';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { trackSubscriptionStart } from '@app/lib/analytics/subscriptionStart';
+import { endSessionInPlace } from '@core/auth/logout';
 import { toast } from '@core/component/Toast/Toast';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { deriveIsAuthenticated } from '@core/context/user';
@@ -21,7 +23,12 @@ import { useCompleteTutorialMutation } from '@queries/auth/tutorial';
 import { type UserInfoData, useUserInfoQuery } from '@queries/auth/user-info';
 import { queryClient } from '@queries/client';
 import { type Connector, useConnectors } from '@queries/connectors';
-import { invalidateEmailLinks, useEmailLinksQuery } from '@queries/email/link';
+import {
+  invalidateEmailLinks,
+  useEmailLinksQuery,
+  useInboxSuggestion,
+} from '@queries/email/link';
+import { useSenderDomainCountsQuery } from '@queries/email/sender-domain-counts';
 import { queryReadyGate } from '@queries/gate';
 import { useGithubStarsQuery } from '@queries/github-stars';
 import { useGtmInviteOfferQuery } from '@queries/gtm-invite/links';
@@ -30,6 +37,8 @@ import {
   useOnboardingQuery,
 } from '@queries/onboarding';
 import {
+  useDomainTeamQuery,
+  useJoinDomainTeamMutation,
   useJoinTeamMutation,
   useUserInvitesQuery,
 } from '@queries/team/invitations';
@@ -43,6 +52,7 @@ import {
   userTeamsQueryOptions,
   useUserTeamsQuery,
 } from '@queries/team/teams';
+import { useNavigate } from '@solidjs/router';
 import { match } from 'ts-pattern';
 import { applyWorkspaceAccent } from './apply-workspace-accent';
 import type {
@@ -50,6 +60,7 @@ import type {
   ViewerState,
 } from './context/onboarding-context';
 import { onboardingCheckoutRequest } from './core/checkout';
+import { mintAppSessionCode } from './queries/app-session-code';
 import {
   type HeldApp,
   onboardingConnectedTools,
@@ -168,9 +179,11 @@ function toViewerState(result: UserInfoResult): ViewerState {
 export function createAppOnboardingContext(): OnboardingContext {
   const analytics = useAnalytics();
   const userInfo = useUserInfoQuery();
+  const navigate = useNavigate();
   const startAddInbox = useAddInboxFlow();
   const createTeam = useCreateTeamWithInvitesMutation();
   const joinTeam = useJoinTeamMutation();
+  const joinDomainTeam = useJoinDomainTeamMutation();
   const checkout = useCreateCheckoutSessionMutation();
   const billingPortal = useCreateBillingPortalMutation();
   const completeOnboarding = useCompleteOnboardingMutation();
@@ -238,18 +251,47 @@ export function createAppOnboardingContext(): OnboardingContext {
         refresh: async () => invalidateEmailLinks(),
       };
     },
-    connectInbox: (provider) => {
-      if (!provider) return startAddInbox();
-      return match(provider)
+    connectInbox: async (provider) => {
+      if (!provider) {
+        await startAddInbox();
+        return;
+      }
+      await match(provider)
         .with('google', () => startAddInbox({ provider: 'GMAIL' }))
+        .with('imap', () => startAddInbox({ provider: 'IMAP' }))
         .with('microsoft', () =>
           startAddInbox({ provider: 'OUTLOOK', scopes: 'gmail_and_calendar' })
         )
         .exhaustive();
     },
     createOutlookAvailability: createAppOutlookAvailability,
+    createImapSuggestion: () => {
+      const suggestion = useInboxSuggestion(() => true);
+      return () => {
+        if (!queryReadyGate(suggestion)) return;
+        return match(suggestion.data.offer)
+          .with('imap', () => suggestion.data.email)
+          .with('none', 'gmail', 'outlook', () => undefined)
+          .exhaustive(() => undefined);
+      };
+    },
 
     createToolCatalog: createOnboardingToolCatalog,
+    createSenderDomainCounts: (domains) => {
+      const links = useEmailLinksQuery();
+      const inboxIds = () =>
+        queryReadyGate(links)
+          ? links.data.links.map((link) => link.id).sort()
+          : [];
+      const query = useSenderDomainCountsQuery(domains, inboxIds);
+      return () => {
+        if (!queryReadyGate(links))
+          return links.isError ? { t: 'error' } : { t: 'loading' };
+        // Without an inbox there is no mail to read; every count is zero.
+        if (inboxIds().length === 0) return { t: 'ready', value: {} };
+        return loadableQuery(query, (counts) => counts);
+      };
+    },
     createConnectedTools: ({ poll }) => {
       const connectors = useConnectors({
         refetchInterval: poll ? CONNECTED_TOOLS_POLL_MS : undefined,
@@ -282,10 +324,15 @@ export function createAppOnboardingContext(): OnboardingContext {
       const teams = useUserTeamsQuery();
       const invites = useUserInvitesQuery();
       const suggestions = useTeamContacts(input.domain, input.ownEmail);
+      const domainTeam = useDomainTeamQuery();
       return {
         teams: () =>
           loadableQuery(teams, (data) =>
-            data.map((team) => ({ name: team.name }))
+            data.map((team) => ({
+              name: team.name,
+              owned:
+                userInfo.isSuccess && team.owner_id === userInfo.data.userId,
+            }))
           ),
         invites: () =>
           loadableQuery(invites, (data) =>
@@ -294,11 +341,16 @@ export function createAppOnboardingContext(): OnboardingContext {
               invitedBy: idToDisplayName(invite.invited_by),
             }))
           ),
+        domainTeam: () =>
+          loadableQuery(domainTeam, (data) =>
+            data ? { name: data.team_name } : null
+          ),
         contacts: suggestions.contacts,
         retry: () => {
           fireAndForget(teams.refetch(), 'onboarding');
           fireAndForget(invites.refetch(), 'onboarding');
           fireAndForget(suggestions.retry(), 'onboarding');
+          fireAndForget(domainTeam.refetch(), 'onboarding');
         },
       };
     },
@@ -315,6 +367,10 @@ export function createAppOnboardingContext(): OnboardingContext {
     joinTeam: async (inviteId) => {
       await joinTeam.mutateAsync({ teamInviteId: inviteId });
     },
+    joinDomainTeam: () =>
+      Telemetry.span('onboarding.join_domain_team', () =>
+        joinDomainTeam.mutateAsync()
+      ),
     copyTeamInviteLink: async () => {
       const url = linkUrl(teamInviteLinkToken());
       // Start the write inside the click; Safari drops it after an await.
@@ -426,6 +482,13 @@ export function createAppOnboardingContext(): OnboardingContext {
         'onboarding.suggestions'
       ),
     createRoutinesStep: createAppRoutinesStep,
+    mintAppSessionCode,
+    // In place, keeping this tab's app handoff: the hosted sign-out would
+    // land on the marketing site, away from the sign-up the app waits on.
+    signOut: async () => {
+      if (await endSessionInPlace()) navigate('/signup', { replace: true });
+      else toast.failure("Couldn't sign out. Please try again.");
+    },
     repairTutorial: async () => {
       await completeTutorial.mutateAsync();
     },
@@ -436,6 +499,11 @@ export function createAppOnboardingContext(): OnboardingContext {
       return () => (queryReadyGate(stars) ? stars.data : undefined);
     },
     track: (event, data) => analytics.track(event, data),
+    trackSubscriptionStarted: (viewerId, tier) =>
+      fireAndForget(
+        trackSubscriptionStart(analytics, viewerId, tier),
+        'onboarding'
+      ),
     notifyFailure: (message) => toast.failure(message),
   };
 }

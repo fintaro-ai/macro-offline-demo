@@ -2,6 +2,7 @@ import { useTouchTopBarsFloat, ViewShell } from '@app/components/view-shell';
 import { ChangesSplit, ChangesToggle } from '@app/features/changes/changes';
 import { useOptionalChanges } from '@app/features/changes/context/changes-controller';
 import { AskMacroButton } from '@app/features/chat/ChatWithAgentButton';
+import { usePending } from '@app/observability/flow';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import { HeaderActionButton } from '@components/app/HeaderActionButton';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
@@ -17,6 +18,7 @@ import {
 } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import { Permissions } from '@core/component/SharePermissions';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { GithubLabelPills } from '@entity/components/GithubLabelPill';
 import { PrAgentSessionsChip } from '@entity/views/PrAgentSessionsChip';
@@ -57,6 +59,7 @@ import {
 import { PrTimeline } from '../component/PrTimeline';
 import { PullRequestActionsButton } from '../component/PullRequestActionsButton';
 import { PrSidePanelSections } from '../component/sidepanel/PrSidePanelSections';
+import { usePrMergeabilityQuery } from '../data/mergeability';
 import { createPrDiscussionSource } from '../data/prDiscussionSource';
 import {
   type PrForeignEntityData,
@@ -81,6 +84,13 @@ export function usePrDetail(foreignEntityId: Accessor<string>) {
   const discussionSource = createPrDiscussionSource();
   const data = (): PrForeignEntityData | undefined =>
     query.isPending ? undefined : query.data;
+  const mergeabilityQuery = usePrMergeabilityQuery(foreignEntityId, () => {
+    const detail = data();
+    return detail?.pullRequest.status === 'open' ? detail.prRef : undefined;
+  });
+  usePending('pr.mergeability', () => mergeabilityQuery.isLoading);
+  const mergeability = () =>
+    mergeabilityQuery.isPending ? undefined : mergeabilityQuery.data?.state;
   const changeCounts = () => {
     const pullRequest = data()?.pullRequest;
     return pullRequest?.additions != null && pullRequest.deletions != null
@@ -108,7 +118,7 @@ export function usePrDetail(foreignEntityId: Accessor<string>) {
       ];
     }
   );
-  return { query, data, discussionSource, changeCounts };
+  return { query, data, discussionSource, changeCounts, mergeability };
 }
 
 type PrDetailBodyProps = {
@@ -140,7 +150,10 @@ export function PrDetailBody(props: PrDetailBodyProps) {
         entity={{ type: 'foreign_entity', id: props.foreignEntityId }}
       />
       <Scroll class="flex-1 min-h-0">
-        <div class="max-w-3xl mx-auto px-6 pt-12 pb-12 min-w-0 touch:pt-[calc(var(--mobile-content-inset-top,0px)+1.5rem)] touch:pb-[calc(var(--mobile-content-inset-bottom,0px)+3rem)]">
+        <div
+          ref={followContentInsetBottom}
+          class="max-w-3xl mx-auto px-6 pt-12 pb-12 min-w-0 touch:pt-[calc(var(--mobile-content-inset-top,0px)+1.5rem)] touch:pb-[calc(var(--mobile-content-inset-bottom,0px)+3rem)]"
+        >
           <Show
             when={props.data}
             fallback={
@@ -190,7 +203,10 @@ export function PrDetailContent(props: PrDetailBodyProps) {
       <Suspense
         fallback={
           <Scroll class="size-full min-h-0">
-            <div class="max-w-3xl mx-auto px-6 pt-12 pb-12 min-w-0 touch:pt-[calc(var(--mobile-content-inset-top,0px)+1.5rem)] touch:pb-[calc(var(--mobile-content-inset-bottom,0px)+3rem)]">
+            <div
+              ref={followContentInsetBottom}
+              class="max-w-3xl mx-auto px-6 pt-12 pb-12 min-w-0 touch:pt-[calc(var(--mobile-content-inset-top,0px)+1.5rem)] touch:pb-[calc(var(--mobile-content-inset-bottom,0px)+3rem)]"
+            >
               <PrDetailSkeleton />
             </div>
           </Scroll>
@@ -274,7 +290,11 @@ export function PrDetailActions(props: {
 
 export function StandalonePrDetail(props: { foreignEntityId: string }) {
   const detail = usePrDetail(() => props.foreignEntityId);
-  const actions = createPrActions(detail.data, confirmMergePullRequest);
+  const actions = createPrActions(
+    detail.data,
+    confirmMergePullRequest,
+    detail.mergeability
+  );
   const operations = usePrFileOperations(detail.data, actions);
   const name = () => {
     const data = detail.data();
@@ -357,7 +377,7 @@ export function StandalonePrDetail(props: { foreignEntityId: string }) {
   );
 }
 
-function PrTitle(props: {
+export function PrTitle(props: {
   prRef: PrRef;
   pullRequest?: GithubPullRequestWithDetails;
 }) {
@@ -368,7 +388,7 @@ function PrTitle(props: {
   );
 }
 
-function PrMetadata(props: {
+export function PrMetadata(props: {
   prRef: PrRef;
   pullRequest?: GithubPullRequestWithDetails;
 }) {
@@ -461,7 +481,9 @@ function PrMetadata(props: {
   );
 }
 
-function PrDescription(props: { pullRequest?: GithubPullRequestWithDetails }) {
+export function PrDescription(props: {
+  pullRequest?: GithubPullRequestWithDetails;
+}) {
   const description = createMemo(() => {
     const raw = props.pullRequest?.description;
     if (!raw) return null;

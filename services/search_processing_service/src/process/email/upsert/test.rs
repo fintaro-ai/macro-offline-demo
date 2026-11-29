@@ -1,4 +1,4 @@
-use models_email::service::{
+use email_types::service::{
     label::{LabelInfo, system_labels},
     message::ParsedSearchMessage,
 };

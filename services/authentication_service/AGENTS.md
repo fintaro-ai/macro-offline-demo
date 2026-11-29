@@ -23,17 +23,17 @@ key issuance, and account merge/link flows.
 
 - Owns: FusionAuth-backed login/session issuance, JWT minting, signup
   allowlisting, OAuth/OAuth2 account linking, GTM invite links, the platform
-  status banner API (`crates/system_status`), shared-mailbox
+  status banner API (`crates/accounts/system_status`), shared-mailbox
   relocation signup, Cursor/Codex API key endpoints, introductory trial
   eligibility and subscription checkout, and Macro computer purchase and
   billing (the `hosted_runtimes` team and internal routers, mounted with a
-  `ComputerService` built here), and agent teammates (`crates/team_agents`
+  `ComputerService` built here), and agent teammates (`crates/agents/team_agents`
   at `/team_agents`, plus its internal enrollment route; computer-facing
   addresses come from `outbound/agent_addresses.rs`).
 - Not here: authorization/permission decisions on other entities →
-  `crates/macro_authorization`; metered AI credits → `crates/ai_billing`;
-  team lifecycle and seats → `crates/teams`; a person's interface language
-  (`/user/language`) → `crates/user_language`.
+  `crates/platform/macro_authorization`; metered AI credits → `crates/billing/ai_billing`;
+  team lifecycle and seats → `crates/accounts/teams`; a person's interface language
+  (`/user/language`) → `crates/accounts/user_language`.
 
 ## Recipes
 
@@ -51,6 +51,18 @@ key issuance, and account merge/link flows.
 - Set `COMPUTERS_AGENT_EFFECTS=true` wherever the computers rollout is on: it runs the computers agents worker, the only consumer of `UndoAgentInvite`. Absent means off, and those effects wait in the outbox until it is on.
 - Store computer and seat prices as `stripe::PriceId` and reject malformed configured IDs during configuration loading with `config::configured_price_id` (async-stripe's parse accepts any string), including when no fleet is attached. `Config::computer_prices` returns a validation result.
 
+## Signed local Brain Email
+
+`outbound/brain_mailbox_fixture.rs` mounts the human mailbox GET routes only
+with the `local` Cargo feature, local environment, and the dedicated loopback
+database. The seed and route contract are in
+[`docs/design/agent-mailboxes.md`](../../docs/design/agent-mailboxes.md#human-mailbox-reads).
+Set `TEST_DATABASE_URL` to the migrated loopback fixture for the signed test.
+
+```sh
+cargo test -p authentication_service --features local --lib brain_mailbox -- --include-ignored --test-threads=1
+```
+
 ## Checks
 
 - `cargo test -p authentication_service` (`SQLX_OFFLINE` unset).
@@ -60,6 +72,10 @@ key issuance, and account merge/link flows.
   `cargo run -p authentication_service --bin authentication_service_doppler_config`.
 
 ## Macro computers billing
+
+The anonymous `GET /computers/catalog` route serves the compiled computer
+catalog with `Cache-Control: no-store`. Public pricing is unavailable. Signed
+team offers supply account-specific prices and purchase terms.
 
 Team computer purchase and offers use the shared fail-closed
 `enable-macro-computers` rollout via `ComputerService::with_rollout`; compose
@@ -99,6 +115,9 @@ access, webhook reconciliation and billing workers remain independent of attachm
 - Team deletion releases the team's computers first through
   `TeamOwnedEntityCleanupAdapter::release_computers`, backed by
   `hosted_runtimes`' `TeamComputerRelease` (needs only the repository).
+  Then `pause_agent_inboxes` pauses its agent teammates' inboxes through
+  `team_agents`' `InboxService` (`domain::agent_inbox_cleanup::TeamAgentInboxes`); the same service runs
+  the agent inbox sweep on its own `TaskTracker` (`inbox_sweep`).
 - `COMPUTER_RETENTION_DAYS` and `COMPUTER_PAST_DUE_GRACE_DAYS` default to 14
   and 7 (`Config::computer_billing_policy`, zero refused); agent_harness_service
   reads the same keys with the same defaults.
@@ -106,7 +125,7 @@ access, webhook reconciliation and billing workers remain independent of attachm
 ## Stripe webhook and inbox
 
 - `POST /webhooks/user/stripe` only verifies the signature and stores the
-  event (`crates/stripe_inbox`); it calls no Stripe API, so a 500 means only
+  event (`crates/billing/stripe_inbox`); it calls no Stripe API, so a 500 means only
   that storing failed. Consumers in `src/outbound/stripe_consumers.rs` apply
   events in the background on every replica; their decisions are pure
   functions in `src/domain/stripe_consumers.rs`. See
@@ -201,7 +220,7 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
 - An agent can do everything a person can, including inviting other agents. Do
   not gate general actions on `isAgent`; it changes signup and labeling.
   Passwords v1 separately requires human accounts. Only an agent can be an
-  account manager, and an agent cannot be managed (`crates/account_manager`).
+  account manager, and an agent cannot be managed (`crates/accounts/account_manager`).
 - Routes that mint credentials, link a sign-in, merge accounts, or delete the
   account use `AccountHolderOrInternal`, so an account manager's credential can't
   outlast its own revocation or lock the account's owner out, and a scoped
@@ -279,9 +298,12 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
   `README.md` before changing signup behavior.
 - Denial responses and policy errors must never disclose configured allowlist
   addresses; never paste operational addresses into code, logs, or docs.
+- Advertise IMAP in `/link/email/providers` only when the requesting Macro user’s
+  `enable-imap-connections` flag is enabled. Missing or unavailable flags leave
+  IMAP off; the email service checks the same rollout on enrollment.
 - New Outlook connections need the deployment switch
   `OUTLOOK_CONNECTIONS_ENABLED` and the user's PostHog flag `enable-outlook`
-  (`src/domain/microsoft.rs`), read with `crates/feature_flags` for the Macro
+  (`src/domain/microsoft.rs`), read with `crates/platform/feature_flags` for the Macro
   user id the web app identifies with. `/link/email/providers` answers
   `outlook: false` and `/link/outlook` answers 404 for a new connection when
   either is off; reconnecting an inbox reads neither. A failed flag load
@@ -343,6 +365,16 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
   token refresh puts it back for the rest of its 5 minutes, so client retries
   of a 500 work. Never record the code, the redirect URL carrying `token=`, or
   a refresh token in spans, logs, or `Debug`; the span records `outcome`.
+- A client can bind the code to its sign-in (`session_code_binding.rs`): it
+  sends an RFC 7636 S256 `session_code_challenge` on `/login/sso`, the state
+  carries it to `/oauth/redirect`, which stores it with the code, and
+  `/session/login/{code}` must get the verifier in the
+  `x-session-code-verifier` header (never the URL: load balancer logs keep
+  it). A bound code with a missing, malformed or wrong verifier answers 400
+  and is spent, and so does an unbound code sent with a verifier; a code
+  minted and redeemed without either (older clients) still redeems. Never
+  record the verifier, or the `/login/sso` redirect URL, which names the
+  client's attempt.
 - When the FusionAuth JWT populate lambda fails (its `fetch` to
   `/webhooks/user/jwt` times out after 2 s or gets a non-200), FusionAuth still
   issues the access token, just without the Macro claims. `/jwt/refresh`
@@ -350,6 +382,7 @@ inputs cannot select an agent, and ordinary user credentials remain unattributed
   returns one. It answers 429 for one issued under 30 s ago, so client retries
   (websocket reconnects refresh on every attempt) can't turn a lambda outage
   into a FusionAuth refresh per retry.
+- The shared welcome-message writer supplies the bots-owned ephemeral settings reader, matching the other production message compositions.
 
 ## Related
 

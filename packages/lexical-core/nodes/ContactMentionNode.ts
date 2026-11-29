@@ -6,6 +6,7 @@ import {
   type EditorThemeClasses,
   type LexicalEditor,
   type LexicalNode,
+  type LexicalUpdateJSON,
   type NodeKey,
   type SerializedLexicalNode,
   type Spread,
@@ -35,6 +36,11 @@ export type ContactMentionDecoratorProps = {
   theme: EditorThemeClasses;
 };
 
+/**
+ * @deprecated Legacy contact chip, keyed by email or `@domain`. Kept only to
+ * read and render existing content; mention a CRM contact with a
+ * `DocumentMentionNode` whose `blockName` is `contact`.
+ */
 export class ContactMentionNode extends DecoratorNode<
   DecoratorComponent<ContactMentionDecoratorProps> | undefined
 > {
@@ -93,6 +99,18 @@ export class ContactMentionNode extends DecoratorNode<
     });
     $applyIdFromSerialized(node, serializedNode);
     return node;
+  }
+
+  updateFromJSON(
+    serializedNode: LexicalUpdateJSON<SerializedContactMentionNode>
+  ): this {
+    const self = super.updateFromJSON(serializedNode);
+    self.__contactId = serializedNode.contactId;
+    self.__name = serializedNode.name;
+    self.__emailOrDomain = serializedNode.emailOrDomain;
+    self.__isCompany = serializedNode.isCompany;
+    self.__mentionUuid = serializedNode.mentionUuid ?? undefined;
+    return self;
   }
 
   exportJSON(): SerializedContactMentionNode {
@@ -286,6 +304,7 @@ export class ContactMentionNode extends DecoratorNode<
   }
 }
 
+/** @deprecated Restores existing legacy chips only; see `ContactMentionNode`. */
 export function $createContactMentionNode(params: {
   contactId: string;
   name: string;

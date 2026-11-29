@@ -32,6 +32,7 @@ import {
   createMemo,
   createSignal,
   type JSX,
+  lazy,
   Match,
   on,
   onMount,
@@ -79,6 +80,7 @@ import {
   type AgentConversationEntity,
   type AgentConversationTarget,
   conversationMode,
+  listedConversations,
   partitionArchived,
   selectRecentAgentConversations,
 } from '../core/recent-conversations';
@@ -101,6 +103,10 @@ import {
   NewChatPage,
   type StartConversation,
 } from './NewChatPage';
+
+const ArtifactsPage = lazy(async () => ({
+  default: (await import('../../artifacts/artifacts-page')).ArtifactsPage,
+}));
 
 type SelectedConversation = {
   conversation: AgentConversationTarget;
@@ -164,6 +170,7 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
     const content = panel.handle.content();
     if (content.type !== 'component') return;
     if (content.id === 'routines') return 'routines';
+    if (content.id === 'connections') return 'connections';
     if (content.id === AGENTS_ARCHIVE_VIEW_ID) return 'archived';
   };
   const page = () => routedPage() ?? localPage();
@@ -213,7 +220,9 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
   );
   const dataMode = () => dataModeFor(selected() ? mode() : workspace.mode());
   const [mobileList, setMobileList] = createSignal(
-    routedPage() !== 'routines' && !props.route
+    routedPage() !== 'routines' &&
+      routedPage() !== 'connections' &&
+      !props.route
   );
   const persistedDraft = createPersistedComposerDraft(undefined, userId);
   const [search, setSearch] = createSignal('');
@@ -221,6 +230,8 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
   // Routines that run often leave their runs unlisted; those stay a click
   // away instead of in the list.
   const [showUnlistedRuns, setShowUnlistedRuns] = createSignal(false);
+  // Archived sessions stay out of the way until the filter menu asks for them.
+  const [showArchived, setShowArchived] = createSignal(false);
   const rosterSource = createAgentRosterSource();
   const query = useSoupAstItemsQuery(
     () =>
@@ -254,6 +265,9 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
     () => partitionArchived(allConversations()).archived
   );
   const partitioned = createMemo(() => partitionArchived(conversations()));
+  const listed = createMemo(() =>
+    listedConversations(conversations(), showArchived())
+  );
   const updateSessions = () =>
     (query.isPending ? [] : (query.data?.entities ?? [])).filter(
       (entity): entity is AgentSessionEntity => entity.type === 'agent_session'
@@ -343,6 +357,18 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
       });
       return;
     }
+    if (next === 'connections') {
+      layout.openWithSplit(
+        { type: 'component', id: 'connections' },
+        {
+          handle: panel.handle,
+          activate: true,
+          search: {},
+          referredFrom: navigationSource,
+        }
+      );
+      return;
+    }
     if (next === 'routines') {
       layout.openWithSplit(routineContent(), {
         handle: panel.handle,
@@ -396,7 +422,9 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
         const next =
           content.type === 'component' && content.id === 'routines'
             ? 'routines'
-            : content.type === 'component' &&
+            : content.type === 'component' && content.id === 'connections'
+              ? 'connections'
+              : content.type === 'component' &&
                 content.id === AGENTS_ARCHIVE_VIEW_ID
               ? 'archived'
               : content.type === 'component' && content.id === 'agents'
@@ -539,6 +567,7 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
     if (page() === 'agents') return 'Agents';
     if (page() === 'connections') return 'Integrations';
     if (page() === 'archived') return t('viewMenus.archived');
+    if (page() === 'artifacts') return t('artifacts.title');
     return undefined;
   };
 
@@ -669,8 +698,7 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
       modeForConversation={modeForConversation}
       activeConversationId={selected()?.activeConversationId}
       search={search()}
-      conversations={partitioned().conversations}
-      archived={partitioned().archived}
+      conversations={listed()}
       loading={query.isPending}
       error={Boolean(query.error) && !query.isFetchNextPageError}
       hasNextPage={Boolean(query.hasNextPage)}
@@ -678,6 +706,8 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
       onSearchChange={setSearch}
       showUnlistedRuns={showUnlistedRuns()}
       onShowUnlistedRunsChange={setShowUnlistedRuns}
+      showArchived={showArchived()}
+      onShowArchivedChange={setShowArchived}
       onOpenConversation={(conversation, newSplit) => {
         markRowNotificationsSeenOnOpen(conversation, notifications);
         openConversation(
@@ -796,6 +826,9 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
                                 </Match>
                                 <Match when={page() === 'connections'}>
                                   <IntegrationsPage />
+                                </Match>
+                                <Match when={page() === 'artifacts'}>
+                                  <ArtifactsPage />
                                 </Match>
                                 <Match when={page() === 'agents'}>
                                   <AgentSettings

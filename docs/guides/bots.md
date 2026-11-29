@@ -81,6 +81,26 @@ the token in `x-macro-bot-token` and `x-macro-bot-scope: user`. Add
 `"notification_policy": "Silent"` to post without notifying anyone; the SDK's
 `channel.send(text, { silent: true })` does the same on any credential.
 
+Writes to the same conversation share a per-process limit of four active
+writes. If a request waits for capacity for two seconds, the webhook and
+message API return HTTP `503`, header `Retry-After: 1`, and this JSON body:
+
+```json
+{ "message": "conversation is busy; retry the request" }
+```
+
+That attempt did not commit a message change. The server, web sender, and SDK do
+not automatically retry this response or act on `Retry-After`. The web sender
+shows a failure and restores the draft; the SDK throws `MacroApiError` with
+status `503` and the response body, without preserving the header on that error.
+Retry manually, or implement a retry policy in the calling program that waits
+at least one second for this response.
+
+Retrying this admission rejection creates one message: the rejected attempt
+never acquired a write connection. The webhook generates a new message ID on
+each accepted request, so a retry after an unknown outcome (for example, a
+lost response after commit) can still create a duplicate, as before.
+
 ## What a bot can do
 
 - **Personal bot** (the default): owned by you. It acts only as you, through
@@ -102,5 +122,5 @@ the token in `x-macro-bot-token` and `x-macro-bot-scope: user`. Add
   (posts through the channel webhook without acting as anyone) and
   [`goalert-bot`](../../services/bots/goalert-bot/README.md) (threads, edits,
   acting as a user).
-- Server code: [`crates/bots`](../../crates/bots/AGENTS.md). Who a bot may act
-  as is decided in `crates/macro_authorization/src/domain/bot_authorizer.rs`.
+- Server code: [`crates/agents/bots`](../../crates/agents/bots/AGENTS.md). Who a bot may act
+  as is decided in `crates/platform/macro_authorization/src/domain/bot_authorizer.rs`.

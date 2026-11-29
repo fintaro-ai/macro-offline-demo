@@ -12,8 +12,8 @@ use email::domain::models::mailbox_action::{
 use email::domain::ports::EmailRepo;
 use email::outbound::label_state_pg::PgLabelState;
 use email_db_client::labels::thread_gain;
+use email_types::service;
 use macro_user_id::user_id::MacroUserIdStr;
-use models_email::service;
 use uuid::Uuid;
 
 pub mod gmail_ops;
@@ -64,6 +64,7 @@ where
             provider: match link.provider {
                 service::link::UserProvider::Gmail => UserProvider::Gmail,
                 service::link::UserProvider::Outlook => UserProvider::Outlook,
+                service::link::UserProvider::Imap => UserProvider::Imap,
             },
         }))
     }

@@ -21,6 +21,10 @@ export const pushNotificationData = z.object({
     ])
     .optional(),
   notificationId: z.string().uuid(),
+  notificationType: z.union([z.string(), z.null()]).optional(),
   recipientId: z.union([z.string(), z.null()]).optional(),
   senderProfilePictureUrl: z.union([z.string(), z.null()]).optional(),
+  communicationTitle: z.union([z.string(), z.null()]).optional(),
+  conversationId: z.union([z.string(), z.null()]).optional(),
+  groupName: z.union([z.string(), z.null()]).optional(),
 });

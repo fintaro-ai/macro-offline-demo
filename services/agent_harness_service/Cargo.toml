@@ -31,6 +31,7 @@ path = "src/brain_bench_main.rs"
 required-features = ["brain-bench"]
 
 [dependencies]
+agent_feedback = { path = "../../crates/agent_feedback" }
 agent_correlation = { path = "../../crates/agent_correlation", features = ["http", "postgres"] }
 clap = { workspace = true }
 computer_id = { workspace = true }
@@ -46,7 +47,9 @@ activity = { path = "../../crates/activity", default-features = false, features 
 agent = { path = "../../crates/agent", features = ["debug-messages"] }
 agent-client-protocol = { workspace = true }
 agent_changes = { path = "../../crates/agent_changes" }
+agent_wakes = { path = "../../crates/agent_wakes" }
 agent_code_mode = { path = "../../crates/agent_code_mode" }
+agent_permissions = { path = "../../crates/agent_permissions" }
 agent_egress = { path = "../../crates/agent_egress" }
 agent_git = { path = "../../crates/agent_git" }
 agent_fold = { path = "../../crates/folds/agent_fold" }
@@ -65,11 +68,9 @@ calendar_events = { path = "../../crates/calendar_events", features = ["postgres
 ai_usage = { path = "../../crates/ai_usage" }
 analytics_client = { path = "../../crates/analytics_client" }
 anyhow = { workspace = true }
-async-stream = { workspace = true }
 async-trait = { workspace = true }
 attachment = { path = "../../crates/attachment", features = ["provider"] }
 authentication_service_client = { path = "../../crates/authentication_service_client" }
-aws-sdk-dynamodb = { workspace = true }
 aws-sdk-kms = { workspace = true }
 aws-sdk-s3 = { workspace = true }
 aws-sdk-secretsmanager = { workspace = true }
@@ -78,7 +79,7 @@ axum = { workspace = true, features = ["tower-log", "ws"] }
 axum-extra = { workspace = true, features = ["typed-header"] }
 base64 = { workspace = true }
 bot_id = { path = "../../crates/bot_id" }
-bots = { path = "../../crates/bots", features = ["outbound", "ports"] }
+bots = { path = "../../crates/bots", features = ["ai_tools", "outbound", "ports"] }
 call = { path = "../../crates/call", default-features = false, features = ["outbound", "ports"] }
 channels = { path = "../../crates/channels", features = ["attachment", "outbound", "ports"] }
 chat = { path = "../../crates/chat", features = ["ai_tools", "attachment", "outbound"] }
@@ -88,18 +89,19 @@ code_execution = { path = "../../crates/code_execution" }
 codex_cloud_agents = { path = "../../crates/codex_cloud_agents" }
 codex_connection = { path = "../../crates/codex_connection" }
 cognition = { path = "../../crates/cognition" }
-connection_gateway = { path = "../connection_gateway" }
 connection_gateway_client = { path = "../../crates/connection_gateway_client" }
 contacts = { path = "../../crates/contacts" }
 crm = { path = "../../crates/crm", features = ["lookup", "ports"] }
 cursor_api_key = { path = "../../crates/cursor_api_key" }
 cursor_cloud_agents = { path = "../../crates/cursor_cloud_agents" }
 database_env_vars = { path = "../../crates/database_env_vars" }
+database_syncs = { path = "../../crates/database_syncs", features = ["inbound", "postgres"] }
 databases = { path = "../../crates/databases", features = ["ai_tools", "gateway", "postgres"] }
 databases_sql = { path = "../../crates/databases_sql", features = ["ai_tools"] }
 document_storage_service_client = { path = "../../crates/document_storage_service_client" }
 documents = { path = "../../crates/documents", features = ["ai_tools", "attachment", "outbound", "ports"] }
 doppler-config = { workspace = true }
+dynamic_ui = { path = "../../crates/dynamic_ui" }
 email = { path = "../../crates/email", features = ["attachment", "gmail_senders", "outbound", "sqs"] }
 email_service_client = { path = "../../crates/email_service_client" }
 entity_access = { path = "../../crates/entity_access", features = ["inbound", "outbound"] }
@@ -115,6 +117,7 @@ github = { path = "../../crates/github", default-features = false, features = ["
 github_pull_requests = { path = "../../crates/github_pull_requests", features = ["outbound", "s3", "service"] }
 gmail_client = { path = "../../crates/gmail_client" }
 granola_sync = { path = "../../crates/granola_sync" }
+dialpad_sync = { path = "../../crates/dialpad_sync" }
 harness_id = { path = "../../crates/harness_id" }
 harnessd_protocol = { workspace = true }
 harnesses = { path = "../../crates/harnesses", default-features = false, features = ["inbound", "outbound", "ports"] }
@@ -128,6 +131,7 @@ import = { path = "../../crates/import" }
 import_notion = { path = "../../crates/import_notion" }
 import_linear = { path = "../../crates/import_linear" }
 import_hubspot = { path = "../../crates/import_hubspot" }
+import_salesforce = { path = "../../crates/import_salesforce" }
 import_jira = { path = "../../crates/import_jira" }
 initiative = { path = "../../crates/initiative", default-features = false, features = ["postgres"] }
 jev = { path = "../../crates/jev", features = ["decisions", "outbound"] }
@@ -135,7 +139,6 @@ jsonwebtoken = { workspace = true }
 kafka_util = { path = "../../crates/kafka_util" }
 lexical_client = { path = "../../crates/lexical_client" }
 lexical_mention_extractor = { path = "../../crates/lexical_mention_extractor" }
-log = { workspace = true }
 lru = { workspace = true }
 macro_auth = { path = "../../crates/macro_auth" }
 macro_authorization = { path = "../../crates/macro_authorization", features = ["axum", "outbound", "postgres"] }
@@ -167,7 +170,6 @@ model_owner = { path = "../../crates/model_owner" }
 models_dcs = { path = "../../crates/models_dcs" }
 models_email = { path = "../../crates/models_email" }
 models_permissions = { path = "../../crates/models_permissions" }
-non_empty = { path = "../../crates/non_empty" }
 notification = { path = "../../crates/notification", features = ["ai_tool"] }
 onboarding = { path = "../../crates/onboarding" }
 opentelemetry = { workspace = true, features = ["metrics"] }
@@ -193,7 +195,6 @@ search_service_client = { path = "../../crates/search_service_client" }
 secretsmanager_client = { path = "../../crates/secretsmanager_client" }
 serde = { workspace = true }
 serde_json = { workspace = true }
-share_permission_db_utils = { path = "../../crates/share_permission_db_utils" }
 skills = { path = "../../crates/skills", features = ["axum"] }
 soup = { path = "../../crates/soup", features = ["outbound"] }
 sqlx = { workspace = true }
@@ -217,7 +218,6 @@ tokio-util = { workspace = true, features = ["rt"] }
 tower = { workspace = true, features = ["util"] }
 tower-http = { workspace = true, features = ["limit", "timeout"] }
 tracing = { workspace = true }
-unfurl_service = { path = "../unfurl_service" }
 url = { workspace = true }
 utoipa = { workspace = true, features = ["axum_extras", "chrono"] }
 utoipa-swagger-ui = { workspace = true, features = ["axum"] }
@@ -227,6 +227,7 @@ zeroize = { workspace = true }
 workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
 
 [dev-dependencies]
+agent_permission_registry = { path = "../../crates/agent_permission_registry" }
 agent = { path = "../../crates/agent" }
 capsolver_emulator = { path = "../../crates/capsolver_emulator" }
 agent_session = { path = "../../crates/agent_session", features = ["test-utils"] }

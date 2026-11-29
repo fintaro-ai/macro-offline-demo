@@ -15,19 +15,20 @@ use agent_trigger::outbound::{
     PgPeopleDirectory, VisionImageCaptioner,
 };
 use bots::outbound::pg_bots_repo::PgBotsRepo;
-use channels::outbound::pg_channels_repo::PgChannelsRepo;
+use channels_outbound::pg_channels_repo::PgChannelsRepo;
 use document_storage_service_client::DocumentStorageServiceClient;
+use document_storage_service_url::DocumentStorageServiceUrl;
 use entity_access::domain::{ports::EntityAccessService, service::EntityAccessServiceImpl};
-use entity_access::outbound::PgAccessRepository;
+use entity_access_outbound::PgAccessRepository;
 use entity_registry::OwnerGrantPolicy;
 use entity_registry_db_utils::OwnedEntityRegistrar;
 use kafka_util::{GroupName, InitialOffset, KafkaEventConsumer, consumer_span, record_span_error};
 use lexical_client::LexicalClient;
+use lexical_service_url::LexicalServiceUrl;
 use macro_event_broker::{
     KafkaConsumerAdapter, KafkaEventPublisher, MacroEventBrokerService, MacroEventCollection,
     MacroEventConsumerService,
 };
-use macro_service_urls::{DocumentStorageServiceUrl, LexicalServiceUrl, StaticFileServiceUrl};
 use messages::domain::api::MessageServiceApi;
 use messages::outbound::pg_message_repo::PgMessageRepository;
 use properties::{
@@ -36,6 +37,7 @@ use properties::{
 use rdkafka::consumer::CommitMode;
 use rdkafka::message::{BorrowedMessage, Message as _};
 use sqlx::PgPool;
+use static_file_service_url::StaticFileServiceUrl;
 use std::sync::Arc;
 use system_properties::{
     PgSystemPropertiesRepository, SystemPropertiesService, SystemPropertiesServiceImpl,
@@ -62,7 +64,7 @@ type Trigger = AgentTriggerService<
     Option<JevTriggerJudge<TriggerClassifier>>,
     MessageThreadHistory<
         entity_access::domain::service::EntityAccessServiceImpl<
-            entity_access::outbound::PgAccessRepository,
+            entity_access_outbound::PgAccessRepository,
         >,
         PgPeopleDirectory<PgBotsRepo>,
     >,
@@ -98,7 +100,8 @@ fn commit_message<M: MacroEventCollection + 'static>(
 }
 
 /// The Jev classifier behind implicit trigger judgement.
-pub type TriggerClassifier = jev::domain::JevClassifier<jev::outbound::SystemOneJev>;
+pub type TriggerClassifier =
+    jev_classifier::domain::JevClassifier<jev_classifier::outbound::SystemOneJev>;
 
 /// Shared domain services retained across trigger-consumer restarts.
 #[derive(Clone)]
@@ -174,14 +177,14 @@ async fn run(
         ),
         SystemPropertiesServiceImpl::new(PgSystemPropertiesRepository::new(pool.clone())),
         EntityAccessServiceImpl::new(PgAccessRepository::new(pool.clone())),
-        initiative::domain::lookup::InitiativeLookup::new(
-            initiative::outbound::PgInitiativeRepo::new(pool.clone()),
-        ),
+        project::domain::lookup::InitiativeLookup::new(project::outbound::PgInitiativeRepo::new(
+            pool.clone(),
+        )),
     );
     let message_reader = Arc::new(messages::domain::service::MessageService::new(
         PgMessageRepository::new(pool.clone())
-            .with_initiatives(initiative::domain::lookup::InitiativeLookup::new(
-                initiative::outbound::PgInitiativeRepo::new(pool.clone()),
+            .with_initiatives(project::outbound::InitiativeMessageParentReader::new(
+                project::outbound::PgInitiativeRepo::new(pool.clone()),
             ))
             .with_crm(crm::outbound::lookup::PgCrmParentReader::new(pool.clone())),
         messages::domain::ports::NoMessageEventPublisher,
@@ -193,11 +196,16 @@ async fn run(
         ParentNameReader::new(
             PgChannelsRepo::new(pool.clone()),
             documents,
-            initiative::domain::lookup::InitiativeLookup::new(
-                initiative::outbound::PgInitiativeRepo::new(pool.clone()),
+            project::domain::lookup::InitiativeLookup::new(
+                project::outbound::PgInitiativeRepo::new(pool.clone()),
             ),
             crm::outbound::lookup::PgCrmParentReader::new(pool.clone()),
-            call::outbound::pg_call_repo::PgCallRepo::new(pool.clone()),
+            call::outbound::pg_call_repo::PgCallRepo::new(
+                pool.clone(),
+                std::sync::Arc::new(channels_outbound::channel_name::PgChannelNames::new(
+                    pool.clone(),
+                )),
+            ),
         ),
         lexical.clone(),
     );
@@ -218,7 +226,7 @@ async fn run(
         MessageThreadHistory::new(
             message_reader,
             entity_access::domain::service::EntityAccessServiceImpl::new(
-                entity_access::outbound::PgAccessRepository::new(pool.clone()),
+                entity_access_outbound::PgAccessRepository::new(pool.clone()),
             ),
             PgPeopleDirectory::new(pool.clone(), PgBotsRepo::new(pool.clone())),
         ),
@@ -317,9 +325,9 @@ async fn consume<Events: TriggerEvents>(
                 continue;
             }
         };
-        let span = consumer_span(message.inner(), AgentTriggerConsumerGroup::GROUP_NAME);
+        let span = consumer_span(&**message.inner(), AgentTriggerConsumerGroup::GROUP_NAME);
         let result = async {
-            let kafka_message = message.inner();
+            let kafka_message = &**message.inner();
             let decoded = match message.decode_payload() {
                 Ok(decoded) => decoded.into_trigger(),
                 Err(error) => {

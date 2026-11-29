@@ -6,7 +6,7 @@
 //! environments, surfacing any missing or mistyped values at CI time.
 
 use anyhow::Context;
-use database_env_vars::{DatabaseUrl, RedisUri};
+use datastore_env_vars::{DatabaseUrl, RedisUri};
 use entity_registry::NonUserOwners;
 pub use macro_env::Environment;
 use macro_uuid::Uuid;
@@ -86,7 +86,7 @@ pub struct Config {
     pub macrod_telemetry_signing_key_id: Option<String>,
     /// Optional TypeSafe key for Command K classification and for routing
     /// unmentioned thread replies to agents.
-    pub typesafe_api_key: jev::outbound::TypesafeApiKey,
+    pub typesafe_api_key: jev_classifier::outbound::TypesafeApiKey,
     /// Optional Workers AI account for Clairic extraction and Auto mode's Clef Flash.
     pub cloudflare_account_id: universal_input::outbound::clairic::CloudflareAccountId,
     /// Workers AI token paired with the account ID.
@@ -159,9 +159,6 @@ pub struct Config {
     pub environment: Environment,
     /// Optional physical fleet selection; absence attaches no computer fleet.
     pub computers_fleet: Option<ComputerFleetKind>,
-    /// Dev only: comma-separated Macro user ids that get computers without the
-    /// PostHog flag. Refused in production.
-    pub computers_rollout_allowlist: Option<String>,
     /// Days a Macro computer whose billing ended keeps its disk before it is
     /// destroyed; the timers the fleet operator fires use it. The same value
     /// authentication_service reads.
@@ -197,7 +194,7 @@ pub struct Config {
     /// API key sandboxes run Anthropic models with. Injected into the
     /// sandbox environment at creation, where it activates opencode's
     /// `anthropic` provider — the only provider
-    /// `crates/agent_harness/container/opencode.json` enables. Empty means
+    /// `crates/agents/agent_harness/container/opencode.json` enables. Empty means
     /// sandboxes advertise no models and managed sessions cannot prompt.
     #[macro_config_default(String::new())]
     pub anthropic_api_key: String,
@@ -284,8 +281,9 @@ pub struct Config {
     pub macro_api_token_private_secret_key: LocalOrRemoteSecret<MacroApiTokenPrivateSecretKey>,
     /// Issuer stamped into minted Macro API tokens.
     pub macro_api_token_issuer: MacroApiTokenIssuer,
-    /// S3 bucket the Changes pane's patches are stored in, one object per
-    /// capture under `agent-sessions/{session}/changes/`. Required: a
+    /// S3 bucket of agent session content: the Changes pane's patches, one
+    /// object per capture under `agent-sessions/{session}/changes/`, and agent
+    /// accounts' wake traces, one per wake under `agent-wakes/`. Required: a
     /// harness that cannot store a patch cannot show a session's changes,
     /// and that is worth failing at boot rather than on the first capture.
     pub agent_session_changes_bucket: String,
@@ -366,7 +364,7 @@ impl Config {
     ) -> anyhow::Result<authentication_service_client::AuthServiceClient> {
         Ok(authentication_service_client::AuthServiceClient::new(
             self.authentication_service_secret_key.as_ref().to_owned(),
-            macro_service_urls::AuthServiceUrl::new()?.to_string(),
+            auth_service_url::AuthServiceUrl::new()?.to_string(),
         ))
     }
 
@@ -478,17 +476,6 @@ impl Config {
             ));
         }
         Ok(())
-    }
-
-    /// The computers rollout allowlist; refused in production.
-    pub fn computer_rollout_allowlist(
-        &self,
-    ) -> macro_config::MacroConfigResult<hosted_runtimes::domain::rollout::RolloutAllowlist> {
-        hosted_runtimes::outbound::rollout_allowlist::configured(
-            self.computers_rollout_allowlist.as_deref(),
-            self.environment,
-        )
-        .map_err(|error| macro_config::MacroConfigError::Deserialize(error.to_string()))
     }
 
     /// Macro computers' retention and past-due grace.

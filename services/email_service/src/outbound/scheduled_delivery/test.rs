@@ -1,7 +1,7 @@
 use email::domain::scheduled_delivery::{PreparationError, SubmissionError};
-use email_api_client::domain::models::{EmailApiError, RateLimitOrigin, SentIds};
+use email_api_client_core::models::{EmailApiError, RateLimitOrigin, SentIds};
+use email_types::service::message::MessageToSend;
 use macro_db_migrator::MACRO_DB_MIGRATIONS;
-use models_email::service::message::MessageToSend;
 use uuid::Uuid;
 
 use super::{apply_sent_ids, classify_preparation_error, classify_submission_error};
@@ -44,6 +44,8 @@ fn explicit_provider_refusal_is_safe_to_restore() {
         EmailApiError::NotFound,
         EmailApiError::Conflict,
         EmailApiError::SendRejected {
+            reason: email_api_client::domain::models::SendRejectionReason::ProviderRejected,
+            refusal: None,
             message: "message exceeded the provider size limit".into(),
         },
         EmailApiError::RateLimited {
@@ -101,7 +103,7 @@ fn message_to_send() -> MessageToSend {
 #[sqlx::test(
     migrator = "MACRO_DB_MIGRATIONS",
     fixtures(
-        path = "../../../../../crates/email_db_client/fixtures",
+        path = "../../../../../crates/email/email_db_client/fixtures",
         scripts("mark_message_as_sent")
     )
 )]

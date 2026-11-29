@@ -3,6 +3,8 @@ import { createQueryKeys } from '@lukemorales/query-key-factory';
 export const scheduledActionKeys = createQueryKeys('scheduledAction', {
   all: null,
   list: null,
+  /** The places the user's enabled routines watch, for this phone to monitor. */
+  locationFences: null,
   /** Every active routine another routine's run created. */
   subRoutines: null,
   /** The caller's background drafts: drafting, ready and failed. */
@@ -29,6 +31,9 @@ export const scheduledActionKeys = createQueryKeys('scheduledAction', {
   }),
   template: (params: { scheduleId: string }) => ({
     queryKey: [params.scheduleId, 'template'],
+  }),
+  webhook: (params: { scheduleId: string }) => ({
+    queryKey: [params.scheduleId, 'webhook'],
   }),
   referenceAccess: (params: { itemId: string; itemType: string }) => ({
     queryKey: [params.itemId, params.itemType],

@@ -289,7 +289,10 @@ coverage and certificate, and is imported anew if it is listed again.
 
 The server gate is `CALENDAR_TEAM_SHARING_ENABLED`, default `false`. It must be
 configured consistently for document storage, calendar service, and every AI/MCP
-host exposing the availability tool. The web gate is
+host exposing the availability tool. While it is off, team reads fail closed:
+document storage answers 404 with code `team_sharing_disabled`, so a caller such
+as an agent's program can say the feature is off instead of reporting a missing
+route. The web gate is
 `enable-calendar-team-sharing` (local override
 `VITE_ENABLE_CALENDAR_TEAM_SHARING`). A client gate is not an authorization
 boundary. Keep the existing calendar sync gate enabled for accounts participating
@@ -371,11 +374,11 @@ checks before enabling reads again.
 
 ## Implementation references
 
-- [Team policy and source models](../../crates/calendar_events/src/domain/team.rs)
-- [Source repository](../../crates/calendar_events/src/outbound/pg_team.rs)
-- [Availability calculation](../../crates/calendar_events/src/domain/team_availability.rs)
-- [AI adapter](../../crates/calendar_events/src/inbound/team_toolset.rs)
-- [HTTP adapter](../../crates/calendar_events/src/inbound/team_router.rs)
+- [Team policy and source models](../../crates/calendar/calendar_events/src/domain/team.rs)
+- [Source repository](../../crates/calendar/calendar_events/src/outbound/pg_team.rs)
+- [Availability calculation](../../crates/calendar/calendar_events/src/domain/team_availability.rs)
+- [AI adapter](../../crates/calendar/calendar_events/src/inbound/team_toolset.rs)
+- [HTTP adapter](../../crates/calendar/calendar_events/src/inbound/team_router.rs)
 - [Database workflow](../development/database.md)
 
 [google-sharing]: https://developers.google.com/workspace/calendar/api/concepts/sharing

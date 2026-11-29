@@ -9,6 +9,11 @@
  * transcript that let each message decide showed every one of them working.
  */
 
+import { ResponseFeedback } from '@app/features/agent-feedback/agent-feedback';
+import type {
+  FeedbackSubject,
+  FeedbackSurface,
+} from '@app/features/agent-feedback/core/subject';
 import {
   createCodeLinkDescriber,
   createCodeLinkOpener,
@@ -40,8 +45,10 @@ import {
 import { match } from 'ts-pattern';
 import { useOptionalAgentSession } from '../context/AgentSessionContext';
 import { useOpenPromptOrigin } from '../open-prompt-origin';
+import { activityRuns } from '../state/code-execution';
 import { isCodeModeSupportCall } from '../state/code-mode-support';
 import { isControlMessage } from '../state/control-message';
+import { documentFromAgentProse } from '../state/document-from-message';
 import { isNotificationMessage } from '../state/notification-message';
 import { agentContextText, promptOrigin } from '../state/prompt-origin';
 import { sectionSteps } from '../state/section-steps';
@@ -62,6 +69,7 @@ import {
   WorkingLine,
 } from '../ui';
 import { useCodeExecutionRecord } from '../views/code-execution-record';
+import { MakeDocumentFromMessage } from './MakeDocumentFromMessage';
 import { PromptFooter, ReplyFooter } from './PromptFooter';
 import { AttachmentPart } from './parts/AttachmentPart';
 import { ControlPart } from './parts/ControlPart';
@@ -206,20 +214,28 @@ function ToolGroupPart(props: {
       id: part.id,
       ...useCodeExecutionRecord(
         () => part,
-        () => props.message.agentSessionId,
-        () => props.inFlight
+        () => props.message.agentSessionId
       ),
     })
   );
   const rows = () => props.message.segments.flatMap((segment) => segment.rows);
   // Until a program's saved record loads (or when it can't), the fold's rows
   // from its receipt stand for its steps, so the run folds the same either way.
+  // The program's own row names no step. Its working placeholder counts only
+  // while the run is live (a settled run can keep a stale one), and a failed
+  // or interrupted one never does: the transcript shows nothing for it.
   const receiptRows = (callId: string) =>
-    rows().filter(
-      (row) => row.id === callId || row.id.startsWith(`${callId}:`)
-    );
+    rows().filter((row) => {
+      if (row.id.startsWith(`${callId}:`)) return true;
+      if (row.id !== callId) return false;
+      return match(row.status)
+        .with('running', () => props.live)
+        .with('failed', 'interrupted', () => false)
+        .with('completed', () => true)
+        .exhaustive();
+    });
   const programSteps = (program: ReturnType<typeof programs>[number]) =>
-    program.steps() || receiptRows(program.id).length;
+    program.steps() || activityRuns(receiptRows(program.id)).length;
   const count = () =>
     programs().reduce(
       (total, program) => total + programSteps(program),
@@ -443,10 +459,39 @@ function UserMessage(props: { message: FoldedMessage }) {
   );
 }
 
+/**
+ * Thumbs on a finished agent reply, for the host that names its surface. A
+ * replayed reply has no send time, so the reply's end decides, not `postedAt`.
+ */
+function ReplyFeedback(props: {
+  message: FoldedMessage;
+  surface: FeedbackSurface | undefined;
+}) {
+  const subject = (): FeedbackSubject | undefined => {
+    const message = props.message;
+    if (message.author.kind !== 'agent' || !message.stop) return undefined;
+    return {
+      kind: 'agent_session_turn',
+      sessionId: message.agentSessionId,
+      turn: message.turn,
+    };
+  };
+
+  return (
+    <Show when={props.surface}>
+      {(surface) => (
+        <ResponseFeedback subject={subject()} surface={surface()} />
+      )}
+    </Show>
+  );
+}
+
 export function Message(props: {
   message: FoldedMessage;
   /** This is the running turn's reply, by the session's one `working` truth. */
   inFlight: boolean;
+  /** Where agent replies can be rated from; unset hosts show no thumbs. */
+  feedbackSurface?: FeedbackSurface;
 }) {
   const inFlight = () => props.inFlight;
   const segments = createMemo(() => segmentParts(props.message.parts));
@@ -456,6 +501,11 @@ export function Message(props: {
   );
   const failure = () =>
     props.message.stop?.kind === 'failed' ? props.message.stop : undefined;
+  const documentDraft = createMemo(() =>
+    props.message.author.kind === 'agent'
+      ? documentFromAgentProse(props.message.parts)
+      : undefined
+  );
 
   return (
     // A control and an event notification are both user-authored by the
@@ -542,8 +592,33 @@ export function Message(props: {
                 </Show>
               )}
             </Show>
-            <Show when={!inFlight() && replySentAt(props.message)}>
-              {(sentAt) => <ReplyFooter sentAt={sentAt()} />}
+            <Show when={!inFlight() && documentDraft()}>
+              {(draft) => (
+                <MakeDocumentFromMessage
+                  title={draft().title}
+                  markdown={draft().markdown}
+                />
+              )}
+            </Show>
+            <Show when={!inFlight()}>
+              <Show
+                when={replySentAt(props.message)}
+                fallback={
+                  <ReplyFeedback
+                    message={props.message}
+                    surface={props.feedbackSurface}
+                  />
+                }
+              >
+                {(sentAt) => (
+                  <ReplyFooter sentAt={sentAt()}>
+                    <ReplyFeedback
+                      message={props.message}
+                      surface={props.feedbackSurface}
+                    />
+                  </ReplyFooter>
+                )}
+              </Show>
             </Show>
           </div>
         </AgentReplyLinks>

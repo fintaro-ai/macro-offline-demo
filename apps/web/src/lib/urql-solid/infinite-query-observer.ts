@@ -6,6 +6,7 @@ import {
   type OperationContext,
   type OperationResult,
 } from '@urql/core';
+import { ResultAsync } from 'neverthrow';
 import type { UrqlObserver } from './observer';
 import { QueryObserver } from './query-observer';
 import {
@@ -15,6 +16,7 @@ import {
 import type {
   UrqlInfiniteData,
   UrqlInfiniteQueryOptions,
+  UrqlInfiniteQueryRefetchOptions,
   UrqlInfiniteQueryResult,
   UrqlQueryOptions,
   UrqlQueryRefetchOptions,
@@ -77,6 +79,20 @@ type SelectionCache<PageData, PageParam, SelectedData> = {
   previousData: SelectedData | undefined;
   selection: ReactiveSelection<SelectedData>;
 };
+
+/** Waits for a promise to settle, whatever its outcome. */
+async function settled(promise: Promise<unknown>): Promise<void> {
+  await ResultAsync.fromPromise(promise, () => undefined);
+}
+
+/** Runs `next` once `pending` settles; `pending`'s failure stays its own. */
+async function afterSettled<T>(
+  pending: Promise<unknown>,
+  next: () => Promise<T>
+): Promise<T> {
+  await settled(pending);
+  return next();
+}
 
 function sameReferences<T>(left: readonly T[], right: readonly T[]): boolean {
   return (
@@ -160,8 +176,15 @@ export class InfiniteQueryObserver<
     | Promise<InfiniteResult<PageData, Variables, PageParam, SelectedData>>
     | undefined;
   private refetchPromise:
-    | Promise<InfiniteResult<PageData, Variables, PageParam, SelectedData>>
+    | {
+        result: Promise<
+          InfiniteResult<PageData, Variables, PageParam, SelectedData>
+        >;
+        pages: 'head' | 'all';
+      }
     | undefined;
+  /** Whether the refetch in `refetchPromise` throws its failures. */
+  private refetchThrows = false;
 
   constructor(
     client: Client,
@@ -355,9 +378,12 @@ export class InfiniteQueryObserver<
     if (this.fetchNextPromise) return this.fetchNextPromise;
 
     const signal = this.actionController.signal;
-    const pendingRefetch = this.refetchPromise;
+    const pendingRefetch = this.refetchPromise?.result;
+    // A failed refetch belongs to whoever started it; this page still loads.
     const action = pendingRefetch
-      ? pendingRefetch.then(() => this.runFetchNextPage(refetchOptions, signal))
+      ? afterSettled(pendingRefetch, () =>
+          this.runFetchNextPage(refetchOptions, signal)
+        )
       : this.runFetchNextPage(refetchOptions, signal);
     const trackedAction = action.finally(() => {
       if (this.fetchNextPromise === trackedAction) {
@@ -370,26 +396,56 @@ export class InfiniteQueryObserver<
     return trackedAction;
   };
 
-  readonly refetch = (
-    refetchOptions: UrqlQueryRefetchOptions = {}
-  ): Promise<InfiniteResult<PageData, Variables, PageParam, SelectedData>> => {
-    if (this.refetchPromise) return this.refetchPromise;
+  readonly refetch = ({
+    fresh = false,
+    ...refetchOptions
+  }: UrqlInfiniteQueryRefetchOptions = {}): Promise<
+    InfiniteResult<PageData, Variables, PageParam, SelectedData>
+  > => {
+    const pages = refetchOptions.pages ?? 'all';
+    const pending = this.refetchPromise;
+    // A caller that needs failures thrown never joins a refetch that keeps them.
+    const stricter =
+      refetchOptions.throwOnError === true && !this.refetchThrows;
+    // A user-requested full refresh cannot silently share a head-only read.
+    const widerPages = pages === 'all' && pending?.pages === 'head';
+    if (pending && (fresh || stricter || widerPages))
+      return this.refetchAfter(pending.result, refetchOptions);
+    // One that keeps failures never inherits a strict refetch's rejection.
+    if (pending)
+      return this.refetchThrows && refetchOptions.throwOnError !== true
+        ? afterSettled(pending.result, async () => this.actionResult())
+        : pending.result;
 
     const signal = this.actionController.signal;
     const pendingFetchNext = this.fetchNextPromise;
     const action = pendingFetchNext
-      ? pendingFetchNext.then(() => this.runRefetch(refetchOptions, signal))
+      ? afterSettled(pendingFetchNext, () =>
+          this.runRefetch(refetchOptions, signal)
+        )
       : this.runRefetch(refetchOptions, signal);
     const trackedAction = action.finally(() => {
-      if (this.refetchPromise === trackedAction) {
+      if (this.refetchPromise?.result === trackedAction) {
         this.refetchPromise = undefined;
       }
     });
 
-    this.refetchPromise = trackedAction;
+    this.refetchPromise = { result: trackedAction, pages };
+    this.refetchThrows = refetchOptions.throwOnError === true;
 
     return trackedAction;
   };
+
+  /** A refetch that starts after `pending`, which may have read too early. */
+  private async refetchAfter(
+    pending: Promise<unknown>,
+    refetchOptions: UrqlInfiniteQueryRefetchOptions
+  ): Promise<InfiniteResult<PageData, Variables, PageParam, SelectedData>> {
+    // Its outcome belongs to whoever started it; the explicit refresh still runs.
+    await settled(pending);
+    // One started after `pending` settled is late enough to join.
+    return this.refetch(refetchOptions);
+  }
 
   private applyOptions(
     options: InfiniteOptions<PageData, Variables, PageParam, SelectedData>,
@@ -674,20 +730,20 @@ export class InfiniteQueryObserver<
   }
 
   private async runRefetch(
-    refetchOptions: UrqlQueryRefetchOptions,
+    refetchOptions: UrqlInfiniteQueryRefetchOptions,
     signal: AbortSignal
   ): Promise<InfiniteResult<PageData, Variables, PageParam, SelectedData>> {
     if (signal.aborted || this.destroyed || !this.state.enabled) {
       return this.actionResult();
     }
 
-    const targetPageCount = Math.max(1, this.pages.length);
+    const headOnly = refetchOptions.pages === 'head';
+    const targetPageCount = headOnly ? 1 : Math.max(1, this.pages.length);
 
-    this.failedNextPage = undefined;
+    if (!headOnly) this.failedNextPage = undefined;
     this.setState({
       refetching: true,
-      paginationError: undefined,
-      refetchError: undefined,
+      ...(!headOnly && { paginationError: undefined, refetchError: undefined }),
     });
     this.emit();
 
@@ -781,7 +837,15 @@ export class InfiniteQueryObserver<
     signal.addEventListener('abort', abort, { once: true });
     let replaced = false;
     try {
-      await replacement.observer.refetch(refetchOptions);
+      try {
+        await replacement.observer.refetch(refetchOptions);
+      } catch (cause) {
+        // A strict refetch throws before the result below is read; the
+        // detached page is destroyed, so the list keeps its error here.
+        if (!signal.aborted && !this.destroyed)
+          this.setState({ refetchError: toCombinedError(cause) });
+        throw cause;
+      }
       if (signal.aborted || this.destroyed) return false;
       const result = replacement.observer.getCurrentResult();
       if (result.data === undefined) {

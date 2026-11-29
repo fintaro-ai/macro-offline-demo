@@ -68,6 +68,18 @@ export function useCurrentTeamQuery(enabled?: Accessor<boolean>) {
 }
 
 /**
+ * The current team's logo as a static-file id, or undefined when the user is on
+ * no team, the team has no logo, or the team is still loading. Never suspends.
+ */
+export function useCurrentTeamLogoFileId(): Accessor<string | undefined> {
+  const teamQuery = useCurrentTeamQuery();
+  return () => {
+    if (!queryReadyGate(teamQuery)) return undefined;
+    return teamQuery.data?.team.logo_file_id ?? undefined;
+  };
+}
+
+/**
  * Reactive boolean: true iff the current user has admin or owner team
  * role. When a team id is supplied, it must match that team. Drives
  * admin-gated UI (e.g. the companies → hidden tab and detail-page Hide button).
@@ -186,6 +198,28 @@ export function usePatchTeamMutation(callbacks?: PatchTeamCallbacks) {
             queryClient.setQueryData<TeamWithMembers | null>(
               teamKeys.currentTeam.queryKey,
               applyAccess
+            );
+          }
+          const preventBlockedCompletion =
+            request.prevent_completing_blocked_tasks;
+          if (typeof preventBlockedCompletion === 'boolean') {
+            const applyPolicy = (old: TeamWithMembers | null | undefined) => {
+              if (old?.team.id !== teamId) return old;
+              return {
+                ...old,
+                team: {
+                  ...old.team,
+                  prevent_completing_blocked_tasks: preventBlockedCompletion,
+                },
+              };
+            };
+            queryClient.setQueryData<TeamWithMembers | null>(
+              teamKeys.detail(teamId).queryKey,
+              applyPolicy
+            );
+            queryClient.setQueryData<TeamWithMembers | null>(
+              teamKeys.currentTeam.queryKey,
+              applyPolicy
             );
           }
           fireAndForget(invalidateTeam(teamId), 'team-settings');
@@ -496,6 +530,7 @@ export function useCreateTeamWithInvitesMutation(
               auto_join_domain: null,
               enterprise: false,
               allow_non_admin_invites: true,
+              prevent_completing_blocked_tasks: false,
               default_link_share: 'TEAM',
             };
 

@@ -54,8 +54,19 @@ export type AuthContext = {
     email: string;
     code: string;
   }): Promise<VerifyCodeResult>;
-  /** Exchanges the auth service's return-URL code for session cookies. */
-  redeemSessionToken(token: string): Promise<boolean>;
+  /**
+   * Exchanges the auth service's return-URL code for session cookies, when
+   * `attempt` names a sign-in this device started and has not yet finished.
+   * A code from a sign-up this app started in the browser names that sign-up
+   * (`appHandoffId`) instead, and redeems with the verifier kept for it.
+   */
+  redeemSessionToken(
+    token: string,
+    attempt: string | undefined,
+    appHandoffId?: string
+  ): Promise<boolean>;
+  /** Native apps: sends the person to sign up in the system browser. */
+  startAppSignup(): Promise<'opened' | 'failed'>;
   /** Refreshes everything that depends on who is signed in. */
   completeLogin(): Promise<void>;
   identify(user: { id: string; email: string | undefined }): void;

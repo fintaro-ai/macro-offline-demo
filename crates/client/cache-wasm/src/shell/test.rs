@@ -387,6 +387,8 @@ async fn resolved(promise: js_sys::Promise) -> JsValue {
 fn empty_js_write_result() -> JsWriteResult {
     JsWriteResult {
         unchanged_views: None,
+        proof_ms: None,
+        proof_failed: false,
         field_changes: None,
         identity_errors: Vec::new(),
         unwritable_response: None,
@@ -1525,6 +1527,7 @@ async fn optimistic_v2_patch_is_filterable_after_enqueue_reopen_and_rollback() {
             js(serde_json::json!({"draftRevision": 10})),
             JsValue::UNDEFINED,
             test_generation(&engine).await,
+            JsValue::UNDEFINED,
         ))
         .await,
     );
@@ -1670,6 +1673,7 @@ async fn queue_and_optimistic_layers_survive_preserve_reopen_in_id_order() {
             JsValue::UNDEFINED,
             JsValue::UNDEFINED,
             test_generation(&engine).await,
+            JsValue::UNDEFINED,
         ))
         .await,
     );
@@ -1695,6 +1699,7 @@ async fn queue_and_optimistic_layers_survive_preserve_reopen_in_id_order() {
             JsValue::UNDEFINED,
             JsValue::UNDEFINED,
             test_generation(&engine).await,
+            JsValue::UNDEFINED,
         ))
         .await,
     );
@@ -1858,6 +1863,7 @@ async fn optimistic_commit_reports_affected_ops_and_rejects_settled_or_malformed
             JsValue::UNDEFINED,
             JsValue::UNDEFINED,
             test_generation(&engine).await,
+            JsValue::UNDEFINED,
         ))
         .await,
     );
@@ -1961,6 +1967,7 @@ async fn destroy_recovery_wipes_records_and_queue() {
         JsValue::UNDEFINED,
         JsValue::UNDEFINED,
         test_generation(&engine).await,
+        JsValue::UNDEFINED,
     ))
     .await;
     resolved(engine.close()).await;
@@ -2146,6 +2153,7 @@ async fn storage_reset_errors_latch_and_block_hot_read_write_and_control_methods
     .await;
     assert_reset_required(engine.clear()).await;
     assert_reset_required(engine.checkpoint_if_due()).await;
+    assert_reset_required(engine.flush_wal()).await;
 
     resolved(engine.physical_reset()).await;
     let identity: Option<String> = from_js(resolved(engine.bound_identity()).await);
@@ -2182,6 +2190,7 @@ async fn storage_reset_errors_latch_and_block_hot_read_write_and_control_methods
         JsValue::UNDEFINED,
         JsValue::UNDEFINED,
         test_generation(&engine).await,
+        JsValue::UNDEFINED,
     ))
     .await;
     assert_reset_required(engine.bound_identity()).await;
@@ -2304,6 +2313,7 @@ async fn physical_reset_serializes_recreates_and_preserves_interner_registration
         JsValue::UNDEFINED,
         JsValue::UNDEFINED,
         test_generation(&engine).await,
+        JsValue::UNDEFINED,
     ))
     .await;
 
@@ -2427,6 +2437,7 @@ async fn every_method_rejects_after_consuming_close() {
         JsValue::UNDEFINED,
         JsValue::UNDEFINED,
         None,
+        JsValue::UNDEFINED,
     ))
     .await;
     assert_closed(engine.inspect_query_variants(
@@ -2473,6 +2484,7 @@ async fn every_method_rejects_after_consuming_close() {
     assert_closed(engine.teardown_operation("closed:1".into())).await;
     assert_closed(engine.clear()).await;
     assert_closed(engine.checkpoint_if_due()).await;
+    assert_closed(engine.flush_wal()).await;
     assert_closed(engine.physical_reset()).await;
     assert_closed(engine.close()).await;
 
@@ -2787,6 +2799,7 @@ async fn queue_mutation(engine: &CacheEngine, uuid: &str) {
         JsValue::UNDEFINED,
         JsValue::UNDEFINED,
         test_generation(engine).await,
+        JsValue::UNDEFINED,
     ))
     .await;
 }
@@ -2989,6 +3002,7 @@ async fn calendar_ranges_report_gaps_watermarks_and_uncertain_events_across_the_
         JsValue::UNDEFINED,
         js(serde_json::json!(["GraphqlCalendarEvent:e1"])),
         test_generation(&engine).await,
+        JsValue::UNDEFINED,
     ))
     .await;
     let covered: serde_json::Value = from_js(resolved(engine.calendar_range(js(week))).await);
@@ -3059,6 +3073,29 @@ async fn idle_checkpoint_copies_a_due_wal_once_and_keeps_reads() {
         .await,
     );
     assert_eq!(read["kind"], "hit");
+    close_and_destroy(&engine, SCOPE).await;
+}
+
+#[wasm_bindgen_test(async)]
+async fn flush_wal_flushes_only_what_a_cache_write_left_unflushed() {
+    const SCOPE: &str = "cache-wasm-flush-wal";
+    let engine = fresh_engine(SCOPE).await;
+    let flush = || async { from_js::<bool>(resolved(engine.flush_wal()).await) };
+    // Whatever opening wrote goes first.
+    flush().await;
+    assert!(!flush().await, "a flush with nothing new flushed");
+
+    resolved(engine.write_query(
+        write_context(None),
+        QUERY.into(),
+        Some("Soup".into()),
+        js(variables()),
+        js(soup_data("unflushed")),
+        Some("user-1".into()),
+    ))
+    .await;
+    assert!(flush().await, "a cache write flushed in its COMMIT");
+    assert!(!flush().await, "the flush did not clear the WAL's mark");
     close_and_destroy(&engine, SCOPE).await;
 }
 

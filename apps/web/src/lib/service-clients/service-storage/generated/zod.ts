@@ -355,6 +355,12 @@ export const listAgentsResponseItem = zod
       .describe(
         "Whether the agent works in a repository, which decides how it answers\na channel mention: a coding agent posts a magic chip into its live\nsession, a chat agent replies in the thread. Chosen in the agent's\nsettings; the persona's word, not the runtime's."
       ),
+    is_ephemeral: zod
+      .boolean()
+      .optional()
+      .describe(
+        'Mentions start a durable thread visible only to the invoking user.'
+      ),
     mcp: zod
       .union([
         zod
@@ -445,6 +451,12 @@ export const createAgentBody = zod
       .boolean()
       .describe(
         'Whether the agent is a coding agent: a mention is answered with a magic\nchip into its live session (`true`) or a reply in the thread (`false`).'
+      ),
+    is_ephemeral: zod
+      .boolean()
+      .optional()
+      .describe(
+        'Mentions start a durable thread visible only to the invoking user.'
       ),
     mcp: zod
       .union([
@@ -538,6 +550,10 @@ export const updateAgentBody = zod
       .describe(
         'Whether the agent is a coding agent: a mention is answered with a magic\nchip into its live session (`true`) or a reply in the thread (`false`).'
       ),
+    is_ephemeral: zod
+      .boolean()
+      .nullish()
+      .describe('New mention privacy. Omit to preserve the saved setting.'),
     mcp: zod
       .union([
         zod
@@ -664,6 +680,12 @@ export const updateAgentResponse = zod
       .describe(
         "Whether the agent works in a repository, which decides how it answers\na channel mention: a coding agent posts a magic chip into its live\nsession, a chat agent replies in the thread. Chosen in the agent's\nsettings; the persona's word, not the runtime's."
       ),
+    is_ephemeral: zod
+      .boolean()
+      .optional()
+      .describe(
+        'Mentions start a durable thread visible only to the invoking user.'
+      ),
     mcp: zod
       .union([
         zod
@@ -772,6 +794,12 @@ export const patchAgentBody = zod
       .nullish()
       .describe('Replacement instructions, whole.'),
     is_coding: zod.boolean().nullish().describe('Replacement coding choice.'),
+    is_ephemeral: zod
+      .boolean()
+      .nullish()
+      .describe(
+        'Replacement privacy choice: mentions start private threads (`true`)\nor shared ones (`false`).'
+      ),
     mcp: zod
       .union([
         zod.null(),
@@ -897,6 +925,12 @@ export const patchAgentResponse = zod
       .describe(
         "Whether the agent works in a repository, which decides how it answers\na channel mention: a coding agent posts a magic chip into its live\nsession, a chat agent replies in the thread. Chosen in the agent's\nsettings; the persona's word, not the runtime's."
       ),
+    is_ephemeral: zod
+      .boolean()
+      .optional()
+      .describe(
+        'Mentions start a durable thread visible only to the invoking user.'
+      ),
     mcp: zod
       .union([
         zod
@@ -943,6 +977,73 @@ export const patchAgentResponse = zod
       .optional(),
   })
   .describe('A persisted user- or team-owned AI agent.');
+
+/**
+ * @summary Handler for `GET /agents/{agent_id}/memory`.
+ */
+export const getAgentMemoryParams = zod.object({
+  agent_id: zod.string().describe('Agent bot ID'),
+});
+
+export const getAgentMemoryResponse = zod
+  .object({
+    content: zod
+      .string()
+      .describe(
+        'The remembered markdown; empty before anything is remembered.'
+      ),
+    revision: zod
+      .number()
+      .describe('The revision to name in the next write; 0 before the first.'),
+    updated_at: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('When the memory last changed; absent before the first write.'),
+  })
+  .describe(
+    'What an agent remembers across its sessions: one markdown document shared\nby every session it runs, whoever starts them.'
+  );
+
+/**
+ * @summary Handler for `PUT /agents/{agent_id}/memory`.
+ */
+export const updateAgentMemoryParams = zod.object({
+  agent_id: zod.string().describe('Agent bot ID'),
+});
+
+export const updateAgentMemoryBody = zod
+  .object({
+    content: zod
+      .string()
+      .describe(
+        'The whole new memory, at most [`AGENT_MEMORY_MAX_BYTES`] bytes.'
+      ),
+    revision: zod
+      .number()
+      .describe(
+        'The revision the edit was made against. A write against any other\nrevision changes nothing and fails with a conflict.'
+      ),
+  })
+  .describe("Request to replace an agent's memory, whole.");
+
+export const updateAgentMemoryResponse = zod
+  .object({
+    content: zod
+      .string()
+      .describe(
+        'The remembered markdown; empty before anything is remembered.'
+      ),
+    revision: zod
+      .number()
+      .describe('The revision to name in the next write; 0 before the first.'),
+    updated_at: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('When the memory last changed; absent before the first write.'),
+  })
+  .describe(
+    'What an agent remembers across its sessions: one markdown document shared\nby every session it runs, whoever starts them.'
+  );
 
 /**
  * @summary Deletes a highlight and any attached discussion under the annotation policy.
@@ -1270,6 +1371,406 @@ export const createAnchorResponse = zod
       documentId: zod.string(),
     })
   );
+
+/**
+ * @summary Create an artifact: a document of file type `artifact`, and its version 1
+when files are given.
+ */
+export const createArtifactBody = zod
+  .object({
+    files: zod
+      .array(
+        zod
+          .object({
+            content_base64: zod
+              .string()
+              .nullish()
+              .describe(
+                'The bytes, base64. Omit when the object is already stored for this\nartifact (uploaded through `\/uploads`, or in an earlier version).'
+              ),
+            content_type: zod
+              .string()
+              .describe('One of the allowed content types.'),
+            path: zod
+              .string()
+              .describe(
+                'Relative `\/`-separated path, e.g. `scenes\/empty.html`.'
+              ),
+            sha256: zod.string().describe('Hex SHA-256 of the bytes.'),
+          })
+          .describe('A file of a version as sent.')
+      )
+      .optional()
+      .describe(
+        'Files of version 1, each with its content. Omit to create the\nartifact without a version, upload through `\/uploads`, then publish.'
+      ),
+    message: zod.string().nullish().describe('What it is.'),
+    name: zod.string().describe('Name.'),
+    project_id: zod
+      .uuid()
+      .nullish()
+      .describe('Folder to create it in; needs edit access to it.'),
+    scenes: zod
+      .array(
+        zod
+          .object({
+            id: zod
+              .string()
+              .describe('Slug: lowercase letters, digits and dashes.'),
+            path: zod
+              .string()
+              .describe("The page, one of the version's files."),
+            title: zod.string().describe('Display title.'),
+          })
+          .describe('A named page of a version.')
+      )
+      .optional()
+      .describe('Scenes.'),
+  })
+  .describe('Create an artifact with its first version.');
+
+/**
+ * @summary The artifact with its current version.
+ */
+export const getArtifactParams = zod.object({
+  document_id: zod.string().describe('Artifact document ID'),
+});
+
+export const getArtifactResponseCurrentFilesItemSizeMin = 0;
+
+export const getArtifactResponse = zod
+  .object({
+    current: zod.union([
+      zod.null(),
+      zod
+        .object({
+          created_at: zod.iso.datetime({}).describe('Publish time.'),
+          created_by: zod.string().describe('The user who published it.'),
+          created_by_agent: zod
+            .string()
+            .nullish()
+            .describe('The bot that published it for them.'),
+          files: zod
+            .array(
+              zod
+                .object({
+                  content_type: zod.string().describe('Content type.'),
+                  path: zod.string().describe('Path.'),
+                  sha256: zod.string().describe('Hex SHA-256.'),
+                  size: zod
+                    .number()
+                    .min(getArtifactResponseCurrentFilesItemSizeMin)
+                    .describe('Size in bytes.'),
+                })
+                .describe('A file of a version.')
+            )
+            .describe('Files by path.'),
+          message: zod.string().nullish().describe('What changed.'),
+          number: zod.number().describe('1, 2, 3 … per artifact.'),
+          scenes: zod
+            .array(
+              zod
+                .object({
+                  id: zod
+                    .string()
+                    .describe('Slug: lowercase letters, digits and dashes.'),
+                  path: zod
+                    .string()
+                    .describe("The page, one of the version's files."),
+                  title: zod.string().describe('Display title.'),
+                })
+                .describe('A named page of a version.')
+            )
+            .describe('Scenes in order.'),
+        })
+        .describe('A published version.'),
+    ]),
+    document_id: zod.string().describe('The artifact document.'),
+    name: zod.string().describe('Name.'),
+    owner: zod.string().describe('Owner.'),
+  })
+  .describe('An artifact with its current version.');
+
+/**
+ * @summary Place the artifact, or one of its scenes, on a canvas as an embedded
+document node, recording the canvas's reference to it like the canvas UI
+does.
+ */
+export const placeArtifactParams = zod.object({
+  document_id: zod.string().describe('Artifact document ID'),
+});
+
+export const placeArtifactBody = zod
+  .object({
+    canvas_id: zod
+      .string()
+      .describe('The canvas document; needs edit access to it.'),
+    height: zod.number().describe('Node height.'),
+    item_id: zod
+      .uuid()
+      .nullish()
+      .describe(
+        "The node's canvas item id. Retry a placement with the same id to get\none node and one reference; a new id when omitted."
+      ),
+    scene: zod
+      .string()
+      .nullish()
+      .describe(
+        'Scene to show instead of `index.html`; it must exist in the current\nversion.'
+      ),
+    width: zod.number().describe('Node width.'),
+    x: zod.number().describe("World x of the node's top-left corner."),
+    y: zod.number().describe("World y of the node's top-left corner."),
+  })
+  .describe('Place an artifact, or one of its scenes, on a canvas.');
+
+/**
+ * @summary Presigned uploads for the objects not yet stored for this artifact.
+ */
+export const createArtifactUploadsParams = zod.object({
+  document_id: zod.string().describe('Artifact document ID'),
+});
+
+export const createArtifactUploadsBodyFilesItemSizeMin = 0;
+
+export const createArtifactUploadsBody = zod
+  .object({
+    files: zod
+      .array(
+        zod
+          .object({
+            content_type: zod.string().describe('Content type.'),
+            sha256: zod.string().describe('Hex SHA-256 of the bytes.'),
+            size: zod
+              .number()
+              .min(createArtifactUploadsBodyFilesItemSizeMin)
+              .describe('Size in bytes.'),
+          })
+          .describe('An object to upload.')
+      )
+      .describe('The objects.'),
+  })
+  .describe('Objects a publisher wants to upload.');
+
+export const createArtifactUploadsResponse = zod
+  .object({
+    uploads: zod
+      .array(
+        zod
+          .object({
+            headers: zod
+              .record(zod.string(), zod.string())
+              .describe('Headers the `PUT` must carry.'),
+            sha256: zod.string().describe("The object's digest."),
+            url: zod.string().describe('Presigned URL.'),
+          })
+          .describe('Where to `PUT` one object.')
+      )
+      .describe('One per missing object.'),
+  })
+  .describe(
+    'Uploads for the objects not yet stored. Stored ones are left out.'
+  );
+
+/**
+ * @summary Version history, newest first.
+ */
+export const listArtifactVersionsParams = zod.object({
+  document_id: zod.string().describe('Artifact document ID'),
+});
+
+export const listArtifactVersionsResponseVersionsItemFileCountMin = 0;
+
+export const listArtifactVersionsResponseVersionsItemTotalSizeMin = 0;
+
+export const listArtifactVersionsResponse = zod
+  .object({
+    versions: zod
+      .array(
+        zod
+          .object({
+            created_at: zod.iso.datetime({}).describe('Publish time.'),
+            created_by: zod.string().describe('The user who published it.'),
+            created_by_agent: zod
+              .string()
+              .nullish()
+              .describe('The bot that published it for them.'),
+            file_count: zod
+              .number()
+              .min(listArtifactVersionsResponseVersionsItemFileCountMin)
+              .describe('Number of files.'),
+            message: zod.string().nullish().describe('What changed.'),
+            number: zod.number().describe('Version number.'),
+            total_size: zod
+              .number()
+              .min(listArtifactVersionsResponseVersionsItemTotalSizeMin)
+              .describe("All files' bytes together."),
+          })
+          .describe('A version in the history.')
+      )
+      .describe('Newest first.'),
+  })
+  .describe('Version history.');
+
+/**
+ * @summary Publish a new version.
+ */
+export const publishArtifactVersionParams = zod.object({
+  document_id: zod.string().describe('Artifact document ID'),
+});
+
+export const publishArtifactVersionBody = zod
+  .object({
+    base_version: zod
+      .number()
+      .nullish()
+      .describe(
+        'The version this one builds on, 0 when none is published yet;\npublishing fails with 409 when the artifact has moved past it.'
+      ),
+    files: zod
+      .array(
+        zod
+          .object({
+            content_base64: zod
+              .string()
+              .nullish()
+              .describe(
+                'The bytes, base64. Omit when the object is already stored for this\nartifact (uploaded through `\/uploads`, or in an earlier version).'
+              ),
+            content_type: zod
+              .string()
+              .describe('One of the allowed content types.'),
+            path: zod
+              .string()
+              .describe(
+                'Relative `\/`-separated path, e.g. `scenes\/empty.html`.'
+              ),
+            sha256: zod.string().describe('Hex SHA-256 of the bytes.'),
+          })
+          .describe('A file of a version as sent.')
+      )
+      .describe('Files.'),
+    message: zod.string().nullish().describe('What changed.'),
+    scenes: zod
+      .array(
+        zod
+          .object({
+            id: zod
+              .string()
+              .describe('Slug: lowercase letters, digits and dashes.'),
+            path: zod
+              .string()
+              .describe("The page, one of the version's files."),
+            title: zod.string().describe('Display title.'),
+          })
+          .describe('A named page of a version.')
+      )
+      .optional()
+      .describe('Scenes.'),
+  })
+  .describe('Publish a version.');
+
+/**
+ * @summary One version.
+ */
+export const getArtifactVersionParams = zod.object({
+  document_id: zod.string().describe('Artifact document ID'),
+  number: zod.number().describe('Version number'),
+});
+
+export const getArtifactVersionResponseFilesItemSizeMin = 0;
+
+export const getArtifactVersionResponse = zod
+  .object({
+    created_at: zod.iso.datetime({}).describe('Publish time.'),
+    created_by: zod.string().describe('The user who published it.'),
+    created_by_agent: zod
+      .string()
+      .nullish()
+      .describe('The bot that published it for them.'),
+    files: zod
+      .array(
+        zod
+          .object({
+            content_type: zod.string().describe('Content type.'),
+            path: zod.string().describe('Path.'),
+            sha256: zod.string().describe('Hex SHA-256.'),
+            size: zod
+              .number()
+              .min(getArtifactVersionResponseFilesItemSizeMin)
+              .describe('Size in bytes.'),
+          })
+          .describe('A file of a version.')
+      )
+      .describe('Files by path.'),
+    message: zod.string().nullish().describe('What changed.'),
+    number: zod.number().describe('1, 2, 3 … per artifact.'),
+    scenes: zod
+      .array(
+        zod
+          .object({
+            id: zod
+              .string()
+              .describe('Slug: lowercase letters, digits and dashes.'),
+            path: zod
+              .string()
+              .describe("The page, one of the version's files."),
+            title: zod.string().describe('Display title.'),
+          })
+          .describe('A named page of a version.')
+      )
+      .describe('Scenes in order.'),
+  })
+  .describe('A published version.');
+
+/**
+ * @summary Publish an old version again as the newest one.
+ */
+export const restoreArtifactVersionParams = zod.object({
+  document_id: zod.string().describe('Artifact document ID'),
+  number: zod.number().describe('Version to restore'),
+});
+
+/**
+ * @summary A URL rendering a version (or one scene) on the artifact's own origin.
+ */
+export const getArtifactViewUrlParams = zod.object({
+  document_id: zod.string().describe('Artifact document ID'),
+});
+
+export const getArtifactViewUrlBody = zod
+  .object({
+    scene: zod
+      .string()
+      .nullish()
+      .describe('Scene to open instead of `index.html`.'),
+    theme: zod
+      .union([
+        zod.null(),
+        zod
+          .enum(['light', 'dark'])
+          .describe('Color scheme for the rendered page.'),
+      ])
+      .optional(),
+    version: zod
+      .number()
+      .nullish()
+      .describe('Version; the current one when omitted.'),
+  })
+  .describe('Ask for a URL rendering a version.');
+
+export const getArtifactViewUrlResponse = zod
+  .object({
+    expires_at: zod.iso.datetime({}).describe('When the URL stops working.'),
+    origin: zod
+      .string()
+      .describe(
+        "The artifact's origin; frame messages must come from exactly this."
+      ),
+    url: zod.string().describe('The URL, for an iframe `src`.'),
+    version: zod.number().describe('The version it renders.'),
+  })
+  .describe("A URL rendering a version on the artifact's own origin.");
 
 /**
  * @summary Handler for `GET /bots`: the bots the caller can manage.
@@ -2980,6 +3481,35 @@ export const guestCallChatPostMessageResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -3077,7 +3607,47 @@ export const guestCallChatPostMessageResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -3173,6 +3743,35 @@ export const guestCallChatPatchMessageResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -3270,7 +3869,47 @@ export const guestCallChatPatchMessageResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -3360,6 +3999,35 @@ export const guestCallChatReactMessageResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -3457,7 +4125,47 @@ export const guestCallChatReactMessageResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -3563,6 +4271,39 @@ export const guestCallChatReadThreadResponse = zod
                       .optional()
                       .describe(
                         'What a persisted message is. Set by the server, never by a client.'
+                      ),
+                    link_previews: zod
+                      .array(
+                        zod
+                          .object({
+                            description: zod
+                              .string()
+                              .nullish()
+                              .describe('The page description, if any.'),
+                            favicon_url: zod
+                              .string()
+                              .nullish()
+                              .describe("The page's favicon URL, if any."),
+                            image_url: zod
+                              .string()
+                              .nullish()
+                              .describe(
+                                "The page's preview image URL, if any."
+                              ),
+                            title: zod.string().describe('The page title.'),
+                            url: zod
+                              .string()
+                              .describe(
+                                'The linked URL, as the message text links it.'
+                              ),
+                          })
+                          .describe(
+                            'A preview of a web page a message links to: what its card shows.'
+                          )
+                      )
+                      .optional()
+                      .describe(
+                        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
                       ),
                     mentions: zod
                       .array(
@@ -3685,9 +4426,57 @@ export const guestCallChatReadThreadResponse = zod
                       .describe(
                         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
                       ),
+                    triggered_via_kind: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'claude',
+                            'claude_code',
+                            'chatgpt',
+                            'cursor',
+                            'codex',
+                            'opencode',
+                          ])
+                          .describe(
+                            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                          ),
+                      ])
+                      .optional(),
                     updated_at: zod.iso
                       .datetime({})
                       .describe('Last persisted update.'),
+                    visibility: zod
+                      .union([
+                        zod
+                          .object({
+                            type: zod.enum(['public']),
+                          })
+                          .describe(
+                            'Everyone with access to the conversation.'
+                          ),
+                        zod
+                          .object({
+                            bot_ids: zod
+                              .array(zod.string())
+                              .describe(
+                                'Canonical bot principals invited when the thread was created.'
+                              ),
+                            type: zod.enum(['private']),
+                            user_id: zod
+                              .string()
+                              .describe(
+                                'Authenticated user who started the thread.'
+                              ),
+                          })
+                          .describe(
+                            'Only the initiating user and explicitly invited agents.'
+                          ),
+                      ])
+                      .optional()
+                      .describe(
+                        'The immutable audience of a durable message thread.'
+                      ),
                   })
                   .describe(
                     'Shared message representation for channel timelines and entity discussions.'
@@ -3778,6 +4567,37 @@ export const guestCallChatReadThreadResponse = zod
                   .optional()
                   .describe(
                     'What a persisted message is. Set by the server, never by a client.'
+                  ),
+                link_previews: zod
+                  .array(
+                    zod
+                      .object({
+                        description: zod
+                          .string()
+                          .nullish()
+                          .describe('The page description, if any.'),
+                        favicon_url: zod
+                          .string()
+                          .nullish()
+                          .describe("The page's favicon URL, if any."),
+                        image_url: zod
+                          .string()
+                          .nullish()
+                          .describe("The page's preview image URL, if any."),
+                        title: zod.string().describe('The page title.'),
+                        url: zod
+                          .string()
+                          .describe(
+                            'The linked URL, as the message text links it.'
+                          ),
+                      })
+                      .describe(
+                        'A preview of a web page a message links to: what its card shows.'
+                      )
+                  )
+                  .optional()
+                  .describe(
+                    'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
                   ),
                 mentions: zod
                   .array(
@@ -3892,9 +4712,55 @@ export const guestCallChatReadThreadResponse = zod
                   .describe(
                     'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
                   ),
+                triggered_via_kind: zod
+                  .union([
+                    zod.null(),
+                    zod
+                      .enum([
+                        'claude',
+                        'claude_code',
+                        'chatgpt',
+                        'cursor',
+                        'codex',
+                        'opencode',
+                      ])
+                      .describe(
+                        "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                      ),
+                  ])
+                  .optional(),
                 updated_at: zod.iso
                   .datetime({})
                   .describe('Last persisted update.'),
+                visibility: zod
+                  .union([
+                    zod
+                      .object({
+                        type: zod.enum(['public']),
+                      })
+                      .describe('Everyone with access to the conversation.'),
+                    zod
+                      .object({
+                        bot_ids: zod
+                          .array(zod.string())
+                          .describe(
+                            'Canonical bot principals invited when the thread was created.'
+                          ),
+                        type: zod.enum(['private']),
+                        user_id: zod
+                          .string()
+                          .describe(
+                            'Authenticated user who started the thread.'
+                          ),
+                      })
+                      .describe(
+                        'Only the initiating user and explicitly invited agents.'
+                      ),
+                  ])
+                  .optional()
+                  .describe(
+                    'The immutable audience of a durable message thread.'
+                  ),
               })
               .describe(
                 'Shared message representation for channel timelines and entity discussions.'
@@ -4022,6 +4888,35 @@ export const guestCallChatReadThreadResponse = zod
                   .string()
                   .describe(
                     'User who owns this discussion, including imported discussions.'
+                  ),
+                visibility: zod
+                  .union([
+                    zod
+                      .object({
+                        type: zod.enum(['public']),
+                      })
+                      .describe('Everyone with access to the conversation.'),
+                    zod
+                      .object({
+                        bot_ids: zod
+                          .array(zod.string())
+                          .describe(
+                            'Canonical bot principals invited when the thread was created.'
+                          ),
+                        type: zod.enum(['private']),
+                        user_id: zod
+                          .string()
+                          .describe(
+                            'Authenticated user who started the thread.'
+                          ),
+                      })
+                      .describe(
+                        'Only the initiating user and explicitly invited agents.'
+                      ),
+                  ])
+                  .optional()
+                  .describe(
+                    'The immutable audience of a durable message thread.'
                   ),
               })
               .describe(
@@ -4746,6 +5641,42 @@ export const getCallRecordResponse = zod
       .describe(
         'The RTC room name. `None` for imported calls, which never had a room.'
       ),
+    sessions: zod
+      .array(
+        zod
+          .object({
+            endedAt: zod.iso
+              .datetime({})
+              .describe("When the session's room emptied."),
+            recordingPreviewUrl: zod
+              .string()
+              .nullish()
+              .describe(
+                "Presigned URL for the session's preview image, if available."
+              ),
+            recordingStartedAt: zod.iso
+              .datetime({})
+              .nullish()
+              .describe(
+                "When the session's recording began, once known. Anchor this session's\ntranscript to it, falling back to `started_at`."
+              ),
+            recordingUrl: zod
+              .string()
+              .nullish()
+              .describe(
+                "Presigned URL for the session's recording, if available."
+              ),
+            startedAt: zod.iso
+              .datetime({})
+              .describe("When the session's room opened."),
+          })
+          .describe(
+            'One RTC session of an archived call: a time window and its recording.'
+          )
+      )
+      .describe(
+        "The call's RTC sessions in order, once archived. One, unless a\nscheduled meeting emptied and was rejoined before its end. Empty while\nthe call is live, for imported calls, and in list contexts. The\ntop-level recording fields describe the first session."
+      ),
     shareWithTeam: zod
       .boolean()
       .describe(
@@ -4763,7 +5694,7 @@ export const getCallRecordResponse = zod
                 "Link to the call in the provider's app, if it has one."
               ),
             provider: zod
-              .enum(['macro', 'granola'])
+              .enum(['macro', 'granola', 'dialpad'])
               .describe(
                 'Supported call and transcript providers. Add variants as integrations grow.'
               ),
@@ -5115,6 +6046,18 @@ export const getCallParticipantsResponse = zod
  */
 export const getCallRecordingParams = zod.object({
   call_id: zod.uuid().describe('Call ID'),
+});
+
+export const getCallRecordingQuerySessionMin = 0;
+
+export const getCallRecordingQueryParams = zod.object({
+  session: zod
+    .number()
+    .min(getCallRecordingQuerySessionMin)
+    .optional()
+    .describe(
+      "0-based index into the record's `sessions`. Defaults to 0, the first\nsession; a later session exists only when a scheduled meeting emptied\nand was rejoined before its end."
+    ),
 });
 
 /**
@@ -7121,6 +8064,7 @@ export const getCollabSurfaceResponse = zod
         'database_row',
         'form',
         'external_chat',
+        'dashboard',
       ])
       .describe('The type of an entity in Macro')
       .describe('Type of the parent entity.'),
@@ -7179,6 +8123,7 @@ export const ensureCollabSurfaceBody = zod
         'database_row',
         'form',
         'external_chat',
+        'dashboard',
       ])
       .describe('The type of an entity in Macro')
       .describe('Type of the parent entity access derives from.'),
@@ -7218,6 +8163,7 @@ export const ensureCollabSurfaceResponse = zod
         'database_row',
         'form',
         'external_chat',
+        'dashboard',
       ])
       .describe('The type of an entity in Macro')
       .describe('Type of the parent entity.'),
@@ -7609,6 +8555,111 @@ export const createCrmCompanyResponse = zod
   );
 
 /**
+ * @summary List the caller's team's CRM companies, most recent interaction first,
+with each company's own Stage, Owner and Revenue.
+ */
+export const listCompaniesQueryLimitMin = 0;
+
+export const listCompaniesQueryParams = zod.object({
+  search: zod
+    .string()
+    .optional()
+    .describe('Case-insensitive substring of a company name or domain.'),
+  stage: zod
+    .string()
+    .optional()
+    .describe(
+      "The company's own Stage property: a stage label (case-insensitive) or\nstage option id."
+    ),
+  ownerUserId: zod
+    .string()
+    .optional()
+    .describe('Only companies whose Owner property is this Macro user id.'),
+  includeHidden: zod
+    .boolean()
+    .optional()
+    .describe('Also include hidden companies (team admin or owner only).'),
+  limit: zod
+    .number()
+    .min(listCompaniesQueryLimitMin)
+    .optional()
+    .describe('Maximum companies to return (1-200, default 50).'),
+});
+
+export const listCompaniesResponseTotalMatchingMin = 0;
+
+export const listCompaniesResponse = zod
+  .object({
+    companies: zod
+      .array(
+        zod
+          .object({
+            domains: zod
+              .array(zod.string())
+              .describe("The company's email domains, primary domain first."),
+            hidden: zod
+              .boolean()
+              .describe(
+                "Whether the company is hidden from the team's CRM listings."
+              ),
+            id: zod
+              .uuid()
+              .describe(
+                'The CRM company id. Use with GetCompany, GetEntityProperties \/\nSetEntityProperty (entity_type=company).'
+              ),
+            lastInteraction: zod.iso
+              .datetime({})
+              .describe(
+                'Most recent known email interaction with this company.'
+              ),
+            name: zod
+              .string()
+              .nullish()
+              .describe('Company display name, when resolved.'),
+            ownerUserId: zod
+              .string()
+              .nullish()
+              .describe("Macro user id of the company's owner, if set."),
+            revenue: zod
+              .number()
+              .nullish()
+              .describe("The company's revenue (dollars), if set."),
+            stage: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    label: zod
+                      .string()
+                      .describe(
+                        'The stage\'s display label (e.g. \"Lead\", \"Customer\").'
+                      ),
+                    optionId: zod
+                      .uuid()
+                      .describe(
+                        'The stage property option id (usable with SetEntityProperty).'
+                      ),
+                  })
+                  .describe(
+                    "A company's own Stage property: the select option id currently set plus its\nhuman-readable label."
+                  ),
+              ])
+              .optional(),
+          })
+          .describe('A CRM company row returned by [`ListCompanies`].')
+      )
+      .describe('The matching CRM companies.'),
+    summary: zod.string().describe('Human-readable summary of the results.'),
+    totalMatching: zod
+      .number()
+      .min(listCompaniesResponseTotalMatchingMin)
+      .describe(
+        "How many companies matched before the limit. Filters cover only the\nteam's 500 most recently active companies (and 500 more hidden ones\nwith `include_hidden`), so this is a lower bound for larger teams."
+      ),
+  })
+  .describe('Response from the [`ListCompanies`] tool.');
+
+/**
  * @summary Look up the CRM company that owns a domain in the caller's team, as
 `GET /crm/companies/{company_id}` reads it, without its contacts. Returns
 a null `company` when the team tracks no company at the domain. A team
@@ -7814,6 +8865,10 @@ export const importCrmCompaniesCsvResponsePipelineAlreadyPresentMin = 0;
 
 export const importCrmCompaniesCsvResponsePipelineCreatedRecordsMin = 0;
 
+export const importCrmCompaniesCsvResponsePipelineInvalidPhonesMin = 0;
+
+export const importCrmCompaniesCsvResponsePipelinePhonesSavedMin = 0;
+
 export const importCrmCompaniesCsvResponsePipelineSkippedRowsMin = 0;
 
 export const importCrmCompaniesCsvResponseSkippedRowsMin = 0;
@@ -7887,6 +8942,18 @@ export const importCrmCompaniesCsvResponse = zod
                   .describe('A record an import could not add, and why.')
               )
               .describe('Rows refused for a value their field cannot hold.'),
+            invalidPhones: zod
+              .number()
+              .min(importCrmCompaniesCsvResponsePipelineInvalidPhonesMin)
+              .describe(
+                'Phone values that were not numbers with a country code.'
+              ),
+            phonesSaved: zod
+              .number()
+              .min(importCrmCompaniesCsvResponsePipelinePhonesSavedMin)
+              .describe(
+                'Phone numbers from a contact CSV newly saved to contacts.'
+              ),
             pipelineId: zod.uuid().describe('The pipeline filled.'),
             pipelineName: zod.string().describe('Its name.'),
             skippedRows: zod
@@ -7915,6 +8982,95 @@ export const importCrmCompaniesCsvResponse = zod
       .describe('Rows without a domain like acme.com.'),
   })
   .describe('What a companies import did.');
+
+/**
+ * @summary The team's CRM companies, most recent interaction first, with each
+company's own Stage, Owner and Revenue.
+ */
+export const listCrmCompaniesQueryLimitMin = 0;
+
+export const listCrmCompaniesQueryParams = zod.object({
+  search: zod
+    .string()
+    .optional()
+    .describe(
+      'Text matched, ignoring case, against company names and domains.'
+    ),
+  stage: zod
+    .string()
+    .optional()
+    .describe(
+      "The company's own Stage, not a pipeline entry's: a label, ignoring\ncase, or an option id."
+    ),
+  ownerUserId: zod
+    .string()
+    .optional()
+    .describe("Macro user id of the company's owner."),
+  includeHidden: zod
+    .boolean()
+    .optional()
+    .describe('Also list hidden companies; team admins and owners only.'),
+  limit: zod
+    .number()
+    .min(listCrmCompaniesQueryLimitMin)
+    .optional()
+    .describe('At most this many, 1 to 200; 50 when omitted.'),
+});
+
+export const listCrmCompaniesResponseTotalMatchingMin = 0;
+
+export const listCrmCompaniesResponse = zod
+  .object({
+    companies: zod
+      .array(
+        zod
+          .object({
+            domains: zod
+              .array(zod.string())
+              .describe('Its email domains, primary first.'),
+            hidden: zod
+              .boolean()
+              .describe("Whether it is hidden from the team's CRM listings."),
+            id: zod.uuid().describe('The company id.'),
+            lastInteraction: zod.iso
+              .datetime({})
+              .describe('The most recent known email interaction with it.'),
+            name: zod
+              .string()
+              .nullish()
+              .describe('Its display name, when resolved.'),
+            ownerUserId: zod
+              .string()
+              .nullish()
+              .describe('Macro user id of its owner.'),
+            revenue: zod.number().nullish().describe('Its revenue in dollars.'),
+            stage: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    label: zod
+                      .string()
+                      .describe(
+                        'The stage\'s label, such as \"Lead\" or \"Customer\".'
+                      ),
+                    optionId: zod.uuid().describe('The stage option id.'),
+                  })
+                  .describe(
+                    "A company's own Stage property: the option set and its label."
+                  ),
+              ])
+              .optional(),
+          })
+          .describe('One listed company.')
+      )
+      .describe("The companies, at most the query's limit."),
+    totalMatching: zod
+      .number()
+      .min(listCrmCompaniesResponseTotalMatchingMin)
+      .describe('How many companies matched before the limit.'),
+  })
+  .describe('A page of listed companies, most recent interaction first.');
 
 /**
  * @summary Fetch a single CRM company by id, hydrated with its domains, the
@@ -9539,6 +10695,70 @@ export const setCrmContactNameBody = zod
       ),
   })
   .describe('Request body for `PUT \/contacts\/{contact_id}\/name`.');
+
+/**
+ * @summary The contact's phone numbers. Access is enforced by
+[`CrmContactAccessLevelExtractor`], like reading the contact.
+ */
+export const getCrmContactPhonesParams = zod.object({
+  contact_id: zod.uuid().describe('The CRM contact'),
+});
+
+export const getCrmContactPhonesResponse = zod
+  .object({
+    phones: zod
+      .array(
+        zod
+          .object({
+            phone: zod
+              .string()
+              .describe('E.164: `+`, the country code and the number.'),
+            source: zod
+              .enum(['manual', 'csv', 'call'])
+              .describe("Where a contact's number came from."),
+          })
+          .describe("One of a contact's numbers.")
+      )
+      .describe('The numbers, oldest first.'),
+  })
+  .describe("A contact's phone numbers, oldest first.");
+
+/**
+ * @summary Replace the contact's phone numbers. Access is enforced by
+[`CrmContactAccessLevelExtractor`], like adding the contact's email.
+ */
+export const setCrmContactPhonesParams = zod.object({
+  contact_id: zod.uuid().describe('The CRM contact'),
+});
+
+export const setCrmContactPhonesBody = zod
+  .object({
+    phones: zod
+      .array(zod.string())
+      .describe(
+        'Every number the contact should have, as typed, each with its country\ncode. Formatting is ignored; numbers are stored in E.164. Numbers the\ncontact keeps keep their source. Empty removes them all (400 when one\nis not a number, or there are more than ten).'
+      ),
+  })
+  .describe('Request body for `PUT \/contacts\/{contact_id}\/phones`.');
+
+export const setCrmContactPhonesResponse = zod
+  .object({
+    phones: zod
+      .array(
+        zod
+          .object({
+            phone: zod
+              .string()
+              .describe('E.164: `+`, the country code and the number.'),
+            source: zod
+              .enum(['manual', 'csv', 'call'])
+              .describe("Where a contact's number came from."),
+          })
+          .describe("One of a contact's numbers.")
+      )
+      .describe('The numbers, oldest first.'),
+  })
+  .describe("A contact's phone numbers, oldest first.");
 
 /**
  * @summary Read the caller's mailbox consent and both exclusion lists.
@@ -11437,8 +12657,9 @@ export const createCrmPipelineResponse = zod
   .describe("Metadata together with the caller's effective grant.");
 
 /**
- * @summary Create a pipeline with its stages, replacing the team's defaults, and its
-fields, in one call.
+ * @summary Create a pipeline with its stages and fields in one call: the team's
+default stages unless `stages` gives others, then `fields` after the
+standard ones.
  */
 export const createCrmPipelineWithFieldsBody = zod
   .object({
@@ -11471,7 +12692,7 @@ export const createCrmPipelineWithFieldsBody = zod
       )
       .optional()
       .describe(
-        "Fields to add after the standard ones, or after a generic pipeline's Name."
+        "Fields to add after the standard ones, or after a generic pipeline's\nName."
       ),
     name: zod.string().describe('Its name.'),
     recordType: zod
@@ -11494,10 +12715,12 @@ export const createCrmPipelineWithFieldsBody = zod
       .array(zod.string())
       .optional()
       .describe(
-        "Its stages, first to last, replacing the team's default stages. A\ngeneric pipeline starts without a Stage field, so these add one."
+        "Its stages, first to last, replacing the team's default stages. A\ngeneric pipeline gets a Stage field only when these are given."
       ),
   })
-  .describe('A new pipeline with its stages and fields.');
+  .describe(
+    'A pipeline to create with its stages and fields, the way the\n`CreatePipeline` tool creates one.'
+  );
 
 export const createCrmPipelineWithFieldsResponse = zod
   .object({
@@ -13674,6 +14897,10 @@ export const importCrmPipelineCsvResponseAlreadyPresentMin = 0;
 
 export const importCrmPipelineCsvResponseCreatedRecordsMin = 0;
 
+export const importCrmPipelineCsvResponseInvalidPhonesMin = 0;
+
+export const importCrmPipelineCsvResponsePhonesSavedMin = 0;
+
 export const importCrmPipelineCsvResponseSkippedRowsMin = 0;
 
 export const importCrmPipelineCsvResponse = zod
@@ -13718,6 +14945,14 @@ export const importCrmPipelineCsvResponse = zod
           .describe('A record an import could not add, and why.')
       )
       .describe('Rows refused for a value their field cannot hold.'),
+    invalidPhones: zod
+      .number()
+      .min(importCrmPipelineCsvResponseInvalidPhonesMin)
+      .describe('Phone values that were not numbers with a country code.'),
+    phonesSaved: zod
+      .number()
+      .min(importCrmPipelineCsvResponsePhonesSavedMin)
+      .describe('Phone numbers from a contact CSV newly saved to contacts.'),
     pipelineId: zod.uuid().describe('The pipeline filled.'),
     pipelineName: zod.string().describe('Its name.'),
     skippedRows: zod
@@ -19095,6 +20330,361 @@ export const putCrmTeamStagesResponse = zod
       .describe('Stages in pipeline order.'),
   })
   .describe("The team's custom stage set.");
+
+/**
+ * @summary List the dashboards the caller owns.
+ */
+export const listDashboardsResponseDashboardsItemVersionMin = 0;
+
+export const listDashboardsResponse = zod
+  .object({
+    dashboards: zod
+      .array(
+        zod
+          .object({
+            id: zod.uuid().describe("A dashboard's id."),
+            ownerId: zod.string().describe('Who owns it (`macro|...`).'),
+            title: zod.string().nullish().describe("The current view's title."),
+            updatedAt: zod.iso
+              .datetime({})
+              .describe('When its current version was saved.'),
+            version: zod
+              .number()
+              .min(listDashboardsResponseDashboardsItemVersionMin)
+              .describe('A saved version number; the first save is 1.'),
+          })
+          .describe('A dashboard in a list.')
+      )
+      .describe('Most recently saved first.'),
+  })
+  .describe("The caller's dashboards.");
+
+/**
+ * @summary Save a view as a new dashboard the caller owns.
+ */
+export const createDashboardBody = zod
+  .object({
+    view: zod
+      .object({})
+      .describe(
+        'A dynamic-UI view, in the format of the PresentView schema; widgets may\ncarry a stable `id` so they can be patched later.'
+      ),
+  })
+  .describe('A new dashboard.');
+
+export const createDashboardResponseVersionMin = 0;
+
+export const createDashboardResponse = zod
+  .object({
+    accessLevel: zod
+      .enum(['view', 'comment', 'edit', 'owner'])
+      .describe('Ordered from least to most access top -> bottom'),
+    createdAt: zod.iso.datetime({}).describe('When it was created.'),
+    id: zod.uuid().describe("A dashboard's id."),
+    ownerId: zod.string().describe('Who owns it (`macro|...`).'),
+    title: zod
+      .string()
+      .nullish()
+      .describe("The view's title, when it has one."),
+    updatedAt: zod.iso
+      .datetime({})
+      .describe('When its current version was saved.'),
+    version: zod
+      .number()
+      .min(createDashboardResponseVersionMin)
+      .describe('A saved version number; the first save is 1.'),
+    view: zod
+      .object({})
+      .describe('The dynamic-UI view, decoded and checked when it was saved.'),
+  })
+  .describe('A dashboard as one caller reads it.');
+
+/**
+ * @summary Make a dashboard the caller can edit the caller's home dashboard: what
+people see on the account's page.
+ */
+export const setHomeDashboardBody = zod
+  .object({
+    dashboardId: zod.uuid().describe("A dashboard's id."),
+  })
+  .describe("The caller's new home dashboard.");
+
+/**
+ * @summary Read an account's home dashboard, when the caller can read it.
+ */
+export const getHomeDashboardParams = zod.object({
+  user_id: zod.string().describe('The account (`macro|...`).'),
+});
+
+export const getHomeDashboardResponseVersionMin = 0;
+
+export const getHomeDashboardResponse = zod
+  .object({
+    accessLevel: zod
+      .enum(['view', 'comment', 'edit', 'owner'])
+      .describe('Ordered from least to most access top -> bottom'),
+    createdAt: zod.iso.datetime({}).describe('When it was created.'),
+    id: zod.uuid().describe("A dashboard's id."),
+    ownerId: zod.string().describe('Who owns it (`macro|...`).'),
+    title: zod
+      .string()
+      .nullish()
+      .describe("The view's title, when it has one."),
+    updatedAt: zod.iso
+      .datetime({})
+      .describe('When its current version was saved.'),
+    version: zod
+      .number()
+      .min(getHomeDashboardResponseVersionMin)
+      .describe('A saved version number; the first save is 1.'),
+    view: zod
+      .object({})
+      .describe('The dynamic-UI view, decoded and checked when it was saved.'),
+  })
+  .describe('A dashboard as one caller reads it.');
+
+/**
+ * @summary Read a dashboard.
+ */
+export const getDashboardParams = zod.object({
+  id: zod.uuid().describe('Dashboard id.'),
+});
+
+export const getDashboardResponseVersionMin = 0;
+
+export const getDashboardResponse = zod
+  .object({
+    accessLevel: zod
+      .enum(['view', 'comment', 'edit', 'owner'])
+      .describe('Ordered from least to most access top -> bottom'),
+    createdAt: zod.iso.datetime({}).describe('When it was created.'),
+    id: zod.uuid().describe("A dashboard's id."),
+    ownerId: zod.string().describe('Who owns it (`macro|...`).'),
+    title: zod
+      .string()
+      .nullish()
+      .describe("The view's title, when it has one."),
+    updatedAt: zod.iso
+      .datetime({})
+      .describe('When its current version was saved.'),
+    version: zod
+      .number()
+      .min(getDashboardResponseVersionMin)
+      .describe('A saved version number; the first save is 1.'),
+    view: zod
+      .object({})
+      .describe('The dynamic-UI view, decoded and checked when it was saved.'),
+  })
+  .describe('A dashboard as one caller reads it.');
+
+/**
+ * @summary Replace a dashboard's view, as a new version.
+ */
+export const updateDashboardParams = zod.object({
+  id: zod.uuid().describe('Dashboard id.'),
+});
+
+export const updateDashboardBodyExpectedVersionMin = 0;
+
+export const updateDashboardBody = zod
+  .object({
+    expectedVersion: zod
+      .number()
+      .min(updateDashboardBodyExpectedVersionMin)
+      .nullish()
+      .describe(
+        'Refuse the save when the current version is no longer this one.'
+      ),
+    view: zod.object({}).describe('The view.'),
+  })
+  .describe('A whole new view.');
+
+export const updateDashboardResponseVersionMin = 0;
+
+export const updateDashboardResponse = zod
+  .object({
+    accessLevel: zod
+      .enum(['view', 'comment', 'edit', 'owner'])
+      .describe('Ordered from least to most access top -> bottom'),
+    createdAt: zod.iso.datetime({}).describe('When it was created.'),
+    id: zod.uuid().describe("A dashboard's id."),
+    ownerId: zod.string().describe('Who owns it (`macro|...`).'),
+    title: zod
+      .string()
+      .nullish()
+      .describe("The view's title, when it has one."),
+    updatedAt: zod.iso
+      .datetime({})
+      .describe('When its current version was saved.'),
+    version: zod
+      .number()
+      .min(updateDashboardResponseVersionMin)
+      .describe('A saved version number; the first save is 1.'),
+    view: zod
+      .object({})
+      .describe('The dynamic-UI view, decoded and checked when it was saved.'),
+  })
+  .describe('A dashboard as one caller reads it.');
+
+/**
+ * @summary Delete a dashboard the caller owns.
+ */
+export const deleteDashboardParams = zod.object({
+  id: zod.uuid().describe('Dashboard id.'),
+});
+
+/**
+ * @summary Replace one pane's widget, as a new version.
+ */
+export const patchDashboardPaneParams = zod.object({
+  id: zod.uuid().describe('Dashboard id.'),
+  pane_id: zod.string().describe("The pane's widget id."),
+});
+
+export const patchDashboardPaneBodyExpectedVersionMin = 0;
+
+export const patchDashboardPaneBody = zod
+  .object({
+    expectedVersion: zod
+      .number()
+      .min(patchDashboardPaneBodyExpectedVersionMin)
+      .nullish()
+      .describe(
+        'Refuse the save when the current version is no longer this one.'
+      ),
+    widget: zod
+      .object({})
+      .describe(
+        "The widget replacing the pane; give it the pane's id to keep the pane\naddressable."
+      ),
+  })
+  .describe("One pane's new widget.");
+
+export const patchDashboardPaneResponseVersionMin = 0;
+
+export const patchDashboardPaneResponse = zod
+  .object({
+    accessLevel: zod
+      .enum(['view', 'comment', 'edit', 'owner'])
+      .describe('Ordered from least to most access top -> bottom'),
+    createdAt: zod.iso.datetime({}).describe('When it was created.'),
+    id: zod.uuid().describe("A dashboard's id."),
+    ownerId: zod.string().describe('Who owns it (`macro|...`).'),
+    title: zod
+      .string()
+      .nullish()
+      .describe("The view's title, when it has one."),
+    updatedAt: zod.iso
+      .datetime({})
+      .describe('When its current version was saved.'),
+    version: zod
+      .number()
+      .min(patchDashboardPaneResponseVersionMin)
+      .describe('A saved version number; the first save is 1.'),
+    view: zod
+      .object({})
+      .describe('The dynamic-UI view, decoded and checked when it was saved.'),
+  })
+  .describe('A dashboard as one caller reads it.');
+
+/**
+ * @summary List a dashboard's versions, newest first.
+ */
+export const listDashboardVersionsParams = zod.object({
+  id: zod.uuid().describe('Dashboard id.'),
+});
+
+export const listDashboardVersionsResponseVersionsItemVersionMin = 0;
+
+export const listDashboardVersionsResponse = zod
+  .object({
+    versions: zod
+      .array(
+        zod
+          .object({
+            authorId: zod.string().describe('Who saved it (`macro|...`).'),
+            createdAt: zod.iso.datetime({}).describe('When it was saved.'),
+            version: zod
+              .number()
+              .min(listDashboardVersionsResponseVersionsItemVersionMin)
+              .describe('A saved version number; the first save is 1.'),
+          })
+          .describe('One saved version, without its view.')
+      )
+      .describe('Newest first, at most 100.'),
+  })
+  .describe("A dashboard's history.");
+
+/**
+ * @summary Read one version with its view.
+ */
+export const getDashboardVersionPathNumberMin = 0;
+
+export const getDashboardVersionParams = zod.object({
+  id: zod.uuid().describe('Dashboard id.'),
+  number: zod
+    .number()
+    .min(getDashboardVersionPathNumberMin)
+    .describe('Version number.'),
+});
+
+export const getDashboardVersionResponseVersionMin = 0;
+
+export const getDashboardVersionResponse = zod
+  .object({
+    authorId: zod.string().describe('Who saved it (`macro|...`).'),
+    createdAt: zod.iso.datetime({}).describe('When it was saved.'),
+    version: zod
+      .number()
+      .min(getDashboardVersionResponseVersionMin)
+      .describe('A saved version number; the first save is 1.'),
+    view: zod
+      .object({})
+      .describe(
+        "The view as that save left it, undecoded: an old version may not\nmatch today's schema."
+      ),
+  })
+  .describe('One saved version with the view it saved.');
+
+/**
+ * @summary Save an earlier version's view as the newest version.
+ */
+export const revertDashboardPathNumberMin = 0;
+
+export const revertDashboardParams = zod.object({
+  id: zod.uuid().describe('Dashboard id.'),
+  number: zod
+    .number()
+    .min(revertDashboardPathNumberMin)
+    .describe('Version number.'),
+});
+
+export const revertDashboardResponseVersionMin = 0;
+
+export const revertDashboardResponse = zod
+  .object({
+    accessLevel: zod
+      .enum(['view', 'comment', 'edit', 'owner'])
+      .describe('Ordered from least to most access top -> bottom'),
+    createdAt: zod.iso.datetime({}).describe('When it was created.'),
+    id: zod.uuid().describe("A dashboard's id."),
+    ownerId: zod.string().describe('Who owns it (`macro|...`).'),
+    title: zod
+      .string()
+      .nullish()
+      .describe("The view's title, when it has one."),
+    updatedAt: zod.iso
+      .datetime({})
+      .describe('When its current version was saved.'),
+    version: zod
+      .number()
+      .min(revertDashboardResponseVersionMin)
+      .describe('A saved version number; the first save is 1.'),
+    view: zod
+      .object({})
+      .describe('The dynamic-UI view, decoded and checked when it was saved.'),
+  })
+  .describe('A dashboard as one caller reads it.');
 
 /**
  * @summary List the caller's databases.
@@ -28123,6 +29713,7 @@ export const editDocumentBody = zod
                     'md',
                     'spreadsheet',
                     'canvas',
+                    'artifact',
                     'coffee',
                     'cson',
                     'iced',
@@ -28538,6 +30129,12 @@ export const editDocumentBody = zod
                     'threeds',
                     'gltf',
                     'glb',
+                    'f3d',
+                    'f3z',
+                    'step',
+                    'stp',
+                    'iges',
+                    'igs',
                     'vhd',
                     'vhdx',
                     'vmdk',
@@ -29171,6 +30768,35 @@ export const commentOnDocumentTextResponse = zod
           .describe(
             'What a persisted message is. Set by the server, never by a client.'
           ),
+        link_previews: zod
+          .array(
+            zod
+              .object({
+                description: zod
+                  .string()
+                  .nullish()
+                  .describe('The page description, if any.'),
+                favicon_url: zod
+                  .string()
+                  .nullish()
+                  .describe("The page's favicon URL, if any."),
+                image_url: zod
+                  .string()
+                  .nullish()
+                  .describe("The page's preview image URL, if any."),
+                title: zod.string().describe('The page title.'),
+                url: zod
+                  .string()
+                  .describe('The linked URL, as the message text links it.'),
+              })
+              .describe(
+                'A preview of a web page a message links to: what its card shows.'
+              )
+          )
+          .optional()
+          .describe(
+            'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+          ),
         mentions: zod
           .array(
             zod
@@ -29274,7 +30900,49 @@ export const commentOnDocumentTextResponse = zod
           .describe(
             'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
           ),
+        triggered_via_kind: zod
+          .union([
+            zod.null(),
+            zod
+              .enum([
+                'claude',
+                'claude_code',
+                'chatgpt',
+                'cursor',
+                'codex',
+                'opencode',
+              ])
+              .describe(
+                "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+              ),
+          ])
+          .optional(),
         updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+        visibility: zod
+          .union([
+            zod
+              .object({
+                type: zod.enum(['public']),
+              })
+              .describe('Everyone with access to the conversation.'),
+            zod
+              .object({
+                bot_ids: zod
+                  .array(zod.string())
+                  .describe(
+                    'Canonical bot principals invited when the thread was created.'
+                  ),
+                type: zod.enum(['private']),
+                user_id: zod
+                  .string()
+                  .describe('Authenticated user who started the thread.'),
+              })
+              .describe(
+                'Only the initiating user and explicitly invited agents.'
+              ),
+          ])
+          .optional()
+          .describe('The immutable audience of a durable message thread.'),
       })
       .describe(
         'Shared message representation for channel timelines and entity discussions.'
@@ -29748,6 +31416,21 @@ export const getDocumentGithubPullRequestsResponse = zod
                       .describe(
                         'The id of the pull request review this comment was submitted with.\nOnly ever present on `review_comment` sources.'
                       ),
+                    reviewState: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'approved',
+                            'changes_requested',
+                            'commented',
+                            'dismissed',
+                          ])
+                          .describe(
+                            "What a reviewer's latest review on a pull request said."
+                          ),
+                      ])
+                      .optional(),
                     source: zod
                       .string()
                       .describe(
@@ -29847,6 +31530,88 @@ export const readIllustratorDocumentResponse = zod
       ),
   })
   .describe('A design file described as text.');
+
+/**
+ * @summary Read a markdown document or task as Lexical state with the caller's view
+access, with the revision to commit against.
+ */
+export const getDocumentLexicalParams = zod.object({
+  document_id: zod.string().describe('Document identity'),
+});
+
+export const getDocumentLexicalResponse = zod
+  .object({
+    revision: zod
+      .string()
+      .describe(
+        'The document version the state was read at, as sync-service encodes\nit. Commit against it.'
+      ),
+    state: zod
+      .object({})
+      .describe(
+        'The serialized Lexical editor state, normalized through a headless\neditor with every Macro node registered.'
+      ),
+  })
+  .describe('A markdown document read as Lexical state.');
+
+/**
+ * @summary Commit changed top-level blocks of a markdown document or task with the
+caller's edit access. The worker merges them three-way against the
+revision they were read at, keeping concurrent collaborators' edits, and
+applies all or nothing. Retrying a commit that landed changes nothing.
+ */
+export const commitDocumentLexicalParams = zod.object({
+  document_id: zod.string().describe('Document identity'),
+});
+
+export const commitDocumentLexicalBodyBlocksMax = 500;
+
+export const commitDocumentLexicalBody = zod
+  .object({
+    blocks: zod
+      .array(
+        zod
+          .object({
+            after: zod
+              .string()
+              .nullish()
+              .describe(
+                'The id of the top-level block this one follows, or `null` for first.'
+              ),
+            id: zod
+              .string()
+              .describe(
+                "The block's durable node id; equals the id inside `node`."
+              ),
+            node: zod
+              .object({})
+              .describe("The block's serialized Lexical node, ids included."),
+          })
+          .describe('One new, changed or moved top-level block.')
+      )
+      .max(commitDocumentLexicalBodyBlocksMax)
+      .describe(
+        'Every new, changed or moved top-level block, in document order; at most 500.'
+      ),
+    removed: zod
+      .array(zod.string())
+      .describe('Ids of the top-level blocks the change removes.'),
+    revision: zod
+      .string()
+      .describe('The revision the change was made against, from the read.'),
+  })
+  .describe("The change to a document's top-level blocks since `revision`.");
+
+export const commitDocumentLexicalResponse = zod
+  .object({
+    revision: zod.string().describe("The document's version after the commit."),
+    state: zod
+      .object({})
+      .describe(
+        "The live document after the commit, merged with everyone's edits and\nnormalized as a read is."
+      ),
+  })
+  .describe('A committed change.');
 
 /**
  * @summary Gets the presigned url(s) for the document. aka location
@@ -30144,6 +31909,297 @@ export const writeDocumentMarkdownResponse = zod
   .describe(
     'A body write that landed, or found the body already reading that way.'
   );
+
+/**
+ * @summary Read a markdown document's or task's top-level blocks, each with its id and
+internal markdown, and the revision they were read at: what direct edits
+match against.
+ */
+export const getDocumentMarkdownBlocksParams = zod.object({
+  document_id: zod.string().describe('Document identity'),
+});
+
+export const getDocumentMarkdownBlocksResponse = zod
+  .object({
+    blocks: zod
+      .array(
+        zod
+          .object({
+            id: zod
+              .string()
+              .describe(
+                "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+              ),
+            markdown: zod
+              .string()
+              .describe(
+                'Its internal markdown; an opaque block shows `<!-- keep:ID -->`.'
+              ),
+            opaque: zod
+              .boolean()
+              .optional()
+              .describe(
+                'Markdown cannot show this block: it can be moved or deleted, not edited.'
+              ),
+            type: zod
+              .string()
+              .describe('The editor node type: paragraph, heading, table…'),
+          })
+          .describe('One top-level block as edits address it.')
+      )
+      .describe('Top-level blocks in document order.'),
+    revision: zod
+      .string()
+      .describe(
+        "The document's version; pass it as `baseRevision` with edits."
+      ),
+  })
+  .describe(
+    "A markdown document's blocks with the revision they were read at."
+  );
+
+/**
+ * @summary Apply a batch of direct edits to a markdown document's or task's body, with
+no model: exact `old`/`new` replacements and insert, delete and move by
+block id. Edited blocks keep their ids and comments; the batch merges with
+edits made since `baseRevision`. Applied whole or not at all.
+ */
+export const editDocumentMarkdownParams = zod.object({
+  document_id: zod.string().describe('Document identity'),
+});
+
+export const editDocumentMarkdownBodyEditsMax = 200;
+
+export const editDocumentMarkdownBody = zod
+  .object({
+    allowDeletingContent: zod
+      .boolean()
+      .optional()
+      .describe(
+        'The batch means to delete blocks holding comments or content\nmarkdown cannot show, or most of the document.'
+      ),
+    baseRevision: zod
+      .string()
+      .nullish()
+      .describe(
+        'The `revision` the edits were written against. Changes made since\nmerge with the batch; absent means the current revision.'
+      ),
+    dryRun: zod
+      .boolean()
+      .optional()
+      .describe(
+        'Compute and verify the batch, return its changes, write nothing.'
+      ),
+    edits: zod
+      .array(
+        zod
+          .union([
+            zod
+              .object({
+                block_id: zod
+                  .union([
+                    zod.null(),
+                    zod
+                      .string()
+                      .describe(
+                        "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                      ),
+                  ])
+                  .optional(),
+                'new': zod
+                  .string()
+                  .describe('Its replacement. Empty deletes it.'),
+                old: zod
+                  .string()
+                  .describe(
+                    "Exact internal markdown to find, copied from the block's content."
+                  ),
+                replace_all: zod
+                  .boolean()
+                  .optional()
+                  .describe(
+                    'Replace every occurrence within blocks instead of requiring exactly\none. An `old` spanning blocks must still occur once: `replace_all`\ndoes not apply to matches across blocks.'
+                  ),
+              })
+              .describe(
+                'Replace exact text: `old` must occur once (in `block_id` when given, else\nanywhere) unless `replace_all` is set.'
+              ),
+            zod
+              .object({
+                insert_after: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+                markdown: zod
+                  .string()
+                  .describe('Internal markdown of the new blocks.'),
+              })
+              .describe(
+                'Insert new blocks after a block, or after `start` \/ at `end`.'
+              ),
+            zod
+              .object({
+                insert_before: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+                markdown: zod
+                  .string()
+                  .describe('Internal markdown of the new blocks.'),
+              })
+              .describe(
+                'Insert new blocks before a block, or at `start` \/ before `end`.'
+              ),
+            zod
+              .object({
+                delete: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+              })
+              .describe('Delete a block.'),
+            zod
+              .object({
+                after: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+                move: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+              })
+              .describe(
+                'Move a block after another (or after `start`), keeping its ids.'
+              ),
+            zod
+              .object({
+                before: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+                move: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+              })
+              .describe(
+                'Move a block before another (or before `end`), keeping its ids.'
+              ),
+          ])
+          .describe(
+            'One edit of a batch. The shapes mirror `str_replace`-style editing tools,\ntold apart by their fields, so the input is untagged.'
+          )
+      )
+      .min(1)
+      .max(editDocumentMarkdownBodyEditsMax)
+      .describe('The edits, applied in order: 1 to 200.'),
+  })
+  .describe('A batch of direct edits, applied whole or not at all.');
+
+export const editDocumentMarkdownResponse = zod
+  .object({
+    changes: zod
+      .array(
+        zod
+          .union([
+            zod
+              .object({
+                after: zod.string().describe('Its markdown after.'),
+                before: zod.string().describe('Its markdown before.'),
+                blockId: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+                kind: zod.enum(['edited']),
+              })
+              .describe("The block's markdown changed; its id stayed."),
+            zod
+              .object({
+                afterBlockId: zod
+                  .union([
+                    zod.null(),
+                    zod
+                      .string()
+                      .describe(
+                        "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                      ),
+                  ])
+                  .optional(),
+                blockId: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+                kind: zod.enum(['inserted']),
+                markdown: zod.string().describe('Its markdown.'),
+              })
+              .describe('A new block.'),
+            zod
+              .object({
+                blockId: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+                kind: zod.enum(['deleted']),
+                markdown: zod
+                  .string()
+                  .describe('Its markdown before the delete.'),
+              })
+              .describe('A deleted block.'),
+            zod
+              .object({
+                afterBlockId: zod
+                  .union([
+                    zod.null(),
+                    zod
+                      .string()
+                      .describe(
+                        "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                      ),
+                  ])
+                  .optional(),
+                blockId: zod
+                  .string()
+                  .describe(
+                    "A top-level block's durable id, or `start` \/ `end` where an edit takes a\nposition."
+                  ),
+                kind: zod.enum(['moved']),
+              })
+              .describe('A block moved, keeping its id.'),
+          ])
+          .describe('What a batch did to one block.')
+      )
+      .describe(
+        'What changed, block by block; empty for `unchanged` and\n`already_applied` (read the blocks again for inserted ids then).'
+      ),
+    merge: zod
+      .union([
+        zod.null(),
+        zod
+          .enum(['current', 'base', 'rebased'])
+          .describe('How the batch was placed on the document as it is now.'),
+      ])
+      .optional(),
+    outcome: zod
+      .enum(['committed', 'unchanged', 'dry_run', 'already_applied'])
+      .describe('Whether the batch was written.'),
+    revision: zod
+      .string()
+      .describe(
+        "The document's revision after the write (the current one otherwise)."
+      ),
+  })
+  .describe('A batch that applied, or a dry run that would.');
 
 /**
  * @summary Permanently deletes a document.
@@ -38075,6 +40131,16 @@ export const simpleSaveParams = zod.object({
   document_id: zod.string().describe('Document ID'),
 });
 
+export const simpleSaveBody = zod
+  .object({
+    file: zod
+      .instanceof(File)
+      .describe(
+        "The file's new content, saved as the document's next version."
+      ),
+  })
+  .describe('Multipart body of `simple_save`.');
+
 export const simpleSaveResponse = zod.object({
   data: zod.object({
     documentMetadata: zod.object({
@@ -41770,6 +43836,7 @@ export const accessRequestsStateParams = zod.object({
     'agent_session',
     'external_chat',
     'harness',
+    'dashboard',
   ]),
   entity_id: zod.uuid(),
 });
@@ -41802,6 +43869,11 @@ export const accessRequestsStateResponse = zod
       .boolean()
       .describe(
         'Whether this viewer can resolve requests and manage direct grants.'
+      ),
+    entityName: zod
+      .string()
+      .describe(
+        'Entity display name, shown to callers without access so a shared link\nnames what they are requesting.'
       ),
     mine: zod
       .union([
@@ -41941,6 +44013,7 @@ export const accessRequestsSubmitParams = zod.object({
     'agent_session',
     'external_chat',
     'harness',
+    'dashboard',
   ]),
   entity_id: zod.uuid(),
 });
@@ -42014,6 +44087,7 @@ export const accessRequestsCancelParams = zod.object({
     'agent_session',
     'external_chat',
     'harness',
+    'dashboard',
   ]),
   entity_id: zod.uuid(),
 });
@@ -42041,6 +44115,7 @@ export const accessRequestsResolveParams = zod.object({
     'agent_session',
     'external_chat',
     'harness',
+    'dashboard',
   ]),
   entity_id: zod.uuid(),
   request_id: zod.uuid(),
@@ -42115,6 +44190,7 @@ export const accessRequestsDirectParams = zod.object({
     'agent_session',
     'external_chat',
     'harness',
+    'dashboard',
   ]),
   entity_id: zod.uuid(),
 });
@@ -42148,6 +44224,7 @@ export const accessRequestsSetDirectParams = zod.object({
     'agent_session',
     'external_chat',
     'harness',
+    'dashboard',
   ]),
   entity_id: zod.uuid(),
   user_id: zod.string(),
@@ -42187,6 +44264,7 @@ export const accessRequestsRemoveDirectParams = zod.object({
     'agent_session',
     'external_chat',
     'harness',
+    'dashboard',
   ]),
   entity_id: zod.uuid(),
   user_id: zod.string(),
@@ -42261,6 +44339,78 @@ export const getEntityPermissionResponse = zod
     }),
   ])
   .describe('API response envelope for entity permissions.');
+
+/**
+ * @summary List the public events this credential can receive.
+ */
+export const eventCatalogResponse = zod
+  .object({
+    events: zod
+      .array(
+        zod
+          .object({
+            audience: zod
+              .array(
+                zod
+                  .enum([
+                    'entity',
+                    'entity_at_least',
+                    'recipient',
+                    'owner',
+                    'team',
+                    'team_admins',
+                    'teams_of',
+                    'contacts_of',
+                    'workspace',
+                    'snapshot',
+                    'person',
+                    'github_installation',
+                  ])
+                  .describe(
+                    'The class of rule that decides who receives an event.'
+                  )
+              )
+              .describe('The rule classes that can admit a subscriber.'),
+            entity_types: zod
+              .array(zod.string())
+              .describe('The public entity types its `entity_type` can be.'),
+            name: zod.string().describe('The public event name.'),
+            stage: zod
+              .string()
+              .describe(
+                'Rollout stage: `preview` events need the `public-event-stream` flag.'
+              ),
+          })
+          .describe('One registered public event.')
+      )
+      .describe(
+        'Every event this credential can receive, with its entity types, rule\nclasses and rollout stage.'
+      ),
+  })
+  .describe('The public events visible to a credential.');
+
+/**
+ * @summary Stream matching public events to the caller over Server-Sent Events.
+ */
+export const streamEventsQueryParams = zod.object({
+  scope: zod
+    .enum(['user', 'team'])
+    .describe(
+      'Personal or team workspace whose webhook lifecycle events are delivered.'
+    ),
+  filters: zod
+    .string()
+    .optional()
+    .describe(
+      'URL-encoded JSON array of filters, identical to the persisted webhook\n`filters` field.'
+    ),
+  cursor: zod
+    .string()
+    .optional()
+    .describe(
+      'Resume after this cursor (an SSE `id`). `Last-Event-ID` wins when both\nare sent. Requires the `public-event-stream` feature; ignored without\nit.'
+    ),
+});
 
 /**
  * @summary List external chats the caller can view, including without a provider account.
@@ -44219,6 +46369,7 @@ export const listFavoritesQueryParams = zod.object({
           'database_row',
           'form',
           'external_chat',
+          'dashboard',
         ])
         .describe('The type of an entity in Macro')
     )
@@ -44285,6 +46436,7 @@ export const listFavoritesResponse = zod
                 'database_row',
                 'form',
                 'external_chat',
+                'dashboard',
               ])
               .describe('The type of an entity in Macro')
               .describe('The type of the favorited entity.'),
@@ -44339,6 +46491,7 @@ export const addFavoriteBody = zod
         'database_row',
         'form',
         'external_chat',
+        'dashboard',
       ])
       .describe('The type of an entity in Macro')
       .describe('The type of the entity to favorite.'),
@@ -44394,6 +46547,7 @@ export const addFavoriteResponse = zod
         'database_row',
         'form',
         'external_chat',
+        'dashboard',
       ])
       .describe('The type of an entity in Macro')
       .describe('The type of the favorited entity.'),
@@ -44446,6 +46600,7 @@ export const reorderFavoritesBody = zod
                 'database_row',
                 'form',
                 'external_chat',
+                'dashboard',
               ])
               .describe('The type of an entity in Macro')
               .describe('The type of the favorited entity.'),
@@ -44491,6 +46646,7 @@ export const removeFavoriteByEntityParams = zod.object({
       'database_row',
       'form',
       'external_chat',
+      'dashboard',
     ])
     .describe('The type of the favorited entity.'),
   entity_id: zod.string().describe('The id of the favorited entity.'),
@@ -49672,6 +51828,28 @@ export const getGithubPullRequestResponse = zod
           .describe('A check run associated with a GitHub pull request.')
       )
       .describe("The latest check runs on the pull request's head commit."),
+    closedAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('When GitHub closed the pull request, including merges.'),
+    closedBy: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            githubUserId: zod
+              .string()
+              .describe('The stable numeric GitHub user id, as a string.'),
+            login: zod
+              .string()
+              .nullish()
+              .describe("The user's GitHub login, when known."),
+          })
+          .describe(
+            'A GitHub user named on a pull request, such as an assignee.'
+          ),
+      ])
+      .optional(),
     comments: zod
       .array(
         zod
@@ -49744,6 +51922,21 @@ export const getGithubPullRequestResponse = zod
               .describe(
                 'The id of the pull request review this comment was submitted with.\nOnly ever present on `review_comment` sources.'
               ),
+            reviewState: zod
+              .union([
+                zod.null(),
+                zod
+                  .enum([
+                    'approved',
+                    'changes_requested',
+                    'commented',
+                    'dismissed',
+                  ])
+                  .describe(
+                    "What a reviewer's latest review on a pull request said."
+                  ),
+              ])
+              .optional(),
             source: zod
               .string()
               .describe(
@@ -49765,6 +51958,10 @@ export const getGithubPullRequestResponse = zod
       .describe(
         "Comments from the pull request's conversation, reviews, and review threads.\nComment `authorId` intentionally retains the shared numeric GitHub comment contract;\nconvert it to a decimal string before comparing it with `authorGithubUserId`."
       ),
+    defaultBranch: zod
+      .string()
+      .nullish()
+      .describe("The base repository's default branch, when known."),
     deletions: zod
       .number()
       .min(getGithubPullRequestResponseDeletionsMin)
@@ -49775,6 +51972,12 @@ export const getGithubPullRequestResponse = zod
       .nullish()
       .describe('The pull request body, as GitHub markdown.'),
     draft: zod.boolean().describe('Whether the pull request is a draft.'),
+    githubCreatedAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe(
+        'When GitHub opened the pull request; unknown until the next sync for older rows.'
+      ),
     githubKey: zod
       .string()
       .describe("The pull request's `owner\/repo\/pull\/number` key."),
@@ -49816,6 +52019,34 @@ export const getGithubPullRequestResponse = zod
           .describe('A label on a GitHub pull request.')
       )
       .describe("The pull request's labels."),
+    linkedMacroUsers: zod
+      .record(zod.string(), zod.string())
+      .optional()
+      .describe(
+        "GitHub user ids linked to Macro users within the record's source, resolved at read time."
+      ),
+    mergedAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('When GitHub merged the pull request.'),
+    mergedBy: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            githubUserId: zod
+              .string()
+              .describe('The stable numeric GitHub user id, as a string.'),
+            login: zod
+              .string()
+              .nullish()
+              .describe("The user's GitHub login, when known."),
+          })
+          .describe(
+            'A GitHub user named on a pull request, such as an assignee.'
+          ),
+      ])
+      .optional(),
     number: zod
       .number()
       .describe('The pull request number within its repository.'),
@@ -49828,6 +52059,24 @@ export const getGithubPullRequestResponse = zod
     requestedReviewerGithubUserIds: zod
       .array(zod.string())
       .describe('Stable numeric GitHub user ids of the users asked to review.'),
+    requestedReviewers: zod
+      .array(
+        zod
+          .object({
+            githubUserId: zod
+              .string()
+              .describe('The stable numeric GitHub user id, as a string.'),
+            login: zod
+              .string()
+              .nullish()
+              .describe("The user's GitHub login, when known."),
+          })
+          .describe(
+            'A GitHub user named on a pull request, such as an assignee.'
+          )
+      )
+      .optional()
+      .describe('The users asked to review.'),
     reviewDecision: zod
       .union([
         zod.null(),
@@ -54669,6 +56918,16 @@ export const getItemsSoupResponse = zod
                           )
                       )
                       .describe('Macro-account participants in the call.'),
+                    provider: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum(['macro', 'granola', 'dialpad'])
+                          .describe(
+                            'Supported call and transcript providers. Add variants as integrations grow.'
+                          ),
+                      ])
+                      .optional(),
                     startedAt: zod.iso
                       .datetime({})
                       .describe('When the call started.'),
@@ -60057,6 +62316,16 @@ export const postItemsSoupResponse = zod
                           )
                       )
                       .describe('Macro-account participants in the call.'),
+                    provider: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum(['macro', 'granola', 'dialpad'])
+                          .describe(
+                            'Supported call and transcript providers. Add variants as integrations grow.'
+                          ),
+                      ])
+                      .optional(),
                     startedAt: zod.iso
                       .datetime({})
                       .describe('When the call started.'),
@@ -64773,6 +67042,16 @@ export const postItemsSoupAstResponse = zod
                           )
                       )
                       .describe('Macro-account participants in the call.'),
+                    provider: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum(['macro', 'granola', 'dialpad'])
+                          .describe(
+                            'Supported call and transcript providers. Add variants as integrations grow.'
+                          ),
+                      ])
+                      .optional(),
                     startedAt: zod.iso
                       .datetime({})
                       .describe('When the call started.'),
@@ -70037,6 +72316,16 @@ export const postItemsSoupAstGroupedResponse = zod
                             .describe(
                               'Macro-account participants in the call.'
                             ),
+                          provider: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum(['macro', 'granola', 'dialpad'])
+                                .describe(
+                                  'Supported call and transcript providers. Add variants as integrations grow.'
+                                ),
+                            ])
+                            .optional(),
                           startedAt: zod.iso
                             .datetime({})
                             .describe('When the call started.'),
@@ -74731,6 +77020,16 @@ export const postItemsSoupAstGroupedResponse = zod
                             .describe(
                               'Macro-account participants in the call.'
                             ),
+                          provider: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum(['macro', 'granola', 'dialpad'])
+                                .describe(
+                                  'Supported call and transcript providers. Add variants as integrations grow.'
+                                ),
+                            ])
+                            .optional(),
                           startedAt: zod.iso
                             .datetime({})
                             .describe('When the call started.'),
@@ -76757,6 +79056,37 @@ export const messageTimelineResponse = zod
               .describe(
                 'What a persisted message is. Set by the server, never by a client.'
               ),
+            link_previews: zod
+              .array(
+                zod
+                  .object({
+                    description: zod
+                      .string()
+                      .nullish()
+                      .describe('The page description, if any.'),
+                    favicon_url: zod
+                      .string()
+                      .nullish()
+                      .describe("The page's favicon URL, if any."),
+                    image_url: zod
+                      .string()
+                      .nullish()
+                      .describe("The page's preview image URL, if any."),
+                    title: zod.string().describe('The page title.'),
+                    url: zod
+                      .string()
+                      .describe(
+                        'The linked URL, as the message text links it.'
+                      ),
+                  })
+                  .describe(
+                    'A preview of a web page a message links to: what its card shows.'
+                  )
+              )
+              .optional()
+              .describe(
+                'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+              ),
             mentions: zod
               .array(
                 zod
@@ -76864,7 +79194,49 @@ export const messageTimelineResponse = zod
               .describe(
                 'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
               ),
+            triggered_via_kind: zod
+              .union([
+                zod.null(),
+                zod
+                  .enum([
+                    'claude',
+                    'claude_code',
+                    'chatgpt',
+                    'cursor',
+                    'codex',
+                    'opencode',
+                  ])
+                  .describe(
+                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                  ),
+              ])
+              .optional(),
             updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+            visibility: zod
+              .union([
+                zod
+                  .object({
+                    type: zod.enum(['public']),
+                  })
+                  .describe('Everyone with access to the conversation.'),
+                zod
+                  .object({
+                    bot_ids: zod
+                      .array(zod.string())
+                      .describe(
+                        'Canonical bot principals invited when the thread was created.'
+                      ),
+                    type: zod.enum(['private']),
+                    user_id: zod
+                      .string()
+                      .describe('Authenticated user who started the thread.'),
+                  })
+                  .describe(
+                    'Only the initiating user and explicitly invited agents.'
+                  ),
+              ])
+              .optional()
+              .describe('The immutable audience of a durable message thread.'),
           })
           .describe(
             'Shared message representation for channel timelines and entity discussions.'
@@ -77001,6 +79373,35 @@ export const messageTimelineResponse = zod
                     .describe(
                       'User who owns this discussion, including imported discussions.'
                     ),
+                  visibility: zod
+                    .union([
+                      zod
+                        .object({
+                          type: zod.enum(['public']),
+                        })
+                        .describe('Everyone with access to the conversation.'),
+                      zod
+                        .object({
+                          bot_ids: zod
+                            .array(zod.string())
+                            .describe(
+                              'Canonical bot principals invited when the thread was created.'
+                            ),
+                          type: zod.enum(['private']),
+                          user_id: zod
+                            .string()
+                            .describe(
+                              'Authenticated user who started the thread.'
+                            ),
+                        })
+                        .describe(
+                          'Only the initiating user and explicitly invited agents.'
+                        ),
+                    ])
+                    .optional()
+                    .describe(
+                      'The immutable audience of a durable message thread.'
+                    ),
                 })
                 .describe(
                   'State belonging to a whole thread, keyed by its root message.'
@@ -77103,6 +79504,43 @@ export const messageTimelineResponse = zod
                             .optional()
                             .describe(
                               'What a persisted message is. Set by the server, never by a client.'
+                            ),
+                          link_previews: zod
+                            .array(
+                              zod
+                                .object({
+                                  description: zod
+                                    .string()
+                                    .nullish()
+                                    .describe('The page description, if any.'),
+                                  favicon_url: zod
+                                    .string()
+                                    .nullish()
+                                    .describe(
+                                      "The page's favicon URL, if any."
+                                    ),
+                                  image_url: zod
+                                    .string()
+                                    .nullish()
+                                    .describe(
+                                      "The page's preview image URL, if any."
+                                    ),
+                                  title: zod
+                                    .string()
+                                    .describe('The page title.'),
+                                  url: zod
+                                    .string()
+                                    .describe(
+                                      'The linked URL, as the message text links it.'
+                                    ),
+                                })
+                                .describe(
+                                  'A preview of a web page a message links to: what its card shows.'
+                                )
+                            )
+                            .optional()
+                            .describe(
+                              'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
                             ),
                           mentions: zod
                             .array(
@@ -77233,9 +79671,57 @@ export const messageTimelineResponse = zod
                             .describe(
                               'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
                             ),
+                          triggered_via_kind: zod
+                            .union([
+                              zod.null(),
+                              zod
+                                .enum([
+                                  'claude',
+                                  'claude_code',
+                                  'chatgpt',
+                                  'cursor',
+                                  'codex',
+                                  'opencode',
+                                ])
+                                .describe(
+                                  "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                ),
+                            ])
+                            .optional(),
                           updated_at: zod.iso
                             .datetime({})
                             .describe('Last persisted update.'),
+                          visibility: zod
+                            .union([
+                              zod
+                                .object({
+                                  type: zod.enum(['public']),
+                                })
+                                .describe(
+                                  'Everyone with access to the conversation.'
+                                ),
+                              zod
+                                .object({
+                                  bot_ids: zod
+                                    .array(zod.string())
+                                    .describe(
+                                      'Canonical bot principals invited when the thread was created.'
+                                    ),
+                                  type: zod.enum(['private']),
+                                  user_id: zod
+                                    .string()
+                                    .describe(
+                                      'Authenticated user who started the thread.'
+                                    ),
+                                })
+                                .describe(
+                                  'Only the initiating user and explicitly invited agents.'
+                                ),
+                            ])
+                            .optional()
+                            .describe(
+                              'The immutable audience of a durable message thread.'
+                            ),
                         })
                         .describe(
                           'Shared message representation for channel timelines and entity discussions.'
@@ -77517,6 +80003,35 @@ export const entityMessageCreateResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -77614,7 +80129,47 @@ export const entityMessageCreateResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -77697,6 +80252,35 @@ export const entityMessageGetMessageResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -77794,7 +80378,47 @@ export const entityMessageGetMessageResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -77881,6 +80505,35 @@ export const entityMessageDeleteMessageResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -77978,7 +80631,47 @@ export const entityMessageDeleteMessageResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -78161,6 +80854,35 @@ export const entityMessageEditResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -78258,7 +80980,298 @@ export const entityMessageEditResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
+  })
+  .describe(
+    'Shared message representation for channel timelines and entity discussions.'
+  );
+
+/**
+ * @summary Remove the caller's own message's link previews for everyone. The message
+gets none again, whatever links a later edit adds. Not found while link
+previews are off for the caller.
+ */
+export const entityMessageRemoveLinkPreviewsParams = zod.object({
+  parent_type: zod.string(),
+  parent_id: zod.string(),
+  id: zod.uuid(),
+});
+
+export const entityMessageRemoveLinkPreviewsResponse = zod
+  .object({
+    attachments: zod
+      .array(
+        zod
+          .object({
+            created_at: zod.iso
+              .datetime({})
+              .describe('When the attachment was added.'),
+            entity_id: zod.string().describe('Attached entity identifier.'),
+            entity_type: zod.string().describe('Attached entity type.'),
+            height: zod.number().nullish().describe('Optional media height.'),
+            id: zod.uuid().describe('Attachment UUID.'),
+            width: zod.number().nullish().describe('Optional media width.'),
+          })
+          .describe('An entity attached to a message.')
+      )
+      .describe('Attached entities.'),
+    bot_profile: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            avatar_url: zod.string().nullish().describe('Bot avatar URL.'),
+            name: zod.string().describe('Bot display name.'),
+          })
+          .describe('Public bot profile attached to bot-authored messages.'),
+      ])
+      .optional(),
+    content: zod.string().describe('Macro Markdown body.'),
+    created_at: zod.iso.datetime({}).describe('Creation time.'),
+    deleted_at: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('Message tombstone, independent of thread deletion.'),
+    edited_at: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('Last content edit, if any.'),
+    guest_name: zod
+      .string()
+      .nullish()
+      .describe(
+        'Display name of a verified call guest, retained after the call ends.'
+      ),
+    id: zod.uuid().describe('Message UUID.'),
+    imported_author: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            name: zod
+              .string()
+              .describe(
+                'Original author text; never interpreted as an authenticated principal.'
+              ),
+          })
+          .describe(
+            'Display attribution for a comment imported from an external document.'
+          ),
+      ])
+      .optional(),
+    kind: zod
+      .enum(['message', 'call_root'])
+      .optional()
+      .describe(
+        'What a persisted message is. Set by the server, never by a client.'
+      ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
+    mentions: zod
+      .array(
+        zod
+          .object({
+            entity_id: zod.string().describe('Mentioned entity identifier.'),
+            entity_type: zod.string().describe('Mentioned entity type.'),
+          })
+          .describe('A mention tracked in a message body.')
+      )
+      .describe(
+        'Tracked mentions, retained when a caller changes attachments only.'
+      ),
+    parent: zod
+      .union([
+        zod
+          .object({
+            id: zod.uuid().describe('A channel, including direct messages.'),
+            type: zod.enum(['channel']),
+          })
+          .describe('A channel, including direct messages.'),
+        zod
+          .object({
+            id: zod
+              .string()
+              .describe(
+                'A validated document identifier. Historical document ids need not be UUIDs.'
+              ),
+            type: zod.enum(['document']),
+          })
+          .describe('A document, including tasks and PDFs.'),
+        zod
+          .object({
+            id: zod
+              .uuid()
+              .describe(
+                'An initiative, presented as a project in the application.'
+              ),
+            type: zod.enum(['initiative']),
+          })
+          .describe(
+            'An initiative, presented as a project in the application.'
+          ),
+        zod
+          .object({
+            id: zod.uuid().describe('A CRM company.'),
+            type: zod.enum(['crm_company']),
+          })
+          .describe('A CRM company.'),
+        zod
+          .object({
+            id: zod.uuid().describe('A CRM contact.'),
+            type: zod.enum(['crm_contact']),
+          })
+          .describe('A CRM contact.'),
+        zod
+          .object({
+            id: zod
+              .uuid()
+              .describe('A video call and its persistent chat thread.'),
+            type: zod.enum(['call']),
+          })
+          .describe('A video call and its persistent chat thread.'),
+      ])
+      .describe('The entity whose permissions and lifecycle govern a message.'),
+    reactions: zod
+      .array(
+        zod
+          .object({
+            emoji: zod.string().describe('Emoji being reacted with.'),
+            names: zod
+              .record(zod.string(), zod.string())
+              .optional()
+              .describe(
+                'Display names for reactors whose account identity is not visible to this viewer.'
+              ),
+            users: zod.array(zod.string()).describe('User identifiers.'),
+          })
+          .describe('Reaction emoji and the users who added it.')
+      )
+      .describe('Aggregated reactions.'),
+    sender_id: zod
+      .string()
+      .describe('Authenticated actor or owner of imported content.'),
+    thread_id: zod
+      .uuid()
+      .nullish()
+      .describe('Root message UUID for replies; absent on roots.'),
+    triggered_by: zod
+      .string()
+      .nullish()
+      .describe('User who triggered a bot-authored message.'),
+    triggered_via: zod
+      .string()
+      .nullish()
+      .describe(
+        'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
+      ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
+    updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -78349,6 +81362,35 @@ export const entityMessageReactResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -78446,7 +81488,47 @@ export const entityMessageReactResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -78536,6 +81618,35 @@ export const entityMessageLegacyResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -78633,7 +81744,47 @@ export const entityMessageLegacyResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -78732,6 +81883,37 @@ export const entityMessageGetThreadResponse = zod
               .optional()
               .describe(
                 'What a persisted message is. Set by the server, never by a client.'
+              ),
+            link_previews: zod
+              .array(
+                zod
+                  .object({
+                    description: zod
+                      .string()
+                      .nullish()
+                      .describe('The page description, if any.'),
+                    favicon_url: zod
+                      .string()
+                      .nullish()
+                      .describe("The page's favicon URL, if any."),
+                    image_url: zod
+                      .string()
+                      .nullish()
+                      .describe("The page's preview image URL, if any."),
+                    title: zod.string().describe('The page title.'),
+                    url: zod
+                      .string()
+                      .describe(
+                        'The linked URL, as the message text links it.'
+                      ),
+                  })
+                  .describe(
+                    'A preview of a web page a message links to: what its card shows.'
+                  )
+              )
+              .optional()
+              .describe(
+                'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
               ),
             mentions: zod
               .array(
@@ -78840,7 +82022,49 @@ export const entityMessageGetThreadResponse = zod
               .describe(
                 'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
               ),
+            triggered_via_kind: zod
+              .union([
+                zod.null(),
+                zod
+                  .enum([
+                    'claude',
+                    'claude_code',
+                    'chatgpt',
+                    'cursor',
+                    'codex',
+                    'opencode',
+                  ])
+                  .describe(
+                    "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                  ),
+              ])
+              .optional(),
             updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+            visibility: zod
+              .union([
+                zod
+                  .object({
+                    type: zod.enum(['public']),
+                  })
+                  .describe('Everyone with access to the conversation.'),
+                zod
+                  .object({
+                    bot_ids: zod
+                      .array(zod.string())
+                      .describe(
+                        'Canonical bot principals invited when the thread was created.'
+                      ),
+                    type: zod.enum(['private']),
+                    user_id: zod
+                      .string()
+                      .describe('Authenticated user who started the thread.'),
+                  })
+                  .describe(
+                    'Only the initiating user and explicitly invited agents.'
+                  ),
+              ])
+              .optional()
+              .describe('The immutable audience of a durable message thread.'),
           })
           .describe(
             'Shared message representation for channel timelines and entity discussions.'
@@ -78919,6 +82143,35 @@ export const entityMessageGetThreadResponse = zod
           .optional()
           .describe(
             'What a persisted message is. Set by the server, never by a client.'
+          ),
+        link_previews: zod
+          .array(
+            zod
+              .object({
+                description: zod
+                  .string()
+                  .nullish()
+                  .describe('The page description, if any.'),
+                favicon_url: zod
+                  .string()
+                  .nullish()
+                  .describe("The page's favicon URL, if any."),
+                image_url: zod
+                  .string()
+                  .nullish()
+                  .describe("The page's preview image URL, if any."),
+                title: zod.string().describe('The page title.'),
+                url: zod
+                  .string()
+                  .describe('The linked URL, as the message text links it.'),
+              })
+              .describe(
+                'A preview of a web page a message links to: what its card shows.'
+              )
+          )
+          .optional()
+          .describe(
+            'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
           ),
         mentions: zod
           .array(
@@ -79023,7 +82276,49 @@ export const entityMessageGetThreadResponse = zod
           .describe(
             'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
           ),
+        triggered_via_kind: zod
+          .union([
+            zod.null(),
+            zod
+              .enum([
+                'claude',
+                'claude_code',
+                'chatgpt',
+                'cursor',
+                'codex',
+                'opencode',
+              ])
+              .describe(
+                "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+              ),
+          ])
+          .optional(),
         updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+        visibility: zod
+          .union([
+            zod
+              .object({
+                type: zod.enum(['public']),
+              })
+              .describe('Everyone with access to the conversation.'),
+            zod
+              .object({
+                bot_ids: zod
+                  .array(zod.string())
+                  .describe(
+                    'Canonical bot principals invited when the thread was created.'
+                  ),
+                type: zod.enum(['private']),
+                user_id: zod
+                  .string()
+                  .describe('Authenticated user who started the thread.'),
+              })
+              .describe(
+                'Only the initiating user and explicitly invited agents.'
+              ),
+          ])
+          .optional()
+          .describe('The immutable audience of a durable message thread.'),
       })
       .describe(
         'Shared message representation for channel timelines and entity discussions.'
@@ -79142,6 +82437,31 @@ export const entityMessageGetThreadResponse = zod
           .describe(
             'User who owns this discussion, including imported discussions.'
           ),
+        visibility: zod
+          .union([
+            zod
+              .object({
+                type: zod.enum(['public']),
+              })
+              .describe('Everyone with access to the conversation.'),
+            zod
+              .object({
+                bot_ids: zod
+                  .array(zod.string())
+                  .describe(
+                    'Canonical bot principals invited when the thread was created.'
+                  ),
+                type: zod.enum(['private']),
+                user_id: zod
+                  .string()
+                  .describe('Authenticated user who started the thread.'),
+              })
+              .describe(
+                'Only the initiating user and explicitly invited agents.'
+              ),
+          ])
+          .optional()
+          .describe('The immutable audience of a durable message thread.'),
       })
       .describe(
         'State belonging to a whole thread, keyed by its root message.'
@@ -79268,6 +82588,29 @@ export const entityMessageDeleteThreadResponse = zod
       .describe(
         'User who owns this discussion, including imported discussions.'
       ),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe('State belonging to a whole thread, keyed by its root message.');
 
@@ -79407,6 +82750,29 @@ export const entityMessagePatchThreadResponse = zod
       .describe(
         'User who owns this discussion, including imported discussions.'
       ),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe('State belonging to a whole thread, keyed by its root message.');
 
@@ -79519,6 +82885,39 @@ export const messageTimelineEntriesResponse = zod
                       .optional()
                       .describe(
                         'What a persisted message is. Set by the server, never by a client.'
+                      ),
+                    link_previews: zod
+                      .array(
+                        zod
+                          .object({
+                            description: zod
+                              .string()
+                              .nullish()
+                              .describe('The page description, if any.'),
+                            favicon_url: zod
+                              .string()
+                              .nullish()
+                              .describe("The page's favicon URL, if any."),
+                            image_url: zod
+                              .string()
+                              .nullish()
+                              .describe(
+                                "The page's preview image URL, if any."
+                              ),
+                            title: zod.string().describe('The page title.'),
+                            url: zod
+                              .string()
+                              .describe(
+                                'The linked URL, as the message text links it.'
+                              ),
+                          })
+                          .describe(
+                            'A preview of a web page a message links to: what its card shows.'
+                          )
+                      )
+                      .optional()
+                      .describe(
+                        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
                       ),
                     mentions: zod
                       .array(
@@ -79641,9 +83040,57 @@ export const messageTimelineEntriesResponse = zod
                       .describe(
                         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
                       ),
+                    triggered_via_kind: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'claude',
+                            'claude_code',
+                            'chatgpt',
+                            'cursor',
+                            'codex',
+                            'opencode',
+                          ])
+                          .describe(
+                            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                          ),
+                      ])
+                      .optional(),
                     updated_at: zod.iso
                       .datetime({})
                       .describe('Last persisted update.'),
+                    visibility: zod
+                      .union([
+                        zod
+                          .object({
+                            type: zod.enum(['public']),
+                          })
+                          .describe(
+                            'Everyone with access to the conversation.'
+                          ),
+                        zod
+                          .object({
+                            bot_ids: zod
+                              .array(zod.string())
+                              .describe(
+                                'Canonical bot principals invited when the thread was created.'
+                              ),
+                            type: zod.enum(['private']),
+                            user_id: zod
+                              .string()
+                              .describe(
+                                'Authenticated user who started the thread.'
+                              ),
+                          })
+                          .describe(
+                            'Only the initiating user and explicitly invited agents.'
+                          ),
+                      ])
+                      .optional()
+                      .describe(
+                        'The immutable audience of a durable message thread.'
+                      ),
                   })
                   .describe(
                     'Shared message representation for channel timelines and entity discussions.'
@@ -79784,6 +83231,37 @@ export const messageTimelineEntriesResponse = zod
                             .describe(
                               'User who owns this discussion, including imported discussions.'
                             ),
+                          visibility: zod
+                            .union([
+                              zod
+                                .object({
+                                  type: zod.enum(['public']),
+                                })
+                                .describe(
+                                  'Everyone with access to the conversation.'
+                                ),
+                              zod
+                                .object({
+                                  bot_ids: zod
+                                    .array(zod.string())
+                                    .describe(
+                                      'Canonical bot principals invited when the thread was created.'
+                                    ),
+                                  type: zod.enum(['private']),
+                                  user_id: zod
+                                    .string()
+                                    .describe(
+                                      'Authenticated user who started the thread.'
+                                    ),
+                                })
+                                .describe(
+                                  'Only the initiating user and explicitly invited agents.'
+                                ),
+                            ])
+                            .optional()
+                            .describe(
+                              'The immutable audience of a durable message thread.'
+                            ),
                         })
                         .describe(
                           'State belonging to a whole thread, keyed by its root message.'
@@ -79896,6 +83374,45 @@ export const messageTimelineEntriesResponse = zod
                                     .optional()
                                     .describe(
                                       'What a persisted message is. Set by the server, never by a client.'
+                                    ),
+                                  link_previews: zod
+                                    .array(
+                                      zod
+                                        .object({
+                                          description: zod
+                                            .string()
+                                            .nullish()
+                                            .describe(
+                                              'The page description, if any.'
+                                            ),
+                                          favicon_url: zod
+                                            .string()
+                                            .nullish()
+                                            .describe(
+                                              "The page's favicon URL, if any."
+                                            ),
+                                          image_url: zod
+                                            .string()
+                                            .nullish()
+                                            .describe(
+                                              "The page's preview image URL, if any."
+                                            ),
+                                          title: zod
+                                            .string()
+                                            .describe('The page title.'),
+                                          url: zod
+                                            .string()
+                                            .describe(
+                                              'The linked URL, as the message text links it.'
+                                            ),
+                                        })
+                                        .describe(
+                                          'A preview of a web page a message links to: what its card shows.'
+                                        )
+                                    )
+                                    .optional()
+                                    .describe(
+                                      'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
                                     ),
                                   mentions: zod
                                     .array(
@@ -80034,9 +83551,57 @@ export const messageTimelineEntriesResponse = zod
                                     .describe(
                                       'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
                                     ),
+                                  triggered_via_kind: zod
+                                    .union([
+                                      zod.null(),
+                                      zod
+                                        .enum([
+                                          'claude',
+                                          'claude_code',
+                                          'chatgpt',
+                                          'cursor',
+                                          'codex',
+                                          'opencode',
+                                        ])
+                                        .describe(
+                                          "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                        ),
+                                    ])
+                                    .optional(),
                                   updated_at: zod.iso
                                     .datetime({})
                                     .describe('Last persisted update.'),
+                                  visibility: zod
+                                    .union([
+                                      zod
+                                        .object({
+                                          type: zod.enum(['public']),
+                                        })
+                                        .describe(
+                                          'Everyone with access to the conversation.'
+                                        ),
+                                      zod
+                                        .object({
+                                          bot_ids: zod
+                                            .array(zod.string())
+                                            .describe(
+                                              'Canonical bot principals invited when the thread was created.'
+                                            ),
+                                          type: zod.enum(['private']),
+                                          user_id: zod
+                                            .string()
+                                            .describe(
+                                              'Authenticated user who started the thread.'
+                                            ),
+                                        })
+                                        .describe(
+                                          'Only the initiating user and explicitly invited agents.'
+                                        ),
+                                    ])
+                                    .optional()
+                                    .describe(
+                                      'The immutable audience of a durable message thread.'
+                                    ),
                                 })
                                 .describe(
                                   'Shared message representation for channel timelines and entity discussions.'
@@ -80180,6 +83745,39 @@ export const messageTimelineEntriesResponse = zod
                       .describe(
                         'What a persisted message is. Set by the server, never by a client.'
                       ),
+                    link_previews: zod
+                      .array(
+                        zod
+                          .object({
+                            description: zod
+                              .string()
+                              .nullish()
+                              .describe('The page description, if any.'),
+                            favicon_url: zod
+                              .string()
+                              .nullish()
+                              .describe("The page's favicon URL, if any."),
+                            image_url: zod
+                              .string()
+                              .nullish()
+                              .describe(
+                                "The page's preview image URL, if any."
+                              ),
+                            title: zod.string().describe('The page title.'),
+                            url: zod
+                              .string()
+                              .describe(
+                                'The linked URL, as the message text links it.'
+                              ),
+                          })
+                          .describe(
+                            'A preview of a web page a message links to: what its card shows.'
+                          )
+                      )
+                      .optional()
+                      .describe(
+                        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+                      ),
                     mentions: zod
                       .array(
                         zod
@@ -80301,9 +83899,57 @@ export const messageTimelineEntriesResponse = zod
                       .describe(
                         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
                       ),
+                    triggered_via_kind: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum([
+                            'claude',
+                            'claude_code',
+                            'chatgpt',
+                            'cursor',
+                            'codex',
+                            'opencode',
+                          ])
+                          .describe(
+                            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                          ),
+                      ])
+                      .optional(),
                     updated_at: zod.iso
                       .datetime({})
                       .describe('Last persisted update.'),
+                    visibility: zod
+                      .union([
+                        zod
+                          .object({
+                            type: zod.enum(['public']),
+                          })
+                          .describe(
+                            'Everyone with access to the conversation.'
+                          ),
+                        zod
+                          .object({
+                            bot_ids: zod
+                              .array(zod.string())
+                              .describe(
+                                'Canonical bot principals invited when the thread was created.'
+                              ),
+                            type: zod.enum(['private']),
+                            user_id: zod
+                              .string()
+                              .describe(
+                                'Authenticated user who started the thread.'
+                              ),
+                          })
+                          .describe(
+                            'Only the initiating user and explicitly invited agents.'
+                          ),
+                      ])
+                      .optional()
+                      .describe(
+                        'The immutable audience of a durable message thread.'
+                      ),
                   })
                   .describe(
                     'Shared message representation for channel timelines and entity discussions.'
@@ -80444,6 +84090,37 @@ export const messageTimelineEntriesResponse = zod
                             .describe(
                               'User who owns this discussion, including imported discussions.'
                             ),
+                          visibility: zod
+                            .union([
+                              zod
+                                .object({
+                                  type: zod.enum(['public']),
+                                })
+                                .describe(
+                                  'Everyone with access to the conversation.'
+                                ),
+                              zod
+                                .object({
+                                  bot_ids: zod
+                                    .array(zod.string())
+                                    .describe(
+                                      'Canonical bot principals invited when the thread was created.'
+                                    ),
+                                  type: zod.enum(['private']),
+                                  user_id: zod
+                                    .string()
+                                    .describe(
+                                      'Authenticated user who started the thread.'
+                                    ),
+                                })
+                                .describe(
+                                  'Only the initiating user and explicitly invited agents.'
+                                ),
+                            ])
+                            .optional()
+                            .describe(
+                              'The immutable audience of a durable message thread.'
+                            ),
                         })
                         .describe(
                           'State belonging to a whole thread, keyed by its root message.'
@@ -80556,6 +84233,45 @@ export const messageTimelineEntriesResponse = zod
                                     .optional()
                                     .describe(
                                       'What a persisted message is. Set by the server, never by a client.'
+                                    ),
+                                  link_previews: zod
+                                    .array(
+                                      zod
+                                        .object({
+                                          description: zod
+                                            .string()
+                                            .nullish()
+                                            .describe(
+                                              'The page description, if any.'
+                                            ),
+                                          favicon_url: zod
+                                            .string()
+                                            .nullish()
+                                            .describe(
+                                              "The page's favicon URL, if any."
+                                            ),
+                                          image_url: zod
+                                            .string()
+                                            .nullish()
+                                            .describe(
+                                              "The page's preview image URL, if any."
+                                            ),
+                                          title: zod
+                                            .string()
+                                            .describe('The page title.'),
+                                          url: zod
+                                            .string()
+                                            .describe(
+                                              'The linked URL, as the message text links it.'
+                                            ),
+                                        })
+                                        .describe(
+                                          'A preview of a web page a message links to: what its card shows.'
+                                        )
+                                    )
+                                    .optional()
+                                    .describe(
+                                      'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
                                     ),
                                   mentions: zod
                                     .array(
@@ -80694,9 +84410,57 @@ export const messageTimelineEntriesResponse = zod
                                     .describe(
                                       'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
                                     ),
+                                  triggered_via_kind: zod
+                                    .union([
+                                      zod.null(),
+                                      zod
+                                        .enum([
+                                          'claude',
+                                          'claude_code',
+                                          'chatgpt',
+                                          'cursor',
+                                          'codex',
+                                          'opencode',
+                                        ])
+                                        .describe(
+                                          "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+                                        ),
+                                    ])
+                                    .optional(),
                                   updated_at: zod.iso
                                     .datetime({})
                                     .describe('Last persisted update.'),
+                                  visibility: zod
+                                    .union([
+                                      zod
+                                        .object({
+                                          type: zod.enum(['public']),
+                                        })
+                                        .describe(
+                                          'Everyone with access to the conversation.'
+                                        ),
+                                      zod
+                                        .object({
+                                          bot_ids: zod
+                                            .array(zod.string())
+                                            .describe(
+                                              'Canonical bot principals invited when the thread was created.'
+                                            ),
+                                          type: zod.enum(['private']),
+                                          user_id: zod
+                                            .string()
+                                            .describe(
+                                              'Authenticated user who started the thread.'
+                                            ),
+                                        })
+                                        .describe(
+                                          'Only the initiating user and explicitly invited agents.'
+                                        ),
+                                    ])
+                                    .optional()
+                                    .describe(
+                                      'The immutable audience of a durable message thread.'
+                                    ),
                                 })
                                 .describe(
                                   'Shared message representation for channel timelines and entity discussions.'
@@ -82012,6 +85776,9 @@ export const passwordsImportBatchResponse = zod
                     'busy',
                     'vault_unavailable',
                     'vault_not_provisioned',
+                    'vault_setting_up',
+                    'vault_setup_failed',
+                    'vault_needs_recovery',
                   ])
                   .describe('Closed, sanitized per-item failure categories.'),
               ])
@@ -82698,7 +86465,7 @@ export const passwordsRemoveHeader = zod.object({
 });
 
 /**
- * @summary Change metadata without resolving private values.
+ * @summary Change display fields. Card kind transitions may advance the protected value version.
  */
 export const passwordsPatchParams = zod.object({
   team: zod.uuid(),
@@ -82742,7 +86509,9 @@ export const passwordsPatchBody = zod
       ])
       .optional(),
   })
-  .describe('A metadata-only change never reads or writes a secret value.');
+  .describe(
+    'A display-field change. Card kind transitions fence earlier protected writes.'
+  );
 
 export const passwordsPatchResponseShareCountMin = 0;
 
@@ -83360,6 +87129,30 @@ export const passwordsCopyUsernameResponse = zod
   );
 
 /**
+ * @summary How far automatic setup of the team's vault has come. Read-only: it never
+starts a setup; the team's first save does.
+ */
+export const passwordsVaultReadinessParams = zod.object({
+  team: zod.uuid(),
+});
+
+export const passwordsVaultReadinessResponse = zod
+  .object({
+    reason: zod
+      .union([
+        zod.null(),
+        zod
+          .enum(['incompatible', 'needs_recovery'])
+          .describe("Why a team's vault setup failed."),
+      ])
+      .optional(),
+    state: zod
+      .enum(['not_started', 'setting_up', 'ready', 'failed'])
+      .describe("Setup progress of a team's vault."),
+  })
+  .describe("A team's vault readiness, as the API reports it.");
+
+/**
  * @summary Gets the users pinned items
  */
 export const getPinsHandlerResponse = zod.object({
@@ -83900,6 +87693,7 @@ export const uploadFolderHandlerBody = zod.object({
                 'md',
                 'spreadsheet',
                 'canvas',
+                'artifact',
                 'coffee',
                 'cson',
                 'iced',
@@ -84315,6 +88109,12 @@ export const uploadFolderHandlerBody = zod.object({
                 'threeds',
                 'gltf',
                 'glb',
+                'f3d',
+                'f3z',
+                'step',
+                'stp',
+                'iges',
+                'igs',
                 'vhd',
                 'vhdx',
                 'vmdk',
@@ -84406,6 +88206,7 @@ export const uploadFolderHandlerResponse = zod.object({
                     'md',
                     'spreadsheet',
                     'canvas',
+                    'artifact',
                     'coffee',
                     'cson',
                     'iced',
@@ -84821,6 +88622,12 @@ export const uploadFolderHandlerResponse = zod.object({
                     'threeds',
                     'gltf',
                     'glb',
+                    'f3d',
+                    'f3z',
+                    'step',
+                    'stp',
+                    'iges',
+                    'igs',
                     'vhd',
                     'vhdx',
                     'vmdk',
@@ -86622,6 +90429,12 @@ export const listSlackImportsResponse = zod
                       .describe(
                         'Authorized target only; absent for inaccessible reused targets.'
                       ),
+                    channelUpdatesQueued: zod
+                      .boolean()
+                      .nullish()
+                      .describe(
+                        'Whether this worker records committed channel changes for Soup delivery.\nOlder progress responses omit it.'
+                      ),
                     counters: zod
                       .object({
                         duplicates: zod
@@ -87205,6 +91018,12 @@ export const createSlackImportResponse = zod
               .describe(
                 'Authorized target only; absent for inaccessible reused targets.'
               ),
+            channelUpdatesQueued: zod
+              .boolean()
+              .nullish()
+              .describe(
+                'Whether this worker records committed channel changes for Soup delivery.\nOlder progress responses omit it.'
+              ),
             counters: zod
               .object({
                 duplicates: zod
@@ -87550,6 +91369,12 @@ export const getSlackImportResponse = zod
               .nullish()
               .describe(
                 'Authorized target only; absent for inaccessible reused targets.'
+              ),
+            channelUpdatesQueued: zod
+              .boolean()
+              .nullish()
+              .describe(
+                'Whether this worker records committed channel changes for Soup delivery.\nOlder progress responses omit it.'
               ),
             counters: zod
               .object({
@@ -87897,6 +91722,12 @@ export const cancelSlackImportResponse = zod
               .describe(
                 'Authorized target only; absent for inaccessible reused targets.'
               ),
+            channelUpdatesQueued: zod
+              .boolean()
+              .nullish()
+              .describe(
+                'Whether this worker records committed channel changes for Soup delivery.\nOlder progress responses omit it.'
+              ),
             counters: zod
               .object({
                 duplicates: zod
@@ -88242,6 +92073,12 @@ export const finalizeSlackImportResponse = zod
               .nullish()
               .describe(
                 'Authorized target only; absent for inaccessible reused targets.'
+              ),
+            channelUpdatesQueued: zod
+              .boolean()
+              .nullish()
+              .describe(
+                'Whether this worker records committed channel changes for Soup delivery.\nOlder progress responses omit it.'
               ),
             counters: zod
               .object({
@@ -88830,6 +92667,12 @@ export const completeSlackImportUploadsResponse = zod
               .nullish()
               .describe(
                 'Authorized target only; absent for inaccessible reused targets.'
+              ),
+            channelUpdatesQueued: zod
+              .boolean()
+              .nullish()
+              .describe(
+                'Whether this worker records committed channel changes for Soup delivery.\nOlder progress responses omit it.'
               ),
             counters: zod
               .object({
@@ -91324,9 +95167,10 @@ export const editProjectV2Response = zod.object({
 });
 
 /**
- * @summary Stream matching broker events to the caller over Server-Sent Events.
+ * @summary OpenAPI entry for [`stream_events`] under its original path, kept while
+clients still call it; the route itself is served by [`stream_events`].
  */
-export const streamEventsQueryParams = zod.object({
+export const streamEventsAliasQueryParams = zod.object({
   scope: zod
     .enum(['user', 'team'])
     .describe(
@@ -91336,7 +95180,13 @@ export const streamEventsQueryParams = zod.object({
     .string()
     .optional()
     .describe(
-      'URL-encoded JSON array of webhook filters, identical to the persisted\nwebhook `filters` field.'
+      'URL-encoded JSON array of filters, identical to the persisted webhook\n`filters` field.'
+    ),
+  cursor: zod
+    .string()
+    .optional()
+    .describe(
+      'Resume after this cursor (an SSE `id`). `Last-Event-ID` wins when both\nare sent. Requires the `public-event-stream` feature; ignored without\nit.'
     ),
 });
 
@@ -91367,16 +95217,24 @@ export const listWebhooksResponse = zod
                 .object({
                   events: zod
                     .array(zod.string())
-                    .describe('Event names matched by this filter.'),
+                    .describe(
+                      'Event names matched by this filter: exact names, a family wildcard\nsuch as `document.\*`, or `\*` for every event. Live streams honour `\*`\nfor every caller; family wildcards, and any wildcard on a webhook,\nrequire the `public-event-stream` feature.'
+                    ),
                   ids: zod
                     .array(zod.string())
                     .nullish()
                     .describe(
-                      'Entity ids matched by this filter. When absent, the filter matches all entity ids.'
+                      'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+                    ),
+                  entity_types: zod
+                    .array(zod.string())
+                    .nullish()
+                    .describe(
+                      'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
                     ),
                 })
                 .describe(
-                  'Event and optional entity-id constraints used to match webhook deliveries.'
+                  'Event and optional entity constraints that select deliveries. Every\npresent constraint must accept an event for the filter to.'
                 )
             ),
             headers: zod.record(zod.string(), zod.string()),
@@ -91423,16 +95281,24 @@ export const createWebhookBody = zod
         .object({
           events: zod
             .array(zod.string())
-            .describe('Event names matched by this filter.'),
+            .describe(
+              'Event names matched by this filter: exact names, a family wildcard\nsuch as `document.\*`, or `\*` for every event. Live streams honour `\*`\nfor every caller; family wildcards, and any wildcard on a webhook,\nrequire the `public-event-stream` feature.'
+            ),
           ids: zod
             .array(zod.string())
             .nullish()
             .describe(
-              'Entity ids matched by this filter. When absent, the filter matches all entity ids.'
+              'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+            ),
+          entity_types: zod
+            .array(zod.string())
+            .nullish()
+            .describe(
+              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
             ),
         })
         .describe(
-          'Event and optional entity-id constraints used to match webhook deliveries.'
+          'Event and optional entity constraints that select deliveries. Every\npresent constraint must accept an event for the filter to.'
         )
     ),
     headers: zod
@@ -91447,7 +95313,7 @@ export const createWebhookBody = zod
     scope: zod
       .enum(['user', 'team'])
       .describe(
-        'Scope that owns a newly-created webhook.\n\nClients serialize this, so both derives are used. `Display`\/`FromStr`\nspell the same names as serde, for query strings and config values.'
+        'Personal or team workspace whose webhook lifecycle events a stream\ndelivers. Clients serialize this, so both derives are used. `Display` and\n`FromStr` spell the same names as serde.'
       ),
   })
   .describe(
@@ -91477,16 +95343,24 @@ export const getWebhookResponse = zod
         .object({
           events: zod
             .array(zod.string())
-            .describe('Event names matched by this filter.'),
+            .describe(
+              'Event names matched by this filter: exact names, a family wildcard\nsuch as `document.\*`, or `\*` for every event. Live streams honour `\*`\nfor every caller; family wildcards, and any wildcard on a webhook,\nrequire the `public-event-stream` feature.'
+            ),
           ids: zod
             .array(zod.string())
             .nullish()
             .describe(
-              'Entity ids matched by this filter. When absent, the filter matches all entity ids.'
+              'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+            ),
+          entity_types: zod
+            .array(zod.string())
+            .nullish()
+            .describe(
+              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
             ),
         })
         .describe(
-          'Event and optional entity-id constraints used to match webhook deliveries.'
+          'Event and optional entity constraints that select deliveries. Every\npresent constraint must accept an event for the filter to.'
         )
     ),
     headers: zod.record(zod.string(), zod.string()),
@@ -91540,16 +95414,24 @@ export const patchWebhookBody = zod
             .object({
               events: zod
                 .array(zod.string())
-                .describe('Event names matched by this filter.'),
+                .describe(
+                  'Event names matched by this filter: exact names, a family wildcard\nsuch as `document.\*`, or `\*` for every event. Live streams honour `\*`\nfor every caller; family wildcards, and any wildcard on a webhook,\nrequire the `public-event-stream` feature.'
+                ),
               ids: zod
                 .array(zod.string())
                 .nullish()
                 .describe(
-                  'Entity ids matched by this filter. When absent, the filter matches all entity ids.'
+                  'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+                ),
+              entity_types: zod
+                .array(zod.string())
+                .nullish()
+                .describe(
+                  'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
                 ),
             })
             .describe(
-              'Event and optional entity-id constraints used to match webhook deliveries.'
+              'Event and optional entity constraints that select deliveries. Every\npresent constraint must accept an event for the filter to.'
             )
         ),
       ])
@@ -91587,16 +95469,24 @@ export const patchWebhookResponse = zod
         .object({
           events: zod
             .array(zod.string())
-            .describe('Event names matched by this filter.'),
+            .describe(
+              'Event names matched by this filter: exact names, a family wildcard\nsuch as `document.\*`, or `\*` for every event. Live streams honour `\*`\nfor every caller; family wildcards, and any wildcard on a webhook,\nrequire the `public-event-stream` feature.'
+            ),
           ids: zod
             .array(zod.string())
             .nullish()
             .describe(
-              'Entity ids matched by this filter. When absent, the filter matches all entity ids.'
+              'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+            ),
+          entity_types: zod
+            .array(zod.string())
+            .nullish()
+            .describe(
+              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
             ),
         })
         .describe(
-          'Event and optional entity-id constraints used to match webhook deliveries.'
+          'Event and optional entity constraints that select deliveries. Every\npresent constraint must accept an event for the filter to.'
         )
     ),
     headers: zod.record(zod.string(), zod.string()),

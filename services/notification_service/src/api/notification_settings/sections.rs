@@ -7,13 +7,13 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use macro_authorization::{MacroAuthorizationExtractor, UserOrInternal};
-use model::response::ErrorResponse;
 use notification::domain::channel_settings::ChannelNotificationKind;
 use notification::domain::section_settings::{
     ChannelSection, SectionMute, SectionNotificationSettings, SectionNotificationSettingsChange,
     SectionNotificationSettingsError, SectionSettingsWriteError,
 };
 use serde::{Deserialize, Serialize};
+use shared_types::response::ErrorResponse;
 use std::collections::BTreeSet;
 use utoipa::ToSchema;
 

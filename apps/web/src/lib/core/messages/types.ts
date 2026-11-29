@@ -1,8 +1,10 @@
 import type {
   CountedReaction,
+  LinkPreview,
   MessageAttachment,
   MessageParent,
   MessageSender,
+  MessageVisibility,
 } from '@service-storage/messages';
 
 export type MessageData = {
@@ -11,6 +13,7 @@ export type MessageData = {
   parent?: MessageParent;
   imported_author?: { name: string; avatar_url?: string | null } | null;
   guest_name?: string | null;
+  visibility?: MessageVisibility;
   id: string;
   content: string;
   sender_id: string;
@@ -23,6 +26,8 @@ export type MessageData = {
   thread_id?: string | null;
   attachments: MessageAttachment[];
   reactions: CountedReaction[];
+  /** Previews of the pages a channel message links to, filled in shortly after it is sent. */
+  link_previews?: LinkPreview[];
 };
 
 export type MessageActionEvent = MouseEvent | KeyboardEvent;
@@ -50,6 +55,8 @@ export type MessageActions = {
   onCopyMessageText?: MessageActionHandler;
   onEdit?: MessageActionHandler;
   onDelete?: MessageActionHandler;
+  /** Remove the message's link previews for everyone; its sender's alone. */
+  onRemoveLinkPreviews?: MessageActionHandler;
   onCreateTask?: MessageActionHandler;
   onChat?: MessageActionHandler;
 };

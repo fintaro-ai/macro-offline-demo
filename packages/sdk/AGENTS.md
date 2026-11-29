@@ -32,6 +32,12 @@ enforced by the ordinary backend APIs.
   `documents.upload()` posts them to storage's `/documents/upload`, and
   `Document.bytes()` downloads through the CloudFront export host (`document-content`
   in the harness's `sdk_endpoints`). Never return a presigned S3 URL as the only path.
+- `src/entities/documents/page.ts`: `documents.publishPage` uploads an HTML page
+  and `Document.republishPage` replaces it in place (storage `simple_save`);
+  both build it through the harness `GET /documents/{id}/build` and return its
+  `build` status and problems by block, never throwing once the page is saved
+  (a 404 is `unavailable`, a 503 `busy`). Their TSDoc is the page contract agents read; keep it in
+  step with `agent_code_mode`'s `page_build.rs`.
 - `src/entities/entity.ts`: lazy detail reads, mutation invalidation and safe JSON.
 - `Document.readPresentation`/`editPresentation`/`copyPresentation`,
   `readWord`/`editWord`, and `readDesign`/`readPhotoshop`/`readIllustrator`
@@ -48,6 +54,10 @@ enforced by the ordinary backend APIs.
   `limitSearches` in code mode, whose bootstrap installs 4): every client's
   searches, every entity's search included, share it and wait in call order.
   Other processes (agent teammates, workers, npm users) set none.
+- `src/entities/agent-mailbox/`: `macro.agentMailbox`, an agent teammate's own
+  mailbox over email `/email/agent-mailbox` (`docs/design/agent-mailboxes.md`).
+  No method names a mailbox; a send or reply goes out at once, and needs only
+  an idempotency key.
 - `src/entities/calendar/booking-namespace.ts`: `macro.calendar.booking`, booking links
   (`BookingLink`), settings, booked meetings (`Booking`) and insights over calendar
   `/scheduling`. Link writes carry the user's quoted `userConfirmation`, which the
@@ -81,7 +91,7 @@ enforced by the ordinary backend APIs.
   `RoutineExecution.created` holds the routines a run created. The rules an
   agent needs are in the `@agent` block on `RoutineNamespace`, which the
   routine drafter also reads; code mode follows it with the Compose Routines
-  skill (`crates/system_skills`), how a session writes one from a chat.
+  skill (`crates/agents/system_skills`), how a session writes one from a chat.
   `routines.check` sends the same body to
   `POST /scheduled-actions/check` (as `{routine, created, missingApps}`),
   which runs saving's checks and saves nothing; code mode's catalog lists
@@ -121,6 +131,9 @@ enforced by the ordinary backend APIs.
   flag, so stored lists can be incomplete until the list backfill has run.
 - `src/entities/sharing/`, `messages/`: scoped access requests and message threads.
 - `src/entities/databases/query.ts`: SQL statements, typed table/row references and version guards.
+- `src/entities/databases/sync.ts`: synced tables (`DatabaseSync`) over cognition
+  `/databases/syncs` (served by the agent harness); sources come from
+  `databases.syncSources()` as `NotionDataSource` handles, never raw ids.
 - `Contact.addEmail` / `removeEmail` / `setEmail` (choose the primary) edit a
   contact's addresses; `setCompany(company)` links or switches a contact with a
   personal-provider primary and `unlinkCompany()` removes the link. The server
@@ -139,6 +152,11 @@ enforced by the ordinary backend APIs.
   name-based pipeline methods (`find`, `addRecords`, `updateEntries`,
   `removeRecords`, `edit`, `importCsv`/`exportCsv`), which call
   `crm::inbound::pipeline_workflows`; field values are tagged by kind.
+- `src/entities/crm/namespace.ts`: `crm.listCompanies()` reads
+  `GET /crm/companies/list` (most recent interaction first, the `ListCompanies`
+  tool's filters); `crm.pipelines.create()` takes stages and fields through
+  `POST /crm/pipelines/create` and keeps the plain `POST /crm/pipelines`
+  without them. Code mode hides `ListCompanies` and `CreatePipeline`.
 - `src/entities/saved-views/`: `macro.savedViews` over the revision-guarded
   `/saved_views/definitions` routes; `edit` and `remove` send the revision the
   handle last saw. Successful writes clear cached detail so chained writes reload the current revision even when appearance and definition responses arrive out of order. `appearance()` reads shared icon/color overrides; `setAppearance()` updates them without advancing the filter revision, and creation accepts optional initial appearance.
@@ -149,8 +167,8 @@ enforced by the ordinary backend APIs.
   agent was given; `app.tools()` and `tool.call(args)` go through the harness,
   which stamps the credential and holds each owner-account call in a turn
   someone else prompted for the owner's approval. `discover(execution, name)`
-  and `Connector.inspect()` mirror `DiscoverConnectors`; `addServer` mirrors
-  `ConnectMcpServer`. Only works inside a running execution.
+  and `Connector.inspect()` do what the removed `DiscoverConnectors` tool did;
+  `addServer` mirrors `ConnectMcpServer`. Only works inside a running execution.
 - `src/entities/ui/`: `macro.ui.open(execution, item)` opens an item (a handle
   with `webUrl()`, or `macro.ui.link(url)`, which refuses non-Macro links) in a
   new pane of the tab the user prompted from, through the harness's
@@ -167,6 +185,12 @@ enforced by the ordinary backend APIs.
   `StaticImage` for static file URLs (path `/file/<uuid>`, any public base) and an
   `ExternalProfilePicture` (`{ url }`) for legacy ones (`users/profile-picture.ts`). `team.invite(emails, { agent: true })`
   invites agents; their token only ever appears in the web app's setup modal.
+- `src/entities/dashboards/`: `macro.dashboards` (`create(view)`, `list`,
+  `home(user)`) and `Dashboard` (`update`, `patch(paneId, widget)`,
+  `versions`, `viewAt`, `revert`, `delete`, `access`) over DSS `/dashboards`;
+  `macro.me.setHomeDashboard(dashboard)` / `homeDashboard()` set and read the
+  caller's home. Views are opaque on the wire (`DashboardView`), decoded on
+  the server with `dynamic_ui::decode_view`; writes keep the returned record.
 - `src/entities/images/`: `macro.images.generate()` (cognition
   `POST /images/generate`, admitted against the user's AI allowance) returns a
   sized `GeneratedImage`; `StaticImage` handles attach to `channel.send(text,
@@ -175,14 +199,26 @@ enforced by the ordinary backend APIs.
   `toMarkdown()` (also `markdown` in `toJSON()`) writes the `<m-image>` tag that
   shows one inline. It must match lexical-core's `I_IMAGE_CONSTRAINED`
   (pinned in `lexical-core/tests/generated-image.test.ts`).
+- `src/entities/markdown-edits/`: `Document.markdownBlocks()` and
+  `applyMarkdownEdits()` (storage `/documents/{id}/markdown/blocks` and
+  `/markdown/edits`, the `EditDocument` tool's `edits` engine) over
+  `DocumentBlock` handles; a 422 is `MarkdownEditsRefusedError` with its code
+  and matching blocks, a 409 `DocumentChangedError` (or `DocumentBusyError`
+  when others kept editing: retry as is).
 - `src/entities/documents/text-comment.ts`: `Document.commentOnText()` anchors a
   thread to quoted text (`POST /documents/{id}/comments/text`, the
   `CommentOnText` tool's domain function); a 422 becomes
   `CommentQuoteNotPlacedError` carrying the reason.
 - `src/entities/web/`: `macro.web.search()` / `macro.web.fetch()` (cognition
-  `POST /web/search`, `/web/fetch`, Tavily via `crates/web_search`), admitted and
+  `POST /web/search`, `/web/fetch`, Tavily via `crates/ai/web_search`), admitted and
   metered against the user's AI allowance; code mode hides the `WebSearch` /
   `WebFetch` tools in their favour.
+- `src/entities/artifacts/`: `macro.artifacts` publishes agent-written web
+  pages. `bundle.ts` hashes files with WebCrypto, sends digests the artifact
+  already stores without bytes, inlines new bytes up to the 32 MiB request
+  limit and presigns uploads above it; code mode reaches only Macro's API, so
+  there a version's new bytes must fit inline. `artifact.placeOn(canvas)` uses
+  `POST /artifacts/{id}/place`.
 - `src/entities/bots/`: `macro.bots` manages bots (`Bot`: profile, channel
   grants, webhook URLs, `BotToken`s) with user auth, and reads the
   authenticated bot (`me`, `channels`) with bot auth. Code mode hides the
@@ -199,11 +235,30 @@ enforced by the ordinary backend APIs.
   `/memory/explicit`) and `macro.activity.mine()` (cognition `/activity`);
   `User.activity()` reads `/memory/activity` and `Initiative.activity()` DSS
   `/initiatives/{id}/activity`. Code mode hides the matching direct tools.
+- `src/events/`: `macro.events`. `subscribe.ts` is the one live transport
+  (`GET /events/stream`, falling back to `/webhook/events/stream` on a 404):
+  reconnect with backoff from the cursor as `Last-Event-ID`, `lagged`
+  reconnects at once, `reset` throws `EventStreamResetError`, `revoked` ends
+  the loop, dedupe by `event_id`. `listen()`/`on()` run on it; `webhook()`
+  shares the dispatch. One hydrator per family in `hydrate/`; a family
+  without one is delivered raw, and `types.ts` re-narrows grouped arms.
 - `services.ts`, `openapi-ts.config.ts`: generated service contract inputs.
+- `src/compat/`: type-only modules a `./generated/<service>` export points
+  its `types` at, to keep deprecated aliases for generated type names the API
+  renamed (`HubspotReport` is now `CrmReport`). Runtime code stays the
+  generated module's; drop an alias once callers have moved.
 - `src/calls/`: optional Node and browser LiveKit helpers, exported only as
   `@macro-inc/sdk/calls/node` and `@macro-inc/sdk/calls/browser`. Keep them out of
   `src/macro.ts` and its dependency graph; LiveKit runtimes stay optional peers.
 - `src/entities/calls/`: live and recorded call handles; token-bearing `CallConnection` never serializes its token.
+- `src/events/hydrate/email.ts`: email events hydrate inbox, owner and related
+  handles. The generated union is the server's public `EmailNotificationEvent`,
+  which leaves out internal sync signals and spam or trash
+  `email.message_received` events. Delivery goes
+  only to the owner's `scope=user` stream or personal-workspace webhook;
+  subscribing, setting email filters, or changing a webhook that has them
+  requires a `UserOrInternal` credential. Bot and harness credentials receive
+  HTTP 403 for those requests.
 
 ## Boundaries
 
@@ -283,7 +338,7 @@ the existing gateway prefixes.
   templates and time tracking share that sentence. An `@agent` block
   describes the area for agents only. Both tags are stripped from the public reference, and code-mode
   generation fails without the routing sentence. Put area rules there, never
-  in `crates/prompt`; cross-namespace search guidance lives on
+  in `crates/agents/agent_prompts`; cross-namespace search guidance lives on
   `SearchNamespace` in `search/namespace.ts`.
 - Code mode puts each relevant entity's index in the agent turn, at most 48
   KiB: a method's signature and the first sentence of its doc, cut at 160
@@ -312,8 +367,11 @@ the existing gateway prefixes.
   them again on the exported specs.
 - Run `bun run generate` to regenerate SDK clients and normalize whitespace-only
   lines; do not hand-edit generated output to satisfy whitespace checks.
+- `../sdk-ocaml` generates its OCaml client from these same `specs/`; after a
+  spec change, run `just generate` there (in its `shell.nix`) and commit the
+  result, or its drift test fails (CI runs it as `OCaml SDK Check`).
 - The SDK reference (`../sdk-docs`) and the code-mode bundle and documentation
-  (`crates/code_mode_assets`) are generated from this source at build time and
+  (`crates/agents/code_mode_assets`) are generated from this source at build time and
   never committed; run `bun run test` in `../sdk-docs` and `../code-mode-sdk`
   after changing public API or comments.
 - `generated/agent-fold/` is not from OpenAPI: `cargo run -p agent_fold --bin
@@ -369,7 +427,8 @@ the existing gateway prefixes.
 - Email sends and other writes against hosted data are real actions; use mocks
   for automated SDK mutation tests.
 - `email.send`, `EmailThread.reply` and `calendar.createEvent` are refused
-  (403) for an agent's program, and so are `EmailDraft.send`/`schedule`
+  (403) for an agent's program, and so are `EmailDraft.send`/`schedule`,
+  `CalendarEvent.inviteGuests` and `CalendarEvent.update` with `attendees`
   without `userConfirmation`. Programs act through
   `execution.reviews.create` or the confirmed methods: `email.sendConfirmed`
   and `EmailMessage.forwardConfirmed` (cognition `send-confirmed`, typed with
@@ -384,12 +443,19 @@ the existing gateway prefixes.
   old edit.
 - SQL result schemas are dynamic typed-cell unions; inspect `truncatedTables` before interpreting aggregates. Queries can write and are never retried automatically.
 
-- Workspace-import report/cancel endpoints remain app-only review plumbing,
-  explicitly classified alongside the existing Notion routes in coverage skips.
+- `macro.imports` plans, reports and cancels Notion, Linear and Jira
+  workspace imports through the per-source `/import/workspaces/{source}`
+  routes; the older Notion-only report/cancel routes stay app-only review
+  plumbing in coverage skips. There is no `start`: the review route refuses
+  every program run (`is_program_run`), so only a person approves an import
+  review, on its card or through `DecideReview`. HubSpot has no `macro.imports`
+  namespace yet; agents plan it with `ImportFromHubspot`.
   Regenerate cognition types when plan-row metadata changes: `dependencyOf` and
   `inlineOn` describe linked and inline sources without expanding the import draft.
 
 - `AgentSession.activity()` and invocation handles iterate durable agent-correlated history lazily; session visibility controls the feed.
+
+- Preserve saved agent privacy when `isEphemeral` is omitted on update; private threads remain in the initiating user's history.
 
 ## Call media entry points
 
@@ -405,3 +471,12 @@ the existing gateway prefixes.
   or their runtime types from `src/macro.ts`.
 
 - `Team.members()` includes effective `crmAccess`; `Team.setMemberCrmAccess(user, enabled)` changes it through the existing team API. `crm.access()` reads current viewer authority even when denied. Backend permission checks apply equally to SDK and generated MCP operations.
+
+The email SDK coverage excludes `imapConnect`, `imapDiscover`, and `imapSuggestion`.
+These routes belong to the signed-in account enrollment flow, whose password entry and
+server confirmation run in the web application. The generated email client retains
+the complete wire types.
+The owner-only account configuration routes `getImapMailboxSettings` and
+`updateImapMailboxSettings` share the existing settings exclusion. The generated
+client includes these operations, which read server usernames or change folder routing.
+The internal IMAP service callback is omitted from the public OpenAPI and SDK.

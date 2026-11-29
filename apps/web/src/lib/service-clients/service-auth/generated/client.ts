@@ -6,10 +6,15 @@
  */
 import type {
   AgentApiKey,
+  AgentInbox,
   AgentSetupResponse,
   AgentVoice,
   AiBillingErrorBody,
   AppleLoginRequest,
+  BrainMailboxAddress,
+  BrainMailboxErrorBody,
+  BrainMailboxPage,
+  BrainMailboxThread,
   ChangePlanRequest,
   ChangePlanResponse,
   CheckoutSessionV2Response,
@@ -28,6 +33,7 @@ import type {
   CreateInProgressLinkResponse,
   CreatePortalSessionRequest,
   CreateProfilePictureUploadRequest,
+  CreateSubteamRequest,
   CreateTeamAgent,
   CreateTeamRequest,
   CreditCheckoutRequestBody,
@@ -37,6 +43,7 @@ import type {
   CurrentSystemStatus,
   CursorApiKeyStatus,
   CursorModelsResponse,
+  DomainTeamResponse,
   EmailConnectionProviders,
   EmailConnectionProvidersParams,
   EmptyResponse,
@@ -45,6 +52,9 @@ import type {
   ErrorResponse,
   GenerateEmailLinkRequest,
   GenericSuccessResponse,
+  GetBrainMailboxAddressParams,
+  GetBrainMailboxInboxParams,
+  GetBrainMailboxThreadParams,
   GetLegacyUserPermissionsResponse,
   GetNamesWithEmailRequestBody,
   GetProfilePicturesRequestBody,
@@ -66,12 +76,15 @@ import type {
   InitOutlookLinkParams,
   InitOutlookLinkResponse,
   InviteToTeamRequest,
+  JoinTeamByDomainResponse,
   JoinTeamByInviteLinkResponse,
   ListGtmInviteLinksParams,
+  ListSubteamsResponse,
   MacroApiTokenParams,
   MacroApiTokenResponse,
   MergeGithubPullRequestRequest,
   MergeGithubPullRequestResponse,
+  NestSubteamRequest,
   PasswordlessCallbackParams,
   PasswordlessRequest,
   PasswordlessStartedResponse,
@@ -89,6 +102,7 @@ import type {
   PowerBody,
   ProfilePictures,
   ProfilePictureUpload,
+  PublicComputerCatalog,
   PublicGtmInviteLink,
   PurchaseBody,
   Purchased,
@@ -102,10 +116,13 @@ import type {
   RedeemGtmInviteLinkRequest,
   ReleaseBody,
   ResendFusionauthVerifyUserEmailRequest,
+  SaveSubteamMemberRequest,
   SendDomainNoticeResponse,
   SendInviteBody,
   SendMobileWelcomeEmailRequest,
   SendMobileWelcomeEmailResponse,
+  SessionCreationRequest,
+  SessionCreationResponse,
   SetGithubPullRequestDraftRequest,
   SetGithubPullRequestDraftResponse,
   SetGithubPullRequestStateRequest,
@@ -116,6 +133,7 @@ import type {
   StatusUpdate,
   StripeSessionResponse,
   SubscriptionStatus,
+  Subteam,
   SystemStatus,
   SystemStatusHistory,
   Team,
@@ -133,8 +151,10 @@ import type {
   TrialEligibility,
   UpdateAutoReloadRequest,
   UpdateOverageRequest,
+  UpdateSubteamRequest,
   UpstreamErrorResponse,
   UsageSnapshot,
+  UserHotkeyProfiles,
   UserLanguage,
   UserLinkResponse,
   UserName,
@@ -142,6 +162,7 @@ import type {
   UserOrganizationResponse,
   UserQuota,
   UserTokensResponse,
+  VerifiedSessionLoginRequest,
 } from './schemas';
 
 /**
@@ -985,6 +1006,46 @@ export const cancelCodexLogin = async (
     status: res.status,
     headers: res.headers,
   } as cancelCodexLoginResponse;
+};
+
+/**
+ * @summary List current computer specifications for an anonymous visitor.
+ */
+export type listPublicComputerCatalogResponse200 = {
+  data: PublicComputerCatalog;
+  status: 200;
+};
+
+export type listPublicComputerCatalogResponseSuccess =
+  listPublicComputerCatalogResponse200 & {
+    headers: Headers;
+  };
+
+export type listPublicComputerCatalogResponse =
+  listPublicComputerCatalogResponseSuccess;
+
+export const getListPublicComputerCatalogUrl = () => {
+  return `/computers/catalog`;
+};
+
+export const listPublicComputerCatalog = async (
+  options?: RequestInit
+): Promise<listPublicComputerCatalogResponse> => {
+  const res = await fetch(getListPublicComputerCatalogUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPublicComputerCatalogResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listPublicComputerCatalogResponse;
 };
 
 /**
@@ -4160,15 +4221,20 @@ export const sendReferralCode = async (
 };
 
 /**
- * @summary Refreshes a JWT token
+ * A browser that finished sign-up hands its session to the native app this
+way: the code travels in a `macro://` link, which another app could
+claim, so it redeems only with the verifier the app kept
+(`POST /session/login`).
+ * @summary Mints a session code for the caller's session, bound to the app that will
+redeem it.
  */
 export type sessionCreationResponse200 = {
-  data: EmptyResponse;
+  data: SessionCreationResponse;
   status: 200;
 };
 
 export type sessionCreationResponse400 = {
-  data: string;
+  data: ErrorResponse;
   status: 400;
 };
 
@@ -4196,11 +4262,14 @@ export const getSessionCreationUrl = () => {
 };
 
 export const sessionCreation = async (
+  sessionCreationRequest: SessionCreationRequest,
   options?: RequestInit
 ): Promise<sessionCreationResponse> => {
   const res = await fetch(getSessionCreationUrl(), {
     ...options,
     method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(sessionCreationRequest),
   });
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
@@ -4211,6 +4280,67 @@ export const sessionCreation = async (
     status: res.status,
     headers: res.headers,
   } as sessionCreationResponse;
+};
+
+/**
+ * @summary Performs a login via a session code bound to a challenge
+(`POST /session`), presenting the challenge's verifier.
+ */
+export type sessionLoginVerifiedResponse200 = {
+  data: UserTokensResponse;
+  status: 200;
+};
+
+export type sessionLoginVerifiedResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type sessionLoginVerifiedResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type sessionLoginVerifiedResponseSuccess =
+  sessionLoginVerifiedResponse200 & {
+    headers: Headers;
+  };
+export type sessionLoginVerifiedResponseError = (
+  | sessionLoginVerifiedResponse400
+  | sessionLoginVerifiedResponse500
+) & {
+  headers: Headers;
+};
+
+export type sessionLoginVerifiedResponse =
+  | sessionLoginVerifiedResponseSuccess
+  | sessionLoginVerifiedResponseError;
+
+export const getSessionLoginVerifiedUrl = () => {
+  return `/session/login`;
+};
+
+export const sessionLoginVerified = async (
+  verifiedSessionLoginRequest: VerifiedSessionLoginRequest,
+  options?: RequestInit
+): Promise<sessionLoginVerifiedResponse> => {
+  const res = await fetch(getSessionLoginVerifiedUrl(), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(verifiedSessionLoginRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: sessionLoginVerifiedResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as sessionLoginVerifiedResponse;
 };
 
 /**
@@ -5604,6 +5734,61 @@ export const patchTeamCrmSettings = async (
 };
 
 /**
+ * @summary Gets the team whose auto-join domain matches the caller's email domain, so
+the caller can choose to join it.
+ */
+export type getTeamByDomainResponse200 = {
+  data: DomainTeamResponse;
+  status: 200;
+};
+
+export type getTeamByDomainResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getTeamByDomainResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getTeamByDomainResponseSuccess = getTeamByDomainResponse200 & {
+  headers: Headers;
+};
+export type getTeamByDomainResponseError = (
+  | getTeamByDomainResponse401
+  | getTeamByDomainResponse500
+) & {
+  headers: Headers;
+};
+
+export type getTeamByDomainResponse =
+  | getTeamByDomainResponseSuccess
+  | getTeamByDomainResponseError;
+
+export const getGetTeamByDomainUrl = () => {
+  return `/team/domain`;
+};
+
+export const getTeamByDomain = async (
+  options?: RequestInit
+): Promise<getTeamByDomainResponse> => {
+  const res = await fetch(getGetTeamByDomainUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getTeamByDomainResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getTeamByDomainResponse;
+};
+
+/**
  * @summary Emails the caller's contacts on the team's auto-join domain that the team
 exists, so they can sign up and join. Contacts already on Macro, on the
 team, invited, or emailed before are skipped, and a team emails at most 25
@@ -5668,6 +5853,72 @@ export const sendTeamDomainNotice = async (
     status: res.status,
     headers: res.headers,
   } as sendTeamDomainNoticeResponse;
+};
+
+/**
+ * @summary Joins the team whose auto-join domain matches the caller's email domain.
+ */
+export type joinTeamByDomainResponse200 = {
+  data: JoinTeamByDomainResponse;
+  status: 200;
+};
+
+export type joinTeamByDomainResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type joinTeamByDomainResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type joinTeamByDomainResponse409 = {
+  data: ErrorResponse;
+  status: 409;
+};
+
+export type joinTeamByDomainResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type joinTeamByDomainResponseSuccess = joinTeamByDomainResponse200 & {
+  headers: Headers;
+};
+export type joinTeamByDomainResponseError = (
+  | joinTeamByDomainResponse401
+  | joinTeamByDomainResponse404
+  | joinTeamByDomainResponse409
+  | joinTeamByDomainResponse500
+) & {
+  headers: Headers;
+};
+
+export type joinTeamByDomainResponse =
+  | joinTeamByDomainResponseSuccess
+  | joinTeamByDomainResponseError;
+
+export const getJoinTeamByDomainUrl = () => {
+  return `/team/domain/join`;
+};
+
+export const joinTeamByDomain = async (
+  options?: RequestInit
+): Promise<joinTeamByDomainResponse> => {
+  const res = await fetch(getJoinTeamByDomainUrl(), {
+    ...options,
+    method: 'POST',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: joinTeamByDomainResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as joinTeamByDomainResponse;
 };
 
 /**
@@ -6560,6 +6811,504 @@ export const removeUserFromTeam = async (
 };
 
 /**
+ * @summary Lists the teams in the caller's workspace with their members.
+ */
+export type listSubteamsResponse200 = {
+  data: ListSubteamsResponse;
+  status: 200;
+};
+
+export type listSubteamsResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type listSubteamsResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type listSubteamsResponseSuccess = listSubteamsResponse200 & {
+  headers: Headers;
+};
+export type listSubteamsResponseError = (
+  | listSubteamsResponse401
+  | listSubteamsResponse500
+) & {
+  headers: Headers;
+};
+
+export type listSubteamsResponse =
+  | listSubteamsResponseSuccess
+  | listSubteamsResponseError;
+
+export const getListSubteamsUrl = () => {
+  return `/team/subteams`;
+};
+
+export const listSubteams = async (
+  options?: RequestInit
+): Promise<listSubteamsResponse> => {
+  const res = await fetch(getListSubteamsUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listSubteamsResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as listSubteamsResponse;
+};
+
+/**
+ * @summary Creates a team in the caller's workspace. The caller becomes its manager.
+ */
+export type createSubteamResponse201 = {
+  data: Subteam;
+  status: 201;
+};
+
+export type createSubteamResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type createSubteamResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type createSubteamResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type createSubteamResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type createSubteamResponseSuccess = createSubteamResponse201 & {
+  headers: Headers;
+};
+export type createSubteamResponseError = (
+  | createSubteamResponse400
+  | createSubteamResponse401
+  | createSubteamResponse403
+  | createSubteamResponse500
+) & {
+  headers: Headers;
+};
+
+export type createSubteamResponse =
+  | createSubteamResponseSuccess
+  | createSubteamResponseError;
+
+export const getCreateSubteamUrl = () => {
+  return `/team/subteams`;
+};
+
+export const createSubteam = async (
+  createSubteamRequest: CreateSubteamRequest,
+  options?: RequestInit
+): Promise<createSubteamResponse> => {
+  const res = await fetch(getCreateSubteamUrl(), {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(createSubteamRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createSubteamResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as createSubteamResponse;
+};
+
+/**
+ * @summary Deletes a team. Its nested teams move to the top level. Requires managing
+the team or being a workspace admin.
+ */
+export type deleteSubteamResponse204 = {
+  data: void;
+  status: 204;
+};
+
+export type deleteSubteamResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type deleteSubteamResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type deleteSubteamResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type deleteSubteamResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type deleteSubteamResponseSuccess = deleteSubteamResponse204 & {
+  headers: Headers;
+};
+export type deleteSubteamResponseError = (
+  | deleteSubteamResponse401
+  | deleteSubteamResponse403
+  | deleteSubteamResponse404
+  | deleteSubteamResponse500
+) & {
+  headers: Headers;
+};
+
+export type deleteSubteamResponse =
+  | deleteSubteamResponseSuccess
+  | deleteSubteamResponseError;
+
+export const getDeleteSubteamUrl = (subteamId: string) => {
+  return `/team/subteams/${subteamId}`;
+};
+
+export const deleteSubteam = async (
+  subteamId: string,
+  options?: RequestInit
+): Promise<deleteSubteamResponse> => {
+  const res = await fetch(getDeleteSubteamUrl(subteamId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteSubteamResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as deleteSubteamResponse;
+};
+
+/**
+ * @summary Changes a team's name, description, color, or join policy. Requires
+managing the team or being a workspace admin.
+ */
+export type updateSubteamResponse200 = {
+  data: Subteam;
+  status: 200;
+};
+
+export type updateSubteamResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type updateSubteamResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type updateSubteamResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type updateSubteamResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type updateSubteamResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type updateSubteamResponseSuccess = updateSubteamResponse200 & {
+  headers: Headers;
+};
+export type updateSubteamResponseError = (
+  | updateSubteamResponse400
+  | updateSubteamResponse401
+  | updateSubteamResponse403
+  | updateSubteamResponse404
+  | updateSubteamResponse500
+) & {
+  headers: Headers;
+};
+
+export type updateSubteamResponse =
+  | updateSubteamResponseSuccess
+  | updateSubteamResponseError;
+
+export const getUpdateSubteamUrl = (subteamId: string) => {
+  return `/team/subteams/${subteamId}`;
+};
+
+export const updateSubteam = async (
+  subteamId: string,
+  updateSubteamRequest: UpdateSubteamRequest,
+  options?: RequestInit
+): Promise<updateSubteamResponse> => {
+  const res = await fetch(getUpdateSubteamUrl(subteamId), {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(updateSubteamRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: updateSubteamResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as updateSubteamResponse;
+};
+
+/**
+ * @summary Adds a workspace member to a team or changes their role. Managers may add
+anyone in the workspace; anyone may join an open team as a member.
+ */
+export type saveSubteamMemberResponse200 = {
+  data: Subteam;
+  status: 200;
+};
+
+export type saveSubteamMemberResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type saveSubteamMemberResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type saveSubteamMemberResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type saveSubteamMemberResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type saveSubteamMemberResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type saveSubteamMemberResponseSuccess = saveSubteamMemberResponse200 & {
+  headers: Headers;
+};
+export type saveSubteamMemberResponseError = (
+  | saveSubteamMemberResponse400
+  | saveSubteamMemberResponse401
+  | saveSubteamMemberResponse403
+  | saveSubteamMemberResponse404
+  | saveSubteamMemberResponse500
+) & {
+  headers: Headers;
+};
+
+export type saveSubteamMemberResponse =
+  | saveSubteamMemberResponseSuccess
+  | saveSubteamMemberResponseError;
+
+export const getSaveSubteamMemberUrl = (subteamId: string, userId: string) => {
+  return `/team/subteams/${subteamId}/members/${userId}`;
+};
+
+export const saveSubteamMember = async (
+  subteamId: string,
+  userId: string,
+  saveSubteamMemberRequest: SaveSubteamMemberRequest,
+  options?: RequestInit
+): Promise<saveSubteamMemberResponse> => {
+  const res = await fetch(getSaveSubteamMemberUrl(subteamId, userId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(saveSubteamMemberRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveSubteamMemberResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as saveSubteamMemberResponse;
+};
+
+/**
+ * @summary Removes someone from a team. Anyone may leave; managers and workspace
+admins may remove anyone.
+ */
+export type removeSubteamMemberResponse200 = {
+  data: Subteam;
+  status: 200;
+};
+
+export type removeSubteamMemberResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type removeSubteamMemberResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type removeSubteamMemberResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type removeSubteamMemberResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type removeSubteamMemberResponseSuccess =
+  removeSubteamMemberResponse200 & {
+    headers: Headers;
+  };
+export type removeSubteamMemberResponseError = (
+  | removeSubteamMemberResponse401
+  | removeSubteamMemberResponse403
+  | removeSubteamMemberResponse404
+  | removeSubteamMemberResponse500
+) & {
+  headers: Headers;
+};
+
+export type removeSubteamMemberResponse =
+  | removeSubteamMemberResponseSuccess
+  | removeSubteamMemberResponseError;
+
+export const getRemoveSubteamMemberUrl = (
+  subteamId: string,
+  userId: string
+) => {
+  return `/team/subteams/${subteamId}/members/${userId}`;
+};
+
+export const removeSubteamMember = async (
+  subteamId: string,
+  userId: string,
+  options?: RequestInit
+): Promise<removeSubteamMemberResponse> => {
+  const res = await fetch(getRemoveSubteamMemberUrl(subteamId, userId), {
+    ...options,
+    method: 'DELETE',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: removeSubteamMemberResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as removeSubteamMemberResponse;
+};
+
+/**
+ * @summary Moves a team under another top-level team, or to the top level. Teams nest
+one level. Requires managing the team and the new parent.
+ */
+export type nestSubteamResponse200 = {
+  data: Subteam;
+  status: 200;
+};
+
+export type nestSubteamResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type nestSubteamResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type nestSubteamResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type nestSubteamResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type nestSubteamResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type nestSubteamResponseSuccess = nestSubteamResponse200 & {
+  headers: Headers;
+};
+export type nestSubteamResponseError = (
+  | nestSubteamResponse400
+  | nestSubteamResponse401
+  | nestSubteamResponse403
+  | nestSubteamResponse404
+  | nestSubteamResponse500
+) & {
+  headers: Headers;
+};
+
+export type nestSubteamResponse =
+  | nestSubteamResponseSuccess
+  | nestSubteamResponseError;
+
+export const getNestSubteamUrl = (subteamId: string) => {
+  return `/team/subteams/${subteamId}/parent`;
+};
+
+export const nestSubteam = async (
+  subteamId: string,
+  nestSubteamRequest: NestSubteamRequest,
+  options?: RequestInit
+): Promise<nestSubteamResponse> => {
+  const res = await fetch(getNestSubteamUrl(subteamId), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(nestSubteamRequest),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: nestSubteamResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as nestSubteamResponse;
+};
+
+/**
  * @summary Gets all teams for the authenticated user.
  */
 export type getUserTeamsResponse200 = {
@@ -6980,6 +7729,161 @@ export const deleteTeamAgent = async (
 };
 
 /**
+ * @summary The agent's email inbox: its address and state. Asks email_service again
+while the inbox is being created. Requires a team admin or owner.
+ */
+export type getTeamAgentInboxResponse200 = {
+  data: AgentInbox;
+  status: 200;
+};
+
+export type getTeamAgentInboxResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type getTeamAgentInboxResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getTeamAgentInboxResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getTeamAgentInboxResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type getTeamAgentInboxResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getTeamAgentInboxResponseSuccess = getTeamAgentInboxResponse200 & {
+  headers: Headers;
+};
+export type getTeamAgentInboxResponseError = (
+  | getTeamAgentInboxResponse400
+  | getTeamAgentInboxResponse401
+  | getTeamAgentInboxResponse403
+  | getTeamAgentInboxResponse404
+  | getTeamAgentInboxResponse500
+) & {
+  headers: Headers;
+};
+
+export type getTeamAgentInboxResponse =
+  | getTeamAgentInboxResponseSuccess
+  | getTeamAgentInboxResponseError;
+
+export const getGetTeamAgentInboxUrl = (agentUserId: string) => {
+  return `/team_agents/${agentUserId}/inbox`;
+};
+
+export const getTeamAgentInbox = async (
+  agentUserId: string,
+  options?: RequestInit
+): Promise<getTeamAgentInboxResponse> => {
+  const res = await fetch(getGetTeamAgentInboxUrl(agentUserId), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getTeamAgentInboxResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getTeamAgentInboxResponse;
+};
+
+/**
+ * @summary Give the agent its own email inbox, or retry the one it has; one inbox
+per agent however often this is called. Its mail belongs to the agent's
+own account. Requires a team admin or owner.
+ */
+export type addTeamAgentInboxResponse200 = {
+  data: AgentInbox;
+  status: 200;
+};
+
+export type addTeamAgentInboxResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type addTeamAgentInboxResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type addTeamAgentInboxResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type addTeamAgentInboxResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type addTeamAgentInboxResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type addTeamAgentInboxResponse503 = {
+  data: ErrorResponse;
+  status: 503;
+};
+
+export type addTeamAgentInboxResponseSuccess = addTeamAgentInboxResponse200 & {
+  headers: Headers;
+};
+export type addTeamAgentInboxResponseError = (
+  | addTeamAgentInboxResponse400
+  | addTeamAgentInboxResponse401
+  | addTeamAgentInboxResponse403
+  | addTeamAgentInboxResponse404
+  | addTeamAgentInboxResponse500
+  | addTeamAgentInboxResponse503
+) & {
+  headers: Headers;
+};
+
+export type addTeamAgentInboxResponse =
+  | addTeamAgentInboxResponseSuccess
+  | addTeamAgentInboxResponseError;
+
+export const getAddTeamAgentInboxUrl = (agentUserId: string) => {
+  return `/team_agents/${agentUserId}/inbox`;
+};
+
+export const addTeamAgentInbox = async (
+  agentUserId: string,
+  options?: RequestInit
+): Promise<addTeamAgentInboxResponse> => {
+  const res = await fetch(getAddTeamAgentInboxUrl(agentUserId), {
+    ...options,
+    method: 'PUT',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addTeamAgentInboxResponse['data'] = body ? JSON.parse(body) : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as addTeamAgentInboxResponse;
+};
+
+/**
  * @summary The agent's call voice, as committed in its workspace repository.
 Requires a team admin or owner.
  */
@@ -7140,6 +8044,251 @@ export const setTeamAgentVoice = async (
     status: res.status,
     headers: res.headers,
   } as setTeamAgentVoiceResponse;
+};
+
+/**
+ * @summary Read the configured address under the viewer's current human authorization.
+ */
+export type getBrainMailboxAddressResponse200 = {
+  data: BrainMailboxAddress;
+  status: 200;
+};
+
+export type getBrainMailboxAddressResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getBrainMailboxAddressResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getBrainMailboxAddressResponse404 = {
+  data: BrainMailboxErrorBody;
+  status: 404;
+};
+
+export type getBrainMailboxAddressResponseSuccess =
+  getBrainMailboxAddressResponse200 & {
+    headers: Headers;
+  };
+export type getBrainMailboxAddressResponseError = (
+  | getBrainMailboxAddressResponse401
+  | getBrainMailboxAddressResponse403
+  | getBrainMailboxAddressResponse404
+) & {
+  headers: Headers;
+};
+
+export type getBrainMailboxAddressResponse =
+  | getBrainMailboxAddressResponseSuccess
+  | getBrainMailboxAddressResponseError;
+
+export const getGetBrainMailboxAddressUrl = (
+  userId: string,
+  params: GetBrainMailboxAddressParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/team_agents/${userId}/email/address?${stringifiedParams}`
+    : `/team_agents/${userId}/email/address`;
+};
+
+export const getBrainMailboxAddress = async (
+  userId: string,
+  params: GetBrainMailboxAddressParams,
+  options?: RequestInit
+): Promise<getBrainMailboxAddressResponse> => {
+  const res = await fetch(getGetBrainMailboxAddressUrl(userId, params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getBrainMailboxAddressResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getBrainMailboxAddressResponse;
+};
+
+/**
+ * @summary List authorized inbound messages in the selected teammate's mailbox.
+ */
+export type getBrainMailboxInboxResponse200 = {
+  data: BrainMailboxPage;
+  status: 200;
+};
+
+export type getBrainMailboxInboxResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getBrainMailboxInboxResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getBrainMailboxInboxResponse404 = {
+  data: BrainMailboxErrorBody;
+  status: 404;
+};
+
+export type getBrainMailboxInboxResponseSuccess =
+  getBrainMailboxInboxResponse200 & {
+    headers: Headers;
+  };
+export type getBrainMailboxInboxResponseError = (
+  | getBrainMailboxInboxResponse401
+  | getBrainMailboxInboxResponse403
+  | getBrainMailboxInboxResponse404
+) & {
+  headers: Headers;
+};
+
+export type getBrainMailboxInboxResponse =
+  | getBrainMailboxInboxResponseSuccess
+  | getBrainMailboxInboxResponseError;
+
+export const getGetBrainMailboxInboxUrl = (
+  userId: string,
+  params: GetBrainMailboxInboxParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/team_agents/${userId}/email/inbox?${stringifiedParams}`
+    : `/team_agents/${userId}/email/inbox`;
+};
+
+export const getBrainMailboxInbox = async (
+  userId: string,
+  params: GetBrainMailboxInboxParams,
+  options?: RequestInit
+): Promise<getBrainMailboxInboxResponse> => {
+  const res = await fetch(getGetBrainMailboxInboxUrl(userId, params), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getBrainMailboxInboxResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getBrainMailboxInboxResponse;
+};
+
+/**
+ * @summary Open one independently authorized thread in the selected mailbox.
+ */
+export type getBrainMailboxThreadResponse200 = {
+  data: BrainMailboxThread;
+  status: 200;
+};
+
+export type getBrainMailboxThreadResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getBrainMailboxThreadResponse403 = {
+  data: ErrorResponse;
+  status: 403;
+};
+
+export type getBrainMailboxThreadResponse404 = {
+  data: BrainMailboxErrorBody;
+  status: 404;
+};
+
+export type getBrainMailboxThreadResponseSuccess =
+  getBrainMailboxThreadResponse200 & {
+    headers: Headers;
+  };
+export type getBrainMailboxThreadResponseError = (
+  | getBrainMailboxThreadResponse401
+  | getBrainMailboxThreadResponse403
+  | getBrainMailboxThreadResponse404
+) & {
+  headers: Headers;
+};
+
+export type getBrainMailboxThreadResponse =
+  | getBrainMailboxThreadResponseSuccess
+  | getBrainMailboxThreadResponseError;
+
+export const getGetBrainMailboxThreadUrl = (
+  userId: string,
+  threadId: string,
+  params: GetBrainMailboxThreadParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/team_agents/${userId}/email/threads/${threadId}?${stringifiedParams}`
+    : `/team_agents/${userId}/email/threads/${threadId}`;
+};
+
+export const getBrainMailboxThread = async (
+  userId: string,
+  threadId: string,
+  params: GetBrainMailboxThreadParams,
+  options?: RequestInit
+): Promise<getBrainMailboxThreadResponse> => {
+  const res = await fetch(
+    getGetBrainMailboxThreadUrl(userId, threadId, params),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getBrainMailboxThreadResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getBrainMailboxThreadResponse;
 };
 
 /**
@@ -7395,6 +8544,136 @@ export const patchUserGroup = async (
     status: res.status,
     headers: res.headers,
   } as patchUserGroupResponse;
+};
+
+/**
+ * @summary Get the caller's keyboard shortcut layouts.
+ */
+export type getUserHotkeyProfilesResponse200 = {
+  data: UserHotkeyProfiles;
+  status: 200;
+};
+
+export type getUserHotkeyProfilesResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type getUserHotkeyProfilesResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type getUserHotkeyProfilesResponseSuccess =
+  getUserHotkeyProfilesResponse200 & {
+    headers: Headers;
+  };
+export type getUserHotkeyProfilesResponseError = (
+  | getUserHotkeyProfilesResponse401
+  | getUserHotkeyProfilesResponse500
+) & {
+  headers: Headers;
+};
+
+export type getUserHotkeyProfilesResponse =
+  | getUserHotkeyProfilesResponseSuccess
+  | getUserHotkeyProfilesResponseError;
+
+export const getGetUserHotkeyProfilesUrl = () => {
+  return `/user/hotkey-profiles`;
+};
+
+export const getUserHotkeyProfiles = async (
+  options?: RequestInit
+): Promise<getUserHotkeyProfilesResponse> => {
+  const res = await fetch(getGetUserHotkeyProfilesUrl(), {
+    ...options,
+    method: 'GET',
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getUserHotkeyProfilesResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as getUserHotkeyProfilesResponse;
+};
+
+/**
+ * @summary Replace the caller's keyboard shortcut layouts. A `null` layout keeps
+Macro's own shortcuts in that area.
+ */
+export type putUserHotkeyProfilesResponse200 = {
+  data: UserHotkeyProfiles;
+  status: 200;
+};
+
+export type putUserHotkeyProfilesResponse400 = {
+  data: ErrorResponse;
+  status: 400;
+};
+
+export type putUserHotkeyProfilesResponse401 = {
+  data: ErrorResponse;
+  status: 401;
+};
+
+export type putUserHotkeyProfilesResponse404 = {
+  data: ErrorResponse;
+  status: 404;
+};
+
+export type putUserHotkeyProfilesResponse500 = {
+  data: ErrorResponse;
+  status: 500;
+};
+
+export type putUserHotkeyProfilesResponseSuccess =
+  putUserHotkeyProfilesResponse200 & {
+    headers: Headers;
+  };
+export type putUserHotkeyProfilesResponseError = (
+  | putUserHotkeyProfilesResponse400
+  | putUserHotkeyProfilesResponse401
+  | putUserHotkeyProfilesResponse404
+  | putUserHotkeyProfilesResponse500
+) & {
+  headers: Headers;
+};
+
+export type putUserHotkeyProfilesResponse =
+  | putUserHotkeyProfilesResponseSuccess
+  | putUserHotkeyProfilesResponseError;
+
+export const getPutUserHotkeyProfilesUrl = () => {
+  return `/user/hotkey-profiles`;
+};
+
+export const putUserHotkeyProfiles = async (
+  userHotkeyProfiles: UserHotkeyProfiles,
+  options?: RequestInit
+): Promise<putUserHotkeyProfilesResponse> => {
+  const res = await fetch(getPutUserHotkeyProfilesUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(userHotkeyProfiles),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putUserHotkeyProfilesResponse['data'] = body
+    ? JSON.parse(body)
+    : {};
+  return {
+    data,
+    status: res.status,
+    headers: res.headers,
+  } as putUserHotkeyProfilesResponse;
 };
 
 /**

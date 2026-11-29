@@ -1,3 +1,4 @@
+import { TutorialRow } from '@app/features/video-tutorials';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { Accessor, JSX } from 'solid-js';
@@ -54,6 +55,7 @@ export function RoutinesListView(props: {
       onTemplate={props.onTemplate}
       discover={props.discover}
       menu={props.menu}
+      listStart={<TutorialRow tutorial="routines" />}
     />
   );
 }

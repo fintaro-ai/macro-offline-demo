@@ -18,10 +18,9 @@ import {
 } from '@core/component/TopBar/ShareButton';
 import { useShareModal } from '@core/component/TopBar/shareModal';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
-import { createFileDownload } from '@core/util/createFileDownload';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ShareIcon from '@icon/share.svg';
-import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import PhoneCallIcon from '@icon/system/regular/phone-call.svg';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import { useCallRecordQuery } from '@queries/call/call';
@@ -50,9 +49,9 @@ import { CallRecordingRoot } from '../component/CallRecording/CallRecordingRoot'
 import { CallSidePanelSections } from '../component/sidepanel/CallSidePanelSections';
 import type { CallTranscriptTarget } from '../constants';
 import { recordingName } from '../primitives/recording-identity';
-import { callRecordingDownloadSource } from '../queries/recording-download';
 
 import { CallDetailMobileHeader } from './CallDetailMobileHeader';
+import { createRecordingDownloadOps } from './shared/recording-download-ops';
 
 export type CallDetailData = { record: CallRecord; name: string };
 
@@ -71,8 +70,9 @@ export function useCallDetail(callId: Accessor<string>) {
 }
 
 function CallDetailMoreMenu(props: { data: CallDetailData }) {
-  const download = createFileDownload(() =>
-    callRecordingDownloadSource(props.data.record, props.data.name)
+  const downloadOps = createRecordingDownloadOps(
+    () => props.data.record,
+    () => props.data.name
   );
   const openShare = useShareModal(() => ({
     id: props.data.record.callId,
@@ -85,20 +85,7 @@ function CallDetailMoreMenu(props: { data: CallDetailData }) {
     owner: props.data.record.createdBy,
   }));
   const operations = (): ComponentProps<typeof SplitFileMenu>['ops'] => {
-    const rename = { op: 'rename' as const };
-    const remove = { op: 'delete' as const };
-    if (!props.data.record.recordingUrl) return [rename, remove];
-    return [
-      rename,
-      {
-        group: 'file',
-        label: t('entityActions.download'),
-        icon: DownloadIcon,
-        action: () =>
-          fireAndForget(download.start(), 'call-recording-download'),
-      },
-      remove,
-    ];
+    return [{ op: 'rename' }, ...downloadOps(), { op: 'delete' }];
   };
   return (
     <div class="shrink-0">
@@ -143,7 +130,7 @@ function CallDetailMoreMenu(props: { data: CallDetailData }) {
             icon: ShareIcon,
             action: openShare,
             focusTarget: getShareDrawerRecipientInput,
-            group: 'sharing',
+            group: 'most-used',
           },
         ]}
       />
@@ -248,7 +235,10 @@ export function CallDetailContent(props: {
         fallback={
           <Switch>
             <Match when={props.query.status === 'pending'}>
-              <div class="grid size-full place-items-center text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)">
+              <div
+                ref={followContentInsetBottom}
+                class="grid size-full place-items-center text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)"
+              >
                 <SpinnerIcon
                   aria-hidden={false}
                   aria-label={t('calls.detailLoadingRecording')}
@@ -257,7 +247,10 @@ export function CallDetailContent(props: {
               </div>
             </Match>
             <Match when={props.query.status === 'error'}>
-              <div class="grid size-full place-items-center text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)">
+              <div
+                ref={followContentInsetBottom}
+                class="grid size-full place-items-center text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)"
+              >
                 <div class="flex flex-col items-center gap-3 text-sm">
                   <span>{t('calls.detailFailedRecording')}</span>
                   <Button
@@ -278,7 +271,10 @@ export function CallDetailContent(props: {
         {(data) => (
           <Suspense
             fallback={
-              <div class="grid size-full place-items-center text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)">
+              <div
+                ref={followContentInsetBottom}
+                class="grid size-full place-items-center text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)"
+              >
                 <SpinnerIcon
                   aria-hidden={false}
                   aria-label={t('calls.detailLoadingRecording')}

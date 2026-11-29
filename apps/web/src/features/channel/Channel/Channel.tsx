@@ -9,7 +9,12 @@ import {
   createChannelNotificationGutter,
 } from '@app/features/channel-notification-stacks/channel-notification-gutter';
 import { openChatWithInput } from '@app/features/chat/ChatWithAgentButton';
+import {
+  directMessageTeammate,
+  firstTeammateMessage,
+} from '@app/features/settings/core/team-agent-greeting';
 import { TeamAgentDmBanner } from '@app/features/settings/views/team-agent-dm-status';
+import { TeamAgentGreetingAction } from '@app/features/settings/views/team-agent-greeting-action';
 import { taskSourceComposerContext } from '@app/features/task-composer/source-context';
 import { t } from '@app/lib/i18n';
 import { beginInteraction, usePending } from '@app/observability/flow';
@@ -78,6 +83,7 @@ import {
   newMessageId,
   useDeleteMessageMutation,
   usePatchMessageMutation,
+  useRemoveLinkPreviewsMutation,
   useSendMessageMutation,
 } from '@queries/messages/mutations';
 import {
@@ -120,6 +126,7 @@ import {
   type InputSnapshot,
 } from '../Input';
 import { ChannelInputContainer } from '../Input/ChannelInputContainer';
+import { hasStoredDraft } from '../Input/stored-draft';
 import { hasSendableInputContent } from '../Input/utils/sendable-content';
 import {
   decodeSystemActivityRow,
@@ -151,6 +158,7 @@ import {
 } from './create-target-message-controller';
 import { DirectMessageEmptyState } from './DirectMessageEmptyState';
 import { buildChannelMessageListMeta } from './message-list-meta';
+import { replyTargetStorage } from './reply-target-storage';
 import { ScrollToBottomOverlay } from './ScrollToBottomOverlay';
 import {
   ThreadList,
@@ -215,6 +223,16 @@ function InPlaceRegion(props: ParentProps) {
   return <>{props.children}</>;
 }
 
+/** Where a channel's reply binding is kept. A call's panel keeps its binding to the call's thread instead. */
+function channelReplyTargetStorage(
+  channelId: string,
+  inCallPanel: boolean,
+  hasReplyDraft: (threadId: string) => boolean
+) {
+  if (inCallPanel) return undefined;
+  return replyTargetStorage(channelId, hasReplyDraft);
+}
+
 export function Channel(props: ChannelProps) {
   // Read once: a channel doesn't change between being a panel and not.
   const callPanel = props.callPanel;
@@ -239,6 +257,7 @@ export function Channel(props: ChannelProps) {
   const sendMessageMutation = useSendMessageMutation();
   const patchMessageMutation = usePatchMessageMutation();
   const deleteMessageMutation = useDeleteMessageMutation();
+  const removeLinkPreviewsMutation = useRemoveLinkPreviewsMutation();
   const typingMutation = usePostTypingUpdateMutation();
   const addReactionMutation = useAddReactionMutation();
   const removeReactionMutation = useRemoveReactionMutation();
@@ -424,8 +443,18 @@ export function Channel(props: ChannelProps) {
     callPanel.onViewChannel();
   };
 
+  // A reply's draft is stored by thread, under the same key in both input
+  // modes; an open reply comes back with it when the channel opens again.
+  const hasReplyDraft = (threadId: string) =>
+    hasStoredDraft({ channelId: `channel:${props.channelId}`, threadId });
+
   const unifiedInput = createUnifiedInputManager({
     initialReplyTarget: props.initialMessagesStateSnapshot?.replyTarget,
+    storage: channelReplyTargetStorage(
+      props.channelId,
+      !!callPanel,
+      hasReplyDraft
+    ),
     defaultThreadId: callPanel?.rootId,
     // Clear any highlight left by tapping the reply flag's navigate action.
     onReplyThreadReleased: (threadId) => releaseSelectionAndTarget(threadId),
@@ -442,7 +471,11 @@ export function Channel(props: ChannelProps) {
   };
 
   const threadManager = createThreadManager(
-    props.initialMessagesStateSnapshot?.threads
+    props.initialMessagesStateSnapshot?.threads,
+    {
+      hasReplyDraft: (threadId) =>
+        !usesUnifiedInput() && hasReplyDraft(threadId),
+    }
   );
   if (callPanel) {
     threadManager.getOrCreateThreadState(callPanel.rootId).setIsExpanded(true);
@@ -505,12 +538,29 @@ export function Channel(props: ChannelProps) {
     }),
   });
 
-  const dragState = createChannelDragState({
-    channelId: props.channelId,
-  });
+  const dragState = createChannelDragState();
+  // Entities dropped on the channel become mentions in whichever composer is
+  // showing; call from a composer's onReady, which runs under its owner.
+  const takeEntityDrops = (handle: InputHandle) =>
+    onCleanup(dragState.setEntityMentionInputHandlers(handle));
 
   const channelName = useChannelName(props.channelId);
   const channelType = useChannelType(props.channelId);
+  const teammateId = createMemo(() =>
+    channelType() === ChannelTypeEnum.DirectMessage
+      ? directMessageTeammate(userId(), participants.ids())
+      : undefined
+  );
+  const teammateGreeting = createMemo(() => {
+    const teammate = teammateId();
+    if (teammate)
+      return firstTeammateMessage(
+        messageIndex.entries,
+        teammate,
+        !messagesQuery.hasNextPage
+      );
+  });
+
   const { popoverSplit } = useSplitLayout();
 
   // Placeholder name: channels render as "#name", a group chat named for its
@@ -568,7 +618,10 @@ export function Channel(props: ChannelProps) {
   ) => {
     const threadId = message.thread_id ?? message.id;
     const state = threadManager.getOrCreateThreadState(threadId);
-    const beforeSnapshot = state.replyInputState();
+    // An open reply box holds a draft it restored from storage without
+    // reporting it, so ask the box first; the quote goes above that draft.
+    const beforeSnapshot =
+      state.replyInputHandle?.()?.snapshot() ?? state.replyInputState();
     const nextSnapshot: InputSnapshot = {
       value: buildReplyTargetValue({
         channelId: props.channelId,
@@ -605,6 +658,7 @@ export function Channel(props: ChannelProps) {
     parent: () => ({ type: 'channel', id: (() => props.channelId)() }),
     userId,
     deleteMessage: deleteConfirmation.requestDelete,
+    removeLinkPreviews: removeLinkPreviewsMutation.mutate,
     addReaction: addReactionMutation.mutate,
     removeReaction: removeReactionMutation.mutate,
     onReply: (ctx) => {
@@ -1079,9 +1133,24 @@ export function Channel(props: ChannelProps) {
                                                 />
                                               }
                                               afterMessage={
-                                                <AgentConversationMessageStatus
-                                                  messageId={item.id}
-                                                />
+                                                <>
+                                                  <AgentConversationMessageStatus
+                                                    messageId={item.id}
+                                                  />
+                                                  <Show
+                                                    when={
+                                                      teammateGreeting() ===
+                                                        item.id && teammateId()
+                                                    }
+                                                    keyed
+                                                  >
+                                                    {(teammate) => (
+                                                      <TeamAgentGreetingAction
+                                                        userId={teammate}
+                                                      />
+                                                    )}
+                                                  </Show>
+                                                </>
                                               }
                                               hideTriggeredBy={
                                                 !!channel()?.agentDm
@@ -1295,6 +1364,7 @@ export function Channel(props: ChannelProps) {
                               <UnifiedEditInput
                                 channelId={props.channelId}
                                 messageEditor={messageEditor}
+                                onReady={takeEntityDrops}
                                 onNavigateToMessage={(message) =>
                                   goToMessage(
                                     message.thread_id ?? message.id,
@@ -1352,6 +1422,7 @@ export function Channel(props: ChannelProps) {
                                   )
                                 }
                                 onExit={unifiedInput.closeReply}
+                                onReady={takeEntityDrops}
                               />
                             )}
                           </Match>
@@ -1363,6 +1434,10 @@ export function Channel(props: ChannelProps) {
                               botId={channel()?.agentDm?.botId}
                             >
                               <ChannelInput
+                                parent={{
+                                  type: 'channel',
+                                  id: props.channelId,
+                                }}
                                 autofocus={props.autofocus}
                                 onEscape={focusMessageList}
                                 collapsible
@@ -1382,9 +1457,7 @@ export function Channel(props: ChannelProps) {
                                   dragState.setAttachFilesToChannel(
                                     handle.attachFiles
                                   );
-                                  dragState.setEntityMentionInputHandlers(
-                                    handle
-                                  );
+                                  takeEntityDrops(handle);
                                   setChannelInputHandle(handle);
                                 }}
                                 onChange={(snapshot) => {
