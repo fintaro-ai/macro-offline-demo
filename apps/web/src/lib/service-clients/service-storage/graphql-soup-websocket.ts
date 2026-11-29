@@ -7,6 +7,7 @@ import type { Client, OperationResult } from '@urql/core';
 import type { Result } from 'neverthrow';
 import { createSignal } from 'solid-js';
 import { onEnd, pipe, subscribe } from 'wonka';
+import { createBotUpdatesHandler } from '../../queries/bots/bot-updates';
 import {
   channelNotificationRefresh,
   disposeChannelNotificationRefresh,
@@ -19,6 +20,8 @@ import {
 import {
   ActivityUpdatesDocument,
   type ActivityUpdatesSubscription,
+  BotUpdatesDocument,
+  type BotUpdatesSubscription,
   NotificationUpdatesDocument,
   type NotificationUpdatesSubscription,
   SoupUpdatesDocument,
@@ -297,7 +300,30 @@ const LIVE_UPDATE_SUBSCRIPTIONS: readonly {
     document: NotificationUpdatesDocument,
     errorMessage: 'GraphQL notification updates subscription error',
   },
+  {
+    document: BotUpdatesDocument,
+    errorMessage: 'GraphQL bot updates subscription error',
+  },
 ] as const;
+
+/**
+ * The error `botUpdates` ends with when this subscriber fell behind
+ * (`graphql_bots::subscription`). Only then is it resubscribed on its own;
+ * any other ending, such as a server that predates the field, leaves it off
+ * until the whole set reattaches.
+ */
+const BOT_UPDATES_FELL_BEHIND =
+  'bot updates fell behind; resubscribe and refetch';
+const BOT_UPDATES_RETRY_MS = 1_000;
+const BOT_UPDATES_MAX_RETRY_MS = 60_000;
+
+function botUpdatesFellBehind(result: OperationResult): boolean {
+  return (
+    result.error?.graphQLErrors?.some(
+      (error) => error.message === BOT_UPDATES_FELL_BEHIND
+    ) ?? false
+  );
+}
 
 /** Owns the realtime subscriptions served by the Soup GraphQL websocket. */
 export function createGraphqlSoupSubscriptionsLifecycle(
@@ -326,6 +352,7 @@ export function createGraphqlSoupSubscriptionsLifecycle(
   let unsubscribes: Array<() => void> = [];
   let activity: ReturnType<typeof createActivityUpdatesHandler> | undefined;
   let channels: ReturnType<typeof createChannelListUpdatesHandler> | undefined;
+  let bots: ReturnType<typeof createBotUpdatesHandler> | undefined;
   let generation = 0;
   let signaledFailure = false;
   let connections = 0;
@@ -352,9 +379,12 @@ export function createGraphqlSoupSubscriptionsLifecycle(
   // timer cannot fix (a rejected session, a protocol error). Reattach the set
   // when the app returns to the foreground or regains connectivity instead.
   const reattachOnNextOpportunity = () => {
-    stopWatchingForReattach ??= onReconnectOpportunity(() =>
-      lifecycle.replace(currentClient, currentHost)
-    );
+    stopWatchingForReattach ??= onReconnectOpportunity(() => {
+      lifecycle.replace(currentClient, currentHost);
+      // An ended stream missed what was published since; reattaching on the
+      // same socket brings no reconnect to recover it.
+      bots?.reconnect();
+    });
   };
 
   const unsubscribeAll = () => {
@@ -370,6 +400,7 @@ export function createGraphqlSoupSubscriptionsLifecycle(
     activity = undefined;
     channels?.dispose();
     channels = undefined;
+    bots = undefined;
   };
 
   const onPagehide = () => {
@@ -404,8 +435,10 @@ export function createGraphqlSoupSubscriptionsLifecycle(
       // what is pushed before this one starts.
       if (resubscribed) activity.reconnect();
       channels = createChannelListUpdatesHandler(client, host);
+      bots = createBotUpdatesHandler(client);
       const activityHandler = activity;
       const channelHandler = channels;
+      const botHandler = bots;
 
       soupUpdatesActive = !!host && !host.disabled;
       const subscriptions = soupUpdatesActive
@@ -432,8 +465,41 @@ export function createGraphqlSoupSubscriptionsLifecycle(
         setLiveSince(undefined);
         markLive();
       };
+      // `botUpdates` ends on its own when it falls behind; it comes back
+      // after a short, growing wait, and readers then reread what they show.
+      // Any other ending, such as a server that predates the field, leaves it
+      // off until the whole set reattaches.
+      let botRetryMs = BOT_UPDATES_RETRY_MS;
+      let botRetry: ReturnType<typeof setTimeout> | undefined;
+      let unsubscribeBots: (() => void) | undefined;
+      const botStreamEnded = (result: OperationResult) => {
+        if (
+          setGeneration !== generation ||
+          botRetry !== undefined ||
+          !botUpdatesFellBehind(result)
+        )
+          return;
+        botRetry = setTimeout(() => {
+          botRetry = undefined;
+          if (setGeneration !== generation) return;
+          unsubscribeBots?.();
+          unsubscribeBots = subscribeTo(BotUpdatesDocument, botErrorMessage);
+          botHandler.reconnect();
+        }, botRetryMs);
+        botRetryMs = Math.min(botRetryMs * 2, BOT_UPDATES_MAX_RETRY_MS);
+      };
+      const botErrorMessage =
+        LIVE_UPDATE_SUBSCRIPTIONS.find(
+          ({ document }) => document === BotUpdatesDocument
+        )?.errorMessage ?? '';
       attached = host !== undefined && !host.disabled;
-      unsubscribes = subscriptions.map(({ document, errorMessage }) => {
+      const subscribeTo = (
+        document: Parameters<Client['subscription']>[0],
+        errorMessage: string
+      ) => {
+        const isBots = document === BotUpdatesDocument;
+        // Unsubscribing ends the source too; that end is not a loss.
+        let cancelled = false;
         let lastErrored = false;
         let soupEnded = false;
         // The Soup updates stream ending stops channel lists from hearing
@@ -455,8 +521,9 @@ export function createGraphqlSoupSubscriptionsLifecycle(
           // The server can end one with no result at all (a subscriber
           // that fell behind), which urql passes on only as the end.
           onEnd(() => {
+            if (cancelled) return;
             soupUpdatesEnded();
-            lost();
+            if (!isBots) lost();
           }),
           subscribe((result) => {
             if (document === ActivityUpdatesDocument) {
@@ -500,6 +567,12 @@ export function createGraphqlSoupSubscriptionsLifecycle(
                 'graphql-soup-subscriptions'
               );
             }
+            if (document === BotUpdatesDocument) {
+              if (result.data != null) botRetryMs = BOT_UPDATES_RETRY_MS;
+              botHandler.onResult(
+                result as OperationResult<BotUpdatesSubscription>
+              );
+            }
             if (result.error) {
               console.warn(errorMessage, result.error);
               if (!signaledFailure) {
@@ -514,7 +587,10 @@ export function createGraphqlSoupSubscriptionsLifecycle(
             // subscription with a final `hasNext: false` result.
             lastErrored = !!result.error;
             if (result.hasNext === false) soupUpdatesEnded();
-            if (result.error || result.hasNext === false) lost();
+            if (result.error || result.hasNext === false) {
+              if (isBots) botStreamEnded(result);
+              else lost();
+            }
             const metadata = normalizedCacheResultMetadata(result);
             if (
               metadata?.source === 'live-network' &&
@@ -523,7 +599,19 @@ export function createGraphqlSoupSubscriptionsLifecycle(
               missed();
           })
         );
-        return () => subscription.unsubscribe();
+        return () => {
+          cancelled = true;
+          subscription.unsubscribe();
+        };
+      };
+      unsubscribes = subscriptions.map(({ document, errorMessage }) => {
+        if (document !== BotUpdatesDocument)
+          return subscribeTo(document, errorMessage);
+        unsubscribeBots = subscribeTo(document, errorMessage);
+        return () => {
+          clearTimeout(botRetry);
+          unsubscribeBots?.();
+        };
       });
       markLive();
       if (resubscribed && soupUpdatesActive) channelHandler.reconnect();
@@ -533,11 +621,14 @@ export function createGraphqlSoupSubscriptionsLifecycle(
       activity?.reconnect();
       channels?.reconnect();
       connections += 1;
-      if (connections > 1)
+      if (connections > 1) {
         fireAndForget(
           revalidateMailAttachmentLists(),
           'graphql-soup-subscriptions'
         );
+        // Bot readers fetch on mount; only a reconnect can have missed pushes.
+        bots?.reconnect();
+      }
       markLive();
     },
     socketConnected() {
