@@ -74,6 +74,13 @@ MCP app, a custom server, or a GitHub installation token) on each request.
   an `EgressError::Upstream` (`traced_exchange`), and a forwarded one passes
   through. A sandbox's `initialize` is forwarded raw, so a session started
   after the grant expired gets its 409 and never lists the app.
+- A hold on an agent's permissions (`SDK_PERMISSION_SLUG`, `macro-sdk`,
+  `PermissionApprovals::hold_permissions`): an OCaml program that may call
+  "ask" operations waits for the account it acts as (recorded as the
+  approval's owner, sent as the notice's `approver`); its arguments carry
+  `permission.operations`. Always allowing remembers one standing approval
+  per operation for that account. Only a person's own session may approve or
+  decline it (`answer`'s `by_person`); other holds ignore that.
 
 ## Scope
 

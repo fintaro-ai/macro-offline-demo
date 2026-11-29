@@ -41,7 +41,15 @@ export function codeExecutionReceipt(part: MessagePart) {
         : undefined;
   const parsed = ExecuteCodeReceipt.safeParse(raw);
   if (!parsed.success || !('executionId' in parsed.data)) return;
-  return isExecutionId(parsed.data.executionId) ? parsed.data : undefined;
+  // The generated receipt schema strips the permission account the server
+  // sends; keep it raw for parseExecutionPermission to validate.
+  const permission =
+    raw && typeof raw === 'object' && 'permission' in raw
+      ? (raw as { permission?: unknown }).permission
+      : undefined;
+  return isExecutionId(parsed.data.executionId)
+    ? { ...parsed.data, permission }
+    : undefined;
 }
 
 /**

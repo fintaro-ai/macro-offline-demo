@@ -5026,7 +5026,12 @@ export type ExecutionStatus =
 /**
  * A dispatch result; unfinished work is never reported as success.
  */
-export type RecordedCallStatus = 'running' | 'completed' | 'failed' | 'unknown';
+export type RecordedCallStatus =
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'unknown'
+  | 'refused';
 /**
  * The kind of model media; only images.
  */

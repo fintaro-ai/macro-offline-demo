@@ -57,6 +57,10 @@ impl SessionCodeMode for SpanRecordingCodeMode {
     ) -> Result<Vec<agent_runtime_protocol::domain::job::BackgroundJobSummary>, CodeModeError> {
         Ok(Vec::new())
     }
+
+    async fn ocaml_enabled(&self, _: &AgentSession) -> bool {
+        false
+    }
 }
 
 struct NoAppEgress;
@@ -296,6 +300,7 @@ async fn an_execution_joins_the_trace_of_the_turn_that_called_it() {
             reviews: Arc::new(OnceLock::new()),
             gate: Arc::new(agent_inmem::domain::tool_gate::UngatedNativeTools),
             app_url: "https://macro.com".into(),
+            permissions: None,
         },
     );
     use agent_inmem::domain::mcp::McpToolConnector as _;
