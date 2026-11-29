@@ -43,10 +43,12 @@ export async function rawMarkdownStateToLoroSnapshot(
 }
 
 export function markdownToSerializedEditorState(
-  markdown: string
+  markdown: string,
+  options: { appOrigin?: string } = {}
 ): SerializedEditorState {
   return markdownToSerializedEditorStateWithIds(
-    markdown
+    markdown,
+    options
   ) as SerializedEditorState;
 }
 
@@ -57,13 +59,18 @@ export function serializedEditorStateToLoroSnapshot(
   return rawMarkdownStateToLoroSnapshot(state as any, MARKDOWN_GOLDEN);
 }
 
+/**
+ * A new document's snapshot of `markdown`. With `appOrigin`, links to Macro
+ * entities on that web app become mention chips.
+ */
 export async function markdownToLoroSnapshot(
   markdown: string,
-  initialPins?: readonly string[]
+  initialPins?: readonly string[],
+  options: { appOrigin?: string } = {}
 ): Promise<Uint8Array | undefined> {
   // Keep the golden ancestor verbatim only when no explicit root pins exist.
   if (markdown === '' && initialPins === undefined) return MARKDOWN_GOLDEN;
-  const state = markdownToSerializedEditorState(markdown);
+  const state = markdownToSerializedEditorState(markdown, options);
   if (initialPins !== undefined) {
     state.root.$ = {
       ...state.root.$,
