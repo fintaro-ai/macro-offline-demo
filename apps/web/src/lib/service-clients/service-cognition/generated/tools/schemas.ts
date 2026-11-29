@@ -22575,6 +22575,7 @@ export const ExecuteCodeReceipt = z.union([
                     z.literal('group_action'),
                     z.literal('default'),
                     z.literal('session'),
+                    z.literal('source'),
                   ];
                   const errors = schemas.reduce<z.ZodError[]>(
                     (errors, schema) =>
@@ -22687,6 +22688,7 @@ export const ExecuteCodeReceipt = z.union([
                     z.literal('group_action'),
                     z.literal('default'),
                     z.literal('session'),
+                    z.literal('source'),
                   ];
                   const errors = schemas.reduce<z.ZodError[]>(
                     (errors, schema) =>

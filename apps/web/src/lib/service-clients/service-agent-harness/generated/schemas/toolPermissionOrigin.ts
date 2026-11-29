@@ -17,4 +17,5 @@ export const ToolPermissionOrigin = {
   group_action: 'group_action',
   default: 'default',
   session: 'session',
+  source: 'source',
 } as const;
