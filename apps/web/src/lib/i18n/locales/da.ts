@@ -847,7 +847,6 @@ export default {
     peopleUnavailable: 'Personer kunne ikke indlæses',
     delete: 'Slet',
     rename: 'Omdøb',
-    more: 'Mere',
     search: 'Søg',
     selectItem: 'Vælg element',
     unread: 'Ulæst',
@@ -929,8 +928,6 @@ export default {
     completeSignIn: 'Fuldfør login',
     claudeSignedIn: 'Logget ind med Claude',
     claudeNotSignedIn: 'Claude: ikke logget ind',
-    claudeSharedAccount:
-      'Alle, der bruger denne computer, kan bruge dette login. Tilbagekald det når som helst i indstillingerne på claude.ai.',
     claudeCredits: 'Claude: Macro-kreditter',
     buying: 'Køber',
     standard: 'Standard',
@@ -1008,8 +1005,6 @@ export default {
     name: 'Navn',
     sizeTitle: 'Få en Macro-computer',
     buy: 'Køb',
-    buyReadyHeadsUp:
-      'Den er klar om et par sekunder på listen med teamets andre computere.',
     gettingIt: 'Henter din computer…',
     tryAgainPriced: 'Prøv igen · {{price}}',
     updateCard: 'Opdater kort',
@@ -1482,10 +1477,6 @@ export default {
     policySelected: 'Primær postkasse · Valgt af regler',
     policyAll: 'Primær postkasse · Alle relevante e-mails',
     policyOff: 'Primær postkasse · Deling fra',
-    policySelectedDescription:
-      'Del hele tråde, der matcher dine regler. Person- og virksomhedsregler følger deres aktuelle poster. Undtagelser gælder altid.',
-    policyAllDescription:
-      'Alle relevante tidligere og fremtidige e-mails deles. Dine undtagelser gælder stadig.',
     policyRuleDescription:
       'En tråd medtages, hvis en regel matcher. Private tråde og blokeringslister har forrang.',
     policyDomain: 'Domæne',
@@ -1649,12 +1640,8 @@ export default {
     addEmail: 'Tilføj e-mail',
     manageContactEmail: 'E-mailmuligheder for {{email}}',
     primaryEmail: 'Primær',
-    primaryContactEmail: '{{email}} (primær)',
     makePrimaryContactEmail: 'Gør til primær',
     removeContactEmail: 'Fjern',
-    contactEmailLinksCompany:
-      'Denne adresse knytter kontakten til dens virksomhed og kan derfor ikke fjernes.',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: 'Gem',
     savingContact: 'Gemmer…',
     cancel: 'Annuller',
@@ -1668,11 +1655,8 @@ export default {
     removeCompanyTitle: 'Fjern virksomheden fra denne kontakt?',
     removeCompanyBody:
       'Kontakten, dens e-mailhistorik og dens diskussioner bevares. Den vises ikke længere under denne virksomhed.',
-    removeCompanyPermanent:
-      'Dens primære e-mail er ikke en personlig adresse, så den kan ikke knyttes til en virksomhed igen herfra.',
     contactCompanyLinkedByEmail:
       'Knyttet via en e-mailadresse på virksomhedens domæne.',
-    goToCompany: 'Gå til virksomhed',
     searchCompanies: 'Søg i virksomheder…',
     contactEditFailed: 'Ændringen kunne ikke gemmes. Prøv igen.',
     contactEmailConflict:
@@ -1777,8 +1761,6 @@ export default {
       'Disse domæner er udelukket fra alles e-mailbidrag til CRM. Alle medlemmer kan tilføje et domæne; kun administratorer kan fjerne et.',
     privacyPersonalDescription:
       'Disse domæner er udelukket fra dine bidrag. Teammedlemmer kan stadig bidrage med deres kopier af samme samtale.',
-    privacyDomainDescription:
-      'Underdomæner er inkluderet. En blokeret deltager udelukker hele e-mailtråden. Eksisterende virksomheder forbliver synlige.',
     privacyNoDomains: 'Ingen domæner blokeret.',
     privacyRemove: 'Fjern',
     privacyRemoveDomain: 'Fjern {{domain}}',
@@ -1794,11 +1776,7 @@ export default {
     privacyLoading: 'Indlæser e-mailindstillinger…',
     privacyRetry: 'Prøv igen',
     privacyContributionTitle: 'Dit e-mailbidrag',
-    privacyAvailability:
-      'Alle i dit team kan bruge CRM og administrere virksomheder uden at dele deres e-mails.',
     privacyConnect: 'Tilknyt din e-mail først',
-    privacyShared: 'Dine relevante e-mails deles med dit team.',
-    privacyNotShared: 'Dine e-mails bidrager ikke til CRM.',
     privacyOn: 'Deling til',
     privacyOff: 'Deling fra',
     privacyConsentDescription:
@@ -2664,7 +2642,6 @@ export default {
     },
     showImports: 'Vis importer',
     hideImports: 'Skjul importer',
-    openImport: 'Åbn importen fra {{source}}',
     dismissImport: 'Afvis importen fra {{source}}',
     scanningPages: {
       one: 'Scanner {{count}} side',
@@ -2832,24 +2809,18 @@ export default {
       one: 'Mere end {{count}} ulæst notifikation',
       other: 'Mere end {{count}} ulæste notifikationer',
     },
-    unseenItems: {
-      one: '{{count}} uset element',
-      other: '{{count}} usete elementer',
-    },
     activeCall: 'Aktivt opkald',
     returnToCall: 'Tilbage til opkald',
     nextMeeting: 'Næste møde: {{time}}',
     more: 'Mere',
     moreOptions: 'Flere muligheder',
     create: 'Opret',
-    getMobileApp: 'Hent mobilappen',
     help: 'Hjælp',
     helpMessage: 'Skriv til support',
     helpCall: 'Book et opkald',
     helpEmail: 'Skriv til {{email}}',
     downloads: 'Downloads',
     signedInAs: 'Logget ind som {{name}}',
-    commandMenu: 'Kommandomenu',
     customizeSidebar: 'Tilpas sidepanelet',
     customizeSidebarDescription:
       'Vælg, hvilke apps der vises i sidepanelet, og træk for at ændre rækkefølgen. Hjem er altid først.',
@@ -2958,7 +2929,6 @@ export default {
       'Omtaler, svar, anmodninger og alt andet, der kræver din opmærksomhed, vises her.',
     noneSelectedTitle: 'Ingen notifikation valgt',
     noneSelectedDescription: 'Vælg en notifikation for at se den her.',
-    settings: 'Notifikationsindstillinger',
     dateLastFewMinutes: 'De seneste minutter',
     dateLastHour: 'Den seneste time',
     dateThisEvening: 'I aften',
@@ -3539,8 +3509,6 @@ export default {
   settingsBilling: {
     priceBreakdown: 'Prisoversigt',
     catalogPrice: 'Nye computere: {{price}}. Din abonnementspris bevares.',
-    proration:
-      'Føjes til dit teams abonnement, forholdsmæssigt beregnet for resten af denne faktureringsperiode.',
     noCharge: 'Der lægges ikke noget beløb til dit teams abonnement.',
     invoiceNote:
       'Aktuelle tilbagevendende beløb. Forholdsmæssig beregning, kreditter og skatter kan ændre din næste faktura.',
@@ -3613,18 +3581,7 @@ export default {
     updated: 'Sproget er opdateret',
     updateFailed: 'Sproget kunne ikke opdateres',
   },
-  settingsMobileApp: {
-    title: 'Mobilapp',
-    scanDescription: 'Scan koden for at få Macro på din telefon.',
-    storeLinksDescription: 'Download Macro fra din appbutik.',
-    appStoreDescription: 'Download Macro fra App Store.',
-    googlePlayDescription: 'Download Macro fra Google Play.',
-    phone: 'Telefon',
-    appStorePrompt: 'Download Macro i App Store',
-    googlePlayPrompt: 'Hent Macro på Google Play',
-    copyLink: 'Kopiér link',
-    copyStoreLink: 'Kopiér link til {{store}}',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Team',
     groupBlocks: 'Blokke',
@@ -3670,7 +3627,6 @@ export default {
       'Ingen indstillinger fundet. Prøv »signatur«, »tema« eller »kalender«.',
     backToSettings: 'Tilbage til indstillinger',
     closeSettings: 'Luk indstillinger',
-    goToTab: 'Gå til indstillingsfane {{number}}',
     editProfile: 'Rediger profil',
     logOut: 'Log ud',
     yourAccount: 'Din konto',
@@ -3753,26 +3709,15 @@ export default {
     runCreated: 'Oprettet',
   },
   suggestions: {
-    toDo: 'At gøre',
-    suggestionsTitle: 'Forslag',
-    running: 'Kører',
-    doneToday: 'Færdige i dag',
-    earlierToday: {
-      one: '{{count}} tidligere i dag',
-      other: '{{count}} tidligere i dag',
-    },
     badgeRunning: 'Kører',
     badgeFailed: 'Mislykkedes',
     run: 'Kør',
     runAgain: 'Prøv igen',
-    viewProgress: 'Vis',
     openItem: 'Åbn',
     openDraft: 'Åbn kladde',
     turnOn: 'Slå til',
-    review: 'Gennemgå',
     markDone: 'Markér som færdig',
     markDoneSuggestion: 'Markér »{{title}}« som færdig',
-    doneOnReply: 'Færdig, når du svarer',
     dismiss: 'Afvis',
     dismissSuggestion: 'Afvis »{{title}}«',
     undoFailed:
@@ -3823,9 +3768,6 @@ export default {
     refreshAvailableAt: 'Tilgængelig kl. {{time}}',
     refreshCooldown: 'Forslag kan opdateres én gang i timen.',
     refreshFailed: 'Kunne ikke opdatere. Prøv igen.',
-    emptyTitle: 'Du er færdig for i dag',
-    emptyBody:
-      'Intet venter. Nye forslag vises her, når der kommer e-mails og beskeder.',
     topPriorities: 'Dine vigtigste prioriteter',
     allInForYou: 'Alle i Til dig',
     today: 'I dag',
@@ -3862,10 +3804,7 @@ export default {
   teamAgents: {
     inviteTitle: 'Inviter en agent',
     agent: 'Agent',
-    intro:
-      'En agent er et medlem af dit team med sin egen Macro-computer. Du taler med den i en DM eller en kanal ligesom med alle andre.',
     name: 'Navn',
-    namePlaceholder: 'Ada',
     tooLong: {
       one: 'Brug højst {{count}} tegn',
       other: 'Brug højst {{count}} tegn',
@@ -3889,28 +3828,11 @@ export default {
     voiceSaveFailed:
       'Stemmen kunne ikke gemmes. Dit valg er stadig markeret; prøv igen.',
     computer: 'Computer',
-    computerHint: 'Sin egen computer, altid tændt. Pladsen er inkluderet.',
-    loadingSizes: 'Indlæser computerstørrelser…',
     sizesFailed: 'Computerstørrelser kunne ikke indlæses.',
     tryAgain: 'Prøv igen',
     nameRequired: 'Giv din agent et navn for at fortsætte.',
-    nameSuggestions: 'Prøv',
-    comesLater:
-      'Billede, stemme og rolle kommer senere. {{name}} spørger dig, hvad den skal tage sig af, når den er online.',
-    comesLaterUnnamed:
-      'Billede, stemme og rolle kommer senere. Den spørger dig, hvad den skal tage sig af, når den er online.',
-    add: 'Tilføj {{name}}',
-    addPriced: 'Tilføj {{name}} · {{price}}',
-    adding: 'Tilføjer {{name}}…',
-    yourAgent: 'Din agent',
-    addCaption:
-      '{{name}} får sin egen konto og computer og er online om et par sekunder. Den siger hej først; fortæl den derfra, hvad den skal gøre.',
-    addingCaption: 'Starter {{name}}…',
-    tryAgainPriced: 'Prøv igen · {{price}}',
     declined:
       'Dit kort blev afvist. Der blev ikke trukket noget, og intet blev sat op. Opdater kortet, eller prøv igen, hvis din bank har godkendt det.',
-    declinedCaption:
-      'Prøv igen trækker på det registrerede kort én gang til. Navn og størrelse bevares.',
     updateCard: 'Opdater kort',
     noRoom:
       'Der er ikke plads til en computer i størrelsen {{size}} lige nu. Der blev ikke trukket noget. Vælg en anden størrelse.',
@@ -3918,8 +3840,6 @@ export default {
       '{{name}} startede ikke på sin computer. Prøv igen starter den igen på samme computer; du opkræves ikke igen.',
     refunded:
       '{{name}} startede ikke igen. Beløbet er tilbageført, og computeren er frigivet. Prøv igen starter en ny; du opkræves ikke to gange.',
-    retryStart: 'Prøv igen',
-    retryCaption: 'Prøv igen bevarer navn og størrelse.',
     inviteInProgress:
       'Denne agent er stadig ved at blive tilføjet. Vent et øjeblik.',
     noSizeForSale: 'Ingen computerstørrelse er til salg lige nu.',
@@ -3940,11 +3860,9 @@ export default {
     statusNotRunning: 'Kører ikke',
     retrySetup: 'Prøv igen',
     retryFailed: 'Opsætningen af {{name}} kunne ikke prøves igen. Prøv igen.',
-    readyNotice: '{{name}} er klar',
     readyNoticeBody: 'Skriv til {{name}} for at komme i gang.',
     failedNotice: '{{name}} kunne ikke sættes op',
     failedNoticeBody: 'Prøv igen fra rækken for {{name}} under Medlemmer.',
-    messageAgent: 'Skriv til {{name}}',
     openDirectMessageFailed: 'Samtalen kunne ikke åbnes. Prøv igen.',
     connectClaude: 'Tilknyt Claude-abonnement',
     reconnectClaude: 'Tilknyt Claude-abonnement igen',
@@ -4109,13 +4027,11 @@ export default {
     folders: 'Mapper',
     myTasks: 'Mine opgaver',
     allTasks: 'Alle opgaver',
-    createdByMe: 'Oprettet af mig',
     projects: 'Projekter',
     myProjects: 'Mine projekter',
     allProjects: 'Alle projekter',
     taskViews: 'Opgavevisninger',
     projectViews: 'Projektvisninger',
-    projectsCreatedByMe: 'Projekter oprettet af mig',
     newProject: 'Nyt projekt',
     recent: 'Seneste',
     people: 'Personer',

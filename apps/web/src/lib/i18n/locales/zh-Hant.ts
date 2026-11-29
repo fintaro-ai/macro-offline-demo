@@ -807,7 +807,6 @@ export default {
     peopleUnavailable: '無法載入人員',
     delete: '刪除',
     rename: '重新命名',
-    more: '更多',
     search: '搜尋',
     selectItem: '選取項目',
     unread: '未讀',
@@ -876,8 +875,6 @@ export default {
     completeSignIn: '完成登入',
     claudeSignedIn: '已使用 Claude 登入',
     claudeNotSignedIn: 'Claude：未登入',
-    claudeSharedAccount:
-      '使用這台電腦的所有人都可以使用此登入。你隨時可以在 claude.ai 設定中撤銷。',
     claudeCredits: 'Claude：Macro 點數',
     buying: '購買中',
     standard: '標準',
@@ -950,7 +947,6 @@ export default {
     name: '名稱',
     sizeTitle: '取得 Macro 電腦',
     buy: '購買',
-    buyReadyHeadsUp: '幾秒內就會準備就緒，並與團隊的其他電腦列在一起。',
     gettingIt: '正在取得你的電腦…',
     tryAgainPriced: '再試一次 · {{price}}',
     updateCard: '更新信用卡',
@@ -1390,10 +1386,6 @@ export default {
     policySelected: '主要信箱 · 依規則選取',
     policyAll: '主要信箱 · 所有符合資格的郵件',
     policyOff: '主要信箱 · 共用已關閉',
-    policySelectedDescription:
-      '共用符合規則的完整郵件串。人員和公司規則會依照其目前的記錄。排除項目一律適用。',
-    policyAllDescription:
-      '所有符合資格的過去和未來電子郵件都會共用。你的排除項目仍然適用。',
     policyRuleDescription:
       '只要符合任一規則，郵件串就會納入。私人郵件串和封鎖清單優先適用。',
     policyDomain: '網域',
@@ -1545,11 +1537,8 @@ export default {
     addEmail: '新增電子郵件',
     manageContactEmail: '{{email}} 的電子郵件選項',
     primaryEmail: '主要',
-    primaryContactEmail: '{{email}}（主要）',
     makePrimaryContactEmail: '設為主要',
     removeContactEmail: '移除',
-    contactEmailLinksCompany: '此地址將聯絡人連結到其公司，因此無法移除。',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: '儲存',
     savingContact: '正在儲存…',
     cancel: '取消',
@@ -1563,10 +1552,7 @@ export default {
     removeCompanyTitle: '要從此聯絡人移除公司嗎？',
     removeCompanyBody:
       '聯絡人、其電子郵件記錄和討論都會保留。它將不再顯示在此公司下。',
-    removeCompanyPermanent:
-      '其主要電子郵件不是個人地址，因此無法從這裡再次連結到公司。',
     contactCompanyLinkedByEmail: '透過此公司網域上的電子郵件地址連結。',
-    goToCompany: '前往公司',
     searchCompanies: '搜尋公司…',
     contactEditFailed: '無法儲存此變更，請再試一次。',
     contactEmailConflict: '這個電子郵件已與此團隊中的其他聯絡人關聯。',
@@ -1662,8 +1648,6 @@ export default {
       '這些網域會從所有人提供給 CRM 的電子郵件中排除。任何成員都可以新增網域；只有管理員可以移除。',
     privacyPersonalDescription:
       '這些網域會從你提供的內容中排除。團隊成員仍可提供相同對話的副本。',
-    privacyDomainDescription:
-      '包含子網域。只要有一位參與者被封鎖，就會排除整個郵件串。現有的公司仍然可見。',
     privacyNoDomains: '沒有封鎖的網域。',
     privacyRemove: '移除',
     privacyRemoveDomain: '移除 {{domain}}',
@@ -1679,11 +1663,7 @@ export default {
     privacyLoading: '正在載入電子郵件設定…',
     privacyRetry: '重試',
     privacyContributionTitle: '你提供的電子郵件',
-    privacyAvailability:
-      '團隊中的所有人都可以使用 CRM 並管理公司，無需共用自己的電子郵件。',
     privacyConnect: '請先連結你的電子郵件',
-    privacyShared: '你符合資格的電子郵件已與團隊共用。',
-    privacyNotShared: '你的電子郵件未提供給 CRM。',
     privacyOn: '共用已開啟',
     privacyOff: '共用已關閉',
     privacyConsentDescription:
@@ -1764,8 +1744,6 @@ export default {
     itemCount: {
       other: '{{count}} 個項目',
     },
-    chartTitle: '依{{label}}的{{values}}',
-    chartTitleSplit: '依{{label}}和{{split}}的{{values}}',
     chartOther: '其他',
     chartOtherTip: {
       other: '其他（{{count}} 個類別）',
@@ -2012,42 +1990,23 @@ export default {
       other: '已捨棄 {{count}} 份草稿',
     },
     toastDiscardDraftFailed: '無法捨棄草稿',
-    toastPropertySet: {
-      other: '已為 {{count}} 個項目設定 {{property}}',
-    },
     toastAddedToFavorites: '已加入我的最愛',
     toastAddedCountToFavorites: {
       other: '已將 {{count}} 個項目加入我的最愛',
     },
-    toastAddedSomeToFavorites: {
-      other:
-        '已將 {{count}} 個項目中的 {{succeeded}} 個加入我的最愛；{{failed}} 個失敗',
-    },
     toastRemovedFromFavorites: '已從我的最愛移除',
     toastRemovedCountFromFavorites: {
       other: '已從我的最愛移除 {{count}} 個項目',
-    },
-    toastRemovedSomeFromFavorites: {
-      other:
-        '已從我的最愛移除 {{count}} 個項目中的 {{succeeded}} 個；{{failed}} 個失敗',
     },
     toastFavoritesUpdateFailed: '無法更新我的最愛',
     toastMuted: '已將通知設為靜音',
     toastMutedCount: {
       other: '已將 {{count}} 個項目的通知設為靜音',
     },
-    toastMutedSome: {
-      other:
-        '已將 {{count}} 個項目中的 {{succeeded}} 個設為靜音；{{failed}} 個失敗',
-    },
     toastMuteFailed: '無法將通知設為靜音',
     toastUnmuted: '已取消通知靜音',
     toastUnmutedCount: {
       other: '已取消 {{count}} 個項目的通知靜音',
-    },
-    toastUnmutedSome: {
-      other:
-        '已取消 {{count}} 個項目中 {{succeeded}} 個的靜音；{{failed}} 個失敗',
     },
     toastUnmuteFailed: '無法取消通知靜音',
     toastMentionsOnly: '僅在 @提及時通知你',
@@ -2056,13 +2015,6 @@ export default {
     toastMarkedDone: '已標示為完成',
     toastMarkedDoneCount: {
       other: '已將 {{count}} 個項目標示為完成',
-    },
-    toastMarkedDonePartial: {
-      other: '已將 {{count}} 個項目中的 {{completed}} 個標示為完成',
-    },
-    toastMarkedDonePartialUnsaved: {
-      other:
-        '已將 {{count}} 個項目中的 {{completed}} 個標示為完成。部分變更無法儲存。',
     },
     toastMarkedDoneNotificationsUnsaved: {
       other: '已將 {{count}} 個項目標示為完成，但無法清除其通知。',
@@ -2073,9 +2025,6 @@ export default {
     toastMarkedNotDone: '已標示為未完成',
     toastMarkedNotDoneCount: {
       other: '已將 {{count}} 個項目標示為未完成',
-    },
-    toastMarkedNotDonePartial: {
-      other: '已將 {{count}} 個項目中的 {{accepted}} 個標示為未完成',
     },
     toastMarkNotDoneFailed: '無法標示為未完成',
     toastCountNotRestored: {
@@ -2180,9 +2129,6 @@ export default {
       other: '刪除 {{count}} 個專案',
     },
     deleteProjectsFailed: '無法刪除，請再試一次。',
-    deleteProjectsPartlyFailed: {
-      other: '已刪除 {{count}} 個中的 {{deleted}} 個。其餘無法刪除。',
-    },
     turnOnWideMode: '開啟寬版模式',
     turnOffWideMode: '關閉寬版模式',
     showHtmlCode: '顯示程式碼',
@@ -2477,7 +2423,6 @@ export default {
     },
     showImports: '顯示匯入',
     hideImports: '隱藏匯入',
-    openImport: '開啟 {{source}} 匯入',
     dismissImport: '關閉 {{source}} 匯入',
     scanningPages: {
       other: '正在掃描 {{count}} 個頁面',
@@ -2636,23 +2581,18 @@ export default {
     manyUnreadNotifications: {
       other: '超過 {{count}} 則未讀通知',
     },
-    unseenItems: {
-      other: '{{count}} 個未查看的項目',
-    },
     activeCall: '通話中',
     returnToCall: '返回通話',
     nextMeeting: '下一場會議：{{time}}',
     more: '更多',
     moreOptions: '更多選項',
     create: '建立',
-    getMobileApp: '取得行動應用程式',
     help: '說明',
     helpMessage: '傳訊息給支援團隊',
     helpCall: '預約通話',
     helpEmail: '寄電子郵件至 {{email}}',
     downloads: '下載',
     signedInAs: '已登入為 {{name}}',
-    commandMenu: '指令選單',
     customizeSidebar: '自訂側邊欄',
     customizeSidebarDescription:
       '選擇要顯示在側邊欄中的應用程式，並拖曳調整順序。首頁一律排在最前面。',
@@ -2753,7 +2693,6 @@ export default {
       '提及、回覆、要求，以及其他需要你處理的事項都會顯示在這裡。',
     noneSelectedTitle: '未選取任何通知',
     noneSelectedDescription: '選擇一則通知即可在這裡查看。',
-    settings: '通知設定',
     dateLastFewMinutes: '最近幾分鐘',
     dateLastHour: '過去一小時',
     dateThisEvening: '今晚',
@@ -3265,9 +3204,6 @@ export default {
     deny: '拒絕',
     loadFailed: '無法載入具存取權的人員，請再試一次。',
     writeFailed: '無法變更存取權，請再試一次。',
-    shutDownTitle: {
-      other: '要關閉 {{count}} 個代理程式（{{names}}）嗎？',
-    },
     shutDownBody: {
       other:
         '{{names}} 常駐於這台電腦，需要此存取權才能持續執行。移除後，這些代理程式會關閉，直到重新給予存取權為止。',
@@ -3294,7 +3230,6 @@ export default {
   settingsBilling: {
     priceBreakdown: '價格明細',
     catalogPrice: '新電腦：{{price}}。你訂閱時的價格維持不變。',
-    proration: '加入團隊訂閱，並依本計費週期剩餘天數按比例計費。',
     noCharge: '團隊訂閱不會增加任何費用。',
     invoiceNote:
       '目前的定期費用。按比例計費、點數和稅金可能會改變你的下一張帳單。',
@@ -3318,9 +3253,6 @@ export default {
     stopped: '已停止',
     released: '已釋出',
     statusUnavailable: '無法取得狀態',
-    unitPrice: {
-      other: '{{count}} × 每{{interval}} {{amount}}',
-    },
     items: {
       other: '{{count}} 個訂閱項目',
     },
@@ -3363,18 +3295,7 @@ export default {
     updated: '語言已更新',
     updateFailed: '無法更新語言',
   },
-  settingsMobileApp: {
-    title: '行動應用程式',
-    scanDescription: '掃描條碼，即可在手機上取得 Macro。',
-    storeLinksDescription: '從應用程式商店下載 Macro。',
-    appStoreDescription: '從 App Store 下載 Macro。',
-    googlePlayDescription: '從 Google Play 下載 Macro。',
-    phone: '手機',
-    appStorePrompt: '在 App Store 下載 Macro',
-    googlePlayPrompt: '在 Google Play 取得 Macro',
-    copyLink: '複製連結',
-    copyStoreLink: '複製 {{store}} 連結',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: '團隊',
     groupBlocks: '應用程式',
@@ -3418,7 +3339,6 @@ export default {
     searchNoResults: '找不到設定。試試「簽名」、「主題」或「行事曆」。',
     backToSettings: '返回設定',
     closeSettings: '關閉設定',
-    goToTab: '前往設定分頁 {{number}}',
     editProfile: '編輯個人資料',
     logOut: '登出',
     yourAccount: '我的帳號',
@@ -3497,25 +3417,15 @@ export default {
     runCreated: '已建立',
   },
   suggestions: {
-    toDo: '待辦',
-    suggestionsTitle: '建議',
-    running: '執行中',
-    doneToday: '今天已完成',
-    earlierToday: {
-      other: '今天稍早 {{count}} 項',
-    },
     badgeRunning: '執行中',
     badgeFailed: '失敗',
     run: '執行',
     runAgain: '重試',
-    viewProgress: '檢視',
     openItem: '開啟',
     openDraft: '開啟草稿',
     turnOn: '開啟',
-    review: '檢閱',
     markDone: '標示為完成',
     markDoneSuggestion: '將「{{title}}」標示為完成',
-    doneOnReply: '回覆後即完成',
     dismiss: '略過',
     dismissSuggestion: '略過「{{title}}」',
     undoFailed: '無法復原。可能已經來不及還原了。',
@@ -3558,8 +3468,6 @@ export default {
     refreshAvailableAt: '{{time}} 可用',
     refreshCooldown: '建議每小時只能重新整理一次。',
     refreshFailed: '無法重新整理，請再試一次。',
-    emptyTitle: '今天沒有待處理的事項',
-    emptyBody: '目前沒有待處理的事項。收到郵件和訊息後，新的建議會顯示在這裡。',
     topPriorities: '你的首要事項',
     allInForYou: '在「為你推薦」中查看全部',
     today: '今天',
@@ -3595,10 +3503,7 @@ export default {
   teamAgents: {
     inviteTitle: '邀請代理程式',
     agent: '代理程式',
-    intro:
-      '代理程式是你團隊中的成員，擁有自己的 Macro 電腦。你可以像和其他人一樣，在私訊或頻道中與它交談。',
     name: '名稱',
-    namePlaceholder: 'Ada',
     tooLong: {
       other: '最多使用 {{count}} 個字元',
     },
@@ -3620,35 +3525,17 @@ export default {
     voiceInvalid: '無法使用該語音，請選擇其他語音。',
     voiceSaveFailed: '無法儲存語音。你的選擇仍保持選取，請再試一次。',
     computer: '電腦',
-    computerHint: '專屬電腦，永遠開啟。已包含其席次。',
-    loadingSizes: '正在載入電腦大小…',
     sizesFailed: '無法載入電腦大小。',
     tryAgain: '再試一次',
     nameRequired: '請為代理程式命名以繼續。',
-    nameSuggestions: '試試',
-    comesLater:
-      '相片、語音和角色稍後再設定。{{name}} 上線後會詢問你要負責什麼。',
-    comesLaterUnnamed:
-      '相片、語音和角色稍後再設定。它上線後會詢問你要負責什麼。',
-    add: '新增 {{name}}',
-    addPriced: '新增 {{name}} · {{price}}',
-    adding: '正在新增 {{name}}…',
-    yourAgent: '你的代理程式',
-    addCaption:
-      '{{name}} 會取得自己的帳號和電腦，並在幾秒內上線。它會先打招呼，之後再告訴它要做什麼。',
-    addingCaption: '正在啟動 {{name}}…',
-    tryAgainPriced: '再試一次 · {{price}}',
     declined:
       '你的信用卡遭拒。未收取任何費用，也未進行任何設定。請更新信用卡，或在銀行放行後再試一次。',
-    declinedCaption: '再試一次會再向已登錄的信用卡收費一次。名稱和大小會保留。',
     updateCard: '更新信用卡',
     noRoom: '目前沒有空間可容納{{size}}電腦。未收取任何費用。請選擇其他大小。',
     notStarted:
       '{{name}} 未能在其電腦上啟動。重試會在同一台電腦上重新啟動，不會再次收費。',
     refunded:
       '{{name}} 未能再次啟動。費用已退回，電腦已釋出。重試會啟動新的電腦，不會重複收費。',
-    retryStart: '重試',
-    retryCaption: '重試會保留名稱和大小。',
     inviteInProgress: '此代理程式仍在新增中，請稍候。',
     noSizeForSale: '目前沒有可購買的電腦大小。',
     invalid: '請檢查名稱、職務說明和個性。',
@@ -3667,11 +3554,9 @@ export default {
     statusNotRunning: '未執行',
     retrySetup: '重試',
     retryFailed: '無法重試設定 {{name}}，請再試一次。',
-    readyNotice: '{{name}} 已準備就緒',
     readyNoticeBody: '傳訊息給 {{name}} 開始吧。',
     failedNotice: '無法設定 {{name}}',
     failedNoticeBody: '請在「成員」中 {{name}} 的資料列重試。',
-    messageAgent: '傳訊息給 {{name}}',
     openDirectMessageFailed: '無法開啟對話，請再試一次。',
     connectClaude: '連結 Claude 方案',
     reconnectClaude: '重新連結 Claude 方案',
@@ -3822,13 +3707,11 @@ export default {
     folders: '資料夾',
     myTasks: '我的任務',
     allTasks: '所有任務',
-    createdByMe: '我建立的',
     projects: '專案',
     myProjects: '我的專案',
     allProjects: '所有專案',
     taskViews: '任務檢視',
     projectViews: '專案檢視',
-    projectsCreatedByMe: '我建立的專案',
     newProject: '新增專案',
     recent: '最近',
     people: '人員',

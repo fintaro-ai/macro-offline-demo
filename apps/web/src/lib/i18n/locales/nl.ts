@@ -851,7 +851,6 @@ export default {
     peopleUnavailable: 'Kan personen niet laden',
     delete: 'Verwijderen',
     rename: 'Naam wijzigen',
-    more: 'Meer',
     search: 'Zoeken',
     selectItem: 'Item selecteren',
     unread: 'Ongelezen',
@@ -934,8 +933,6 @@ export default {
     completeSignIn: 'Inloggen voltooien',
     claudeSignedIn: 'Ingelogd met Claude',
     claudeNotSignedIn: 'Claude: niet ingelogd',
-    claudeSharedAccount:
-      'Iedereen die deze computer gebruikt, kan deze aanmelding gebruiken. Trek deze op elk moment in via de instellingen van claude.ai.',
     claudeCredits: 'Claude: Macro-tegoed',
     buying: 'Kopen',
     standard: 'Standaard',
@@ -1013,8 +1010,6 @@ export default {
     name: 'Naam',
     sizeTitle: 'Macro-computer aanschaffen',
     buy: 'Kopen',
-    buyReadyHeadsUp:
-      'Hij is binnen een paar seconden klaar en staat dan in de lijst bij de andere computers van het team.',
     gettingIt: 'Je computer wordt opgehaald…',
     tryAgainPriced: 'Opnieuw proberen · {{price}}',
     updateCard: 'Kaart bijwerken',
@@ -1492,10 +1487,6 @@ export default {
     policySelected: 'Primaire mailbox · Geselecteerd door regels',
     policyAll: 'Primaire mailbox · Alle geschikte mail',
     policyOff: 'Primaire mailbox · Delen uit',
-    policySelectedDescription:
-      'Deel volledige threads die aan je regels voldoen. Persoons- en bedrijfsregels volgen hun huidige records. Uitsluitingen gelden altijd.',
-    policyAllDescription:
-      'Alle geschikte e-mail uit het verleden en de toekomst wordt gedeeld. Je uitsluitingen blijven gelden.',
     policyRuleDescription:
       'Een thread wordt opgenomen als een regel overeenkomt. Privéthreads en blokkeerlijsten hebben voorrang.',
     policyDomain: 'Domein',
@@ -1661,12 +1652,8 @@ export default {
     addEmail: 'E-mail toevoegen',
     manageContactEmail: 'E-mailopties voor {{email}}',
     primaryEmail: 'Primair',
-    primaryContactEmail: '{{email}} (primair)',
     makePrimaryContactEmail: 'Primair maken',
     removeContactEmail: 'Verwijderen',
-    contactEmailLinksCompany:
-      'Dit adres koppelt het contact aan het bedrijf en kan dus niet worden verwijderd.',
-    contactEmailPlaceholder: 'persoon@example.com',
     saveContact: 'Opslaan',
     savingContact: 'Opslaan…',
     cancel: 'Annuleren',
@@ -1680,11 +1667,8 @@ export default {
     removeCompanyTitle: 'Bedrijf van dit contact verwijderen?',
     removeCompanyBody:
       'Het contact, de e-mailgeschiedenis en de discussies blijven behouden. Het contact staat niet meer onder dit bedrijf.',
-    removeCompanyPermanent:
-      'Het primaire e-mailadres is geen persoonlijk adres, dus het kan hier niet opnieuw aan een bedrijf worden gekoppeld.',
     contactCompanyLinkedByEmail:
       'Gekoppeld via een e-mailadres op het domein van dit bedrijf.',
-    goToCompany: 'Naar bedrijf',
     searchCompanies: 'Bedrijven zoeken…',
     contactEditFailed: 'Kan deze wijziging niet opslaan. Probeer het opnieuw.',
     contactEmailConflict:
@@ -1792,8 +1776,6 @@ export default {
       'Deze domeinen worden uitgesloten van de CRM-e-mailbijdragen van iedereen. Elk lid kan een domein toevoegen; alleen beheerders kunnen er een verwijderen.',
     privacyPersonalDescription:
       'Deze domeinen worden uitgesloten van jouw bijdragen. Teamgenoten kunnen hun kopie van hetzelfde gesprek nog wel bijdragen.',
-    privacyDomainDescription:
-      'Subdomeinen vallen eronder. Een geblokkeerde deelnemer sluit de hele e-mailthread uit. Bestaande bedrijven blijven zichtbaar.',
     privacyNoDomains: 'Geen domeinen geblokkeerd.',
     privacyRemove: 'Verwijderen',
     privacyRemoveDomain: '{{domain}} verwijderen',
@@ -1809,11 +1791,7 @@ export default {
     privacyLoading: 'E-mailinstellingen laden…',
     privacyRetry: 'Opnieuw proberen',
     privacyContributionTitle: 'Je e-mailbijdrage',
-    privacyAvailability:
-      'Iedereen in je team kan het CRM gebruiken en bedrijven beheren zonder zijn e-mail te delen.',
     privacyConnect: 'Koppel eerst je e-mail',
-    privacyShared: 'Je geschikte e-mails worden gedeeld met je team.',
-    privacyNotShared: 'Je e-mails dragen niet bij aan het CRM.',
     privacyOn: 'Delen aan',
     privacyOff: 'Delen uit',
     privacyConsentDescription:
@@ -2682,7 +2660,6 @@ export default {
     },
     showImports: 'Imports tonen',
     hideImports: 'Imports verbergen',
-    openImport: 'Import van {{source}} openen',
     dismissImport: 'Import van {{source}} sluiten',
     scanningPages: {
       one: '{{count}} pagina scannen',
@@ -2851,24 +2828,18 @@ export default {
       one: 'Meer dan {{count}} ongelezen melding',
       other: 'Meer dan {{count}} ongelezen meldingen',
     },
-    unseenItems: {
-      one: '{{count}} ongezien item',
-      other: '{{count}} ongeziene items',
-    },
     activeCall: 'Actief gesprek',
     returnToCall: 'Terug naar gesprek',
     nextMeeting: 'Volgende vergadering: {{time}}',
     more: 'Meer',
     moreOptions: 'Meer opties',
     create: 'Maken',
-    getMobileApp: 'Download de mobiele app',
     help: 'Help',
     helpMessage: 'Bericht naar support',
     helpCall: 'Gesprek inplannen',
     helpEmail: 'E-mail {{email}}',
     downloads: 'Downloads',
     signedInAs: 'Ingelogd als {{name}}',
-    commandMenu: 'Opdrachtmenu',
     customizeSidebar: 'Zijbalk aanpassen',
     customizeSidebarDescription:
       'Kies welke apps in de zijbalk staan en sleep om ze te herschikken. Start staat altijd bovenaan.',
@@ -2977,7 +2948,6 @@ export default {
       'Vermeldingen, antwoorden, verzoeken en al het andere dat jou nodig heeft, verschijnen hier.',
     noneSelectedTitle: 'Geen melding geselecteerd',
     noneSelectedDescription: 'Kies een melding om die hier te zien.',
-    settings: 'Meldingsinstellingen',
     dateLastFewMinutes: 'Afgelopen minuten',
     dateLastHour: 'Afgelopen uur',
     dateThisEvening: 'Vanavond',
@@ -3559,8 +3529,6 @@ export default {
     priceBreakdown: 'Prijsopbouw',
     catalogPrice:
       'Nieuwe computers: {{price}}. Je abonnementsprijs blijft behouden.',
-    proration:
-      'Toegevoegd aan je teamabonnement, naar rato voor de rest van deze factureringsperiode.',
     noCharge: 'Er worden geen kosten aan je teamabonnement toegevoegd.',
     invoiceNote:
       'Huidige terugkerende kosten. Verrekening naar rato, tegoed en belastingen kunnen je volgende factuur wijzigen.',
@@ -3634,18 +3602,7 @@ export default {
     updated: 'Taal bijgewerkt',
     updateFailed: 'Kan de taal niet bijwerken',
   },
-  settingsMobileApp: {
-    title: 'Mobiele app',
-    scanDescription: 'Scan de code om Macro op je telefoon te zetten.',
-    storeLinksDescription: 'Download Macro in je app store.',
-    appStoreDescription: 'Download Macro in de App Store.',
-    googlePlayDescription: 'Download Macro via Google Play.',
-    phone: 'Telefoon',
-    appStorePrompt: 'Download Macro in de App Store',
-    googlePlayPrompt: 'Download Macro via Google Play',
-    copyLink: 'Link kopiëren',
-    copyStoreLink: 'Link naar {{store}} kopiëren',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Team',
     groupBlocks: 'Blokken',
@@ -3691,7 +3648,6 @@ export default {
       'Geen instellingen gevonden. Probeer “handtekening”, “thema” of “agenda”.',
     backToSettings: 'Terug naar instellingen',
     closeSettings: 'Instellingen sluiten',
-    goToTab: 'Ga naar instellingentabblad {{number}}',
     editProfile: 'Profiel bewerken',
     logOut: 'Uitloggen',
     yourAccount: 'Je account',
@@ -3775,26 +3731,15 @@ export default {
     runCreated: 'Gemaakt',
   },
   suggestions: {
-    toDo: 'Te doen',
-    suggestionsTitle: 'Suggesties',
-    running: 'Actief',
-    doneToday: 'Vandaag voltooid',
-    earlierToday: {
-      one: '{{count}} eerder vandaag',
-      other: '{{count}} eerder vandaag',
-    },
     badgeRunning: 'Actief',
     badgeFailed: 'Mislukt',
     run: 'Uitvoeren',
     runAgain: 'Opnieuw proberen',
-    viewProgress: 'Bekijken',
     openItem: 'Openen',
     openDraft: 'Concept openen',
     turnOn: 'Aanzetten',
-    review: 'Bekijken',
     markDone: 'Markeren als voltooid',
     markDoneSuggestion: '‘{{title}}’ markeren als voltooid',
-    doneOnReply: 'Voltooid zodra je antwoordt',
     dismiss: 'Negeren',
     dismissSuggestion: '‘{{title}}’ negeren',
     undoFailed:
@@ -3845,9 +3790,6 @@ export default {
     refreshAvailableAt: 'Beschikbaar om {{time}}',
     refreshCooldown: 'Suggesties kunnen eens per uur worden vernieuwd.',
     refreshFailed: 'Kan niet vernieuwen. Probeer het opnieuw.',
-    emptyTitle: 'Je bent klaar voor vandaag',
-    emptyBody:
-      'Er wacht niets. Nieuwe suggesties verschijnen hier zodra er mail en berichten binnenkomen.',
     topPriorities: 'Je belangrijkste prioriteiten',
     allInForYou: 'Alles in Voor jou',
     today: 'Vandaag',
@@ -3884,10 +3826,7 @@ export default {
   teamAgents: {
     inviteTitle: 'Een agent uitnodigen',
     agent: 'Agent',
-    intro:
-      'Een agent is een lid van je team met een eigen Macro-computer. Je praat ermee in een DM of een kanaal, net als met ieder ander.',
     name: 'Naam',
-    namePlaceholder: 'Ada',
     tooLong: {
       one: 'Gebruik maximaal {{count}} teken',
       other: 'Gebruik maximaal {{count}} tekens',
@@ -3911,28 +3850,11 @@ export default {
     voiceSaveFailed:
       'Kan de stem niet opslaan. Je keuze blijft geselecteerd; probeer het opnieuw.',
     computer: 'Computer',
-    computerHint: 'Een eigen computer, altijd aan. De plaats is inbegrepen.',
-    loadingSizes: 'Computerformaten laden…',
     sizesFailed: 'Kan computerformaten niet laden.',
     tryAgain: 'Opnieuw proberen',
     nameRequired: 'Geef je agent een naam om door te gaan.',
-    nameSuggestions: 'Probeer',
-    comesLater:
-      'Afbeelding, stem en rol volgen later. {{name}} vraagt je wat hij moet oppakken zodra hij online is.',
-    comesLaterUnnamed:
-      'Afbeelding, stem en rol volgen later. De agent vraagt je wat hij moet oppakken zodra hij online is.',
-    add: '{{name}} toevoegen',
-    addPriced: '{{name}} toevoegen · {{price}}',
-    adding: '{{name}} toevoegen…',
-    yourAgent: 'Je agent',
-    addCaption:
-      '{{name}} krijgt een eigen account en computer en is binnen een paar seconden online. Hij zegt eerst hallo; vertel hem vanaf daar wat hij moet doen.',
-    addingCaption: '{{name}} starten…',
-    tryAgainPriced: 'Opnieuw proberen · {{price}}',
     declined:
       'Je kaart is geweigerd. Er is niets afgeschreven en niets ingericht. Werk de kaart bij of probeer het opnieuw als je bank de betaling heeft vrijgegeven.',
-    declinedCaption:
-      'Opnieuw proberen belast de opgeslagen kaart nog een keer. De naam en het formaat blijven behouden.',
     updateCard: 'Kaart bijwerken',
     noRoom:
       'Er is nu geen ruimte voor een computer van formaat {{size}}. Er is niets afgeschreven. Kies een ander formaat.',
@@ -3940,8 +3862,6 @@ export default {
       '{{name}} is niet gestart op de computer. Opnieuw proberen start hem opnieuw op dezelfde computer; je betaalt niet nog eens.',
     refunded:
       '{{name}} is opnieuw niet gestart. De betaling is teruggedraaid en de computer vrijgegeven. Opnieuw proberen start een nieuwe; je betaalt niet dubbel.',
-    retryStart: 'Opnieuw proberen',
-    retryCaption: 'Opnieuw proberen behoudt de naam en het formaat.',
     inviteInProgress: 'Deze agent wordt nog toegevoegd. Wacht even.',
     noSizeForSale: 'Er is nu geen computerformaat te koop.',
     invalid: 'Controleer de naam, functieomschrijving en persoonlijkheid.',
@@ -3962,12 +3882,10 @@ export default {
     retrySetup: 'Opnieuw proberen',
     retryFailed:
       'Kan het instellen van {{name}} niet opnieuw proberen. Probeer het nog eens.',
-    readyNotice: '{{name}} is klaar',
     readyNoticeBody: 'Stuur {{name}} een bericht om te beginnen.',
     failedNotice: '{{name}} kon niet worden ingesteld',
     failedNoticeBody:
       'Probeer het opnieuw vanuit de rij van {{name}} in Leden.',
-    messageAgent: 'Bericht naar {{name}}',
     openDirectMessageFailed:
       'Kan de conversatie niet openen. Probeer het opnieuw.',
     connectClaude: 'Claude-abonnement koppelen',
@@ -4134,13 +4052,11 @@ export default {
     folders: 'Mappen',
     myTasks: 'Mijn taken',
     allTasks: 'Alle taken',
-    createdByMe: 'Door mij gemaakt',
     projects: 'Projecten',
     myProjects: 'Mijn projecten',
     allProjects: 'Alle projecten',
     taskViews: 'Taakweergaven',
     projectViews: 'Projectweergaven',
-    projectsCreatedByMe: 'Door mij gemaakte projecten',
     newProject: 'Nieuw project',
     recent: 'Recent',
     people: 'Personen',

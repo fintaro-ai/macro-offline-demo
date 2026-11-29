@@ -870,7 +870,6 @@ export default {
     peopleUnavailable: 'Impossibile caricare le persone',
     delete: 'Elimina',
     rename: 'Rinomina',
-    more: 'Altro',
     search: 'Cerca',
     selectItem: 'Seleziona elemento',
     unread: 'Da leggere',
@@ -952,8 +951,6 @@ export default {
     completeSignIn: 'Completa l’accesso',
     claudeSignedIn: 'Accesso con Claude effettuato',
     claudeNotSignedIn: 'Claude: accesso non effettuato',
-    claudeSharedAccount:
-      'Chiunque usi questo computer può usare questo accesso. Puoi revocarlo in qualsiasi momento nelle impostazioni di claude.ai.',
     claudeCredits: 'Claude: crediti Macro',
     buying: 'Acquisto',
     standard: 'Standard',
@@ -1032,8 +1029,6 @@ export default {
     name: 'Nome',
     sizeTitle: 'Ottieni un computer Macro',
     buy: 'Acquista',
-    buyReadyHeadsUp:
-      'Sarà pronto in un paio di secondi, nell’elenco con gli altri computer del team.',
     gettingIt: 'Preparazione del computer…',
     tryAgainPriced: 'Riprova · {{price}}',
     updateCard: 'Aggiorna carta',
@@ -1514,10 +1509,6 @@ export default {
     policySelected: 'Casella principale · Selezionate dalle regole',
     policyAll: 'Casella principale · Tutta la posta idonea',
     policyOff: 'Casella principale · Condivisione disattivata',
-    policySelectedDescription:
-      'Condividi interi thread che corrispondono alle tue regole. Le regole su persone e aziende seguono i loro record attuali. Le esclusioni si applicano sempre.',
-    policyAllDescription:
-      'Tutte le email idonee, passate e future, vengono condivise. Le tue esclusioni si applicano comunque.',
     policyRuleDescription:
       'Un thread è incluso se corrisponde ad almeno una regola. I thread privati e le blacklist hanno la precedenza.',
     policyDomain: 'Dominio',
@@ -1687,12 +1678,8 @@ export default {
     addEmail: 'Aggiungi email',
     manageContactEmail: 'Opzioni email per {{email}}',
     primaryEmail: 'Principale',
-    primaryContactEmail: '{{email}} (principale)',
     makePrimaryContactEmail: 'Rendi principale',
     removeContactEmail: 'Rimuovi',
-    contactEmailLinksCompany:
-      'Questo indirizzo collega il contatto alla sua azienda, quindi non può essere rimosso.',
-    contactEmailPlaceholder: 'persona@example.com',
     saveContact: 'Salva',
     savingContact: 'Salvataggio…',
     cancel: 'Annulla',
@@ -1706,11 +1693,8 @@ export default {
     removeCompanyTitle: 'Rimuovere l’azienda da questo contatto?',
     removeCompanyBody:
       'Il contatto, la sua cronologia email e le sue discussioni vengono mantenuti. Non apparirà più sotto questa azienda.',
-    removeCompanyPermanent:
-      'La sua email principale non è un indirizzo personale, quindi da qui non potrà essere collegato di nuovo a un’azienda.',
     contactCompanyLinkedByEmail:
       'Collegato tramite un indirizzo email sul dominio di questa azienda.',
-    goToCompany: 'Vai all’azienda',
     searchCompanies: 'Cerca aziende…',
     contactEditFailed: 'Impossibile salvare questa modifica. Riprova.',
     contactEmailConflict:
@@ -1820,8 +1804,6 @@ export default {
       'Questi domini sono esclusi dalle email condivise da tutti con il CRM. Qualsiasi membro può aggiungere un dominio; solo gli amministratori possono rimuoverlo.',
     privacyPersonalDescription:
       'Questi domini sono esclusi dalle tue email condivise. I colleghi possono comunque condividere le loro copie della stessa conversazione.',
-    privacyDomainDescription:
-      'I sottodomini sono inclusi. Un partecipante bloccato esclude l’intero thread email. Le aziende esistenti restano visibili.',
     privacyNoDomains: 'Nessun dominio bloccato.',
     privacyRemove: 'Rimuovi',
     privacyRemoveDomain: 'Rimuovi {{domain}}',
@@ -1837,11 +1819,7 @@ export default {
     privacyLoading: 'Caricamento impostazioni email…',
     privacyRetry: 'Riprova',
     privacyContributionTitle: 'Le tue email condivise',
-    privacyAvailability:
-      'Tutti nel tuo team possono usare il CRM e gestire le aziende senza condividere le proprie email.',
     privacyConnect: 'Collega prima la tua email',
-    privacyShared: 'Le tue email idonee sono condivise con il tuo team.',
-    privacyNotShared: 'Le tue email non vengono condivise con il CRM.',
     privacyOn: 'Condivisione attiva',
     privacyOff: 'Condivisione disattivata',
     privacyConsentDescription:
@@ -2772,7 +2750,6 @@ export default {
     },
     showImports: 'Mostra importazioni',
     hideImports: 'Nascondi importazioni',
-    openImport: 'Apri l’importazione da {{source}}',
     dismissImport: 'Ignora l’importazione da {{source}}',
     scanningPages: {
       one: 'Analisi di {{count}} pagina',
@@ -2949,25 +2926,18 @@ export default {
       many: 'Più di {{count}} di notifiche da leggere',
       other: 'Più di {{count}} notifiche da leggere',
     },
-    unseenItems: {
-      one: '{{count}} elemento non visto',
-      many: '{{count}} di elementi non visti',
-      other: '{{count}} elementi non visti',
-    },
     activeCall: 'Chiamata in corso',
     returnToCall: 'Torna alla chiamata',
     nextMeeting: 'Prossima riunione: {{time}}',
     more: 'Altro',
     moreOptions: 'Altre opzioni',
     create: 'Crea',
-    getMobileApp: 'Scarica l’app mobile',
     help: 'Aiuto',
     helpMessage: 'Scrivi all’assistenza',
     helpCall: 'Prenota una chiamata',
     helpEmail: 'Scrivi a {{email}}',
     downloads: 'Download',
     signedInAs: 'Accesso effettuato come {{name}}',
-    commandMenu: 'Menu comandi',
     customizeSidebar: 'Personalizza barra laterale',
     customizeSidebarDescription:
       'Scegli quali app mostrare nella barra laterale e trascinale per riordinarle. Home resta sempre al primo posto.',
@@ -3083,7 +3053,6 @@ export default {
       'Menzioni, risposte, richieste e tutto ciò che richiede la tua attenzione appariranno qui.',
     noneSelectedTitle: 'Nessuna notifica selezionata',
     noneSelectedDescription: 'Scegli una notifica per vederla qui.',
-    settings: 'Impostazioni notifiche',
     dateLastFewMinutes: 'Ultimi minuti',
     dateLastHour: 'Ultima ora',
     dateThisEvening: 'Stasera',
@@ -3688,8 +3657,6 @@ export default {
     priceBreakdown: 'Dettaglio del prezzo',
     catalogPrice:
       'Nuovi computer: {{price}}. Il prezzo del tuo abbonamento resta invariato.',
-    proration:
-      'Aggiunto all’abbonamento del team, in proporzione al resto di questo periodo di fatturazione.',
     noCharge: 'Nessun costo aggiuntivo per l’abbonamento del team.',
     invoiceNote:
       'Addebiti ricorrenti attuali. Importi proporzionali, crediti e imposte possono modificare la prossima fattura.',
@@ -3767,18 +3734,7 @@ export default {
     updated: 'Lingua aggiornata',
     updateFailed: 'Impossibile aggiornare la lingua',
   },
-  settingsMobileApp: {
-    title: 'App mobile',
-    scanDescription: 'Scansiona il codice per avere Macro sul telefono.',
-    storeLinksDescription: 'Scarica Macro dal tuo store di app.',
-    appStoreDescription: 'Scarica Macro dall’App Store.',
-    googlePlayDescription: 'Scarica Macro da Google Play.',
-    phone: 'Telefono',
-    appStorePrompt: 'Scarica Macro sull’App Store',
-    googlePlayPrompt: 'Scarica Macro su Google Play',
-    copyLink: 'Copia link',
-    copyStoreLink: 'Copia link di {{store}}',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Team',
     groupBlocks: 'Blocchi',
@@ -3825,7 +3781,6 @@ export default {
       'Nessuna impostazione trovata. Prova «firma», «tema» o «calendario».',
     backToSettings: 'Torna alle impostazioni',
     closeSettings: 'Chiudi impostazioni',
-    goToTab: 'Vai alla scheda impostazioni {{number}}',
     editProfile: 'Modifica profilo',
     logOut: 'Esci',
     yourAccount: 'Il tuo account',
@@ -3912,27 +3867,15 @@ export default {
     runCreated: 'Creata',
   },
   suggestions: {
-    toDo: 'Da fare',
-    suggestionsTitle: 'Suggerimenti',
-    running: 'In esecuzione',
-    doneToday: 'Completati oggi',
-    earlierToday: {
-      one: '{{count}} prima oggi',
-      many: '{{count}} prima oggi',
-      other: '{{count}} prima oggi',
-    },
     badgeRunning: 'In esecuzione',
     badgeFailed: 'Non riuscito',
     run: 'Esegui',
     runAgain: 'Riprova',
-    viewProgress: 'Mostra',
     openItem: 'Apri',
     openDraft: 'Apri bozza',
     turnOn: 'Attiva',
-    review: 'Controlla',
     markDone: 'Segna come completato',
     markDoneSuggestion: 'Segna «{{title}}» come completato',
-    doneOnReply: 'Completato quando rispondi',
     dismiss: 'Ignora',
     dismissSuggestion: 'Ignora «{{title}}»',
     undoFailed:
@@ -3989,9 +3932,6 @@ export default {
     refreshCooldown:
       'I suggerimenti possono essere aggiornati una volta all’ora.',
     refreshFailed: 'Impossibile aggiornare. Riprova.',
-    emptyTitle: 'Per oggi è tutto a posto',
-    emptyBody:
-      'Non c’è nulla in attesa. I nuovi suggerimenti appaiono qui man mano che arrivano email e messaggi.',
     topPriorities: 'Le tue priorità principali',
     allInForYou: 'Tutto in Per te',
     today: 'Oggi',
@@ -4029,10 +3969,7 @@ export default {
   teamAgents: {
     inviteTitle: 'Invita un agente',
     agent: 'Agente',
-    intro:
-      'Un agente è un membro del tuo team con un proprio computer Macro. Gli parli in un messaggio diretto o in un canale, come con chiunque altro.',
     name: 'Nome',
-    namePlaceholder: 'Ada',
     tooLong: {
       one: 'Usa al massimo {{count}} carattere',
       many: 'Usa al massimo {{count}} di caratteri',
@@ -4057,29 +3994,11 @@ export default {
     voiceSaveFailed:
       'Impossibile salvare la voce. La tua scelta resta selezionata; riprova.',
     computer: 'Computer',
-    computerHint:
-      'Un computer tutto suo, sempre attivo. La sua postazione è inclusa.',
-    loadingSizes: 'Caricamento delle dimensioni dei computer…',
     sizesFailed: 'Impossibile caricare le dimensioni dei computer.',
     tryAgain: 'Riprova',
     nameRequired: 'Dai un nome al tuo agente per continuare.',
-    nameSuggestions: 'Prova',
-    comesLater:
-      'Immagine, voce e ruolo verranno dopo. {{name}} ti chiederà di cosa occuparsi appena sarà online.',
-    comesLaterUnnamed:
-      'Immagine, voce e ruolo verranno dopo. Ti chiederà di cosa occuparsi appena sarà online.',
-    add: 'Aggiungi {{name}}',
-    addPriced: 'Aggiungi {{name}} · {{price}}',
-    adding: 'Aggiunta di {{name}}…',
-    yourAgent: 'Il tuo agente',
-    addCaption:
-      '{{name}} riceve un proprio account e un proprio computer, e sarà online in un paio di secondi. Ti saluterà per primo; da lì digli cosa fare.',
-    addingCaption: 'Avvio di {{name}}…',
-    tryAgainPriced: 'Riprova · {{price}}',
     declined:
       'La tua carta è stata rifiutata. Non è stato addebitato nulla e non è stato configurato nulla. Aggiorna la carta oppure riprova se la tua banca l’ha sbloccata.',
-    declinedCaption:
-      'Riprova addebita di nuovo la carta registrata. Nome e dimensione vengono mantenuti.',
     updateCard: 'Aggiorna carta',
     noRoom:
       'Al momento non c’è spazio per un computer {{size}}. Non è stato addebitato nulla. Scegli un’altra dimensione.',
@@ -4087,8 +4006,6 @@ export default {
       '{{name}} non si è avviato sul suo computer. Riprova lo avvia di nuovo sullo stesso computer, senza ulteriori addebiti.',
     refunded:
       '{{name}} non si è avviato di nuovo. L’addebito è stato annullato e il computer rilasciato. Riprova ne avvia uno nuovo, senza addebiti doppi.',
-    retryStart: 'Riprova',
-    retryCaption: 'Riprova mantiene nome e dimensione.',
     inviteInProgress:
       'Questo agente è ancora in fase di aggiunta. Attendi un momento.',
     noSizeForSale: 'Al momento nessuna dimensione di computer è in vendita.',
@@ -4112,11 +4029,9 @@ export default {
     retrySetup: 'Riprova',
     retryFailed:
       'Impossibile riprovare la configurazione di {{name}}. Riprova.',
-    readyNotice: '{{name}} è pronto',
     readyNoticeBody: 'Scrivi a {{name}} per iniziare.',
     failedNotice: 'Impossibile configurare {{name}}',
     failedNoticeBody: 'Riprova dalla riga di {{name}} in Membri.',
-    messageAgent: 'Scrivi a {{name}}',
     openDirectMessageFailed: 'Impossibile aprire la conversazione. Riprova.',
     connectClaude: 'Collega piano Claude',
     reconnectClaude: 'Ricollega piano Claude',
@@ -4281,13 +4196,11 @@ export default {
     folders: 'Cartelle',
     myTasks: 'Le mie attività',
     allTasks: 'Tutte le attività',
-    createdByMe: 'Create da me',
     projects: 'Progetti',
     myProjects: 'I miei progetti',
     allProjects: 'Tutti i progetti',
     taskViews: 'Viste attività',
     projectViews: 'Viste progetti',
-    projectsCreatedByMe: 'Progetti creati da me',
     newProject: 'Nuovo progetto',
     recent: 'Recenti',
     people: 'Persone',

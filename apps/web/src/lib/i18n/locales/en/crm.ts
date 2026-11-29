@@ -219,6 +219,7 @@ export default {
     'This contact or company is no longer available to edit.',
   contactEditInvalid:
     'This change is unavailable. Check the value and try again.',
+  saveContact: 'Save',
   phoneNumbers: 'Phone numbers',
   phoneNumbersDescription:
     'Calls from these numbers are linked to this contact.',

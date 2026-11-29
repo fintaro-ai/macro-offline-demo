@@ -809,7 +809,6 @@ export default {
     peopleUnavailable: '无法加载人员',
     delete: '删除',
     rename: '重命名',
-    more: '更多',
     search: '搜索',
     selectItem: '选择项目',
     unread: '未读',
@@ -878,8 +877,6 @@ export default {
     completeSignIn: '完成登录',
     claudeSignedIn: '已使用 Claude 登录',
     claudeNotSignedIn: 'Claude：未登录',
-    claudeSharedAccount:
-      '使用此电脑的所有人都可以使用此登录。你可以随时在 claude.ai 设置中撤销。',
     claudeCredits: 'Claude：Macro 额度',
     buying: '正在购买',
     standard: '标准',
@@ -952,7 +949,6 @@ export default {
     name: '名称',
     sizeTitle: '获取 Macro 电脑',
     buy: '购买',
-    buyReadyHeadsUp: '几秒钟后即可就绪，并显示在团队其他电脑的列表中。',
     gettingIt: '正在获取你的电脑…',
     tryAgainPriced: '重试 · {{price}}',
     updateCard: '更新银行卡',
@@ -1387,10 +1383,6 @@ export default {
     policySelected: '主邮箱 · 按规则选择',
     policyAll: '主邮箱 · 所有符合条件的邮件',
     policyOff: '主邮箱 · 共享已关闭',
-    policySelectedDescription:
-      '共享与规则匹配的完整邮件串。人员和公司规则以其当前记录为准。排除项始终生效。',
-    policyAllDescription:
-      '共享所有符合条件的过往和未来邮件。你的排除项仍然生效。',
     policyRuleDescription:
       '只要任一规则匹配，邮件串就会被包含。私密邮件串和黑名单优先。',
     policyDomain: '域名',
@@ -1541,11 +1533,8 @@ export default {
     addEmail: '添加邮箱',
     manageContactEmail: '{{email}} 的邮箱选项',
     primaryEmail: '主要',
-    primaryContactEmail: '{{email}}（主要）',
     makePrimaryContactEmail: '设为主要',
     removeContactEmail: '移除',
-    contactEmailLinksCompany: '此地址将联系人与其公司关联，因此无法移除。',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: '保存',
     savingContact: '正在保存…',
     cancel: '取消',
@@ -1559,10 +1548,7 @@ export default {
     removeCompanyTitle: '从此联系人中移除公司？',
     removeCompanyBody:
       '联系人及其邮件历史和讨论都会保留，但它将不再显示在此公司下。',
-    removeCompanyPermanent:
-      '其主要邮箱不是个人地址，因此无法在此处重新关联到公司。',
     contactCompanyLinkedByEmail: '通过此公司域名下的邮箱地址关联。',
-    goToCompany: '前往公司',
     searchCompanies: '搜索公司…',
     contactEditFailed: '无法保存此更改，请重试。',
     contactEmailConflict: '此邮箱已关联到此团队中的另一个联系人。',
@@ -1657,8 +1643,6 @@ export default {
       '这些域名会从所有人的 CRM 邮件贡献中排除。任何成员都可以添加域名；只有管理员可以移除。',
     privacyPersonalDescription:
       '这些域名会从你的贡献中排除。队友仍可贡献其同一对话的副本。',
-    privacyDomainDescription:
-      '包含子域名。被屏蔽的参与者会使整个邮件串被排除。已有的公司仍然可见。',
     privacyNoDomains: '没有屏蔽任何域名。',
     privacyRemove: '移除',
     privacyRemoveDomain: '移除 {{domain}}',
@@ -1674,11 +1658,7 @@ export default {
     privacyLoading: '正在加载邮件设置…',
     privacyRetry: '重试',
     privacyContributionTitle: '你的邮件贡献',
-    privacyAvailability:
-      '你团队中的所有人都可以使用 CRM 和管理公司，无需共享自己的邮件。',
     privacyConnect: '请先连接你的邮箱',
-    privacyShared: '你符合条件的邮件已与团队共享。',
-    privacyNotShared: '你的邮件未向 CRM 贡献。',
     privacyOn: '共享已开启',
     privacyOff: '共享已关闭',
     privacyConsentDescription:
@@ -1759,8 +1739,6 @@ export default {
     itemCount: {
       other: '{{count}} 项',
     },
-    chartTitle: '按{{label}}统计的{{values}}',
-    chartTitleSplit: '按{{label}}和{{split}}统计的{{values}}',
     chartOther: '其他',
     chartOtherTip: {
       other: '其他（{{count}} 个类别）',
@@ -2007,40 +1985,23 @@ export default {
       other: '已丢弃 {{count}} 份草稿',
     },
     toastDiscardDraftFailed: '丢弃草稿失败',
-    toastPropertySet: {
-      other: '已为 {{count}} 项设置 {{property}}',
-    },
     toastAddedToFavorites: '已添加到收藏',
     toastAddedCountToFavorites: {
       other: '已将 {{count}} 项添加到收藏',
     },
-    toastAddedSomeToFavorites: {
-      other:
-        '已将 {{count}} 项中的 {{succeeded}} 项添加到收藏；{{failed}} 项失败',
-    },
     toastRemovedFromFavorites: '已从收藏中移除',
     toastRemovedCountFromFavorites: {
       other: '已从收藏中移除 {{count}} 项',
-    },
-    toastRemovedSomeFromFavorites: {
-      other:
-        '已从收藏中移除 {{count}} 项中的 {{succeeded}} 项；{{failed}} 项失败',
     },
     toastFavoritesUpdateFailed: '更新收藏失败',
     toastMuted: '已静音通知',
     toastMutedCount: {
       other: '已静音 {{count}} 项的通知',
     },
-    toastMutedSome: {
-      other: '已静音 {{count}} 项中的 {{succeeded}} 项；{{failed}} 项失败',
-    },
     toastMuteFailed: '静音通知失败',
     toastUnmuted: '已取消静音通知',
     toastUnmutedCount: {
       other: '已取消静音 {{count}} 项的通知',
-    },
-    toastUnmutedSome: {
-      other: '已取消静音 {{count}} 项中的 {{succeeded}} 项；{{failed}} 项失败',
     },
     toastUnmuteFailed: '取消静音通知失败',
     toastMentionsOnly: '仅在 @提及 时通知你',
@@ -2049,13 +2010,6 @@ export default {
     toastMarkedDone: '已标记为已完成',
     toastMarkedDoneCount: {
       other: '已将 {{count}} 项标记为已完成',
-    },
-    toastMarkedDonePartial: {
-      other: '已将 {{count}} 项中的 {{completed}} 项标记为已完成',
-    },
-    toastMarkedDonePartialUnsaved: {
-      other:
-        '已将 {{count}} 项中的 {{completed}} 项标记为已完成。部分更改未能保存。',
     },
     toastMarkedDoneNotificationsUnsaved: {
       other: '已将 {{count}} 项标记为已完成，但其通知未能清除。',
@@ -2066,9 +2020,6 @@ export default {
     toastMarkedNotDone: '已标记为未完成',
     toastMarkedNotDoneCount: {
       other: '已将 {{count}} 项标记为未完成',
-    },
-    toastMarkedNotDonePartial: {
-      other: '已将 {{count}} 项中的 {{accepted}} 项标记为未完成',
     },
     toastMarkNotDoneFailed: '标记为未完成失败',
     toastCountNotRestored: {
@@ -2173,9 +2124,6 @@ export default {
       other: '删除 {{count}} 个项目',
     },
     deleteProjectsFailed: '无法删除，请重试。',
-    deleteProjectsPartlyFailed: {
-      other: '已删除 {{count}} 个中的 {{deleted}} 个，其余未能删除。',
-    },
     turnOnWideMode: '开启宽屏模式',
     turnOffWideMode: '关闭宽屏模式',
     showHtmlCode: '显示代码',
@@ -2470,7 +2418,6 @@ export default {
     },
     showImports: '显示导入',
     hideImports: '隐藏导入',
-    openImport: '打开 {{source}} 导入',
     dismissImport: '关闭 {{source}} 导入',
     scanningPages: {
       other: '正在扫描 {{count}} 个页面',
@@ -2628,23 +2575,18 @@ export default {
     manyUnreadNotifications: {
       other: '超过 {{count}} 条未读通知',
     },
-    unseenItems: {
-      other: '{{count}} 个未查看的项目',
-    },
     activeCall: '通话中',
     returnToCall: '返回通话',
     nextMeeting: '下一场会议：{{time}}',
     more: '更多',
     moreOptions: '更多选项',
     create: '新建',
-    getMobileApp: '获取移动应用',
     help: '帮助',
     helpMessage: '联系支持团队',
     helpCall: '预约通话',
     helpEmail: '发送邮件至 {{email}}',
     downloads: '下载',
     signedInAs: '已登录为 {{name}}',
-    commandMenu: '命令菜单',
     customizeSidebar: '自定义侧边栏',
     customizeSidebarDescription:
       '选择要在侧边栏中显示的应用，拖动可调整顺序。首页始终位于最前。',
@@ -2745,7 +2687,6 @@ export default {
       '提及、回复、请求以及其他需要你处理的事项都会显示在这里。',
     noneSelectedTitle: '未选择通知',
     noneSelectedDescription: '选择一条通知即可在此查看。',
-    settings: '通知设置',
     dateLastFewMinutes: '最近几分钟',
     dateLastHour: '最近一小时',
     dateThisEvening: '今晚',
@@ -3258,9 +3199,6 @@ export default {
     deny: '拒绝',
     loadFailed: '无法加载访问权限列表，请重试。',
     writeFailed: '无法更改访问权限，请重试。',
-    shutDownTitle: {
-      other: '关闭 {{count}} 个智能体（{{names}}）？',
-    },
     shutDownBody: {
       other:
         '{{names}} 常驻于此电脑，需要此访问权限才能继续运行。移除后，这些智能体将被关闭，直到重新授予访问权限。',
@@ -3287,7 +3225,6 @@ export default {
   settingsBilling: {
     priceBreakdown: '价格明细',
     catalogPrice: '新电脑：{{price}}。你已订阅的价格保持不变。',
-    proration: '将计入你的团队订阅，并按本计费周期剩余时间按比例收费。',
     noCharge: '不会向你的团队订阅增加费用。',
     invoiceNote:
       '当前的周期性费用。按比例计费、抵扣额度和税费可能会改变你的下一张账单。',
@@ -3356,18 +3293,7 @@ export default {
     updated: '语言已更新',
     updateFailed: '无法更新语言',
   },
-  settingsMobileApp: {
-    title: '移动应用',
-    scanDescription: '扫描二维码，在手机上获取 Macro。',
-    storeLinksDescription: '从你的应用商店下载 Macro。',
-    appStoreDescription: '从 App Store 下载 Macro。',
-    googlePlayDescription: '从 Google Play 下载 Macro。',
-    phone: '手机',
-    appStorePrompt: '在 App Store 下载 Macro',
-    googlePlayPrompt: '在 Google Play 获取 Macro',
-    copyLink: '复制链接',
-    copyStoreLink: '复制 {{store}} 链接',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: '团队',
     groupBlocks: '应用',
@@ -3411,7 +3337,6 @@ export default {
     searchNoResults: '未找到设置。试试“签名”“主题”或“日历”。',
     backToSettings: '返回设置',
     closeSettings: '关闭设置',
-    goToTab: '前往设置标签页 {{number}}',
     editProfile: '编辑个人资料',
     logOut: '退出登录',
     yourAccount: '我的账号',
@@ -3490,25 +3415,15 @@ export default {
     runCreated: '已创建',
   },
   suggestions: {
-    toDo: '待办',
-    suggestionsTitle: '建议',
-    running: '运行中',
-    doneToday: '今日已完成',
-    earlierToday: {
-      other: '今天早些时候 {{count}} 项',
-    },
     badgeRunning: '运行中',
     badgeFailed: '失败',
     run: '运行',
     runAgain: '重试',
-    viewProgress: '查看',
     openItem: '打开',
     openDraft: '打开草稿',
     turnOn: '开启',
-    review: '查看',
     markDone: '标记为已完成',
     markDoneSuggestion: '将“{{title}}”标记为已完成',
-    doneOnReply: '回复后即完成',
     dismiss: '忽略',
     dismissSuggestion: '忽略“{{title}}”',
     undoFailed: '无法撤销，可能已来不及恢复。',
@@ -3551,8 +3466,6 @@ export default {
     refreshAvailableAt: '{{time}} 可用',
     refreshCooldown: '建议每小时只能刷新一次。',
     refreshFailed: '无法刷新，请重试。',
-    emptyTitle: '今天没有待处理的事项',
-    emptyBody: '目前没有待处理的内容。收到邮件和消息后，新的建议会显示在这里。',
     topPriorities: '你的首要事项',
     allInForYou: '在“为你推荐”中查看全部',
     today: '今天',
@@ -3588,10 +3501,7 @@ export default {
   teamAgents: {
     inviteTitle: '邀请智能体',
     agent: '智能体',
-    intro:
-      '智能体是你团队中的一名成员，拥有自己的 Macro 电脑。你可以像与其他人一样，在私信或频道中与它交谈。',
     name: '名称',
-    namePlaceholder: 'Ada',
     tooLong: {
       other: '最多使用 {{count}} 个字符',
     },
@@ -3613,35 +3523,17 @@ export default {
     voiceInvalid: '该声音不可用，请选择其他声音。',
     voiceSaveFailed: '无法保存声音。你的选择仍处于选中状态，请重试。',
     computer: '电脑',
-    computerHint: '拥有自己的电脑，始终在线。已包含其席位。',
-    loadingSizes: '正在加载电脑规格…',
     sizesFailed: '无法加载电脑规格。',
     tryAgain: '重试',
     nameRequired: '为你的智能体命名后才能继续。',
-    nameSuggestions: '试试',
-    comesLater:
-      '头像、声音和角色稍后再设置。{{name}} 上线后会问你要处理什么工作。',
-    comesLaterUnnamed:
-      '头像、声音和角色稍后再设置。它上线后会问你要处理什么工作。',
-    add: '添加 {{name}}',
-    addPriced: '添加 {{name}} · {{price}}',
-    adding: '正在添加 {{name}}…',
-    yourAgent: '你的智能体',
-    addCaption:
-      '{{name}} 会获得自己的账号和电脑，几秒钟后即可上线。它会先打招呼，之后你再告诉它要做什么。',
-    addingCaption: '正在启动 {{name}}…',
-    tryAgainPriced: '重试 · {{price}}',
     declined:
       '你的银行卡被拒。未扣款，也未进行任何设置。请更新银行卡，或在银行放行后重试。',
-    declinedCaption: '重试会再次从已存档的银行卡扣款。名称和规格会保留。',
     updateCard: '更新银行卡',
     noRoom: '目前没有空间容纳{{size}}规格的电脑。未扣款。请选择其他规格。',
     notStarted:
       '{{name}} 未能在其电脑上启动。重试会在同一台电脑上重新启动它，不会再次收费。',
     refunded:
       '{{name}} 未能再次启动。费用已撤销，电脑已释放。重试会启动一台新电脑，不会重复收费。',
-    retryStart: '重试',
-    retryCaption: '重试会保留名称和规格。',
     inviteInProgress: '此智能体仍在添加中，请稍候。',
     noSizeForSale: '目前没有在售的电脑规格。',
     invalid: '请检查名称、职责描述和性格。',
@@ -3660,11 +3552,9 @@ export default {
     statusNotRunning: '未运行',
     retrySetup: '重试',
     retryFailed: '无法重试设置 {{name}}，请再试一次。',
-    readyNotice: '{{name}} 已就绪',
     readyNoticeBody: '给 {{name}} 发消息即可开始。',
     failedNotice: '无法设置 {{name}}',
     failedNoticeBody: '请在“成员”中 {{name}} 所在行重试。',
-    messageAgent: '给 {{name}} 发消息',
     openDirectMessageFailed: '无法打开对话，请重试。',
     connectClaude: '连接 Claude 套餐',
     reconnectClaude: '重新连接 Claude 套餐',
@@ -3811,13 +3701,11 @@ export default {
     folders: '文件夹',
     myTasks: '我的任务',
     allTasks: '所有任务',
-    createdByMe: '我创建的',
     projects: '项目',
     myProjects: '我的项目',
     allProjects: '所有项目',
     taskViews: '任务视图',
     projectViews: '项目视图',
-    projectsCreatedByMe: '我创建的项目',
     newProject: '新建项目',
     recent: '最近',
     people: '人员',

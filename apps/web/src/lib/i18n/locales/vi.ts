@@ -830,7 +830,6 @@ export default {
     peopleUnavailable: 'Không thể tải danh sách người',
     delete: 'Xóa',
     rename: 'Đổi tên',
-    more: 'Thêm',
     search: 'Tìm kiếm',
     selectItem: 'Chọn mục',
     unread: 'Chưa đọc',
@@ -911,8 +910,6 @@ export default {
     completeSignIn: 'Hoàn tất đăng nhập',
     claudeSignedIn: 'Đã đăng nhập bằng Claude',
     claudeNotSignedIn: 'Claude: chưa đăng nhập',
-    claudeSharedAccount:
-      'Mọi người dùng máy tính này đều có thể dùng thông tin đăng nhập này. Bạn có thể thu hồi bất cứ lúc nào trong cài đặt claude.ai.',
     claudeCredits: 'Claude: tín dụng Macro',
     buying: 'Đang mua',
     standard: 'Tiêu chuẩn',
@@ -989,8 +986,6 @@ export default {
     name: 'Tên',
     sizeTitle: 'Nhận máy tính Macro',
     buy: 'Mua',
-    buyReadyHeadsUp:
-      'Máy tính sẽ sẵn sàng sau vài giây, trong danh sách cùng các máy tính khác của nhóm.',
     gettingIt: 'Đang chuẩn bị máy tính của bạn…',
     tryAgainPriced: 'Thử lại · {{price}}',
     updateCard: 'Cập nhật thẻ',
@@ -1459,10 +1454,6 @@ export default {
     policySelected: 'Hộp thư chính · Chọn theo quy tắc',
     policyAll: 'Hộp thư chính · Mọi thư đủ điều kiện',
     policyOff: 'Hộp thư chính · Tắt chia sẻ',
-    policySelectedDescription:
-      'Chia sẻ toàn bộ chuỗi thư khớp với quy tắc của bạn. Quy tắc theo người và công ty bám theo bản ghi hiện tại. Các loại trừ luôn được áp dụng.',
-    policyAllDescription:
-      'Mọi email đủ điều kiện trong quá khứ và tương lai đều được chia sẻ. Các loại trừ của bạn vẫn được áp dụng.',
     policyRuleDescription:
       'Một chuỗi thư được đưa vào nếu khớp bất kỳ quy tắc nào. Chuỗi thư riêng tư và danh sách chặn được ưu tiên.',
     policyDomain: 'Tên miền',
@@ -1626,12 +1617,8 @@ export default {
     addEmail: 'Thêm email',
     manageContactEmail: 'Tùy chọn email cho {{email}}',
     primaryEmail: 'Chính',
-    primaryContactEmail: '{{email}} (chính)',
     makePrimaryContactEmail: 'Đặt làm chính',
     removeContactEmail: 'Xóa',
-    contactEmailLinksCompany:
-      'Địa chỉ này liên kết liên hệ với công ty của họ, nên không thể xóa.',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: 'Lưu',
     savingContact: 'Đang lưu…',
     cancel: 'Hủy',
@@ -1645,11 +1632,8 @@ export default {
     removeCompanyTitle: 'Gỡ công ty khỏi liên hệ này?',
     removeCompanyBody:
       'Liên hệ, lịch sử email và các thảo luận vẫn được giữ. Liên hệ sẽ không còn xuất hiện trong công ty này.',
-    removeCompanyPermanent:
-      'Email chính của liên hệ không phải địa chỉ cá nhân, nên không thể liên kết lại với công ty từ đây.',
     contactCompanyLinkedByEmail:
       'Được liên kết qua một địa chỉ email thuộc tên miền của công ty này.',
-    goToCompany: 'Đi tới công ty',
     searchCompanies: 'Tìm công ty…',
     contactEditFailed: 'Không thể lưu thay đổi này. Hãy thử lại.',
     contactEmailConflict:
@@ -1755,8 +1739,6 @@ export default {
       'Các tên miền này bị loại khỏi email CRM mà mọi người đóng góp. Thành viên nào cũng có thể thêm tên miền; chỉ quản trị viên mới có thể xóa.',
     privacyPersonalDescription:
       'Các tên miền này bị loại khỏi phần đóng góp của bạn. Đồng đội vẫn có thể đóng góp bản sao của cùng cuộc trao đổi.',
-    privacyDomainDescription:
-      'Bao gồm cả tên miền con. Một người tham gia bị chặn sẽ loại trừ toàn bộ chuỗi thư. Công ty hiện có vẫn hiển thị.',
     privacyNoDomains: 'Không có tên miền nào bị chặn.',
     privacyRemove: 'Xóa',
     privacyRemoveDomain: 'Xóa {{domain}}',
@@ -1772,11 +1754,7 @@ export default {
     privacyLoading: 'Đang tải cài đặt email…',
     privacyRetry: 'Thử lại',
     privacyContributionTitle: 'Đóng góp email của bạn',
-    privacyAvailability:
-      'Mọi người trong nhóm đều có thể dùng CRM và quản lý công ty mà không cần chia sẻ email.',
     privacyConnect: 'Hãy kết nối email trước',
-    privacyShared: 'Email đủ điều kiện của bạn được chia sẻ với nhóm.',
-    privacyNotShared: 'Email của bạn không đóng góp cho CRM.',
     privacyOn: 'Đang chia sẻ',
     privacyOff: 'Tắt chia sẻ',
     privacyConsentDescription:
@@ -2582,7 +2560,6 @@ export default {
     },
     showImports: 'Hiện các lượt nhập',
     hideImports: 'Ẩn các lượt nhập',
-    openImport: 'Mở lượt nhập từ {{source}}',
     dismissImport: 'Bỏ qua lượt nhập từ {{source}}',
     scanningPages: {
       other: 'Đang quét {{count}} trang',
@@ -2743,23 +2720,18 @@ export default {
     manyUnreadNotifications: {
       other: 'Hơn {{count}} thông báo chưa đọc',
     },
-    unseenItems: {
-      other: '{{count}} mục chưa xem',
-    },
     activeCall: 'Cuộc gọi đang diễn ra',
     returnToCall: 'Quay lại cuộc gọi',
     nextMeeting: 'Cuộc họp tiếp theo: {{time}}',
     more: 'Thêm',
     moreOptions: 'Tùy chọn khác',
     create: 'Tạo',
-    getMobileApp: 'Tải ứng dụng di động',
     help: 'Trợ giúp',
     helpMessage: 'Nhắn tin cho bộ phận hỗ trợ',
     helpCall: 'Đặt lịch cuộc gọi',
     helpEmail: 'Gửi email đến {{email}}',
     downloads: 'Tải xuống',
     signedInAs: 'Đã đăng nhập với tên {{name}}',
-    commandMenu: 'Menu lệnh',
     customizeSidebar: 'Tùy chỉnh thanh bên',
     customizeSidebarDescription:
       'Chọn ứng dụng hiển thị trên thanh bên và kéo để sắp xếp lại. Trang chủ luôn ở đầu tiên.',
@@ -2861,7 +2833,6 @@ export default {
       'Lượt nhắc đến, trả lời, yêu cầu và mọi thứ khác cần bạn xử lý sẽ xuất hiện ở đây.',
     noneSelectedTitle: 'Chưa chọn thông báo',
     noneSelectedDescription: 'Chọn một thông báo để xem tại đây.',
-    settings: 'Cài đặt thông báo',
     dateLastFewMinutes: 'Vài phút trước',
     dateLastHour: 'Một giờ qua',
     dateThisEvening: 'Tối nay',
@@ -3384,9 +3355,6 @@ export default {
     deny: 'Từ chối',
     loadFailed: 'Không thể tải danh sách người có quyền truy cập. Hãy thử lại.',
     writeFailed: 'Không thể thay đổi quyền truy cập. Hãy thử lại.',
-    shutDownTitle: {
-      other: 'Tắt {{count}} tác nhân: {{names}}?',
-    },
     shutDownBody: {
       other:
         '{{names}} thường trú trên máy tính này và cần quyền truy cập này để tiếp tục chạy. Gỡ quyền sẽ tắt các tác nhân này cho đến khi được cấp lại quyền.',
@@ -3415,8 +3383,6 @@ export default {
     priceBreakdown: 'Chi tiết giá',
     catalogPrice:
       'Máy tính mới: {{price}}. Giá bạn đã đăng ký vẫn được giữ nguyên.',
-    proration:
-      'Được thêm vào gói đăng ký của nhóm, tính theo tỷ lệ cho phần còn lại của kỳ thanh toán này.',
     noCharge: 'Không có khoản phí nào được thêm vào gói đăng ký của nhóm.',
     invoiceNote:
       'Các khoản phí định kỳ hiện tại. Phí theo tỷ lệ, tín dụng và thuế có thể làm thay đổi hóa đơn tiếp theo.',
@@ -3488,18 +3454,7 @@ export default {
     updated: 'Đã cập nhật ngôn ngữ',
     updateFailed: 'Không thể cập nhật ngôn ngữ',
   },
-  settingsMobileApp: {
-    title: 'Ứng dụng di động',
-    scanDescription: 'Quét mã để cài Macro trên điện thoại.',
-    storeLinksDescription: 'Tải Macro từ cửa hàng ứng dụng.',
-    appStoreDescription: 'Tải Macro từ App Store.',
-    googlePlayDescription: 'Tải Macro từ Google Play.',
-    phone: 'Điện thoại',
-    appStorePrompt: 'Tải Macro trên App Store',
-    googlePlayPrompt: 'Tải Macro trên Google Play',
-    copyLink: 'Sao chép liên kết',
-    copyStoreLink: 'Sao chép liên kết {{store}}',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Nhóm',
     groupBlocks: 'Khối',
@@ -3544,7 +3499,6 @@ export default {
       'Không tìm thấy cài đặt nào. Hãy thử “chữ ký”, “giao diện” hoặc “lịch”.',
     backToSettings: 'Quay lại cài đặt',
     closeSettings: 'Đóng cài đặt',
-    goToTab: 'Đi tới thẻ cài đặt {{number}}',
     editProfile: 'Chỉnh sửa hồ sơ',
     logOut: 'Đăng xuất',
     yourAccount: 'Tài khoản của bạn',
@@ -3623,25 +3577,15 @@ export default {
     runCreated: 'Đã tạo',
   },
   suggestions: {
-    toDo: 'Cần làm',
-    suggestionsTitle: 'Đề xuất',
-    running: 'Đang chạy',
-    doneToday: 'Đã xong hôm nay',
-    earlierToday: {
-      other: '{{count}} mục trước đó hôm nay',
-    },
     badgeRunning: 'Đang chạy',
     badgeFailed: 'Thất bại',
     run: 'Chạy',
     runAgain: 'Thử lại',
-    viewProgress: 'Xem',
     openItem: 'Mở',
     openDraft: 'Mở bản nháp',
     turnOn: 'Bật',
-    review: 'Xem lại',
     markDone: 'Đánh dấu là xong',
     markDoneSuggestion: 'Đánh dấu “{{title}}” là xong',
-    doneOnReply: 'Xong khi bạn trả lời',
     dismiss: 'Bỏ qua',
     dismissSuggestion: 'Bỏ qua “{{title}}”',
     undoFailed: 'Không thể hoàn tác. Có thể đã quá muộn để khôi phục mục này.',
@@ -3686,9 +3630,6 @@ export default {
     refreshAvailableAt: 'Khả dụng lúc {{time}}',
     refreshCooldown: 'Đề xuất có thể làm mới mỗi giờ một lần.',
     refreshFailed: 'Không thể làm mới. Hãy thử lại.',
-    emptyTitle: 'Hôm nay bạn đã xong hết việc',
-    emptyBody:
-      'Không có gì đang chờ. Đề xuất mới sẽ xuất hiện ở đây khi có thư và tin nhắn đến.',
     topPriorities: 'Ưu tiên hàng đầu của bạn',
     allInForYou: 'Xem tất cả trong Dành cho bạn',
     today: 'Hôm nay',
@@ -3724,10 +3665,7 @@ export default {
   teamAgents: {
     inviteTitle: 'Mời tác nhân',
     agent: 'Tác nhân',
-    intro:
-      'Tác nhân là một thành viên trong nhóm có máy tính Macro riêng. Bạn trò chuyện với tác nhân trong tin nhắn trực tiếp hoặc trong kênh, như với bất kỳ ai khác.',
     name: 'Tên',
-    namePlaceholder: 'Ada',
     tooLong: {
       other: 'Dùng tối đa {{count}} ký tự',
     },
@@ -3750,28 +3688,11 @@ export default {
     voiceSaveFailed:
       'Không thể lưu giọng nói. Lựa chọn của bạn vẫn được giữ; hãy thử lại.',
     computer: 'Máy tính',
-    computerHint: 'Máy tính riêng, luôn bật. Đã bao gồm chỗ của tác nhân.',
-    loadingSizes: 'Đang tải kích thước máy tính…',
     sizesFailed: 'Không thể tải kích thước máy tính.',
     tryAgain: 'Thử lại',
     nameRequired: 'Hãy đặt tên cho tác nhân để tiếp tục.',
-    nameSuggestions: 'Gợi ý',
-    comesLater:
-      'Ảnh, giọng nói và vai trò sẽ thiết lập sau. {{name}} sẽ hỏi bạn cần làm gì khi đã trực tuyến.',
-    comesLaterUnnamed:
-      'Ảnh, giọng nói và vai trò sẽ thiết lập sau. Tác nhân sẽ hỏi bạn cần làm gì khi đã trực tuyến.',
-    add: 'Thêm {{name}}',
-    addPriced: 'Thêm {{name}} · {{price}}',
-    adding: 'Đang thêm {{name}}…',
-    yourAgent: 'Tác nhân của bạn',
-    addCaption:
-      '{{name}} có tài khoản và máy tính riêng, và sẽ trực tuyến sau vài giây. Tác nhân sẽ chào trước; hãy giao việc từ đó.',
-    addingCaption: 'Đang khởi động {{name}}…',
-    tryAgainPriced: 'Thử lại · {{price}}',
     declined:
       'Thẻ của bạn đã bị từ chối. Bạn không bị tính phí và chưa có gì được thiết lập. Hãy cập nhật thẻ, hoặc thử lại nếu ngân hàng đã chấp thuận.',
-    declinedCaption:
-      'Thử lại sẽ tính phí thẻ đã lưu thêm một lần nữa. Tên và kích thước được giữ nguyên.',
     updateCard: 'Cập nhật thẻ',
     noRoom:
       'Hiện không còn chỗ cho máy tính {{size}}. Bạn không bị tính phí. Hãy chọn kích thước khác.',
@@ -3779,8 +3700,6 @@ export default {
       '{{name}} chưa khởi động được trên máy tính. Thử lại sẽ khởi động lại trên cùng máy tính; bạn không bị tính phí thêm.',
     refunded:
       '{{name}} vẫn không khởi động được. Khoản phí đã được hoàn lại và máy tính đã được giải phóng. Thử lại sẽ khởi tạo máy mới; bạn không bị tính phí hai lần.',
-    retryStart: 'Thử lại',
-    retryCaption: 'Thử lại sẽ giữ nguyên tên và kích thước.',
     inviteInProgress: 'Tác nhân này vẫn đang được thêm. Hãy chờ một lát.',
     noSizeForSale: 'Hiện không có kích thước máy tính nào được bán.',
     invalid: 'Hãy kiểm tra tên, mô tả công việc và tính cách.',
@@ -3800,11 +3719,9 @@ export default {
     statusNotRunning: 'Không chạy',
     retrySetup: 'Thử lại',
     retryFailed: 'Không thể thử thiết lập lại {{name}}. Hãy thử lại.',
-    readyNotice: '{{name}} đã sẵn sàng',
     readyNoticeBody: 'Nhắn tin cho {{name}} để bắt đầu.',
     failedNotice: 'Không thể thiết lập {{name}}',
     failedNoticeBody: 'Thử lại từ hàng của {{name}} trong Thành viên.',
-    messageAgent: 'Nhắn tin cho {{name}}',
     openDirectMessageFailed: 'Không thể mở cuộc trò chuyện. Hãy thử lại.',
     connectClaude: 'Kết nối gói Claude',
     reconnectClaude: 'Kết nối lại gói Claude',
@@ -3970,13 +3887,11 @@ export default {
     folders: 'Thư mục',
     myTasks: 'Việc của tôi',
     allTasks: 'Tất cả công việc',
-    createdByMe: 'Do tôi tạo',
     projects: 'Dự án',
     myProjects: 'Dự án của tôi',
     allProjects: 'Tất cả dự án',
     taskViews: 'Chế độ xem công việc',
     projectViews: 'Chế độ xem dự án',
-    projectsCreatedByMe: 'Dự án do tôi tạo',
     newProject: 'Dự án mới',
     recent: 'Gần đây',
     people: 'Mọi người',

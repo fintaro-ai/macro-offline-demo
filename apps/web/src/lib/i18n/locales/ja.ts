@@ -804,9 +804,6 @@ export default {
     emptyTags: 'まだタグは追加されていません',
     progressNoTasks: 'タスクなし',
     progressAllDone: 'すべて完了',
-    progressTasksDone: {
-      other: '{{count}}件中{{completed}}件完了',
-    },
     dropToAdd: 'ドロップして追加',
     addingItem: '項目を追加中…',
     cannotAddDraggedItem: 'この項目は追加できません',
@@ -833,7 +830,6 @@ export default {
     peopleUnavailable: 'ユーザーを読み込めませんでした',
     delete: '削除',
     rename: '名前を変更',
-    more: 'その他',
     search: '検索',
     selectItem: '項目を選択',
     unread: '未読',
@@ -920,8 +916,6 @@ export default {
     completeSignIn: 'ログインを完了',
     claudeSignedIn: 'Claudeでログインしました',
     claudeNotSignedIn: 'Claude: 未ログイン',
-    claudeSharedAccount:
-      'このコンピューターを使用する全員がこのログインを使用できます。claude.aiの設定でいつでも取り消せます。',
     claudeCredits: 'Claude: Macroクレジット',
     buying: '購入中',
     standard: 'スタンダード',
@@ -998,8 +992,6 @@ export default {
     name: '名前',
     sizeTitle: 'Macroコンピューターを入手',
     buy: '購入',
-    buyReadyHeadsUp:
-      '数秒で準備が整い、チームの他のコンピューターと一緒に一覧に表示されます。',
     gettingIt: 'コンピューターを準備中…',
     tryAgainPriced: '再試行 · {{price}}',
     updateCard: 'カードを更新',
@@ -1469,10 +1461,6 @@ export default {
     policySelected: 'メインのメールボックス · ルールで選択',
     policyAll: 'メインのメールボックス · 対象のすべてのメール',
     policyOff: 'メインのメールボックス · 共有オフ',
-    policySelectedDescription:
-      'ルールに一致するスレッド全体を共有します。ユーザーと会社のルールは現在のレコードに従います。除外設定は常に適用されます。',
-    policyAllDescription:
-      '過去と今後の対象となるすべてのメールが共有されます。除外設定は引き続き適用されます。',
     policyRuleDescription:
       'いずれかのルールに一致するスレッドが含まれます。非公開スレッドとブロックリストが優先されます。',
     policyDomain: 'ドメイン',
@@ -1638,12 +1626,8 @@ export default {
     addEmail: 'メールを追加',
     manageContactEmail: '{{email}}のメールオプション',
     primaryEmail: 'メイン',
-    primaryContactEmail: '{{email}}（メイン）',
     makePrimaryContactEmail: 'メインにする',
     removeContactEmail: '削除',
-    contactEmailLinksCompany:
-      'このアドレスは連絡先を会社に紐づけているため、削除できません。',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: '保存',
     savingContact: '保存中…',
     cancel: 'キャンセル',
@@ -1657,11 +1641,8 @@ export default {
     removeCompanyTitle: 'この連絡先から会社を削除しますか？',
     removeCompanyBody:
       '連絡先、メールの履歴、ディスカッションは保持されます。この会社の下には表示されなくなります。',
-    removeCompanyPermanent:
-      'メインのメールアドレスが個人用アドレスではないため、ここから再び会社に紐づけることはできません。',
     contactCompanyLinkedByEmail:
       'この会社のドメインのメールアドレスで紐づけられています。',
-    goToCompany: '会社に移動',
     searchCompanies: '会社を検索…',
     contactEditFailed:
       'この変更を保存できませんでした。もう一度お試しください。',
@@ -1767,8 +1748,6 @@ export default {
       'これらのドメインは、全員のCRMへのメール提供から除外されます。ドメインは誰でも追加できますが、削除できるのは管理者のみです。',
     privacyPersonalDescription:
       'これらのドメインは、あなたの提供から除外されます。チームメンバーは同じ会話の自分のコピーを引き続き提供できます。',
-    privacyDomainDescription:
-      'サブドメインも含まれます。ブロックされた参加者がいると、メールスレッド全体が除外されます。既存の会社は引き続き表示されます。',
     privacyNoDomains: 'ブロックされたドメインはありません。',
     privacyRemove: '削除',
     privacyRemoveDomain: '{{domain}}を削除',
@@ -1784,11 +1763,7 @@ export default {
     privacyLoading: 'メール設定を読み込み中…',
     privacyRetry: '再試行',
     privacyContributionTitle: 'あなたのメールの提供',
-    privacyAvailability:
-      'チーム全員が、メールを共有しなくてもCRMを使用して会社を管理できます。',
     privacyConnect: 'まずメールを接続してください',
-    privacyShared: '対象となるあなたのメールはチームと共有されています。',
-    privacyNotShared: 'あなたのメールはCRMに提供されていません。',
     privacyOn: '共有オン',
     privacyOff: '共有オフ',
     privacyConsentDescription:
@@ -1871,14 +1846,9 @@ export default {
     itemCount: {
       other: '{{count}}件の項目',
     },
-    chartTitle: '{{label}}別の{{values}}',
-    chartTitleSplit: '{{label}}と{{split}}別の{{values}}',
     chartOther: 'その他',
     chartOtherTip: {
       other: 'その他（{{count}}カテゴリ）',
-    },
-    chartOmitted: {
-      other: '{{column}}のない{{count}}件のレコードは表示されていません。',
     },
     chartNeedsColumns: 'グラフにはラベル列と数値列が必要です。',
     chartNoRecords: 'グラフにできる一致するレコードがありません。',
@@ -2127,42 +2097,23 @@ export default {
       other: '{{count}}件の下書きを破棄しました',
     },
     toastDiscardDraftFailed: '下書きを破棄できませんでした',
-    toastPropertySet: {
-      other: '{{count}}件の項目に{{property}}を設定しました',
-    },
     toastAddedToFavorites: 'お気に入りに追加しました',
     toastAddedCountToFavorites: {
       other: '{{count}}件の項目をお気に入りに追加しました',
     },
-    toastAddedSomeToFavorites: {
-      other:
-        '{{count}}件中{{succeeded}}件をお気に入りに追加しました。{{failed}}件は失敗しました',
-    },
     toastRemovedFromFavorites: 'お気に入りから削除しました',
     toastRemovedCountFromFavorites: {
       other: '{{count}}件の項目をお気に入りから削除しました',
-    },
-    toastRemovedSomeFromFavorites: {
-      other:
-        '{{count}}件中{{succeeded}}件をお気に入りから削除しました。{{failed}}件は失敗しました',
     },
     toastFavoritesUpdateFailed: 'お気に入りを更新できませんでした',
     toastMuted: '通知をミュートしました',
     toastMutedCount: {
       other: '{{count}}件の項目の通知をミュートしました',
     },
-    toastMutedSome: {
-      other:
-        '{{count}}件中{{succeeded}}件をミュートしました。{{failed}}件は失敗しました',
-    },
     toastMuteFailed: '通知をミュートできませんでした',
     toastUnmuted: '通知のミュートを解除しました',
     toastUnmutedCount: {
       other: '{{count}}件の項目の通知のミュートを解除しました',
-    },
-    toastUnmutedSome: {
-      other:
-        '{{count}}件中{{succeeded}}件のミュートを解除しました。{{failed}}件は失敗しました',
     },
     toastUnmuteFailed: '通知のミュートを解除できませんでした',
     toastMentionsOnly: '@メンションのみ通知します',
@@ -2171,13 +2122,6 @@ export default {
     toastMarkedDone: '完了にしました',
     toastMarkedDoneCount: {
       other: '{{count}}件の項目を完了にしました',
-    },
-    toastMarkedDonePartial: {
-      other: '{{count}}件中{{completed}}件を完了にしました',
-    },
-    toastMarkedDonePartialUnsaved: {
-      other:
-        '{{count}}件中{{completed}}件を完了にしました。一部の変更を保存できませんでした。',
     },
     toastMarkedDoneNotificationsUnsaved: {
       other:
@@ -2190,9 +2134,6 @@ export default {
     toastMarkedNotDone: '未完了にしました',
     toastMarkedNotDoneCount: {
       other: '{{count}}件の項目を未完了にしました',
-    },
-    toastMarkedNotDonePartial: {
-      other: '{{count}}件中{{accepted}}件を未完了にしました',
     },
     toastMarkNotDoneFailed: '未完了にできませんでした',
     toastCountNotRestored: {
@@ -2300,10 +2241,6 @@ export default {
       other: '{{count}}件のプロジェクトを削除',
     },
     deleteProjectsFailed: '削除できませんでした。もう一度お試しください。',
-    deleteProjectsPartlyFailed: {
-      other:
-        '{{count}}件中{{deleted}}件を削除しました。残りは削除できませんでした。',
-    },
     turnOnWideMode: 'ワイドモードをオンにする',
     turnOffWideMode: 'ワイドモードをオフにする',
     showHtmlCode: 'コードを表示',
@@ -2598,7 +2535,6 @@ export default {
     },
     showImports: 'インポートを表示',
     hideImports: 'インポートを非表示',
-    openImport: '{{source}}のインポートを開く',
     dismissImport: '{{source}}のインポートを閉じる',
     scanningPages: {
       other: '{{count}}ページをスキャン中',
@@ -2612,9 +2548,6 @@ export default {
     },
     awaitingApproval: '承認を待っています',
     choosingChannels: '設定でチャンネルを選択してください',
-    importing: {
-      other: '{{count}}件中{{done}}件をインポート中',
-    },
     importingChannels: {
       other: '{{count}}件のチャンネルをインポート中',
     },
@@ -2760,23 +2693,18 @@ export default {
     manyUnreadNotifications: {
       other: '{{count}}件を超える未読通知',
     },
-    unseenItems: {
-      other: '{{count}}件の未確認の項目',
-    },
     activeCall: '通話中',
     returnToCall: '通話に戻る',
     nextMeeting: '次の会議: {{time}}',
     more: 'その他',
     moreOptions: 'その他のオプション',
     create: '作成',
-    getMobileApp: 'モバイルアプリを入手',
     help: 'ヘルプ',
     helpMessage: 'サポートにメッセージ',
     helpCall: '通話を予約',
     helpEmail: '{{email}}にメール',
     downloads: 'ダウンロード',
     signedInAs: '{{name}}としてログイン中',
-    commandMenu: 'コマンドメニュー',
     customizeSidebar: 'サイドバーをカスタマイズ',
     customizeSidebarDescription:
       'サイドバーに表示するアプリを選択し、ドラッグして並べ替えます。ホームは常に先頭に表示されます。',
@@ -2878,7 +2806,6 @@ export default {
       'メンション、返信、リクエストなど、対応が必要なものはここに表示されます。',
     noneSelectedTitle: '通知が選択されていません',
     noneSelectedDescription: '通知を選択するとここに表示されます。',
-    settings: '通知設定',
     dateLastFewMinutes: '数分前',
     dateLastHour: '1時間以内',
     dateThisEvening: '今晩',
@@ -3199,7 +3126,6 @@ export default {
     importStart: {
       other: '{{count}}件の項目をインポート',
     },
-    importProgress: '{{total}}件中{{done}}件をインポート中…',
     importStay:
       'このページを開いたままにしてください。{{estimate}} ページを離れた場合は、このタブで同じファイルを再度インポートして完了してください。',
     importUnderAMinute: '1分以内に完了する見込みです。',
@@ -3408,9 +3334,6 @@ export default {
     loadFailed:
       'アクセス権を持つユーザーを読み込めませんでした。もう一度お試しください。',
     writeFailed: 'アクセス権を変更できませんでした。もう一度お試しください。',
-    shutDownTitle: {
-      other: '{{count}}件のエージェント（{{names}}）をシャットダウンしますか？',
-    },
     shutDownBody: {
       other:
         '{{names}}はこのコンピューターに常駐しており、動作し続けるにはこのアクセス権が必要です。削除すると、アクセス権が戻るまでエージェントはシャットダウンされます。',
@@ -3439,8 +3362,6 @@ export default {
   settingsBilling: {
     priceBreakdown: '料金の内訳',
     catalogPrice: '新規コンピューター: {{price}}。契約中の料金は維持されます。',
-    proration:
-      'チームのサブスクリプションに追加され、今回の請求期間の残りについて日割りで請求されます。',
     noCharge: 'チームのサブスクリプションに追加料金は発生しません。',
     invoiceNote:
       '現在の定期請求額です。日割り、クレジット、税金により次回の請求額が変わる場合があります。',
@@ -3511,19 +3432,7 @@ export default {
     updated: '言語を更新しました',
     updateFailed: '言語を更新できませんでした',
   },
-  settingsMobileApp: {
-    title: 'モバイルアプリ',
-    scanDescription:
-      'コードをスキャンして、スマートフォンにMacroを入れましょう。',
-    storeLinksDescription: 'アプリストアからMacroをダウンロードしてください。',
-    appStoreDescription: 'App StoreからMacroをダウンロードしてください。',
-    googlePlayDescription: 'Google PlayからMacroをダウンロードしてください。',
-    phone: 'スマートフォン',
-    appStorePrompt: 'App StoreでMacroをダウンロード',
-    googlePlayPrompt: 'Google PlayでMacroを入手',
-    copyLink: 'リンクをコピー',
-    copyStoreLink: '{{store}}のリンクをコピー',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'チーム',
     groupBlocks: 'アプリ',
@@ -3568,7 +3477,6 @@ export default {
       '設定が見つかりません。「署名」「テーマ」「カレンダー」などで検索してください。',
     backToSettings: '設定に戻る',
     closeSettings: '設定を閉じる',
-    goToTab: '設定タブ{{number}}に移動',
     editProfile: 'プロフィールを編集',
     logOut: 'ログアウト',
     yourAccount: 'アカウント',
@@ -3647,25 +3555,15 @@ export default {
     runCreated: '作成したもの',
   },
   suggestions: {
-    toDo: 'ToDo',
-    suggestionsTitle: '提案',
-    running: '実行中',
-    doneToday: '今日完了',
-    earlierToday: {
-      other: '今日の早い時間に{{count}}件',
-    },
     badgeRunning: '実行中',
     badgeFailed: '失敗',
     run: '実行',
     runAgain: '再試行',
-    viewProgress: '表示',
     openItem: '開く',
     openDraft: '下書きを開く',
     turnOn: 'オンにする',
-    review: '確認',
     markDone: '完了にする',
     markDoneSuggestion: '「{{title}}」を完了にする',
-    doneOnReply: '返信すると完了になります',
     dismiss: '閉じる',
     dismissSuggestion: '「{{title}}」を閉じる',
     undoFailed: '元に戻せませんでした。復元するには遅すぎる可能性があります。',
@@ -3710,9 +3608,6 @@ export default {
     refreshAvailableAt: '{{time}}に利用可能',
     refreshCooldown: '提案の更新は1時間に1回までです。',
     refreshFailed: '更新できませんでした。もう一度お試しください。',
-    emptyTitle: '今日やることはありません',
-    emptyBody:
-      '待機中の項目はありません。メールやメッセージが届くと、ここに新しい提案が表示されます。',
     topPriorities: '最優先事項',
     allInForYou: '「おすすめ」ですべて表示',
     today: '今日',
@@ -3748,10 +3643,7 @@ export default {
   teamAgents: {
     inviteTitle: 'エージェントを招待',
     agent: 'エージェント',
-    intro:
-      'エージェントは、専用のMacroコンピューターを持つチームのメンバーです。他のメンバーと同じように、DMやチャンネルで話しかけられます。',
     name: '名前',
-    namePlaceholder: 'Ada',
     tooLong: {
       other: '{{count}}文字以内で入力してください',
     },
@@ -3775,28 +3667,11 @@ export default {
     voiceSaveFailed:
       '音声を保存できませんでした。選択内容は保持されています。もう一度お試しください。',
     computer: 'コンピューター',
-    computerHint: '常時稼働の専用コンピューター。シート料金も含まれます。',
-    loadingSizes: 'コンピューターのサイズを読み込み中…',
     sizesFailed: 'コンピューターのサイズを読み込めませんでした。',
     tryAgain: '再試行',
     nameRequired: '続行するには、エージェントに名前を付けてください。',
-    nameSuggestions: '候補',
-    comesLater:
-      '画像、音声、役割は後で設定します。{{name}}はオンラインになると、担当する作業を尋ねてきます。',
-    comesLaterUnnamed:
-      '画像、音声、役割は後で設定します。オンラインになると、担当する作業を尋ねてきます。',
-    add: '{{name}}を追加',
-    addPriced: '{{name}}を追加 · {{price}}',
-    adding: '{{name}}を追加中…',
-    yourAgent: 'あなたのエージェント',
-    addCaption:
-      '{{name}}には専用のアカウントとコンピューターが用意され、数秒でオンラインになります。最初にあいさつしてくるので、そこから指示を出してください。',
-    addingCaption: '{{name}}を起動中…',
-    tryAgainPriced: '再試行 · {{price}}',
     declined:
       'カードが拒否されました。請求もセットアップも行われていません。カードを更新するか、銀行で承認された場合は再試行してください。',
-    declinedCaption:
-      '再試行すると、登録済みのカードにもう一度請求します。名前とサイズは保持されます。',
     updateCard: 'カードを更新',
     noRoom:
       '現在{{size}}のコンピューターに空きがありません。請求は行われていません。別のサイズを選んでください。',
@@ -3804,8 +3679,6 @@ export default {
       '{{name}}がコンピューター上で起動しませんでした。再試行すると同じコンピューターで再起動します。再度請求されることはありません。',
     refunded:
       '{{name}}が再び起動しませんでした。請求は取り消され、コンピューターは解放されました。再試行すると新しいコンピューターで起動します。二重に請求されることはありません。',
-    retryStart: '再試行',
-    retryCaption: '再試行しても名前とサイズは保持されます。',
     inviteInProgress:
       'このエージェントはまだ追加中です。しばらくお待ちください。',
     noSizeForSale: '現在販売中のコンピューターのサイズはありません。',
@@ -3829,11 +3702,9 @@ export default {
     retrySetup: '再試行',
     retryFailed:
       '{{name}}のセットアップを再試行できませんでした。もう一度お試しください。',
-    readyNotice: '{{name}}の準備ができました',
     readyNoticeBody: '{{name}}にメッセージを送って始めましょう。',
     failedNotice: '{{name}}をセットアップできませんでした',
     failedNoticeBody: '「メンバー」の{{name}}の行から再試行してください。',
-    messageAgent: '{{name}}にメッセージ',
     openDirectMessageFailed: '会話を開けませんでした。もう一度お試しください。',
     connectClaude: 'Claudeプランを接続',
     reconnectClaude: 'Claudeプランを再接続',
@@ -3998,13 +3869,11 @@ export default {
     folders: 'フォルダ',
     myTasks: 'マイタスク',
     allTasks: 'すべてのタスク',
-    createdByMe: '自分が作成',
     projects: 'プロジェクト',
     myProjects: 'マイプロジェクト',
     allProjects: 'すべてのプロジェクト',
     taskViews: 'タスクのビュー',
     projectViews: 'プロジェクトのビュー',
-    projectsCreatedByMe: '自分が作成したプロジェクト',
     newProject: '新規プロジェクト',
     recent: '最近',
     people: 'ユーザー',

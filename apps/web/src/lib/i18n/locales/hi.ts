@@ -806,10 +806,6 @@ export default {
     emptyTags: 'अभी तक कोई टैग नहीं जोड़ा गया',
     progressNoTasks: 'कोई टास्क नहीं',
     progressAllDone: 'सब पूरा हुआ',
-    progressTasksDone: {
-      one: '{{count}} में से {{completed}} पूरे हुए',
-      other: '{{count}} में से {{completed}} पूरे हुए',
-    },
     dropToAdd: 'जोड़ने के लिए छोड़ें',
     addingItem: 'आइटम जोड़ा जा रहा है…',
     cannotAddDraggedItem: 'यह आइटम नहीं जोड़ा जा सकता',
@@ -836,7 +832,6 @@ export default {
     peopleUnavailable: 'लोग लोड नहीं हो सके',
     delete: 'मिटाएं',
     rename: 'नाम बदलें',
-    more: 'और',
     search: 'खोजें',
     selectItem: 'आइटम चुनें',
     unread: 'नहीं पढ़ा गया',
@@ -913,8 +908,6 @@ export default {
     completeSignIn: 'साइन-इन पूरा करें',
     claudeSignedIn: 'Claude से साइन इन किया गया',
     claudeNotSignedIn: 'Claude: साइन इन नहीं है',
-    claudeSharedAccount:
-      'इस कंप्यूटर को इस्तेमाल करने वाले सभी लोग यह साइन-इन इस्तेमाल कर सकते हैं। इसे कभी भी claude.ai सेटिंग में वापस लें।',
     claudeCredits: 'Claude: Macro क्रेडिट',
     buying: 'खरीदा जा रहा है',
     standard: 'स्टैंडर्ड',
@@ -943,7 +936,6 @@ export default {
     usageCpu: 'CPU',
     usageMemoryName: 'मेमोरी',
     usagePercent: '{{percent}}%',
-    usageMemory: '{{total}} GB में से {{used}}',
     usageIdle: 'निष्क्रिय',
     usageMeasuring: '–',
     usageCpuChart: 'पिछले एक दिन में CPU इस्तेमाल',
@@ -955,7 +947,6 @@ export default {
     priceMonthly: '{{amount}}/महीना',
     priceYearly: '{{amount}}/साल',
     priceInterval: '{{amount}}/{{interval}}',
-    setupProgress: '{{step}} ({{total}} में से {{position}})',
     more: '{{name}} के लिए और कार्रवाइयां',
     finishSetup: 'सेटअप पूरा करें',
     turnOff: 'बंद करें',
@@ -992,8 +983,6 @@ export default {
     name: 'नाम',
     sizeTitle: 'Macro कंप्यूटर पाएं',
     buy: 'खरीदें',
-    buyReadyHeadsUp:
-      'यह कुछ ही सेकंड में तैयार हो जाता है, टीम के दूसरे कंप्यूटरों के साथ सूची में।',
     gettingIt: 'आपका कंप्यूटर लिया जा रहा है…',
     tryAgainPriced: 'फिर से कोशिश करें · {{price}}',
     updateCard: 'कार्ड अपडेट करें',
@@ -1450,10 +1439,6 @@ export default {
     policySelected: 'मुख्य मेलबॉक्स · नियमों से चुना गया',
     policyAll: 'मुख्य मेलबॉक्स · सभी योग्य मेल',
     policyOff: 'मुख्य मेलबॉक्स · शेयरिंग बंद',
-    policySelectedDescription:
-      'आपके नियमों से मेल खाने वाले पूरे थ्रेड शेयर करें। व्यक्ति और कंपनी के नियम उनके मौजूदा रिकॉर्ड का पालन करते हैं। बहिष्करण हमेशा लागू होते हैं।',
-    policyAllDescription:
-      'पिछला और आने वाला सभी योग्य ईमेल शेयर किया जाता है। आपके बहिष्करण फिर भी लागू होते हैं।',
     policyRuleDescription:
       'कोई भी नियम मेल खाने पर थ्रेड शामिल किया जाता है। निजी थ्रेड और ब्लैकलिस्ट को प्राथमिकता मिलती है।',
     policyDomain: 'डोमेन',
@@ -1614,12 +1599,8 @@ export default {
     addEmail: 'ईमेल जोड़ें',
     manageContactEmail: '{{email}} के ईमेल विकल्प',
     primaryEmail: 'मुख्य',
-    primaryContactEmail: '{{email}} (मुख्य)',
     makePrimaryContactEmail: 'मुख्य बनाएं',
     removeContactEmail: 'हटाएं',
-    contactEmailLinksCompany:
-      'यह पता संपर्क को उसकी कंपनी से जोड़ता है, इसलिए इसे हटाया नहीं जा सकता।',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: 'सेव करें',
     savingContact: 'सेव हो रहा है…',
     cancel: 'रद्द करें',
@@ -1633,10 +1614,7 @@ export default {
     removeCompanyTitle: 'इस संपर्क से कंपनी हटाएं?',
     removeCompanyBody:
       'संपर्क, उसका ईमेल इतिहास और उसकी चर्चाएं रखी जाती हैं। यह अब इस कंपनी के अंतर्गत नहीं दिखेगा।',
-    removeCompanyPermanent:
-      'इसका मुख्य ईमेल निजी पता नहीं है, इसलिए इसे यहां से फिर किसी कंपनी से नहीं जोड़ा जा सकता।',
     contactCompanyLinkedByEmail: 'इस कंपनी के डोमेन वाले ईमेल पते से जुड़ा है।',
-    goToCompany: 'कंपनी पर जाएं',
     searchCompanies: 'कंपनियां खोजें…',
     contactEditFailed: 'यह बदलाव सेव नहीं हो सका। फिर से कोशिश करें।',
     contactEmailConflict: 'यह ईमेल इस टीम में पहले से किसी दूसरे संपर्क से जुड़ा है।',
@@ -1739,8 +1717,6 @@ export default {
       'ये डोमेन सभी के CRM ईमेल योगदान से बाहर रखे जाते हैं। कोई भी सदस्य डोमेन जोड़ सकता है; सिर्फ़ एडमिन उसे हटा सकते हैं।',
     privacyPersonalDescription:
       'ये डोमेन आपके योगदान से बाहर रखे जाते हैं। साथी फिर भी उसी बातचीत की अपनी कॉपी दे सकते हैं।',
-    privacyDomainDescription:
-      'सबडोमेन शामिल हैं। ब्लॉक किया गया प्रतिभागी पूरे ईमेल थ्रेड को बाहर कर देता है। मौजूदा कंपनियां दिखती रहती हैं।',
     privacyNoDomains: 'कोई डोमेन ब्लॉक नहीं है।',
     privacyRemove: 'हटाएं',
     privacyRemoveDomain: '{{domain}} हटाएं',
@@ -1756,11 +1732,7 @@ export default {
     privacyLoading: 'ईमेल सेटिंग लोड हो रही हैं…',
     privacyRetry: 'फिर से कोशिश करें',
     privacyContributionTitle: 'आपका ईमेल योगदान',
-    privacyAvailability:
-      'आपकी टीम के सभी लोग अपना ईमेल शेयर किए बिना CRM इस्तेमाल कर सकते हैं और कंपनियां मैनेज कर सकते हैं।',
     privacyConnect: 'पहले अपना ईमेल कनेक्ट करें',
-    privacyShared: 'आपके योग्य ईमेल आपकी टीम के साथ शेयर किए जाते हैं।',
-    privacyNotShared: 'आपके ईमेल CRM में योगदान नहीं दे रहे हैं।',
     privacyOn: 'शेयरिंग चालू',
     privacyOff: 'शेयरिंग बंद',
     privacyConsentDescription:
@@ -1856,16 +1828,10 @@ export default {
       one: '{{count}} आइटम',
       other: '{{count}} आइटम',
     },
-    chartTitle: '{{label}} के हिसाब से {{values}}',
-    chartTitleSplit: '{{label}} और {{split}} के हिसाब से {{values}}',
     chartOther: 'अन्य',
     chartOtherTip: {
       one: 'अन्य ({{count}} कैटगरी)',
       other: 'अन्य ({{count}} कैटगरी)',
-    },
-    chartOmitted: {
-      one: '{{column}} के बिना {{count}} रिकॉर्ड नहीं दिखाया गया है।',
-      other: '{{column}} के बिना {{count}} रिकॉर्ड नहीं दिखाए गए हैं।',
     },
     chartNeedsColumns: 'चार्ट के लिए एक लेबल कॉलम और एक संख्या कॉलम चाहिए।',
     chartNoRecords: 'चार्ट बनाने के लिए कोई मेल खाता रिकॉर्ड नहीं है।',
@@ -2128,20 +2094,10 @@ export default {
       one: '{{count}} आइटम पसंदीदा में जोड़ा गया',
       other: '{{count}} आइटम पसंदीदा में जोड़े गए',
     },
-    toastAddedSomeToFavorites: {
-      one: '{{count}} में से {{succeeded}} आइटम पसंदीदा में जोड़े गए; {{failed}} नहीं जोड़े जा सके',
-      other:
-        '{{count}} में से {{succeeded}} आइटम पसंदीदा में जोड़े गए; {{failed}} नहीं जोड़े जा सके',
-    },
     toastRemovedFromFavorites: 'पसंदीदा से हटाया गया',
     toastRemovedCountFromFavorites: {
       one: '{{count}} आइटम पसंदीदा से हटाया गया',
       other: '{{count}} आइटम पसंदीदा से हटाए गए',
-    },
-    toastRemovedSomeFromFavorites: {
-      one: '{{count}} में से {{succeeded}} आइटम पसंदीदा से हटाए गए; {{failed}} नहीं हटाए जा सके',
-      other:
-        '{{count}} में से {{succeeded}} आइटम पसंदीदा से हटाए गए; {{failed}} नहीं हटाए जा सके',
     },
     toastFavoritesUpdateFailed: 'पसंदीदा अपडेट नहीं किए जा सके',
     toastMuted: 'सूचनाएं म्यूट की गईं',
@@ -2149,21 +2105,11 @@ export default {
       one: '{{count}} आइटम की सूचनाएं म्यूट की गईं',
       other: '{{count}} आइटम की सूचनाएं म्यूट की गईं',
     },
-    toastMutedSome: {
-      one: '{{count}} में से {{succeeded}} आइटम म्यूट किए गए; {{failed}} म्यूट नहीं हो सके',
-      other:
-        '{{count}} में से {{succeeded}} आइटम म्यूट किए गए; {{failed}} म्यूट नहीं हो सके',
-    },
     toastMuteFailed: 'सूचनाएं म्यूट नहीं की जा सकीं',
     toastUnmuted: 'सूचनाएं अनम्यूट की गईं',
     toastUnmutedCount: {
       one: '{{count}} आइटम की सूचनाएं अनम्यूट की गईं',
       other: '{{count}} आइटम की सूचनाएं अनम्यूट की गईं',
-    },
-    toastUnmutedSome: {
-      one: '{{count}} में से {{succeeded}} आइटम अनम्यूट किए गए; {{failed}} अनम्यूट नहीं हो सके',
-      other:
-        '{{count}} में से {{succeeded}} आइटम अनम्यूट किए गए; {{failed}} अनम्यूट नहीं हो सके',
     },
     toastUnmuteFailed: 'सूचनाएं अनम्यूट नहीं की जा सकीं',
     toastMentionsOnly: 'सिर्फ़ @मेंशन के लिए सूचना मिलेगी',
@@ -2173,15 +2119,6 @@ export default {
     toastMarkedDoneCount: {
       one: '{{count}} आइटम पूरा हुआ मार्क किया गया',
       other: '{{count}} आइटम पूरे हुए मार्क किए गए',
-    },
-    toastMarkedDonePartial: {
-      one: '{{count}} में से {{completed}} आइटम पूरे हुए मार्क किए गए',
-      other: '{{count}} में से {{completed}} आइटम पूरे हुए मार्क किए गए',
-    },
-    toastMarkedDonePartialUnsaved: {
-      one: '{{count}} में से {{completed}} आइटम पूरे हुए मार्क किए गए। कुछ बदलाव सेव नहीं हो सके।',
-      other:
-        '{{count}} में से {{completed}} आइटम पूरे हुए मार्क किए गए। कुछ बदलाव सेव नहीं हो सके।',
     },
     toastMarkedDoneNotificationsUnsaved: {
       one: '{{count}} आइटम पूरा हुआ मार्क किया गया, लेकिन उसकी सूचनाएं साफ़ नहीं की जा सकीं।',
@@ -2196,10 +2133,6 @@ export default {
     toastMarkedNotDoneCount: {
       one: '{{count}} आइटम अधूरा मार्क किया गया',
       other: '{{count}} आइटम अधूरे मार्क किए गए',
-    },
-    toastMarkedNotDonePartial: {
-      one: '{{count}} में से {{accepted}} आइटम अधूरे मार्क किए गए',
-      other: '{{count}} में से {{accepted}} आइटम अधूरे मार्क किए गए',
     },
     toastMarkNotDoneFailed: 'अधूरा मार्क नहीं किया जा सका',
     toastCountNotRestored: {
@@ -2320,10 +2253,6 @@ export default {
       other: '{{count}} प्रोजेक्ट मिटाएं',
     },
     deleteProjectsFailed: 'मिटाया नहीं जा सका। कृपया फिर से कोशिश करें।',
-    deleteProjectsPartlyFailed: {
-      one: '{{count}} में से {{deleted}} मिटाए गए। बाकी नहीं मिटाए जा सके।',
-      other: '{{count}} में से {{deleted}} मिटाए गए। बाकी नहीं मिटाए जा सके।',
-    },
     turnOnWideMode: 'वाइड मोड चालू करें',
     turnOffWideMode: 'वाइड मोड बंद करें',
     showHtmlCode: 'कोड दिखाएं',
@@ -2619,7 +2548,6 @@ export default {
     },
     showImports: 'इंपोर्ट दिखाएं',
     hideImports: 'इंपोर्ट छिपाएं',
-    openImport: '{{source}} इंपोर्ट खोलें',
     dismissImport: '{{source}} इंपोर्ट खारिज करें',
     scanningPages: {
       one: '{{count}} पेज स्कैन किया जा रहा है',
@@ -2636,10 +2564,6 @@ export default {
     },
     awaitingApproval: 'आपकी मंज़ूरी का इंतज़ार है',
     choosingChannels: 'सेटिंग में चैनल चुनें',
-    importing: {
-      one: '{{count}} में से {{done}} इंपोर्ट हो रहा है',
-      other: '{{count}} में से {{done}} इंपोर्ट हो रहे हैं',
-    },
     importingChannels: {
       one: '{{count}} चैनल इंपोर्ट हो रहा है',
       other: '{{count}} चैनल इंपोर्ट हो रहे हैं',
@@ -2786,24 +2710,18 @@ export default {
       one: '{{count}} से ज़्यादा नहीं पढ़ी गई सूचनाएं',
       other: '{{count}} से ज़्यादा नहीं पढ़ी गई सूचनाएं',
     },
-    unseenItems: {
-      one: '{{count}} नहीं देखा गया आइटम',
-      other: '{{count}} नहीं देखे गए आइटम',
-    },
     activeCall: 'चालू कॉल',
     returnToCall: 'कॉल पर लौटें',
     nextMeeting: 'अगली मीटिंग: {{time}}',
     more: 'और',
     moreOptions: 'ज़्यादा विकल्प',
     create: 'बनाएं',
-    getMobileApp: 'मोबाइल ऐप पाएं',
     help: 'मदद',
     helpMessage: 'सपोर्ट को मैसेज करें',
     helpCall: 'कॉल बुक करें',
     helpEmail: '{{email}} पर ईमेल करें',
     downloads: 'डाउनलोड',
     signedInAs: '{{name}} के रूप में साइन इन किया है',
-    commandMenu: 'कमांड मेन्यू',
     customizeSidebar: 'साइडबार को पसंद के मुताबिक बनाएं',
     customizeSidebarDescription:
       'चुनें कि साइडबार में कौन-से ऐप दिखें, और उनका क्रम बदलने के लिए उन्हें खींचें। होम हमेशा सबसे ऊपर रहता है।',
@@ -2912,7 +2830,6 @@ export default {
       'मेंशन, जवाब, अनुरोध और ऐसी हर चीज़ जिसमें आपकी ज़रूरत है, यहां दिखेगी।',
     noneSelectedTitle: 'कोई सूचना नहीं चुनी गई',
     noneSelectedDescription: 'उसे यहां देखने के लिए कोई सूचना चुनें।',
-    settings: 'सूचना सेटिंग',
     dateLastFewMinutes: 'पिछले कुछ मिनट',
     dateLastHour: 'पिछला घंटा',
     dateThisEvening: 'आज शाम',
@@ -3240,7 +3157,6 @@ export default {
       one: '{{count}} आइटम इंपोर्ट करें',
       other: '{{count}} आइटम इंपोर्ट करें',
     },
-    importProgress: '{{total}} में से {{done}} इंपोर्ट हो रहे हैं…',
     importStay:
       'यह पेज खुला रखें। {{estimate}} अगर आप पेज छोड़ते हैं, तो पूरा करने के लिए इसी टैब में वही फ़ाइल फिर से इंपोर्ट करें।',
     importUnderAMinute: 'इसमें एक मिनट से कम लगना चाहिए।',
@@ -3482,8 +3398,6 @@ export default {
   settingsBilling: {
     priceBreakdown: 'कीमत का ब्योरा',
     catalogPrice: 'नए कंप्यूटर: {{price}}। आपकी सदस्यता वाली कीमत बनी रहती है।',
-    proration:
-      'आपकी टीम की सदस्यता में जोड़ा गया, इस बिलिंग अवधि के बाकी समय के लिए आनुपातिक रूप से।',
     noCharge: 'आपकी टीम की सदस्यता में कोई शुल्क नहीं जोड़ा जाता।',
     invoiceNote:
       'मौजूदा बार-बार लगने वाले शुल्क। आनुपातिक समायोजन, क्रेडिट और टैक्स आपके अगले इनवॉइस को बदल सकते हैं।',
@@ -3555,18 +3469,7 @@ export default {
     updated: 'भाषा अपडेट की गई',
     updateFailed: 'भाषा अपडेट नहीं की जा सकी',
   },
-  settingsMobileApp: {
-    title: 'मोबाइल ऐप',
-    scanDescription: 'अपने फ़ोन पर Macro पाने के लिए कोड स्कैन करें।',
-    storeLinksDescription: 'अपने ऐप स्टोर से Macro डाउनलोड करें।',
-    appStoreDescription: 'App Store से Macro डाउनलोड करें।',
-    googlePlayDescription: 'Google Play से Macro डाउनलोड करें।',
-    phone: 'फ़ोन',
-    appStorePrompt: 'App Store पर Macro डाउनलोड करें',
-    googlePlayPrompt: 'Google Play पर Macro पाएं',
-    copyLink: 'लिंक कॉपी करें',
-    copyStoreLink: '{{store}} लिंक कॉपी करें',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'टीम',
     groupBlocks: 'ब्लॉक',
@@ -3611,7 +3514,6 @@ export default {
     searchNoResults: 'कोई सेटिंग नहीं मिली। “हस्ताक्षर”, “थीम” या “कैलेंडर” खोजकर देखें।',
     backToSettings: 'सेटिंग पर वापस जाएं',
     closeSettings: 'सेटिंग बंद करें',
-    goToTab: 'सेटिंग टैब {{number}} पर जाएं',
     editProfile: 'प्रोफ़ाइल में बदलाव करें',
     logOut: 'लॉग आउट करें',
     yourAccount: 'आपका खाता',
@@ -3694,26 +3596,15 @@ export default {
     runCreated: 'बनाया गया',
   },
   suggestions: {
-    toDo: 'करने के लिए',
-    suggestionsTitle: 'सुझाव',
-    running: 'चल रहे',
-    doneToday: 'आज पूरे हुए',
-    earlierToday: {
-      one: 'आज पहले {{count}}',
-      other: 'आज पहले {{count}}',
-    },
     badgeRunning: 'चल रहा है',
     badgeFailed: 'विफल',
     run: 'चलाएं',
     runAgain: 'फिर से कोशिश करें',
-    viewProgress: 'देखें',
     openItem: 'खोलें',
     openDraft: 'ड्राफ़्ट खोलें',
     turnOn: 'चालू करें',
-    review: 'देखें',
     markDone: 'पूरा हुआ मार्क करें',
     markDoneSuggestion: '“{{title}}” को पूरा हुआ मार्क करें',
-    doneOnReply: 'आपके जवाब देते ही पूरा हो जाएगा',
     dismiss: 'खारिज करें',
     dismissSuggestion: '“{{title}}” खारिज करें',
     undoFailed: 'पहले जैसा नहीं किया जा सका। इसे वापस लाने में शायद बहुत देर हो चुकी है।',
@@ -3761,8 +3652,6 @@ export default {
     refreshAvailableAt: '{{time}} पर उपलब्ध',
     refreshCooldown: 'सुझाव घंटे में एक बार रीफ़्रेश किए जा सकते हैं।',
     refreshFailed: 'रीफ़्रेश नहीं हो सका। फिर से कोशिश करें।',
-    emptyTitle: 'आज के लिए आप फ़्री हैं',
-    emptyBody: 'कुछ भी बाकी नहीं है। मेल और मैसेज आने पर नए सुझाव यहां दिखेंगे।',
     topPriorities: 'आपकी मुख्य प्राथमिकताएं',
     allInForYou: 'सब कुछ “आपके लिए” में',
     today: 'आज',
@@ -3799,10 +3688,7 @@ export default {
   teamAgents: {
     inviteTitle: 'एजेंट को न्योता दें',
     agent: 'एजेंट',
-    intro:
-      'एजेंट आपकी टीम का एक सदस्य होता है, जिसका अपना Macro कंप्यूटर होता है। आप उससे किसी दूसरे व्यक्ति की तरह DM या चैनल में बात करते हैं।',
     name: 'नाम',
-    namePlaceholder: 'आर्या',
     tooLong: {
       one: 'ज़्यादा से ज़्यादा {{count}} कैरेक्टर इस्तेमाल करें',
       other: 'ज़्यादा से ज़्यादा {{count}} कैरेक्टर इस्तेमाल करें',
@@ -3826,28 +3712,11 @@ export default {
     voiceSaveFailed:
       'आवाज़ सेव नहीं हो सकी। आपका चुनाव अब भी चुना हुआ है; फिर से कोशिश करें।',
     computer: 'कंप्यूटर',
-    computerHint: 'इसका अपना कंप्यूटर, हमेशा चालू। इसकी सीट शामिल है।',
-    loadingSizes: 'कंप्यूटर के साइज़ लोड हो रहे हैं…',
     sizesFailed: 'कंप्यूटर के साइज़ लोड नहीं हो सके।',
     tryAgain: 'फिर से कोशिश करें',
     nameRequired: 'जारी रखने के लिए अपने एजेंट को नाम दें।',
-    nameSuggestions: 'आज़माएं',
-    comesLater:
-      'फ़ोटो, आवाज़ और भूमिका बाद में तय होंगी। ऑनलाइन होने के बाद {{name}} आपसे पूछेगा कि उसे क्या करना है।',
-    comesLaterUnnamed:
-      'फ़ोटो, आवाज़ और भूमिका बाद में तय होंगी। ऑनलाइन होने के बाद यह आपसे पूछेगा कि इसे क्या करना है।',
-    add: '{{name}} जोड़ें',
-    addPriced: '{{name}} जोड़ें · {{price}}',
-    adding: '{{name}} जोड़ा जा रहा है…',
-    yourAgent: 'आपका एजेंट',
-    addCaption:
-      '{{name}} को अपना खाता और कंप्यूटर मिलता है, और यह कुछ ही सेकंड में ऑनलाइन हो जाता है। यह पहले नमस्ते कहेगा; फिर उसे बताएं कि क्या करना है।',
-    addingCaption: '{{name}} शुरू हो रहा है…',
-    tryAgainPriced: 'फिर से कोशिश करें · {{price}}',
     declined:
       'आपका कार्ड अस्वीकार कर दिया गया। कोई शुल्क नहीं लिया गया और कुछ भी सेट नहीं किया गया। कार्ड अपडेट करें, या अगर आपके बैंक ने इसे मंज़ूरी दे दी है तो फिर से कोशिश करें।',
-    declinedCaption:
-      'फिर से कोशिश करने पर फ़ाइल में मौजूद कार्ड से एक बार फिर शुल्क लिया जाएगा। नाम और साइज़ रखे जाते हैं।',
     updateCard: 'कार्ड अपडेट करें',
     noRoom:
       'अभी {{size}} कंप्यूटर के लिए जगह नहीं है। कोई शुल्क नहीं लिया गया। कोई दूसरा साइज़ चुनें।',
@@ -3855,8 +3724,6 @@ export default {
       '{{name}} अपने कंप्यूटर पर शुरू नहीं हुआ। फिर से कोशिश करने पर यह उसी कंप्यूटर पर फिर से शुरू होगा; आपसे दोबारा शुल्क नहीं लिया जाएगा।',
     refunded:
       '{{name}} फिर से शुरू नहीं हुआ। शुल्क वापस कर दिया गया और कंप्यूटर रिलीज़ कर दिया गया। फिर से कोशिश करने पर एक नया कंप्यूटर शुरू होगा; आपसे दो बार शुल्क नहीं लिया जाएगा।',
-    retryStart: 'फिर से कोशिश करें',
-    retryCaption: 'फिर से कोशिश करने पर नाम और साइज़ बने रहते हैं।',
     inviteInProgress: 'यह एजेंट अभी जोड़ा जा रहा है। थोड़ा इंतज़ार करें।',
     noSizeForSale: 'अभी कंप्यूटर का कोई साइज़ बिक्री के लिए नहीं है।',
     invalid: 'नाम, काम का विवरण और व्यक्तित्व जांचें।',
@@ -3876,11 +3743,9 @@ export default {
     statusNotRunning: 'नहीं चल रहा',
     retrySetup: 'फिर से कोशिश करें',
     retryFailed: '{{name}} का सेटअप फिर से शुरू नहीं किया जा सका। फिर से कोशिश करें।',
-    readyNotice: '{{name}} तैयार है',
     readyNoticeBody: 'शुरू करने के लिए {{name}} को मैसेज करें।',
     failedNotice: '{{name}} सेट नहीं किया जा सका',
     failedNoticeBody: 'सदस्य में {{name}} की पंक्ति से फिर से कोशिश करें।',
-    messageAgent: '{{name}} को मैसेज करें',
     openDirectMessageFailed: 'बातचीत नहीं खुल सकी। फिर से कोशिश करें।',
     connectClaude: 'Claude प्लान कनेक्ट करें',
     reconnectClaude: 'Claude प्लान दोबारा कनेक्ट करें',
@@ -4036,13 +3901,11 @@ export default {
     folders: 'फ़ोल्डर',
     myTasks: 'मेरे टास्क',
     allTasks: 'सभी टास्क',
-    createdByMe: 'मेरे बनाए गए',
     projects: 'प्रोजेक्ट',
     myProjects: 'मेरे प्रोजेक्ट',
     allProjects: 'सभी प्रोजेक्ट',
     taskViews: 'टास्क व्यू',
     projectViews: 'प्रोजेक्ट व्यू',
-    projectsCreatedByMe: 'मेरे बनाए गए प्रोजेक्ट',
     newProject: 'नया प्रोजेक्ट',
     recent: 'हाल ही के',
     people: 'लोग',

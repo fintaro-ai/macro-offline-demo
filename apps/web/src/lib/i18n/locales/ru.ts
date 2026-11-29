@@ -878,7 +878,6 @@ export default {
     peopleUnavailable: 'Не удалось загрузить людей',
     delete: 'Удалить',
     rename: 'Переименовать',
-    more: 'Ещё',
     search: 'Поиск',
     selectItem: 'Выбрать элемент',
     unread: 'Непрочитанное',
@@ -960,8 +959,6 @@ export default {
     completeSignIn: 'Завершить вход',
     claudeSignedIn: 'Вход через Claude выполнен',
     claudeNotSignedIn: 'Claude: вход не выполнен',
-    claudeSharedAccount:
-      'Этим входом могут пользоваться все, кто использует этот компьютер. Его можно отозвать в любой момент в настройках claude.ai.',
     claudeCredits: 'Claude: кредиты Macro',
     buying: 'Покупка',
     standard: 'Стандартный',
@@ -1041,8 +1038,6 @@ export default {
     name: 'Название',
     sizeTitle: 'Получить компьютер Macro',
     buy: 'Купить',
-    buyReadyHeadsUp:
-      'Он будет готов через пару секунд и появится в списке рядом с другими компьютерами команды.',
     gettingIt: 'Получаем компьютер…',
     tryAgainPriced: 'Повторить · {{price}}',
     updateCard: 'Обновить карту',
@@ -1526,10 +1521,6 @@ export default {
     policySelected: 'Основной ящик · По правилам',
     policyAll: 'Основной ящик · Вся подходящая почта',
     policyOff: 'Основной ящик · Доступ выключен',
-    policySelectedDescription:
-      'Открывать доступ к цепочкам целиком, если они соответствуют вашим правилам. Правила для людей и компаний следуют их текущим записям. Исключения действуют всегда.',
-    policyAllDescription:
-      'Открыт доступ ко всей подходящей прошлой и будущей почте. Ваши исключения по-прежнему действуют.',
     policyRuleDescription:
       'Цепочка включается, если подходит любое правило. Личные цепочки и чёрные списки имеют приоритет.',
     policyDomain: 'Домен',
@@ -1699,12 +1690,8 @@ export default {
     addEmail: 'Добавить адрес',
     manageContactEmail: 'Параметры адреса {{email}}',
     primaryEmail: 'Основной',
-    primaryContactEmail: '{{email}} (основной)',
     makePrimaryContactEmail: 'Сделать основным',
     removeContactEmail: 'Удалить',
-    contactEmailLinksCompany:
-      'Этот адрес связывает контакт с его компанией, поэтому его нельзя удалить.',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: 'Сохранить',
     savingContact: 'Сохранение…',
     cancel: 'Отмена',
@@ -1718,11 +1705,8 @@ export default {
     removeCompanyTitle: 'Убрать компанию из этого контакта?',
     removeCompanyBody:
       'Контакт, история его переписки и обсуждения сохранятся. Он больше не будет отображаться в этой компании.',
-    removeCompanyPermanent:
-      'Его основной адрес не личный, поэтому отсюда его нельзя снова связать с компанией.',
     contactCompanyLinkedByEmail:
       'Связан по адресу электронной почты на домене этой компании.',
-    goToCompany: 'Перейти к компании',
     searchCompanies: 'Поиск компаний…',
     contactEditFailed: 'Не удалось сохранить изменение. Повторите попытку.',
     contactEmailConflict:
@@ -1836,8 +1820,6 @@ export default {
       'Эти домены исключены из почты, которую все добавляют в CRM. Добавить домен может любой участник, удалить — только администраторы.',
     privacyPersonalDescription:
       'Эти домены исключены из почты, которую добавляете вы. Коллеги по-прежнему могут добавить свои копии той же переписки.',
-    privacyDomainDescription:
-      'Поддомены включены. Заблокированный участник исключает всю цепочку писем. Существующие компании остаются видимыми.',
     privacyNoDomains: 'Заблокированных доменов нет.',
     privacyRemove: 'Удалить',
     privacyRemoveDomain: 'Удалить {{domain}}',
@@ -1853,11 +1835,7 @@ export default {
     privacyLoading: 'Загрузка настроек почты…',
     privacyRetry: 'Повторить',
     privacyContributionTitle: 'Ваша почта в CRM',
-    privacyAvailability:
-      'Все в вашей команде могут пользоваться CRM и управлять компаниями, не открывая доступ к своей почте.',
     privacyConnect: 'Сначала подключите почту',
-    privacyShared: 'Ваша подходящая почта доступна команде.',
-    privacyNotShared: 'Ваша почта не добавляется в CRM.',
     privacyOn: 'Доступ включён',
     privacyOff: 'Доступ выключен',
     privacyConsentDescription:
@@ -2841,7 +2819,6 @@ export default {
     },
     showImports: 'Показать импорт',
     hideImports: 'Скрыть импорт',
-    openImport: 'Открыть импорт из {{source}}',
     dismissImport: 'Скрыть импорт из {{source}}',
     scanningPages: {
       one: 'Сканирование {{count}} страницы',
@@ -3026,26 +3003,18 @@ export default {
       many: 'Более {{count}} непрочитанных уведомлений',
       other: 'Более {{count}} непрочитанного уведомления',
     },
-    unseenItems: {
-      one: '{{count}} непросмотренный элемент',
-      few: '{{count}} непросмотренных элемента',
-      many: '{{count}} непросмотренных элементов',
-      other: '{{count}} непросмотренного элемента',
-    },
     activeCall: 'Текущий звонок',
     returnToCall: 'Вернуться к звонку',
     nextMeeting: 'Следующая встреча: {{time}}',
     more: 'Ещё',
     moreOptions: 'Другие параметры',
     create: 'Создать',
-    getMobileApp: 'Скачать мобильное приложение',
     help: 'Справка',
     helpMessage: 'Написать в поддержку',
     helpCall: 'Заказать звонок',
     helpEmail: 'Написать на {{email}}',
     downloads: 'Загрузки',
     signedInAs: 'Вы вошли как {{name}}',
-    commandMenu: 'Меню команд',
     customizeSidebar: 'Настроить боковую панель',
     customizeSidebarDescription:
       'Выберите приложения для боковой панели и перетащите их, чтобы изменить порядок. Главная всегда остаётся первой.',
@@ -3168,7 +3137,6 @@ export default {
       'Здесь появятся упоминания, ответы, запросы и всё остальное, что требует вашего внимания.',
     noneSelectedTitle: 'Уведомление не выбрано',
     noneSelectedDescription: 'Выберите уведомление, чтобы увидеть его здесь.',
-    settings: 'Настройки уведомлений',
     dateLastFewMinutes: 'Последние несколько минут',
     dateLastHour: 'Последний час',
     dateThisEvening: 'Сегодня вечером',
@@ -3793,8 +3761,6 @@ export default {
     priceBreakdown: 'Расчёт стоимости',
     catalogPrice:
       'Новые компьютеры: {{price}}. Цена вашей подписки сохраняется.',
-    proration:
-      'Добавляется в подписку команды пропорционально оставшейся части расчётного периода.',
     noCharge: 'К подписке команды ничего не добавляется.',
     invoiceNote:
       'Текущие регулярные платежи. Перерасчёт, кредиты и налоги могут изменить следующий счёт.',
@@ -3873,18 +3839,7 @@ export default {
     updated: 'Язык обновлён',
     updateFailed: 'Не удалось обновить язык',
   },
-  settingsMobileApp: {
-    title: 'Мобильное приложение',
-    scanDescription: 'Отсканируйте код, чтобы установить Macro на телефон.',
-    storeLinksDescription: 'Скачайте Macro из магазина приложений.',
-    appStoreDescription: 'Скачайте Macro из App Store.',
-    googlePlayDescription: 'Скачайте Macro из Google Play.',
-    phone: 'Телефон',
-    appStorePrompt: 'Скачать Macro в App Store',
-    googlePlayPrompt: 'Скачать Macro в Google Play',
-    copyLink: 'Копировать ссылку',
-    copyStoreLink: 'Копировать ссылку на {{store}}',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Команда',
     groupBlocks: 'Блоки',
@@ -3932,7 +3887,6 @@ export default {
       'Настройки не найдены. Попробуйте «подпись», «тема» или «календарь».',
     backToSettings: 'Назад к настройкам',
     closeSettings: 'Закрыть настройки',
-    goToTab: 'Перейти на вкладку настроек {{number}}',
     editProfile: 'Изменить профиль',
     logOut: 'Выйти',
     yourAccount: 'Ваш аккаунт',
@@ -4023,28 +3977,15 @@ export default {
     runCreated: 'Создано',
   },
   suggestions: {
-    toDo: 'К выполнению',
-    suggestionsTitle: 'Предложения',
-    running: 'Выполняется',
-    doneToday: 'Выполнено сегодня',
-    earlierToday: {
-      one: '{{count}} ранее сегодня',
-      few: '{{count}} ранее сегодня',
-      many: '{{count}} ранее сегодня',
-      other: '{{count}} ранее сегодня',
-    },
     badgeRunning: 'Выполняется',
     badgeFailed: 'Ошибка',
     run: 'Запустить',
     runAgain: 'Повторить',
-    viewProgress: 'Посмотреть',
     openItem: 'Открыть',
     openDraft: 'Открыть черновик',
     turnOn: 'Включить',
-    review: 'Просмотреть',
     markDone: 'Отметить как выполненное',
     markDoneSuggestion: 'Отметить «{{title}}» как выполненное',
-    doneOnReply: 'Выполнится, когда вы ответите',
     dismiss: 'Скрыть',
     dismissSuggestion: 'Скрыть «{{title}}»',
     undoFailed: 'Не удалось отменить. Возможно, вернуть это уже нельзя.',
@@ -4104,9 +4045,6 @@ export default {
     refreshAvailableAt: 'Доступно в {{time}}',
     refreshCooldown: 'Предложения можно обновлять раз в час.',
     refreshFailed: 'Не удалось обновить. Повторите попытку.',
-    emptyTitle: 'На сегодня всё',
-    emptyBody:
-      'Ничего не ждёт. Новые предложения появятся здесь по мере поступления писем и сообщений.',
     topPriorities: 'Главные приоритеты',
     allInForYou: 'Всё в разделе «Для вас»',
     today: 'Сегодня',
@@ -4145,10 +4083,7 @@ export default {
   teamAgents: {
     inviteTitle: 'Пригласить агента',
     agent: 'Агент',
-    intro:
-      'Агент — это участник вашей команды со своим компьютером Macro. Вы общаетесь с ним в личных сообщениях или в канале, как с любым другим участником.',
     name: 'Имя',
-    namePlaceholder: 'Ада',
     tooLong: {
       one: 'Не более {{count}} символа',
       few: 'Не более {{count}} символов',
@@ -4174,29 +4109,11 @@ export default {
     voiceSaveFailed:
       'Не удалось сохранить голос. Ваш выбор сохранён; повторите попытку.',
     computer: 'Компьютер',
-    computerHint:
-      'Собственный компьютер, всегда включён. Место для агента включено.',
-    loadingSizes: 'Загрузка размеров компьютеров…',
     sizesFailed: 'Не удалось загрузить размеры компьютеров.',
     tryAgain: 'Повторить попытку',
     nameRequired: 'Чтобы продолжить, дайте агенту имя.',
-    nameSuggestions: 'Варианты',
-    comesLater:
-      'Фото, голос и роль — позже. {{name}} спросит вас, чем заняться, как только будет в сети.',
-    comesLaterUnnamed:
-      'Фото, голос и роль — позже. Агент спросит вас, чем заняться, как только будет в сети.',
-    add: 'Добавить {{name}}',
-    addPriced: 'Добавить {{name}} · {{price}}',
-    adding: 'Добавление {{name}}…',
-    yourAgent: 'Ваш агент',
-    addCaption:
-      '{{name}} получит собственный аккаунт и компьютер и через пару секунд будет в сети. Агент поздоровается первым, а дальше скажите ему, что делать.',
-    addingCaption: 'Запуск {{name}}…',
-    tryAgainPriced: 'Повторить · {{price}}',
     declined:
       'Ваша карта отклонена. Деньги не списаны, ничего не настроено. Обновите карту или повторите попытку, если банк разрешил платёж.',
-    declinedCaption:
-      'При повторной попытке сохранённая карта будет списана ещё раз. Имя и размер сохранятся.',
     updateCard: 'Обновить карту',
     noRoom:
       'Сейчас нет места для компьютера размера «{{size}}». Деньги не списаны. Выберите другой размер.',
@@ -4204,8 +4121,6 @@ export default {
       '{{name}} не запустился на своём компьютере. Повторная попытка запустит его снова на том же компьютере; повторной оплаты не будет.',
     refunded:
       '{{name}} снова не запустился. Платёж отменён, компьютер освобождён. Повторная попытка запустит новый; дважды платить не придётся.',
-    retryStart: 'Повторить',
-    retryCaption: 'При повторе имя и размер сохранятся.',
     inviteInProgress: 'Этот агент ещё добавляется. Подождите немного.',
     noSizeForSale: 'Сейчас нет компьютеров в продаже.',
     invalid: 'Проверьте имя, описание работы и характер.',
@@ -4225,12 +4140,10 @@ export default {
     statusNotRunning: 'Не работает',
     retrySetup: 'Повторить',
     retryFailed: 'Не удалось повторить настройку {{name}}. Повторите попытку.',
-    readyNotice: '{{name}} готов',
     readyNoticeBody: 'Напишите {{name}}, чтобы начать.',
     failedNotice: 'Не удалось настроить {{name}}',
     failedNoticeBody:
       'Повторите попытку в строке {{name}} в разделе «Участники».',
-    messageAgent: 'Написать {{name}}',
     openDirectMessageFailed: 'Не удалось открыть беседу. Повторите попытку.',
     connectClaude: 'Подключить план Claude',
     reconnectClaude: 'Переподключить план Claude',
@@ -4396,13 +4309,11 @@ export default {
     folders: 'Папки',
     myTasks: 'Мои задачи',
     allTasks: 'Все задачи',
-    createdByMe: 'Созданные мной',
     projects: 'Проекты',
     myProjects: 'Мои проекты',
     allProjects: 'Все проекты',
     taskViews: 'Представления задач',
     projectViews: 'Представления проектов',
-    projectsCreatedByMe: 'Проекты, созданные мной',
     newProject: 'Новый проект',
     recent: 'Недавние',
     people: 'Люди',

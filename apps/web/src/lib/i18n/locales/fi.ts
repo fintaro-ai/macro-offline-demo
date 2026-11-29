@@ -846,7 +846,6 @@ export default {
     peopleUnavailable: 'Henkilöitä ei voitu ladata',
     delete: 'Poista',
     rename: 'Nimeä uudelleen',
-    more: 'Lisää',
     search: 'Hae',
     selectItem: 'Valitse kohde',
     unread: 'Lukematon',
@@ -927,8 +926,6 @@ export default {
     completeSignIn: 'Viimeistele kirjautuminen',
     claudeSignedIn: 'Kirjauduttu Claudella',
     claudeNotSignedIn: 'Claude: ei kirjautunut',
-    claudeSharedAccount:
-      'Kaikki tätä tietokonetta käyttävät voivat käyttää tätä kirjautumista. Voit perua sen milloin tahansa claude.ai:n asetuksissa.',
     claudeCredits: 'Claude: Macro-krediitit',
     buying: 'Ostetaan',
     standard: 'Vakio',
@@ -1006,8 +1003,6 @@ export default {
     name: 'Nimi',
     sizeTitle: 'Hanki Macro-tietokone',
     buy: 'Osta',
-    buyReadyHeadsUp:
-      'Se on valmis parissa sekunnissa tiimin muiden tietokoneiden luettelossa.',
     gettingIt: 'Hankitaan tietokonettasi…',
     tryAgainPriced: 'Yritä uudelleen · {{price}}',
     updateCard: 'Päivitä kortti',
@@ -1484,10 +1479,6 @@ export default {
     policySelected: 'Ensisijainen postilaatikko · Sääntöjen valitsemat',
     policyAll: 'Ensisijainen postilaatikko · Kaikki kelpoiset viestit',
     policyOff: 'Ensisijainen postilaatikko · Jakaminen pois',
-    policySelectedDescription:
-      'Jaa kokonaiset ketjut, jotka vastaavat sääntöjäsi. Henkilö- ja yrityssäännöt seuraavat niiden nykyisiä tietueita. Poissulkemiset ovat aina voimassa.',
-    policyAllDescription:
-      'Kaikki kelpoiset menneet ja tulevat sähköpostit jaetaan. Poissulkemisesi ovat edelleen voimassa.',
     policyRuleDescription:
       'Ketju otetaan mukaan, jos mikä tahansa sääntö vastaa. Yksityiset ketjut ja estolistat ovat etusijalla.',
     policyDomain: 'Verkkotunnus',
@@ -1654,12 +1645,8 @@ export default {
     addEmail: 'Lisää sähköposti',
     manageContactEmail: 'Sähköpostin {{email}} asetukset',
     primaryEmail: 'Ensisijainen',
-    primaryContactEmail: '{{email}} (ensisijainen)',
     makePrimaryContactEmail: 'Tee ensisijaiseksi',
     removeContactEmail: 'Poista',
-    contactEmailLinksCompany:
-      'Tämä osoite yhdistää yhteyshenkilön yritykseensä, joten sitä ei voi poistaa.',
-    contactEmailPlaceholder: 'henkilo@example.com',
     saveContact: 'Tallenna',
     savingContact: 'Tallennetaan…',
     cancel: 'Peruuta',
@@ -1673,11 +1660,8 @@ export default {
     removeCompanyTitle: 'Poistetaanko yritys tältä yhteyshenkilöltä?',
     removeCompanyBody:
       'Yhteyshenkilö, sen sähköpostihistoria ja keskustelut säilytetään. Se ei enää näy tämän yrityksen alla.',
-    removeCompanyPermanent:
-      'Sen ensisijainen sähköposti ei ole henkilökohtainen osoite, joten sitä ei voi enää yhdistää yritykseen täältä.',
     contactCompanyLinkedByEmail:
       'Yhdistetty tämän yrityksen verkkotunnuksessa olevalla sähköpostiosoitteella.',
-    goToCompany: 'Siirry yritykseen',
     searchCompanies: 'Hae yrityksiä…',
     contactEditFailed: 'Tätä muutosta ei voitu tallentaa. Yritä uudelleen.',
     contactEmailConflict:
@@ -1786,8 +1770,6 @@ export default {
       'Nämä verkkotunnukset suljetaan pois kaikkien CRM:ään jakamista sähköposteista. Kuka tahansa jäsen voi lisätä verkkotunnuksen; vain järjestelmänvalvojat voivat poistaa sellaisen.',
     privacyPersonalDescription:
       'Nämä verkkotunnukset suljetaan pois sinun jakamistasi sähköposteista. Tiimiläiset voivat silti jakaa omat kopionsa samasta keskustelusta.',
-    privacyDomainDescription:
-      'Aliverkkotunnukset sisältyvät. Estetty osallistuja sulkee pois koko sähköpostiketjun. Olemassa olevat yritykset pysyvät näkyvissä.',
     privacyNoDomains: 'Ei estettyjä verkkotunnuksia.',
     privacyRemove: 'Poista',
     privacyRemoveDomain: 'Poista {{domain}}',
@@ -1804,11 +1786,7 @@ export default {
     privacyLoading: 'Ladataan sähköpostiasetuksia…',
     privacyRetry: 'Yritä uudelleen',
     privacyContributionTitle: 'Sähköpostiesi jakaminen',
-    privacyAvailability:
-      'Kaikki tiimisi jäsenet voivat käyttää CRM:ää ja hallita yrityksiä jakamatta sähköpostejaan.',
     privacyConnect: 'Yhdistä ensin sähköpostisi',
-    privacyShared: 'Kelpoiset sähköpostisi jaetaan tiimisi kanssa.',
-    privacyNotShared: 'Sähköpostejasi ei jaeta CRM:ään.',
     privacyOn: 'Jakaminen päällä',
     privacyOff: 'Jakaminen pois',
     privacyConsentDescription:
@@ -2673,7 +2651,6 @@ export default {
     },
     showImports: 'Näytä tuonnit',
     hideImports: 'Piilota tuonnit',
-    openImport: 'Avaa {{source}}-tuonti',
     dismissImport: 'Ohita {{source}}-tuonti',
     scanningPages: {
       one: 'Käydään läpi {{count}} sivu',
@@ -2843,24 +2820,18 @@ export default {
       one: 'Yli {{count}} lukematonta ilmoitusta',
       other: 'Yli {{count}} lukematonta ilmoitusta',
     },
-    unseenItems: {
-      one: '{{count}} näkemätön kohde',
-      other: '{{count}} näkemätöntä kohdetta',
-    },
     activeCall: 'Käynnissä oleva puhelu',
     returnToCall: 'Palaa puheluun',
     nextMeeting: 'Seuraava kokous: {{time}}',
     more: 'Lisää',
     moreOptions: 'Lisää vaihtoehtoja',
     create: 'Luo',
-    getMobileApp: 'Hanki mobiilisovellus',
     help: 'Ohje',
     helpMessage: 'Lähetä viesti tuelle',
     helpCall: 'Varaa puhelu',
     helpEmail: 'Lähetä sähköpostia: {{email}}',
     downloads: 'Lataukset',
     signedInAs: 'Kirjautuneena: {{name}}',
-    commandMenu: 'Komentovalikko',
     customizeSidebar: 'Mukauta sivupalkkia',
     customizeSidebarDescription:
       'Valitse, mitkä sovellukset näkyvät sivupalkissa, ja muuta järjestystä vetämällä. Etusivu on aina ensimmäisenä.',
@@ -2970,7 +2941,6 @@ export default {
       'Maininnat, vastaukset, pyynnöt ja kaikki muu sinua tarvitseva näkyy täällä.',
     noneSelectedTitle: 'Ilmoitusta ei ole valittu',
     noneSelectedDescription: 'Valitse ilmoitus nähdäksesi sen tässä.',
-    settings: 'Ilmoitusasetukset',
     dateLastFewMinutes: 'Viime minuutit',
     dateLastHour: 'Viimeisen tunnin aikana',
     dateThisEvening: 'Tänä iltana',
@@ -3549,8 +3519,6 @@ export default {
   settingsBilling: {
     priceBreakdown: 'Hinnan erittely',
     catalogPrice: 'Uudet tietokoneet: {{price}}. Tilaamasi hinta säilyy.',
-    proration:
-      'Lisätään tiimisi tilaukseen suhteutettuna tämän laskutuskauden jäljellä olevaan osaan.',
     noCharge: 'Tiimisi tilaukseen ei lisätä maksua.',
     invoiceNote:
       'Nykyiset toistuvat maksut. Suhteutukset, hyvitykset ja verot voivat muuttaa seuraavaa laskuasi.',
@@ -3624,18 +3592,7 @@ export default {
     updated: 'Kieli päivitetty',
     updateFailed: 'Kielen päivitys epäonnistui',
   },
-  settingsMobileApp: {
-    title: 'Mobiilisovellus',
-    scanDescription: 'Skannaa koodi saadaksesi Macron puhelimeesi.',
-    storeLinksDescription: 'Lataa Macro sovelluskaupastasi.',
-    appStoreDescription: 'Lataa Macro App Storesta.',
-    googlePlayDescription: 'Lataa Macro Google Playsta.',
-    phone: 'Puhelin',
-    appStorePrompt: 'Lataa Macro App Storesta',
-    googlePlayPrompt: 'Hanki Macro Google Playsta',
-    copyLink: 'Kopioi linkki',
-    copyStoreLink: 'Kopioi {{store}}-linkki',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Tiimi',
     groupBlocks: 'Lohkot',
@@ -3681,7 +3638,6 @@ export default {
       'Asetuksia ei löytynyt. Kokeile hakusanoja ”allekirjoitus”, ”teema” tai ”kalenteri”.',
     backToSettings: 'Takaisin asetuksiin',
     closeSettings: 'Sulje asetukset',
-    goToTab: 'Siirry asetusvälilehteen {{number}}',
     editProfile: 'Muokkaa profiilia',
     logOut: 'Kirjaudu ulos',
     yourAccount: 'Oma tili',
@@ -3764,26 +3720,15 @@ export default {
     runCreated: 'Luodut',
   },
   suggestions: {
-    toDo: 'Tehtävät',
-    suggestionsTitle: 'Ehdotukset',
-    running: 'Käynnissä',
-    doneToday: 'Tänään valmiit',
-    earlierToday: {
-      one: '{{count}} aiemmin tänään',
-      other: '{{count}} aiemmin tänään',
-    },
     badgeRunning: 'Käynnissä',
     badgeFailed: 'Epäonnistui',
     run: 'Suorita',
     runAgain: 'Yritä uudelleen',
-    viewProgress: 'Näytä',
     openItem: 'Avaa',
     openDraft: 'Avaa luonnos',
     turnOn: 'Ota käyttöön',
-    review: 'Tarkista',
     markDone: 'Merkitse valmiiksi',
     markDoneSuggestion: 'Merkitse ”{{title}}” valmiiksi',
-    doneOnReply: 'Valmis, kun vastaat',
     dismiss: 'Ohita',
     dismissSuggestion: 'Ohita ”{{title}}”',
     undoFailed:
@@ -3834,9 +3779,6 @@ export default {
     refreshAvailableAt: 'Käytettävissä klo {{time}}',
     refreshCooldown: 'Ehdotukset voi päivittää kerran tunnissa.',
     refreshFailed: 'Päivitys ei onnistunut. Yritä uudelleen.',
-    emptyTitle: 'Kaikki hoidettu tältä päivältä',
-    emptyBody:
-      'Mikään ei odota. Uudet ehdotukset näkyvät täällä, kun sähköposteja ja viestejä saapuu.',
     topPriorities: 'Tärkeimmät prioriteettisi',
     allInForYou: 'Kaikki kohdassa Sinulle',
     today: 'Tänään',
@@ -3873,10 +3815,7 @@ export default {
   teamAgents: {
     inviteTitle: 'Kutsu agentti',
     agent: 'Agentti',
-    intro:
-      'Agentti on tiimisi jäsen, jolla on oma Macro-tietokone. Keskustelet sen kanssa yksityisviestissä tai kanavalla kuten kenen tahansa muun kanssa.',
     name: 'Nimi',
-    namePlaceholder: 'Ada',
     tooLong: {
       one: 'Käytä enintään {{count}} merkkiä',
       other: 'Käytä enintään {{count}} merkkiä',
@@ -3900,29 +3839,11 @@ export default {
     voiceSaveFailed:
       'Ääntä ei voitu tallentaa. Valintasi on yhä valittuna; yritä uudelleen.',
     computer: 'Tietokone',
-    computerHint:
-      'Oma tietokone, aina päällä. Sen käyttäjäpaikka sisältyy hintaan.',
-    loadingSizes: 'Ladataan tietokonekokoja…',
     sizesFailed: 'Tietokonekokoja ei voitu ladata.',
     tryAgain: 'Yritä uudelleen',
     nameRequired: 'Anna agentillesi nimi jatkaaksesi.',
-    nameSuggestions: 'Kokeile',
-    comesLater:
-      'Kuva, ääni ja rooli tulevat myöhemmin. {{name}} kysyy sinulta, mitä se ottaa hoitaakseen, kun se on paikalla.',
-    comesLaterUnnamed:
-      'Kuva, ääni ja rooli tulevat myöhemmin. Agentti kysyy sinulta, mitä se ottaa hoitaakseen, kun se on paikalla.',
-    add: 'Lisää {{name}}',
-    addPriced: 'Lisää {{name}} · {{price}}',
-    adding: 'Lisätään {{name}}…',
-    yourAgent: 'Agenttisi',
-    addCaption:
-      '{{name}} saa oman tilin ja tietokoneen ja on paikalla parissa sekunnissa. Se tervehtii ensin; kerro sille sitten, mitä tehdä.',
-    addingCaption: 'Käynnistetään {{name}}…',
-    tryAgainPriced: 'Yritä uudelleen · {{price}}',
     declined:
       'Korttisi hylättiin. Mitään ei veloitettu eikä mitään otettu käyttöön. Päivitä kortti tai yritä uudelleen, jos pankkisi on hyväksynyt sen.',
-    declinedCaption:
-      'Uudelleenyritys veloittaa tallennettua korttia vielä kerran. Nimi ja koko säilytetään.',
     updateCard: 'Päivitä kortti',
     noRoom:
       'Tilaa {{size}}-tietokoneelle ei ole juuri nyt. Mitään ei veloitettu. Valitse toinen koko.',
@@ -3930,8 +3851,6 @@ export default {
       '{{name}} ei käynnistynyt tietokoneellaan. Uudelleenyritys käynnistää sen uudelleen samalla tietokoneella; sinua ei veloiteta uudelleen.',
     refunded:
       '{{name}} ei käynnistynyt uudelleen. Veloitus peruttiin ja tietokone luovutettiin. Uudelleenyritys käynnistää uuden; sinua ei veloiteta kahdesti.',
-    retryStart: 'Yritä uudelleen',
-    retryCaption: 'Uudelleenyritys säilyttää nimen ja koon.',
     inviteInProgress: 'Tätä agenttia lisätään vielä. Odota hetki.',
     noSizeForSale: 'Mitään tietokonekokoa ei ole juuri nyt myynnissä.',
     invalid: 'Tarkista nimi, työnkuvaus ja persoonallisuus.',
@@ -3952,12 +3871,10 @@ export default {
     retrySetup: 'Yritä uudelleen',
     retryFailed:
       'Agentin {{name}} käyttöönoton uudelleenyritys ei onnistunut. Yritä uudelleen.',
-    readyNotice: '{{name}} on valmis',
     readyNoticeBody: 'Aloita lähettämällä viesti agentille {{name}}.',
     failedNotice: 'Agenttia {{name}} ei voitu ottaa käyttöön',
     failedNoticeBody:
       'Yritä uudelleen agentin {{name}} riviltä kohdassa Jäsenet.',
-    messageAgent: 'Lähetä viesti: {{name}}',
     openDirectMessageFailed: 'Keskustelua ei voitu avata. Yritä uudelleen.',
     connectClaude: 'Yhdistä Claude-tilaus',
     reconnectClaude: 'Yhdistä Claude-tilaus uudelleen',
@@ -4121,13 +4038,11 @@ export default {
     folders: 'Kansiot',
     myTasks: 'Omat tehtävät',
     allTasks: 'Kaikki tehtävät',
-    createdByMe: 'Minun luomani',
     projects: 'Projektit',
     myProjects: 'Omat projektit',
     allProjects: 'Kaikki projektit',
     taskViews: 'Tehtävänäkymät',
     projectViews: 'Projektinäkymät',
-    projectsCreatedByMe: 'Minun luomani projektit',
     newProject: 'Uusi projekti',
     recent: 'Viimeisimmät',
     people: 'Henkilöt',

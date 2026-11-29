@@ -571,7 +571,6 @@ export default {
     updated: '“{{name}}”을(를) 업데이트했습니다',
     deleted: '“{{name}}”을(를) 삭제했습니다',
     movedChannel: '{{channel}}을(를) “{{name}}”(으)로 이동했습니다',
-    removedChannel: '“{{name}}”에서 {{channel}}을(를) 제거했습니다',
     unnamedChannel: '채널',
     deleteLabelFailed: '라벨을 삭제하지 못했습니다',
     moveChannelFailed: '채널을 이동하지 못했습니다',
@@ -796,9 +795,6 @@ export default {
     emptyTags: '아직 추가된 태그가 없습니다',
     progressNoTasks: '작업 없음',
     progressAllDone: '모두 완료',
-    progressTasksDone: {
-      other: '{{count}}개 중 {{completed}}개 완료',
-    },
     dropToAdd: '놓아서 추가',
     addingItem: '항목 추가 중…',
     cannotAddDraggedItem: '이 항목을 추가할 수 없습니다',
@@ -825,7 +821,6 @@ export default {
     peopleUnavailable: '사람을 불러오지 못했습니다',
     delete: '삭제',
     rename: '이름 바꾸기',
-    more: '더보기',
     search: '검색',
     selectItem: '항목 선택',
     unread: '읽지 않음',
@@ -904,8 +899,6 @@ export default {
     completeSignIn: '로그인 완료',
     claudeSignedIn: 'Claude로 로그인했습니다',
     claudeNotSignedIn: 'Claude: 로그인 안 됨',
-    claudeSharedAccount:
-      '이 컴퓨터를 사용하는 모든 사람이 이 로그인을 사용할 수 있습니다. claude.ai 설정에서 언제든지 취소할 수 있습니다.',
     claudeCredits: 'Claude: Macro 크레딧',
     buying: '구매 중',
     standard: '표준',
@@ -934,7 +927,6 @@ export default {
     usageCpu: 'CPU',
     usageMemoryName: '메모리',
     usagePercent: '{{percent}}%',
-    usageMemory: '{{total}}GB 중 {{used}}GB',
     usageIdle: '유휴',
     usageMeasuring: '–',
     usageCpuChart: '지난 하루 동안의 CPU 사용량',
@@ -946,7 +938,6 @@ export default {
     priceMonthly: '{{amount}}/월',
     priceYearly: '{{amount}}/년',
     priceInterval: '{{amount}}/{{interval}}',
-    setupProgress: '{{step}} ({{total}}단계 중 {{position}}단계)',
     more: '{{name}}에 대한 추가 작업',
     finishSetup: '설정 완료',
     turnOff: '끄기',
@@ -982,7 +973,6 @@ export default {
     name: '이름',
     sizeTitle: 'Macro 컴퓨터 받기',
     buy: '구매',
-    buyReadyHeadsUp: '몇 초 후 팀의 다른 컴퓨터와 함께 목록에 준비됩니다.',
     gettingIt: '컴퓨터를 준비하는 중…',
     tryAgainPriced: '다시 시도 · {{price}}',
     updateCard: '카드 업데이트',
@@ -1448,10 +1438,6 @@ export default {
     policySelected: '기본 메일함 · 규칙으로 선택',
     policyAll: '기본 메일함 · 해당되는 모든 메일',
     policyOff: '기본 메일함 · 공유 꺼짐',
-    policySelectedDescription:
-      '규칙과 일치하는 스레드 전체를 공유합니다. 사람 및 회사 규칙은 현재 레코드를 따릅니다. 제외 항목은 항상 적용됩니다.',
-    policyAllDescription:
-      '해당되는 과거 및 향후 이메일이 모두 공유됩니다. 제외 항목은 계속 적용됩니다.',
     policyRuleDescription:
       '규칙 중 하나라도 일치하면 스레드가 포함됩니다. 비공개 스레드와 차단 목록이 우선합니다.',
     policyDomain: '도메인',
@@ -1614,12 +1600,8 @@ export default {
     addEmail: '이메일 추가',
     manageContactEmail: '{{email}} 이메일 옵션',
     primaryEmail: '기본',
-    primaryContactEmail: '{{email}}(기본)',
     makePrimaryContactEmail: '기본으로 설정',
     removeContactEmail: '제거',
-    contactEmailLinksCompany:
-      '이 주소는 연락처를 회사에 연결하므로 제거할 수 없습니다.',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: '저장',
     savingContact: '저장 중…',
     cancel: '취소',
@@ -1633,11 +1615,8 @@ export default {
     removeCompanyTitle: '이 연락처에서 회사를 제거할까요?',
     removeCompanyBody:
       '연락처와 이메일 기록, 토론은 유지됩니다. 더 이상 이 회사 아래에 표시되지 않습니다.',
-    removeCompanyPermanent:
-      '기본 이메일이 개인 주소가 아니므로 여기에서 다시 회사에 연결할 수 없습니다.',
     contactCompanyLinkedByEmail:
       '이 회사 도메인의 이메일 주소로 연결되었습니다.',
-    goToCompany: '회사로 이동',
     searchCompanies: '회사 검색…',
     contactEditFailed: '이 변경 사항을 저장할 수 없습니다. 다시 시도해 주세요.',
     contactEmailConflict:
@@ -1740,8 +1719,6 @@ export default {
       '이 도메인은 모든 사람의 CRM 이메일 공유에서 제외됩니다. 구성원 누구나 도메인을 추가할 수 있지만, 제거는 관리자만 할 수 있습니다.',
     privacyPersonalDescription:
       '이 도메인은 내 공유에서 제외됩니다. 팀원은 같은 대화의 자기 사본을 계속 공유할 수 있습니다.',
-    privacyDomainDescription:
-      '하위 도메인도 포함됩니다. 차단된 참여자가 있으면 이메일 스레드 전체가 제외됩니다. 기존 회사는 계속 표시됩니다.',
     privacyNoDomains: '차단된 도메인이 없습니다.',
     privacyRemove: '제거',
     privacyRemoveDomain: '{{domain}} 제거',
@@ -1757,11 +1734,7 @@ export default {
     privacyLoading: '이메일 설정 로드 중…',
     privacyRetry: '다시 시도',
     privacyContributionTitle: '내 이메일 공유',
-    privacyAvailability:
-      '팀원 누구나 이메일을 공유하지 않고도 CRM을 사용하고 회사를 관리할 수 있습니다.',
     privacyConnect: '먼저 이메일을 연결하세요',
-    privacyShared: '해당되는 내 이메일이 팀과 공유됩니다.',
-    privacyNotShared: '내 이메일이 CRM에 공유되지 않습니다.',
     privacyOn: '공유 켜짐',
     privacyOff: '공유 꺼짐',
     privacyConsentDescription:
@@ -1844,14 +1817,9 @@ export default {
     itemCount: {
       other: '항목 {{count}}개',
     },
-    chartTitle: '{{label}}별 {{values}}',
-    chartTitleSplit: '{{label}} 및 {{split}}별 {{values}}',
     chartOther: '기타',
     chartOtherTip: {
       other: '기타(카테고리 {{count}}개)',
-    },
-    chartOmitted: {
-      other: '{{column}}이(가) 없는 레코드 {{count}}개는 표시되지 않습니다.',
     },
     chartNeedsColumns: '차트에는 라벨 열과 숫자 열이 필요합니다.',
     chartNoRecords: '차트로 표시할 일치 레코드가 없습니다.',
@@ -2104,35 +2072,19 @@ export default {
     toastAddedCountToFavorites: {
       other: '항목 {{count}}개를 즐겨찾기에 추가했습니다',
     },
-    toastAddedSomeToFavorites: {
-      other:
-        '항목 {{count}}개 중 {{succeeded}}개를 즐겨찾기에 추가했습니다. {{failed}}개는 실패했습니다',
-    },
     toastRemovedFromFavorites: '즐겨찾기에서 삭제했습니다',
     toastRemovedCountFromFavorites: {
       other: '항목 {{count}}개를 즐겨찾기에서 삭제했습니다',
-    },
-    toastRemovedSomeFromFavorites: {
-      other:
-        '항목 {{count}}개 중 {{succeeded}}개를 즐겨찾기에서 삭제했습니다. {{failed}}개는 실패했습니다',
     },
     toastFavoritesUpdateFailed: '즐겨찾기를 업데이트하지 못했습니다',
     toastMuted: '알림을 껐습니다',
     toastMutedCount: {
       other: '항목 {{count}}개의 알림을 껐습니다',
     },
-    toastMutedSome: {
-      other:
-        '항목 {{count}}개 중 {{succeeded}}개의 알림을 껐습니다. {{failed}}개는 실패했습니다',
-    },
     toastMuteFailed: '알림을 끄지 못했습니다',
     toastUnmuted: '알림을 켰습니다',
     toastUnmutedCount: {
       other: '항목 {{count}}개의 알림을 켰습니다',
-    },
-    toastUnmutedSome: {
-      other:
-        '항목 {{count}}개 중 {{succeeded}}개의 알림을 켰습니다. {{failed}}개는 실패했습니다',
     },
     toastUnmuteFailed: '알림을 켜지 못했습니다',
     toastMentionsOnly: '@멘션에 대해서만 알림을 받습니다',
@@ -2141,13 +2093,6 @@ export default {
     toastMarkedDone: '완료로 표시했습니다',
     toastMarkedDoneCount: {
       other: '항목 {{count}}개를 완료로 표시했습니다',
-    },
-    toastMarkedDonePartial: {
-      other: '항목 {{count}}개 중 {{completed}}개를 완료로 표시했습니다',
-    },
-    toastMarkedDonePartialUnsaved: {
-      other:
-        '항목 {{count}}개 중 {{completed}}개를 완료로 표시했습니다. 일부 변경 사항을 저장하지 못했습니다.',
     },
     toastMarkedDoneNotificationsUnsaved: {
       other: '항목 {{count}}개를 완료로 표시했지만 알림을 지우지 못했습니다.',
@@ -2159,9 +2104,6 @@ export default {
     toastMarkedNotDone: '미완료로 표시했습니다',
     toastMarkedNotDoneCount: {
       other: '항목 {{count}}개를 미완료로 표시했습니다',
-    },
-    toastMarkedNotDonePartial: {
-      other: '항목 {{count}}개 중 {{accepted}}개를 미완료로 표시했습니다',
     },
     toastMarkNotDoneFailed: '미완료로 표시하지 못했습니다',
     toastCountNotRestored: {
@@ -2268,10 +2210,6 @@ export default {
       other: '프로젝트 {{count}}개 삭제',
     },
     deleteProjectsFailed: '삭제할 수 없습니다. 다시 시도해 주세요.',
-    deleteProjectsPartlyFailed: {
-      other:
-        '{{count}}개 중 {{deleted}}개를 삭제했습니다. 나머지는 삭제할 수 없습니다.',
-    },
     turnOnWideMode: '넓은 모드 켜기',
     turnOffWideMode: '넓은 모드 끄기',
     showHtmlCode: '코드 표시',
@@ -2566,7 +2504,6 @@ export default {
     },
     showImports: '가져오기 표시',
     hideImports: '가져오기 숨기기',
-    openImport: '{{source}} 가져오기 열기',
     dismissImport: '{{source}} 가져오기 닫기',
     scanningPages: {
       other: '페이지 {{count}}개 스캔 중',
@@ -2580,9 +2517,6 @@ export default {
     },
     awaitingApproval: '승인 대기 중',
     choosingChannels: '설정에서 채널 선택',
-    importing: {
-      other: '{{count}}개 중 {{done}}개 가져오는 중',
-    },
     importingChannels: {
       other: '채널 {{count}}개 가져오는 중',
     },
@@ -2726,23 +2660,18 @@ export default {
     manyUnreadNotifications: {
       other: '읽지 않은 알림 {{count}}개 이상',
     },
-    unseenItems: {
-      other: '확인하지 않은 항목 {{count}}개',
-    },
     activeCall: '진행 중인 통화',
     returnToCall: '통화로 돌아가기',
     nextMeeting: '다음 회의: {{time}}',
     more: '더보기',
     moreOptions: '옵션 더보기',
     create: '만들기',
-    getMobileApp: '모바일 앱 받기',
     help: '도움말',
     helpMessage: '지원팀에 메시지 보내기',
     helpCall: '통화 예약',
     helpEmail: '{{email}}로 이메일 보내기',
     downloads: '다운로드',
     signedInAs: '{{name}}(으)로 로그인됨',
-    commandMenu: '명령 메뉴',
     customizeSidebar: '사이드바 맞춤 설정',
     customizeSidebarDescription:
       '사이드바에 표시할 앱을 선택하고 드래그해 순서를 바꾸세요. 홈은 항상 맨 위에 표시됩니다.',
@@ -2844,7 +2773,6 @@ export default {
       '멘션, 답글, 요청 등 확인이 필요한 모든 항목이 여기에 표시됩니다.',
     noneSelectedTitle: '선택한 알림 없음',
     noneSelectedDescription: '알림을 선택하면 여기에 표시됩니다.',
-    settings: '알림 설정',
     dateLastFewMinutes: '최근 몇 분',
     dateLastHour: '최근 1시간',
     dateThisEvening: '오늘 저녁',
@@ -3164,7 +3092,6 @@ export default {
     importStart: {
       other: '항목 {{count}}개 가져오기',
     },
-    importProgress: '{{total}}개 중 {{done}}개 가져오는 중…',
     importStay:
       '이 페이지를 열어 두세요. {{estimate}} 페이지를 나가면 이 탭에서 같은 파일을 다시 가져와 완료하세요.',
     importUnderAMinute: '1분 이내에 완료됩니다.',
@@ -3366,9 +3293,6 @@ export default {
     loadFailed:
       '액세스 권한이 있는 사람을 불러올 수 없습니다. 다시 시도해 주세요.',
     writeFailed: '액세스 권한을 변경할 수 없습니다. 다시 시도해 주세요.',
-    shutDownTitle: {
-      other: '에이전트 {{count}}개({{names}})를 종료할까요?',
-    },
     shutDownBody: {
       other:
         '{{names}}은(는) 이 컴퓨터에 상주하며 계속 실행하려면 이 액세스 권한이 필요합니다. 제거하면 액세스 권한이 다시 주어질 때까지 에이전트가 종료됩니다.',
@@ -3396,8 +3320,6 @@ export default {
   settingsBilling: {
     priceBreakdown: '가격 내역',
     catalogPrice: '새 컴퓨터: {{price}}. 구독 중인 가격은 유지됩니다.',
-    proration:
-      '팀 구독에 추가되며, 이번 결제 기간의 남은 기간에 대해 일할 계산됩니다.',
     noCharge: '팀 구독에 추가 요금이 부과되지 않습니다.',
     invoiceNote:
       '현재 정기 요금입니다. 일할 계산, 크레딧, 세금에 따라 다음 청구서 금액이 달라질 수 있습니다.',
@@ -3467,18 +3389,7 @@ export default {
     updated: '언어를 업데이트했습니다',
     updateFailed: '언어를 업데이트하지 못했습니다',
   },
-  settingsMobileApp: {
-    title: '모바일 앱',
-    scanDescription: '코드를 스캔해 휴대폰에 Macro를 설치하세요.',
-    storeLinksDescription: '앱 스토어에서 Macro를 다운로드하세요.',
-    appStoreDescription: 'App Store에서 Macro를 다운로드하세요.',
-    googlePlayDescription: 'Google Play에서 Macro를 다운로드하세요.',
-    phone: '휴대폰',
-    appStorePrompt: 'App Store에서 Macro 다운로드',
-    googlePlayPrompt: 'Google Play에서 Macro 다운로드',
-    copyLink: '링크 복사',
-    copyStoreLink: '{{store}} 링크 복사',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: '팀',
     groupBlocks: '앱',
@@ -3523,7 +3434,6 @@ export default {
       '설정을 찾을 수 없습니다. “서명”, “테마”, “캘린더”로 검색해 보세요.',
     backToSettings: '설정으로 돌아가기',
     closeSettings: '설정 닫기',
-    goToTab: '설정 탭 {{number}}(으)로 이동',
     editProfile: '프로필 편집',
     logOut: '로그아웃',
     yourAccount: '내 계정',
@@ -3602,25 +3512,15 @@ export default {
     runCreated: '생성됨',
   },
   suggestions: {
-    toDo: '할 일',
-    suggestionsTitle: '추천',
-    running: '실행 중',
-    doneToday: '오늘 완료',
-    earlierToday: {
-      other: '오늘 앞서 {{count}}개',
-    },
     badgeRunning: '실행 중',
     badgeFailed: '실패',
     run: '실행',
     runAgain: '다시 시도',
-    viewProgress: '보기',
     openItem: '열기',
     openDraft: '초안 열기',
     turnOn: '켜기',
-    review: '검토',
     markDone: '완료로 표시',
     markDoneSuggestion: '“{{title}}”을(를) 완료로 표시',
-    doneOnReply: '답장하면 완료됨',
     dismiss: '닫기',
     dismissSuggestion: '“{{title}}” 닫기',
     undoFailed:
@@ -3666,9 +3566,6 @@ export default {
     refreshAvailableAt: '{{time}}에 사용 가능',
     refreshCooldown: '추천은 1시간에 한 번 새로고침할 수 있습니다.',
     refreshFailed: '새로고침하지 못했습니다. 다시 시도해 주세요.',
-    emptyTitle: '오늘은 할 일이 없습니다',
-    emptyBody:
-      '대기 중인 항목이 없습니다. 메일과 메시지가 도착하면 새 추천이 여기에 표시됩니다.',
     topPriorities: '주요 우선순위',
     allInForYou: '추천에서 모두 보기',
     today: '오늘',
@@ -3704,10 +3601,7 @@ export default {
   teamAgents: {
     inviteTitle: '에이전트 초대',
     agent: '에이전트',
-    intro:
-      '에이전트는 자체 Macro 컴퓨터를 가진 팀 구성원입니다. 다른 사람처럼 DM이나 채널에서 대화할 수 있습니다.',
     name: '이름',
-    namePlaceholder: 'Ada',
     tooLong: {
       other: '최대 {{count}}자까지 사용할 수 있습니다',
     },
@@ -3730,28 +3624,11 @@ export default {
     voiceSaveFailed:
       '음성을 저장하지 못했습니다. 선택한 음성은 유지되니 다시 시도하세요.',
     computer: '컴퓨터',
-    computerHint: '항상 켜져 있는 전용 컴퓨터입니다. 좌석이 포함됩니다.',
-    loadingSizes: '컴퓨터 크기 로드 중…',
     sizesFailed: '컴퓨터 크기를 불러오지 못했습니다.',
     tryAgain: '다시 시도',
     nameRequired: '계속하려면 에이전트 이름을 지정하세요.',
-    nameSuggestions: '추천',
-    comesLater:
-      '사진, 음성, 역할은 나중에 정합니다. {{name}}이(가) 온라인 상태가 되면 무엇을 맡을지 물어봅니다.',
-    comesLaterUnnamed:
-      '사진, 음성, 역할은 나중에 정합니다. 온라인 상태가 되면 무엇을 맡을지 물어봅니다.',
-    add: '{{name}} 추가',
-    addPriced: '{{name}} 추가 · {{price}}',
-    adding: '{{name}} 추가 중…',
-    yourAgent: '내 에이전트',
-    addCaption:
-      '{{name}}은(는) 자체 계정과 컴퓨터를 받고 몇 초 안에 온라인 상태가 됩니다. 먼저 인사를 건네면 거기서부터 할 일을 알려 주세요.',
-    addingCaption: '{{name}} 시작 중…',
-    tryAgainPriced: '다시 시도 · {{price}}',
     declined:
       '카드가 거절되었습니다. 청구되거나 설정된 항목은 없습니다. 카드를 업데이트하거나, 은행에서 승인했다면 다시 시도하세요.',
-    declinedCaption:
-      '다시 시도하면 등록된 카드로 한 번 더 결제합니다. 이름과 크기는 유지됩니다.',
     updateCard: '카드 업데이트',
     noRoom:
       '지금은 {{size}} 컴퓨터를 위한 공간이 없습니다. 청구된 금액은 없습니다. 다른 크기를 선택하세요.',
@@ -3759,8 +3636,6 @@ export default {
       '{{name}}이(가) 컴퓨터에서 시작되지 않았습니다. 다시 시도하면 같은 컴퓨터에서 다시 시작하며, 추가 요금은 없습니다.',
     refunded:
       '{{name}}이(가) 다시 시작되지 않았습니다. 결제가 취소되고 컴퓨터가 반납되었습니다. 다시 시도하면 새 컴퓨터로 시작하며, 이중으로 청구되지 않습니다.',
-    retryStart: '다시 시도',
-    retryCaption: '다시 시도해도 이름과 크기는 유지됩니다.',
     inviteInProgress:
       '이 에이전트를 아직 추가하는 중입니다. 잠시 기다려 주세요.',
     noSizeForSale: '지금 구매할 수 있는 컴퓨터 크기가 없습니다.',
@@ -3782,11 +3657,9 @@ export default {
     retrySetup: '다시 시도',
     retryFailed:
       '{{name}} 설정을 다시 시도하지 못했습니다. 다시 시도해 주세요.',
-    readyNotice: '{{name}} 준비 완료',
     readyNoticeBody: '{{name}}에게 메시지를 보내 시작하세요.',
     failedNotice: '{{name}}을(를) 설정할 수 없습니다',
     failedNoticeBody: '구성원에서 {{name}}의 행에서 다시 시도하세요.',
-    messageAgent: '{{name}}에게 메시지 보내기',
     openDirectMessageFailed: '대화를 열지 못했습니다. 다시 시도해 주세요.',
     connectClaude: 'Claude 플랜 연결',
     reconnectClaude: 'Claude 플랜 다시 연결',
@@ -3946,13 +3819,11 @@ export default {
     folders: '폴더',
     myTasks: '내 작업',
     allTasks: '모든 작업',
-    createdByMe: '내가 만든 항목',
     projects: '프로젝트',
     myProjects: '내 프로젝트',
     allProjects: '모든 프로젝트',
     taskViews: '작업 보기',
     projectViews: '프로젝트 보기',
-    projectsCreatedByMe: '내가 만든 프로젝트',
     newProject: '새 프로젝트',
     recent: '최근',
     people: '사람',

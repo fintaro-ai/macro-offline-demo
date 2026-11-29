@@ -836,7 +836,6 @@ export default {
     peopleUnavailable: 'Tidak dapat memuat orang',
     delete: 'Hapus',
     rename: 'Ganti nama',
-    more: 'Lainnya',
     search: 'Cari',
     selectItem: 'Pilih item',
     unread: 'Belum dibaca',
@@ -917,8 +916,6 @@ export default {
     completeSignIn: 'Selesaikan login',
     claudeSignedIn: 'Login dengan Claude berhasil',
     claudeNotSignedIn: 'Claude: belum login',
-    claudeSharedAccount:
-      'Semua orang yang menggunakan komputer ini dapat memakai login ini. Cabut kapan saja di setelan claude.ai.',
     claudeCredits: 'Claude: kredit Macro',
     buying: 'Membeli',
     standard: 'Standar',
@@ -995,8 +992,6 @@ export default {
     name: 'Nama',
     sizeTitle: 'Dapatkan komputer Macro',
     buy: 'Beli',
-    buyReadyHeadsUp:
-      'Komputer siap dalam beberapa detik, di daftar bersama komputer tim lainnya.',
     gettingIt: 'Menyiapkan komputer Anda…',
     tryAgainPriced: 'Coba lagi · {{price}}',
     updateCard: 'Perbarui kartu',
@@ -1471,10 +1466,6 @@ export default {
     policySelected: 'Kotak surat utama · Dipilih oleh aturan',
     policyAll: 'Kotak surat utama · Semua email yang memenuhi syarat',
     policyOff: 'Kotak surat utama · Berbagi nonaktif',
-    policySelectedDescription:
-      'Bagikan seluruh utas yang cocok dengan aturan Anda. Aturan orang dan perusahaan mengikuti datanya saat ini. Pengecualian selalu berlaku.',
-    policyAllDescription:
-      'Semua email lama dan mendatang yang memenuhi syarat akan dibagikan. Pengecualian Anda tetap berlaku.',
     policyRuleDescription:
       'Sebuah utas disertakan jika ada aturan yang cocok. Utas pribadi dan daftar blokir diprioritaskan.',
     policyDomain: 'Domain',
@@ -1640,12 +1631,8 @@ export default {
     addEmail: 'Tambahkan email',
     manageContactEmail: 'Opsi email untuk {{email}}',
     primaryEmail: 'Utama',
-    primaryContactEmail: '{{email}} (utama)',
     makePrimaryContactEmail: 'Jadikan utama',
     removeContactEmail: 'Hapus',
-    contactEmailLinksCompany:
-      'Alamat ini menautkan kontak ke perusahaannya, jadi tidak dapat dihapus.',
-    contactEmailPlaceholder: 'orang@example.com',
     saveContact: 'Simpan',
     savingContact: 'Menyimpan…',
     cancel: 'Batal',
@@ -1659,11 +1646,8 @@ export default {
     removeCompanyTitle: 'Hapus perusahaan dari kontak ini?',
     removeCompanyBody:
       'Kontak, riwayat email, dan diskusinya tetap tersimpan. Kontak tidak akan lagi muncul di bawah perusahaan ini.',
-    removeCompanyPermanent:
-      'Email utamanya bukan alamat pribadi, jadi tidak dapat ditautkan lagi ke perusahaan dari sini.',
     contactCompanyLinkedByEmail:
       'Ditautkan oleh alamat email di domain perusahaan ini.',
-    goToCompany: 'Buka perusahaan',
     searchCompanies: 'Cari perusahaan…',
     contactEditFailed: 'Tidak dapat menyimpan perubahan ini. Coba lagi.',
     contactEmailConflict:
@@ -1767,8 +1751,6 @@ export default {
       'Domain ini dikecualikan dari kontribusi email CRM semua orang. Setiap anggota dapat menambahkan domain; hanya admin yang dapat menghapusnya.',
     privacyPersonalDescription:
       'Domain ini dikecualikan dari kontribusi Anda. Rekan tim tetap dapat menyumbangkan salinan percakapan yang sama milik mereka.',
-    privacyDomainDescription:
-      'Subdomain ikut disertakan. Peserta yang diblokir akan mengecualikan seluruh utas email. Perusahaan yang ada tetap terlihat.',
     privacyNoDomains: 'Tidak ada domain yang diblokir.',
     privacyRemove: 'Hapus',
     privacyRemoveDomain: 'Hapus {{domain}}',
@@ -1784,11 +1766,7 @@ export default {
     privacyLoading: 'Memuat setelan email…',
     privacyRetry: 'Coba lagi',
     privacyContributionTitle: 'Kontribusi email Anda',
-    privacyAvailability:
-      'Semua orang di tim Anda dapat menggunakan CRM dan mengelola perusahaan tanpa membagikan email mereka.',
     privacyConnect: 'Hubungkan email Anda terlebih dahulu',
-    privacyShared: 'Email Anda yang memenuhi syarat dibagikan dengan tim Anda.',
-    privacyNotShared: 'Email Anda tidak berkontribusi ke CRM.',
     privacyOn: 'Berbagi aktif',
     privacyOff: 'Berbagi nonaktif',
     privacyConsentDescription:
@@ -2596,7 +2574,6 @@ export default {
     },
     showImports: 'Tampilkan impor',
     hideImports: 'Sembunyikan impor',
-    openImport: 'Buka impor {{source}}',
     dismissImport: 'Tutup impor {{source}}',
     scanningPages: {
       other: 'Memindai {{count}} halaman',
@@ -2756,23 +2733,18 @@ export default {
     manyUnreadNotifications: {
       other: 'Lebih dari {{count}} notifikasi belum dibaca',
     },
-    unseenItems: {
-      other: '{{count}} item belum dilihat',
-    },
     activeCall: 'Panggilan aktif',
     returnToCall: 'Kembali ke panggilan',
     nextMeeting: 'Rapat berikutnya: {{time}}',
     more: 'Lainnya',
     moreOptions: 'Opsi lainnya',
     create: 'Buat',
-    getMobileApp: 'Dapatkan aplikasi seluler',
     help: 'Bantuan',
     helpMessage: 'Kirim pesan ke dukungan',
     helpCall: 'Jadwalkan panggilan',
     helpEmail: 'Email {{email}}',
     downloads: 'Unduhan',
     signedInAs: 'Login sebagai {{name}}',
-    commandMenu: 'Menu perintah',
     customizeSidebar: 'Sesuaikan sidebar',
     customizeSidebarDescription:
       'Pilih aplikasi yang muncul di sidebar dan seret untuk mengubah urutannya. Beranda selalu berada di urutan pertama.',
@@ -2874,7 +2846,6 @@ export default {
       'Sebutan, balasan, permintaan, dan hal lain yang memerlukan Anda akan muncul di sini.',
     noneSelectedTitle: 'Tidak ada notifikasi yang dipilih',
     noneSelectedDescription: 'Pilih notifikasi untuk melihatnya di sini.',
-    settings: 'Setelan notifikasi',
     dateLastFewMinutes: 'Beberapa menit terakhir',
     dateLastHour: 'Satu jam terakhir',
     dateThisEvening: 'Malam ini',
@@ -3397,9 +3368,6 @@ export default {
     deny: 'Tolak',
     loadFailed: 'Tidak dapat memuat siapa yang memiliki akses. Coba lagi.',
     writeFailed: 'Tidak dapat mengubah akses. Coba lagi.',
-    shutDownTitle: {
-      other: 'Matikan {{count}} agen ({{names}})?',
-    },
     shutDownBody: {
       other:
         '{{names}} berada di komputer ini dan memerlukan akses ini agar tetap berjalan. Menghapusnya akan mematikan agen hingga akses diberikan kembali.',
@@ -3427,8 +3395,6 @@ export default {
     priceBreakdown: 'Rincian harga',
     catalogPrice:
       'Komputer baru: {{price}}. Harga langganan Anda tetap berlaku.',
-    proration:
-      'Ditambahkan ke langganan tim Anda, dihitung prorata untuk sisa periode penagihan ini.',
     noCharge: 'Tidak ada biaya yang ditambahkan ke langganan tim Anda.',
     invoiceNote:
       'Biaya berulang saat ini. Prorata, kredit, dan pajak dapat mengubah tagihan Anda berikutnya.',
@@ -3499,18 +3465,7 @@ export default {
     updated: 'Bahasa diperbarui',
     updateFailed: 'Tidak dapat memperbarui bahasa',
   },
-  settingsMobileApp: {
-    title: 'Aplikasi seluler',
-    scanDescription: 'Pindai kode untuk mendapatkan Macro di ponsel Anda.',
-    storeLinksDescription: 'Download Macro dari toko aplikasi Anda.',
-    appStoreDescription: 'Download Macro dari App Store.',
-    googlePlayDescription: 'Download Macro dari Google Play.',
-    phone: 'Ponsel',
-    appStorePrompt: 'Download Macro di App Store',
-    googlePlayPrompt: 'Dapatkan Macro di Google Play',
-    copyLink: 'Salin link',
-    copyStoreLink: 'Salin link {{store}}',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Tim',
     groupBlocks: 'Blok',
@@ -3555,7 +3510,6 @@ export default {
       'Setelan tidak ditemukan. Coba “tanda tangan”, “tema”, atau “kalender”.',
     backToSettings: 'Kembali ke setelan',
     closeSettings: 'Tutup setelan',
-    goToTab: 'Buka tab setelan {{number}}',
     editProfile: 'Edit profil',
     logOut: 'Logout',
     yourAccount: 'Akun Anda',
@@ -3634,25 +3588,15 @@ export default {
     runCreated: 'Dibuat',
   },
   suggestions: {
-    toDo: 'Harus dikerjakan',
-    suggestionsTitle: 'Saran',
-    running: 'Berjalan',
-    doneToday: 'Selesai hari ini',
-    earlierToday: {
-      other: '{{count}} lebih awal hari ini',
-    },
     badgeRunning: 'Berjalan',
     badgeFailed: 'Gagal',
     run: 'Jalankan',
     runAgain: 'Coba lagi',
-    viewProgress: 'Lihat',
     openItem: 'Buka',
     openDraft: 'Buka draf',
     turnOn: 'Aktifkan',
-    review: 'Tinjau',
     markDone: 'Tandai selesai',
     markDoneSuggestion: 'Tandai “{{title}}” selesai',
-    doneOnReply: 'Selesai setelah Anda membalas',
     dismiss: 'Tutup',
     dismissSuggestion: 'Tutup “{{title}}”',
     undoFailed:
@@ -3698,9 +3642,6 @@ export default {
     refreshAvailableAt: 'Tersedia pukul {{time}}',
     refreshCooldown: 'Saran dapat disegarkan sekali dalam satu jam.',
     refreshFailed: 'Tidak dapat menyegarkan. Coba lagi.',
-    emptyTitle: 'Tidak ada yang perlu dikerjakan hari ini',
-    emptyBody:
-      'Tidak ada yang menunggu. Saran baru muncul di sini saat email dan pesan masuk.',
     topPriorities: 'Prioritas utama Anda',
     allInForYou: 'Semua di Untuk Anda',
     today: 'Hari ini',
@@ -3736,10 +3677,7 @@ export default {
   teamAgents: {
     inviteTitle: 'Undang agen',
     agent: 'Agen',
-    intro:
-      'Agen adalah anggota tim Anda dengan komputer Macro-nya sendiri. Anda berbicara dengannya lewat DM atau saluran, seperti dengan orang lain.',
     name: 'Nama',
-    namePlaceholder: 'Ada',
     tooLong: {
       other: 'Gunakan maksimal {{count}} karakter',
     },
@@ -3762,29 +3700,11 @@ export default {
     voiceSaveFailed:
       'Tidak dapat menyimpan suara. Pilihan Anda tetap terpilih; coba lagi.',
     computer: 'Komputer',
-    computerHint:
-      'Komputernya sendiri, selalu menyala. Kursinya sudah termasuk.',
-    loadingSizes: 'Memuat ukuran komputer…',
     sizesFailed: 'Tidak dapat memuat ukuran komputer.',
     tryAgain: 'Coba lagi',
     nameRequired: 'Beri nama agen Anda untuk melanjutkan.',
-    nameSuggestions: 'Coba',
-    comesLater:
-      'Foto, suara, dan peran diatur nanti. {{name}} akan menanyakan apa yang perlu dikerjakan setelah online.',
-    comesLaterUnnamed:
-      'Foto, suara, dan peran diatur nanti. Agen akan menanyakan apa yang perlu dikerjakan setelah online.',
-    add: 'Tambahkan {{name}}',
-    addPriced: 'Tambahkan {{name}} · {{price}}',
-    adding: 'Menambahkan {{name}}…',
-    yourAgent: 'Agen Anda',
-    addCaption:
-      '{{name}} mendapatkan akun dan komputernya sendiri, dan online dalam beberapa detik. Agen akan menyapa lebih dulu; beri tahu apa yang harus dilakukan dari sana.',
-    addingCaption: 'Memulai {{name}}…',
-    tryAgainPriced: 'Coba lagi · {{price}}',
     declined:
       'Kartu Anda ditolak. Tidak ada biaya yang dikenakan dan tidak ada yang disiapkan. Perbarui kartu, atau coba lagi jika bank Anda sudah menyetujuinya.',
-    declinedCaption:
-      'Coba lagi akan menagih kartu yang tersimpan sekali lagi. Nama dan ukuran tetap disimpan.',
     updateCard: 'Perbarui kartu',
     noRoom:
       'Tidak ada ruang untuk komputer {{size}} saat ini. Tidak ada biaya yang dikenakan. Pilih ukuran lain.',
@@ -3792,8 +3712,6 @@ export default {
       '{{name}} tidak berhasil dimulai di komputernya. Coba lagi akan memulainya lagi di komputer yang sama; Anda tidak dikenai biaya lagi.',
     refunded:
       '{{name}} tidak berhasil dimulai lagi. Biaya dibatalkan dan komputer dilepas. Coba lagi akan memulai komputer baru; Anda tidak dikenai biaya dua kali.',
-    retryStart: 'Coba lagi',
-    retryCaption: 'Coba lagi tetap mempertahankan nama dan ukuran.',
     inviteInProgress: 'Agen ini masih ditambahkan. Tunggu sebentar.',
     noSizeForSale: 'Tidak ada ukuran komputer yang dijual saat ini.',
     invalid: 'Periksa nama, deskripsi pekerjaan, dan kepribadian.',
@@ -3813,11 +3731,9 @@ export default {
     statusNotRunning: 'Tidak berjalan',
     retrySetup: 'Coba lagi',
     retryFailed: 'Tidak dapat mencoba lagi penyiapan {{name}}. Coba lagi.',
-    readyNotice: '{{name}} sudah siap',
     readyNoticeBody: 'Kirim pesan ke {{name}} untuk memulai.',
     failedNotice: '{{name}} tidak dapat disiapkan',
     failedNoticeBody: 'Coba lagi dari baris {{name}} di Anggota.',
-    messageAgent: 'Kirim pesan ke {{name}}',
     openDirectMessageFailed: 'Tidak dapat membuka percakapan. Coba lagi.',
     connectClaude: 'Hubungkan paket Claude',
     reconnectClaude: 'Hubungkan ulang paket Claude',
@@ -3982,13 +3898,11 @@ export default {
     folders: 'Folder',
     myTasks: 'Tugas saya',
     allTasks: 'Semua tugas',
-    createdByMe: 'Dibuat oleh saya',
     projects: 'Proyek',
     myProjects: 'Proyek saya',
     allProjects: 'Semua proyek',
     taskViews: 'Tampilan tugas',
     projectViews: 'Tampilan proyek',
-    projectsCreatedByMe: 'Proyek yang saya buat',
     newProject: 'Proyek baru',
     recent: 'Terbaru',
     people: 'Orang',

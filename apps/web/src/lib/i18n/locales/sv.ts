@@ -852,7 +852,6 @@ export default {
     peopleUnavailable: 'Det gick inte att läsa in personer',
     delete: 'Ta bort',
     rename: 'Byt namn',
-    more: 'Mer',
     search: 'Sök',
     selectItem: 'Välj objekt',
     unread: 'Oläst',
@@ -935,8 +934,6 @@ export default {
     completeSignIn: 'Slutför inloggningen',
     claudeSignedIn: 'Inloggad med Claude',
     claudeNotSignedIn: 'Claude: inte inloggad',
-    claudeSharedAccount:
-      'Alla som använder den här datorn kan använda den här inloggningen. Du kan återkalla den när som helst i inställningarna på claude.ai.',
     claudeCredits: 'Claude: Macro-krediter',
     buying: 'Köper',
     standard: 'Standard',
@@ -1013,8 +1010,6 @@ export default {
     name: 'Namn',
     sizeTitle: 'Skaffa en Macro-dator',
     buy: 'Köp',
-    buyReadyHeadsUp:
-      'Den är klar om ett par sekunder och visas i listan med teamets andra datorer.',
     gettingIt: 'Hämtar din dator…',
     tryAgainPriced: 'Försök igen · {{price}}',
     updateCard: 'Uppdatera kort',
@@ -1485,10 +1480,6 @@ export default {
     policySelected: 'Primär postlåda · Valt av regler',
     policyAll: 'Primär postlåda · All behörig e-post',
     policyOff: 'Primär postlåda · Delning av',
-    policySelectedDescription:
-      'Dela hela trådar som matchar dina regler. Person- och företagsregler följer deras aktuella poster. Undantag gäller alltid.',
-    policyAllDescription:
-      'All behörig tidigare och framtida e-post delas. Dina undantag gäller fortfarande.',
     policyRuleDescription:
       'En tråd tas med om någon regel matchar. Privata trådar och blockeringslistor har företräde.',
     policyDomain: 'Domän',
@@ -1654,12 +1645,8 @@ export default {
     addEmail: 'Lägg till e-post',
     manageContactEmail: 'E-postalternativ för {{email}}',
     primaryEmail: 'Primär',
-    primaryContactEmail: '{{email}} (primär)',
     makePrimaryContactEmail: 'Gör till primär',
     removeContactEmail: 'Ta bort',
-    contactEmailLinksCompany:
-      'Den här adressen kopplar kontakten till dess företag och kan därför inte tas bort.',
-    contactEmailPlaceholder: 'person@example.com',
     saveContact: 'Spara',
     savingContact: 'Sparar…',
     cancel: 'Avbryt',
@@ -1673,11 +1660,8 @@ export default {
     removeCompanyTitle: 'Ta bort företaget från den här kontakten?',
     removeCompanyBody:
       'Kontakten, dess e-posthistorik och dess diskussioner behålls. Den visas inte längre under det här företaget.',
-    removeCompanyPermanent:
-      'Dess primära e-postadress är inte en personlig adress, så den kan inte kopplas till ett företag igen härifrån.',
     contactCompanyLinkedByEmail:
       'Kopplad via en e-postadress på företagets domän.',
-    goToCompany: 'Gå till företag',
     searchCompanies: 'Sök företag…',
     contactEditFailed: 'Det gick inte att spara ändringen. Försök igen.',
     contactEmailConflict:
@@ -1785,8 +1769,6 @@ export default {
       'De här domänerna undantas från allas e-postbidrag till CRM. Alla medlemmar kan lägga till en domän, men bara administratörer kan ta bort en.',
     privacyPersonalDescription:
       'De här domänerna undantas från dina bidrag. Teamkamrater kan fortfarande bidra med sina kopior av samma konversation.',
-    privacyDomainDescription:
-      'Underdomäner ingår. En blockerad deltagare undantar hela e-posttråden. Befintliga företag förblir synliga.',
     privacyNoDomains: 'Inga domäner är blockerade.',
     privacyRemove: 'Ta bort',
     privacyRemoveDomain: 'Ta bort {{domain}}',
@@ -1802,11 +1784,7 @@ export default {
     privacyLoading: 'Läser in e-postinställningar…',
     privacyRetry: 'Försök igen',
     privacyContributionTitle: 'Ditt e-postbidrag',
-    privacyAvailability:
-      'Alla i ditt team kan använda CRM och hantera företag utan att dela sin e-post.',
     privacyConnect: 'Anslut din e-post först',
-    privacyShared: 'Din behöriga e-post delas med ditt team.',
-    privacyNotShared: 'Din e-post bidrar inte till CRM.',
     privacyOn: 'Delning på',
     privacyOff: 'Delning av',
     privacyConsentDescription:
@@ -2680,7 +2658,6 @@ export default {
     },
     showImports: 'Visa importer',
     hideImports: 'Dölj importer',
-    openImport: 'Öppna importen från {{source}}',
     dismissImport: 'Stäng importen från {{source}}',
     scanningPages: {
       one: 'Skannar {{count}} sida',
@@ -2850,24 +2827,18 @@ export default {
       one: 'Fler än {{count}} olästa aviseringar',
       other: 'Fler än {{count}} olästa aviseringar',
     },
-    unseenItems: {
-      one: '{{count}} osett objekt',
-      other: '{{count}} osedda objekt',
-    },
     activeCall: 'Pågående samtal',
     returnToCall: 'Tillbaka till samtalet',
     nextMeeting: 'Nästa möte: {{time}}',
     more: 'Mer',
     moreOptions: 'Fler alternativ',
     create: 'Skapa',
-    getMobileApp: 'Hämta mobilappen',
     help: 'Hjälp',
     helpMessage: 'Skicka meddelande till supporten',
     helpCall: 'Boka ett samtal',
     helpEmail: 'Mejla {{email}}',
     downloads: 'Nedladdningar',
     signedInAs: 'Inloggad som {{name}}',
-    commandMenu: 'Kommandomeny',
     customizeSidebar: 'Anpassa sidofältet',
     customizeSidebarDescription:
       'Välj vilka appar som visas i sidofältet och dra för att ändra ordningen. Hem ligger alltid först.',
@@ -2976,7 +2947,6 @@ export default {
       'Omnämnanden, svar, förfrågningar och allt annat som behöver dig visas här.',
     noneSelectedTitle: 'Ingen avisering vald',
     noneSelectedDescription: 'Välj en avisering för att visa den här.',
-    settings: 'Aviseringsinställningar',
     dateLastFewMinutes: 'De senaste minuterna',
     dateLastHour: 'Den senaste timmen',
     dateThisEvening: 'I kväll',
@@ -3553,8 +3523,6 @@ export default {
   settingsBilling: {
     priceBreakdown: 'Prisuppdelning',
     catalogPrice: 'Nya datorer: {{price}}. Ditt abonnemangspris behålls.',
-    proration:
-      'Läggs till i teamets abonnemang, proportionellt för resten av faktureringsperioden.',
     noCharge: 'Ingen avgift läggs till i teamets abonnemang.',
     invoiceNote:
       'Aktuella återkommande avgifter. Proportionering, krediter och skatter kan ändra din nästa faktura.',
@@ -3628,18 +3596,7 @@ export default {
     updated: 'Språket har uppdaterats',
     updateFailed: 'Det gick inte att uppdatera språket',
   },
-  settingsMobileApp: {
-    title: 'Mobilapp',
-    scanDescription: 'Skanna koden för att hämta Macro till din telefon.',
-    storeLinksDescription: 'Ladda ned Macro från din appbutik.',
-    appStoreDescription: 'Ladda ned Macro från App Store.',
-    googlePlayDescription: 'Ladda ned Macro från Google Play.',
-    phone: 'Telefon',
-    appStorePrompt: 'Ladda ned Macro i App Store',
-    googlePlayPrompt: 'Hämta Macro på Google Play',
-    copyLink: 'Kopiera länk',
-    copyStoreLink: 'Kopiera länk till {{store}}',
-  },
+  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Team',
     groupBlocks: 'Block',
@@ -3685,7 +3642,6 @@ export default {
       'Inga inställningar hittades. Prova ”signatur”, ”tema” eller ”kalender”.',
     backToSettings: 'Tillbaka till inställningar',
     closeSettings: 'Stäng inställningar',
-    goToTab: 'Gå till inställningsflik {{number}}',
     editProfile: 'Redigera profil',
     logOut: 'Logga ut',
     yourAccount: 'Ditt konto',
@@ -3768,26 +3724,15 @@ export default {
     runCreated: 'Skapade',
   },
   suggestions: {
-    toDo: 'Att göra',
-    suggestionsTitle: 'Förslag',
-    running: 'Pågår',
-    doneToday: 'Klart i dag',
-    earlierToday: {
-      one: '{{count}} tidigare i dag',
-      other: '{{count}} tidigare i dag',
-    },
     badgeRunning: 'Pågår',
     badgeFailed: 'Misslyckades',
     run: 'Kör',
     runAgain: 'Försök igen',
-    viewProgress: 'Visa',
     openItem: 'Öppna',
     openDraft: 'Öppna utkast',
     turnOn: 'Aktivera',
-    review: 'Granska',
     markDone: 'Markera som klar',
     markDoneSuggestion: 'Markera ”{{title}}” som klar',
-    doneOnReply: 'Klar när du svarar',
     dismiss: 'Avfärda',
     dismissSuggestion: 'Avfärda ”{{title}}”',
     undoFailed:
@@ -3838,9 +3783,6 @@ export default {
     refreshAvailableAt: 'Tillgänglig {{time}}',
     refreshCooldown: 'Förslag kan uppdateras en gång i timmen.',
     refreshFailed: 'Det gick inte att uppdatera. Försök igen.',
-    emptyTitle: 'Du är klar för i dag',
-    emptyBody:
-      'Inget väntar. Nya förslag visas här när e-post och meddelanden kommer in.',
     topPriorities: 'Dina viktigaste prioriteringar',
     allInForYou: 'Allt i För dig',
     today: 'I dag',
@@ -3877,10 +3819,7 @@ export default {
   teamAgents: {
     inviteTitle: 'Bjud in en agent',
     agent: 'Agent',
-    intro:
-      'En agent är en medlem i ditt team med en egen Macro-dator. Du pratar med den i ett DM eller en kanal, precis som med alla andra.',
     name: 'Namn',
-    namePlaceholder: 'Ada',
     tooLong: {
       one: 'Använd högst {{count}} tecken',
       other: 'Använd högst {{count}} tecken',
@@ -3904,28 +3843,11 @@ export default {
     voiceSaveFailed:
       'Det gick inte att spara rösten. Ditt val är fortfarande markerat. Försök igen.',
     computer: 'Dator',
-    computerHint: 'En egen dator som alltid är på. Platsen ingår.',
-    loadingSizes: 'Läser in datorstorlekar…',
     sizesFailed: 'Det gick inte att läsa in datorstorlekar.',
     tryAgain: 'Försök igen',
     nameRequired: 'Ge din agent ett namn för att fortsätta.',
-    nameSuggestions: 'Prova',
-    comesLater:
-      'Bild, röst och roll kommer senare. {{name}} frågar dig vad den ska ta sig an när den är online.',
-    comesLaterUnnamed:
-      'Bild, röst och roll kommer senare. Den frågar dig vad den ska ta sig an när den är online.',
-    add: 'Lägg till {{name}}',
-    addPriced: 'Lägg till {{name}} · {{price}}',
-    adding: 'Lägger till {{name}}…',
-    yourAgent: 'Din agent',
-    addCaption:
-      '{{name}} får ett eget konto och en egen dator och är online inom ett par sekunder. Den hälsar först, och sedan säger du vad den ska göra.',
-    addingCaption: 'Startar {{name}}…',
-    tryAgainPriced: 'Försök igen · {{price}}',
     declined:
       'Ditt kort nekades. Inget debiterades och inget konfigurerades. Uppdatera kortet, eller försök igen om banken har godkänt det.',
-    declinedCaption:
-      'Försök igen debiterar det sparade kortet en gång till. Namnet och storleken behålls.',
     updateCard: 'Uppdatera kort',
     noRoom:
       'Det finns inte plats för en dator av storleken {{size}} just nu. Inget debiterades. Välj en annan storlek.',
@@ -3933,8 +3855,6 @@ export default {
       '{{name}} startade inte på sin dator. Försök igen startar den på nytt på samma dator, och du debiteras inte igen.',
     refunded:
       '{{name}} startade inte igen. Debiteringen återfördes och datorn släpptes. Försök igen startar en ny, och du debiteras inte två gånger.',
-    retryStart: 'Försök igen',
-    retryCaption: 'Försök igen behåller namnet och storleken.',
     inviteInProgress:
       'Agenten håller fortfarande på att läggas till. Vänta en stund.',
     noSizeForSale: 'Ingen datorstorlek är till salu just nu.',
@@ -3957,11 +3877,9 @@ export default {
     retrySetup: 'Försök igen',
     retryFailed:
       'Det gick inte att försöka konfigurera {{name}} igen. Försök på nytt.',
-    readyNotice: '{{name}} är klar',
     readyNoticeBody: 'Skicka ett meddelande till {{name}} för att komma igång.',
     failedNotice: '{{name}} kunde inte konfigureras',
     failedNoticeBody: 'Försök igen från raden för {{name}} under Medlemmar.',
-    messageAgent: 'Skicka meddelande till {{name}}',
     openDirectMessageFailed:
       'Det gick inte att öppna konversationen. Försök igen.',
     connectClaude: 'Anslut Claude-plan',
@@ -4126,13 +4044,11 @@ export default {
     folders: 'Mappar',
     myTasks: 'Mina uppgifter',
     allTasks: 'Alla uppgifter',
-    createdByMe: 'Skapade av mig',
     projects: 'Projekt',
     myProjects: 'Mina projekt',
     allProjects: 'Alla projekt',
     taskViews: 'Uppgiftsvyer',
     projectViews: 'Projektvyer',
-    projectsCreatedByMe: 'Projekt skapade av mig',
     newProject: 'Nytt projekt',
     recent: 'Senaste',
     people: 'Personer',
