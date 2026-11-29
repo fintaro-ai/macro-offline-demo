@@ -34,6 +34,8 @@ export type EventSlots = {
     group: RoutineEventGroup,
     options: () => JSX.Element
   ) => JSX.Element;
+  /** This device's location access, shown in a place's settings where it applies. */
+  renderPlaceAccess?: () => JSX.Element;
   /** False hides event triggers from the menu; existing ones stay editable. */
   offerEvents?: boolean;
   /** Events the menu leaves out, such as one still rolling out. */

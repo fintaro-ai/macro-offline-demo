@@ -10,6 +10,7 @@ pub mod event_trigger;
 pub mod execution;
 pub mod knob_entities;
 pub mod lambda;
+pub mod location;
 pub mod models;
 pub mod ports;
 pub mod program_runner;
