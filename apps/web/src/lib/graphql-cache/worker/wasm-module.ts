@@ -104,6 +104,16 @@ export type CacheWalCheckpoint = {
   backfilledFrames: number;
 };
 
+/** What one `writeAttachmentFacts` batch did. */
+export type CacheAttachmentFactsStep = {
+  /** Mail threads the batch read. */
+  documents: number;
+  /** No batch is left: the lists that read the facts answer locally. */
+  done: boolean;
+  /** Whether a batch ran: false for a cache that already had its facts. */
+  ran: boolean;
+};
+
 export type CacheQueueDiagnostics =
   | {
       availability: 'available';
@@ -179,6 +189,11 @@ export interface CacheEngine extends SyncEngine {
   /** Flushes the WAL the cache COMMITs appended to; resolves to whether it
    * flushed. Absent where every COMMIT flushes. */
   flushWal?(): Promise<boolean>;
+  /**
+   * Optional for compatibility engines; absence means the engine has no Mail
+   * attachment facts to write.
+   */
+  writeAttachmentFacts?(): Promise<CacheAttachmentFactsStep>;
   readQuery(
     opId: string | undefined,
     query: string,

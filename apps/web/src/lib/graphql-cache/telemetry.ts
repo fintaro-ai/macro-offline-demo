@@ -40,6 +40,7 @@ export const CACHE_TELEMETRY_EVENT_NAMES = [
   'graphql_cache.wal_flush',
   // The engine's COMMITs and storage writes and flushes since its last report.
   'graphql_cache.storage_io',
+  'graphql_cache.attachment_facts',
   'graphql_cache.navigation',
   'graphql_cache.aggregate',
 ] as const;
