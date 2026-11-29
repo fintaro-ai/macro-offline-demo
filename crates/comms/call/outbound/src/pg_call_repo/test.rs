@@ -25,6 +25,8 @@ use permissions_types::share_permission::{LinkShare, UpdateSharePermissionReques
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 
+mod channel_changes;
+
 fn attended_filter(b: bool) -> LiteralTree<CallLiteral> {
     Some(Arc::new(Expr::Literal(CallLiteral::Attended(b))))
 }
