@@ -159,18 +159,26 @@ export const macroConnect = defineFlag({
 export const enableDialpad = defineFlag({
   key: 'enable-dialpad',
   env: 'ENABLE_DIALPAD',
- * Agent dashboards: the grid and tabs layouts and the data panes (stat, chart,
- * table, saved view) in dynamic-UI views. Same key as the backend flag, which
- * decides whether models are told about them.
- * Agent dashboards: the dashboard panes in dynamic-UI views (the agent
- * panes: sessions, activity, routines, spend). Same key as the backend flag,
- * which decides whether models are told about them.
- * Agent dashboards: agent accounts' wakes and traces, and the dashboard
- * panes over them. The backend reads the same PostHog key.
+});
+
+/**
+ * OCaml programs in agents' code mode. The harness reads the same key; the
+ * web reads it only because agent permissions build on it.
  */
-export const enableAgentDashboards = defineFlag({
-  key: 'enable-agent-dashboards',
-  env: 'ENABLE_AGENT_DASHBOARDS',
+export const enableOcamlCodeMode = defineFlag({
+  key: 'enable-ocaml-code-mode',
+  env: 'ENABLE_OCAML_CODE_MODE',
+  default: onInDev,
+});
+
+/**
+ * Per-agent permissions for what its code-mode programs may call (Settings →
+ * Agents → an agent → Permissions). Needs `enableOcamlCodeMode` too; the
+ * harness reads the same key and answers 404 while it is off.
+ */
+export const enableAgentPermissions = defineFlag({
+  key: 'enable-agent-permissions',
+  env: 'ENABLE_AGENT_PERMISSIONS',
   default: onInDev,
 });
 
@@ -192,23 +200,15 @@ export const enableAgentNavigation = defineFlag({
 });
 
 /**
- * OCaml programs in agents' code mode. The harness reads the same key; the
- * web reads it only because agent permissions build on it.
+ * Agent dashboards: the agent profile page and dashboards, the grid and tabs
+ * layouts and data panes (stat, chart, table, saved view), the agent panes
+ * (sessions, activity, routines, spend), and agent accounts' wakes and traces
+ * in dynamic-UI views. Same key as the backend flag, which decides whether
+ * models are told about them.
  */
-export const enableOcamlCodeMode = defineFlag({
-  key: 'enable-ocaml-code-mode',
-  env: 'ENABLE_OCAML_CODE_MODE',
-  default: onInDev,
-});
-
-/**
- * Per-agent permissions for what its code-mode programs may call (Settings →
- * Agents → an agent → Permissions). Needs `enableOcamlCodeMode` too; the
- * harness reads the same key and answers 404 while it is off.
- */
-export const enableAgentPermissions = defineFlag({
-  key: 'enable-agent-permissions',
-  env: 'ENABLE_AGENT_PERMISSIONS',
+export const enableAgentDashboards = defineFlag({
+  key: 'enable-agent-dashboards',
+  env: 'ENABLE_AGENT_DASHBOARDS',
   default: onInDev,
 });
 
@@ -547,6 +547,16 @@ export const ENABLE_GRAPHQL_BACKFILL = defineFlag({
 
 export const ENABLE_CALLS = true;
 
+// Mount email bodies the server prepared (`preparedBody`) instead of preparing
+// them on the device. PostHog-gated with a dev-mode default, and the kill
+// switch for server-prepared HTML; override with
+// VITE_ENABLE_SERVER_EMAIL_PREPARATION.
+export const enableServerEmailPreparation = defineFlag({
+  key: 'enable-server-email-preparation',
+  env: 'ENABLE_SERVER_EMAIL_PREPARATION',
+  default: onInDev,
+});
+
 // Emergency stop for CRM contact results in @ mentions and Command K/mobile
 // name searches. Companies and Macro users remain searchable. Off until
 // PostHog enables it; override with VITE_DISABLE_CRM_CONTACT_SEARCH.
@@ -571,16 +581,6 @@ export const enableContactLists = defineFlag({
 export const enableNamedContactSearch = defineFlag({
   key: 'enable-named-contact-search',
   env: 'ENABLE_NAMED_CONTACT_SEARCH',
-});
-
-// Mount email bodies the server prepared (`preparedBody`) instead of preparing
-// them on the device. PostHog-gated with a dev-mode default, and the kill
-// switch for server-prepared HTML; override with
-// VITE_ENABLE_SERVER_EMAIL_PREPARATION.
-export const enableServerEmailPreparation = defineFlag({
-  key: 'enable-server-email-preparation',
-  env: 'ENABLE_SERVER_EMAIL_PREPARATION',
-  default: onInDev,
 });
 
 // No dev override: the server requires this same remote flag before accepting writes.
@@ -619,21 +619,21 @@ export const enableCrmPipelines = defineFlag({
   default: onInDev,
 });
 
-// Contracts module: packet databases, field placement, and the public signing
-// page. Packets live in the browser until the signing engine ships, so this
-// stays a dev-mode default; override with VITE_ENABLE_CONTRACTS.
-export const enableContracts = defineFlag({
-  key: 'enable-contracts',
-  env: 'ENABLE_CONTRACTS',
-  default: onInDev,
-});
-
 // Native Projects frontend: navigation, creation, task assignment and project
 // views. Enabled in development; PostHog controls production rollout. Override
 // with VITE_ENABLE_PROJECTS; legacy Files folders are unaffected.
 export const enableProjects = defineFlag({
   key: 'enable-projects',
   env: 'ENABLE_PROJECTS',
+  default: onInDev,
+});
+
+// Contracts module: packet databases, field placement, and the public signing
+// page. Packets live in the browser until the signing engine ships, so this
+// stays a dev-mode default; override with VITE_ENABLE_CONTRACTS.
+export const enableContracts = defineFlag({
+  key: 'enable-contracts',
+  env: 'ENABLE_CONTRACTS',
   default: onInDev,
 });
 
@@ -692,20 +692,20 @@ export const enableReminders = defineFlag({
   default: onInDev,
 });
 
+// Shortcut profiles: another app's keyboard shortcuts in one view (Superhuman
+// keys in Email, Linear keys in Tasks), chosen in Settings → Keyboard shortcuts.
+export const enableHotkeyProfiles = defineFlag({
+  key: 'enable-hotkey-profiles',
+  env: 'ENABLE_HOTKEY_PROFILES',
+  default: onInDev,
+});
+
 // Mail's search field takes over the list header while searching, lists
 // recent searches, and keeps the rows on screen while results load; on phones
 // it adds a search page to the Email list.
 export const enableEmailWideSearch = defineFlag({
   key: 'enable-email-wide-search',
   env: 'ENABLE_EMAIL_WIDE_SEARCH',
-  default: onInDev,
-});
-
-// Shortcut profiles: another app's keyboard shortcuts in one view (Superhuman
-// keys in Email, Linear keys in Tasks), chosen in Settings → Keyboard shortcuts.
-export const enableHotkeyProfiles = defineFlag({
-  key: 'enable-hotkey-profiles',
-  env: 'ENABLE_HOTKEY_PROFILES',
   default: onInDev,
 });
 
@@ -757,7 +757,6 @@ export const enableInboxNotifiedSort = defineFlag({
   default: onInDev,
 });
 
-/** Serves calendar reads from the normalized cache. */
 export const enableGraphqlSoup = defineFlag({
   key: 'enable-graphql-soup',
   env: 'ENABLE_GRAPHQL_SOUP',
@@ -766,7 +765,7 @@ export const enableGraphqlSoup = defineFlag({
   default: LOCAL_ONLY || undefined,
 });
 
-/** Serves calendar reads from the normalized cache; requires GraphQL Soup. */
+/** Serves calendar reads from the normalized cache. */
 export const enableGraphqlCalendar = defineFlag({
   key: 'enable-graphql-calendar',
   env: 'ENABLE_GRAPHQL_CALENDAR',
@@ -985,6 +984,12 @@ export const enableActivityFeed = defineFlag({
   default: onInDev,
 });
 
+// Preset mascots and recoloring in the agent profile editor. Off until enabled.
+export const enableAiBuddyMascot = defineFlag({
+  key: 'enable-ai-buddy-mascot',
+  env: 'ENABLE_AI_BUDDY_MASCOT',
+});
+
 /**
  * Notifications a person, agent or script writes with
  * `macro.notifications.send`: their "Agent pings" setting. The notification
@@ -1040,12 +1045,6 @@ export const enableUniversalInput = defineFlag({
   key: 'enable-universal-input',
   env: 'ENABLE_UNIVERSAL_INPUT',
   default: DEV_MODE_ENV || import.meta.env.DEV || undefined,
-});
-
-// Preset mascots and recoloring in the agent profile editor. Off until enabled.
-export const enableAiBuddyMascot = defineFlag({
-  key: 'enable-ai-buddy-mascot',
-  env: 'ENABLE_AI_BUDDY_MASCOT',
 });
 
 // Private conversations with agent personas. On in dev; there is no PostHog
@@ -1226,6 +1225,17 @@ export const enableWhatsappLinked = defineFlag({
 });
 
 /**
+ * HTML file previews may run their `text/macro` program blocks on the server
+ * as the viewer (`features/block-code/code-mode`). The backend reads the same
+ * key per user; off leaves the preview a plain sandboxed frame.
+ */
+export const enableHtmlCodeMode = defineFlag({
+  key: 'enable-html-code-mode',
+  env: 'ENABLE_HTML_CODE_MODE',
+  default: onInDev,
+});
+
+/**
  * Passwords v1: the `/passwords` route and its rail and dock entries (which
  * also need a team). The backend evaluates the same key. On only for local
  * stacks; hosted dev and production follow the remote PostHog flag. Override
@@ -1238,14 +1248,6 @@ export const enablePasswords = defineFlag({
 });
 
 /**
- * HTML file previews may run their `text/macro` program blocks on the server
- * as the viewer (`features/block-code/code-mode`). The backend reads the same
- * key per user; off leaves the preview a plain sandboxed frame.
- */
-export const enableHtmlCodeMode = defineFlag({
-  key: 'enable-html-code-mode',
-  env: 'ENABLE_HTML_CODE_MODE',
-  default: onInDev,
  * Link preview cards under channel messages, and the sender's control to
  * remove them. The backend evaluates the same key: it computes cards for the
  * messages of the people it is on for, and refuses removal otherwise. Follows
@@ -1254,18 +1256,4 @@ export const enableHtmlCodeMode = defineFlag({
 export const enableLinkPreviews = defineFlag({
   key: 'enable-link-previews',
   env: 'ENABLE_LINK_PREVIEWS',
-});
-
-/**
- * Agent dashboards: the agent profile page (`/agent-accounts/:userId`), the
- * dashboard page (`/dashboard/:dashboardId`), clicks on an agent teammate
- * (picture, name, mention, member row, card) opening that profile, and the DM
- * header's Dashboard action. The backend evaluates the same key and 404s its dashboard routes
- * without it. On in dev; deployed environments follow PostHog. Override
- * locally with VITE_ENABLE_AGENT_DASHBOARDS=true.
- */
-export const enableAgentDashboards = defineFlag({
-  key: 'enable-agent-dashboards',
-  env: 'ENABLE_AGENT_DASHBOARDS',
-  default: onInDev,
 });

@@ -108,7 +108,7 @@ export function ArtifactScenePicker(props: {
       when={scenes().length > 0}
       fallback={
         <p role="status" class="p-3 text-ink-muted">
-          {t('artifacts.loading')}
+          {t('artifacts.loadingArtifact')}
         </p>
       }
     >

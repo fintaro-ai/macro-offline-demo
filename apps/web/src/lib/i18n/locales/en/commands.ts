@@ -11,7 +11,7 @@ export default {
   account: 'Account',
   logout: 'Logout',
   mcpSetup: 'MCP setup',
-  changeTheme: 'Set theme',
+  changeTheme: 'Change theme',
   systemPreference: 'System preference',
   setDefaultLightTheme: 'Set default light theme',
   setDefaultDarkTheme: 'Set default dark theme',

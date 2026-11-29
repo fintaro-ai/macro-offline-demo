@@ -1,8 +1,13 @@
 /** The agent permissions page and the Permissions section of the agent editor. */
 export default {
   title: 'Permissions',
+  permissionsButton: 'Permissions',
   description:
     'What {{agent}} may do when it runs an OCaml program for you. <b>Allow</b> runs without asking, <b>Ask</b> waits for your approval, <b>Never</b> refuses before anything runs.',
+  settingsChanged: {
+    one: '{{count}} setting changed',
+    other: '{{count}} settings changed',
+  },
   settingsDiffer: {
     one: '{{count}} setting differs from Always allow',
     other: '{{count}} settings differ from Always allow',
@@ -32,6 +37,37 @@ export default {
   neverHint: 'Never allow: refused before anything runs',
   sessionFloor: 'Limited to {{state}} for this session by {{agent}}',
   controlLabel: '{{group}}: {{action}}',
+  defaultLabel: '{{action}} default',
+
+  actionRead: 'Read',
+  actionCreate: 'Create',
+  actionEdit: 'Edit',
+  actionSend: 'Send',
+  actionDelete: 'Delete',
+  actionHeader: 'Action',
+  defaultHeader: 'Default permission',
+  defaultMenu: '{{action}} default permission',
+  exceptionCount: { one: '{{count}} exception', other: '{{count}} exceptions' },
+  toolSettingCount: {
+    one: '{{count}} tool setting',
+    other: '{{count}} tool settings',
+  },
+  exceptionsTitle: '{{action}} exceptions',
+  addException: 'Add exception',
+  addExceptionFor: 'Add a {{action}} exception',
+  searchEntities: 'Search entities',
+  noEntityMatch: 'No entity matches',
+  choosePermission: 'Choose permission',
+  useDefault: 'Use default ({{state}})',
+  clearException: '{{entity}}: use default ({{state}})',
+  othersFollow: {
+    one: 'The other entity follows the {{action}} default.',
+    other: 'The other {{count}} entities follow the {{action}} default.',
+  },
+  allFollow: {
+    one: 'The one entity with {{action}} tools follows the default.',
+    other: 'All {{count}} entities follow the {{action}} default.',
+  },
 
   toolCount: { one: '{{count}} tool', other: '{{count}} tools' },
   asksBeforeCreating: 'Asks before creating',
@@ -51,6 +87,8 @@ export default {
   restrictedByAgent: 'Restricted by the agent',
   sessionLimited: 'Limited for this session',
   allAllowed: 'All allowed',
+  asksForEverything: 'Asks for everything',
+  neverForEverything: 'Never allowed',
   expandGroup: 'Show {{group}}',
 
   differCount: { one: '{{count}} differs', other: '{{count}} differ' },
@@ -60,6 +98,7 @@ export default {
   thisSession: 'This session',
 
   individualTools: 'Individual tools',
+  removeToolSetting: 'Remove the setting for {{tool}}',
   individualToolsHint: 'Set a tool to differ from its action above.',
   differNow: { one: '{{count}} differs now.', other: '{{count}} differ now.' },
   toolFilter: 'Which tools to show',
@@ -68,6 +107,7 @@ export default {
   showMore: { other: 'Show {{count}} more' },
   toolDiffers: 'Differs · {{action}} is {{state}}',
   ownSetting: 'Own setting',
+  follows: 'follows {{action}}',
   useActionSetting: 'Use the {{action}} setting',
 
   saveFailed: "Couldn't save {{target}}",
@@ -100,6 +140,9 @@ export default {
 
   sectionDescription:
     'What this agent may do when it runs code. Changes save right away.',
+  toolPermissionsTitle: 'Tool permissions',
+  toolPermissionsDescription:
+    'Choose a default for each action. Add exceptions by entity.',
   restrictionCount: {
     one: '{{count}} restriction',
     other: '{{count}} restrictions',

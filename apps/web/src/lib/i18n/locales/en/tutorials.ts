@@ -90,11 +90,6 @@ export default {
   macrodSnippet:
     'Set up the coding agent you already use, then @mention it anywhere in Macro',
   macrodLength: '1:47',
-  driveTitle: 'Learn how to use Macro Drive',
-  driveBlock: 'Macro Drive',
-  driveSnippet:
-    'Your files, shared files and email attachments, and Macro answers from them',
-  driveLength: '1:04',
   routinesTitle: 'Learn how to use Routines',
   routinesBlock: 'Routines',
   routinesSnippet: 'Agents that run when things happen across your workspace',
@@ -108,6 +103,11 @@ export default {
   formsSnippet:
     'Every form is backed by a database, so there’s nothing to export',
   formsLength: '0:49',
+  driveTitle: 'Learn how to use Macro Drive',
+  driveBlock: 'Macro Drive',
+  driveSnippet:
+    'Your files, shared files and email attachments, and Macro answers from them',
+  driveLength: '1:04',
   companyGraphTitle: 'Company graph',
   companyGraphBlock: 'Company graph',
   companyGraphSnippet:

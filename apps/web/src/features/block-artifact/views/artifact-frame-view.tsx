@@ -91,7 +91,7 @@ function ArtifactFrameContent(props: ArtifactFrameViewProps) {
       </Switch>
       <Show when={!viewUrl.isError && !frame.loaded()}>
         <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <Spinner label={t('artifacts.loading')} />
+          <Spinner label={t('artifacts.loadingArtifact')} />
         </div>
       </Show>
     </div>

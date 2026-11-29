@@ -1,17 +1,10 @@
 export default {
-  title: 'Artifacts',
-  loading: 'Loading artifacts',
-  loadingMore: 'Loading more artifacts',
-  loadFailed: 'Could not load artifacts.',
-  loadMoreFailed: 'Could not load more artifacts.',
-  emptyTitle: 'No artifacts yet',
-  emptyDescription:
-    'Pages that agents publish appear here, with every other HTML document you can open.',
   // The artifact view.
   frameTitle: 'Artifact: {{name}}',
   scenes: 'Scenes',
   overview: 'Overview',
-  loading: 'Loading artifact…',
+  title: 'Artifacts',
+  loadingArtifact: 'Loading artifact…',
   nothingPublished: 'Nothing published yet',
   unavailable: 'This artifact could not be loaded.',
   retry: 'Try again',
@@ -33,4 +26,11 @@ export default {
   restore: 'Restore',
   restored: 'Restored version {{number}}',
   restoreFailed: 'Couldn’t restore this version.',
+  loading: 'Loading artifacts',
+  loadingMore: 'Loading more artifacts',
+  loadFailed: 'Could not load artifacts.',
+  loadMoreFailed: 'Could not load more artifacts.',
+  emptyTitle: 'No artifacts yet',
+  emptyDescription:
+    'Pages that agents publish appear here, with every other HTML document you can open.',
 };
