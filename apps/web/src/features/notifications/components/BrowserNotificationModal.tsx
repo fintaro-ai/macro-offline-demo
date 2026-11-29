@@ -41,18 +41,18 @@ function NotificationToastTrigger(props: {
   onMount(() => {
     const toastId = toast.custom(
       {
-        title: 'Enable notifications',
+        title: t('notificationsInbox.browserPromptTitle'),
         dismissLabel: t('common.notNow'),
         icon: Bell,
         color: 'var(--color-accent)',
         content: () => (
           <div class="text-xs text-ink-extra-muted">
-            Get notified about new messages, mentions, comments, and emails.
+            {t('notificationsInbox.browserPromptBody')}
           </div>
         ),
         actions: [
           {
-            label: 'Enable',
+            label: t('notificationsInbox.browserPromptEnable'),
             onClick: async () => {
               try {
                 await props.settings.toggle(true);

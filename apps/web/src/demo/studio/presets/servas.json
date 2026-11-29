@@ -177,7 +177,8 @@
     "density": "default",
     "borderWidth": 1,
     "shadow": "soft",
-    "controls": "pill"
+    "controls": "pill",
+    "primaryButton": "brand"
   },
   "extras": {
     "importer": {

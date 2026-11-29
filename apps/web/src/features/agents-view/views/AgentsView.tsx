@@ -911,7 +911,7 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
                                   value={() => (
                                     <div class="px-4 py-16 text-center">
                                       <ComposerGreeting>
-                                        What should we work on?
+                                        {t('agentComposer.greetingWork')}
                                       </ComposerGreeting>
                                     </div>
                                   )}

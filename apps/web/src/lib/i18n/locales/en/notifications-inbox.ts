@@ -1,4 +1,7 @@
 export default {
+  browserPromptTitle: 'Enable notifications',
+  browserPromptBody: 'Get notified about new messages, mentions, comments, and emails.',
+  browserPromptEnable: 'Enable',
   // Answering a request from a row
   accessGranted: 'Access granted',
   accessDenied: 'Access request denied',
