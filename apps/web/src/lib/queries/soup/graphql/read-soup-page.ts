@@ -101,7 +101,11 @@ export async function readSoupPage(
     page.kind === 'mail-page'
       ? new Map(page.keys.map((key, i) => [key, page.sortTimestamps[i]]))
       : undefined;
-  const records = materializeReconciledSoup(keys, selected, baseline).flatMap(
+  const records = materializeReconciledSoup(
+    keys,
+    selected,
+    baseline
+  ).records.flatMap(
     (record) => {
       const key = soupItemKey(record);
       const timestamp = timestamps?.get(key);
