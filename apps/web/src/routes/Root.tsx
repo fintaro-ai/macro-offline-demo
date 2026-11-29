@@ -1,4 +1,6 @@
 import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
+import { DEMO_MODE } from '@app/demo/mode';
+import { DemoBrandRoot } from '@app/demo/studio/brand-root';
 import { usePendingInviteRedemption } from '@app/features/gtm-invite/usePendingInviteRedemption';
 import { GlobalShareInboxConflictDialog } from '@app/features/inbox/ShareInboxConflictDialog';
 import { MeetingSessionProvider } from '@app/features/meetings/meeting-session-provider';
@@ -225,7 +227,7 @@ export function Root() {
   const [tabInfo] = tabTitleSignal;
   const tabTitle = () => formatTabTitle(tabInfo());
 
-  return (
+  const app = () => (
     <MaybeTauriProvider>
       <MetaProvider>
         <AnalyticsContextProvider>
@@ -275,6 +277,9 @@ export function Root() {
       </MetaProvider>
     </MaybeTauriProvider>
   );
+
+  // Demo builds: one Branding Studio state above the whole app (src/demo/README.md).
+  return DEMO_MODE ? <DemoBrandRoot>{app()}</DemoBrandRoot> : app();
 }
 
 // A router component that correctly handles both the web and tauri routing

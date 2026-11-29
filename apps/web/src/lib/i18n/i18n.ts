@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { brandText } from '@app/demo/studio/engine/identity';
 import { makePersistedState } from '@app/lib/persistence';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@macro-inc/observability';
@@ -224,7 +226,8 @@ export function t<K extends TranslationKey>(
           translated ? language() : DEFAULT_LANGUAGE
         );
   return formatMessage(
-    template,
+    // Demo builds name the applied Branding Studio kit instead of "Macro".
+    DEMO_MODE && !englishOnly ? brandText(template) : template,
     params,
     englishOnly ? DEFAULT_LANGUAGE : formatLocale()
   );

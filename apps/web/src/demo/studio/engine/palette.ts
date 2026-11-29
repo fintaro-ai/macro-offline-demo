@@ -75,21 +75,30 @@ const SEMANTIC_HUES = {
 
 export type SemanticColors = Record<keyof typeof SEMANTIC_HUES, ColorHex>;
 
+const SEMANTIC_LIGHTNESS = {
+  light: { success: 0.62, warning: 0.75, danger: 0.6, info: 0.6 },
+  dark: { success: 0.74, warning: 0.8, danger: 0.7, info: 0.72 },
+} as const;
+
 /**
  * Success, warning, danger and info that sit with a brand colour: fixed,
  * recognisable hues, with chroma moved toward the brand's (a muted brand gets
- * calmer status colours, a vivid one livelier ones).
+ * calmer status colours, a vivid one livelier ones), lighter for dark themes.
  */
-export function semanticColors(brand: string): SemanticColors {
+export function semanticColors(
+  brand: string,
+  mode: 'light' | 'dark' = 'light'
+): SemanticColors {
   const color = toOklch(brand);
   const chroma = Math.min(0.2, Math.max(0.11, (color.c + 0.16) / 2));
-  const make = (hue: number, lightness: number) =>
-    oklchToHex({ l: lightness, c: chroma, h: hue, alpha: 1 });
+  const lightness = SEMANTIC_LIGHTNESS[mode];
+  const make = (hue: number, l: number) =>
+    oklchToHex({ l, c: chroma, h: hue, alpha: 1 });
   return {
-    success: make(SEMANTIC_HUES.success, 0.62),
-    warning: make(SEMANTIC_HUES.warning, 0.75),
-    danger: make(SEMANTIC_HUES.danger, 0.6),
-    info: make(SEMANTIC_HUES.info, 0.6),
+    success: make(SEMANTIC_HUES.success, lightness.success),
+    warning: make(SEMANTIC_HUES.warning, lightness.warning),
+    danger: make(SEMANTIC_HUES.danger, lightness.danger),
+    info: make(SEMANTIC_HUES.info, lightness.info),
   };
 }
 

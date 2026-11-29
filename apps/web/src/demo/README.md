@@ -47,6 +47,7 @@ packaging are a separate step; this README covers the dev server.
 | `?demo-start=signed-out` | Clean app, signed out: the real welcome and login pages. Any six-digit code signs in (`000000` shows the wrong-code error); Google/Microsoft sign in Lena, sign-up starts Clara's onboarding. |
 | `?demo-locale=de\|en` | Loads that locale's world and interface language. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
+| `?demo-frame=phone\|tablet` | Only inside an iframe: the app answers pointer and hover media queries as a touch device, so it takes the phone or tablet layout (the Branding Studio's device frames, `studio/frame.ts`; stays in the URL). |
 
 ## How it works
 
@@ -310,6 +311,8 @@ externalRequests, unhandled, consoleErrors, pageErrors, finalUrl, screenshot }`;
 `settled` and `durationMs`. Every request that would leave the page is
 aborted and listed. The suite imports `loadPlaywright`, `openDemoContext`,
 `demoUrl`, `waitForDemo`, `waitForQuiet`, `visitRoute` and `runSmoke`.
+`bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
+section and control on the same helpers, on desktop and phone, in DE and EN.
 
 ## App patches (each guarded by `DEMO_MODE`)
 
@@ -325,6 +328,13 @@ aborted and listed. The suite imports `loadPlaywright`, `openDemoContext`,
 | `src/lib/core/auth/logout.ts` | Sign-out stays in the page, as in the desktop app. |
 | `src/features/auth/useSsoLogin.ts` | SSO returns in the page with a demo session code. |
 | `package.json` | `demo:openapi` regenerates `generated/openapi-index.json`. |
+| `src/lib/i18n/i18n.ts`, `src/lib/core/signal/tabTitle.ts`, `src/lib/utils/favicon.ts`, `src/features/auth/components/login-card.tsx` | The applied Branding Studio kit's name and mark instead of "Macro" (`studio/engine/identity.ts`). |
+| `vite.base.ts` | `demoBrandAssets()` (`studio/vite-plugin.ts`) points `@icon/macro-logo.svg` and the sign-in `MacroMarkIcon` at the studio's brand marks. |
+| `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
+| `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
+| `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
+| `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
+| `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`). |
 
 ## Feature flags
 

@@ -26,6 +26,9 @@ import { setDemoStore } from './store/current';
 import { loadHooks } from './store/hooks';
 import { readDemoMeta } from './store/meta';
 import { DemoStore } from './store/store';
+import { bootBrand } from './studio/engine/boot';
+import { emulateFrameDevice } from './studio/frame';
+import { defaultPresetKit } from './studio/presets';
 // Socket servers register now: the app opens its sockets before any domain loads.
 import './runtime/ws/gateway';
 import './runtime/ws/graphql';
@@ -81,12 +84,17 @@ async function loadDemo(store: DemoStore): Promise<void> {
 }
 
 function install(): void {
+  // A Branding Studio device frame gets a touch device's layout (studio/frame.ts).
+  emulateFrameDevice();
   applyBootParams();
   applyPendingWipe();
 
   const meta = readDemoMeta();
   syncLoginHint(bootSignedIn(meta));
   setInterfaceLanguageHint(meta.language ?? meta.locale, false);
+  // The applied brand kit (Kira by default) before the theme feature reads its storage.
+  const defaultKit = defaultPresetKit();
+  if (defaultKit) bootBrand({ defaultKit });
 
   const store = new DemoStore(meta.locale);
   setDemoStore(store);

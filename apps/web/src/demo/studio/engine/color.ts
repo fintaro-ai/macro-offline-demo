@@ -58,13 +58,24 @@ export function parseColor(value: string): Rgba | null {
   if (text && !text.includes('var(')) {
     try {
       const color = new Color(text);
-      const [l, c, h] = color.to('oklch').coords;
-      parsed = oklchToRgba({
-        l: l ?? 0,
-        c: c ?? 0,
-        h: h === null || Number.isNaN(h) ? 0 : h,
-        alpha: color.alpha ?? 1,
-      });
+      const srgb = color.to('srgb');
+      if (srgb.inGamut()) {
+        const [r, g, b] = srgb.coords;
+        parsed = {
+          r: clamp01(r ?? 0),
+          g: clamp01(g ?? 0),
+          b: clamp01(b ?? 0),
+          alpha: color.alpha ?? 1,
+        };
+      } else {
+        const [l, c, h] = color.to('oklch').coords;
+        parsed = oklchToRgba({
+          l: l ?? 0,
+          c: c ?? 0,
+          h: h === null || Number.isNaN(h) ? 0 : h,
+          alpha: color.alpha ?? 1,
+        });
+      }
     } catch {
       parsed = null;
     }
@@ -206,7 +217,10 @@ export function rgbaToOklch(color: Rgba): Oklch {
   return {
     l: lightness,
     c: chroma < GREY_CHROMA ? 0 : chroma,
-    h: chroma < GREY_CHROMA ? 0 : normalizeHue((Math.atan2(bAxis, a) * 180) / Math.PI),
+    h:
+      chroma < GREY_CHROMA
+        ? 0
+        : normalizeHue((Math.atan2(bAxis, a) * 180) / Math.PI),
     alpha: color.alpha,
   };
 }
@@ -218,7 +232,8 @@ export function toOklch(value: string): Oklch {
 /** Source-over compositing of a translucent colour on an opaque one, in sRGB as browsers paint it. */
 export function composite(foreground: Rgba, background: Rgba): Rgba {
   const alpha = foreground.alpha;
-  const under = background.alpha < 1 ? composite(background, WHITE) : background;
+  const under =
+    background.alpha < 1 ? composite(background, WHITE) : background;
   return {
     r: foreground.r * alpha + under.r * (1 - alpha),
     g: foreground.g * alpha + under.g * (1 - alpha),

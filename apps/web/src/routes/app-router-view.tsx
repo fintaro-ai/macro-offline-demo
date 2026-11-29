@@ -1,4 +1,9 @@
 import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
+import { DEMO_MODE } from '@app/demo/mode';
+import {
+  BrandingStudioRouteView,
+  brandingStudioRoute,
+} from '@app/demo/studio/route';
 import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skeleton';
 import { AgentSignup } from '@app/features/auth/auth';
 import { CalendarViewSkeleton } from '@app/features/calendar-view/calendar-view-skeleton';
@@ -526,6 +531,13 @@ export function appRouteElements(): JSX.Element {
         <Route definition={foldersRoute} component={FoldersRouteView} />
         <Route definition={searchRoute} component={SearchRouteView} />
         <Route definition={prDetailRoute} component={PrDetailRouteView} />
+        {/* Demo builds only: the Branding Studio (src/demo/studio). */}
+        {DEMO_MODE && (
+          <Route
+            definition={brandingStudioRoute}
+            component={BrandingStudioRouteView}
+          />
+        )}
         {debugRouteElements}
         {/* Renders the split's legacy mount, so it has no component. */}
         <Route definition={legacyContentRoute} />

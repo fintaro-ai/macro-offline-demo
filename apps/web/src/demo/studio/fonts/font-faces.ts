@@ -1,4 +1,4 @@
-import { BUNDLED_FONTS } from './registry-data';
+import { BUNDLED_FONTS_BY_ID } from './registry-data';
 import type { BundledFont } from './types';
 
 // Vite emits every woff2 as its own asset; the browser downloads one only
@@ -9,10 +9,13 @@ const FONT_FILE_URLS = import.meta.glob<string>('./*/*.woff2', {
   eager: true,
 });
 
-const LICENSE_TEXTS = import.meta.glob<string>('./*/OFL.txt', {
-  query: '?raw',
-  import: 'default',
-});
+const LICENSE_TEXTS = import.meta.glob<string>(
+  ['./*/OFL.txt', './*/LICENSE.txt'],
+  {
+    query: '?raw',
+    import: 'default',
+  }
+);
 
 const STYLE_ELEMENT_ID = 'branding-studio-fonts';
 
@@ -46,13 +49,14 @@ export function ensureBundledFontFaces(doc: Document): void {
 
   const style = doc.createElement('style');
   style.id = STYLE_ELEMENT_ID;
-  style.textContent = BUNDLED_FONTS.map(bundledFontFaceCss)
+  style.textContent = Object.values(BUNDLED_FONTS_BY_ID)
+    .map(bundledFontFaceCss)
     .filter(Boolean)
     .join('\n');
   doc.head.append(style);
 }
 
-/** The family's OFL text, for the licence list and brand-kit exports. */
+/** The family's licence text, for the licence list and brand-kit exports. */
 export async function loadBundledFontLicense(
   font: BundledFont
 ): Promise<string | undefined> {

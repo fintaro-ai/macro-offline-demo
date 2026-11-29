@@ -17,7 +17,8 @@ export type BundledFontRole = 'heading' | 'body' | 'mono';
  * A font the studio can apply without the network. `provider: 'studio'`
  * families ship their files in `fonts/<id>/`; `provider: 'app'` families are
  * the faces the app already loads globally (`@fontsource-variable/*` in
- * `src/index.tsx`), so they need no `@font-face` of their own.
+ * `src/index.tsx`, Roboto Slab in `src/index.css`), so they need no
+ * `@font-face` of their own.
  */
 export type BundledFont = {
   /** Directory slug; also the id a kit's `FontRef.fileIds` names. */
@@ -38,10 +39,15 @@ export type BundledFont = {
   weights: readonly number[];
   italic: boolean;
   files: readonly BundledFontFile[];
-  /** The npm package that loads an `app` family. */
-  package?: string;
+  /** What loads an `app` family: its npm package, or `src/index.css`. */
+  loadedBy?: string;
   designers: readonly string[];
-  license: { spdx: 'OFL-1.1'; file: 'OFL.txt'; copyright: string };
+  /** Roboto Slab is the one Apache-2.0 family (the app's own onboarding face). */
+  license: {
+    spdx: 'OFL-1.1' | 'Apache-2.0';
+    file: 'OFL.txt' | 'LICENSE.txt';
+    copyright: string;
+  };
   /** Other names sites use for this family (`Source Sans Pro`, `Inter var`). */
   aliases: readonly string[];
 };

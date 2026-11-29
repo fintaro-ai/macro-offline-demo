@@ -277,6 +277,15 @@ export default defineConfig({
         },
       },
       {
+        // The offline demo (src/demo): its backend and the Branding Studio.
+        extends: './src/lib/core/vitest.config.ts',
+        test: {
+          environment: 'jsdom',
+          include: ['src/demo/**/*.{test,spec}.{ts,tsx}'],
+          name: 'demo',
+        },
+      },
+      {
         // App-shell and feature tests without a specialized environment.
         extends: './src/lib/core/vitest.config.ts',
         test: {

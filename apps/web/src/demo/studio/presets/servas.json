@@ -1,0 +1,436 @@
+{
+  "schema": "macro-demo-brandkit/1",
+  "id": "servas",
+  "name": "SERVAS · servas.ai",
+  "appName": "servas.ai",
+  "claim": {
+    "de": "Maßgeschneiderte Künstliche Intelligenz"
+  },
+  "status": "imported",
+  "source": {
+    "kind": "website",
+    "url": "https://servas.ai/",
+    "importedAt": "2026-11-29T02:38:53.311Z"
+  },
+  "logos": {
+    "icon": {
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAMAAABHPGVmAAAAQlBMVEVMaXEAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAgICDf39+cnJzExMRcXFzv7+9AQEAQEBCAgIBwcHAwMDBYtcVjAAAACnRSTlMApL//aI42G9zvZXJYYQAAAAlwSFlzAAALEwAACxMBAJqcGAAAA3FJREFUaN7NmumioyAMhdWCIIt73/9Vx057r2AJHNxm8vP26mc4IQlLUYAmGOOllI1arJFVxVktijNNsFKqgMmS1ecQah4ErKDDHBEnfDhMHHKiUZiVezGiUhm2CyO4yrR8DGtUtkl24UitVolr3Xhbwy5TwzWOMaQ6ZFJcz0AodaMOW1Nfz0hRzmHEKeIkxkIR12kOqH8ig6RwdaoFZyVTJxvbKfpjtWGP+FDedSAayMn7BqvPgmwHDIxes0J2zJZSXQHxI0yAAdP+MnrsAZHviAMxYD3Od8SBtOATdbYjyoYg41MDqsCOhCHdS6K2tXaan3SAsR0QG/rjY6JdwbPvFIKsQj26QDb+lEO1A7J+s04ktDpPdqXmAMQZrcdISp9Rq7rf180hR4JxLTNHy4F0IUc6ctZTsWU7HYEMAUeMJnMxIcnrabv9tOEL4qTMUAD/XbfQkrw/2tghCrFpR16iiNS8M7MOhKvehDSpyF9R6nSlfbTduIWMvkT+9PwShaXi6F0+3sOmvZrl+WHGCISnstTvW6x2/FuSr/cvJpqJq2ShdYdtfefUo4wlvMKQ4ZFlUcYSXhIcrZi18f5IFg0+WpTZMdEZFcQPw9T2GKKfkymviPw2zACoBVrJIvF7AmQ6JHkXwP+QoH4aoQpRgMvEAAhFLMLjdVFvKBp9UGZAtnOnhfeO8DZi+pJkgiHoclQHhO8UuIAA28cxlAN6Da5QWbYgFioiXnsnMru6ZWUyIeXQ74lkZvRqb+hmJIKhLtV9q91Um/R6vsQWDnZbnixar36aO5HRnP5E7egMXzsiKzqZIYgJcG1akvTukAnlK2flkxC/RBZBU/CjvWz5BNa/EhXEFXkGmxUJ7KZpQ+WqFkvIDNjqcl/l70I8sUZYpDcGp0iVglr6ct0OJotu7Gu9xEwlZJHctvNe862u9wkm4Qg964d4KnSzy5DciiJV0Tb2pWt2ITrVEtxL7Uxkwn0mUd9hG9B0Ln47YyMRTnaqLGPLdu7JOb1kF7rhrrI2n7UhXzTTDXfo5OGObfR7DgROPT5Zs+8/OaS55bjpnoOze44A7znMvOdY9p4D5qOzkov/59D/pusLL2fktW58nCkvU2M/ptp9BwfFNLw+dOkKubDED9/0qsv41St+1hUv+hLZybfVasar6uc6nCw5wwF/AIPDGC0ExQ0rAAAAAElFTkSuQmCC",
+      "width": 100,
+      "height": 100
+    },
+    "wordmark": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 1074 208\" width=\"1074\" height=\"208\"><path fill=\"#000\" d=\"M309.2 176q-18.2 0-29.6-8.2T266.2 147l23.8-6.6q1.2 9.2 6 12.8 5 3.4 14.8 3.4 16 0 16-10 0-4.6-3-7t-11.4-3.8l-16.4-2.6q-13.2-2.2-20.6-9.6-7.2-7.4-7.2-19.8 0-14 10.4-21.8 10.4-8 28.8-8 36.6 0 41.8 28.4l-22.4 5.4q-1-9-5-12.2t-13.6-3.2q-14.4 0-14.4 10.2 0 4.4 2.6 6.8 2.8 2.4 9.6 3.4l20 3q12.4 1.6 19.2 9 7 7.2 7 19 0 15.2-11.4 23.8-11.4 8.4-31.6 8.4m150.466-52.4q0 5.4-.2 9.4h-69.6q1.2 12.2 6.8 17.8 5.799 5.4 17.4 5.4 8.6 0 13.2-3t8.2-10.8l22 8q-10 25.6-44 25.6-22.6 0-36.4-13.8-13.6-13.8-13.6-36.6 0-23 13.6-37.2 13.8-14.4 35.6-14.4 21.2 0 34 13.6 13 13.4 13 36m-46.8-30.4q-10.6 0-16.2 5.4-5.4 5.2-6.8 17h44.6q-.201-12.2-5.4-17.2-5.2-5.2-16.2-5.2m120.542-18.8q8.2 0 11.8 1.4v24q-5.2-2-13.2-2-12.6 0-20 8.8-7.2 8.8-7.2 26.8V174h-25.4V76h25.4v27.8q5.2-29.4 28.6-29.4m93.38 1.6h27.8l-37.601 98h-30.2l-37.399-98h27.599l25 78zm110.449 0h25.401v98h-25.401v-21.4q-9.4 23.4-34 23.4-20.8 0-32.799-13.8-11.8-14-11.8-37 0-23.4 11.399-37.2 11.6-14 32-14 25.6 0 35.2 24zm-26.399 77q14 0 20.6-6.8t6.599-21q0-14.4-6.599-21.2-6.6-7-20.6-7-26.601 0-26.601 28.2 0 27.8 26.601 27.8m112.19 23q-18.2 0-29.6-8.2t-13.4-20.8l23.8-6.6q1.2 9.2 6 12.8 5 3.4 14.8 3.4 16 0 16-10 0-4.6-3-7t-11.4-3.8l-16.4-2.6q-13.2-2.2-20.6-9.6-7.2-7.4-7.2-19.8 0-14 10.4-21.8 10.4-8 28.8-8 36.6 0 41.8 28.4l-22.4 5.4q-1-9-5-12.2t-13.6-3.2q-14.4 0-14.4 10.2 0 4.4 2.6 6.8 2.8 2.4 9.6 3.4l20 3q12.4 1.6 19.2 9 7 7.2 7 19 0 15.2-11.4 23.8-11.4 8.4-31.6 8.4m73.666-1q-8 0-12.4-4.2-4.2-4.2-4.2-12.2-.201-7.8 4.2-12t12.4-4.2q8.199 0 12.6 4.2t4.4 12q.2 8-4.4 12.2-4.401 4.2-12.6 4.2m104.466-99h25.4v98h-25.4v-21.4q-9.4 23.4-34.001 23.4-20.8 0-32.8-13.8-11.8-14-11.8-37 0-23.4 11.4-37.2 11.6-14 32-14 25.6 0 35.201 24zm-26.401 77q14 0 20.6-6.8t6.601-21q0-14.4-6.601-21.2-6.6-7-20.6-7-26.6 0-26.6 28.2 0 27.8 26.6 27.8m94.191-97.6c-2.8 2.8-6.87 4.2-12.2 4.2s-9.47-1.4-12.4-4.2q-4.2-4.2-4.2-12c0-10.4 5.53-15.6 16.6-15.6 5.33 0 9.4 1.4 12.2 4.2 2.93 2.667 4.4 6.467 4.4 11.4 0 5.2-1.47 9.2-4.4 12m-24.8 118.6V76h25.4v98zM159.236 31.676l38.219 3.194c0 41.41-44.477 69.717-70.204 80.485l54.622 69.307-32.47 22.838-47.604-74.889L57.042 207.5l-32.826-22.838 51.553-69.73L0 96.072l11.98-38.124L85.423 85.1 81.659.5h40.174l-4.831 85.059c14.072 0 39.894-29.38 42.234-53.883\"/></svg>"
+    },
+    "inverted": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\" viewBox=\"0 0 1074 208\" width=\"1074\" height=\"208\"><path fill=\"#fff\" d=\"M309.2 176q-18.2 0-29.6-8.2T266.2 147l23.8-6.6q1.2 9.2 6 12.8 5 3.4 14.8 3.4 16 0 16-10 0-4.6-3-7t-11.4-3.8l-16.4-2.6q-13.2-2.2-20.6-9.6-7.2-7.4-7.2-19.8 0-14 10.4-21.8 10.4-8 28.8-8 36.6 0 41.8 28.4l-22.4 5.4q-1-9-5-12.2t-13.6-3.2q-14.4 0-14.4 10.2 0 4.4 2.6 6.8 2.8 2.4 9.6 3.4l20 3q12.4 1.6 19.2 9 7 7.2 7 19 0 15.2-11.4 23.8-11.4 8.4-31.6 8.4m150.466-52.4q0 5.4-.2 9.4h-69.6q1.2 12.2 6.8 17.8 5.799 5.4 17.4 5.4 8.6 0 13.2-3t8.2-10.8l22 8q-10 25.6-44 25.6-22.6 0-36.4-13.8-13.6-13.8-13.6-36.6 0-23 13.6-37.2 13.8-14.4 35.6-14.4 21.2 0 34 13.6 13 13.4 13 36m-46.8-30.4q-10.6 0-16.2 5.4-5.4 5.2-6.8 17h44.6q-.201-12.2-5.4-17.2-5.2-5.2-16.2-5.2m120.542-18.8q8.2 0 11.8 1.4v24q-5.2-2-13.2-2-12.6 0-20 8.8-7.2 8.8-7.2 26.8V174h-25.4V76h25.4v27.8q5.2-29.4 28.6-29.4m93.38 1.6h27.8l-37.601 98h-30.2l-37.399-98h27.599l25 78zm110.449 0h25.401v98h-25.401v-21.4q-9.4 23.4-34 23.4-20.8 0-32.799-13.8-11.8-14-11.8-37 0-23.4 11.399-37.2 11.6-14 32-14 25.6 0 35.2 24zm-26.399 77q14 0 20.6-6.8t6.599-21q0-14.4-6.599-21.2-6.6-7-20.6-7-26.601 0-26.601 28.2 0 27.8 26.601 27.8m112.19 23q-18.2 0-29.6-8.2t-13.4-20.8l23.8-6.6q1.2 9.2 6 12.8 5 3.4 14.8 3.4 16 0 16-10 0-4.6-3-7t-11.4-3.8l-16.4-2.6q-13.2-2.2-20.6-9.6-7.2-7.4-7.2-19.8 0-14 10.4-21.8 10.4-8 28.8-8 36.6 0 41.8 28.4l-22.4 5.4q-1-9-5-12.2t-13.6-3.2q-14.4 0-14.4 10.2 0 4.4 2.6 6.8 2.8 2.4 9.6 3.4l20 3q12.4 1.6 19.2 9 7 7.2 7 19 0 15.2-11.4 23.8-11.4 8.4-31.6 8.4m73.666-1q-8 0-12.4-4.2-4.2-4.2-4.2-12.2-.201-7.8 4.2-12t12.4-4.2q8.199 0 12.6 4.2t4.4 12q.2 8-4.4 12.2-4.401 4.2-12.6 4.2m104.466-99h25.4v98h-25.4v-21.4q-9.4 23.4-34.001 23.4-20.8 0-32.8-13.8-11.8-14-11.8-37 0-23.4 11.4-37.2 11.6-14 32-14 25.6 0 35.201 24zm-26.401 77q14 0 20.6-6.8t6.601-21q0-14.4-6.601-21.2-6.6-7-20.6-7-26.6 0-26.6 28.2 0 27.8 26.6 27.8m94.191-97.6c-2.8 2.8-6.87 4.2-12.2 4.2s-9.47-1.4-12.4-4.2q-4.2-4.2-4.2-12c0-10.4 5.53-15.6 16.6-15.6 5.33 0 9.4 1.4 12.2 4.2 2.93 2.667 4.4 6.467 4.4 11.4 0 5.2-1.47 9.2-4.4 12m-24.8 118.6V76h25.4v98zM159.236 31.676l38.219 3.194c0 41.41-44.477 69.717-70.204 80.485l54.622 69.307-32.47 22.838-47.604-74.889L57.042 207.5l-32.826-22.838 51.553-69.73L0 96.072l11.98-38.124L85.423 85.1 81.659.5h40.174l-4.831 85.059c14.072 0 39.894-29.38 42.234-53.883\"/></svg>"
+    },
+    "favicon": {
+      "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAMAAABHPGVmAAAAQlBMVEVMaXEAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAgICDf39+cnJzExMRcXFzv7+9AQEAQEBCAgIBwcHAwMDBYtcVjAAAACnRSTlMApL//aI42G9zvZXJYYQAAAAlwSFlzAAALEwAACxMBAJqcGAAAA3FJREFUaN7NmumioyAMhdWCIIt73/9Vx057r2AJHNxm8vP26mc4IQlLUYAmGOOllI1arJFVxVktijNNsFKqgMmS1ecQah4ErKDDHBEnfDhMHHKiUZiVezGiUhm2CyO4yrR8DGtUtkl24UitVolr3Xhbwy5TwzWOMaQ6ZFJcz0AodaMOW1Nfz0hRzmHEKeIkxkIR12kOqH8ig6RwdaoFZyVTJxvbKfpjtWGP+FDedSAayMn7BqvPgmwHDIxes0J2zJZSXQHxI0yAAdP+MnrsAZHviAMxYD3Od8SBtOATdbYjyoYg41MDqsCOhCHdS6K2tXaan3SAsR0QG/rjY6JdwbPvFIKsQj26QDb+lEO1A7J+s04ktDpPdqXmAMQZrcdISp9Rq7rf180hR4JxLTNHy4F0IUc6ctZTsWU7HYEMAUeMJnMxIcnrabv9tOEL4qTMUAD/XbfQkrw/2tghCrFpR16iiNS8M7MOhKvehDSpyF9R6nSlfbTduIWMvkT+9PwShaXi6F0+3sOmvZrl+WHGCISnstTvW6x2/FuSr/cvJpqJq2ShdYdtfefUo4wlvMKQ4ZFlUcYSXhIcrZi18f5IFg0+WpTZMdEZFcQPw9T2GKKfkymviPw2zACoBVrJIvF7AmQ6JHkXwP+QoH4aoQpRgMvEAAhFLMLjdVFvKBp9UGZAtnOnhfeO8DZi+pJkgiHoclQHhO8UuIAA28cxlAN6Da5QWbYgFioiXnsnMru6ZWUyIeXQ74lkZvRqb+hmJIKhLtV9q91Um/R6vsQWDnZbnixar36aO5HRnP5E7egMXzsiKzqZIYgJcG1akvTukAnlK2flkxC/RBZBU/CjvWz5BNa/EhXEFXkGmxUJ7KZpQ+WqFkvIDNjqcl/l70I8sUZYpDcGp0iVglr6ct0OJotu7Gu9xEwlZJHctvNe862u9wkm4Qg964d4KnSzy5DciiJV0Tb2pWt2ITrVEtxL7Uxkwn0mUd9hG9B0Ln47YyMRTnaqLGPLdu7JOb1kF7rhrrI2n7UhXzTTDXfo5OGObfR7DgROPT5Zs+8/OaS55bjpnoOze44A7znMvOdY9p4D5qOzkov/59D/pusLL2fktW58nCkvU2M/ptp9BwfFNLw+dOkKubDED9/0qsv41St+1hUv+hLZybfVasar6uc6nCw5wwF/AIPDGC0ExQ0rAAAAAElFTkSuQmCC",
+      "width": 100,
+      "height": 100
+    }
+  },
+  "colors": {
+    "primary": "#e54645",
+    "secondary": "#ff9858",
+    "neutral": "#000000",
+    "scales": {
+      "primary": {
+        "50": "#fff2f1",
+        "100": "#ffe2df",
+        "200": "#ffcac5",
+        "300": "#ffa49c",
+        "400": "#f7716a",
+        "500": "#e54645",
+        "600": "#cc232b",
+        "700": "#b3111f",
+        "800": "#92101a",
+        "900": "#7a1719",
+        "950": "#500a0c"
+      },
+      "neutral": {
+        "50": "#fafafa",
+        "100": "#f4f4f4",
+        "200": "#e5e5e5",
+        "300": "#d4d4d4",
+        "400": "#a1a1a1",
+        "500": "#737373",
+        "600": "#525252",
+        "700": "#404040",
+        "800": "#262626",
+        "900": "#171717",
+        "950": "#000000"
+      },
+      "secondary": {
+        "50": "#fff3ec",
+        "100": "#ffe4d4",
+        "200": "#ffcdb1",
+        "300": "#ff9858",
+        "400": "#f77700",
+        "500": "#d16300",
+        "600": "#af5200",
+        "700": "#964600",
+        "800": "#7c3800",
+        "900": "#6a2f00",
+        "950": "#451c00"
+      }
+    }
+  },
+  "themes": {
+    "light": {
+      "background": "#f6f6f6",
+      "surface": "#fbfbfb",
+      "surfaceRaised": "#ffffff",
+      "border": "#dfdfdf",
+      "text": "#161616",
+      "textMuted": "#5b5b5b",
+      "textInverse": "#ffffff",
+      "primary": "#e54645",
+      "onPrimary": "#000000",
+      "accent": "#d87432",
+      "onAccent": "#000000",
+      "link": "#d33436",
+      "focus": "#e54645",
+      "selection": "#e5464524",
+      "success": "#00a148",
+      "warning": "#c77f00",
+      "danger": "#d64845"
+    },
+    "dark": {
+      "background": "#0e0e0e",
+      "surface": "#151515",
+      "surfaceRaised": "#1e1e1e",
+      "border": "#333333",
+      "text": "#f3f3f3",
+      "textMuted": "#aeaeae",
+      "textInverse": "#0e0e0e",
+      "primary": "#e54645",
+      "onPrimary": "#000000",
+      "accent": "#ff9858",
+      "onAccent": "#000000",
+      "link": "#ec4d4b",
+      "focus": "#e54645",
+      "selection": "#e546453d",
+      "success": "#40c96a",
+      "warning": "#ffa929",
+      "danger": "#f96963"
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Manrope",
+      "source": "bundled",
+      "fileIds": [
+        "manrope"
+      ],
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "body": {
+      "family": "Manrope",
+      "source": "bundled",
+      "fileIds": [
+        "manrope"
+      ],
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "mono": {
+      "family": "Roboto Mono Variable",
+      "source": "bundled",
+      "fileIds": [
+        "roboto-mono"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+    },
+    "baseSize": 14,
+    "headingWeight": 400,
+    "bodyWeight": 400
+  },
+  "shape": {
+    "radius": 4,
+    "density": "default",
+    "borderWidth": 1,
+    "shadow": "soft",
+    "controls": "pill"
+  },
+  "extras": {
+    "importer": {
+      "version": 1,
+      "title": "servas.ai - Maßgeschneiderte Künstliche Intelligenz",
+      "lang": "de",
+      "themeColors": [],
+      "surfaces": {
+        "background": "#ffffff",
+        "text": "#000000"
+      },
+      "swatches": [
+        {
+          "hex": "#000000",
+          "share": 0.4560334230999225,
+          "neutral": true,
+          "role": "text",
+          "variables": [
+            "--token-18178030-78dc-4e0d-bbdc-58c1bfc0d078",
+            "--text-color",
+            "--framer-text-color",
+            "--framer-link-text-color"
+          ]
+        },
+        {
+          "hex": "#ffffff",
+          "share": 0.19315910357472774,
+          "neutral": true,
+          "role": "background",
+          "variables": [
+            "--token-deb4500a-1975-41ab-91fa-63f0848ba920",
+            "--token-1b22c7e1-8f94-4d56-bdc1-2a0007581578",
+            "--token-feab1116-e711-451d-977e-12674a470c6d",
+            "--token-b15b56b5-5a62-421f-b12d-a6bc0eb7ce14"
+          ]
+        },
+        {
+          "hex": "#111111",
+          "share": 0.06900069453966186,
+          "neutral": true,
+          "variables": [
+            "--text-color",
+            "--framer-link-current-text-color",
+            "--framer-text-color"
+          ]
+        },
+        {
+          "hex": "#e1e1e1",
+          "share": 0.0678620155801647,
+          "neutral": true,
+          "variables": [
+            "--token-245aace1-d758-426d-a0df-6b8c4e8f4f38"
+          ]
+        },
+        {
+          "hex": "#a0a0a0",
+          "share": 0.05011348842842938,
+          "neutral": true,
+          "variables": [
+            "--token-da1f5b75-76e6-45c3-9922-baba4440e80f",
+            "--framer-link-text-color",
+            "--framer-link-current-text-color"
+          ]
+        },
+        {
+          "hex": "#e54645",
+          "share": 0.04850600332961881,
+          "neutral": false,
+          "role": "primary",
+          "variables": [
+            "--token-ed0d69cc-2c6b-4883-bdd1-167cf19248a0",
+            "--text-color",
+            "--framer-link-hover-text-color"
+          ]
+        },
+        {
+          "hex": "#c4c4bf",
+          "share": 0.02569922483509197,
+          "neutral": true,
+          "variables": []
+        },
+        {
+          "hex": "#474747",
+          "share": 0.022808062041144127,
+          "neutral": true,
+          "variables": [
+            "--token-bffd8db2-462c-4fc3-ad91-1a83aa7adb24",
+            "--framer-text-color",
+            "--framer-link-hover-text-color"
+          ]
+        },
+        {
+          "hex": "#ff9858",
+          "share": 0.01863193800544168,
+          "neutral": false,
+          "role": "secondary",
+          "variables": [
+            "--token-d764acbf-aeb6-4264-81e0-5e47936f42c2"
+          ]
+        },
+        {
+          "hex": "#222222",
+          "share": 0.01011906977881746,
+          "neutral": true,
+          "variables": []
+        },
+        {
+          "hex": "#95d600",
+          "share": 0.009637209313159489,
+          "neutral": false,
+          "role": "accent",
+          "variables": []
+        },
+        {
+          "hex": "#a0b602",
+          "share": 0.003533643414825146,
+          "neutral": false,
+          "variables": [
+            "--token-01eb5915-6f01-41fe-b266-2cecaa998bc9",
+            "--framer-link-hover-text-color"
+          ]
+        },
+        {
+          "hex": "#408600",
+          "share": 0.0032124031043864964,
+          "neutral": false,
+          "variables": []
+        },
+        {
+          "hex": "#f47923",
+          "share": 0.0028911627939478468,
+          "neutral": false,
+          "variables": []
+        },
+        {
+          "hex": "#b5d437",
+          "share": 0.0028911627939478468,
+          "neutral": false,
+          "variables": []
+        },
+        {
+          "hex": "#0c76ab",
+          "share": 0.0028911627939478468,
+          "neutral": false,
+          "variables": []
+        }
+      ],
+      "fonts": [
+        {
+          "family": "Aspekta",
+          "role": "body",
+          "weight": 80
+        },
+        {
+          "family": "Aspekta",
+          "role": "heading",
+          "weight": 74.1
+        },
+        {
+          "family": "Inter",
+          "role": "body",
+          "weight": 25,
+          "bundled": "inter"
+        },
+        {
+          "family": "Aspekta",
+          "role": "unknown",
+          "weight": 10.8
+        },
+        {
+          "family": "Aspekta",
+          "role": "mono",
+          "weight": 6.2
+        },
+        {
+          "family": "Inter",
+          "role": "heading",
+          "weight": 2,
+          "bundled": "inter"
+        }
+      ],
+      "detectedFonts": {
+        "heading": "Aspekta",
+        "body": "Aspekta"
+      },
+      "radii": [
+        4,
+        20,
+        10,
+        40,
+        9,
+        2
+      ],
+      "pillControls": true,
+      "hasDarkStyles": false,
+      "logoCandidates": [
+        {
+          "kind": "image",
+          "url": "https://framerusercontent.com/images/1fvXKFlAmBZpTw3vvkaCPGYW0I.svg?scale-down-to=1024&width=1074&height=208",
+          "score": 7.9,
+          "reasons": [
+            "logo-attribute"
+          ]
+        },
+        {
+          "kind": "image",
+          "url": "https://framerusercontent.com/images/VtNDgujX7h6B4kLgYDWLd9sktSU.svg?scale-down-to=1024&width=1074&height=208",
+          "score": 7.9,
+          "reasons": [
+            "logo-attribute"
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "kind": "fontSubstituted",
+          "slot": "heading",
+          "found": "Aspekta",
+          "used": "Manrope"
+        },
+        {
+          "kind": "fontSubstituted",
+          "slot": "body",
+          "found": "Aspekta",
+          "used": "Manrope"
+        },
+        {
+          "kind": "fontDefault",
+          "slot": "mono",
+          "used": "Roboto Mono"
+        },
+        {
+          "kind": "primaryFrom",
+          "source": "css"
+        },
+        {
+          "kind": "logoFound",
+          "slot": "inverted",
+          "from": "https://framerusercontent.com/images/1fvXKFlAmBZpTw3vvkaCPGYW0I.svg?scale-down-to=1024&width=1074&height=208"
+        },
+        {
+          "kind": "logoFound",
+          "slot": "wordmark",
+          "from": "https://framerusercontent.com/images/VtNDgujX7h6B4kLgYDWLd9sktSU.svg?scale-down-to=1024&width=1074&height=208"
+        },
+        {
+          "kind": "logoFound",
+          "slot": "icon",
+          "from": "https://framerusercontent.com/images/dDkR6Kdz2JqoYprteQvbLrcdHo.png"
+        }
+      ]
+    }
+  },
+  "createdAt": "2026-11-29T02:38:53.311Z",
+  "updatedAt": "2026-11-29T02:38:53.311Z"
+}

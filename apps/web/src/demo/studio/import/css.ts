@@ -59,7 +59,12 @@ function skipString(text: string, index: number, end: number): number {
 }
 
 /** Index of the first stop character outside strings, parens and brackets. */
-function scanTo(text: string, index: number, end: number, stops: string): number {
+function scanTo(
+  text: string,
+  index: number,
+  end: number,
+  stops: string
+): number {
   let depth = 0;
   let i = index;
   while (i < end) {
@@ -273,7 +278,11 @@ function parseAtRule(
   parents: readonly string[] | undefined
 ): number {
   const { text, sheet } = context;
-  const name = text.slice(index + 1).match(/^[\w-]+/)?.[0].toLowerCase() ?? '';
+  const name =
+    text
+      .slice(index + 1)
+      .match(/^[\w-]+/)?.[0]
+      .toLowerCase() ?? '';
   const preludeStart = index + 1 + name.length;
   const stop = scanTo(text, preludeStart, end, '{;');
   const prelude = text.slice(preludeStart, stop).trim();
@@ -327,7 +336,10 @@ function parseRuleBody(
     const stop = scanTo(text, i, end, ';{');
     if (stop < end && text[stop] === '{') {
       const close = matchBrace(text, stop, end);
-      const nested = nestSelectors(selectors, splitTopLevel(text.slice(i, stop)));
+      const nested = nestSelectors(
+        selectors,
+        splitTopLevel(text.slice(i, stop))
+      );
       parseRuleBody(context, stop + 1, close, nested, conditions);
       i = close + 1;
       continue;

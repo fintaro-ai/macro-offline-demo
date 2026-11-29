@@ -1,8 +1,12 @@
 import type { FontRef } from '../engine/types';
-import { BUNDLED_FONTS } from './registry-data';
+import { BUNDLED_FONTS_BY_ID } from './registry-data';
 import type { BundledFont, BundledFontCategory } from './types';
 
-export { BUNDLED_FONTS };
+export type BundledFontId = keyof typeof BUNDLED_FONTS_BY_ID;
+
+/** Every family the studio can apply offline, sorted by name. */
+export const BUNDLED_FONTS: readonly BundledFont[] =
+  Object.values(BUNDLED_FONTS_BY_ID);
 
 /**
  * The app's own fallback stacks (`--font-sans`, `--font-serif`, `--font-mono`
@@ -43,6 +47,12 @@ for (const font of BUNDLED_FONTS) {
   }
 }
 
+/** A family the code names by id; the id type rules out typos. */
+export function bundledFont(id: BundledFontId): BundledFont {
+  return BUNDLED_FONTS_BY_ID[id];
+}
+
+/** The family a kit's `FontRef.fileIds` entry names, if it is bundled. */
 export function getBundledFont(id: string): BundledFont | undefined {
   return FONTS_BY_ID.get(id);
 }

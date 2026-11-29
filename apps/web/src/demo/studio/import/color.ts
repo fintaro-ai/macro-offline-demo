@@ -74,15 +74,13 @@ export function findColorLiterals(value: string): string[] {
 }
 
 /**
- * Greys and near-greys. Deep inks (navy-black body text) and tinted page
- * washes count as neutral too: they carry a hue but never read as a brand
- * colour on their own.
+ * Greys and near-greys. Slate text greys, deep inks (navy-black body text)
+ * and tinted page washes count as neutral too: they carry a hue but never
+ * read as a brand colour on their own.
  */
 export function isNeutral(color: ParsedColor): boolean {
-  if (color.c < 0.03) return true;
-  if (color.l < 0.3 && color.c < 0.06) return true;
-  if (color.l > 0.94 && color.c < 0.045) return true;
-  return false;
+  if (color.c < 0.05) return true;
+  return color.l < 0.3 && color.c < 0.07;
 }
 
 /** Perceptual distance (ΔE in OKLab); about 0.02 is a just-noticeable difference. */

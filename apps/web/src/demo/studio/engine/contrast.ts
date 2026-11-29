@@ -47,10 +47,14 @@ export function relativeLuminance(color: Rgba): number {
 function paint(foreground: string, background: string): [Rgba, Rgba] {
   const backgroundRgba = rgbaOf(background);
   const under =
-    backgroundRgba.alpha < 1 ? composite(backgroundRgba, WHITE) : backgroundRgba;
+    backgroundRgba.alpha < 1
+      ? composite(backgroundRgba, WHITE)
+      : backgroundRgba;
   const foregroundRgba = rgbaOf(foreground);
   const over =
-    foregroundRgba.alpha < 1 ? composite(foregroundRgba, under) : foregroundRgba;
+    foregroundRgba.alpha < 1
+      ? composite(foregroundRgba, under)
+      : foregroundRgba;
   return [over, under];
 }
 
@@ -81,6 +85,7 @@ const APCA = {
   revTXT: 0.62,
   revBG: 0.65,
   blkThrs: 0.022,
+  // biome-ignore lint/suspicious/noApproximativeNumericConstant: APCA's published clamp exponent, not √2.
   blkClmp: 1.414,
   scaleBoW: 1.14,
   scaleWoB: 1.14,
@@ -241,10 +246,29 @@ export function fixContrast(
   const at = (lightness: number): Rgba =>
     oklchToRgba({ ...start, l: lightness, alpha: 1 } satisfies Oklch);
 
-  type Candidate = { lightness: number; measured: ReturnType<typeof weakest> };
+  type Candidate = {
+    lightness: number;
+    color: Rgba;
+    measured: ReturnType<typeof weakest>;
+  };
+  // Hex has 8 bits per channel: a colour exactly at the threshold can round
+  // below it, so step on until the colour as written still passes.
+  const settle = (lightness: number, end: 0 | 1): Candidate | undefined => {
+    let current = lightness;
+    for (let step = 0; step <= 60; step++) {
+      const color = formatHex(at(current));
+      const rgba = rgbaOf(color);
+      const measured = weakest(rgba, opaque);
+      if (meets(measured, target))
+        return { lightness: current, color: rgba, measured };
+      current =
+        end === 0 ? Math.max(0, current - 0.002) : Math.min(1, current + 0.002);
+    }
+    return undefined;
+  };
+
   const search = (end: 0 | 1): Candidate | undefined => {
-    const endMeasured = weakest(at(end), opaque);
-    if (!meets(endMeasured, target)) return undefined;
+    if (!meets(weakest(at(end), opaque), target)) return undefined;
     // The predicate flips once between the start and the end of the range.
     let failing = start.l;
     let passing: number = end;
@@ -253,7 +277,7 @@ export function fixContrast(
       if (meets(weakest(at(mid), opaque), target)) passing = mid;
       else failing = mid;
     }
-    return { lightness: passing, measured: weakest(at(passing), opaque) };
+    return settle(passing, end);
   };
 
   const darker = search(0);
@@ -267,7 +291,7 @@ export function fixContrast(
 
   if (best) {
     return {
-      color: formatHex(at(best.lightness)),
+      color: formatHex(best.color),
       ...best.measured,
       met: true,
       changed: true,

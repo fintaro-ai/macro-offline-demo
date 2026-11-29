@@ -18,6 +18,7 @@ import { hostedDevProxy } from './scripts/hosted-dev-proxy';
 import { keepImportMetaDev } from './scripts/keep-import-meta-dev';
 import { localDevServer } from './scripts/local-dev-server';
 import { sandboxedFrameBundle } from './scripts/sandboxed-frame-bundle';
+import { demoBrandAssets } from './src/demo/studio/vite-plugin';
 import { demoHtml } from './src/demo/vite-plugin';
 
 function readShortSha(): string {
@@ -690,6 +691,8 @@ export const createAppViteConfig = (): UserConfigFn => {
         htmlPreloads(),
         tailwind(),
         solidSvg({ defaultAsComponent: true }),
+        // Ahead of tsconfigpaths, which would resolve the marks it swaps.
+        ...(DEMO_MODE ? [demoBrandAssets()] : []),
         tsconfigpaths({
           root: './',
         }),

@@ -61,33 +61,33 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: ' ',
-  shy: '­',
-  ndash: '–',
-  mdash: '—',
-  middot: '·',
-  bull: '•',
-  hellip: '…',
-  copy: '©',
-  reg: '®',
-  trade: '™',
-  auml: 'ä',
-  ouml: 'ö',
-  uuml: 'ü',
-  Auml: 'Ä',
-  Ouml: 'Ö',
-  Uuml: 'Ü',
-  szlig: 'ß',
-  eacute: 'é',
-  egrave: 'è',
-  laquo: '«',
-  raquo: '»',
-  bdquo: '„',
-  ldquo: '“',
-  rdquo: '”',
-  lsquo: '‘',
-  rsquo: '’',
-  sbquo: '‚',
+  nbsp: '\u00a0',
+  shy: '\u00ad',
+  ndash: '\u2013',
+  mdash: '\u2014',
+  middot: '\u00b7',
+  bull: '\u2022',
+  hellip: '\u2026',
+  copy: '\u00a9',
+  reg: '\u00ae',
+  trade: '\u2122',
+  auml: '\u00e4',
+  ouml: '\u00f6',
+  uuml: '\u00fc',
+  Auml: '\u00c4',
+  Ouml: '\u00d6',
+  Uuml: '\u00dc',
+  szlig: '\u00df',
+  eacute: '\u00e9',
+  egrave: '\u00e8',
+  laquo: '\u00ab',
+  raquo: '\u00bb',
+  bdquo: '\u201e',
+  ldquo: '\u201c',
+  rdquo: '\u201d',
+  lsquo: '\u2018',
+  rsquo: '\u2019',
+  sbquo: '\u201a',
 };
 
 /** Decodes character references (`&amp;`, `&#39;`, `&#x2014;`, `&auml;`). */
@@ -99,7 +99,10 @@ export function decodeEntities(text: string): string {
     (whole, body: string) => {
       if (body[0] === '#') {
         const isHex = body[1] === 'x' || body[1] === 'X';
-        const code = Number.parseInt(body.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+        const code = Number.parseInt(
+          body.slice(isHex ? 2 : 1),
+          isHex ? 16 : 10
+        );
         if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return whole;
         return String.fromCodePoint(code);
       }
@@ -132,6 +135,33 @@ type StartTag = {
   end: number;
 };
 
+/** An attribute value starting at `index` (quoted or bare), and the offset after it. */
+function readAttributeValue(
+  source: string,
+  index: number
+): { value: string; end: number } {
+  const quote = source[index];
+  if (quote === '"' || quote === "'") {
+    const close = source.indexOf(quote, index + 1);
+    const valueEnd = close === -1 ? source.length : close;
+    return { value: source.slice(index + 1, valueEnd), end: valueEnd + 1 };
+  }
+
+  let i = index;
+  while (i < source.length) {
+    const code = source.charCodeAt(i);
+    if (isSpace(code) || code === 62) break;
+    i++;
+  }
+  return { value: source.slice(index, i), end: i };
+}
+
+function skipSpaces(source: string, index: number): number {
+  let i = index;
+  while (i < source.length && isSpace(source.charCodeAt(i))) i++;
+  return i;
+}
+
 /** Reads the start tag whose name begins at `index` (just after `<`). */
 function readStartTag(source: string, index: number): StartTag | undefined {
   let i = index;
@@ -143,12 +173,9 @@ function readStartTag(source: string, index: number): StartTag | undefined {
   let selfClosing = false;
 
   while (i < source.length) {
-    while (i < source.length && isSpace(source.charCodeAt(i))) i++;
+    i = skipSpaces(source, i);
     const char = source[i];
-
-    if (char === '>') {
-      return { name, attrs, selfClosing, end: i + 1 };
-    }
+    if (char === '>') return { name, attrs, selfClosing, end: i + 1 };
     if (char === '/') {
       selfClosing = source[i + 1] === '>';
       i++;
@@ -168,31 +195,15 @@ function readStartTag(source: string, index: number): StartTag | undefined {
     }
     const attrName = source.slice(nameStart, i).toLowerCase();
 
-    while (i < source.length && isSpace(source.charCodeAt(i))) i++;
+    i = skipSpaces(source, i);
     if (source[i] !== '=') {
       if (!(attrName in attrs)) attrs[attrName] = '';
       continue;
     }
 
-    i++;
-    while (i < source.length && isSpace(source.charCodeAt(i))) i++;
-    const quote = source[i];
-    let value: string;
-    if (quote === '"' || quote === "'") {
-      const close = source.indexOf(quote, i + 1);
-      const valueEnd = close === -1 ? source.length : close;
-      value = source.slice(i + 1, valueEnd);
-      i = valueEnd + 1;
-    } else {
-      const valueStart = i;
-      while (i < source.length) {
-        const code = source.charCodeAt(i);
-        if (isSpace(code) || code === 62) break;
-        i++;
-      }
-      value = source.slice(valueStart, i);
-    }
-    if (!(attrName in attrs)) attrs[attrName] = decodeEntities(value);
+    const read = readAttributeValue(source, skipSpaces(source, i + 1));
+    i = read.end;
+    if (!(attrName in attrs)) attrs[attrName] = decodeEntities(read.value);
   }
 
   return { name, attrs, selfClosing, end: source.length };
@@ -208,6 +219,66 @@ function findRawTextEnd(source: string, name: string, from: number): number {
   pattern.lastIndex = from;
   const match = pattern.exec(source);
   return match ? match.index : -1;
+}
+
+/** Pops open elements down to `depth`, ending them at the given offsets. */
+function closeTo(
+  stack: HtmlElement[],
+  depth: number,
+  at: number,
+  endOffset: number
+): void {
+  while (stack.length > depth) {
+    const open = stack.pop();
+    if (!open) break;
+    open.contentEnd = at;
+    open.end = endOffset;
+  }
+}
+
+/** Offset after a comment, doctype, CDATA or processing instruction at `lt`, if one starts there. */
+function skipNonElement(source: string, lt: number): number | undefined {
+  if (source.startsWith('<!--', lt)) {
+    const close = source.indexOf('-->', lt + 4);
+    return close === -1 ? source.length : close + 3;
+  }
+  if (source[lt + 1] === '!' || source[lt + 1] === '?') {
+    const close = source.indexOf('>', lt + 2);
+    return close === -1 ? source.length : close + 1;
+  }
+  return undefined;
+}
+
+/**
+ * Handles the end tag at `lt`: closes the nearest open element of that name
+ * and everything inside it (a stray end tag is ignored, as browsers do).
+ * Returns the offset after the tag.
+ */
+function readEndTag(source: string, lt: number, stack: HtmlElement[]): number {
+  const nameStart = lt + 2;
+  let nameEnd = nameStart;
+  while (nameEnd < source.length && isNameChar(source.charCodeAt(nameEnd)))
+    nameEnd++;
+  const name = source.slice(nameStart, nameEnd).toLowerCase();
+  const close = source.indexOf('>', nameEnd);
+  const after = close === -1 ? source.length : close + 1;
+
+  for (let depth = stack.length - 1; depth > 0; depth--) {
+    if (stack[depth].tag === name) {
+      closeTo(stack, depth, lt, after);
+      break;
+    }
+  }
+  return after;
+}
+
+/** Ends a raw-text element (script, style, title) at its end tag; returns the offset after it. */
+function readRawText(source: string, element: HtmlElement): number {
+  const close = findRawTextEnd(source, element.tag, element.contentStart);
+  const endTag = close === -1 ? -1 : source.indexOf('>', close);
+  element.contentEnd = close === -1 ? source.length : close;
+  element.end = endTag === -1 ? source.length : endTag + 1;
+  return element.end;
 }
 
 export function parseHtml(source: string): HtmlDocument {
@@ -226,48 +297,17 @@ export function parseHtml(source: string): HtmlDocument {
   const stack: HtmlElement[] = [root];
   let i = 0;
 
-  const closeTo = (depth: number, at: number, endOffset: number) => {
-    while (stack.length > depth) {
-      const open = stack.pop();
-      if (!open) break;
-      open.contentEnd = at;
-      open.end = endOffset;
-    }
-  };
-
   while (i < source.length) {
     const lt = source.indexOf('<', i);
     if (lt === -1) break;
 
-    // Comments, doctype, CDATA and processing instructions carry no elements.
-    if (source.startsWith('<!--', lt)) {
-      const close = source.indexOf('-->', lt + 4);
-      i = close === -1 ? source.length : close + 3;
+    const skipped = skipNonElement(source, lt);
+    if (skipped !== undefined) {
+      i = skipped;
       continue;
     }
-    if (source[lt + 1] === '!' || source[lt + 1] === '?') {
-      const close = source.indexOf('>', lt + 2);
-      i = close === -1 ? source.length : close + 1;
-      continue;
-    }
-
     if (source[lt + 1] === '/') {
-      const nameStart = lt + 2;
-      let nameEnd = nameStart;
-      while (nameEnd < source.length && isNameChar(source.charCodeAt(nameEnd))) nameEnd++;
-      const name = source.slice(nameStart, nameEnd).toLowerCase();
-      const close = source.indexOf('>', nameEnd);
-      const after = close === -1 ? source.length : close + 1;
-
-      // Close the nearest open element of that name and everything inside it;
-      // a stray end tag with no open match is ignored, as browsers do.
-      for (let depth = stack.length - 1; depth > 0; depth--) {
-        if (stack[depth].tag === name) {
-          closeTo(depth, lt, after);
-          break;
-        }
-      }
-      i = after;
+      i = readEndTag(source, lt, stack);
       continue;
     }
 
@@ -293,22 +333,14 @@ export function parseHtml(source: string): HtmlDocument {
     elements.push(element);
 
     if (RAW_TEXT_ELEMENTS.has(tag.name) && !tag.selfClosing) {
-      const close = findRawTextEnd(source, tag.name, tag.end);
-      const contentEnd = close === -1 ? source.length : close;
-      const endTag = close === -1 ? -1 : source.indexOf('>', close);
-      element.contentEnd = contentEnd;
-      element.end = endTag === -1 ? source.length : endTag + 1;
-      i = element.end;
+      i = readRawText(source, element);
       continue;
     }
-
-    if (!VOID_ELEMENTS.has(tag.name) && !tag.selfClosing) {
-      stack.push(element);
-    }
+    if (!VOID_ELEMENTS.has(tag.name) && !tag.selfClosing) stack.push(element);
     i = tag.end;
   }
 
-  closeTo(1, source.length, source.length);
+  closeTo(stack, 1, source.length, source.length);
   return { source, root, elements };
 }
 
