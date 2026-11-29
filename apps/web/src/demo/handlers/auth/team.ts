@@ -27,7 +27,9 @@ type TeamPatch = {
 };
 
 function teamWithMembers(ctx: DemoCtx, team: DemoTeamRow): TeamWithMembers {
-  const members = teamMembers(ctx.store).list((member) => member.team_id === team.id);
+  const members = teamMembers(ctx.store).list(
+    (member) => member.team_id === team.id
+  );
   return {
     team,
     members: members.map(({ team_id, user_id, role, plan }) => ({
@@ -66,7 +68,9 @@ defineRoutes(
       const user = currentUser(ctx);
       if (!user) return status(401, { error: 'unauthorized' });
       return {
-        invites: teamInvites(ctx.store).list((invite) => invite.email === user.email),
+        invites: teamInvites(ctx.store).list(
+          (invite) => invite.email === user.email
+        ),
       };
     });
 
@@ -82,14 +86,19 @@ defineRoutes(
     r.post('/team', async (ctx) => {
       const user = currentUser(ctx);
       if (!user) return status(401, { error: 'unauthorized' });
-      const body = await ctx.json<{ name?: string; allow_domain_join?: boolean }>();
+      const body = await ctx.json<{
+        name?: string;
+        allow_domain_join?: boolean;
+      }>();
       const team: DemoTeamRow = {
-        id: crypto.randomUUID(),
+        id: ctx.ids.fresh(),
         name: body?.name?.trim() || 'Team',
         slug: (body?.name ?? 'TEAM').toUpperCase().replace(/[^A-Z0-9]+/g, '_'),
         owner_id: user.id,
         allow_non_admin_invites: true,
-        auto_join_domain: body?.allow_domain_join ? user.email.split('@')[1] : null,
+        auto_join_domain: body?.allow_domain_join
+          ? user.email.split('@')[1]
+          : null,
         crm_enabled: true,
         enterprise: false,
         default_link_share: null,
@@ -124,11 +133,17 @@ defineRoutes(
           : {}),
       });
 
-      for (const [userId, allowed] of Object.entries(body.member_crm_access ?? {})) {
-        teamMembers(ctx.store).update(memberId(team.id, userId), { crm_access: allowed });
+      for (const [userId, allowed] of Object.entries(
+        body.member_crm_access ?? {}
+      )) {
+        teamMembers(ctx.store).update(memberId(team.id, userId), {
+          crm_access: allowed,
+        });
       }
       for (const update of body.user_role_updates ?? []) {
-        teamMembers(ctx.store).update(memberId(team.id, update.user_id), { role: update.role });
+        teamMembers(ctx.store).update(memberId(team.id, update.user_id), {
+          role: update.role,
+        });
       }
 
       if (body.language !== undefined) followInterfaceLanguage(ctx.store, user);
@@ -138,7 +153,9 @@ defineRoutes(
     r.delete('/team', (ctx) => {
       const team = viewerTeam(ctx);
       if (!team) return status(404, { error: 'no team' });
-      for (const member of teamMembers(ctx.store).list((row) => row.team_id === team.id)) {
+      for (const member of teamMembers(ctx.store).list(
+        (row) => row.team_id === team.id
+      )) {
         teamMembers(ctx.store).remove(member.id);
       }
       teams(ctx.store).remove(team.id);
@@ -160,7 +177,7 @@ defineRoutes(
       const now = ctx.now().toISOString();
       for (const invite of body?.invites ?? []) {
         teamInvites(ctx.store).insert({
-          id: crypto.randomUUID(),
+          id: ctx.ids.fresh(),
           team_id: team.id,
           email: invite.email.trim().toLowerCase(),
           invited_by: user.id,
@@ -224,7 +241,7 @@ defineRoutes(
     }));
 
     r.post('/team/invite-link', (ctx) => {
-      const token = crypto.randomUUID();
+      const token = ctx.ids.fresh();
       ctx.store.kv.set(AUTH_KV.inviteLink, token);
       return { token };
     });

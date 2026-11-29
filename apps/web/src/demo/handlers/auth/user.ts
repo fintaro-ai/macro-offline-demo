@@ -38,14 +38,21 @@ function effectiveLanguage(store: DemoStore, user: DemoUserRow): Language {
  * Follows a language change with the content: German shows the German
  * world, every other language the English one.
  */
-export function followInterfaceLanguage(store: DemoStore, user: DemoUserRow): void {
+export function followInterfaceLanguage(
+  store: DemoStore,
+  user: DemoUserRow
+): void {
   const language = effectiveLanguage(store, user);
   const locale = language === 'de' ? 'de' : 'en';
   if (locale === store.locale) return;
-  scheduleDemoEvent(LOCALE_SWITCH_DELAY_MS, () => switchDemoLocale(locale, language));
+  scheduleDemoEvent(LOCALE_SWITCH_DELAY_MS, () =>
+    switchDemoLocale(locale, language)
+  );
 }
 
-async function readIds(read: () => Promise<{ user_ids?: string[]; user_id_list?: string[] }>) {
+async function readIds(
+  read: () => Promise<{ user_ids?: string[]; user_id_list?: string[] }>
+) {
   const body = await read();
   return body?.user_ids ?? body?.user_id_list ?? [];
 }
@@ -64,7 +71,8 @@ defineRoutes(
       if (!user) return status(401, { error: 'unauthorized' });
       const firstName = ctx.query.get('first_name') ?? user.firstName;
       const lastName = ctx.query.get('last_name') ?? user.lastName;
-      const updated = users(ctx.store).update(user.id, { firstName, lastName }) ?? user;
+      const updated =
+        users(ctx.store).update(user.id, { firstName, lastName }) ?? user;
       return nameOf(updated);
     });
 
@@ -117,13 +125,6 @@ defineRoutes(
       return noContent();
     });
 
-    r.get('/user/quota', () => ({
-      ai_chat_messages: 184,
-      documents: 61,
-      max_ai_chat_messages: 100_000,
-      max_documents: 100_000,
-    }));
-
     r.patch('/user/tutorial', async (ctx) => {
       const user = currentUser(ctx);
       if (!user) return status(401, { error: 'unauthorized' });
@@ -138,7 +139,9 @@ defineRoutes(
       const user = currentUser(ctx);
       if (!user) return status(401, { error: 'unauthorized' });
       const body = await ctx.json<{ aiDataConsent?: boolean }>();
-      users(ctx.store).update(user.id, { aiDataConsent: body?.aiDataConsent ?? true });
+      users(ctx.store).update(user.id, {
+        aiDataConsent: body?.aiDataConsent ?? true,
+      });
       return {};
     });
 

@@ -4,6 +4,7 @@
  * pending invites (one for the new hire who onboards with
  * `?demo-start=onboarding`), and a linked work inbox.
  */
+import type { StatusUpdate } from '@service-auth/generated/schemas/statusUpdate';
 import type { Link } from '@service-email/generated/schemas/link';
 import {
   AUTH_KV,
@@ -16,7 +17,7 @@ import {
   memberId,
 } from '../handlers/auth/model';
 import { registerSeed } from './registry';
-import { DEMO_NEW_HIRE, DEMO_PEOPLE, type DemoPerson } from './world';
+import { DEMO_NEW_HIRE, type DemoPerson } from './world';
 
 /** Email links (`GET /email/email/links`); the email domain owns this table. */
 export const EMAIL_LINKS_TABLE = 'email_links';
@@ -169,20 +170,22 @@ registerSeed(
     world.kv[AUTH_KV.systemStatus] = { status: 'operational' };
     world.kv[AUTH_KV.systemStatusHistory] = [
       {
+        id: ctx.ids.uuid('status:search-lag-resolved'),
+        status: 'operational',
+        createdAt: ctx.at({ days: -12, hours: -2 }),
+        userId: viewer.userId,
+      },
+      {
         id: ctx.ids.uuid('status:search-lag'),
         status: 'degraded',
         message: ctx.text({
           de: 'Die Suche aktualisiert sich verzögert.',
           en: 'Search is slow to update.',
         }),
-        updatedAt: ctx.at({ days: -12, hours: -4 }),
+        createdAt: ctx.at({ days: -12, hours: -4 }),
+        userId: viewer.userId,
       },
-      {
-        id: ctx.ids.uuid('status:search-lag-resolved'),
-        status: 'operational',
-        updatedAt: ctx.at({ days: -12, hours: -2 }),
-      },
-    ];
+    ] satisfies StatusUpdate[];
     world.kv[AUTH_KV.inviteLink] = ctx.ids.uuid('invite-link:alpenblick');
 
     const inbox: Link = {

@@ -25,7 +25,8 @@ export const AUTH_KV = {
   systemStatus: 'auth:system-status',
   systemStatusHistory: 'auth:system-status-history',
   inviteLink: 'auth:invite-link',
-  quota: 'auth:quota',
+  githubLink: 'auth:github-link',
+  cursorKey: 'auth:cursor-key',
 } as const;
 
 export type DemoLicenseStatus = 'active' | 'trialing' | 'inactive' | 'canceled';
@@ -47,7 +48,7 @@ export type DemoUserRow = {
   permissions: string[];
   /** The person's own interface language; `null` follows the team. */
   language: Language | null;
-  group: string | null;
+  group: GetLegacyUserPermissionsResponse['group'];
   createdAt: string;
 };
 
@@ -88,15 +89,22 @@ export function memberId(teamId: string, userId: string): string {
 }
 
 /** The signed-in user's row, or undefined when signed out. */
-export function currentUser(ctx: Pick<DemoCtx, 'store'>): DemoUserRow | undefined {
+export function currentUser(
+  ctx: Pick<DemoCtx, 'store'>
+): DemoUserRow | undefined {
   const { signedIn, userId } = ctx.store.session;
   if (!signedIn || !userId) return undefined;
   return users(ctx.store).get(userId);
 }
 
 /** The team the user belongs to (the demo has one team per user at most). */
-export function teamOf(store: DemoStore, userId: string): DemoTeamRow | undefined {
-  const membership = teamMembers(store).list((member) => member.user_id === userId)[0];
+export function teamOf(
+  store: DemoStore,
+  userId: string
+): DemoTeamRow | undefined {
+  const membership = teamMembers(store).list(
+    (member) => member.user_id === userId
+  )[0];
   return membership ? teams(store).get(membership.team_id) : undefined;
 }
 
@@ -105,7 +113,9 @@ export function displayName(user: DemoUserRow): string {
 }
 
 /** `GET /user/legacy_user_permissions`. */
-export function legacyPermissions(user: DemoUserRow): GetLegacyUserPermissionsResponse {
+export function legacyPermissions(
+  user: DemoUserRow
+): GetLegacyUserPermissionsResponse {
   return {
     userId: user.id,
     email: user.email,

@@ -4,7 +4,7 @@ import { defineRoutes } from '../../runtime/router';
 import { freshNewHireRow } from '../../seed/auth';
 import { DEMO_NEW_HIRE, DEMO_VIEWER, findDemoPerson } from '../../seed/world';
 import { registerLoadHook } from '../../store/hooks';
-import { macroUserId } from '../../store/ids';
+import { ids, macroUserId } from '../../store/ids';
 import { readDemoMeta, updateDemoMeta } from '../../store/meta';
 import type { DemoStore } from '../../store/store';
 import {
@@ -30,15 +30,20 @@ function resetNewHire(store: DemoStore): void {
   const createdAt = new Date().toISOString();
   users(store).upsert(freshNewHireRow(createdAt));
 
-  for (const member of teamMembers(store).list((row) => row.user_id === DEMO_NEW_HIRE.userId)) {
+  for (const member of teamMembers(store).list(
+    (row) => row.user_id === DEMO_NEW_HIRE.userId
+  )) {
     teamMembers(store).remove(member.id);
   }
 
   const team = teams(store).list()[0];
   const invites = teamInvites(store);
-  if (team && !invites.list((invite) => invite.email === DEMO_NEW_HIRE.email).length) {
+  if (
+    team &&
+    !invites.list((invite) => invite.email === DEMO_NEW_HIRE.email).length
+  ) {
     invites.insert({
-      id: crypto.randomUUID(),
+      id: ids.fresh(),
       team_id: team.id,
       email: DEMO_NEW_HIRE.email,
       invited_by: DEMO_VIEWER.userId,
@@ -71,7 +76,10 @@ registerLoadHook((store) => {
 
   const userId = store.session.userId;
   if (userId && meta.language !== undefined) {
-    const language = meta.language === null || isLanguage(meta.language) ? meta.language : null;
+    const language =
+      meta.language === null || isLanguage(meta.language)
+        ? meta.language
+        : null;
     users(store).update(userId, { language });
   }
 });
@@ -86,7 +94,8 @@ function signIn(store: DemoStore, email: string): DemoUserRow {
   if (!user) {
     const [localPart = normalized] = normalized.split('@');
     const [first = localPart, ...rest] = localPart.split(/[._-]/);
-    const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+    const capitalize = (value: string) =>
+      value.charAt(0).toUpperCase() + value.slice(1);
     user = users(store).insert({
       id: userId,
       email: normalized,
@@ -150,10 +159,16 @@ defineRoutes(
       return tokensFor(user.id, ctx.now());
     });
 
-    // The SSO shim redeems `demo-sso-<provider>` codes: Google, Microsoft or
-    // Apple sign-in signs in the demo user.
+    // useSsoLogin returns with `demo-sso-<login|signup>-<provider>`: signing
+    // in with Google, Microsoft or Apple signs in the demo user, signing up
+    // the new hire, who then onboards.
     r.get('/session/login/:code', (ctx) => {
-      const user = signIn(ctx.store, DEMO_VIEWER.email);
+      const signup = ctx.params.code?.startsWith('demo-sso-signup-') ?? false;
+      if (signup) resetNewHire(ctx.store);
+      const user = signIn(
+        ctx.store,
+        signup ? DEMO_NEW_HIRE.email : DEMO_VIEWER.email
+      );
       return tokensFor(user.id, ctx.now());
     });
 
