@@ -1,23 +1,35 @@
 /**
  * Feature flag values in demo builds. `defineFlag` (lib/core/constant/featureFlags.ts)
- * asks `demoFlagValue` first, so every flag is decided here without PostHog:
+ * asks `demoFlagValue` instead of PostHog, so every flag is decided here:
  *
- * 1. an explicit `VITE_<ENV>=true|false` for this build wins (`.env.demo`);
+ * 1. an explicit `VITE_<ENV>=true|false` for this build wins (`.env.demo`, the
+ *    dev server's command line);
  * 2. then `DEMO_FLAG_OVERRIDES`, keyed by PostHog key or env name;
- * 3. then the name: `enable-*` / `ENABLE_*` is on, `disable-*` / `DISABLE_*` off;
+ * 3. then the name: `enable-*`, `ENABLE_*`, `USE_*`, `SHOW_*` and `UNIFIED_*`
+ *    are on, `disable-*` and `DISABLE_*` off;
  * 4. anything else keeps the flag's own default (`undefined` here).
+ *
+ * This module imports nothing: `featureFlags.ts` evaluates it while the
+ * analytics module is still loading.
  */
 
 /**
- * Flags the prefix rule decides wrongly for the demo. Key by the PostHog key
- * (`enable-foo`) or, for env-only flags, the env name (`ENABLE_FOO`); say why.
+ * Flags the name rule decides wrongly for the demo, keyed by PostHog key
+ * (`enable-foo`) or, for env-only flags, by env name (`ENABLE_FOO`). Each says
+ * why; the feature-flags report in the demo notes lists every flag.
  */
 export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
-  // The demo needs the uncached GraphQL path: no workers, no OPFS, and it
-  // works from file://. The cache would also need server-encoded projections.
+  // The uncached GraphQL path needs no workers or OPFS, works from file://,
+  // and the cache would also need server-encoded projections.
   'disable-browser-turso-cache': true,
-  // pdf.js scripting leaks its event listeners (see featureFlags.ts).
+  // The demo serves one sync transport: a socket per document.
+  'sync-via-gateway': false,
+  // Cookie mode: the in-page backend ignores credentials, so no token round trip.
+  ENABLE_BEARER_TOKEN_AUTH: false,
+  // pdf.js scripting leaks its listeners and runs JavaScript embedded in PDFs.
   ENABLE_SCRIPTING: false,
+  // Vestigial: the generate callback never completes and Space opens it.
+  ENABLE_MARKDOWN_AI_GENERATE: false,
 };
 
 type DemoFlagConfig = {
@@ -25,16 +37,19 @@ type DemoFlagConfig = {
   env?: string;
 };
 
+const ON_PREFIXES = ['enable-', 'ENABLE_', 'USE_', 'SHOW_', 'UNIFIED_'];
+const OFF_PREFIXES = ['disable-', 'DISABLE_'];
+
 function parseBoolean(value: unknown): boolean | undefined {
   if (value === 'true') return true;
   if (value === 'false') return false;
   return undefined;
 }
 
-function prefixValue(name: string | undefined): boolean | undefined {
+function nameRule(name: string | undefined): boolean | undefined {
   if (!name) return undefined;
-  if (name.startsWith('enable-') || name.startsWith('ENABLE_')) return true;
-  if (name.startsWith('disable-') || name.startsWith('DISABLE_')) return false;
+  if (ON_PREFIXES.some((prefix) => name.startsWith(prefix))) return true;
+  if (OFF_PREFIXES.some((prefix) => name.startsWith(prefix))) return false;
   return undefined;
 }
 
@@ -49,5 +64,5 @@ export function demoFlagValue(config: DemoFlagConfig): boolean | undefined {
     if (name && name in DEMO_FLAG_OVERRIDES) return DEMO_FLAG_OVERRIDES[name];
   }
 
-  return prefixValue(config.key) ?? prefixValue(config.env);
+  return nameRule(config.key) ?? nameRule(config.env);
 }
