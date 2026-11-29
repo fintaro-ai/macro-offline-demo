@@ -21,7 +21,7 @@ retried, and cancelling it is the way to release its time. */
   abandonedAt?: BookingAbandonedAt;
   /** Answers keyed by question identity. */
   answers: BookingAnswers;
-  /** Explicit attendance outcome; existing booking records default to unknown. */
+  /** Effective attendance on reads; stored manual outcomes override automatic detection. */
   attendance?: BookingAttendance;
   /** Booker's email. */
   email: string;
