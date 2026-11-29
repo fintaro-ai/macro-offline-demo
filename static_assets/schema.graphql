@@ -647,12 +647,6 @@ type CompleteMutationRoot {
 	"""
 	inviteCalendarEventGuests(input: InviteCalendarEventGuestsInput!): GraphqlCalendarMutationPayload!
 	"""
-	Set the viewer's own color for one of their calendars, or clear it to
-	show the provider's color again. Macro keeps it; the provider never
-	sees it. Answers with the calendar as the viewer now sees it.
-	"""
-	setCalendarColor(input: SetCalendarColorInput!): GraphqlCalendar!
-	"""
 	Insert an imported batch and any new column options into a CRM pipeline.
 	"""
 	insertCrmPipelineRows(input: InsertCrmPipelineRowsInput!): CrmPipelineImportPayload!
@@ -676,6 +670,12 @@ type CompleteMutationRoot {
 	Create a contact for a visible company or for the authenticated user's team.
 	"""
 	createCrmContact(input: CreateCrmContactInput!): CreateCrmRecordPayload!
+	"""
+	Set the viewer's own color for one of their calendars, or clear it to
+	show the provider's color again. Macro keeps it; the provider never
+	sees it. Answers with the calendar as the viewer now sees it.
+	"""
+	setCalendarColor(input: SetCalendarColorInput!): GraphqlCalendar!
 	"""
 	Mark work feed items done for the authenticated user: acknowledge the
 	notifications each entry showed and archive inbox email.
@@ -825,6 +825,14 @@ type CompleteSubscriptionRoot {
 	and refetches.
 	"""
 	registeredWorkUpdates(accountIds: [ID!]!): [GraphqlRegisteredWorkPatch!]!
+	"""
+	Bots the authenticated user sees, each time one is created, renamed,
+	given a new picture or deleted, as it is now. Each payload is a batch
+	of bots, each once. The stream ends with an error when it falls
+	behind, after which the client resubscribes and refetches the bots it
+	shows.
+	"""
+	botUpdates: [GraphqlBot!]!
 }
 
 """
@@ -2186,6 +2194,9 @@ enum EmailSubmissionRefusalPhase {
 	DATA or the advertised message capabilities refused the body.
 	"""
 	MESSAGE
+}
+
+"""
 Provider-neutral folders whose membership can change.
 """
 enum EmailThreadFolderField {
@@ -3247,6 +3258,40 @@ type GraphqlBooleanPropertyValue {
 	The stored Boolean.
 	"""
 	value: Boolean!
+}
+
+"""
+A bot (an agent or an integration) as every view presents it: its name,
+handle and picture as they are now. Keyed by the bot's id, so every view
+that shows the bot shares one record. A message the bot sent has
+`"bot|{id}"` as its sender.
+"""
+type GraphqlBot {
+	"""
+	The bot's id, without the `bot|` prefix.
+	"""
+	id: ID!
+	"""
+	Display name.
+	"""
+	name: String!
+	"""
+	Stable `@` handle, without a leading `@`.
+	"""
+	handle: String!
+	"""
+	Avatar, when it has one.
+	"""
+	avatarUrl: String
+	"""
+	When the bot was deleted, in RFC 3339 format. A deleted bot keeps its
+	identity so older messages and sessions still name it.
+	"""
+	deletedAt: String
+	"""
+	Whether this is a first-party Macro bot.
+	"""
+	isSystem: Boolean!
 }
 
 """
@@ -8183,6 +8228,9 @@ type GraphqlPingMetadata {
 	reply.
 	"""
 	threadId: ID
+}
+
+"""
 A message body prepared for the reader's default view: quoted history and
 signature collapsed, remote images through this environment's proxy.
 """
@@ -9701,6 +9749,11 @@ type GraphqlSoupAgentSession implements GraphqlSoupEntity {
 	The bot running this session, when its profile still exists.
 	"""
 	bot: GraphqlSessionBot
+	"""
+	The bot the session runs as, as it is now: the sender of every agent
+	message. Null only when no bot has the session's `botId`.
+	"""
+	botProfile: GraphqlBot
 	"""
 	The session's raw protocol log: what the client folds into messages.
 	Served whole, in log order, the same rows the harness's REST log
@@ -12662,13 +12715,12 @@ type GraphqlUser {
 	"""
 	One initiative accessible to the authenticated viewer.
 	"""
-	initiative(initiativeId: ID!): GraphqlSoupInitiative! @deprecated(reason: "Use visibleInitiative, which answers a missing or hidden project with null instead of NOT_FOUND. Remove after 2026-12-31.")
+	initiative(initiativeId: ID!): GraphqlSoupInitiative! @deprecated(reason: "Use the root initiative field. Remove after 2026-12-15.")
 	"""
 	One initiative accessible to the authenticated viewer, or null when it
 	is missing or not visible to them.
 	"""
 	visibleInitiative(initiativeId: ID!): GraphqlSoupInitiative
-	initiative(initiativeId: ID!): GraphqlSoupInitiative! @deprecated(reason: "Use the root initiative field. Remove after 2026-12-15.")
 	"""
 	A permission-filtered page of task identifiers within an initiative.
 	"""
@@ -12800,6 +12852,19 @@ type GraphqlUser {
 		"""
 		matching: GraphqlContactMatching
 	): GraphqlContactPage!
+	"""
+	The bots with these ids, in request order, each once. Any signed-in
+	user may read the identity of a bot id they hold; ids no bot has are
+	left out. At most 100 ids.
+	"""
+	bots(ids: [ID!]!): [GraphqlBot!]!
+	"""
+	Bots the user can `@` mention. In a channel (`channelId`, which the
+	user must belong to): its installed bots, then the user's agents
+	available in every channel. Elsewhere: every agent the user can
+	start. Each bot once.
+	"""
+	mentionableBots(channelId: ID): [GraphqlBot!]!
 	"""
 	The id of the authenticated user's direct message with `userId`, the
 	one a first message to them would reuse, while the authenticated user
@@ -13132,7 +13197,7 @@ input InitiativeSharePermissionInput {
 }
 
 """
-Cursor pagination for an initiative's listed tasks.
+Cursor pagination for visible initiative tasks.
 """
 input InitiativeTasksInput {
 	"""

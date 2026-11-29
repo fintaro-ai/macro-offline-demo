@@ -122,6 +122,16 @@ export const entityResolverSchema = {
       argumentPaths: [['initiativeId']],
     },
   },
+  SoupQueryRoot: {
+    agentSession: {
+      targets: ['GraphqlSoupAgentSession'],
+      argumentPaths: [['sessionId']],
+    },
+    initiative: {
+      targets: ['GraphqlSoupInitiative'],
+      argumentPaths: [['initiativeId']],
+    },
+  },
 } as const;
 
 export type GeneratedEntityResolverSchema = typeof entityResolverSchema;
