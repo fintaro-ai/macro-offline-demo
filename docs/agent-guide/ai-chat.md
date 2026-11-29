@@ -2195,6 +2195,19 @@ their place. The dynamic UI gallery (`/app/component/dynamic-ui`) shows
 each widget; its **Dashboard panes** section takes the saved questions,
 database view and saved view it reads in fields above it (empty fields show
 **No access**). Task list titles wrap above their live properties and timestamps;
+items are below it. With `enable-agent-dashboards` on, a wakes widget lists an
+agent account's wakes (status dot, trigger, duration, cost, outcome; a row
+opens its trace) and a trace widget draws one wake's turns and tool calls as a
+waterfall, a full-screen dialog at phone width; only the agent and the owners
+and admins of its teams see them, others see a no-access line, and with the
+flag off both say they aren't available. Only an agent session whose owner
+has the flag is told about these two widgets. A wake with no end that hasn't
+been heard from for 30 minutes shows as stopped reporting and refreshes
+only every 5 minutes. The dynamic UI gallery
+(`/app/component/dynamic-ui`) shows each widget; the wakes and trace sections
+read their agent and wake from
+`localStorage['dynamic-ui-gallery-wakes'] = '{"agent":"…","wake":"…"}'`,
+because the app drops the URL's query. Task list titles wrap above their live properties and timestamps;
 side-by-side project groups stack below 672px of available container width,
 including a narrow split on a wide screen. Check full long and unbroken titles
 at phone width and in a narrow split, then open a task from its title.

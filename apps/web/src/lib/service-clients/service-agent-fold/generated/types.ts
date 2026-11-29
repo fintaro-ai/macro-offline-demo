@@ -4333,6 +4333,11 @@ export type View_Serialize = {
   widgets: Widget_Serialize[];
 };
 
+/**  The wakes a wakes widget shows, by where they stand. */
+export type WakeStatusFilter =
+  /**  Still running. */
+  'running' | 'ok' | 'failed' | 'timeout' | 'cancelled';
+
 /**
  *  One block of a view. Layout is order-driven; nesting is achieved with the
  *  `container` widget.
@@ -4381,6 +4386,10 @@ export type Widget_Deserialize =
       tags?: never;
       title?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  A chronological sequence of events. Great for "what happened" answers. */
@@ -4420,6 +4429,9 @@ export type Widget_Deserialize =
       tabs?: never;
       tags?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -4464,6 +4476,9 @@ export type Widget_Deserialize =
       tabs?: never;
       tags?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  A single channel message with surrounding context. */
@@ -4505,6 +4520,10 @@ export type Widget_Deserialize =
       tags?: never;
       title?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -4549,6 +4568,9 @@ export type Widget_Deserialize =
       tabs?: never;
       tags?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -4590,6 +4612,9 @@ export type Widget_Deserialize =
       tabs?: never;
       tags?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -4635,6 +4660,8 @@ export type Widget_Deserialize =
       sparkline?: never;
       tabs?: never;
       viewId?: never;
+      status?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -4676,6 +4703,10 @@ export type Widget_Deserialize =
       tags?: never;
       title?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -4721,6 +4752,78 @@ export type Widget_Deserialize =
       tags?: never;
       title?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  An agent account's wakes, newest first: what woke it, whether it is
+   *  still running, how long it took, what it cost when known, and what
+   *  came of it. Only the agent and the owners and admins of its teams can
+   *  read them; others see that they have no access.
+   */
+  | ({
+      type: 'wakes';
+      title?: string;
+      /**  The agent account's user id, e.g. what macro.me() returns for it. */
+      agentId: string;
+      /**  Only wakes in this status. */
+      status?: WakeStatusFilter;
+      /**  Cap the number of rows shown. Defaults to 25. */
+      limit?: number;
+    } & {
+      align?: never;
+      botId?: never;
+      channelId?: never;
+      children?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      markdown?: never;
+      messageId?: never;
+      source?: never;
+      tags?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  One wake's model session as a waterfall: its prompt, turns and tool
+   *  calls with their timing, tokens and results. Use the wake id a wakes
+   *  widget or the SDK's wake list shows.
+   */
+  | ({
+      type: 'trace';
+      title?: string;
+      /**  The agent account's user id. */
+      agentId: string;
+      /**  The wake's id. */
+      wakeId: string;
+    } & {
+      align?: never;
+      botId?: never;
+      channelId?: never;
+      children?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      source?: never;
+      status?: never;
+      tags?: never;
       wrap?: never;
     })
   /**  A nestable flex container of widgets. */
@@ -4946,6 +5049,7 @@ export type Widget_Deserialize =
       messageId?: never;
       sessionId?: never;
       source?: never;
+      status?: never;
       tags?: never;
       wrap?: never;
     })
@@ -5135,6 +5239,7 @@ export type Widget_Deserialize =
       tabs?: never;
       tags?: never;
       wrap?: never;
+      wakeId?: never;
     });
 
 /**
@@ -5179,6 +5284,10 @@ export type Widget_Serialize =
       tags?: never;
       title?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  A chronological sequence of events. Great for "what happened" answers. */
@@ -5219,6 +5328,9 @@ export type Widget_Serialize =
       tabs?: never;
       tags?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5263,6 +5375,9 @@ export type Widget_Serialize =
       tabs?: never;
       tags?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  A single channel message with surrounding context. */
@@ -5304,6 +5419,10 @@ export type Widget_Serialize =
       tags?: never;
       title?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5348,6 +5467,9 @@ export type Widget_Serialize =
       tabs?: never;
       tags?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5389,6 +5511,9 @@ export type Widget_Serialize =
       tabs?: never;
       tags?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5434,6 +5559,8 @@ export type Widget_Serialize =
       sparkline?: never;
       tabs?: never;
       viewId?: never;
+      status?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5475,6 +5602,10 @@ export type Widget_Serialize =
       tags?: never;
       title?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5520,6 +5651,78 @@ export type Widget_Serialize =
       tags?: never;
       title?: never;
       viewId?: never;
+      status?: never;
+      tags?: never;
+      title?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  An agent account's wakes, newest first: what woke it, whether it is
+   *  still running, how long it took, what it cost when known, and what
+   *  came of it. Only the agent and the owners and admins of its teams can
+   *  read them; others see that they have no access.
+   */
+  | ({
+      type: 'wakes';
+      title?: string;
+      /**  The agent account's user id, e.g. what macro.me() returns for it. */
+      agentId: string;
+      /**  Only wakes in this status. */
+      status?: WakeStatusFilter;
+      /**  Cap the number of rows shown. Defaults to 25. */
+      limit?: number;
+    } & {
+      align?: never;
+      botId?: never;
+      channelId?: never;
+      children?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      markdown?: never;
+      messageId?: never;
+      source?: never;
+      tags?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  One wake's model session as a waterfall: its prompt, turns and tool
+   *  calls with their timing, tokens and results. Use the wake id a wakes
+   *  widget or the SDK's wake list shows.
+   */
+  | ({
+      type: 'trace';
+      title?: string;
+      /**  The agent account's user id. */
+      agentId: string;
+      /**  The wake's id. */
+      wakeId: string;
+    } & {
+      align?: never;
+      botId?: never;
+      channelId?: never;
+      children?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      source?: never;
+      status?: never;
+      tags?: never;
       wrap?: never;
     })
   /**  A nestable flex container of widgets. */
@@ -5745,6 +5948,7 @@ export type Widget_Serialize =
       messageId?: never;
       sessionId?: never;
       source?: never;
+      status?: never;
       tags?: never;
       wrap?: never;
     })
@@ -5934,4 +6138,5 @@ export type Widget_Serialize =
       tabs?: never;
       tags?: never;
       wrap?: never;
+      wakeId?: never;
     });

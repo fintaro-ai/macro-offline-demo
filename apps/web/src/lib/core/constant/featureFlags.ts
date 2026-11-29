@@ -165,6 +165,8 @@ export const enableDialpad = defineFlag({
  * Agent dashboards: the dashboard panes in dynamic-UI views (the agent
  * panes: sessions, activity, routines, spend). Same key as the backend flag,
  * which decides whether models are told about them.
+ * Agent dashboards: agent accounts' wakes and traces, and the dashboard
+ * panes over them. The backend reads the same PostHog key.
  */
 export const enableAgentDashboards = defineFlag({
   key: 'enable-agent-dashboards',

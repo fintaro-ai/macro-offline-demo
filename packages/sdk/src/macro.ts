@@ -861,6 +861,13 @@ export type {
   AgentRoutineSummary,
   AgentRoutineTriggerKind,
 } from './entities/users/user';
+export {
+  AgentWake,
+  type AgentWakeFilter,
+  type AgentWakeStatusFilter,
+  type WakeRecord,
+  type WakeTrace,
+} from './entities/users/wake';
 export type {
   WebFetchOptions,
   WebFetchResponse,

@@ -28,6 +28,8 @@ import { Table } from './widgets/Table';
 import { Tabs } from './widgets/Tabs';
 import { Tags } from './widgets/Tags';
 import { Timeline } from './widgets/Timeline';
+import { Trace } from './widgets/Trace';
+import { Wakes } from './widgets/Wakes';
 
 /**
  * The single, exhaustive node renderer. One `match()` arm per widget `type`
@@ -53,6 +55,8 @@ export function Render(props: {
     .with({ type: 'tags' }, (n) => <Tags {...n} />)
     .with({ type: 'agentUpdates' }, (n) => <AgentUpdates {...n} />)
     .with({ type: 'botCredential' }, (n) => <BotCredential {...n} />)
+    .with({ type: 'wakes' }, (n) => <Wakes {...n} />)
+    .with({ type: 'trace' }, (n) => <Trace {...n} />)
     .with({ type: 'container' }, (n) => <Container node={n} />)
     .with({ type: 'grid' }, (n) => <Grid {...n} render={renderChild} />)
     .with({ type: 'tabs' }, (n) => <Tabs {...n} render={renderChild} />)
@@ -89,6 +93,8 @@ const FULL_WIDTH_TYPES: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'sessions',
   'activity',
   'routines',
+  'wakes',
+  'trace',
 ]);
 
 /**
