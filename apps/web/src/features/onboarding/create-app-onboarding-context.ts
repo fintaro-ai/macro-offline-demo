@@ -242,9 +242,12 @@ export function createAppOnboardingContext(): OnboardingContext {
         refresh: async () => invalidateEmailLinks(),
       };
     },
-    connectInbox: (provider) => {
-      if (!provider) return startAddInbox();
-      return match(provider)
+    connectInbox: async (provider) => {
+      if (!provider) {
+        await startAddInbox();
+        return;
+      }
+      await match(provider)
         .with('google', () => startAddInbox({ provider: 'GMAIL' }))
         .with('microsoft', () =>
           startAddInbox({ provider: 'OUTLOOK', scopes: 'gmail_and_calendar' })

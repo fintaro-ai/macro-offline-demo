@@ -13,6 +13,7 @@ import { Navigate, useNavigate } from '@solidjs/router';
 import { Button } from '@ui';
 import { onCleanup, onMount } from 'solid-js';
 import {
+  agentConnectRoute,
   bookingReceiptRoute,
   EMAIL_SIGNUP_CALLBACK_PATH,
   formRespondRoute,
@@ -91,6 +92,17 @@ const GithubConnectPage = lazy(async () => ({
 
 export function GithubConnectRoutePage() {
   return <GithubConnectPage />;
+}
+
+const AgentConnect = lazy(async () => ({
+  default: (
+    await import('@app/features/agent-connect/views/agent-connect-page')
+  ).AgentConnectPage,
+}));
+
+export function AgentConnectPage() {
+  const params = useRouteParams(agentConnectRoute);
+  return <AgentConnect app={params.app} />;
 }
 
 export function TaskSlugPage() {

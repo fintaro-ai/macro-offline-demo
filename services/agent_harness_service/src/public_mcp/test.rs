@@ -1,6 +1,7 @@
 use mcp_auth_proxy::domain::redirect_uri::{RedirectTrust, RedirectUriPolicy};
 
 use super::*;
+use crate::config::AgentSetup;
 
 #[test]
 fn default_redirect_hosts_trust_cursor_web_agent_callbacks() {
@@ -44,4 +45,23 @@ async fn configured_service_host_can_initialize_but_other_hosts_are_rejected() {
             .body(Body::from(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#)).unwrap()).await.unwrap();
         assert_eq!(response.status(), expected);
     }
+}
+
+#[test]
+fn default_redirect_hosts_permit_claude_connector_callbacks_on_both_domains() {
+    let policy = RedirectUriPolicy::new(DEFAULT_MCP_ALLOWED_REDIRECT_HOSTS);
+
+    assert!(policy.permits("https://claude.ai/api/mcp/auth_callback"));
+    assert!(policy.permits("https://claude.com/api/mcp/auth_callback"));
+    // Exact host match: a subdomain of claude.com is not trusted.
+    assert!(!policy.permits("https://evil.claude.com/api/mcp/auth_callback"));
+}
+
+#[test]
+fn agent_setup_is_off_unless_explicitly_true() {
+    assert_eq!(AgentSetup::default(), AgentSetup::Disabled);
+    let parse = |value: &str| serde_json::from_str::<AgentSetup>(value);
+    assert_eq!(parse("true").unwrap(), AgentSetup::Enabled);
+    assert_eq!(parse("false").unwrap(), AgentSetup::Disabled);
+    assert!(parse("\"yes\"").is_err());
 }

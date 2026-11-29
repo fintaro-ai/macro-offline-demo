@@ -269,6 +269,9 @@ type AddInboxOptions = {
   emailAddress?: string;
 };
 
+/** How an add-inbox attempt ended; see {@link useAddInboxFlow}. */
+export type AddInboxOutcome = 'left' | 'finished' | 'stopped';
+
 /**
  * Starts the add-inbox flow: fetches the selected provider's authorization URL and
  * navigates the browser to the OAuth consent page. The callback returns to
@@ -360,13 +363,14 @@ export function useAddInboxFlow() {
         })
       : initGmailLink.mutateAsync({ originalUrl, scopes, reconnectLinkId });
 
+  /** Whether the native flow got as far as completing the link. */
   const startNativeFlow = async (
     scopes: ConsentScopes,
     provider: 'GMAIL' | 'OUTLOOK',
     addition: InboxAddition | undefined,
     reconnectLinkId?: string,
     emailAddress?: string
-  ) => {
+  ): Promise<boolean> => {
     const session = createNativeAuthSession('inbox-link-callback');
     const result = await initialize(
       session.callbackUrl,
@@ -377,14 +381,14 @@ export function useAddInboxFlow() {
     if (result.isErr()) {
       if (isPaymentRequired(result.error)) {
         showPaywall(PaywallKey.MULTI_INBOX);
-        return;
+        return false;
       }
       if (isTooManyPendingLinks(result.error)) {
         toast.failure(TOO_MANY_PENDING_LINKS_MESSAGE);
-        return;
+        return false;
       }
       toast.failure('Failed to start inbox connection');
-      return;
+      return false;
     }
 
     const auth = await session.authenticate(
@@ -393,10 +397,11 @@ export function useAddInboxFlow() {
     if (!auth.success) {
       if (auth.error === 'User canceled login') announceConsentCancelled();
       else toast.failure('Failed to add inbox');
-      return;
+      return false;
     }
 
     await completeNativeLink(result.value.link_id, false, addition);
+    return true;
   };
 
   // Reconnects, account hints, and calendar consent may target an existing
@@ -475,10 +480,16 @@ export function useAddInboxFlow() {
     }
   };
 
+  /**
+   * Resolves `'left'` when consent continues outside this page (a web
+   * redirect or the system browser), `'finished'` when the flow ran here
+   * (native consent or the IMAP form), and `'stopped'` when nothing started
+   * (no provider chosen, paywall, or a failure already shown as a toast).
+   */
   const connectInbox = async (
     options?: AddInboxOptions,
     setupLoginHint?: string
-  ): Promise<void> => {
+  ): Promise<AddInboxOutcome> => {
     const viewer = currentQueryAccount();
     const scopes = options?.scopes ?? 'gmail';
     let connectingImap: Promise<void> | undefined;
@@ -495,21 +506,23 @@ export function useAddInboxFlow() {
           }
         }
       ));
-    if (!provider) return;
-    if (provider === 'IMAP')
-      return connectingImap ?? connectImap(viewer, options);
+    if (!provider) return 'stopped';
+    if (provider === 'IMAP') {
+      await (connectingImap ?? connectImap(viewer, options));
+      return 'finished';
+    }
     const addition = await plainAddition(provider, scopes, options);
     // The form can suggest a sign-in address without targeting an existing inbox.
     const loginHint = setupLoginHint ?? options?.emailAddress;
     if (isNativeMobilePlatform()) {
-      await startNativeFlow(
+      const completed = await startNativeFlow(
         scopes,
         provider,
         addition,
         options?.reconnectLinkId,
         loginHint
       );
-      return;
+      return completed ? 'finished' : 'stopped';
     }
 
     const desktop = isPlatform('desktop');
@@ -535,26 +548,33 @@ export function useAddInboxFlow() {
         loginHint
       );
       if (desktop) {
-        await Telemetry.span('email.link.open_browser', async (span) => {
-          span.setAttr('email.link.id', result.value.link_id);
-          const opened = await openDesktopAuthSession(authorizationUrl);
-          if (!opened.success) {
-            span.error('Unable to open account connection browser');
-            toast.failure(
-              'Failed to open the browser to connect your account. Please try again.'
-            );
+        const opened = await Telemetry.span(
+          'email.link.open_browser',
+          async (span) => {
+            span.setAttr('email.link.id', result.value.link_id);
+            const opened = await openDesktopAuthSession(authorizationUrl);
+            if (!opened.success) {
+              span.error('Unable to open account connection browser');
+              toast.failure(
+                'Failed to open the browser to connect your account. Please try again.'
+              );
+            }
+            return opened.success;
           }
-        });
-        return;
+        );
+        return opened ? 'left' : 'stopped';
       }
       window.location.href = authorizationUrl;
-    } else if (isPaymentRequired(result.error)) {
+      return 'left';
+    }
+    if (isPaymentRequired(result.error)) {
       showPaywall(PaywallKey.MULTI_INBOX);
     } else if (isTooManyPendingLinks(result.error)) {
       toast.failure(TOO_MANY_PENDING_LINKS_MESSAGE);
     } else {
       toast.failure('Failed to start inbox connection');
     }
+    return 'stopped';
   };
   return (options?: AddInboxOptions) => connectInbox(options);
 }

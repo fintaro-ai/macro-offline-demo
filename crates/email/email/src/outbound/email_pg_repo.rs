@@ -26,6 +26,7 @@ mod client_id_mapping;
 #[cfg(feature = "mailbox")]
 mod connection;
 mod contact;
+mod correspondence;
 mod db_types;
 mod draft;
 mod draft_attachments;

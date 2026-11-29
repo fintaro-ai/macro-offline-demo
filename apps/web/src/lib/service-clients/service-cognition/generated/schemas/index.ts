@@ -323,6 +323,8 @@ export * from './notionTaskFieldsStatus';
 export * from './notionViewChange';
 export * from './notionViewChangeKind';
 export * from './onboardingRow';
+export * from './onboardingRowAgentClient';
+export * from './onboardingRowAgentLedAt';
 export * from './onboardingRowCompletedAt';
 export * from './onboardingState';
 export * from './onboardingStateSuggestedTeamDomain';

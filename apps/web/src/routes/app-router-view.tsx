@@ -84,6 +84,7 @@ import {
   TasksTimeTaskRouteView,
 } from './lazy-route-views';
 import {
+  AgentConnectPage,
   BookingReceiptRoutePage,
   EmailCallback,
   EmailLinkCallback,
@@ -101,6 +102,7 @@ import {
   accountManagerRoute,
   activityRoute,
   agentChatsRoute,
+  agentConnectRoute,
   agentScreenRoute,
   agentSetupDoneRoute,
   agentSetupRoute,
@@ -302,6 +304,7 @@ export function appRouteElements(): JSX.Element {
           component={MobileEmailSignupRedirect}
         />
         <Route definition={onboardingRoute} component={OnboardingPage} />
+        <Route definition={agentConnectRoute} component={AgentConnectPage} />
         <Route definition={inviteRoute} component={InviteWelcome} />
         <Route
           definition={internalInviteLinksRoute}
