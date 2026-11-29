@@ -51,6 +51,13 @@ function onboardingKey(userId: string): string {
   return `cognition:onboarding:${userId}`;
 }
 
+// --- auth (other domains' settings surfaces) --------------------------------
+
+definePlaceholderRoutes('auth', (r) => {
+  // Macro computers stay off until the agents domain serves them.
+  r.get('/team/computers/rollout', () => ({ enabled: false }));
+});
+
 // --- email -----------------------------------------------------------------
 
 definePlaceholderRoutes('email', (r) => {
