@@ -115,8 +115,9 @@ impl SyncStorage for TursoStorage {
     ) -> Result<(), Self::Error> {
         self.require_healthy()?;
         let connection = self.connection();
-        let result =
-            driver::write_transaction(&connection, || write_lane(&connection, &row, &members));
+        let result = driver::write_transaction(&connection, driver::Durability::Cache, || {
+            write_lane(&connection, &row, &members)
+        });
         self.latch_result(result)
     }
 
@@ -131,7 +132,7 @@ impl SyncStorage for TursoStorage {
         let result = (|| {
             let mut entries = prepare_records(records)?;
             let connection = self.connection();
-            driver::write_transaction(&connection, || {
+            driver::write_transaction(&connection, driver::Durability::Cache, || {
                 self.insert_records(&connection, &mut entries)?;
                 write_derived_rows(&connection, &entries)?;
                 write_projection_mutations(&connection, projections)?;
@@ -166,7 +167,7 @@ impl SyncStorage for TursoStorage {
     ) -> Result<(), Self::Error> {
         self.require_healthy()?;
         let connection = self.connection();
-        let result = driver::write_transaction(&connection, || {
+        let result = driver::write_transaction(&connection, driver::Durability::Cache, || {
             let mut statement = driver::prepare(&connection, MEMBER_DELETE)?;
             for lane in lanes {
                 for key in keys {

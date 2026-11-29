@@ -60,7 +60,7 @@ pub use queue_salvage::read_queue;
 pub use queue_salvage::{QueueImport, QueueLoss, QueueRead, SalvageFile, SalvagedQueue};
 
 /// Frozen storage schema version, independent of cache postcard versions.
-pub const STORAGE_SCHEMA_VERSION: u32 = 13;
+pub const STORAGE_SCHEMA_VERSION: u32 = 14;
 
 const QUICK_ACCESS_PROJECTION_VERSION_KEY: &str = "quick_access_projection_version";
 const SEARCH_REBUILD_BATCH_SIZE: i64 = 256;
@@ -2118,6 +2118,7 @@ impl Storage for TursoStorage {
                 driver::execute(&connection, "DELETE FROM index_documents", Vec::new())?;
                 driver::execute(&connection, "DELETE FROM records", Vec::new())?;
                 calendar::clear(&connection)?;
+                sync::clear(&connection)?;
                 self.fault_after(TestFaultSite::Clear, 2)?;
                 let mut statement = driver::prepare(&connection, RECORD_UPSERT)?;
                 for (index, entry) in entries.iter().enumerate() {
@@ -4190,7 +4191,7 @@ fn initialize(
 /// The digest of `sqlite_schema` in a database this build creates; see
 /// [`schema_digest`]. `fresh_database_has_the_pinned_schema_digest` fails with
 /// the new value whenever the schema or how turso records it changes.
-const FRESH_SCHEMA_DIGEST: u128 = 0xbf85edacdd13396001299b87d74e8894;
+const FRESH_SCHEMA_DIGEST: u128 = 0xd81bd1df3a31b0d638aafd178d43b62b;
 
 /// Whether the database holds exactly the schema this build creates.
 /// Every statement that creates a fresh file's schema, in order.
@@ -4198,6 +4199,7 @@ fn fresh_schema_statements() -> impl Iterator<Item = &'static str> {
     CREATE_SCHEMA
         .into_iter()
         .chain(calendar::CREATE_SCHEMA)
+        .chain(sync::CREATE_SCHEMA)
         .chain([schema_store::CREATE_TABLE])
 }
 
@@ -4286,6 +4288,7 @@ fn validate_statements(connection: &Db) -> Result<(), TursoStorageError> {
     for sql in INDEX_FACTS_DELETE
         .into_iter()
         .chain(calendar::VALIDATED_SQL)
+        .chain(sync::VALIDATED_SQL)
     {
         driver::validate(connection, sql).map_err(TursoStorageError::initialization)?;
     }
@@ -4866,7 +4869,8 @@ fn validate_frozen_schema(connection: &Db) -> Result<(), TursoStorageError> {
         "optimistic_uncertain_attributes",
         "optimistic_index_documents",
     )?;
-    calendar::validate_schema(connection)
+    calendar::validate_schema(connection)?;
+    sync::validate_schema(connection)
 }
 
 const SQLITE_SEQUENCE_TABLE: &str = "sqlite_sequence";
@@ -4916,6 +4920,7 @@ fn validate_allowed_schema_objects(connection: &Db) -> Result<(), TursoStorageEr
     let expected = expected
         .into_iter()
         .chain(calendar::TABLES)
+        .chain(sync::TABLES)
         .chain([schema_store::TABLE])
         .collect::<Vec<_>>();
     let named_indexes = named_indexes
@@ -5836,35 +5841,46 @@ impl TursoStorage {
             let mut entries = prepare()?;
             let connection = self.connection();
             driver::write_transaction(&connection, driver::Durability::Cache, || {
-                // Several records per statement: on a cold write, running one
-                // statement per record cost more than the rows it wrote.
-                let mut written = 0;
-                for size in insert_batches(entries.len()) {
-                    let mut values = Vec::with_capacity(size * 3);
-                    for entry in &mut entries[written..written + size] {
-                        values.extend([
-                            text(&entry.key.typename),
-                            text(&entry.key.id),
-                            Value::from_blob(std::mem::take(&mut entry.value)),
-                        ]);
-                    }
-                    insert_rows(
-                        &connection,
-                        RECORD_UPSERT_PREFIX,
-                        RECORD_UPSERT_SUFFIX,
-                        3,
-                        values,
-                    )?;
-                    for index in written..written + size {
-                        self.fault_after(TestFaultSite::Put, index)?;
-                    }
-                    written += size;
-                }
+                self.insert_records(&connection, &mut entries)?;
                 write_derived_rows(&connection, &entries)?;
                 write_projection_mutations(&connection, projections)
             })
         })();
         self.latch_result(result)
+    }
+
+    /// Upserts encoded records inside the caller's write transaction, taking
+    /// their values. Their derived rows are the caller's to write.
+    fn insert_records(
+        &self,
+        connection: &Db,
+        entries: &mut [EncodedRecord],
+    ) -> Result<(), TursoStorageError> {
+        // Several records per statement: on a cold write, running one
+        // statement per record cost more than the rows it wrote.
+        let mut written = 0;
+        for size in insert_batches(entries.len()) {
+            let mut values = Vec::with_capacity(size * 3);
+            for entry in &mut entries[written..written + size] {
+                values.extend([
+                    text(&entry.key.typename),
+                    text(&entry.key.id),
+                    Value::from_blob(std::mem::take(&mut entry.value)),
+                ]);
+            }
+            insert_rows(
+                connection,
+                RECORD_UPSERT_PREFIX,
+                RECORD_UPSERT_SUFFIX,
+                3,
+                values,
+            )?;
+            for index in written..written + size {
+                self.fault_after(TestFaultSite::Put, index)?;
+            }
+            written += size;
+        }
+        Ok(())
     }
 }
 
@@ -6390,6 +6406,7 @@ mod people_sql;
 mod queue_salvage;
 mod record_batch;
 mod schema_store;
+mod sync;
 mod search;
 
 #[cfg(all(test, target_arch = "wasm32"))]

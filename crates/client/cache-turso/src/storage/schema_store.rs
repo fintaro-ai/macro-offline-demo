@@ -1007,6 +1007,7 @@ pub(super) fn clear_records(connection: &Db) -> Result<u64, TursoStorageError> {
     for store in &DERIVED_STORES {
         (store.clear)(connection)?;
     }
+    super::sync::clear(connection)?;
     count
         .checked_sub(u64::try_from(kept.len()).map_err(|_| invariant())?)
         .ok_or_else(invariant)
