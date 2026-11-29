@@ -59,7 +59,16 @@ Run `bun run demo:openui:file` from `apps/web` to produce
 `dist-openui/openui-preview.html`. Double-click the file for the same preview
 in German; `?demo-locale=en` selects English. The HTML embeds its JavaScript and
 CSS and applies a policy that forbids all network connections. This build covers
-the OpenUI preview; the full Macro client has additional WASM requirements.
+the OpenUI preview. For the full client, use the production build and packaging command above.
+
+The Workshop chat opens KO-PILOT-01, a labeled synthetic conversation from Kira
+CoWork (source document 01a22935-dd25-7575-984c-55a24a470446). Its prepared
+proposal is a fixture. Save it explicitly to store the OpenUI definition,
+document ID and version 1 in this browser for the current demo language.
+Open it again from Saved artifacts. In the downloaded file the artifact also
+has a local hash link for reload and a second tab. Use the same browser profile
+and the same file path. Browser storage restrictions are reported on screen.
+The separate Alpenblick form remains transient and resets on reload.
 
 ### URL parameters (read before the hash, removed once applied)
 

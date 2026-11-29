@@ -3,7 +3,12 @@ import type { DemoLocale } from '../store/types';
 import { demoOpenUISource } from './fixture';
 
 /** Both the demo route and the offline file use this same SDK mount. */
-export function mountDemoOpenUI(host: HTMLElement, locale: DemoLocale) {
+export function mountDemoOpenUI(
+  host: HTMLElement,
+  locale: DemoLocale,
+  source = demoOpenUISource(locale),
+  identityKey = 'alpenblick:openui-preview:' + locale
+) {
   const target = document.createElement('div');
   target.id = 'openui-demo-' + crypto.randomUUID();
   const status = document.createElement('p');
@@ -12,8 +17,8 @@ export function mountDemoOpenUI(host: HTMLElement, locale: DemoLocale) {
   const controller = createOpenUIController(target);
   const german = locale === 'de';
   const ready = controller.update({
-    source: demoOpenUISource(locale),
-    identityKey: 'alpenblick:openui-preview:' + locale,
+    source,
+    identityKey,
     mode: 'light',
     onStatusChange(next) {
       host.dataset.openuiStatus = next.kind;
