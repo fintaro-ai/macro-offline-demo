@@ -659,6 +659,7 @@ export function createThreadNavigation(
   onMount(() =>
     host.registerKeyboard?.({
       replyToFocusedMessage: () => openHotkeyTarget('reply'),
+      replyAllToFocusedMessage: () => openHotkeyTarget('reply-all'),
       forwardFocusedMessage: () => openHotkeyTarget('forward'),
       canActOnSender: context.canActOnSender,
       blockSender: context.blockSender,
