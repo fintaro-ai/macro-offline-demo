@@ -547,7 +547,6 @@ export function createGraphqlSoupSubscriptionsLifecycle(
                 ),
                 'graphql-soup-subscriptions'
               );
-              const metadata = normalizedCacheResultMetadata(result);
               channelHandler.onSoupUpdates(
                 patches,
                 metadata?.source === 'live-network' &&

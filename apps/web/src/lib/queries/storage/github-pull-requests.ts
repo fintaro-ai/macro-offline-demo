@@ -13,7 +13,6 @@ import type {
   GithubPullRequestsResponse,
   StoredGithubPullRequest,
 } from '@service-storage/generated/schemas';
-import type { StoredGithubPullRequest } from '@service-storage/generated/schemas/storedGithubPullRequest';
 import {
   type QueryFunctionContext,
   type QueryKey,

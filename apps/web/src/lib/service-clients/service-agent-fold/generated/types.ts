@@ -3063,6 +3063,8 @@ export type SessionNotification_Serialize = {
   /**  Whether this turn had no user prompt. */
   systemTurn: boolean;
 } & NotificationEvent_Serialize;
+/**  The period a spend pane's bars cover. */
+export type SpendBucket = 'day' | 'week' | 'month' | 'year';
 
 /**  Where a stat's number comes from. */
 export type StatSource = StatSource_Serialize | StatSource_Deserialize;
@@ -3086,8 +3088,6 @@ export type StatSource_Serialize =
   | ({ kind: 'query'; queryId: string } & { query?: never })
   /**  How many items a filter matches, counted up to 100. */
   | ({ kind: 'count'; query: Query_Serialize } & { queryId?: never });
-/**  The period a spend pane's bars cover. */
-export type SpendBucket = 'day' | 'week' | 'month' | 'year';
 
 /**
  *  Why a turn stopped.
@@ -4353,9 +4353,8 @@ export type Widget_Deserialize =
    *  Markdown text: the narrative between the other widgets. Its type is
    *  "md", never "markdown".
    */
-  | ({ type: 'md'; markdown: string } & {
-      agentId?: never;
   | ({ type: 'md'; id?: string; markdown: string } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4382,13 +4381,11 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
-      title?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4426,11 +4423,10 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4473,11 +4469,10 @@ export type Widget_Deserialize =
       sessionId?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4516,13 +4511,11 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
-      title?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4531,14 +4524,13 @@ export type Widget_Deserialize =
    *  and attendees, loaded live from the user's calendars. Use it whenever
    *  an answer is about calendar events instead of listing them in text.
    */
-  | ({ type: 'events'; title?: string; events: AgendaEvent_Deserialize[] } & {
-      agentId?: never;
   | ({
       type: 'events';
       id?: string;
       title?: string;
       events: AgendaEvent_Deserialize[];
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4565,11 +4557,10 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4580,9 +4571,8 @@ export type Widget_Deserialize =
    *  item, and a routine's card can pause it or run it now. Use a list
    *  widget for longer sets.
    */
-  | ({ type: 'cards'; title?: string; items: CardItem[] } & {
-      agentId?: never;
   | ({ type: 'cards'; id?: string; title?: string; items: CardItem[] } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4609,11 +4599,10 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4623,14 +4612,13 @@ export type Widget_Deserialize =
    *  what it is for. Use it whenever an answer is about tags, instead of a
    *  table or a list in markdown.
    */
-  | ({ type: 'tags'; title?: string; tags: TagNode_Deserialize[] } & {
-      agentId?: never;
   | ({
       type: 'tags';
       id?: string;
       title?: string;
       tags: TagNode_Deserialize[];
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4658,9 +4646,9 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       viewId?: never;
-      status?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4670,9 +4658,8 @@ export type Widget_Deserialize =
    *  items macro.agentSessions.updates() returned, unchanged, whenever it
    *  returns any: these cards are the only place the user can answer them.
    */
-  | ({ type: 'agentUpdates'; items: AgentUpdateItem[] } & {
-      agentId?: never;
   | ({ type: 'agentUpdates'; id?: string; items: AgentUpdateItem[] } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -4699,13 +4686,11 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
-      title?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4748,13 +4733,11 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
-      title?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4776,20 +4759,34 @@ export type Widget_Deserialize =
     } & {
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
       gap?: never;
       groupBy?: never;
+      id?: never;
       items?: never;
       justify?: never;
       label?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -4808,22 +4805,36 @@ export type Widget_Deserialize =
     } & {
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
       gap?: never;
       groupBy?: never;
+      id?: never;
       items?: never;
       justify?: never;
       label?: never;
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
       status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
       wrap?: never;
     })
   /**  A nestable flex container of widgets. */
@@ -4862,9 +4873,11 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
+      wakeId?: never;
     })
   /**
    *  Panes in columns, filled left to right and wrapping: the layout of a
@@ -4912,9 +4925,11 @@ export type Widget_Deserialize =
       sessionId?: never;
       source?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  Named pages, one shown at a time: a dashboard's sections. */
@@ -4947,9 +4962,11 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tags?: never;
       title?: never;
       viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  One number with its label, read live as the viewer. */
@@ -4986,10 +5003,12 @@ export type Widget_Deserialize =
       rowHeight?: never;
       sessionId?: never;
       spans?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5030,9 +5049,11 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5045,12 +5066,38 @@ export type Widget_Deserialize =
       queryId: string;
       mode: ChartMode;
       chart: ChartColumns_Deserialize;
+      dense?: boolean;
+    } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
       markdown?: never;
       messageId?: never;
+      rowHeight?: never;
       sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
       status?: never;
+      tabs?: never;
       tags?: never;
+      title?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5072,6 +5119,7 @@ export type Widget_Deserialize =
       botId?: never;
       bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
       columns?: never;
       delta?: never;
@@ -5083,11 +5131,55 @@ export type Widget_Deserialize =
       items?: never;
       justify?: never;
       label?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
       rowHeight?: never;
+      source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
+      tags?: never;
       viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  Rows read live as the viewer, read-only. */
+  | ({ type: 'table'; title?: string; source: TableSource; dense?: boolean } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
     })
   /**  The routines an agent owns, with each one's next run and last result. */
   | ({
@@ -5123,9 +5215,49 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  The items a saved view lists, with its filters and grouping, read live
+   *  as the viewer.
+   */
+  | ({ type: 'savedView'; viewId: string; title?: string; dense?: boolean } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5166,80 +5298,12 @@ export type Widget_Deserialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      wrap?: never;
-    })
-  /**  Rows read live as the viewer, read-only. */
-  | ({ type: 'table'; title?: string; source: TableSource; dense?: boolean } & {
-      agentId?: never;
-      align?: never;
-      botId?: never;
-      bucket?: never;
-      channelId?: never;
-      chart?: never;
-      children?: never;
-      columns?: never;
-      delta?: never;
-      direction?: never;
-      events?: never;
-      expiresAt?: never;
-      gap?: never;
-      groupBy?: never;
-      items?: never;
-      justify?: never;
-      label?: never;
-      limit?: never;
-      markdown?: never;
-      messageId?: never;
-      mode?: never;
-      queryId?: never;
-      rowHeight?: never;
-      sessionId?: never;
-      spans?: never;
-      sparkline?: never;
-      tabs?: never;
-      tags?: never;
-      viewId?: never;
-      wrap?: never;
-    })
-  /**
-   *  The items a saved view lists, with its filters and grouping, read live
-   *  as the viewer.
-   */
-  | ({ type: 'savedView'; viewId: string; title?: string; dense?: boolean } & {
-      agentId?: never;
-      align?: never;
-      botId?: never;
-      bucket?: never;
-      channelId?: never;
-      chart?: never;
-      children?: never;
-      columns?: never;
-      delta?: never;
-      direction?: never;
-      events?: never;
-      expiresAt?: never;
-      gap?: never;
-      groupBy?: never;
-      items?: never;
-      justify?: never;
-      label?: never;
-      limit?: never;
-      markdown?: never;
-      messageId?: never;
-      mode?: never;
-      queryId?: never;
-      rowHeight?: never;
-      sessionId?: never;
-      source?: never;
-      spans?: never;
-      sparkline?: never;
-      tabs?: never;
-      tags?: never;
-      wrap?: never;
       wakeId?: never;
+      wrap?: never;
     });
 
 /**
@@ -5251,9 +5315,8 @@ export type Widget_Serialize =
    *  Markdown text: the narrative between the other widgets. Its type is
    *  "md", never "markdown".
    */
-  | ({ type: 'md'; markdown: string } & {
-      agentId?: never;
   | ({ type: 'md'; id?: string; markdown: string } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5280,25 +5343,22 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
-      title?: never;
       wakeId?: never;
       wrap?: never;
     })
   /**  A chronological sequence of events. Great for "what happened" answers. */
-  | ({ type: 'timeline'; title?: string; events: TimelineEvent_Serialize[] } & {
-      agentId?: never;
   | ({
       type: 'timeline';
       id?: string;
       title?: string;
       events: TimelineEvent_Serialize[];
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5325,11 +5385,10 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5372,11 +5431,10 @@ export type Widget_Serialize =
       sessionId?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5415,13 +5473,11 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
-      title?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5430,14 +5486,13 @@ export type Widget_Serialize =
    *  and attendees, loaded live from the user's calendars. Use it whenever
    *  an answer is about calendar events instead of listing them in text.
    */
-  | ({ type: 'events'; title?: string; events: AgendaEvent_Serialize[] } & {
-      agentId?: never;
   | ({
       type: 'events';
       id?: string;
       title?: string;
       events: AgendaEvent_Serialize[];
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5464,11 +5519,10 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5479,9 +5533,8 @@ export type Widget_Serialize =
    *  item, and a routine's card can pause it or run it now. Use a list
    *  widget for longer sets.
    */
-  | ({ type: 'cards'; title?: string; items: CardItem[] } & {
-      agentId?: never;
   | ({ type: 'cards'; id?: string; title?: string; items: CardItem[] } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5508,11 +5561,10 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5522,14 +5574,13 @@ export type Widget_Serialize =
    *  what it is for. Use it whenever an answer is about tags, instead of a
    *  table or a list in markdown.
    */
-  | ({ type: 'tags'; title?: string; tags: TagNode_Serialize[] } & {
-      agentId?: never;
   | ({
       type: 'tags';
       id?: string;
       title?: string;
       tags: TagNode_Serialize[];
     } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5557,9 +5608,9 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       viewId?: never;
-      status?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5569,9 +5620,8 @@ export type Widget_Serialize =
    *  items macro.agentSessions.updates() returned, unchanged, whenever it
    *  returns any: these cards are the only place the user can answer them.
    */
-  | ({ type: 'agentUpdates'; items: AgentUpdateItem[] } & {
-      agentId?: never;
   | ({ type: 'agentUpdates'; id?: string; items: AgentUpdateItem[] } & {
+      agentId?: never;
       align?: never;
       botId?: never;
       bucket?: never;
@@ -5598,13 +5648,11 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
-      title?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5647,13 +5695,11 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
-      status?: never;
-      tags?: never;
-      title?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5675,20 +5721,34 @@ export type Widget_Serialize =
     } & {
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
       gap?: never;
       groupBy?: never;
+      id?: never;
       items?: never;
       justify?: never;
       label?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
       wakeId?: never;
       wrap?: never;
     })
@@ -5707,22 +5767,36 @@ export type Widget_Serialize =
     } & {
       align?: never;
       botId?: never;
+      bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
+      columns?: never;
+      delta?: never;
+      dense?: never;
       direction?: never;
       events?: never;
       expiresAt?: never;
       gap?: never;
       groupBy?: never;
+      id?: never;
       items?: never;
       justify?: never;
       label?: never;
       limit?: never;
       markdown?: never;
       messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
       status?: never;
+      tabs?: never;
       tags?: never;
+      viewId?: never;
       wrap?: never;
     })
   /**  A nestable flex container of widgets. */
@@ -5761,9 +5835,11 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
+      wakeId?: never;
     })
   /**
    *  Panes in columns, filled left to right and wrapping: the layout of a
@@ -5811,9 +5887,11 @@ export type Widget_Serialize =
       sessionId?: never;
       source?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  Named pages, one shown at a time: a dashboard's sections. */
@@ -5846,9 +5924,11 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tags?: never;
       title?: never;
       viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**  One number with its label, read live as the viewer. */
@@ -5885,10 +5965,12 @@ export type Widget_Serialize =
       rowHeight?: never;
       sessionId?: never;
       spans?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       title?: never;
       viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5929,9 +6011,11 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5944,12 +6028,38 @@ export type Widget_Serialize =
       queryId: string;
       mode: ChartMode;
       chart: ChartColumns_Serialize;
+      dense?: boolean;
+    } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
       markdown?: never;
       messageId?: never;
+      rowHeight?: never;
       sessionId?: never;
       source?: never;
+      spans?: never;
+      sparkline?: never;
       status?: never;
+      tabs?: never;
       tags?: never;
+      title?: never;
+      viewId?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -5971,6 +6081,7 @@ export type Widget_Serialize =
       botId?: never;
       bucket?: never;
       channelId?: never;
+      chart?: never;
       children?: never;
       columns?: never;
       delta?: never;
@@ -5982,11 +6093,55 @@ export type Widget_Serialize =
       items?: never;
       justify?: never;
       label?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
       rowHeight?: never;
+      source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
+      tags?: never;
       viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**  Rows read live as the viewer, read-only. */
+  | ({ type: 'table'; title?: string; source: TableSource; dense?: boolean } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      viewId?: never;
+      wakeId?: never;
+      wrap?: never;
     })
   /**  The routines an agent owns, with each one's next run and last result. */
   | ({
@@ -6022,9 +6177,49 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
+      wakeId?: never;
+      wrap?: never;
+    })
+  /**
+   *  The items a saved view lists, with its filters and grouping, read live
+   *  as the viewer.
+   */
+  | ({ type: 'savedView'; viewId: string; title?: string; dense?: boolean } & {
+      agentId?: never;
+      align?: never;
+      botId?: never;
+      bucket?: never;
+      channelId?: never;
+      chart?: never;
+      children?: never;
+      columns?: never;
+      delta?: never;
+      direction?: never;
+      events?: never;
+      expiresAt?: never;
+      gap?: never;
+      groupBy?: never;
+      items?: never;
+      justify?: never;
+      label?: never;
+      limit?: never;
+      markdown?: never;
+      messageId?: never;
+      mode?: never;
+      queryId?: never;
+      rowHeight?: never;
+      sessionId?: never;
+      source?: never;
+      spans?: never;
+      sparkline?: never;
+      status?: never;
+      tabs?: never;
+      tags?: never;
+      wakeId?: never;
       wrap?: never;
     })
   /**
@@ -6065,78 +6260,10 @@ export type Widget_Serialize =
       source?: never;
       spans?: never;
       sparkline?: never;
+      status?: never;
       tabs?: never;
       tags?: never;
       viewId?: never;
-      wrap?: never;
-    })
-  /**  Rows read live as the viewer, read-only. */
-  | ({ type: 'table'; title?: string; source: TableSource; dense?: boolean } & {
-      agentId?: never;
-      align?: never;
-      botId?: never;
-      bucket?: never;
-      channelId?: never;
-      chart?: never;
-      children?: never;
-      columns?: never;
-      delta?: never;
-      direction?: never;
-      events?: never;
-      expiresAt?: never;
-      gap?: never;
-      groupBy?: never;
-      items?: never;
-      justify?: never;
-      label?: never;
-      limit?: never;
-      markdown?: never;
-      messageId?: never;
-      mode?: never;
-      queryId?: never;
-      rowHeight?: never;
-      sessionId?: never;
-      spans?: never;
-      sparkline?: never;
-      tabs?: never;
-      tags?: never;
-      viewId?: never;
-      wrap?: never;
-    })
-  /**
-   *  The items a saved view lists, with its filters and grouping, read live
-   *  as the viewer.
-   */
-  | ({ type: 'savedView'; viewId: string; title?: string; dense?: boolean } & {
-      agentId?: never;
-      align?: never;
-      botId?: never;
-      bucket?: never;
-      channelId?: never;
-      chart?: never;
-      children?: never;
-      columns?: never;
-      delta?: never;
-      direction?: never;
-      events?: never;
-      expiresAt?: never;
-      gap?: never;
-      groupBy?: never;
-      items?: never;
-      justify?: never;
-      label?: never;
-      limit?: never;
-      markdown?: never;
-      messageId?: never;
-      mode?: never;
-      queryId?: never;
-      rowHeight?: never;
-      sessionId?: never;
-      source?: never;
-      spans?: never;
-      sparkline?: never;
-      tabs?: never;
-      tags?: never;
-      wrap?: never;
       wakeId?: never;
+      wrap?: never;
     });
