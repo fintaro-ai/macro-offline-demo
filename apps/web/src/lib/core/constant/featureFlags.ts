@@ -610,6 +610,31 @@ export const enableCrmLists = defineFlag({
   default: false,
 });
 
+// Pipelines roll out per team; while off the CRM tab hides them without touching stored pipelines.
+export const enableCrmPipelines = defineFlag({
+  key: 'enable-crm-pipelines',
+  env: 'ENABLE_CRM_PIPELINES',
+  default: onInDev,
+});
+
+// Contracts module: packet databases, field placement, and the public signing
+// page. Packets live in the browser until the signing engine ships, so this
+// stays a dev-mode default; override with VITE_ENABLE_CONTRACTS.
+export const enableContracts = defineFlag({
+  key: 'enable-contracts',
+  env: 'ENABLE_CONTRACTS',
+  default: onInDev,
+});
+
+// Native Projects frontend: navigation, creation, task assignment and project
+// views. Enabled in development; PostHog controls production rollout. Override
+// with VITE_ENABLE_PROJECTS; legacy Files folders are unaffected.
+export const enableProjects = defineFlag({
+  key: 'enable-projects',
+  env: 'ENABLE_PROJECTS',
+  default: onInDev,
+});
+
 /** Prefill the editable Source property from contextual task actions. */
 export const enableTaskSourceProperty = defineFlag({
   key: 'enable-task-source-property',

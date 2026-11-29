@@ -27,6 +27,7 @@ verified live against a local stack (`just run_local`, which needs no terminal: 
 | [crm.md](crm.md) | Customers (CRM) |
 | [passwords.md](passwords.md) | Team vault, inline editing, sharing and recent sign-in |
 | [agent-dashboards.md](agent-dashboards.md) | Agent account pages and dashboards: routes, states, the DM entry point, and how an agent sets one up |
+| [contracts.md](contracts.md) | Contracts: packet databases, new packet flow, field placement, signing page, certificate |
 | [pull-requests.md](pull-requests.md) | Pull request review |
 | [activity.md](activity.md) | Activity |
 | [notifications.md](notifications.md) | Notifications |

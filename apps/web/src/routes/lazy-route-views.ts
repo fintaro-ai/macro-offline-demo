@@ -175,6 +175,14 @@ export const DashboardRouteView = lazyNamed(
   () => import('@app/features/agent-dashboards/route-views'),
   'DashboardRouteView'
 );
+export const ContractsRouteView = lazyNamed(
+  () => import('@app/features/contracts/route-views'),
+  'ContractsRouteView'
+);
+export const ContractSigningRoutePage = lazyNamed(
+  () => import('./pages'),
+  'ContractSigningRoutePage'
+);
 export const NotFound = lazy(
   () => import('@core/component/AccessErrorViews/NotFound')
 );
@@ -229,4 +237,5 @@ export const OTHER_APP_VIEWS = [
   PasswordsRouteView,
   AgentDashboardRouteView,
   DashboardRouteView,
+  ContractsRouteView,
 ];
