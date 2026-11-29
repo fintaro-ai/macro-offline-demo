@@ -11,6 +11,7 @@ import type { CrmContactDetailResponse } from '@service-storage/generated/schema
 import type { CrmContactResponse } from '@service-storage/generated/schemas/crmContactResponse';
 import { queryOptions, useMutation, useQuery } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
+import { legacyContactEmail } from '../core/contact';
 import type { CrmRecordDependencies } from './dependencies';
 import { crmKeys } from './keys';
 import { listCanIncludeCrmContacts } from './list-refresh';
@@ -76,6 +77,19 @@ function contactQueryOptions(deps: CrmRecordDependencies, contactId: string) {
     queryFn: async ({ signal }) => {
       if (!contactId) {
         throw new Error('contact id is required to fetch contact');
+      }
+      const email = legacyContactEmail(contactId);
+      if (email) {
+        // A legacy mention's email id shows the CRM contact with that email.
+        const { contact } = await throwOnErr(() =>
+          deps.storage.getContactByEmail({ email, signal })
+        );
+        if (!contact) throw new Error('no CRM contact has this email');
+        const detail = await throwOnErr(() =>
+          deps.storage.getContact({ contactId: contact.id, signal })
+        );
+        deps.client.setQueryData(crmKeys.contact(contact.id).queryKey, detail);
+        return detail;
       }
       const canCache = captureQueryAuthorization();
       const contact = await throwOnErr(() =>
