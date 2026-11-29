@@ -23,7 +23,11 @@ deliberately stable and widely depended on.
   `ai_tool_annotations` types crate (every tool must declare annotations).
 - `src/actor.rs`: session-only `acting_as` schema injection, required selection, and trusted owner/requester resolution; public tool inputs remain unchanged. Keep `ToolActor`'s hand-written `JsonSchema` (ExecuteCode's) the same plain enum `add_actor_schema` injects; never derive it. Its refusal names the roles and never echoes the value.
 - `src/context.rs`: `RequestContext`/`ServiceContext` and the `FromRef`
-  extraction pattern.
+  extraction pattern. `RequestContext::approval` is the approval a call
+  carries (`UserApproval`). `Reviewed` is a person's, and only this crate makes
+  it: `try_user_tool_call` (a user tool runs only after a person reviewed it).
+  `Quoted` is the model's claim: `with_quoted_confirmation` makes it from any
+  non-blank quote, unchecked. The model's arguments never set either.
 
 ## Scope
 
