@@ -33,6 +33,11 @@ import {
   createCacheSessionExchange,
   sessionSubscriptionExchange,
 } from '@graphql-cache/exchange/session-exchange';
+import {
+  hasClientDirectives,
+  transportDocument,
+} from '@graphql-cache/exchange/transport-document';
+import { withFromCacheFallback } from '@graphql-cache/host/from-cache-fallback';
 import { CacheNavigationError } from '@graphql-cache/host/navigation-error';
 import { createRetirableCacheHost } from '@graphql-cache/host/retirable-host';
 import { NativeCacheUpgradeRequiredError } from '@graphql-cache/host/tauri-host';
@@ -89,13 +94,7 @@ import {
   type Operation,
   type RequestPolicy,
 } from '@urql/core';
-import {
-  type DocumentNode,
-  getOperationAST,
-  parse,
-  print,
-  visit,
-} from 'graphql';
+import { getOperationAST, parse, print, visit } from 'graphql';
 import {
   createClient as createGraphqlWsClient,
   type Client as GraphqlWsClient,
@@ -228,19 +227,9 @@ export function graphqlSoupProjectionSupported(): boolean {
   return soupProjectionServerSupported;
 }
 
-function stripGraphqlSoupClientDirectives(
-  document: DocumentNode
-): DocumentNode {
-  return visit(document, {
-    Directive(node) {
-      return node.name.value === 'cacheOnly' ? null : undefined;
-    },
-  });
-}
-
-/** Removes client-only directives from a document before network transport. */
+/** The document text the server receives; see {@link transportDocument}. */
 export function graphqlSoupTransportDocument(query: string): string {
-  return print(stripGraphqlSoupClientDirectives(parse(query)));
+  return print(transportDocument(parse(query)));
 }
 
 function graphqlSoupTransportRequest(
@@ -254,7 +243,7 @@ function graphqlSoupTransportRequest(
       typeof payload !== 'object' ||
       !('query' in payload) ||
       typeof payload.query !== 'string' ||
-      !payload.query.includes('@cacheOnly')
+      !hasClientDirectives(payload.query)
     ) {
       return init;
     }
@@ -662,7 +651,7 @@ function getUncachedRealtimeClient(): Client {
       channelMembershipReceiptExchange(),
       sessionSubscriptionExchange(
         websocketClient,
-        stripGraphqlSoupClientDirectives
+        transportDocument
       ),
       emailMailboxEffectsExchange,
       traceParentExchange,
@@ -1187,26 +1176,31 @@ export function getGraphqlSoupClient(): Client {
       // user-info boot. It never creates a client or starts its mutation queue.
       const createHost = (reportInitialization: boolean) =>
         createRetirableCacheHost(
-          native
-            ? createTauriCacheHost({
-                scope,
-                onInitializationError: reportInitialization
-                  ? onInitializationError
-                  : undefined,
-              })
-            : createWorkerCacheHost({
-                scope,
-                onInitializationError: reportInitialization
-                  ? onInitializationError
-                  : undefined,
-                rolloutCohort: rollout.cohort,
-                // A newer deploy took the local cache over: move to it.
-                onSuperseded: reportInitialization
-                  ? () => reloadForSupersededCache()
-                  : undefined,
-                onUnavailable: reportInitialization ? onUnavailable : undefined,
-                onAvailable: reportInitialization ? onAvailable : undefined,
-              })
+          // A native engine ships with its app, so it can predate `@fromCache`.
+          withFromCacheFallback(
+            native
+              ? createTauriCacheHost({
+                  scope,
+                  onInitializationError: reportInitialization
+                    ? onInitializationError
+                    : undefined,
+                })
+              : createWorkerCacheHost({
+                  scope,
+                  onInitializationError: reportInitialization
+                    ? onInitializationError
+                    : undefined,
+                  rolloutCohort: rollout.cohort,
+                  // A newer deploy took the local cache over: move to it.
+                  onSuperseded: reportInitialization
+                    ? () => reloadForSupersededCache()
+                    : undefined,
+                  onUnavailable: reportInitialization
+                    ? onUnavailable
+                    : undefined,
+                  onAvailable: reportInitialization ? onAvailable : undefined,
+                })
+          )
         );
       host = createHost(true);
       let websocketState: MutationQueueEnvironment['websocket'] = 'none';
@@ -1289,7 +1283,7 @@ export function getGraphqlSoupClient(): Client {
           channelMembershipReceiptExchange(),
           sessionSubscriptionExchange(
             graphqlWsClient,
-            stripGraphqlSoupClientDirectives
+            transportDocument
           ),
           createEmailMailboxEffectsExchange(host, refetchMissed),
           traceParentExchange,

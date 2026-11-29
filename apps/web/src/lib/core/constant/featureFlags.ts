@@ -544,6 +544,16 @@ export const enableNamedContactSearch = defineFlag({
   env: 'ENABLE_NAMED_CONTACT_SEARCH',
 });
 
+// Mount email bodies the server prepared (`preparedBody`) instead of preparing
+// them on the device. PostHog-gated with a dev-mode default, and the kill
+// switch for server-prepared HTML; override with
+// VITE_ENABLE_SERVER_EMAIL_PREPARATION.
+export const enableServerEmailPreparation = defineFlag({
+  key: 'enable-server-email-preparation',
+  env: 'ENABLE_SERVER_EMAIL_PREPARATION',
+  default: onInDev,
+});
+
 // No dev override: the server requires this same remote flag before accepting writes.
 export const enableCrmMemberAccessChanges = defineFlag({
   key: 'enable-crm-member-access-changes',

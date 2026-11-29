@@ -1,4 +1,8 @@
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
+import {
+  enableServerEmailPreparation,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import { useUserContext } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -6,6 +10,7 @@ import { createEffectOnEntityTypeNotification } from '@notifications';
 import { InlineFetchedEntityTagsPill, LabelsMenuPill } from '@property/tags';
 import { useInboxEmail } from '@queries/email/inbox-email';
 import { useShownThreadLabels } from '@queries/email/thread-labels';
+import { getGraphqlSoupClient } from '@service-storage/graphql-soup';
 import { Suspense } from 'solid-js';
 import { useCalendarPreferences } from '../calendar/utils/preferences';
 import { createEmailComposeContext } from '../email-compose/compose-adapter';
@@ -37,6 +42,10 @@ import type {
 import type { EmailThreadOrganizationStatus } from './context/email-thread-view-context';
 import { EmailThreadOperations } from './email-thread-operations';
 import { createOptimisticThreadSend } from './primitives/optimistic-send';
+import {
+  createPreparedBodiesFill,
+  toServerPreparedBody,
+} from './queries/prepared-bodies';
 import { createThreadReadReceipts } from './read-receipts';
 import { createThreadActionAdapter } from './thread-action-adapter';
 import {
@@ -144,7 +153,17 @@ export function EmailThread(props: EmailThreadProps) {
         showsReadReceiptPixel(message, compose.accounts.inboxes()),
     },
   };
-  const rendering = createEmailRenderingContext();
+  // Threads always load over GraphQL, whose cache holds the prepared bodies.
+  createPreparedBodiesFill(source.id, () => true, getGraphqlSoupClient);
+  const rendering = createEmailRenderingContext({
+    // Read from the thread page's own result, so a body the cache holds is on
+    // hand the moment its message renders. The flag also stops cached server
+    // HTML from mounting.
+    preparedBody: (messageId) =>
+      isFeatureEnabled(enableServerEmailPreparation)
+        ? toServerPreparedBody(props.source.preparedBody?.(messageId))
+        : undefined,
+  });
   createEffectOnEntityTypeNotification(
     useGlobalNotificationSource(),
     'email',

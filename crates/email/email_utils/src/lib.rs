@@ -4,6 +4,7 @@ pub mod bounded_html;
 pub mod generic_email;
 pub mod macro_sender;
 pub mod normalize_contact;
+pub mod prepare;
 pub mod sanitizer;
 pub mod token_cache_key;
 
