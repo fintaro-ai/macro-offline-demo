@@ -291,6 +291,7 @@ conversions for those records go away.
   requests). An active email or CRM-contact leg caps the merged page at 500,
   because those services clamp their own pages; the other legs take any size
   (the sync stream's id lists ask for 65,535).
+- Keep private message roots out of shared channel-thread candidates and out of the parent-thread grant that opens agent sessions; private channel history is read through `messages`.
 
 ## Related
 

@@ -52,6 +52,7 @@ hexagonal architecture pattern.
   transaction.
 - Authorize adds with `ports::FavoriteView`, not `ViewAccessLevel`: channels
   resolve to channel roles, which `ViewAccessLevel` never accepts.
+- A channel-message favorite may expose a private message parent only to that message audience’s initiating user.
 
 ## Related
 

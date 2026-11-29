@@ -106,6 +106,7 @@ the entity-access domain service.
   through the single-entity lookup. `get_documents_access` repeats the sources
   of `get_document_access`; change both together (`document_access/test.rs`
   compares their answers).
+- Do not inherit document/call permissions for a session whose source thread is private, or document access for a file attached in a private discussion; explicit grants govern access.
 
 ## Related
 

@@ -1396,6 +1396,10 @@ export function Channel(props: ChannelProps) {
                               botId={channel()?.agentDm?.botId}
                             >
                               <ChannelInput
+                                parent={{
+                                  type: 'channel',
+                                  id: props.channelId,
+                                }}
                                 autofocus={props.autofocus}
                                 onEscape={focusMessageList}
                                 collapsible
