@@ -710,7 +710,9 @@ COMMIT, checkpoint and close flushes included.
 ## Slow request telemetry
 
 The engine worker reports each request that answers **1 s or more** after it
-arrived as `graphql_cache.slow_request`, unsampled. A page gives up on a
+arrived as `graphql_cache.slow_request`, unsampled, and also any write whose
+live-view proof failed, however fast (`cache.proof_failed`; filter it out when
+counting stalls). A page gives up on a
 request after 10 s; these spans say what held the engine meanwhile. Search
 Datadog spans for `service:web-app resource_name:graphql_cache.slow_request`:
 
@@ -719,6 +721,8 @@ Datadog spans for `service:web-app resource_name:graphql_cache.slow_request`:
 - `cache.duration_ms`: time it ran, from start to its answer.
 - `cache.queue_depth`: requests still queued when it started.
 - `cache.outcome`, `cache.error_code`: `success`/`none`, or the error class.
+- `cache.proof_ms`: on a write, how long proving its unchanged live views took.
+- `cache.proof_failed`: set when that proof failed, so every live view read again.
 
 A stall shows as one request with a long `duration_ms` and the requests behind
 it with long `queue_wait_ms`.
