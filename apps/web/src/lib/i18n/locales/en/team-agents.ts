@@ -34,6 +34,11 @@ export default {
   nameRequired: 'Give your agent a name to continue.',
   add: 'Add agent',
   addPriced: 'Add agent · {{price}}',
+  startingTeammate: 'Starting your agent’s computer…',
+  openingConversation: 'Getting your conversation ready…',
+  conversationPending:
+    'Your conversation isn’t ready yet. Check again to keep waiting.',
+  checkAgain: 'Check again',
   declined:
     'Your card was declined. Nothing was charged and nothing was set up. Update the card, or try again if your bank has cleared it.',
   updateCard: 'Update card',
@@ -63,11 +68,9 @@ export default {
   statusNotRunning: 'Not running',
   retrySetup: 'Retry',
   retryFailed: "Couldn't retry setting up {{name}}. Try again.",
-  readyNotice: '{{name}} is ready',
   readyNoticeBody: 'Message {{name}} to get started.',
   failedNotice: "{{name}} couldn't be set up",
   failedNoticeBody: "Retry from {{name}}'s row in Members.",
-  messageAgent: 'Message {{name}}',
   openDirectMessageFailed: "Couldn't open the conversation. Try again.",
   connectClaude: 'Connect Claude plan',
   reconnectClaude: 'Reconnect Claude plan',
