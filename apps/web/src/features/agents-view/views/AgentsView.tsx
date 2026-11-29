@@ -32,6 +32,7 @@ import {
   createMemo,
   createSignal,
   type JSX,
+  lazy,
   Match,
   on,
   onMount,
@@ -101,6 +102,10 @@ import {
   NewChatPage,
   type StartConversation,
 } from './NewChatPage';
+
+const ArtifactsPage = lazy(async () => ({
+  default: (await import('../../artifacts/artifacts-page')).ArtifactsPage,
+}));
 
 type SelectedConversation = {
   conversation: AgentConversationTarget;
@@ -539,6 +544,7 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
     if (page() === 'agents') return 'Agents';
     if (page() === 'connections') return 'Integrations';
     if (page() === 'archived') return t('viewMenus.archived');
+    if (page() === 'artifacts') return t('artifacts.title');
     return undefined;
   };
 
@@ -796,6 +802,9 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
                                 </Match>
                                 <Match when={page() === 'connections'}>
                                   <IntegrationsPage />
+                                </Match>
+                                <Match when={page() === 'artifacts'}>
+                                  <ArtifactsPage />
                                 </Match>
                                 <Match when={page() === 'agents'}>
                                   <AgentSettings

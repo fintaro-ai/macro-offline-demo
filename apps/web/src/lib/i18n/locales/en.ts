@@ -12,6 +12,7 @@ import agentWork from './en/agent-work';
 import appearance from './en/appearance';
 import calendar from './en/calendar';
 import calendarPrompt from './en/calendar-prompt';
+import artifacts from './en/artifacts';
 import calls from './en/calls';
 import channelComposer from './en/channel-composer';
 import channelLabels from './en/channel-labels';
@@ -35,6 +36,7 @@ import entityIcons from './en/entity-icons';
 import githubConnect from './en/github-connect';
 import imap from './en/imap';
 import importJobs from './en/import-jobs';
+import htmlPreview from './en/html-preview';
 import localRuntime from './en/local-runtime';
 import markdownEditor from './en/markdown-editor';
 import mobile from './en/mobile';
@@ -87,6 +89,7 @@ export default {
   agentWork,
   calendar,
   calendarPrompt,
+  artifacts,
   calls,
   channelComposer,
   channelLabels,
@@ -110,6 +113,7 @@ export default {
   importJobs,
   imap,
   suggestions,
+  htmlPreview,
   localRuntime,
   markdownEditor,
   mobile,
