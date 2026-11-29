@@ -26,3 +26,6 @@ pub mod schema_change;
 pub mod search;
 pub mod store;
 pub mod value;
+
+/// Rebasable task-dependency optimistic intent.
+pub mod task_dependency;
