@@ -599,6 +599,7 @@ export {
   EditOutcomeUnknownError,
 } from './entities/documents/ai-edit';
 export { DocumentAnchor } from './entities/documents/anchor';
+export type { FileContent } from './entities/documents/file-content';
 export {
   type DocumentEditConflict,
   DocumentEditConflictError,
@@ -613,7 +614,6 @@ export {
   type DocumentMarkdownWritten,
   type SetContentOptions,
 } from './entities/documents/markdown';
-export type { FileContent } from './entities/documents/namespace';
 export {
   CommentQuoteNotPlacedError,
   type TextComment,
