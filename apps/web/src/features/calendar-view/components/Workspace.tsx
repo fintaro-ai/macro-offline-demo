@@ -240,6 +240,7 @@ function WorkspaceContent(props: {
               <ViewShell.Root
                 contentLayout="collection"
                 asidePreferenceKey="calendar"
+                title={t('nav.calendar')}
                 resizable
                 aside={
                   !isMobile() && composerPinned()
