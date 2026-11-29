@@ -149,7 +149,7 @@ function createCanvasView(props: CanvasViewProps) {
       insertAt((world) => {
         if (mode === 'media')
           fireAndForget(props.assets.media(asset, world), 'canvas-assets');
-        else props.assets.document(asset, world, 'preview');
+        else props.assets.document(asset, world);
       }),
     /** Files dropped on the menu that `at` was open for. */
     files: (files: File[], at?: CanvasInsertLocation) =>

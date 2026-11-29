@@ -20,6 +20,8 @@ import type { CanvasFocusRequest } from '../../core/view';
 import { ArtifactControls } from '../artifact-controls';
 import { ArtifactPresentation } from '../artifact-presentation';
 import { CanvasArtifactView } from '../artifact-view';
+import { CanvasArtifactEmbed } from '../../block-embed-adapter';
+import { CanvasDocumentView } from '../embedded-items';
 import { STATIC_ITEM_RENDERERS } from '../static-item-renderers';
 import { createCanvasFraming } from './canvas-framing';
 
@@ -39,6 +41,7 @@ function createCanvasReadOnlyView(props: CanvasReadOnlyViewProps) {
   const [tool, setTool] = createSignal<CanvasReadOnlyTool>('select');
   const [activeArtifact, setActiveArtifact] = createSignal<string>();
   const [presenting, setPresenting] = createSignal<string>();
+  const [activeEmbed, setActiveEmbed] = createSignal<string>();
   const [scale, setScale] = createSignal(editor.getCamera().scale);
   const [hasSelection, setHasSelection] = createSignal(
     editor.getSession().selectedIds.length > 0
@@ -84,6 +87,8 @@ function createCanvasReadOnlyView(props: CanvasReadOnlyViewProps) {
     setActiveArtifact,
     presenting,
     setPresenting,
+    activeEmbed,
+    setActiveEmbed,
   };
 }
 
@@ -187,6 +192,21 @@ function Surface(surfaceProps: {
               onEnter={() => view.setActiveArtifact(p.item.id)}
               onExit={() => view.setActiveArtifact(undefined)}
             />
+          ),
+          document: (p) => (
+            // Artifact pages are for viewing, so viewers get them live too.
+            <Show
+              when={p.item.geometry.fileType === 'artifact'}
+              fallback={STATIC_ITEM_RENDERERS.document?.(p)}
+            >
+              <CanvasDocumentView
+                {...p}
+                embedView={CanvasArtifactEmbed}
+                active={view.activeEmbed() === p.item.id}
+                onEnter={() => view.setActiveEmbed(p.item.id)}
+                onExit={() => view.setActiveEmbed(undefined)}
+              />
+            </Show>
           ),
         }}
       >
