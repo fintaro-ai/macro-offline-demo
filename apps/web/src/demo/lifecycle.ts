@@ -221,7 +221,9 @@ async function reloadWith(
   }
   const databases = await listAppDatabases();
   updateDemoMeta({ ...meta, pendingWipe: { ...wipe, databases } });
-  location.replace(urlWithoutBootParams());
+  // A URL that differs only in its hash would not reload: replace, then reload.
+  history.replaceState(history.state, '', urlWithoutBootParams());
+  location.reload();
 }
 
 /** Reseeds every world and starts over signed in (`__MACRO_DEMO__.reset()`). */
