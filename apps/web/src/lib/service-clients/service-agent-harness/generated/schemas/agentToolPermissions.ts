@@ -28,7 +28,6 @@ may edit an owned agent. */
   canSetSource: boolean;
   /** The caller may tighten them. */
   canTighten: boolean;
-  /** Every catalog group with its five actions. */
   /** Each action's default, in display order: what every group's action
 without an exception follows, a new group's included. */
   defaults: ToolPermissionDefault[];

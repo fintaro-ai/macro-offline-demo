@@ -8357,6 +8357,7 @@ export const sendPingBody = zod
             'database_row',
             'form',
             'external_chat',
+            'dashboard',
           ])
           .describe('The type of an entity in Macro'),
       })

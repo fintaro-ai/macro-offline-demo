@@ -7,6 +7,7 @@
 import type { MessageChangeOneOfOnefiveAgent } from './messageChangeOneOfOnefiveAgent';
 import type { MessageChangeOneOfOnefiveThreadId } from './messageChangeOneOfOnefiveThreadId';
 import type { MessageChangeOneOfOnefiveType } from './messageChangeOneOfOnefiveType';
+import type { MessageVisibility } from './messageVisibility';
 
 /**
  * Transient typing indication.
@@ -18,4 +19,6 @@ export type MessageChangeOneOfOnefive = {
   /** Root being replied to, or no root for the parent composer. */
   thread_id?: MessageChangeOneOfOnefiveThreadId;
   type: MessageChangeOneOfOnefiveType;
+  /** Audience inherited from the target thread. */
+  visibility?: MessageVisibility;
 };

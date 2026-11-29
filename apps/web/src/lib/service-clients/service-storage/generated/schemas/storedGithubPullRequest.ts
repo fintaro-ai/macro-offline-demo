@@ -14,9 +14,9 @@ import type { StoredGithubPullRequestAdditions } from './storedGithubPullRequest
 import type { StoredGithubPullRequestAuthorGithubUserId } from './storedGithubPullRequestAuthorGithubUserId';
 import type { StoredGithubPullRequestAuthorLogin } from './storedGithubPullRequestAuthorLogin';
 import type { StoredGithubPullRequestBase } from './storedGithubPullRequestBase';
-import type { StoredGithubPullRequestDefaultBranch } from './storedGithubPullRequestDefaultBranch';
 import type { StoredGithubPullRequestClosedAt } from './storedGithubPullRequestClosedAt';
 import type { StoredGithubPullRequestClosedBy } from './storedGithubPullRequestClosedBy';
+import type { StoredGithubPullRequestDefaultBranch } from './storedGithubPullRequestDefaultBranch';
 import type { StoredGithubPullRequestDeletions } from './storedGithubPullRequestDeletions';
 import type { StoredGithubPullRequestDescription } from './storedGithubPullRequestDescription';
 import type { StoredGithubPullRequestGithubCreatedAt } from './storedGithubPullRequestGithubCreatedAt';

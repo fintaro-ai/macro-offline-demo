@@ -3481,6 +3481,35 @@ export const guestCallChatPostMessageResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -3714,6 +3743,35 @@ export const guestCallChatPatchMessageResponse = zod
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
       ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
+      ),
     mentions: zod
       .array(
         zod
@@ -3940,6 +3998,35 @@ export const guestCallChatReactMessageResponse = zod
       .optional()
       .describe(
         'What a persisted message is. Set by the server, never by a client.'
+      ),
+    link_previews: zod
+      .array(
+        zod
+          .object({
+            description: zod
+              .string()
+              .nullish()
+              .describe('The page description, if any.'),
+            favicon_url: zod
+              .string()
+              .nullish()
+              .describe("The page's favicon URL, if any."),
+            image_url: zod
+              .string()
+              .nullish()
+              .describe("The page's preview image URL, if any."),
+            title: zod.string().describe('The page title.'),
+            url: zod
+              .string()
+              .describe('The linked URL, as the message text links it.'),
+          })
+          .describe(
+            'A preview of a web page a message links to: what its card shows.'
+          )
+      )
+      .optional()
+      .describe(
+        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
       ),
     mentions: zod
       .array(
@@ -4184,6 +4271,39 @@ export const guestCallChatReadThreadResponse = zod
                       .optional()
                       .describe(
                         'What a persisted message is. Set by the server, never by a client.'
+                      ),
+                    link_previews: zod
+                      .array(
+                        zod
+                          .object({
+                            description: zod
+                              .string()
+                              .nullish()
+                              .describe('The page description, if any.'),
+                            favicon_url: zod
+                              .string()
+                              .nullish()
+                              .describe("The page's favicon URL, if any."),
+                            image_url: zod
+                              .string()
+                              .nullish()
+                              .describe(
+                                "The page's preview image URL, if any."
+                              ),
+                            title: zod.string().describe('The page title.'),
+                            url: zod
+                              .string()
+                              .describe(
+                                'The linked URL, as the message text links it.'
+                              ),
+                          })
+                          .describe(
+                            'A preview of a web page a message links to: what its card shows.'
+                          )
+                      )
+                      .optional()
+                      .describe(
+                        'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
                       ),
                     mentions: zod
                       .array(
@@ -4447,6 +4567,37 @@ export const guestCallChatReadThreadResponse = zod
                   .optional()
                   .describe(
                     'What a persisted message is. Set by the server, never by a client.'
+                  ),
+                link_previews: zod
+                  .array(
+                    zod
+                      .object({
+                        description: zod
+                          .string()
+                          .nullish()
+                          .describe('The page description, if any.'),
+                        favicon_url: zod
+                          .string()
+                          .nullish()
+                          .describe("The page's favicon URL, if any."),
+                        image_url: zod
+                          .string()
+                          .nullish()
+                          .describe("The page's preview image URL, if any."),
+                        title: zod.string().describe('The page title.'),
+                        url: zod
+                          .string()
+                          .describe(
+                            'The linked URL, as the message text links it.'
+                          ),
+                      })
+                      .describe(
+                        'A preview of a web page a message links to: what its card shows.'
+                      )
+                  )
+                  .optional()
+                  .describe(
+                    'Previews of the pages a channel message links to, in text order.\nFilled in shortly after a post or edit; empty until then.'
                   ),
                 mentions: zod
                   .array(
@@ -8256,111 +8407,6 @@ export const unblockCrmDomainParams = zod.object({
 });
 
 /**
- * @summary List the caller's team's CRM companies, most recent interaction first,
-with each company's own Stage, Owner and Revenue.
- */
-export const listCompaniesQueryLimitMin = 0;
-
-export const listCompaniesQueryParams = zod.object({
-  search: zod
-    .string()
-    .optional()
-    .describe('Case-insensitive substring of a company name or domain.'),
-  stage: zod
-    .string()
-    .optional()
-    .describe(
-      "The company's own Stage property: a stage label (case-insensitive) or\nstage option id."
-    ),
-  ownerUserId: zod
-    .string()
-    .optional()
-    .describe('Only companies whose Owner property is this Macro user id.'),
-  includeHidden: zod
-    .boolean()
-    .optional()
-    .describe('Also include hidden companies (team admin or owner only).'),
-  limit: zod
-    .number()
-    .min(listCompaniesQueryLimitMin)
-    .optional()
-    .describe('Maximum companies to return (1-200, default 50).'),
-});
-
-export const listCompaniesResponseTotalMatchingMin = 0;
-
-export const listCompaniesResponse = zod
-  .object({
-    companies: zod
-      .array(
-        zod
-          .object({
-            domains: zod
-              .array(zod.string())
-              .describe("The company's email domains, primary domain first."),
-            hidden: zod
-              .boolean()
-              .describe(
-                "Whether the company is hidden from the team's CRM listings."
-              ),
-            id: zod
-              .uuid()
-              .describe(
-                'The CRM company id. Use with GetCompany, GetEntityProperties \/\nSetEntityProperty (entity_type=company).'
-              ),
-            lastInteraction: zod.iso
-              .datetime({})
-              .describe(
-                'Most recent known email interaction with this company.'
-              ),
-            name: zod
-              .string()
-              .nullish()
-              .describe('Company display name, when resolved.'),
-            ownerUserId: zod
-              .string()
-              .nullish()
-              .describe("Macro user id of the company's owner, if set."),
-            revenue: zod
-              .number()
-              .nullish()
-              .describe("The company's revenue (dollars), if set."),
-            stage: zod
-              .union([
-                zod.null(),
-                zod
-                  .object({
-                    label: zod
-                      .string()
-                      .describe(
-                        'The stage\'s display label (e.g. \"Lead\", \"Customer\").'
-                      ),
-                    optionId: zod
-                      .uuid()
-                      .describe(
-                        'The stage property option id (usable with SetEntityProperty).'
-                      ),
-                  })
-                  .describe(
-                    "A company's own Stage property: the select option id currently set plus its\nhuman-readable label."
-                  ),
-              ])
-              .optional(),
-          })
-          .describe('A CRM company row returned by [`ListCompanies`].')
-      )
-      .describe('The matching CRM companies.'),
-    summary: zod.string().describe('Human-readable summary of the results.'),
-    totalMatching: zod
-      .number()
-      .min(listCompaniesResponseTotalMatchingMin)
-      .describe(
-        "How many companies matched before the limit. Filters cover only the\nteam's 500 most recently active companies (and 500 more hidden ones\nwith `include_hidden`), so this is a lower bound for larger teams."
-      ),
-  })
-  .describe('Response from the [`ListCompanies`] tool.');
-
-/**
  * @summary Manually create a CRM company for the caller's team. Any team member
 may create one. A domain, when given, must not already be tracked by the team
 (409), and the team's CRM killswitch must be on (403). Returns the
@@ -8507,6 +8553,111 @@ export const createCrmCompanyResponse = zod
   .describe(
     "A CRM company as returned by `GET \/crm\/companies\/{company_id}`.\nMirrors the soup-listed `crmCompany` shape (`name` \/ `description`\nresolved from the primary domain's `crm_domain_directory` entry). It\nembeds the company's contacts unless the caller asks it not to\n(`includeContacts=false`)."
   );
+
+/**
+ * @summary List the caller's team's CRM companies, most recent interaction first,
+with each company's own Stage, Owner and Revenue.
+ */
+export const listCompaniesQueryLimitMin = 0;
+
+export const listCompaniesQueryParams = zod.object({
+  search: zod
+    .string()
+    .optional()
+    .describe('Case-insensitive substring of a company name or domain.'),
+  stage: zod
+    .string()
+    .optional()
+    .describe(
+      "The company's own Stage property: a stage label (case-insensitive) or\nstage option id."
+    ),
+  ownerUserId: zod
+    .string()
+    .optional()
+    .describe('Only companies whose Owner property is this Macro user id.'),
+  includeHidden: zod
+    .boolean()
+    .optional()
+    .describe('Also include hidden companies (team admin or owner only).'),
+  limit: zod
+    .number()
+    .min(listCompaniesQueryLimitMin)
+    .optional()
+    .describe('Maximum companies to return (1-200, default 50).'),
+});
+
+export const listCompaniesResponseTotalMatchingMin = 0;
+
+export const listCompaniesResponse = zod
+  .object({
+    companies: zod
+      .array(
+        zod
+          .object({
+            domains: zod
+              .array(zod.string())
+              .describe("The company's email domains, primary domain first."),
+            hidden: zod
+              .boolean()
+              .describe(
+                "Whether the company is hidden from the team's CRM listings."
+              ),
+            id: zod
+              .uuid()
+              .describe(
+                'The CRM company id. Use with GetCompany, GetEntityProperties \/\nSetEntityProperty (entity_type=company).'
+              ),
+            lastInteraction: zod.iso
+              .datetime({})
+              .describe(
+                'Most recent known email interaction with this company.'
+              ),
+            name: zod
+              .string()
+              .nullish()
+              .describe('Company display name, when resolved.'),
+            ownerUserId: zod
+              .string()
+              .nullish()
+              .describe("Macro user id of the company's owner, if set."),
+            revenue: zod
+              .number()
+              .nullish()
+              .describe("The company's revenue (dollars), if set."),
+            stage: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    label: zod
+                      .string()
+                      .describe(
+                        'The stage\'s display label (e.g. \"Lead\", \"Customer\").'
+                      ),
+                    optionId: zod
+                      .uuid()
+                      .describe(
+                        'The stage property option id (usable with SetEntityProperty).'
+                      ),
+                  })
+                  .describe(
+                    "A company's own Stage property: the select option id currently set plus its\nhuman-readable label."
+                  ),
+              ])
+              .optional(),
+          })
+          .describe('A CRM company row returned by [`ListCompanies`].')
+      )
+      .describe('The matching CRM companies.'),
+    summary: zod.string().describe('Human-readable summary of the results.'),
+    totalMatching: zod
+      .number()
+      .min(listCompaniesResponseTotalMatchingMin)
+      .describe(
+        "How many companies matched before the limit. Filters cover only the\nteam's 500 most recently active companies (and 500 more hidden ones\nwith `include_hidden`), so this is a lower bound for larger teams."
+      ),
+  })
+  .describe('Response from the [`ListCompanies`] tool.');
 
 /**
  * @summary Look up the CRM company that owns a domain in the caller's team, as
@@ -12506,8 +12657,9 @@ export const createCrmPipelineResponse = zod
   .describe("Metadata together with the caller's effective grant.");
 
 /**
- * @summary Create a pipeline with its stages, replacing the team's defaults, and its
-fields, in one call.
+ * @summary Create a pipeline with its stages and fields in one call: the team's
+default stages unless `stages` gives others, then `fields` after the
+standard ones.
  */
 export const createCrmPipelineWithFieldsBody = zod
   .object({
@@ -12540,7 +12692,7 @@ export const createCrmPipelineWithFieldsBody = zod
       )
       .optional()
       .describe(
-        "Fields to add after the standard ones, or after a generic pipeline's Name."
+        "Fields to add after the standard ones, or after a generic pipeline's\nName."
       ),
     name: zod.string().describe('Its name.'),
     recordType: zod
@@ -12563,10 +12715,12 @@ export const createCrmPipelineWithFieldsBody = zod
       .array(zod.string())
       .optional()
       .describe(
-        "Its stages, first to last, replacing the team's default stages. A\ngeneric pipeline starts without a Stage field, so these add one."
+        "Its stages, first to last, replacing the team's default stages. A\ngeneric pipeline gets a Stage field only when these are given."
       ),
   })
-  .describe('A new pipeline with its stages and fields.');
+  .describe(
+    'A pipeline to create with its stages and fields, the way the\n`CreatePipeline` tool creates one.'
+  );
 
 export const createCrmPipelineWithFieldsResponse = zod
   .object({
@@ -80798,6 +80952,12 @@ export const entityMessageEditResponse = zod
         zod
           .object({
             emoji: zod.string().describe('Emoji being reacted with.'),
+            names: zod
+              .record(zod.string(), zod.string())
+              .optional()
+              .describe(
+                'Display names for reactors whose account identity is not visible to this viewer.'
+              ),
             users: zod.array(zod.string()).describe('User identifiers.'),
           })
           .describe('Reaction emoji and the users who added it.')
@@ -80820,7 +80980,47 @@ export const entityMessageEditResponse = zod
       .describe(
         'Self-reported name of the client the user triggered it through, such\nas \"Claude Code\"; a display label only.'
       ),
+    triggered_via_kind: zod
+      .union([
+        zod.null(),
+        zod
+          .enum([
+            'claude',
+            'claude_code',
+            'chatgpt',
+            'cursor',
+            'codex',
+            'opencode',
+          ])
+          .describe(
+            "A known MCP client product whose mark Macro shows on its posts.\n\nOnly set when the client's registration is consistent with the product (see\n`mcp_auth_proxy`'s `client_kind`); a name alone never earns one. Stored by\nits serialized name in `comms_messages.triggered_via_kind`, so a variant is\nnever renamed or removed while rows carry it."
+          ),
+      ])
+      .optional(),
     updated_at: zod.iso.datetime({}).describe('Last persisted update.'),
+    visibility: zod
+      .union([
+        zod
+          .object({
+            type: zod.enum(['public']),
+          })
+          .describe('Everyone with access to the conversation.'),
+        zod
+          .object({
+            bot_ids: zod
+              .array(zod.string())
+              .describe(
+                'Canonical bot principals invited when the thread was created.'
+              ),
+            type: zod.enum(['private']),
+            user_id: zod
+              .string()
+              .describe('Authenticated user who started the thread.'),
+          })
+          .describe('Only the initiating user and explicitly invited agents.'),
+      ])
+      .optional()
+      .describe('The immutable audience of a durable message thread.'),
   })
   .describe(
     'Shared message representation for channel timelines and entity discussions.'
@@ -95015,12 +95215,6 @@ export const listWebhooksResponse = zod
             filters: zod.array(
               zod
                 .object({
-                  entity_types: zod
-                    .array(zod.string())
-                    .nullish()
-                    .describe(
-                      'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
-                    ),
                   events: zod
                     .array(zod.string())
                     .describe(
@@ -95031,6 +95225,12 @@ export const listWebhooksResponse = zod
                     .nullish()
                     .describe(
                       'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+                    ),
+                  entity_types: zod
+                    .array(zod.string())
+                    .nullish()
+                    .describe(
+                      'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
                     ),
                 })
                 .describe(
@@ -95079,12 +95279,6 @@ export const createWebhookBody = zod
     filters: zod.array(
       zod
         .object({
-          entity_types: zod
-            .array(zod.string())
-            .nullish()
-            .describe(
-              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
-            ),
           events: zod
             .array(zod.string())
             .describe(
@@ -95095,6 +95289,12 @@ export const createWebhookBody = zod
             .nullish()
             .describe(
               'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+            ),
+          entity_types: zod
+            .array(zod.string())
+            .nullish()
+            .describe(
+              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
             ),
         })
         .describe(
@@ -95141,12 +95341,6 @@ export const getWebhookResponse = zod
     filters: zod.array(
       zod
         .object({
-          entity_types: zod
-            .array(zod.string())
-            .nullish()
-            .describe(
-              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
-            ),
           events: zod
             .array(zod.string())
             .describe(
@@ -95157,6 +95351,12 @@ export const getWebhookResponse = zod
             .nullish()
             .describe(
               'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+            ),
+          entity_types: zod
+            .array(zod.string())
+            .nullish()
+            .describe(
+              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
             ),
         })
         .describe(
@@ -95212,12 +95412,6 @@ export const patchWebhookBody = zod
         zod.array(
           zod
             .object({
-              entity_types: zod
-                .array(zod.string())
-                .nullish()
-                .describe(
-                  'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
-                ),
               events: zod
                 .array(zod.string())
                 .describe(
@@ -95228,6 +95422,12 @@ export const patchWebhookBody = zod
                 .nullish()
                 .describe(
                   'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+                ),
+              entity_types: zod
+                .array(zod.string())
+                .nullish()
+                .describe(
+                  'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
                 ),
             })
             .describe(
@@ -95267,12 +95467,6 @@ export const patchWebhookResponse = zod
     filters: zod.array(
       zod
         .object({
-          entity_types: zod
-            .array(zod.string())
-            .nullish()
-            .describe(
-              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
-            ),
           events: zod
             .array(zod.string())
             .describe(
@@ -95283,6 +95477,12 @@ export const patchWebhookResponse = zod
             .nullish()
             .describe(
               'Entity ids matched by this filter. When absent, the filter matches all\nentity ids.'
+            ),
+          entity_types: zod
+            .array(zod.string())
+            .nullish()
+            .describe(
+              'Entity types matched by this filter, such as `document` or `channel`.\nWhen absent, the filter matches every entity type.'
             ),
         })
         .describe(

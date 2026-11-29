@@ -10,10 +10,6 @@ import type { NewFieldRequest } from './newFieldRequest';
 import type { PipelineSharing } from './pipelineSharing';
 
 /**
- * A new pipeline with its stages and fields.
- */
-export interface CreatePipelineRequest {
-  /** Fields to add after the standard ones, or after a generic pipeline's Name. */
  * A pipeline to create with its stages and fields, the way the
 `CreatePipeline` tool creates one.
  */
@@ -27,7 +23,6 @@ Name. */
   /** Defaults to private. */
   sharing?: PipelineSharing;
   /** Its stages, first to last, replacing the team's default stages. A
-generic pipeline starts without a Stage field, so these add one. */
 generic pipeline gets a Stage field only when these are given. */
   stages?: string[];
 }

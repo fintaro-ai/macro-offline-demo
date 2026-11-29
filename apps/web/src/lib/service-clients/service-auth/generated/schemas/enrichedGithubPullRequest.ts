@@ -15,15 +15,15 @@ import type { EnrichedGithubPullRequestComments } from './enrichedGithubPullRequ
 import type { EnrichedGithubPullRequestDefaultBranch } from './enrichedGithubPullRequestDefaultBranch';
 import type { EnrichedGithubPullRequestDeletions } from './enrichedGithubPullRequestDeletions';
 import type { EnrichedGithubPullRequestDescription } from './enrichedGithubPullRequestDescription';
-import type { EnrichedGithubPullRequestGithubCreatedAt } from './enrichedGithubPullRequestGithubCreatedAt';
 import type { EnrichedGithubPullRequestDraft } from './enrichedGithubPullRequestDraft';
+import type { EnrichedGithubPullRequestGithubCreatedAt } from './enrichedGithubPullRequestGithubCreatedAt';
 import type { EnrichedGithubPullRequestLabels } from './enrichedGithubPullRequestLabels';
 import type { EnrichedGithubPullRequestMergedAt } from './enrichedGithubPullRequestMergedAt';
 import type { EnrichedGithubPullRequestMergedBy } from './enrichedGithubPullRequestMergedBy';
 import type { EnrichedGithubPullRequestName } from './enrichedGithubPullRequestName';
 import type { EnrichedGithubPullRequestParticipantGithubUserIds } from './enrichedGithubPullRequestParticipantGithubUserIds';
-import type { EnrichedGithubPullRequestRequestedReviewers } from './enrichedGithubPullRequestRequestedReviewers';
 import type { EnrichedGithubPullRequestRequestedReviewerGithubUserIds } from './enrichedGithubPullRequestRequestedReviewerGithubUserIds';
+import type { EnrichedGithubPullRequestRequestedReviewers } from './enrichedGithubPullRequestRequestedReviewers';
 import type { EnrichedGithubPullRequestReviews } from './enrichedGithubPullRequestReviews';
 import type { EnrichedGithubPullRequestStatus } from './enrichedGithubPullRequestStatus';
 

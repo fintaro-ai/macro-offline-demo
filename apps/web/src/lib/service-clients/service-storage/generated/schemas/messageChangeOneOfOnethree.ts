@@ -6,7 +6,6 @@
  */
 
 import type { MessageChangeOneOfOnethreeType } from './messageChangeOneOfOnethreeType';
-import type { MessageVisibility } from './messageVisibility';
 import type { ThreadState } from './threadState';
 
 /**
@@ -16,6 +15,4 @@ export type MessageChangeOneOfOnethree = {
   /** Persisted thread state. */
   state: ThreadState;
   type: MessageChangeOneOfOnethreeType;
-  /** Audience inherited from the target thread. */
-  visibility?: MessageVisibility;
 };

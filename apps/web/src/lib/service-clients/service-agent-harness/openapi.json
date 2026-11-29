@@ -4380,6 +4380,156 @@
         }
       }
     },
+    "/agent-sessions/{session_id}/runtime-bypass": {
+      "get": {
+        "tags": ["agent-sessions"],
+        "summary": "What stopping this session's permission requests would change - its\nruntime's bypass, and the agent's own choice when that asks too - when\nthe caller may make every change.",
+        "operationId": "get_agent_session_runtime_bypass",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "description": "ID of the agent session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeBypassOfferResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access, or not a person",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["agent-sessions"],
+        "summary": "Turn on the session's runtime bypass, and the agent's own choice to\nbypass when that asks too. The session stops asking once a person answers\nthe request in front of them, or from its next turn.",
+        "operationId": "stop_agent_session_runtime_asking",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "description": "ID of the agent session",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What was changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoppedAskingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access, or a change was refused",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing the caller may change would stop the asking",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent-sessions/{session_id}/sandbox-size": {
       "put": {
         "tags": ["agent-sessions"],
@@ -4761,7 +4911,7 @@
             }
           },
           "403": {
-            "description": "Agent run approving, not the owner for approve or deny, or no edit access",
+            "description": "Not the owner, for approve or deny; or no edit access; or, for a hold on the agent's permissions, not a person's own session",
             "content": {
               "text/plain": {
                 "schema": {
@@ -5111,6 +5261,336 @@
         }
       }
     },
+    "/agent-tool-permissions/policies/{policy_id}": {
+      "get": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "A policy by id, read only: the caller's own Macro policy, or an agent's\nthey may edit. The form shows it before the agent that will follow it\nexists.",
+        "operationId": "get_agent_tool_permission_policy",
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "description": "The policy",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolPermissions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-tool-permissions/sources": {
+      "get": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "The policies an agent may follow, for the picker: the caller's own Macro\nfirst (private agents only), then agents. With `agentId`, those it can't\nfollow say why (`unavailable`) and the one it follows is `current`.",
+        "operationId": "get_agent_tool_permission_sources",
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "query",
+            "description": "An existing agent: its scope, with candidates it can't follow marked.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Without `agentId`: the scope the new agent will have.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SourceScopeQuery"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "description": "With `scope=team`: the team.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionSourceCandidates"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-tool-permissions/teams/{team_id}": {
+      "get": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "A team's default tool permissions: what its agents follow unless they\npick another source. Its members read them.",
+        "operationId": "get_team_tool_permissions",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "description": "The team",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamToolPermissions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Off, or not a member of the team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "Change a team's default tool permissions in either direction, as `PUT\n/agents/{agent_id}/tool-permissions` does for an agent. Only a team admin\nor owner signed in to Macro; every agent following it takes the change\non its next call.",
+        "operationId": "set_team_tool_permissions",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "description": "The team",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolPermissionChanges"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamToolPermissions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a team admin or owner, or not a person's own session (needs_person)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "Reset a team's default tool permissions so everything is always allowed\nfor the agents following it. Only a team admin or owner signed in to\nMacro.",
+        "operationId": "reset_team_tool_permissions",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "description": "The team",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamToolPermissions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a team admin or owner, or not a person's own session (needs_person)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent-work-registrations": {
       "get": {
         "tags": ["agent-sessions"],
@@ -5215,7 +5695,7 @@
       },
       "put": {
         "tags": ["agent-tool-permissions"],
-        "summary": "Change an agent's tool permissions in either direction. Only a person\nsigned in to Macro who may edit the agent; for a built-in persona, the\ncaller's own settings.",
+        "summary": "Change an agent's tool permissions in either direction: an action's\ndefault (`always` removes it), an entity's exception to it (any state is\nkept, `always` included; `null` follows the default again) or one\noperation. Only a person signed in to Macro who may edit the agent; for a\nbuilt-in persona, the caller's own settings.",
         "operationId": "set_agent_tool_permissions",
         "parameters": [
           {
@@ -5352,10 +5832,172 @@
         }
       }
     },
+    "/agents/{agent_id}/tool-permissions/detach": {
+      "post": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "Make an agent own its settings again: they become what it resolves to\nnow (session restrictions and approvals aside), its own restrictions\nkept, with `changes` applied on top, all in one transaction. Only a\nperson signed in to Macro who may edit the agent.",
+        "operationId": "detach_agent_tool_permissions",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "description": "The owned agent",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetachToolPermissions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolPermissions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "May not edit the agent, or not a person's own session (needs_person)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{agent_id}/tool-permissions/source": {
+      "put": {
+        "tags": ["agent-tool-permissions"],
+        "summary": "Make an agent follow another policy (its source): the source's settings\napply on the agent's next call, and its own rows only restrict them. An\nagent that owned its settings loses the ones a person made; its\nrestrictions on itself stay. Only a person signed in to Macro who may\nedit the agent; following grants nothing over the source.",
+        "operationId": "set_agent_tool_permissions_source",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "description": "The owned agent",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetToolPermissionSource"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolPermissions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "May not edit the agent, not a person's own session (needs_person), or a source it may not follow (source_not_allowed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The source follows the agent (source_cycle), or too many agents would follow each other in a row (source_too_deep)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPermissionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agents/{agent_id}/tool-permissions/tighten": {
       "post": {
         "tags": ["agent-tool-permissions"],
-        "summary": "Make an agent's tool permissions stricter. An agent may call this on\nitself; it is saved to the agent when the person it acts for may edit\nit, else to the current session only. Refused when any operation would\nbecome more permissive.",
+        "summary": "Make an agent's tool permissions stricter. An agent may call this on\nitself; it is saved to the agent when the person it acts for may edit\nit, else to the current session only. Refused when anything would become\nmore permissive: an operation, a default, or an entity's action no\noperation has yet.",
         "operationId": "tighten_agent_tool_permissions",
         "parameters": [
           {
@@ -5443,6 +6085,434 @@
         }
       }
     },
+    "/agents/{agent_user_id}/wakes": {
+      "get": {
+        "tags": ["agent-wakes"],
+        "summary": "A page of an agent account's wakes, newest first. Readable by the agent and\nthe owners and admins of its teams.",
+        "operationId": "list_agent_wakes",
+        "parameters": [
+          {
+            "name": "agent_user_id",
+            "in": "path",
+            "description": "User id of the agent account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Only wakes in this status; `running` is every wake with no `end` record yet.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AgentWakeStatusFilter"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1 to 100; 25 when left out.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`nextCursor` from the page before.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentWakesPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["agent-wakes"],
+        "summary": "Record one of the caller's own wakes: a muppet `WakeRecord` (version 1),\nunchanged. Only the agent account itself may. The latest record per wake id\nis kept; repeating a record, or sending one of an earlier phase than the one\nstored, changes nothing.",
+        "operationId": "record_agent_wake",
+        "parameters": [
+          {
+            "name": "agent_user_id",
+            "in": "path",
+            "description": "User id of the agent account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WakeRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded, or older than the record already stored"
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{agent_user_id}/wakes/{wake_id}": {
+      "get": {
+        "tags": ["agent-wakes"],
+        "summary": "One of an agent account's wakes.",
+        "operationId": "get_agent_wake",
+        "parameters": [
+          {
+            "name": "agent_user_id",
+            "in": "path",
+            "description": "User id of the agent account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wake_id",
+            "in": "path",
+            "description": "The wake's id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentWake"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{agent_user_id}/wakes/{wake_id}/trace": {
+      "get": {
+        "tags": ["agent-wakes"],
+        "summary": "The trace of one of an agent account's wakes, whole. Not found when none was\nuploaded or it has expired.",
+        "operationId": "get_agent_wake_trace",
+        "parameters": [
+          {
+            "name": "agent_user_id",
+            "in": "path",
+            "description": "User id of the agent account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wake_id",
+            "in": "path",
+            "description": "The wake's id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WakeTrace"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["agent-wakes"],
+        "summary": "Replace the trace of one of the caller's own recorded wakes: its model\nsession's turns and tool calls, redacted by the agent. Only the agent\naccount itself may. At most 10 MiB; kept 30 days after its last upload. A\nlive trace sent after the wake's `end` record is dropped, so the final trace\nstands.",
+        "operationId": "put_agent_wake_trace",
+        "parameters": [
+          {
+            "name": "agent_user_id",
+            "in": "path",
+            "description": "User id of the agent account",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wake_id",
+            "in": "path",
+            "description": "The wake's id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WakeTrace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Stored"
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/coding-agents": {
       "get": {
         "tags": ["coding-agents"],
@@ -5471,6 +6541,123 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/documents/{document_id}/build": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "Build the document's current source, or return the cached build, for the\npreview to render.",
+        "operationId": "get_document_build",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "description": "A stored HTML document",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentBuildResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "413": {
+            "description": ""
+          },
+          "422": {
+            "description": ""
+          },
+          "500": {
+            "description": ""
+          },
+          "503": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/documents/{document_id}/code-executions": {
+      "post": {
+        "tags": ["documents"],
+        "summary": "Run one program of the document's build as the signed-in user and return\nits outcome. `409` means the document changed since the page was built.",
+        "operationId": "run_document_program",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "description": "The document the program is in",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunDocumentProgram"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserExecutionReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          },
+          "422": {
+            "description": ""
+          },
+          "500": {
+            "description": ""
+          },
+          "503": {
+            "description": ""
+          }
+        }
       }
     },
     "/computers/{harness_id}/screen/tickets": {
@@ -6382,6 +7569,11 @@
           }
         }
       },
+      "AgentChoiceChangeDto": {
+        "type": "string",
+        "description": "What happened to the agent's own permission choice.",
+        "enum": ["notNeeded", "setToBypass", "stillAsks"]
+      },
       "AgentConfigKindDto": {
         "oneOf": [
           {
@@ -7202,8 +8394,10 @@
           "canTighten",
           "version",
           "restricted",
+          "defaults",
           "rules",
-          "groups"
+          "groups",
+          "canSetSource"
         ],
         "properties": {
           "agentId": {
@@ -7214,16 +8408,34 @@
             "type": "boolean",
             "description": "The caller may change and reset them."
           },
+          "canSetSource": {
+            "type": "boolean",
+            "description": "The caller may set this agent's source or detach it: a person who\nmay edit an owned agent."
+          },
           "canTighten": {
             "type": "boolean",
             "description": "The caller may tighten them."
+          },
+          "defaults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionDefault"
+            },
+            "description": "Each action's default, in display order: what every group's action\nwithout an exception follows, a new group's included."
           },
           "groups": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ToolPermissionGroup"
             },
-            "description": "Every catalog group with its five actions."
+            "description": "Every catalog group with an operation, with the actions it has\noperations for."
+          },
+          "inherited": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionRule"
+            },
+            "description": "When it follows: the settings it inherits, as a policy owning them\nwould hold them (what a detach copies, before the agent's own\nrestrictions). Read only."
           },
           "kind": {
             "$ref": "#/components/schemas/ToolPermissionPolicyKind",
@@ -7244,7 +8456,7 @@
             "items": {
               "$ref": "#/components/schemas/ToolPermissionRule"
             },
-            "description": "The saved settings."
+            "description": "The saved settings, including any on a group's action no operation\nhas yet (not in `groups`, applied once one does)."
           },
           "sessionRules": {
             "type": ["array", "null"],
@@ -7252,6 +8464,17 @@
               "$ref": "#/components/schemas/ToolPermissionRule"
             },
             "description": "The agent's restrictions on itself for this session, when the view is\nof a session."
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionSource",
+                "description": "The policy it follows, when it follows one."
+              }
+            ]
           },
           "version": {
             "type": "string",
@@ -7335,6 +8558,50 @@
           "truncationNotice": {
             "type": ["string", "null"],
             "description": "Says what was left out, when truncated."
+          }
+        }
+      },
+      "AgentWake": {
+        "type": "object",
+        "description": "One wake: its latest record.",
+        "required": ["record", "receivedAt"],
+        "properties": {
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When that record arrived."
+          },
+          "record": {
+            "$ref": "#/components/schemas/WakeRecord",
+            "description": "The latest record: `start`, `session`, or `end`."
+          },
+          "traceUpdatedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the wake's trace was last uploaded, if it was."
+          }
+        }
+      },
+      "AgentWakeStatusFilter": {
+        "type": "string",
+        "description": "A wake's status, for filtering.",
+        "enum": ["running", "ok", "failed", "timeout", "cancelled"]
+      },
+      "AgentWakesPage": {
+        "type": "object",
+        "description": "A page of wakes, newest first.",
+        "required": ["wakes"],
+        "properties": {
+          "nextCursor": {
+            "type": ["string", "null"],
+            "description": "Pass as `cursor` for the next page; absent on the last."
+          },
+          "wakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentWake"
+            },
+            "description": "The wakes."
           }
         }
       },
@@ -7438,6 +8705,21 @@
       },
       "BotId": {
         "type": "string"
+      },
+      "BuildProblem": {
+        "type": "object",
+        "description": "One problem in a document's source.",
+        "required": ["message"],
+        "properties": {
+          "file": {
+            "type": ["string", "null"],
+            "description": "The block it is in, such as `program tasks` or `client script`."
+          },
+          "message": {
+            "type": "string",
+            "description": "What is wrong, with its location."
+          }
+        }
       },
       "CalendarSuggestions": {
         "type": "object",
@@ -8390,6 +9672,25 @@
         "description": "Surface of a review decision.",
         "enum": ["card", "chat", "inbox"]
       },
+      "DeclinedStatus": {
+        "type": "string",
+        "description": "How an approval ended without approving.",
+        "enum": ["denied", "cancelled", "expired"]
+      },
+      "DetachToolPermissions": {
+        "type": "object",
+        "description": "A detach, and the changes to make in the same transaction.",
+        "properties": {
+          "changes": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionChange"
+            },
+            "description": "Changes applied on top of the snapshot (between 1 and 200), as `set`\ntakes them."
+          }
+        },
+        "additionalProperties": false
+      },
       "DiscoverAgentCapabilitiesRequest": {
         "type": "object",
         "description": "HTTP request selecting one provider to probe.",
@@ -8555,6 +9856,74 @@
           }
         ],
         "description": "Discovery results never execute tools or change connections."
+      },
+      "DocumentBuildResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The page, with its programs removed and its client script bundled.",
+            "required": ["sourceHash", "html", "programs", "status"],
+            "properties": {
+              "html": {
+                "type": "string",
+                "description": "The page to render in the sandboxed preview."
+              },
+              "programs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The ids of the programs the page may run."
+              },
+              "sourceHash": {
+                "type": "string",
+                "description": "Send with each run, so a run never uses a newer build than the page."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["built"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The author's problems, by block.",
+            "required": ["sourceHash", "diagnostics", "status"],
+            "properties": {
+              "diagnostics": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BuildProblem"
+                },
+                "description": "Each problem, with where it is."
+              },
+              "sourceHash": {
+                "type": "string",
+                "description": "The source this verdict is for."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["failed"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "No programs and no client script: show the stored page as it is,\nwith nothing injected.",
+            "required": ["sourceHash", "status"],
+            "properties": {
+              "sourceHash": {
+                "type": "string",
+                "description": "The source this verdict is for."
+              },
+              "status": {
+                "type": "string",
+                "enum": ["plain"]
+              }
+            }
+          }
+        ],
+        "description": "A document's build: the page to render, or why it doesn't build."
       },
       "DocumentId": {
         "type": "string",
@@ -8792,6 +10161,98 @@
         "format": "uuid",
         "description": "Caller-selected UUID persisted in tool input before execution begins."
       },
+      "ExecutionPermission": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "It may call operations set to never: nothing ran, nobody was asked.",
+            "required": ["operations", "outcome"],
+            "properties": {
+              "operations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GatedOperation"
+                },
+                "description": "The operations set to never."
+              },
+              "outcome": {
+                "type": "string",
+                "enum": ["blocked"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "It may call operations set to ask, and the person did not approve.",
+            "required": ["status", "operations", "outcome"],
+            "properties": {
+              "operations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GatedOperation"
+                },
+                "description": "The operations it asked about."
+              },
+              "outcome": {
+                "type": "string",
+                "enum": ["declined"]
+              },
+              "status": {
+                "$ref": "#/components/schemas/DeclinedStatus",
+                "description": "How the approval ended."
+              }
+            }
+          }
+        ],
+        "description": "Why a program did not run, when its permissions stopped it."
+      },
+      "ExecutionReceipt": {
+        "type": "object",
+        "description": "Compact model result with an identity the UI uses to load the durable record.",
+        "required": ["executionId", "status"],
+        "properties": {
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionActivity"
+            },
+            "description": "Observed SDK operations for conversation activity snapshots."
+          },
+          "error": {
+            "type": ["string", "null"],
+            "description": "Safe failure text, when execution did not succeed."
+          },
+          "executionId": {
+            "$ref": "#/components/schemas/ExecutionId",
+            "description": "Reference to the session's durable rendering record."
+          },
+          "modelMedia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelImage"
+            },
+            "description": "Pixels of the images `main` returned in `images`, for the model."
+          },
+          "permission": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExecutionPermission",
+                "description": "Set when the agent's permissions stopped the program; see\n[`ExecutionRecord::permission`]."
+              }
+            ]
+          },
+          "result": {
+            "description": "Only the value explicitly returned by the program."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExecutionStatus",
+            "description": "Last recorded outcome; running may be stale after a process interruption."
+          }
+        }
+      },
       "ExecutionRecord": {
         "type": "object",
         "description": "Durable source and final outcome, with historical bridge calls when present.\nThe full journal is not included in the model's tool result.",
@@ -8845,12 +10306,35 @@
               }
             ]
           },
+          "language": {
+            "$ref": "#/components/schemas/ProgramLanguage",
+            "description": "The language `source` is written in; historical records are JavaScript.\nJavaScript, the default, is left out, so records of sessions without\nOCaml serialize as they did before languages."
+          },
+          "module": {
+            "type": ["string", "null"],
+            "description": "A JS tools program's TypeScript module, read with `get` and `call`;\nabsent for every other program, so their records read as before."
+          },
+          "permission": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExecutionPermission",
+                "description": "Set when the agent's permissions stopped the program before it ran:\nan operation set to never, or an approval that was not given. The\nstatus is then `failed`, and `error` says why in the model's words."
+              }
+            ]
+          },
           "result": {
             "description": "JSON returned by the program, if successful."
           },
+          "sdkFingerprint": {
+            "type": ["string", "null"],
+            "description": "For an OCaml program, the fingerprint of the OCaml SDK bundle it ran\nagainst (SDK version plus a hash of its interfaces)."
+          },
           "source": {
             "type": "string",
-            "description": "The submitted TypeScript module."
+            "description": "The submitted program: a JavaScript module or an OCaml `main.ml`."
           },
           "status": {
             "$ref": "#/components/schemas/ExecutionStatus",
@@ -9177,6 +10661,60 @@
         "description": "What happened to a file, on the wire.",
         "enum": ["added", "modified", "deleted", "renamed"]
       },
+      "GatedOperation": {
+        "type": "object",
+        "description": "One SDK operation a program may call, as the gate judged it: what the\napproval dialog lists and a refusal names.",
+        "required": [
+          "service",
+          "operation",
+          "label",
+          "group",
+          "groupName",
+          "state",
+          "origin"
+        ],
+        "properties": {
+          "action": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermissionAction",
+                "description": "Its action; absent for an operation the registry does not know."
+              }
+            ]
+          },
+          "group": {
+            "type": "string",
+            "description": "Its group id; `unclassified` for an operation the registry does not\nknow."
+          },
+          "groupName": {
+            "type": "string",
+            "description": "Its group's display name."
+          },
+          "label": {
+            "type": "string",
+            "description": "What it does, for a person. `service.operation` for an operation the\nregistry does not know."
+          },
+          "operation": {
+            "type": "string",
+            "description": "The raw operationId, e.g. `send_message`."
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ToolPermissionOrigin",
+            "description": "Where the state comes from."
+          },
+          "service": {
+            "type": "string",
+            "description": "The SDK's spec name, e.g. `email`."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ToolPermissionState",
+            "description": "Its effective state."
+          }
+        }
+      },
       "GitRefDto": {
         "type": "object",
         "description": "One end of the compared range.",
@@ -9190,6 +10728,25 @@
             "description": "The commit, when known."
           }
         }
+      },
+      "GroupSelection": {
+        "type": "object",
+        "description": "One group, and which of its actions.",
+        "required": ["group"],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionAction"
+            },
+            "description": "The actions to show; empty or absent shows every action the group has\noperations for."
+          },
+          "group": {
+            "type": "string",
+            "description": "A group id, such as `documents` or `email`."
+          }
+        },
+        "additionalProperties": false
       },
       "InputIntent": {
         "type": "string",
@@ -9697,6 +11254,35 @@
         "description": "Harness names accepted by the model discovery endpoint.",
         "enum": ["in-memory", "cursor", "macrod"]
       },
+      "ModelImage": {
+        "type": "object",
+        "description": "Base64 PNG pixels the model sees as an image block, never a URL.",
+        "required": ["type", "mediaType", "data"],
+        "properties": {
+          "data": {
+            "type": "string",
+            "description": "Base64 PNG bytes."
+          },
+          "mediaType": {
+            "$ref": "#/components/schemas/ModelImageMediaType",
+            "description": "Always a PNG."
+          },
+          "type": {
+            "$ref": "#/components/schemas/ModelMediaType",
+            "description": "Always an image."
+          }
+        }
+      },
+      "ModelImageMediaType": {
+        "type": "string",
+        "description": "The media type of a model image; only PNG.",
+        "enum": ["image/png"]
+      },
+      "ModelMediaType": {
+        "type": "string",
+        "description": "The kind of model media; only images.",
+        "enum": ["image"]
+      },
       "MonthlyWeekday": {
         "type": "object",
         "description": "Monthly ordinal weekday, such as the first Friday.",
@@ -9881,6 +11467,11 @@
             "description": "What the caller may see of each requested session."
           }
         }
+      },
+      "ProgramLanguage": {
+        "type": "string",
+        "description": "The language of a session program. OCaml is offered only to sessions\nwhose owner has the OCaml rollout ([`OcamlRollout`](super::OcamlRollout)).",
+        "enum": ["javascript", "ocaml"]
       },
       "PromptAttachment": {
         "type": "object",
@@ -10097,7 +11688,7 @@
       "RecordedCallStatus": {
         "type": "string",
         "description": "A dispatch result; unfinished work is never reported as success.",
-        "enum": ["running", "completed", "failed", "unknown"]
+        "enum": ["running", "completed", "failed", "unknown", "refused"]
       },
       "RecordedToolCall": {
         "type": "object",
@@ -10524,6 +12115,63 @@
         ],
         "description": "What made a routine fire."
       },
+      "RuntimeBypassOfferDto": {
+        "type": "object",
+        "description": "What stopping the asking changes for the session.",
+        "required": ["harnessId", "enablesAgentAutoAccept"],
+        "properties": {
+          "enablesAgentAutoAccept": {
+            "type": "boolean",
+            "description": "The agent is set to bypass too, because it asks by its own choice."
+          },
+          "harnessId": {
+            "type": "string",
+            "description": "The registered runtime whose bypass is turned on."
+          }
+        }
+      },
+      "RuntimeBypassOfferResponse": {
+        "type": "object",
+        "description": "Response body for reading the offer.",
+        "properties": {
+          "offer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RuntimeBypassOfferDto",
+                "description": "`null` when nothing the caller may change would stop the session\nasking."
+              }
+            ]
+          }
+        }
+      },
+      "RunDocumentProgram": {
+        "type": "object",
+        "description": "Run one program of the build a page shows.",
+        "required": ["sourceHash", "program"],
+        "properties": {
+          "arguments": {
+            "type": "object",
+            "description": "The program's first argument."
+          },
+          "program": {
+            "type": "string",
+            "description": "The program's id: its block's `id`."
+          },
+          "sourceHash": {
+            "type": "string",
+            "description": "`sourceHash` of the build the page was rendered from."
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Total deadline in milliseconds, from 1 to 30000.",
+            "minimum": 0
+          }
+        }
+      },
       "SandboxSize": {
         "type": "string",
         "description": "Named compute tier for a managed sandbox.\n\nThe API and database store the name. CPU, RAM, and disk live in\n`crates/agents/agent_harness/sandbox_sizes.json`.",
@@ -10930,6 +12578,18 @@
           }
         }
       },
+      "SetToolPermissionSource": {
+        "type": "object",
+        "description": "The policy an agent is to follow.",
+        "required": ["sourcePolicyId"],
+        "properties": {
+          "sourcePolicyId": {
+            "$ref": "#/components/schemas/ToolPermissionPolicyId",
+            "description": "The source's policy id, from the picker (`sources`) or a view's\n`policyId`."
+          }
+        },
+        "additionalProperties": false
+      },
       "SetSessionThreadRepliesRequest": {
         "type": "object",
         "description": "Pause or resume a session's unmentioned thread replies.",
@@ -10995,6 +12655,91 @@
           }
         }
       },
+      "ShowPermissionsResult": {
+        "type": "object",
+        "description": "`ShowPermissions`' result: what the chat card shows, and a snapshot for\nthe model. The card reads the live settings itself.",
+        "required": ["agentId", "sessionId", "selection", "current", "message"],
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "description": "The agent whose permissions these are."
+          },
+          "current": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShownPermission"
+            },
+            "description": "Each shown setting as it stands now."
+          },
+          "defaults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionDefault"
+            },
+            "description": "Each action's default as it stands now, in display order: what every\ngroup's action without an exception follows."
+          },
+          "follows": {
+            "type": ["string", "null"],
+            "description": "When the agent follows another policy: \"Follows <name> (@handle)\".\nIts settings come from there, and changes made there apply here."
+          },
+          "message": {
+            "type": "string",
+            "description": "What the model should do next."
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "description": "The agent's sentence for above the controls."
+          },
+          "selection": {
+            "$ref": "#/components/schemas/ShowPermissionsSelection",
+            "description": "What to show."
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "The session the card is in."
+          }
+        }
+      },
+      "ShowPermissionsSelection": {
+        "type": "object",
+        "description": "What was shown, resolved.",
+        "required": ["groups", "tools"],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupSelection"
+            },
+            "description": "The groups, each with the actions shown (every one it has operations\nfor when none were named). Only actions some operation has are shown."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolSelection"
+            },
+            "description": "The operations."
+          }
+        }
+      },
+      "ShownPermission": {
+        "type": "object",
+        "description": "One shown setting as it stands now.",
+        "required": ["target", "state", "origin"],
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/ToolPermissionOrigin",
+            "description": "Where the state comes from."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ToolPermissionState",
+            "description": "Its effective state."
+          },
+          "target": {
+            "$ref": "#/components/schemas/ToolPermissionTarget",
+            "description": "The group action or operation."
+          }
+        }
+      },
       "SignInRecoveryCode": {
         "type": "string",
         "description": "How the user recovers from a failed Claude sign-in. The web dialog\nchooses its way out from this, never from the message.",
@@ -11007,6 +12752,11 @@
           "rollout_disabled"
         ]
       },
+      "SourceScopeQuery": {
+        "type": "string",
+        "description": "Whose sources to list: an agent's, or a scope for an agent not created\nyet.",
+        "enum": ["private", "team"]
+      },
       "StartFreshAgentConversationRequest": {
         "type": "object",
         "description": "The session the user is choosing to leave behind.",
@@ -11016,6 +12766,21 @@
             "type": "string",
             "format": "uuid",
             "description": "Current session id shown in the conversation metadata."
+          }
+        }
+      },
+      "StoppedAskingDto": {
+        "type": "object",
+        "description": "What stopping the asking changed. The runtime's bypass is on.",
+        "required": ["harnessId", "agent"],
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/AgentChoiceChangeDto",
+            "description": "What happened to the agent's own choice."
+          },
+          "harnessId": {
+            "type": "string",
+            "description": "The registered runtime whose bypass is now on."
           }
         }
       },
@@ -11104,6 +12869,71 @@
         },
         "additionalProperties": false
       },
+      "TeamToolPermissions": {
+        "type": "object",
+        "description": "A team's default permissions: what the team's agents follow unless they\npick another source, resolved as a policy that owns its settings.",
+        "required": [
+          "teamId",
+          "policyId",
+          "kind",
+          "canEdit",
+          "version",
+          "restricted",
+          "defaults",
+          "rules",
+          "groups"
+        ],
+        "properties": {
+          "canEdit": {
+            "type": "boolean",
+            "description": "The caller may change and reset them: a team admin or owner, signed\nin to Macro."
+          },
+          "defaults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionDefault"
+            },
+            "description": "Each action's default, in display order."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionGroup"
+            },
+            "description": "Every catalog group with an operation, with the actions it has\noperations for."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ToolPermissionPolicyKind",
+            "description": "Always `team`."
+          },
+          "policyId": {
+            "$ref": "#/components/schemas/ToolPermissionPolicyId",
+            "description": "The policy's stable id, to follow."
+          },
+          "restricted": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many operations are not always allowed.",
+            "minimum": 0
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionRule"
+            },
+            "description": "The saved settings, hidden ones included."
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team."
+          },
+          "version": {
+            "type": "string",
+            "description": "The registry version the resolution used."
+          }
+        }
+      },
       "TightenToolPermissionsResponse": {
         "type": "object",
         "description": "The result of a tightening.",
@@ -11137,15 +12967,26 @@
       "ToolPermissionAction": {
         "type": "object",
         "description": "One action of a group, resolved.",
-        "required": ["action", "state", "origin", "tools", "overrides"],
+        "required": [
+          "action",
+          "state",
+          "origin",
+          "exception",
+          "tools",
+          "overrides"
+        ],
         "properties": {
           "action": {
             "$ref": "#/components/schemas/PermissionAction",
             "description": "The action."
           },
+          "exception": {
+            "type": "boolean",
+            "description": "This policy has an exception saved for it (in `rules`), even when\nits state equals the default."
+          },
           "origin": {
             "$ref": "#/components/schemas/ToolPermissionOrigin",
-            "description": "`group_action`, `default` or `session`."
+            "description": "`group_action` (its exception), `action` (the action's default),\n`default` (nothing saved: always) or `session`."
           },
           "overrides": {
             "type": "array",
@@ -11266,7 +13107,7 @@
       },
       "ToolPermissionChange": {
         "type": "object",
-        "description": "One requested change. `state: None` removes the setting: a tool falls back\nto its group's action, a group's action to always. `always` on a group's\naction removes it too, since that is its default.",
+        "description": "One requested change. `state: None` removes the setting: a tool falls back\nto its group's action, a group's action to the action's default, a default\nto always. `always` on a default removes it too, since that is what no\ndefault means; a person's `always` on a group's action is kept, as an\nexplicit exception.",
         "required": ["target"],
         "properties": {
           "state": {
@@ -11302,6 +13143,25 @@
         },
         "additionalProperties": false
       },
+      "ToolPermissionDefault": {
+        "type": "object",
+        "description": "One action's default, resolved.",
+        "required": ["action", "state", "origin"],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PermissionAction",
+            "description": "The action."
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ToolPermissionOrigin",
+            "description": "`action` (a saved default), `default` (none: always) or `session`."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ToolPermissionState",
+            "description": "The state of every group's action that has no exception."
+          }
+        }
+      },
       "ToolPermissionError": {
         "type": "object",
         "description": "Why a request was refused.",
@@ -11309,7 +13169,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "`invalid`, `unknown_target`, `forbidden`, `needs_person`, `not_found`,\n`would_loosen` or `internal`."
+            "description": "`invalid`, `unknown_target`, `forbidden`, `needs_person`, `not_found`,\n`would_loosen`, `follows_source`, `source_cycle`, `source_too_deep`,\n`source_not_allowed` or `internal`."
           },
           "message": {
             "type": "string",
@@ -11320,7 +13180,18 @@
             "items": {
               "$ref": "#/components/schemas/LoosenedOperation"
             },
-            "description": "For `would_loosen`: the operations the change would have loosened."
+            "description": "For `would_loosen` and `follows_source`: the operations the change\nwould have loosened."
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionPolicyId",
+                "description": "For `follows_source`: the policy the agent follows."
+              }
+            ]
           },
           "targets": {
             "type": ["array", "null"],
@@ -11341,7 +13212,7 @@
             "items": {
               "$ref": "#/components/schemas/ToolPermissionAction"
             },
-            "description": "All five actions, in display order."
+            "description": "The actions it has operations for, in display order."
           },
           "group": {
             "type": "string",
@@ -11352,7 +13223,14 @@
       "ToolPermissionOrigin": {
         "type": "string",
         "description": "Where an effective state comes from.",
-        "enum": ["tool", "group_action", "default", "session"]
+        "enum": [
+          "tool",
+          "group_action",
+          "default",
+          "action",
+          "session",
+          "source"
+        ]
       },
       "ToolPermissionOverride": {
         "type": "object",
@@ -11389,7 +13267,7 @@
       "ToolPermissionPolicyKind": {
         "type": "string",
         "description": "Whether the permissions are an owned agent's or the caller's own for a\nbuilt-in persona.",
-        "enum": ["agent", "persona"]
+        "enum": ["agent", "persona", "team"]
       },
       "ToolPermissionRule": {
         "type": "object",
@@ -11415,6 +13293,261 @@
           }
         }
       },
+      "ToolPermissionSource": {
+        "type": "object",
+        "description": "The policy a follower follows, as its view shows it.",
+        "required": ["status", "inScope", "canEdit", "via"],
+        "properties": {
+          "agent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionSourceAgent",
+                "description": "Its agent (or persona); absent for a team's default and once it was\nlost."
+              }
+            ]
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "The caller may edit the source itself (through its own permissions)."
+          },
+          "inScope": {
+            "type": "boolean",
+            "description": "The follower may still follow it: false once the follower's or the\nsource's owner changed so that it would not be offered now. Nothing\nloosens; its editors should pick a source or detach."
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionPolicyKind",
+                "description": "Whose it is; absent once it was lost."
+              }
+            ]
+          },
+          "policyId": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionPolicyId",
+                "description": "The source's policy id; `null` once it was lost."
+              }
+            ]
+          },
+          "scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionSourceScope",
+                "description": "Whose it is, for the picker's badge; absent once it was lost."
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ToolPermissionSourceStatus",
+            "description": "Whether it still applies as itself."
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionSourceTeam",
+                "description": "The team, for a team's default."
+              }
+            ]
+          },
+          "via": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionSourceVia"
+            },
+            "description": "The rest of the chain past the source, toward its root."
+          }
+        }
+      },
+      "ToolPermissionSourceAgent": {
+        "type": "object",
+        "description": "The agent a source policy belongs to (for a built-in persona, the\npersona), as a person recognizes it.",
+        "required": ["id", "name", "deleted"],
+        "properties": {
+          "avatarUrl": {
+            "type": ["string", "null"],
+            "description": "Its picture."
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "It was deleted: its policy still applies, and nobody can edit it."
+          },
+          "handle": {
+            "type": ["string", "null"],
+            "description": "Its handle; absent once it is deleted."
+          },
+          "id": {
+            "$ref": "#/components/schemas/BotId",
+            "description": "The agent's (or persona's) id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          }
+        }
+      },
+      "ToolPermissionSourceCandidate": {
+        "type": "object",
+        "description": "A policy the picker offers as a source.",
+        "required": ["policyId", "kind", "scope", "current"],
+        "properties": {
+          "agent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionSourceAgent",
+                "description": "Its agent (or persona); absent for a team's default."
+              }
+            ]
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The agent follows it now."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ToolPermissionPolicyKind",
+            "description": "Whose it is."
+          },
+          "policyId": {
+            "$ref": "#/components/schemas/ToolPermissionPolicyId",
+            "description": "Its policy id, to set as the source."
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ToolPermissionSourceScope",
+            "description": "Whose it is, for the badge."
+          },
+          "team": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionSourceTeam",
+                "description": "The team, for a team's default."
+              }
+            ]
+          },
+          "unavailable": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPermissionSourceUnavailable",
+                "description": "Why it can't be picked, when it can't."
+              }
+            ]
+          }
+        }
+      },
+      "ToolPermissionSourceCandidates": {
+        "type": "object",
+        "description": "The sources the picker offers: the person's own Macro first, then team\ndefaults, then agents.",
+        "required": ["candidates"],
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolPermissionSourceCandidate"
+            },
+            "description": "The candidates, in display order."
+          }
+        }
+      },
+      "ToolPermissionSourceScope": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A person's own.",
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["personal"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A team's.",
+            "required": ["teamId", "kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["team"]
+              },
+              "teamId": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The team."
+              },
+              "teamName": {
+                "type": ["string", "null"],
+                "description": "Its name, when it could be read."
+              }
+            }
+          }
+        ],
+        "description": "Whose a source policy is: a person's own (their Macro, their private\nagents) or a team's."
+      },
+      "ToolPermissionSourceStatus": {
+        "type": "string",
+        "description": "Whether a followed source still applies as itself.",
+        "enum": ["live", "deleted", "lost"]
+      },
+      "ToolPermissionSourceTeam": {
+        "type": "object",
+        "description": "A team, as a person recognizes it.",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The team."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          }
+        }
+      },
+      "ToolPermissionSourceUnavailable": {
+        "type": "string",
+        "description": "Why a candidate source can't be picked.",
+        "enum": ["cycle", "too_deep"]
+      },
+      "ToolPermissionSourceVia": {
+        "type": "object",
+        "description": "One more policy along a chain: \"Scout follows Macro\".",
+        "required": ["name"],
+        "properties": {
+          "handle": {
+            "type": ["string", "null"],
+            "description": "Its handle, when known."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          }
+        }
+      },
       "ToolPermissionState": {
         "type": "string",
         "description": "How an operation may be called. Ordered from most to least permissive, so\n`max` is the more restrictive of two states.",
@@ -11424,8 +13557,24 @@
         "oneOf": [
           {
             "type": "object",
+            "title": "ActionTarget",
+            "description": "The default of `action`: every group's, unless the group has an\nexception. Stored only when it is not always.",
+            "required": ["action", "kind"],
+            "properties": {
+              "action": {
+                "$ref": "#/components/schemas/PermissionAction",
+                "description": "The action."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["action"]
+              }
+            }
+          },
+          {
+            "type": "object",
             "title": "GroupActionTarget",
-            "description": "Every operation of `group` whose action is `action`.",
+            "description": "An exception to the action's default: every operation of `group`\nwhose action is `action`.",
             "required": ["group", "action", "kind"],
             "properties": {
               "action": {
@@ -11463,7 +13612,23 @@
             }
           }
         ],
-        "description": "What a stored setting applies to: every operation of a group's action, or\none operation."
+        "description": "What a stored setting applies to: an action's default, one group's\naction (an exception to the default), or one operation."
+      },
+      "ToolSelection": {
+        "type": "object",
+        "description": "One SDK operation.",
+        "required": ["service", "operation"],
+        "properties": {
+          "operation": {
+            "type": "string",
+            "description": "The raw operationId, as a refusal names it."
+          },
+          "service": {
+            "type": "string",
+            "description": "The SDK's spec name, such as `email`."
+          }
+        },
+        "additionalProperties": false
       },
       "TriggerOrigin": {
         "oneOf": [
@@ -11745,6 +13910,35 @@
           }
         }
       },
+      "UserExecutionReceipt": {
+        "type": "object",
+        "description": "Outcome returned to the caller without a saved execution journal.",
+        "required": ["status", "activity", "activityTruncated"],
+        "properties": {
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutionActivity"
+            },
+            "description": "Observed SDK operations, without arguments or responses."
+          },
+          "activityTruncated": {
+            "type": "boolean",
+            "description": "More SDK operations ran than the activity list records."
+          },
+          "error": {
+            "type": ["string", "null"],
+            "description": "Safe failure text, when execution did not succeed."
+          },
+          "result": {
+            "description": "Only the value explicitly returned by the program."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExecutionStatus",
+            "description": "How the program ended."
+          }
+        }
+      },
       "Voice": {
         "type": "object",
         "description": "One voice of the provider's catalog.",
@@ -11775,6 +13969,557 @@
               "type": "string"
             },
             "description": "The provider's gender and character tags."
+          }
+        }
+      },
+      "WakeEffect": {
+        "type": "object",
+        "description": "Something a wake did that its system saw for itself.",
+        "required": ["kind"],
+        "properties": {
+          "id": {
+            "type": ["string", "null"],
+            "description": "Which one."
+          },
+          "kind": {
+            "type": "string",
+            "description": "What kind of effect, e.g. `pr_opened`."
+          },
+          "url": {
+            "type": ["string", "null"],
+            "description": "A link to it."
+          }
+        }
+      },
+      "WakeEndStatus": {
+        "type": "string",
+        "description": "How a wake ended, apart from what came of it.",
+        "enum": ["ok", "failed", "timeout", "cancelled"]
+      },
+      "WakeFailure": {
+        "type": "object",
+        "description": "What went wrong.",
+        "required": ["type", "message"],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "What happened."
+          },
+          "type": {
+            "type": "string",
+            "description": "A low-cardinality name, e.g. `timeout`."
+          }
+        }
+      },
+      "WakeOutcome": {
+        "type": "object",
+        "description": "What came of a wake, and how that is known.",
+        "required": ["name", "source", "check"],
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/WakeOutcomeCheck",
+            "description": "How the report held up."
+          },
+          "name": {
+            "type": "string",
+            "description": "One of the system's declared outcomes, or `unclassified`."
+          },
+          "observed": {
+            "type": ["string", "null"],
+            "description": "What the effects alone imply."
+          },
+          "reported": {
+            "type": ["string", "null"],
+            "description": "What the agent reported."
+          },
+          "source": {
+            "$ref": "#/components/schemas/WakeOutcomeSource",
+            "description": "Where `name` came from."
+          },
+          "summary": {
+            "type": ["string", "null"],
+            "description": "The agent's one line on what it did."
+          }
+        }
+      },
+      "WakeOutcomeCheck": {
+        "type": "string",
+        "description": "How the agent's report held up against the effects.",
+        "enum": ["confirmed", "unverifiable", "contradicted", "not_reported"]
+      },
+      "WakeOutcomeSource": {
+        "type": "string",
+        "description": "Where an outcome's name came from.",
+        "enum": ["reported", "observed", "none"]
+      },
+      "WakeParent": {
+        "type": "object",
+        "description": "The wake, and its system, that started this one.",
+        "properties": {
+          "system": {
+            "type": ["string", "null"],
+            "description": "The parent wake's system."
+          },
+          "wake": {
+            "type": ["string", "null"],
+            "description": "The parent wake's id."
+          }
+        }
+      },
+      "WakePhase": {
+        "type": "string",
+        "description": "The phase of a record: how far the wake had got when it was written.",
+        "enum": ["start", "session", "end"]
+      },
+      "WakeRecord": {
+        "type": "object",
+        "description": "One wake record, version 1, as a muppet system sends it.",
+        "required": [
+          "v",
+          "phase",
+          "system",
+          "wake",
+          "trace",
+          "trigger",
+          "startedAt"
+        ],
+        "properties": {
+          "durationMs": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "How long it ran."
+          },
+          "effects": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/WakeEffect"
+            },
+            "description": "What the system saw it do."
+          },
+          "endedAt": {
+            "type": ["string", "null"],
+            "description": "When it ended, ISO 8601 in UTC. This and the fields below come with\nthe `end` record only."
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WakeFailure",
+                "description": "What went wrong, when it did."
+              }
+            ]
+          },
+          "operation": {
+            "type": ["string", "null"],
+            "description": "`invoke_workflow` when no model was woken."
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WakeOutcome",
+                "description": "What came of it."
+              }
+            ]
+          },
+          "parent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WakeParent",
+                "description": "What started it."
+              }
+            ]
+          },
+          "phase": {
+            "$ref": "#/components/schemas/WakePhase",
+            "description": "`start`, `session`, or `end`."
+          },
+          "session": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WakeSession",
+                "description": "The model session it ran as."
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "ISO 8601 in UTC, to the millisecond."
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WakeEndStatus",
+                "description": "How it ended."
+              }
+            ]
+          },
+          "system": {
+            "type": "string",
+            "description": "The system that woke its agent, e.g. `pr-factory`."
+          },
+          "terminal": {
+            "type": ["string", "null"],
+            "description": "The Herdr terminal it ran in."
+          },
+          "trace": {
+            "$ref": "#/components/schemas/WakeTraceIds",
+            "description": "Where the wake sits in a trace."
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/WakeTrigger",
+            "description": "What woke it."
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WakeUsage",
+                "description": "What it used."
+              }
+            ]
+          },
+          "v": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The format version; always 1.",
+            "minimum": 0
+          },
+          "wake": {
+            "type": "string",
+            "description": "This wake's id, unique within the agent."
+          }
+        }
+      },
+      "WakeSession": {
+        "type": "object",
+        "description": "The model session a wake ran as.",
+        "required": ["agent"],
+        "properties": {
+          "agent": {
+            "type": "string",
+            "description": "What ran it, e.g. `claude` or `codex`."
+          },
+          "id": {
+            "type": ["string", "null"],
+            "description": "Claude Code's session id, Codex's conversation id."
+          },
+          "model": {
+            "type": ["string", "null"],
+            "description": "The model."
+          },
+          "provider": {
+            "type": ["string", "null"],
+            "description": "Who serves the model, e.g. `anthropic`."
+          }
+        }
+      },
+      "WakeTrace": {
+        "type": "object",
+        "description": "A wake's model session from end to end.",
+        "required": [
+          "v",
+          "source",
+          "sessionId",
+          "startedAt",
+          "endedAt",
+          "live",
+          "spans"
+        ],
+        "properties": {
+          "costUsd": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "What the session cost, when known."
+          },
+          "endedAt": {
+            "type": "string",
+            "description": "The transcript's last instant."
+          },
+          "live": {
+            "type": "boolean",
+            "description": "Whether the session was still being written when this was uploaded."
+          },
+          "model": {
+            "type": ["string", "null"],
+            "description": "The model."
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "The model session's id."
+          },
+          "source": {
+            "$ref": "#/components/schemas/WakeTraceSource",
+            "description": "Which program wrote the transcript."
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WakeTraceSpan"
+            },
+            "description": "The timeline."
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "The transcript's first instant."
+          },
+          "title": {
+            "type": ["string", "null"],
+            "description": "The title Claude Code gave the session."
+          },
+          "v": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The format version; always 1.",
+            "minimum": 0
+          }
+        }
+      },
+      "WakeTraceIds": {
+        "type": "object",
+        "description": "Where the wake sits in an OpenTelemetry trace, as lower-case hex.",
+        "required": ["traceId", "spanId"],
+        "properties": {
+          "parentSpanId": {
+            "type": ["string", "null"],
+            "description": "The span of what started it, if anything."
+          },
+          "spanId": {
+            "type": "string",
+            "description": "16 hex characters."
+          },
+          "traceId": {
+            "type": "string",
+            "description": "32 hex characters."
+          }
+        }
+      },
+      "WakeTraceSource": {
+        "type": "string",
+        "description": "Which program wrote the transcript the trace was parsed from.",
+        "enum": ["claude", "codex"]
+      },
+      "WakeTraceSpan": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The prompt, or anything said to the session after it.",
+            "required": ["at", "text", "kind"],
+            "properties": {
+              "at": {
+                "type": "string",
+                "description": "When it was said."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["user"]
+              },
+              "text": {
+                "type": "string",
+                "description": "What was said."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "One model response.",
+            "required": [
+              "index",
+              "at",
+              "end",
+              "text",
+              "thinking",
+              "tokens",
+              "kind"
+            ],
+            "properties": {
+              "at": {
+                "type": "string",
+                "description": "When it began."
+              },
+              "end": {
+                "type": "string",
+                "description": "When it ended."
+              },
+              "index": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Its place among the turns, from 0.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["turn"]
+              },
+              "model": {
+                "type": ["string", "null"],
+                "description": "The model that answered."
+              },
+              "text": {
+                "type": "string",
+                "description": "What it said."
+              },
+              "thinking": {
+                "type": "string",
+                "description": "What it thought."
+              },
+              "tokens": {
+                "$ref": "#/components/schemas/WakeTraceTokens",
+                "description": "What it used."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "One tool call.",
+            "required": ["id", "turn", "at", "name", "input", "error", "kind"],
+            "properties": {
+              "at": {
+                "type": "string",
+                "description": "When it was called."
+              },
+              "end": {
+                "type": ["string", "null"],
+                "description": "When it returned; absent while it runs."
+              },
+              "error": {
+                "type": "boolean",
+                "description": "Whether it failed."
+              },
+              "id": {
+                "type": "string",
+                "description": "The tool call's id."
+              },
+              "input": {
+                "type": "object",
+                "description": "Its input, as the model gave it."
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["tool"]
+              },
+              "name": {
+                "type": "string",
+                "description": "The tool."
+              },
+              "result": {
+                "type": ["string", "null"],
+                "description": "Its result as text; absent while it runs."
+              },
+              "turn": {
+                "type": "integer",
+                "format": "int32",
+                "description": "The index of the turn that called it.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "One step on a trace's timeline. Instants are ISO 8601."
+      },
+      "WakeTraceTokens": {
+        "type": "object",
+        "description": "Tokens one model turn used.",
+        "required": ["input", "output", "cacheRead", "cacheWrite"],
+        "properties": {
+          "cacheRead": {
+            "type": "number",
+            "format": "double",
+            "description": "Input tokens read from the cache."
+          },
+          "cacheWrite": {
+            "type": "number",
+            "format": "double",
+            "description": "Input tokens written to the cache."
+          },
+          "input": {
+            "type": "number",
+            "format": "double",
+            "description": "Input tokens."
+          },
+          "output": {
+            "type": "number",
+            "format": "double",
+            "description": "Output tokens."
+          }
+        }
+      },
+      "WakeTrigger": {
+        "type": "object",
+        "description": "What woke the agent.",
+        "required": ["kind", "source", "ids"],
+        "properties": {
+          "ids": {
+            "type": "object",
+            "description": "The ids of what it is about, by what they identify, e.g. `pr`.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WakeTriggerKind",
+            "description": "What kind of thing woke it."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "What within the source, when it has a name."
+          },
+          "source": {
+            "type": "string",
+            "description": "The event source that fired, as the behavior names it."
+          },
+          "summary": {
+            "type": ["string", "null"],
+            "description": "One line a person reads."
+          }
+        }
+      },
+      "WakeTriggerKind": {
+        "type": "string",
+        "description": "What kind of thing woke the agent.",
+        "enum": ["schedule", "message", "event", "job", "manual"]
+      },
+      "WakeUsage": {
+        "type": "object",
+        "description": "What the wake used.",
+        "properties": {
+          "costUsd": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "Cost in US dollars, when known."
+          },
+          "inputTokens": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "Input tokens."
+          },
+          "outputTokens": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "Output tokens."
+          },
+          "turns": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "Model turns."
           }
         }
       },
@@ -11874,6 +14619,10 @@
     {
       "name": "agent-mode-choice",
       "description": "Whether a composer prompt goes to a chat or a coding agent"
+    },
+    {
+      "name": "documents",
+      "description": "Programs embedded in documents, run as the viewer"
     },
     {
       "name": "computers",

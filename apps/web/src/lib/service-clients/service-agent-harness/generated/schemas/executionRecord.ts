@@ -9,9 +9,10 @@ import type { ExecutionActivity } from './executionActivity';
 import type { ExecutionId } from './executionId';
 import type { ExecutionRecordActingAs } from './executionRecordActingAs';
 import type { ExecutionRecordError } from './executionRecordError';
+import type { ExecutionRecordJob } from './executionRecordJob';
+import type { ExecutionRecordModule } from './executionRecordModule';
 import type { ExecutionRecordPermission } from './executionRecordPermission';
 import type { ExecutionRecordSdkFingerprint } from './executionRecordSdkFingerprint';
-import type { ExecutionRecordJob } from './executionRecordJob';
 import type { ExecutionRecordTurnId } from './executionRecordTurnId';
 import type { ExecutionStatus } from './executionStatus';
 import type { ProgramLanguage } from './programLanguage';
@@ -33,15 +34,17 @@ export interface ExecutionRecord {
   error?: ExecutionRecordError;
   /** Execution identity. */
   executionId: ExecutionId;
+  job?: ExecutionRecordJob;
   /** The language `source` is written in; historical records are JavaScript.
 JavaScript, the default, is left out, so records of sessions without
 OCaml serialize as they did before languages. */
   language?: ProgramLanguage;
+  /** A JS tools program's TypeScript module, read with `get` and `call`;
+absent for every other program, so their records read as before. */
+  module?: ExecutionRecordModule;
   permission?: ExecutionRecordPermission;
-  job?: ExecutionRecordJob;
   /** JSON returned by the program, if successful. */
   result?: unknown;
-  /** The submitted TypeScript module. */
   /** For an OCaml program, the fingerprint of the OCaml SDK bundle it ran
 against (SDK version plus a hash of its interfaces). */
   sdkFingerprint?: ExecutionRecordSdkFingerprint;

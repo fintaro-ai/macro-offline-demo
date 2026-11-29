@@ -18,8 +18,8 @@ import type { MessageParent } from './messageParent';
 import type { MessageThreadId } from './messageThreadId';
 import type { MessageTriggeredBy } from './messageTriggeredBy';
 import type { MessageTriggeredVia } from './messageTriggeredVia';
-import type { MessageVisibility } from './messageVisibility';
 import type { MessageTriggeredViaKind } from './messageTriggeredViaKind';
+import type { MessageVisibility } from './messageVisibility';
 import type { SimpleMention } from './simpleMention';
 
 /**
