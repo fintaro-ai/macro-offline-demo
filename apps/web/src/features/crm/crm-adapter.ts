@@ -1,4 +1,5 @@
 import { propertyValueLabel } from '@app/features/activity/queries/property-value';
+import { openChatWithAgent } from '@app/features/chat/ChatWithAgentButton';
 import { useCreateContext } from '@app/features/command/context/create-context';
 import {
   useCrmCompanyPickerSearch,
@@ -293,6 +294,8 @@ export function createAppCrmContext(): CrmContext {
     createNavigation: createAppCrmNavigation,
     EmailThreadMention,
     copyRecordLink: copyCrmRecordLink,
+    askMacro: (record) =>
+      fireAndForget(openChatWithAgent(record), 'crm-ask-macro'),
     copyViewLink: copyCrmViewLink,
     copyPipelineLink: copyCrmPipelineLink,
     listsEnabled() {
