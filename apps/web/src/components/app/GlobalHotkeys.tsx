@@ -566,58 +566,6 @@ export default function GlobalShortcuts() {
     });
   });
 
-  const setPreferredLightScope = registerHotkey({
-    scopeId: 'global',
-    description: () => t('commands.setDefaultLightTheme'),
-    keyDownHandler: () => {
-      return true;
-    },
-    activateCommandScope: true,
-    runWithInputFocused: true,
-  });
-
-  themes().forEach((theme) => {
-    registerHotkey({
-      scopeId: setPreferredLightScope.commandScopeId,
-      description: `${theme.name}`,
-      keyDownHandler: () => {
-        setLightModeTheme(theme.id);
-        analytics.track('theme_changed', { themeId: theme.id });
-        return true;
-      },
-      runWithInputFocused: true,
-      displayComponent: () => <ThemeDisplay theme={theme} />,
-      onHighlight: () => previewTheme(theme.id),
-      onHighlightEnd: scheduleThemePreviewEnd,
-    });
-  });
-
-  const setPreferredDarkScope = registerHotkey({
-    scopeId: 'global',
-    description: () => t('commands.setDefaultDarkTheme'),
-    keyDownHandler: () => {
-      return true;
-    },
-    activateCommandScope: true,
-    runWithInputFocused: true,
-  });
-
-  themes().forEach((theme) => {
-    registerHotkey({
-      scopeId: setPreferredDarkScope.commandScopeId,
-      description: `${theme.name}`,
-      keyDownHandler: () => {
-        setDarkModeTheme(theme.id);
-        analytics.track('theme_changed', { themeId: theme.id });
-        return true;
-      },
-      runWithInputFocused: true,
-      displayComponent: () => <ThemeDisplay theme={theme} />,
-      onHighlight: () => previewTheme(theme.id),
-      onHighlightEnd: scheduleThemePreviewEnd,
-    });
-  });
-
   registerHotkey({
     scopeId: 'global',
     description: () =>
