@@ -1,6 +1,7 @@
 import { fireAndForget } from '@core/util/fireAndForget';
+import { isEditableInput } from '@core/util/isEditableInput';
 import { ActionDialogShell, Button } from '@ui';
-import { createSignal, type Ref, Show } from 'solid-js';
+import { createSignal, onCleanup, onMount, type Ref, Show } from 'solid-js';
 import { BulkDeleteFailure } from '../queries/bulk-delete-result';
 import { createBulkDeleteDssItemsMutation } from '../queries/dss';
 import type { EntityData } from '../types/entity';
@@ -11,6 +12,16 @@ export type PartialDeleteHandler = (
   deleted: EntityData[],
   remaining: EntityData[]
 ) => void;
+
+/** Move focus to Delete when the confirmation opens, so Enter confirms it. */
+export function focusDeleteConfirmation(event: Event) {
+  const content = event.currentTarget;
+  if (!(content instanceof HTMLElement)) return;
+  const confirm = content.querySelector<HTMLElement>('[data-confirm-delete]');
+  if (!confirm) return;
+  event.preventDefault();
+  confirm.focus();
+}
 
 export const BulkDeleteView = (props: {
   entities: EntityData[];
@@ -73,6 +84,23 @@ export const BulkDeleteView = (props: {
     }
   };
 
+  // Enter confirms before list hotkeys, which listen on document. Escape still
+  // dismisses, and a focused control keeps Space and click. Text entry is left alone.
+  onMount(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || event.repeat || event.isComposing) return;
+      if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey)
+        return;
+      if (event.target instanceof Element && isEditableInput(event.target))
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      fireAndForget(handleDelete(), 'bulk-delete');
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    onCleanup(() => window.removeEventListener('keydown', onKeyDown, true));
+  });
+
   return (
     <>
       <ActionDialogShell.Body>
@@ -104,6 +132,8 @@ export const BulkDeleteView = (props: {
         </Button>
         <Button
           ref={props.deleteButtonRef}
+          type="button"
+          data-confirm-delete=""
           variant="secondary"
           loading={deleting()}
           // Delete takes focus when the dialog opens, so an Enter held down to
