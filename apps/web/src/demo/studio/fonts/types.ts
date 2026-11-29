@@ -1,0 +1,47 @@
+/** One woff2 file of a bundled family: one subset in one style. */
+export type BundledFontFile = {
+  /** File name inside `fonts/<id>/`. */
+  file: string;
+  subset: 'latin' | 'latin-ext';
+  style: 'normal' | 'italic';
+  /** CSS `font-weight` descriptor: a range (`'200 800'`) for variable files. */
+  weight: string;
+  unicodeRange: string;
+};
+
+export type BundledFontCategory = 'sans-serif' | 'serif' | 'monospace';
+
+export type BundledFontRole = 'heading' | 'body' | 'mono';
+
+/**
+ * A font the studio can apply without the network. `provider: 'studio'`
+ * families ship their files in `fonts/<id>/`; `provider: 'app'` families are
+ * the faces the app already loads globally (`@fontsource-variable/*` in
+ * `src/index.tsx`), so they need no `@font-face` of their own.
+ */
+export type BundledFont = {
+  /** Directory slug; also the id a kit's `FontRef.fileIds` names. */
+  id: string;
+  /** Display name, e.g. `Plus Jakarta Sans`. */
+  family: string;
+  /** The CSS family name to put in `font-family` (and `FontRef.family`). */
+  cssFamily: string;
+  provider: 'studio' | 'app';
+  category: BundledFontCategory;
+  /** Where the family suits a kit; pickers list it under these roles. */
+  roles: readonly BundledFontRole[];
+  variable: boolean;
+  /** Variation axes kept in the files (`wght`, and `opsz` for display faces). */
+  axes: readonly string[];
+  weightRange: readonly [number, number];
+  /** The 100-steps available (every step inside the range for variable files). */
+  weights: readonly number[];
+  italic: boolean;
+  files: readonly BundledFontFile[];
+  /** The npm package that loads an `app` family. */
+  package?: string;
+  designers: readonly string[];
+  license: { spdx: 'OFL-1.1'; file: 'OFL.txt'; copyright: string };
+  /** Other names sites use for this family (`Source Sans Pro`, `Inter var`). */
+  aliases: readonly string[];
+};
