@@ -15,6 +15,7 @@ use super::connection::ConnectionSourceError;
 use super::inbox_sync::build_notification_recipients;
 use super::lifecycle::InboxLifecycleError;
 use crate::domain::events::{EmailMacroEvent, LinkReauthRequiredMetadata};
+use crate::domain::notification_events::EmailEventBroker as _;
 use anyhow::{Context, anyhow};
 use email_types::service::link::Link;
 use email_types::service::pubsub::LinkManagerMessage;
@@ -154,7 +155,7 @@ where
         // transition, so the event stays edge-triggered.
         let _ = self
             .broker
-            .send_event(&EmailMacroEvent::link_reauth_required(
+            .send_email_event(&EmailMacroEvent::link_reauth_required(
                 LinkReauthRequiredMetadata {
                     link_id: link.id,
                     owner: link.macro_id.clone(),
