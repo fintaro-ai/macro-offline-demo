@@ -20,7 +20,11 @@ const NativeEventSource = window.EventSource;
 const nativeSendBeacon = navigator.sendBeacon?.bind(navigator);
 
 function withAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) return Promise.reject(signal.reason);
+  if (signal.aborted) {
+    // The work rejects too (the router checks the signal); nobody awaits it.
+    work.catch(() => undefined);
+    return Promise.reject(signal.reason);
+  }
   return new Promise<T>((resolve, reject) => {
     const abort = () => reject(signal.reason);
     signal.addEventListener('abort', abort, { once: true });
@@ -37,10 +41,58 @@ function withAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
+const STREAMING_TYPES = /^(text\/event-stream|application\/x-ndjson)\b/;
+
+/**
+ * A streamed body (`sse`, `ndjson`) that errors with the abort reason when
+ * the request's signal aborts, as a network body does: "Stop generating"
+ * aborts the fetch, and the stream must stop with it.
+ */
+function abortableBody(response: Response, signal: AbortSignal): Response {
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!response.body || !STREAMING_TYPES.test(contentType)) return response;
+  const reader = response.body.getReader();
+  let onAbort = () => {};
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      onAbort = () => {
+        try {
+          controller.error(signal.reason);
+        } catch {
+          // Already closed.
+        }
+        reader.cancel(signal.reason).catch(() => undefined);
+      };
+      if (signal.aborted) onAbort();
+      else signal.addEventListener('abort', onAbort, { once: true });
+    },
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (signal.aborted) return;
+      if (done) {
+        signal.removeEventListener('abort', onAbort);
+        controller.close();
+      } else {
+        controller.enqueue(value);
+      }
+    },
+    cancel(reason) {
+      signal.removeEventListener('abort', onAbort);
+      return reader.cancel(reason);
+    },
+  });
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 /** Answers a demo or third-party request in the page. */
 export async function fetchInPage(request: Request): Promise<Response> {
-  const response = await trackDemoWork(
-    withAbort(handleDemoRequest(request), request.signal)
+  const response = abortableBody(
+    await trackDemoWork(withAbort(handleDemoRequest(request), request.signal)),
+    request.signal
   );
   // A constructed Response has an empty url; callers read it like a fetched
   // one. Configurable, as on a native response: the app's response observers
@@ -170,11 +222,11 @@ class DemoXMLHttpRequest extends NativeXMLHttpRequest {
   }
 }
 
-function progress(type: string, loaded = 0): ProgressEvent {
+function progress(type: string, loaded = 0, total = loaded): ProgressEvent {
   return new ProgressEvent(type, {
     lengthComputable: true,
     loaded,
-    total: loaded,
+    total,
   });
 }
 
@@ -194,8 +246,17 @@ async function sendInPage(
     credentials: xhr.withCredentials ? 'include' : 'same-origin',
   });
 
+  // Upload events fire only for a request body, as on the network.
+  const uploadSize =
+    hasBody && requestBody !== undefined
+      ? (await request.clone().arrayBuffer()).byteLength
+      : undefined;
+  if (state.aborted) return;
+
   xhr.dispatchEvent(progress('loadstart'));
-  xhr.upload.dispatchEvent(progress('loadstart'));
+  if (uploadSize !== undefined) {
+    xhr.upload.dispatchEvent(progress('loadstart', 0, uploadSize));
+  }
 
   let response: Response;
   try {
@@ -211,9 +272,11 @@ async function sendInPage(
   }
 
   // Uploads finish at once: report them complete before the response.
-  xhr.upload.dispatchEvent(progress('progress', 1));
-  xhr.upload.dispatchEvent(progress('load', 1));
-  xhr.upload.dispatchEvent(progress('loadend', 1));
+  if (uploadSize !== undefined) {
+    for (const type of ['progress', 'load', 'loadend']) {
+      xhr.upload.dispatchEvent(progress(type, uploadSize, uploadSize));
+    }
+  }
 
   const buffer = await response.arrayBuffer();
   if (state.aborted) return;

@@ -305,6 +305,7 @@ export class DemoEventSource extends EventTarget {
 
   #readyState = 0;
   readonly #abort = new AbortController();
+  #reader: ReadableStreamDefaultReader<string> | undefined;
 
   constructor(url: string | URL, init?: EventSourceInit) {
     super();
@@ -326,6 +327,8 @@ export class DemoEventSource extends EventTarget {
   close(): void {
     this.#readyState = DemoEventSource.CLOSED;
     this.#abort.abort();
+    // Stops the route's stream too: an endless `sse(...)` would run on.
+    this.#reader?.cancel().catch(() => undefined);
   }
 
   async #connect(): Promise<void> {
@@ -347,6 +350,7 @@ export class DemoEventSource extends EventTarget {
     const reader = response.body
       .pipeThrough(new TextDecoderStream())
       .getReader();
+    this.#reader = reader;
     let buffer = '';
     for (;;) {
       const { value, done } = await reader.read();
