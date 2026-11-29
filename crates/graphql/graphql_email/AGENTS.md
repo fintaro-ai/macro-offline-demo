@@ -16,6 +16,8 @@ types, the `EmailThread` edge resolvers, and draft mutations.
   (a request without one can't send).
 - `src/mutation.rs`: `GraphqlEmailMutation` (save/delete draft, mark seen/unread,
   update label).
+- `src/mutation/folders.rs`: bounded Spam and Trash writes with per-thread
+  acknowledgements and a nullable primary-backed Mail row.
 - `src/loaders.rs`: DataLoader batching for thread metadata, mail projection,
   and content, keyed by thread/message id.
 - `src/user_query.rs` / `src/user_objects.rs`: viewer-scoped email settings
