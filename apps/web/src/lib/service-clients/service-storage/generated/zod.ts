@@ -12184,7 +12184,6 @@ export const createCrmPipelineWithFieldsBody = zod
       .optional()
       .describe(
         "Fields to add after the standard ones, or after a generic pipeline's Name."
-        "Fields to add after the standard ones, or after a generic pipeline's\nName."
       ),
     name: zod.string().describe('Its name.'),
     recordType: zod
@@ -12245,15 +12244,6 @@ export const createCrmPipelineWithFieldsResponse = zod
           ),
       })
       .describe('CRM-owned roles for columns in the reusable table.'),
-        "Its stages, first to last, replacing the team's default stages. A\ngeneric pipeline gets a Stage field only when these are given."
-      ),
-  })
-  .describe(
-    'A pipeline to create with its stages and fields, the way the\n`CreatePipeline` tool creates one.'
-  );
-
-export const createCrmPipelineWithFieldsResponse = zod
-  .object({
     createdAt: zod.iso.datetime({}).describe('Creation time.'),
     databaseId: zod.uuid().describe('Dedicated backing database.'),
     id: zod
@@ -50865,6 +50855,28 @@ export const getGithubPullRequestResponse = zod
           .describe('A check run associated with a GitHub pull request.')
       )
       .describe("The latest check runs on the pull request's head commit."),
+    closedAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('When GitHub closed the pull request, including merges.'),
+    closedBy: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            githubUserId: zod
+              .string()
+              .describe('The stable numeric GitHub user id, as a string.'),
+            login: zod
+              .string()
+              .nullish()
+              .describe("The user's GitHub login, when known."),
+          })
+          .describe(
+            'A GitHub user named on a pull request, such as an assignee.'
+          ),
+      ])
+      .optional(),
     comments: zod
       .array(
         zod
@@ -51040,6 +51052,28 @@ export const getGithubPullRequestResponse = zod
       .describe(
         "GitHub user ids linked to Macro users within the record's source, resolved at read time."
       ),
+    mergedAt: zod.iso
+      .datetime({})
+      .nullish()
+      .describe('When GitHub merged the pull request.'),
+    mergedBy: zod
+      .union([
+        zod.null(),
+        zod
+          .object({
+            githubUserId: zod
+              .string()
+              .describe('The stable numeric GitHub user id, as a string.'),
+            login: zod
+              .string()
+              .nullish()
+              .describe("The user's GitHub login, when known."),
+          })
+          .describe(
+            'A GitHub user named on a pull request, such as an assignee.'
+          ),
+      ])
+      .optional(),
     number: zod
       .number()
       .describe('The pull request number within its repository.'),
