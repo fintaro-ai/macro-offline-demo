@@ -422,8 +422,12 @@ network/resource-only Pulumi stacks; they do not host extra agent processes.
   `$mcp_tool_call` events (PostHog MCP analytics schema) in the background,
   with the user's team as the `team` group. At most 64 sends run at once
   (more are dropped) and each user's team is cached for 10 minutes.
-- `src/cognition/`: existing chat, completions, and integrations; the library
-  also exports their OpenAPI document.
+- `src/cognition/`: legacy chat reads, completions, and integrations; the
+  library also exports their OpenAPI document. Legacy AI chats are read-only:
+  `POST /stream/chat/message` answers 410 `chat_read_only` for every request,
+  before admission, and `POST /chats` and `POST /chats/{chat_id}/copy`
+  (`src/cognition/api/chats/retired.rs`, not in the OpenAPI spec) answer the
+  same body for stale clients.
   `src/cognition/service/integration_analytics.rs` sends PostHog
   `integration_connected` / `integration_disconnected` (`connection_type`
   `app` or `mcp_server`) from the `/connectors` routes' and callbacks' hooks
