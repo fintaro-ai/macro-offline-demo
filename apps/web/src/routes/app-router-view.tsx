@@ -131,6 +131,7 @@ import {
   channelsSplitRoute,
   codersRoute,
   companiesRoute,
+  connectionsRoute,
   contractSigningRoute,
   contractsRoute,
   crmItemRoute,
@@ -380,6 +381,11 @@ export function appRouteElements(): JSX.Element {
         />
         <Route
           definition={agentsRoute}
+          component={AgentsRouteView}
+          loading={AgentsViewSkeleton}
+        />
+        <Route
+          definition={connectionsRoute}
           component={AgentsRouteView}
           loading={AgentsViewSkeleton}
         />

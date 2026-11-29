@@ -170,6 +170,7 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
     const content = panel.handle.content();
     if (content.type !== 'component') return;
     if (content.id === 'routines') return 'routines';
+    if (content.id === 'connections') return 'connections';
     if (content.id === AGENTS_ARCHIVE_VIEW_ID) return 'archived';
   };
   const page = () => routedPage() ?? localPage();
@@ -219,7 +220,9 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
   );
   const dataMode = () => dataModeFor(selected() ? mode() : workspace.mode());
   const [mobileList, setMobileList] = createSignal(
-    routedPage() !== 'routines' && !props.route
+    routedPage() !== 'routines' &&
+      routedPage() !== 'connections' &&
+      !props.route
   );
   const persistedDraft = createPersistedComposerDraft(undefined, userId);
   const [search, setSearch] = createSignal('');
@@ -354,6 +357,18 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
       });
       return;
     }
+    if (next === 'connections') {
+      layout.openWithSplit(
+        { type: 'component', id: 'connections' },
+        {
+          handle: panel.handle,
+          activate: true,
+          search: {},
+          referredFrom: navigationSource,
+        }
+      );
+      return;
+    }
     if (next === 'routines') {
       layout.openWithSplit(routineContent(), {
         handle: panel.handle,
@@ -407,7 +422,9 @@ function AgentsWorkspace(props: { route?: AgentsRoute }) {
         const next =
           content.type === 'component' && content.id === 'routines'
             ? 'routines'
-            : content.type === 'component' &&
+            : content.type === 'component' && content.id === 'connections'
+              ? 'connections'
+              : content.type === 'component' &&
                 content.id === AGENTS_ARCHIVE_VIEW_ID
               ? 'archived'
               : content.type === 'component' && content.id === 'agents'
