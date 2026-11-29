@@ -106,6 +106,11 @@ export type AppEvents = {
     /** From the step opening to AI's first suggestion showing; null if none did. */
     first_suggestion_ms: number | null;
   };
+  /** How the tools step's inbox read ended: suggestions, or the plain catalog. */
+  onboarding_v4_tool_suggestions: {
+    outcome: 'ready' | 'fallback';
+    duration_ms: number;
+  };
   /** What happened on the team step. */
   onboarding_v4_team: {
     action:

@@ -26,6 +26,7 @@ import {
   previousOnboardingStep,
   type StepOutcome,
 } from '../core/steps';
+import { ONBOARDING_SENDER_DOMAINS } from '../core/tools';
 import { createFlowFinish } from '../primitives/flow-finish';
 import { createOnboardingFlow } from '../primitives/onboarding-flow';
 import { type DemoBookingSlot, DemoStep } from './demo-step';
@@ -69,6 +70,9 @@ export function OnboardingFlowView(props: {
   });
   // The work step offers Outlook beside Google; Read more then covers both.
   const outlookAvailable = context.createOutlookAvailability();
+  // Start the inbox search as soon as an inbox is connected, so the tools step
+  // usually finds its answer cached instead of waiting on the provider.
+  context.createSenderDomainCounts(ONBOARDING_SENDER_DOMAINS);
 
   const finish = createFlowFinish(context, {
     next: () => props.next,

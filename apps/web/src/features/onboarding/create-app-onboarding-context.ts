@@ -28,6 +28,7 @@ import {
   useEmailLinksQuery,
   useInboxSuggestion,
 } from '@queries/email/link';
+import { useSenderDomainCountsQuery } from '@queries/email/sender-domain-counts';
 import { queryReadyGate } from '@queries/gate';
 import { useGithubStarsQuery } from '@queries/github-stars';
 import { useGtmInviteOfferQuery } from '@queries/gtm-invite/links';
@@ -276,6 +277,21 @@ export function createAppOnboardingContext(): OnboardingContext {
     },
 
     createToolCatalog: createOnboardingToolCatalog,
+    createSenderDomainCounts: (domains) => {
+      const links = useEmailLinksQuery();
+      const inboxIds = () =>
+        queryReadyGate(links)
+          ? links.data.links.map((link) => link.id).sort()
+          : [];
+      const query = useSenderDomainCountsQuery(domains, inboxIds);
+      return () => {
+        if (!queryReadyGate(links))
+          return links.isError ? { t: 'error' } : { t: 'loading' };
+        // Without an inbox there is no mail to read; every count is zero.
+        if (inboxIds().length === 0) return { t: 'ready', value: {} };
+        return loadableQuery(query, (counts) => counts);
+      };
+    },
     createConnectedTools: ({ poll }) => {
       const connectors = useConnectors({
         refetchInterval: poll ? CONNECTED_TOOLS_POLL_MS : undefined,
