@@ -329,8 +329,8 @@ impl SearchText {
 
     fn widget(&mut self, widget: &Widget) {
         match widget {
-            Widget::Md { markdown } => self.push(markdown),
-            Widget::Timeline { title, events } => {
+            Widget::Md { markdown, .. } => self.push(markdown),
+            Widget::Timeline { title, events, .. } => {
                 if let Some(title) = title {
                     self.push(title);
                 }
@@ -343,12 +343,14 @@ impl SearchText {
             }
             Widget::List { title, .. }
             | Widget::Events { title, .. }
-            | Widget::Cards { title, .. } => {
+            | Widget::Cards { title, .. }
+            | Widget::Table { title, .. }
+            | Widget::SavedView { title, .. } => {
                 if let Some(title) = title {
                     self.push(title);
                 }
             }
-            Widget::Tags { title, tags } => {
+            Widget::Tags { title, tags, .. } => {
                 if let Some(title) = title {
                     self.push(title);
                 }
@@ -358,6 +360,30 @@ impl SearchText {
             Widget::BotCredential { label, .. } => {
                 if let Some(label) = label {
                     self.push(label);
+                }
+            }
+            Widget::Stat { label, .. } => self.push(label),
+            Widget::Chart { chart, .. } => {
+                if let Some(title) = &chart.title {
+                    self.push(title);
+                }
+            }
+            Widget::Grid {
+                title, children, ..
+            } => {
+                if let Some(title) = title {
+                    self.push(title);
+                }
+                for child in children {
+                    self.widget(child);
+                }
+            }
+            Widget::Tabs { tabs } => {
+                for tab in tabs {
+                    self.push(&tab.label);
+                    for child in &tab.children {
+                        self.widget(child);
+                    }
                 }
             }
             // A container lays its children out and renders no title.

@@ -209,6 +209,7 @@ fn searchable_text_keeps_only_what_the_collapsed_transcript_shows() {
                 view: Some(View {
                     title: Some("Search status".to_owned()),
                     widgets: vec![Widget::Md {
+                        id: None,
                         markdown: "All shards healthy".to_owned(),
                     }],
                 }),
@@ -326,6 +327,7 @@ fn searchable_text_leaves_out_what_cards_and_lines_keep_behind_a_disclosure() {
                 view: Some(View {
                     title: None,
                     widgets: vec![Widget::Container {
+                        id: None,
                         direction: None,
                         gap: None,
                         wrap: None,
@@ -333,6 +335,7 @@ fn searchable_text_leaves_out_what_cards_and_lines_keep_behind_a_disclosure() {
                         justify: None,
                         title: Some("Unrendered container title".to_owned()),
                         children: vec![Widget::Md {
+                            id: None,
                             markdown: "Rollout is on track".to_owned(),
                         }],
                     }],
