@@ -8384,6 +8384,95 @@ export const importCrmCompaniesCsvResponse = zod
   .describe('What a companies import did.');
 
 /**
+ * @summary The team's CRM companies, most recent interaction first, with each
+company's own Stage, Owner and Revenue.
+ */
+export const listCrmCompaniesQueryLimitMin = 0;
+
+export const listCrmCompaniesQueryParams = zod.object({
+  search: zod
+    .string()
+    .optional()
+    .describe(
+      'Text matched, ignoring case, against company names and domains.'
+    ),
+  stage: zod
+    .string()
+    .optional()
+    .describe(
+      "The company's own Stage, not a pipeline entry's: a label, ignoring\ncase, or an option id."
+    ),
+  ownerUserId: zod
+    .string()
+    .optional()
+    .describe("Macro user id of the company's owner."),
+  includeHidden: zod
+    .boolean()
+    .optional()
+    .describe('Also list hidden companies; team admins and owners only.'),
+  limit: zod
+    .number()
+    .min(listCrmCompaniesQueryLimitMin)
+    .optional()
+    .describe('At most this many, 1 to 200; 50 when omitted.'),
+});
+
+export const listCrmCompaniesResponseTotalMatchingMin = 0;
+
+export const listCrmCompaniesResponse = zod
+  .object({
+    companies: zod
+      .array(
+        zod
+          .object({
+            domains: zod
+              .array(zod.string())
+              .describe('Its email domains, primary first.'),
+            hidden: zod
+              .boolean()
+              .describe("Whether it is hidden from the team's CRM listings."),
+            id: zod.uuid().describe('The company id.'),
+            lastInteraction: zod.iso
+              .datetime({})
+              .describe('The most recent known email interaction with it.'),
+            name: zod
+              .string()
+              .nullish()
+              .describe('Its display name, when resolved.'),
+            ownerUserId: zod
+              .string()
+              .nullish()
+              .describe('Macro user id of its owner.'),
+            revenue: zod.number().nullish().describe('Its revenue in dollars.'),
+            stage: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    label: zod
+                      .string()
+                      .describe(
+                        'The stage\'s label, such as \"Lead\" or \"Customer\".'
+                      ),
+                    optionId: zod.uuid().describe('The stage option id.'),
+                  })
+                  .describe(
+                    "A company's own Stage property: the option set and its label."
+                  ),
+              ])
+              .optional(),
+          })
+          .describe('One listed company.')
+      )
+      .describe("The companies, at most the query's limit."),
+    totalMatching: zod
+      .number()
+      .min(listCrmCompaniesResponseTotalMatchingMin)
+      .describe('How many companies matched before the limit.'),
+  })
+  .describe('A page of listed companies, most recent interaction first.');
+
+/**
  * @summary Fetch a single CRM company by id, hydrated with its domains, the
 primary domain's directory display metadata (name + description),
 and the company's contacts. Access is enforced by
@@ -11906,6 +11995,9 @@ export const createCrmPipelineResponse = zod
 /**
  * @summary Create a pipeline with its stages, replacing the team's defaults, and its
 fields, in one call.
+ * @summary Create a pipeline with its stages and fields in one call: the team's
+default stages unless `stages` gives others, then `fields` after the
+standard ones.
  */
 export const createCrmPipelineWithFieldsBody = zod
   .object({
@@ -11939,6 +12031,7 @@ export const createCrmPipelineWithFieldsBody = zod
       .optional()
       .describe(
         "Fields to add after the standard ones, or after a generic pipeline's Name."
+        "Fields to add after the standard ones, or after a generic pipeline's\nName."
       ),
     name: zod.string().describe('Its name.'),
     recordType: zod
@@ -11999,6 +12092,15 @@ export const createCrmPipelineWithFieldsResponse = zod
           ),
       })
       .describe('CRM-owned roles for columns in the reusable table.'),
+        "Its stages, first to last, replacing the team's default stages. A\ngeneric pipeline gets a Stage field only when these are given."
+      ),
+  })
+  .describe(
+    'A pipeline to create with its stages and fields, the way the\n`CreatePipeline` tool creates one.'
+  );
+
+export const createCrmPipelineWithFieldsResponse = zod
+  .object({
     createdAt: zod.iso.datetime({}).describe('Creation time.'),
     databaseId: zod.uuid().describe('Dedicated backing database.'),
     id: zod
