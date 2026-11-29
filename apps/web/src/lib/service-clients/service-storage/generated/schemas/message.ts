@@ -19,6 +19,7 @@ import type { MessageThreadId } from './messageThreadId';
 import type { MessageTriggeredBy } from './messageTriggeredBy';
 import type { MessageTriggeredVia } from './messageTriggeredVia';
 import type { MessageVisibility } from './messageVisibility';
+import type { MessageTriggeredViaKind } from './messageTriggeredViaKind';
 import type { SimpleMention } from './simpleMention';
 
 /**
@@ -61,6 +62,7 @@ Filled in shortly after a post or edit; empty until then. */
   /** Self-reported name of the client the user triggered it through, such
 as "Claude Code"; a display label only. */
   triggered_via?: MessageTriggeredVia;
+  triggered_via_kind?: MessageTriggeredViaKind;
   /** Last persisted update. */
   updated_at: string;
   /** Audience fixed when the thread was created. */
