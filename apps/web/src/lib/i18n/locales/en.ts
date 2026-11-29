@@ -20,6 +20,7 @@ import calls from './en/calls';
 import channelComposer from './en/channel-composer';
 import channelLabels from './en/channel-labels';
 import channelNotificationStacks from './en/channel-notification-stacks';
+import channelLinkPreviews from './en/channel-link-previews';
 import channelSections from './en/channel-sections';
 import channelSidebar from './en/channel-sidebar';
 import commandMenu from './en/command-menu';
@@ -105,6 +106,7 @@ export default {
   channelComposer,
   channelLabels,
   channelNotificationStacks,
+  channelLinkPreviews,
   channelSections,
   channelSidebar,
   commandMenu,

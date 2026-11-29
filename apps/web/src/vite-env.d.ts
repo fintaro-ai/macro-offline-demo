@@ -47,6 +47,7 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_CONTACT_LISTS?: string;
   readonly VITE_ENABLE_WHATSAPP_LINKED?: string;
   readonly VITE_ENABLE_DATABASE_ROW_SEARCH?: string;
+  readonly VITE_ENABLE_LINK_PREVIEWS?: string;
 }
 
 interface ImportMeta {
