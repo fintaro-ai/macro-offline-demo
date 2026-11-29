@@ -1,18 +1,10 @@
-import { DocumentPreviewContent } from '@core/component/DocumentPreview';
-import { fileTypeToBlockName } from '@core/constant/allBlocks';
 import type { GraphicsEditor } from '@macro-inc/graphics';
 import type { GraphicsPresence } from '@macro-inc/graphics/loro';
 import {
   attachPresencePointer,
   GraphicsPresenceOverlay,
 } from '@macro-inc/graphics/loro/solid';
-import {
-  ConnectorView,
-  EllipseView,
-  GraphicsSurface,
-  RectangleView,
-  TextView,
-} from '@macro-inc/graphics/solid';
+import { GraphicsSurface } from '@macro-inc/graphics/solid';
 import {
   type Accessor,
   createContext,
@@ -23,11 +15,12 @@ import {
   Show,
   useContext,
 } from 'solid-js';
+import { ARTIFACT_CONTROLS_SELECTOR } from '../../constants';
 import type { CanvasFocusRequest } from '../../core/view';
+import { ArtifactControls } from '../artifact-controls';
 import { ArtifactPresentation } from '../artifact-presentation';
 import { CanvasArtifactView } from '../artifact-view';
-import { CanvasMediaView } from '../embedded-items';
-import { CanvasTextContent } from '../text-content';
+import { STATIC_ITEM_RENDERERS } from '../static-item-renderers';
 import { createCanvasFraming } from './canvas-framing';
 
 export type CanvasReadOnlyViewProps = {
@@ -178,48 +171,36 @@ function Surface(surfaceProps: {
           yieldToPage: () => surfaceProps.yieldToPage?.() ?? false,
           ignoreTarget: (target) =>
             target instanceof Element &&
-            !!target.closest('[data-graphics-item]') &&
-            !!target.closest('button,a,input,select,textarea,[role="button"]'),
+            (!!target.closest(ARTIFACT_CONTROLS_SELECTOR) ||
+              (!!target.closest('[data-graphics-item]') &&
+                !!target.closest(
+                  'button,a,input,select,textarea,[role="button"]'
+                ))),
         }}
         gridColor="transparent"
         renderers={{
+          ...STATIC_ITEM_RENDERERS,
           artifact: (p) => (
             <CanvasArtifactView
               {...p}
               active={view.activeArtifact() === p.item.id}
               onEnter={() => view.setActiveArtifact(p.item.id)}
               onExit={() => view.setActiveArtifact(undefined)}
-              onPresent={() => view.setPresenting(p.item.id)}
-            />
-          ),
-          connector: (p) => (
-            <ConnectorView {...p} contentView={CanvasTextContent} />
-          ),
-          rectangle: (p) => (
-            <RectangleView {...p} contentView={CanvasTextContent} />
-          ),
-          ellipse: (p) => (
-            <EllipseView {...p} contentView={CanvasTextContent} />
-          ),
-          text: (p) => <TextView {...p} contentView={CanvasTextContent} />,
-          image: (p) => (
-            <CanvasMediaView {...p} playing={false} onStop={() => {}} />
-          ),
-          video: (p) => (
-            <CanvasMediaView {...p} playing={false} onStop={() => {}} />
-          ),
-          document: (p) => (
-            <DocumentPreviewContent
-              documentInfo={{
-                id: p.item.geometry.documentId,
-                type: fileTypeToBlockName(p.item.geometry.fileType),
-                params: {},
-                isOpenable: true,
-              }}
             />
           ),
         }}
-      />
+      >
+        <Show when={!view.presenting()}>
+          <ArtifactControls
+            editor={props.editor}
+            editable={false}
+            activeId={view.activeArtifact()}
+            onInteract={view.setActiveArtifact}
+            onDone={() => view.setActiveArtifact(undefined)}
+            onPresent={view.setPresenting}
+          />
+        </Show>
+      </GraphicsSurface>
       <Show when={props.presence}>
         {(presence) => (
           <GraphicsPresenceOverlay

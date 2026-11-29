@@ -13,17 +13,16 @@ import {
 import { Button } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import { ArtifactInspector } from '../../components/artifact-inspector';
-import { ArtifactLibraryInspector } from '../../components/artifact-library-inspector';
 import { ConnectorInspector } from '../../components/connector-inspector';
 import { SelectionLayoutInspector } from '../../components/selection-layout-inspector';
 import { StyleInspector } from '../../components/style-inspector';
 import { TextInspector } from '../../components/text-inspector';
-import { useArtifactLibrary } from '../../context/artifact-library';
 import { setDocumentDisplayCommand } from '../../core/document-display';
 import {
   selectionLayoutCommand,
   selectionLayoutInfo,
 } from '../../core/selection-layout';
+import { SlideTransitionInspector } from '../transitions/slide-transition-inspector';
 import { useCanvasView } from './canvas-view-parts';
 
 /**
@@ -45,7 +44,6 @@ export function CanvasInspectorSections(sectionProps: {
   const layout = createMemo(() =>
     selectionLayoutInfo(state.snapshot(), state.selection())
   );
-  const artifacts = useArtifactLibrary();
   const selectedArtifact = () => {
     const item = selectedItem();
     return item?.type === 'artifact' ? item : undefined;
@@ -232,14 +230,7 @@ export function CanvasInspectorSections(sectionProps: {
                 if (ids) editor.execute(setPresentationOrderCommand, { ids });
               }}
             />
-            <Show when={artifacts.edit}>
-              {(edit) => (
-                <ArtifactLibraryInspector
-                  library={artifacts.library()}
-                  onEdit={edit()}
-                />
-              )}
-            </Show>
+            <SlideTransitionInspector editor={editor} slide={artifact()} />
           </>
         )}
       </Show>

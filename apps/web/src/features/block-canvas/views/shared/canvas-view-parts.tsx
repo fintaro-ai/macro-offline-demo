@@ -34,6 +34,7 @@ import type { CanvasClipboard } from '../../clipboard';
 import type { CanvasEmbedViewProps } from '../../components/embed-view';
 import { EraserTrail } from '../../components/eraser-trail';
 import { MediaUploadPreviews } from '../../components/media-upload-previews';
+import { ARTIFACT_CONTROLS_SELECTOR } from '../../constants';
 import type { CanvasAsset } from '../../core/assets';
 import type { CanvasInsertMode } from '../../core/insert';
 import type { CanvasFocusRequest } from '../../core/view';
@@ -51,6 +52,7 @@ import type {
 import { pickCanvasMedia } from '../../primitives/pick-media';
 import { attachTextInput } from '../../primitives/text-input';
 import { useCanvasMediaSource } from '../../queries/media';
+import { ArtifactControls } from '../artifact-controls';
 import { ArtifactPresentation } from '../artifact-presentation';
 import { CanvasArtifactView } from '../artifact-view';
 import { ConnectorTargets } from '../connector-targets';
@@ -441,7 +443,6 @@ function Surface(props: {
               active={state.embeds.active() === itemProps.item.id}
               onEnter={() => state.embeds.enter(itemProps.item.id)}
               onExit={view.exitEmbed}
-              onPresent={() => view.setPresenting(itemProps.item.id)}
             />
           ),
           document: (itemProps) => (
@@ -485,6 +486,7 @@ function Surface(props: {
             if (!(target instanceof Element)) return false;
             // An embed being interacted with owns every touch on it.
             if (target.closest('[data-canvas-embed-active]')) return true;
+            if (target.closest(ARTIFACT_CONTROLS_SELECTOR)) return true;
             return (
               !!target.closest(
                 '[data-canvas-document],[data-canvas-artifact]'
@@ -519,6 +521,16 @@ function Surface(props: {
         }
       >
         <EraserTrail points={state.eraser.trail()} />
+        <Show when={!view.presenting()}>
+          <ArtifactControls
+            editor={editor}
+            editable
+            activeId={state.embeds.active()}
+            onInteract={state.embeds.enter}
+            onDone={view.exitEmbed}
+            onPresent={view.setPresenting}
+          />
+        </Show>
         <MediaUploadPreviews
           previews={viewProps.assets.previews()}
           camera={state.camera()}

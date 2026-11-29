@@ -4,3 +4,7 @@ export const URL_PARAMS = {
   s: 'canvas_scale',
   item: 'canvas_item',
 } as const;
+
+/** An artifact's slide-position bar. Canvas pointer handlers leave presses
+ * inside it to its buttons. */
+export const ARTIFACT_CONTROLS_SELECTOR = '[data-canvas-artifact-controls]';
