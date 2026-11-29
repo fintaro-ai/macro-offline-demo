@@ -1,3 +1,4 @@
+import { trackDemoWork } from './activity';
 import { classifyUrl } from './classify';
 import { notifyBlockedNavigation } from './notify';
 import { DemoEventSource, DemoWebSocket } from './realtime';
@@ -38,9 +39,17 @@ function withAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 
 /** Answers a demo or third-party request in the page. */
 export async function fetchInPage(request: Request): Promise<Response> {
-  const response = await withAbort(handleDemoRequest(request), request.signal);
-  // A constructed Response has an empty url; callers read it like a fetched one.
-  Object.defineProperty(response, 'url', { value: request.url });
+  const response = await trackDemoWork(
+    withAbort(handleDemoRequest(request), request.signal)
+  );
+  // A constructed Response has an empty url; callers read it like a fetched
+  // one. Configurable, as on a native response: the app's response observers
+  // copy a response whose own properties they cannot redefine, and that copy
+  // would lose the headers.
+  Object.defineProperty(response, 'url', {
+    value: request.url,
+    configurable: true,
+  });
   return response;
 }
 
@@ -145,7 +154,9 @@ class DemoXMLHttpRequest extends NativeXMLHttpRequest {
 
   override getResponseHeader(name: string): string | null {
     const state = XHR_STATE.get(this);
-    return state ? state.responseHeaders.get(name) : super.getResponseHeader(name);
+    return state
+      ? state.responseHeaders.get(name)
+      : super.getResponseHeader(name);
   }
 
   override getAllResponseHeaders(): string {
@@ -160,7 +171,11 @@ class DemoXMLHttpRequest extends NativeXMLHttpRequest {
 }
 
 function progress(type: string, loaded = 0): ProgressEvent {
-  return new ProgressEvent(type, { lengthComputable: true, loaded, total: loaded });
+  return new ProgressEvent(type, {
+    lengthComputable: true,
+    loaded,
+    total: loaded,
+  });
 }
 
 async function sendInPage(
@@ -169,7 +184,8 @@ async function sendInPage(
   body?: Document | XMLHttpRequestBodyInit | null
 ): Promise<void> {
   const hasBody = state.method !== 'GET' && state.method !== 'HEAD';
-  const requestBody = body instanceof Document ? undefined : (body ?? undefined);
+  const requestBody =
+    body instanceof Document ? undefined : (body ?? undefined);
   const request = new Request(state.url, {
     method: state.method,
     headers: state.headers,
@@ -245,7 +261,10 @@ function demoResponse(xhr: XMLHttpRequest, state: DemoXhrState): unknown {
 
 // The response accessors are native properties, so they are redefined on
 // the subclass prototype rather than overridden in the class body.
-const XHR_ACCESSORS: Record<string, (xhr: XMLHttpRequest, state: DemoXhrState) => unknown> = {
+const XHR_ACCESSORS: Record<
+  string,
+  (xhr: XMLHttpRequest, state: DemoXhrState) => unknown
+> = {
   readyState: (_xhr, state) => state.readyState,
   status: (_xhr, state) => state.status,
   statusText: (_xhr, state) => state.statusText,
@@ -256,7 +275,10 @@ const XHR_ACCESSORS: Record<string, (xhr: XMLHttpRequest, state: DemoXhrState) =
 };
 
 for (const [name, read] of Object.entries(XHR_ACCESSORS)) {
-  const native = Object.getOwnPropertyDescriptor(NativeXMLHttpRequest.prototype, name);
+  const native = Object.getOwnPropertyDescriptor(
+    NativeXMLHttpRequest.prototype,
+    name
+  );
   Object.defineProperty(DemoXMLHttpRequest.prototype, name, {
     configurable: true,
     get(this: XMLHttpRequest) {
@@ -269,7 +291,8 @@ for (const [name, read] of Object.entries(XHR_ACCESSORS)) {
 function patchSockets(): void {
   window.WebSocket = new Proxy(NativeWebSocket, {
     construct(target, args: [string | URL, (string | string[])?]) {
-      if (classifyUrl(args[0]).kind === 'local') return Reflect.construct(target, args);
+      if (classifyUrl(args[0]).kind === 'local')
+        return Reflect.construct(target, args);
       // A DemoWebSocket is a WebSocket to callers that check.
       return new DemoWebSocket(args[0], args[1]);
     },
@@ -279,7 +302,8 @@ function patchSockets(): void {
   if (NativeEventSource) {
     window.EventSource = new Proxy(NativeEventSource, {
       construct(target, args: [string | URL, EventSourceInit?]) {
-        if (classifyUrl(args[0]).kind === 'local') return Reflect.construct(target, args);
+        if (classifyUrl(args[0]).kind === 'local')
+          return Reflect.construct(target, args);
         return new DemoEventSource(args[0], args[1]);
       },
     });
@@ -291,7 +315,8 @@ function patchBeaconAndPopups(): void {
     Object.defineProperty(navigator, 'sendBeacon', {
       configurable: true,
       value(url: string | URL, data?: BodyInit | null): boolean {
-        if (classifyUrl(url).kind === 'local') return nativeSendBeacon(url, data);
+        if (classifyUrl(url).kind === 'local')
+          return nativeSendBeacon(url, data);
         const request = new Request(new URL(String(url), document.baseURI), {
           method: 'POST',
           body: data ?? undefined,
@@ -317,7 +342,10 @@ function patchBeaconAndPopups(): void {
 }
 
 /** Opens or downloads a demo-served file through a blob URL. */
-async function openDemoResource(href: string, download: boolean | string): Promise<void> {
+async function openDemoResource(
+  href: string,
+  download: boolean | string
+): Promise<void> {
   const response = await fetchInPage(new Request(href));
   if (!response.ok) {
     notifyBlockedNavigation('LINK', href);
@@ -326,14 +354,16 @@ async function openDemoResource(href: string, download: boolean | string): Promi
   const blobUrl = URL.createObjectURL(await response.blob());
   const link = document.createElement('a');
   link.href = blobUrl;
-  if (download !== false) link.download = download || '';
+  if (download !== false) link.download = typeof download === 'string' ? download : '';
   else link.target = '_blank';
   link.rel = 'noopener';
   link.click();
   setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
 }
 
-function anchorOf(target: EventTarget | null): HTMLAnchorElement | SVGAElement | null {
+function anchorOf(
+  target: EventTarget | null
+): HTMLAnchorElement | SVGAElement | null {
   if (!(target instanceof Element)) return null;
   const anchor = target.closest('a[href]');
   return anchor instanceof HTMLAnchorElement || anchor instanceof SVGAElement

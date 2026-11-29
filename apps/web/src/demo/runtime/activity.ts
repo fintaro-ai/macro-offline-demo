@@ -35,7 +35,10 @@ export function demoActivity(): { inFlight: number; answered: number } {
  * `false` after `timeoutMs` (a page that never settles, such as a poll every
  * few hundred milliseconds).
  */
-export function whenDemoIdle(quietMs = 300, timeoutMs = 15_000): Promise<boolean> {
+export function whenDemoIdle(
+  quietMs = 300,
+  timeoutMs = 15_000
+): Promise<boolean> {
   return new Promise((resolve) => {
     let quietTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -52,7 +55,10 @@ export function whenDemoIdle(quietMs = 300, timeoutMs = 15_000): Promise<boolean
       clearTimeout(quietTimer);
       if (inFlight > 0) return;
       const quietFor = performance.now() - lastChange;
-      quietTimer = setTimeout(() => finish(true), Math.max(0, quietMs - quietFor));
+      quietTimer = setTimeout(
+        () => finish(true),
+        Math.max(0, quietMs - quietFor)
+      );
     };
 
     const timeout = setTimeout(() => finish(false), timeoutMs);

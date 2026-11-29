@@ -56,7 +56,10 @@ function contentTypeOf(path: string, blob: Blob): string {
  * several segments, e.g. `ai/models`). A later registration for the same
  * prefix replaces the earlier one. Returns the unregister function.
  */
-export function registerFileSource(prefix: string, source: DemoFileSource): () => void {
+export function registerFileSource(
+  prefix: string,
+  source: DemoFileSource
+): () => void {
   const key = normalizePrefix(prefix);
   SOURCES.set(key, source);
   return () => {
@@ -74,7 +77,9 @@ export function demoFileUrl(prefix: string, path: string): string {
   return `${DEMO_ORIGIN}/${normalizePrefix(prefix)}/${segments}`;
 }
 
-function sourceFor(pathname: string): { source: DemoFileSource; path: string } | undefined {
+function sourceFor(
+  pathname: string
+): { source: DemoFileSource; path: string } | undefined {
   const decoded = decodeURIComponent(pathname).replace(/^\/+/, '');
   let best: string | undefined;
   for (const prefix of SOURCES.keys()) {
@@ -88,13 +93,19 @@ function sourceFor(pathname: string): { source: DemoFileSource; path: string } |
 }
 
 /** A blob: URL of a file, for workers and media elements; revoke it when done. */
-export async function demoFileObjectUrl(prefix: string, path: string): Promise<string | undefined> {
+export async function demoFileObjectUrl(
+  prefix: string,
+  path: string
+): Promise<string | undefined> {
   const source = SOURCES.get(normalizePrefix(prefix));
   const blob = await source?.get(path);
   return blob ? URL.createObjectURL(blob) : undefined;
 }
 
-function rangeOf(header: string | null, size: number): { start: number; end: number } | undefined {
+function rangeOf(
+  header: string | null,
+  size: number
+): { start: number; end: number } | undefined {
   const match = header ? /^bytes=(\d*)-(\d*)$/.exec(header.trim()) : null;
   if (!match) return undefined;
   const [, from = '', to = ''] = match;
@@ -109,7 +120,10 @@ function rangeOf(header: string | null, size: number): { start: number; end: num
  * Answers a GET or HEAD for a registered prefix, or `undefined` when no
  * source covers the URL (the router then tries its routes).
  */
-export async function serveDemoFile(request: Request, url: URL): Promise<Response | undefined> {
+export async function serveDemoFile(
+  request: Request,
+  url: URL
+): Promise<Response | undefined> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return undefined;
   const found = sourceFor(url.pathname);
   if (!found) return undefined;
@@ -129,12 +143,20 @@ export async function serveDemoFile(request: Request, url: URL): Promise<Respons
     return new Response(body, { status: 200, headers });
   }
   headers.set('content-length', String(range.end - range.start + 1));
-  headers.set('content-range', `bytes ${range.start}-${range.end}/${blob.size}`);
-  return new Response(body && blob.slice(range.start, range.end + 1), { status: 206, headers });
+  headers.set(
+    'content-range',
+    `bytes ${range.start}-${range.end}/${blob.size}`
+  );
+  return new Response(body && blob.slice(range.start, range.end + 1), {
+    status: 206,
+    headers,
+  });
 }
 
 /** A folder the visitor picked with the File System Access API. */
-export function directoryFileSource(directory: FileSystemDirectoryHandle): DemoFileSource {
+export function directoryFileSource(
+  directory: FileSystemDirectoryHandle
+): DemoFileSource {
   const resolve = async (path: string): Promise<File | undefined> => {
     const parts = path.split('/').filter(Boolean);
     const name = parts.pop();
@@ -148,12 +170,16 @@ export function directoryFileSource(directory: FileSystemDirectoryHandle): DemoF
     }
   };
 
-  const walk = async (folder: FileSystemDirectoryHandle, base: string): Promise<string[]> => {
+  const walk = async (
+    folder: FileSystemDirectoryHandle,
+    base: string
+  ): Promise<string[]> => {
     const paths: string[] = [];
     for await (const [name, handle] of folder.entries()) {
       const path = base ? `${base}/${name}` : name;
       if (handle.kind === 'file') paths.push(path);
-      else paths.push(...(await walk(handle as FileSystemDirectoryHandle, path)));
+      else
+        paths.push(...(await walk(handle as FileSystemDirectoryHandle, path)));
     }
     return paths;
   };
@@ -169,7 +195,9 @@ export function fileListFileSource(files: Iterable<File>): DemoFileSource {
   const byPath = new Map<string, File>();
   for (const file of files) {
     const relative = file.webkitRelativePath || file.name;
-    const path = relative.includes('/') ? relative.slice(relative.indexOf('/') + 1) : relative;
+    const path = relative.includes('/')
+      ? relative.slice(relative.indexOf('/') + 1)
+      : relative;
     byPath.set(path, file);
   }
   return {
@@ -221,7 +249,9 @@ export function indexedDbFileSource(bucket: string): DemoStoredFiles {
   const key = (path: string) => `${bucket}/${path}`;
   return {
     async get(path) {
-      const value: unknown = await withStore(FILE_STORE, 'readonly', (store) => store.get(key(path)));
+      const value: unknown = await withStore(FILE_STORE, 'readonly', (store) =>
+        store.get(key(path))
+      );
       return value instanceof Blob ? value : undefined;
     },
     async list() {
@@ -231,10 +261,14 @@ export function indexedDbFileSource(bucket: string): DemoStoredFiles {
       return keys.map((entry) => String(entry).slice(bucket.length + 1));
     },
     async put(path, blob) {
-      await withStore(FILE_STORE, 'readwrite', (store) => store.put(blob, key(path)));
+      await withStore(FILE_STORE, 'readwrite', (store) =>
+        store.put(blob, key(path))
+      );
     },
     async remove(path) {
-      await withStore(FILE_STORE, 'readwrite', (store) => store.delete(key(path)));
+      await withStore(FILE_STORE, 'readwrite', (store) =>
+        store.delete(key(path))
+      );
     },
   };
 }
@@ -250,7 +284,9 @@ export async function pickDirectorySource(prefix: string): Promise<boolean> {
     try {
       const directory = await window.showDirectoryPicker({ mode: 'read' });
       registerFileSource(prefix, directoryFileSource(directory));
-      await withStore(HANDLE_STORE, 'readwrite', (store) => store.put(directory, normalizePrefix(prefix)));
+      await withStore(HANDLE_STORE, 'readwrite', (store) =>
+        store.put(directory, normalizePrefix(prefix))
+      );
       return true;
     } catch {
       return false;
@@ -286,7 +322,9 @@ function isDirectoryHandle(value: unknown): value is FileSystemDirectoryHandle {
  * `prompt`: the browser wants a click first, call `reconnectDirectorySource`
  * from one; `missing`: nothing was picked for this prefix.
  */
-export async function restoreDirectorySource(prefix: string): Promise<'granted' | 'prompt' | 'missing'> {
+export async function restoreDirectorySource(
+  prefix: string
+): Promise<'granted' | 'prompt' | 'missing'> {
   const stored: unknown = await withStore(HANDLE_STORE, 'readonly', (store) =>
     store.get(normalizePrefix(prefix))
   ).catch(() => undefined);
@@ -298,12 +336,15 @@ export async function restoreDirectorySource(prefix: string): Promise<'granted' 
 }
 
 /** Asks again for a remembered folder's permission; call it from a click. */
-export async function reconnectDirectorySource(prefix: string): Promise<boolean> {
+export async function reconnectDirectorySource(
+  prefix: string
+): Promise<boolean> {
   const stored: unknown = await withStore(HANDLE_STORE, 'readonly', (store) =>
     store.get(normalizePrefix(prefix))
   ).catch(() => undefined);
   if (!isDirectoryHandle(stored)) return false;
-  if ((await stored.requestPermission({ mode: 'read' })) !== 'granted') return false;
+  if ((await stored.requestPermission({ mode: 'read' })) !== 'granted')
+    return false;
   registerFileSource(prefix, directoryFileSource(stored));
   return true;
 }

@@ -76,12 +76,19 @@ export function sampleSchema(
     // A cycle ends in null rather than recursing forever.
     if (refs.has(schema.$ref)) return null;
     const next = new Set(refs).add(schema.$ref);
-    return sampleSchema(options.resolve(schema.$ref), options, pointer, depth + 1, next);
+    return sampleSchema(
+      options.resolve(schema.$ref),
+      options,
+      pointer,
+      depth + 1,
+      next
+    );
   }
 
   if (schema.default !== undefined) return structuredClone(schema.default);
   if (schema.const !== undefined) return schema.const;
-  if (schema.enum?.length) return schema.enum.find((value) => value !== null) ?? null;
+  if (schema.enum?.length)
+    return schema.enum.find((value) => value !== null) ?? null;
   if (schema.nullable) return null;
 
   const branches = schema.oneOf ?? schema.anyOf;

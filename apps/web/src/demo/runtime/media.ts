@@ -35,7 +35,10 @@ function isMediaElement(element: Element): boolean {
 
 function placeholderFor(element: Element): string {
   if (element instanceof HTMLImageElement) return BLANK_IMAGE;
-  if (element instanceof HTMLSourceElement && element.parentElement instanceof HTMLPictureElement) {
+  if (
+    element instanceof HTMLSourceElement &&
+    element.parentElement instanceof HTMLPictureElement
+  ) {
     return BLANK_IMAGE;
   }
   return 'about:blank';
@@ -62,7 +65,9 @@ function applySource(
   write: (next: string) => void
 ): void {
   if (attribute === 'srcset') {
-    const blocked = srcsetUrls(value).some((url) => classifyUrl(url).kind !== 'local');
+    const blocked = srcsetUrls(value).some(
+      (url) => classifyUrl(url).kind !== 'local'
+    );
     // A srcset with demo or third-party entries falls back to `src`.
     write(blocked ? '' : value);
     return;
@@ -117,7 +122,9 @@ function patchProperty(prototype: object, property: string): void {
       return nativeGet.call(this);
     },
     set(this: Element, value: unknown) {
-      applySource(this, property, String(value), (next) => nativeSet.call(this, next));
+      applySource(this, property, String(value), (next) =>
+        nativeSet.call(this, next)
+      );
     },
   });
 }

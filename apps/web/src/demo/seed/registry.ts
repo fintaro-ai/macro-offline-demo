@@ -1,12 +1,7 @@
 import { hashString } from '../runtime/timing';
 import type { DemoIds } from '../store/ids';
 import type { DemoLocale, DemoWorld } from '../store/types';
-import type {
-  DemoCompany,
-  DemoPerson,
-  DemoTeam,
-  DemoText,
-} from './world';
+import type { DemoCompany, DemoPerson, DemoTeam, DemoText } from './world';
 
 export type DemoSeedContext = {
   locale: DemoLocale;
@@ -42,7 +37,12 @@ export type DemoSeedOptions = {
   version?: number;
 };
 
-type RegisteredSeed = { domain: string; seed: DemoSeed; order: number; version: number };
+type RegisteredSeed = {
+  domain: string;
+  seed: DemoSeed;
+  order: number;
+  version: number;
+};
 
 const SEEDS: RegisteredSeed[] = [];
 

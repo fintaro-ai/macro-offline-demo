@@ -88,8 +88,7 @@ export class DemoStore {
   }
 
   readonly kv = {
-    get: <T>(key: string): T | undefined =>
-      this.world.kv[key] as T | undefined,
+    get: <T>(key: string): T | undefined => this.world.kv[key] as T | undefined,
     set: (key: string, value: unknown): void => {
       this.world.kv[key] = value;
       this.changed({ table: 'kv', op: 'update', id: key });

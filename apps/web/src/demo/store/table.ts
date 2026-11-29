@@ -12,7 +12,10 @@ export type DemoTable<T extends DemoRow> = {
   list(filter?: (row: T) => boolean): T[];
   insert(row: T): T;
   upsert(row: T): T;
-  update(id: string, patch: Partial<T> | ((row: T) => Partial<T>)): T | undefined;
+  update(
+    id: string,
+    patch: Partial<T> | ((row: T) => Partial<T>)
+  ): T | undefined;
   remove(id: string): boolean;
   count(filter?: (row: T) => boolean): number;
 };

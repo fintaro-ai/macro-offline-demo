@@ -1,6 +1,8 @@
 import { DEMO_HOST } from '../mode';
+import { getDemoStore } from '../store/current';
 import { normalizeIssuePath, recordDemoIssue } from './diagnostics';
 import { handleDemoRequest } from './router';
+import { detach } from './timing';
 
 /** Data a socket carries in either direction. */
 export type SocketData = string | ArrayBuffer | Blob | ArrayBufferView;
@@ -18,7 +20,9 @@ export type DemoSocketSide = {
   send(data: SocketData | Record<string, unknown> | unknown[]): void;
   close(code?: number, reason?: string): void;
   onMessage(listener: (data: SocketData) => void): () => void;
-  onClose(listener: (event: { code: number; reason: string }) => void): () => void;
+  onClose(
+    listener: (event: { code: number; reason: string }) => void
+  ): () => void;
 };
 
 export type DemoSocketHandler = (socket: DemoSocketSide) => void;
@@ -30,7 +34,10 @@ const OPEN_SOCKETS = new Set<DemoSocketSide>();
  * Serves sockets whose URL path starts with `pathPrefix` on the demo host,
  * e.g. `/connection-gateway`. Sockets without a handler open and stay silent.
  */
-export function registerSocket(pathPrefix: string, handler: DemoSocketHandler): void {
+export function registerSocket(
+  pathPrefix: string,
+  handler: DemoSocketHandler
+): void {
   HANDLERS.push({ prefix: pathPrefix, handler });
   HANDLERS.sort((a, b) => b.prefix.length - a.prefix.length);
 }
@@ -65,12 +72,18 @@ function toProtocols(protocols?: string | string[]): string[] {
   return Array.isArray(protocols) ? protocols : [protocols];
 }
 
-async function toBinary(data: SocketData, binaryType: BinaryType): Promise<SocketData> {
+async function toBinary(
+  data: SocketData,
+  binaryType: BinaryType
+): Promise<SocketData> {
   if (typeof data === 'string') return data;
   if (binaryType === 'arraybuffer') {
     if (data instanceof Blob) return data.arrayBuffer();
     if (ArrayBuffer.isView(data)) {
-      return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+      return data.buffer.slice(
+        data.byteOffset,
+        data.byteOffset + data.byteLength
+      ) as ArrayBuffer;
     }
     return data;
   }
@@ -106,7 +119,9 @@ export class DemoWebSocket extends EventTarget {
   readonly #requested: string[];
   readonly #parsed: URL;
   readonly #toServer = new Set<(data: SocketData) => void>();
-  readonly #closeListeners = new Set<(event: { code: number; reason: string }) => void>();
+  readonly #closeListeners = new Set<
+    (event: { code: number; reason: string }) => void
+  >();
   readonly #server: DemoSocketSide;
 
   constructor(url: string | URL, protocols?: string | string[]) {
@@ -115,6 +130,17 @@ export class DemoWebSocket extends EventTarget {
     this.url = this.#parsed.href;
     this.#requested = toProtocols(protocols);
     this.#server = this.#createServerSide();
+    detach(this.#openWhenReady(), 'socket open');
+  }
+
+  // Domain socket handlers register while the demo loads: wait for it, so a
+  // socket the app opens early still reaches its handler.
+  async #openWhenReady(): Promise<void> {
+    try {
+      await getDemoStore().ready;
+    } catch {
+      // A demo that failed to load still opens the socket, which stays silent.
+    }
     postTask(() => this.#open());
   }
 
@@ -187,14 +213,19 @@ export class DemoWebSocket extends EventTarget {
     postTask(() => {
       if (this.#readyState !== DemoWebSocket.OPEN) return;
       if (typeof data === 'string') {
-        this.#emit(new MessageEvent('message', { data, origin: this.#parsed.origin }));
+        this.#emit(
+          new MessageEvent('message', { data, origin: this.#parsed.origin })
+        );
         return;
       }
       toBinary(data, this.binaryType).then(
         (converted) => {
           if (this.#readyState !== DemoWebSocket.OPEN) return;
           this.#emit(
-            new MessageEvent('message', { data: converted, origin: this.#parsed.origin })
+            new MessageEvent('message', {
+              data: converted,
+              origin: this.#parsed.origin,
+            })
           );
         },
         (error: unknown) => console.error('[demo] socket frame failed', error)
@@ -203,21 +234,15 @@ export class DemoWebSocket extends EventTarget {
   }
 
   #emit(event: Event): void {
-    const handler = this.#handlerFor(event.type);
     try {
-      handler?.call(this, event);
+      if (event.type === 'open') this.onopen?.call(this, event);
+      else if (event.type === 'error') this.onerror?.call(this, event);
+      else if (event instanceof MessageEvent) this.onmessage?.call(this, event);
+      else if (event instanceof CloseEvent) this.onclose?.call(this, event);
     } catch (error) {
       console.error('[demo] socket listener failed', error);
     }
     this.dispatchEvent(event);
-  }
-
-  #handlerFor(type: string): ((event: never) => unknown) | null {
-    if (type === 'open') return this.onopen;
-    if (type === 'message') return this.onmessage;
-    if (type === 'error') return this.onerror;
-    if (type === 'close') return this.onclose;
-    return null;
   }
 
   #createServerSide(): DemoSocketSide {
@@ -319,7 +344,9 @@ export class DemoEventSource extends EventTarget {
     this.#readyState = DemoEventSource.OPEN;
     this.#emit(new Event('open'));
 
-    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    const reader = response.body
+      .pipeThrough(new TextDecoderStream())
+      .getReader();
     let buffer = '';
     for (;;) {
       const { value, done } = await reader.read();
@@ -343,14 +370,19 @@ export class DemoEventSource extends EventTarget {
       const separator = line.indexOf(':');
       if (separator === 0) continue;
       const field = separator === -1 ? line : line.slice(0, separator);
-      const value = separator === -1 ? '' : line.slice(separator + 1).replace(/^ /, '');
+      const value =
+        separator === -1 ? '' : line.slice(separator + 1).replace(/^ /, '');
       if (field === 'event') type = value;
       else if (field === 'data') data.push(value);
       else if (field === 'id') lastEventId = value;
     }
     if (!data.length) return;
     this.#emit(
-      new MessageEvent(type, { data: data.join('\n'), lastEventId, origin: new URL(this.url).origin })
+      new MessageEvent(type, {
+        data: data.join('\n'),
+        lastEventId,
+        origin: new URL(this.url).origin,
+      })
     );
   }
 

@@ -13,11 +13,18 @@ const DOMAINS = import.meta.glob('./*/index.ts');
 
 /** Loads every domain, in folder order; returns the ones that failed. */
 export async function loadDemoDomains(): Promise<DemoModuleFailure[]> {
-  const entries = Object.entries(DOMAINS).sort(([a], [b]) => a.localeCompare(b));
+  const entries = Object.entries(DOMAINS).sort(([a], [b]) =>
+    a.localeCompare(b)
+  );
   const results = await Promise.allSettled(entries.map(([, load]) => load()));
   return results.flatMap((result, index) =>
     result.status === 'rejected'
-      ? [{ module: `handlers/${entries[index]?.[0].slice(2)}`, error: result.reason }]
+      ? [
+          {
+            module: `handlers/${entries[index]?.[0].slice(2)}`,
+            error: result.reason,
+          },
+        ]
       : []
   );
 }

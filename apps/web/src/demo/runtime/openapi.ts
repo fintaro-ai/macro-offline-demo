@@ -14,7 +14,10 @@ type IndexedOperation = {
 type OpenApiIndex = {
   version: number;
   operations: IndexedOperation[];
-  specs: Record<string, { service: string; schemas: Record<string, JsonSchema> }>;
+  specs: Record<
+    string,
+    { service: string; schemas: Record<string, JsonSchema> }
+  >;
 };
 
 type CompiledOperation = IndexedOperation & { pattern: RegExp; rank: number };
@@ -58,8 +61,10 @@ async function loadIndex(): Promise<LoadedIndex> {
 }
 
 /**
- * A schema-valid answer for a request no route handles, sampled from the
- * operation's OpenAPI response; `undefined` when no operation matches.
+ * A schema-valid answer sampled from the operation's OpenAPI response;
+ * `undefined` when no operation matches. The router uses it for requests no
+ * route handles (and records them); a handler may return it on purpose as an
+ * empty-but-valid answer: `answerFromOpenApi(ctx.service, ctx.method, ctx.path)`.
  */
 export async function answerFromOpenApi(
   service: string,

@@ -30,7 +30,10 @@ export function toUrl(input: string | URL): URL | undefined {
   }
 }
 
-export function classifyUrl(input: string | URL): { kind: UrlKind; url: URL | undefined } {
+export function classifyUrl(input: string | URL): {
+  kind: UrlKind;
+  url: URL | undefined;
+} {
   const url = toUrl(input);
   if (!url) return { kind: 'local', url };
   if (LOCAL_PROTOCOLS.has(url.protocol)) return { kind: 'local', url };

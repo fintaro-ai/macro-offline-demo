@@ -109,7 +109,10 @@ export async function openDemoPersistence(): Promise<DemoPersistence> {
   try {
     return localStoragePersistence();
   } catch (error) {
-    console.warn('[demo] localStorage unavailable, state lasts this page', error);
+    console.warn(
+      '[demo] localStorage unavailable, state lasts this page',
+      error
+    );
   }
 
   return memoryPersistence();

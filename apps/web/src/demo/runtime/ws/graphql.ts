@@ -39,7 +39,10 @@ function isStream(
  */
 function serveGraphqlSocket(socket: DemoSocketSide): void {
   let acknowledged = false;
-  const operations = new Map<string, AsyncGenerator<ExecutionResult> | undefined>();
+  const operations = new Map<
+    string,
+    AsyncGenerator<ExecutionResult> | undefined
+  >();
 
   async function run(id: string, request: DemoGraphqlRequest): Promise<void> {
     const executor = await import('../../graphql/executor');
@@ -106,7 +109,10 @@ function serveGraphqlSocket(socket: DemoSocketSide): void {
         return;
       }
       operations.set(message.id, undefined);
-      detach(run(message.id, message.payload), `graphql-ws ${message.payload.operationName ?? message.id}`);
+      detach(
+        run(message.id, message.payload),
+        `graphql-ws ${message.payload.operationName ?? message.id}`
+      );
       return;
     }
 

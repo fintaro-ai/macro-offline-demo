@@ -32,7 +32,11 @@ const INTERFACE_LANGUAGE_KEY = 'interface-language-v1';
 /** The query persistence scope: a new one leaves every persisted query behind. */
 const CACHE_SCOPE_KEY = 'graphql-cache:scope';
 
-const START_FLOWS: readonly DemoStartFlow[] = ['onboarding', 'signed-out', 'signed-in'];
+const START_FLOWS: readonly DemoStartFlow[] = [
+  'onboarding',
+  'signed-out',
+  'signed-in',
+];
 
 /** IndexedDB databases the demo owns (`macro-demo-files`…), kept by every wipe. */
 const DEMO_DATABASE_PREFIX = 'macro-demo';
@@ -109,7 +113,8 @@ function clearLocalStorage(wipe: DemoWipe): void {
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index);
     if (!key?.startsWith(DEMO_STORAGE_PREFIX)) continue;
-    if (!wipe.keepWorlds && key.startsWith(LOCAL_STORAGE_WORLD_PREFIX)) continue;
+    if (!wipe.keepWorlds && key.startsWith(LOCAL_STORAGE_WORLD_PREFIX))
+      continue;
     kept.push([key, localStorage.getItem(key) ?? '']);
   }
   localStorage.clear();
@@ -156,7 +161,10 @@ export function syncLoginHint(signedIn: boolean): void {
 }
 
 /** Starts the interface in the demo's language on a first visit or a switch. */
-export function setInterfaceLanguageHint(language: string, force: boolean): void {
+export function setInterfaceLanguageHint(
+  language: string,
+  force: boolean
+): void {
   try {
     if (force || !localStorage.getItem(INTERFACE_LANGUAGE_KEY)) {
       localStorage.setItem(INTERFACE_LANGUAGE_KEY, language);
@@ -192,12 +200,18 @@ async function listAppDatabases(): Promise<string[]> {
  */
 export async function rememberAppDatabases(): Promise<void> {
   const databases = await listAppDatabases();
-  const known = new Set([...(readDemoMeta().knownDatabases ?? []), ...databases]);
+  const known = new Set([
+    ...(readDemoMeta().knownDatabases ?? []),
+    ...databases,
+  ]);
   updateDemoMeta({ knownDatabases: [...known].sort() });
 }
 
 /** Reloads into a clean app: the next boot clears storage before anything runs. */
-async function reloadWith(meta: Partial<DemoMeta>, wipe: Omit<DemoWipe, 'databases'>): Promise<void> {
+async function reloadWith(
+  meta: Partial<DemoMeta>,
+  wipe: Omit<DemoWipe, 'databases'>
+): Promise<void> {
   if (wipe.keepWorlds) {
     try {
       await getDemoStore().flush();

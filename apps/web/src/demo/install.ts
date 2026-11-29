@@ -73,7 +73,10 @@ async function loadDemo(store: DemoStore): Promise<void> {
   });
 
   for (const delayMs of DATABASE_INVENTORY_DELAYS_MS) {
-    setTimeout(() => detach(rememberAppDatabases(), 'database inventory'), delayMs);
+    setTimeout(
+      () => detach(rememberAppDatabases(), 'database inventory'),
+      delayMs
+    );
   }
 }
 

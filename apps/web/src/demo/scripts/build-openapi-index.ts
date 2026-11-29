@@ -117,7 +117,8 @@ function successResponse(responses: unknown) {
   const media = isRecord(content)
     ? (content['application/json'] ?? content['*/*'])
     : undefined;
-  const schema = isRecord(media) && isRecord(media.schema) ? media.schema : undefined;
+  const schema =
+    isRecord(media) && isRecord(media.schema) ? media.schema : undefined;
   return { status: Number(code), schema };
 }
 
@@ -151,7 +152,9 @@ for (const dir of readdirSync(CLIENTS_DIR).sort()) {
       if (!isRecord(operation)) continue;
       const success = successResponse(operation.responses);
       if (!success) continue;
-      const schema = success.schema ? (prune(success.schema) as Schema) : undefined;
+      const schema = success.schema
+        ? (prune(success.schema) as Schema)
+        : undefined;
       if (schema) collectRefs(schema, refs);
       operations.push({
         spec: dir,
@@ -188,10 +191,7 @@ for (const dir of readdirSync(CLIENTS_DIR).sort()) {
   };
 }
 
-writeFileSync(
-  OUTPUT,
-  `${JSON.stringify({ version: 1, operations, specs })}\n`
-);
+writeFileSync(OUTPUT, `${JSON.stringify({ version: 1, operations, specs })}\n`);
 console.log(
   `wrote ${operations.length} operations from ${Object.keys(specs).length} specs to ${OUTPUT}`
 );

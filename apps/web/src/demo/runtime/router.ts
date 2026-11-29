@@ -1,8 +1,10 @@
 import { DEMO_HOST } from '../mode';
 import { getDemoStore } from '../store/current';
+import { type DemoIds, ids } from '../store/ids';
 import type { DemoStore } from '../store/store';
 import type { DemoLocale } from '../store/types';
 import { normalizeIssuePath, recordDemoIssue } from './diagnostics';
+import { serveDemoFile } from './files';
 import { answerFromOpenApi } from './openapi';
 import { json, toResponse } from './reply';
 import { delay, demoLatencyMs } from './timing';
@@ -24,6 +26,8 @@ export type DemoCtx = {
   store: DemoStore;
   locale: DemoLocale;
   now(): Date;
+  /** `ids.uuid('<domain>:<key>')` for seeded rows, `ids.fresh()` for new ones. */
+  ids: DemoIds;
 };
 
 /** A Response, a reply helper's Response, or any value (sent as JSON 200). */
@@ -239,6 +243,7 @@ function createContext(
     store,
     locale: store.locale,
     now: () => new Date(),
+    ids,
   };
 }
 
@@ -247,9 +252,10 @@ function abortError(): DOMException {
 }
 
 /**
- * Answers one request in the page: a registered route, else a sample of its
- * OpenAPI response, else `404 { error: 'demo_unhandled' }`. Fallbacks and
- * misses are recorded in `window.__MACRO_DEMO__.unhandled`.
+ * Answers one request in the page: a file source (`registerFileSource`), a
+ * registered route, else a sample of its OpenAPI response, else
+ * `404 { error: 'demo_unhandled' }`. Fallbacks and misses are recorded in
+ * `window.__MACRO_DEMO__.unhandled`. Every route waits for `store.ready`.
  */
 export async function handleDemoRequest(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -259,6 +265,11 @@ export async function handleDemoRequest(request: Request): Promise<Response> {
 
   if (request.signal.aborted) throw abortError();
   if (method === 'OPTIONS') return new Response(null, { status: 204 });
+
+  if (!external) {
+    const file = await serveDemoFile(request, url);
+    if (file) return file;
+  }
 
   await delay(external ? 0 : demoLatencyMs(`${method} ${url.pathname}`));
   if (request.signal.aborted) throw abortError();
@@ -271,7 +282,14 @@ export async function handleDemoRequest(request: Request): Promise<Response> {
 
   if (found) {
     try {
-      const ctx = createContext(request, url, service, path, found.params, store);
+      const ctx = createContext(
+        request,
+        url,
+        service,
+        path,
+        found.params,
+        store
+      );
       return toResponse(await found.route.handler(ctx));
     } catch (error) {
       console.error(`[demo] ${method} ${url.pathname} failed`, error);
@@ -302,7 +320,12 @@ export async function handleDemoRequest(request: Request): Promise<Response> {
 }
 
 /** Routes registered per service, for the README and debugging. */
-export function listDemoRoutes(): { service: string; method: string; template: string; owner: string }[] {
+export function listDemoRoutes(): {
+  service: string;
+  method: string;
+  template: string;
+  owner: string;
+}[] {
   return [...ROUTES.entries()].flatMap(([service, routes]) =>
     routes.map((route) => ({
       service,

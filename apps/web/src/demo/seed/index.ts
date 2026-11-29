@@ -16,11 +16,18 @@ const MINUTE_MS = 60 * 1000;
 
 /** Loads every seed module; returns the ones that failed. */
 export async function loadDemoSeeds(): Promise<DemoModuleFailure[]> {
-  const entries = Object.entries(SEED_MODULES).sort(([a], [b]) => a.localeCompare(b));
+  const entries = Object.entries(SEED_MODULES).sort(([a], [b]) =>
+    a.localeCompare(b)
+  );
   const results = await Promise.allSettled(entries.map(([, load]) => load()));
   return results.flatMap((result, index) =>
     result.status === 'rejected'
-      ? [{ module: `seed/${entries[index]?.[0].slice(2)}`, error: result.reason }]
+      ? [
+          {
+            module: `seed/${entries[index]?.[0].slice(2)}`,
+            error: result.reason,
+          },
+        ]
       : []
   );
 }
