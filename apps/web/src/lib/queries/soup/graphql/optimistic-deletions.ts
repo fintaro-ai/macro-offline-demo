@@ -3,7 +3,6 @@ import {
   type QueryClient,
   QueryClientContext,
   skipToken,
-  useMutationState,
   useQuery,
 } from '@tanstack/solid-query';
 import {
@@ -23,6 +22,7 @@ import {
   queryAccountSession,
 } from '../../auth/account-scope';
 import { queryClient } from '../../client';
+import { useMutationState } from '../../mutation-state';
 import type { SoupAstItemsData } from '../items';
 import { soupEntityKey } from './entity-input';
 import { graphqlSoupKeys } from './keys';

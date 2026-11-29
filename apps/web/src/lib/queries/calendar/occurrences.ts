@@ -1,3 +1,4 @@
+import { usePaneHidden } from '@core/context/pane-visibility';
 import { throwOnErr } from '@core/util/result';
 import type { CacheHost } from '@graphql-cache/index';
 import { Telemetry } from '@macro-inc/observability';
@@ -246,6 +247,7 @@ export function useCalendarOccurrencesQuery(
 ) {
   const cacheHost = useGraphqlCalendarHost();
   const activeQueryClient = useQueryClient();
+  const paneHidden = usePaneHidden();
 
   createEffect(() => {
     const host = cacheHost();
@@ -254,15 +256,19 @@ export function useCalendarOccurrencesQuery(
     const queryKey = calendarKeys.occurrences(userId ?? '', range)._ctx.graphql
       .queryKey;
     onCleanup(
-      subscribeToVisibleCacheChanges(host, () => {
-        // A read now would only reach REST again, which a change in the
-        // cache cannot bring forward.
-        if (activeCalendarSyncController()?.canCatchUp() === false) return;
-        return activeQueryClient.invalidateQueries(
-          { queryKey },
-          { cancelRefetch: false }
-        );
-      })
+      subscribeToVisibleCacheChanges(
+        host,
+        () => {
+          // A read now would only reach REST again, which a change in the
+          // cache cannot bring forward.
+          if (activeCalendarSyncController()?.canCatchUp() === false) return;
+          return activeQueryClient.invalidateQueries(
+            { queryKey },
+            { cancelRefetch: false }
+          );
+        },
+        { live: () => !paneHidden() }
+      )
     );
   });
 

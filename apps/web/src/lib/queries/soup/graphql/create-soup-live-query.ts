@@ -1,5 +1,6 @@
 import { usePendingEntityAppearance } from '@app/features/entity-appearance/queries/pending-appearance';
 import { usePending } from '@app/observability/flow';
+import { usePaneHidden } from '@core/context/pane-visibility';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@macro-inc/observability';
 import { until } from '@solid-primitives/promise';
@@ -52,6 +53,7 @@ import {
   graphqlSoupProjectionSupported,
   hasGraphqlCacheHost,
 } from '../../../service-clients/service-storage/graphql-soup';
+import { latestResult } from '../../../urql-solid/create-base-query';
 import { createUrqlInfiniteQuery } from '../../../urql-solid/create-urql-infinite-query';
 import { createPagedNetworkRevalidation } from '../../../urql-solid/paged-network-revalidation';
 import type { UrqlInfiniteData } from '../../../urql-solid/types';
@@ -151,6 +153,7 @@ export function createSoupLiveQuery(
   const owner = getOwner();
   const pendingDeleteKeys = usePendingGraphqlSoupDeleteKeys();
   const pendingAppearance = usePendingEntityAppearance();
+  const paneHidden = usePaneHidden();
   const offline = createBrowserOfflineSignal();
   const [fetchingMailPage, setFetchingMailPage] = createSignal(false);
   // The position of the last local Mail row loaded (a page's `endCursor`).
@@ -430,13 +433,14 @@ export function createSoupLiveQuery(
         on(cacheHostActive, (active) => {
           if (!active) return;
           let latestRevision: CacheRevision | undefined;
-          // Every open tab shares one cache engine. A hidden tab keeps a dirty bit
-          // instead of evaluating this list on each revision or engine replacement.
+          // Every open tab shares one cache engine. A hidden tab or parked
+          // pane keeps a dirty bit instead of evaluating this list on each
+          // revision or engine replacement.
           const deferral = createHiddenDeferral(() => {
             if (latestRevision !== undefined)
               setCurrentCacheRevision(latestRevision);
             else fireAndForget(observeCurrentRevision(), 'soup-live-query');
-          });
+          }, paneHidden);
           onGenerationReset = () => {
             latestRevision = undefined;
             deferral.request();
@@ -1529,6 +1533,8 @@ export function createSoupLiveQuery(
           entities: options().cacheFirstEntities ?? [],
           input,
         });
+        // The request's own result: a parked view's store holds an older one.
+        const current = () => latestResult(query);
         await runWithOwner(owner, () =>
           until(
             () =>
