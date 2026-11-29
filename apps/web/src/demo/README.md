@@ -37,6 +37,20 @@ The demo needs what `bun run dev` needs (dependencies, WASM packages).
 (`PLAYWRIGHT_MODULE` picks one). The production demo build and its file://
 packaging are a separate step; this README covers the dev server.
 
+### OpenUI preview
+
+In a demo build, open **OpenUI** in the sidebar or visit `#/openui-preview`.
+The official OpenUI renderer uses Macro's `macro-openui-v1` catalog, validation
+and lifecycle controller. The Alpenblick project overview, editable note and review
+button use only in-memory state. Reopening the preview starts with the seeded
+data. The normal demo route uses the selected demo language.
+
+Run `bun run demo:openui:file` from `apps/web` to produce
+`dist-openui/openui-preview.html`. Double-click the file for the same preview
+in German; `?demo-locale=en` selects English. The HTML embeds its JavaScript and
+CSS and applies a policy that forbids all network connections. This build covers
+the OpenUI preview; the full Macro client has additional WASM requirements.
+
 ### URL parameters (read before the hash, removed once applied)
 
 | Parameter | Effect |

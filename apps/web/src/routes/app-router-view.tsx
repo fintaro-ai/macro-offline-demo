@@ -1,5 +1,6 @@
 import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
 import { DEMO_MODE } from '@app/demo/mode';
+import { openUIPreviewRoute, OpenUIPreviewRouteView } from '@app/demo/openui/route';
 import {
   BrandingStudioRouteView,
   brandingStudioRoute,
@@ -564,6 +565,9 @@ export function appRouteElements(): JSX.Element {
             definition={brandingStudioRoute}
             component={BrandingStudioRouteView}
           />
+        )}
+        {DEMO_MODE && (
+          <Route definition={openUIPreviewRoute} component={OpenUIPreviewRouteView} />
         )}
         {debugRouteElements}
         {/* Renders the split's legacy mount, so it has no component. */}
