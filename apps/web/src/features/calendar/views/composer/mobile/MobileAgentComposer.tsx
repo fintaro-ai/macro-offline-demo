@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import AgentMark from '@icon/system/regular/sparkle.svg';
 import { Button, Card } from '@ui';
 import { type ComponentProps, createSignal, type ParentProps } from 'solid-js';
@@ -21,6 +22,7 @@ export function MobileAgentComposer(
     <Card
       variant="filled"
       depth={3}
+      ref={followContentInsetBottom}
       data-calendar-tool-composer
       style={{ '--composer-title-surface': 'var(--color-surface)' }}
       class="flex min-h-0 max-h-[min(80dvh,42rem,calc(100dvh-var(--virtual-keyboard-height,0px)-var(--mobile-content-inset-top,0px)-var(--mobile-content-inset-bottom,0px)-2rem))] flex-col overflow-hidden"

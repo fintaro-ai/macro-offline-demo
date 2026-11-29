@@ -1,6 +1,7 @@
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { enableHtmlCodeMode } from '@core/constant/featureFlags';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { thrownResultErrorHasCode } from '@core/util/result';
 import WarningCircle from '@icon/system/regular/warning-circle.svg';
@@ -46,7 +47,10 @@ export function HtmlPreview(props: HtmlPreviewProps) {
   const programs = () => (codeMode().enabled ? props.documentId : undefined);
 
   return (
-    <div class="size-full bg-surface overflow-auto touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)">
+    <div
+      ref={followContentInsetBottom}
+      class="size-full bg-surface overflow-auto touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)"
+    >
       <Switch fallback={<PlainFrame html={props.text} />}>
         <Match when={programs()}>
           {(documentId) => (

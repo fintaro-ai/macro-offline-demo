@@ -3,6 +3,7 @@ import { getAttachmentKindFromFile } from '@channel/Input/utils/file-helpers';
 import { $selectTrailingParagraph } from '@channel/Input/utils/select-trailing-paragraph';
 import { toast } from '@core/component/Toast/Toast';
 import { keepToastsClearOf } from '@core/component/Toast/toast-clearance';
+import { followKeyboardViewport } from '@core/mobile/viewport-insets';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { IMAGE_INPUT_WARNING } from '../state/image-input';
 /**
@@ -359,6 +360,10 @@ export function AgentInput(props: AgentInputProps) {
         ref={(element) => {
           containerRef = element;
           keepToastsClearOf(element);
+          // The editor's max height reads the keyboard's `--dvh`. Written
+          // here, outside the layout the composer watches, so a keyboard
+          // publish doesn't make it measure again.
+          followKeyboardViewport(element);
         }}
         data-keep-keyboard
         onFocusIn={() => fireAndForget(preloadAgentFold(), 'agent-composer')}

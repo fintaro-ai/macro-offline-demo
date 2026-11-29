@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import IconHubSpot from '@icon/import/hubspot.svg';
 import IconJira from '@icon/import/jira.svg';
 import IconNotion from '@icon/import/notion.svg';
@@ -372,6 +373,7 @@ export function ImportJobsCornerTray(props: {
       {/* Above the touch layout's bottom-right buttons, which publish their
           height as the bottom content inset. */}
       <section
+        ref={followContentInsetBottom}
         aria-label={t('importJobs.trayLabel')}
         class="pointer-events-auto fixed right-5 z-toast-region flex w-[420px] max-w-[calc(100vw-32px)] flex-col items-end gap-2"
         style={{

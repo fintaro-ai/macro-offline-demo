@@ -1,4 +1,5 @@
 import { keepToastsClearOf } from '@core/component/Toast/toast-clearance';
+import { followKeyboardViewport } from '@core/mobile/viewport-insets';
 import { cn } from '@ui';
 import type { JSX } from 'solid-js';
 
@@ -20,6 +21,8 @@ export function ChannelInputContainer(props: {
       )}
       ref={(element) => {
         keepToastsClearOf(element);
+        // Its editor's max height reads the keyboard's `--dvh`.
+        followKeyboardViewport(element);
         props.ref?.(element);
       }}
     >

@@ -19,6 +19,7 @@ import { DocumentBlockContainer } from '@core/component/DocumentBlockContainer';
 import { useShareModal } from '@core/component/TopBar/shareModal';
 import { isMobile } from '@core/mobile/isMobile';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { openExternalUrl } from '@core/util/url';
 import { useCopyLink } from '@core/util/useCopyLink';
@@ -169,7 +170,10 @@ function FormBlockContent(props: {
         }
       >
         <div
-          ref={respondScroll}
+          ref={(element) => {
+            respondScroll = element;
+            followContentInsetBottom(element);
+          }}
           class="h-full min-h-0 overflow-y-auto bg-canvas-base touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)"
         >
           <Show when={source.detail()}>
