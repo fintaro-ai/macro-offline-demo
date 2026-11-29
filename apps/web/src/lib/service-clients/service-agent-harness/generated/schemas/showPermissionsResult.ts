@@ -8,6 +8,7 @@ import type { ShownPermission } from './shownPermission';
 import type { ShowPermissionsResultFollows } from './showPermissionsResultFollows';
 import type { ShowPermissionsResultReason } from './showPermissionsResultReason';
 import type { ShowPermissionsSelection } from './showPermissionsSelection';
+import type { ToolPermissionDefault } from './toolPermissionDefault';
 
 /**
  * `ShowPermissions`' result: what the chat card shows, and a snapshot for

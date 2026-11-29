@@ -23408,6 +23408,7 @@ export const ExecuteCodeReceipt = z.union([
                     z.literal('tool'),
                     z.literal('group_action'),
                     z.literal('default'),
+                    z.literal('action'),
                     z.literal('session'),
                     z.literal('source'),
                   ];
@@ -23521,6 +23522,7 @@ export const ExecuteCodeReceipt = z.union([
                     z.literal('tool'),
                     z.literal('group_action'),
                     z.literal('default'),
+                    z.literal('action'),
                     z.literal('session'),
                     z.literal('source'),
                   ];
