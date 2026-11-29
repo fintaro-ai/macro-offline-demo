@@ -2,6 +2,7 @@ import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { getSafeAreaInset } from '@core/mobile/safeAreaInsets';
 import { MOBILE_EDGE_FADE_FALLOFF, mobileEdgeFade } from '@core/util/edge-fade';
+import { onElementConnect } from '@core/util/onElementConnect';
 import { autoUpdate } from '@floating-ui/dom';
 import { Layer } from '@ui';
 import {
@@ -96,12 +97,22 @@ function SafeAreaColumnFades(props: {
     // window resizes; its element resize handling expects a separate
     // floating element, so the fade's own size is observed here.
     const measure = () => setPlacement(columnPlacement(fade));
-    onCleanup(
-      autoUpdate(fade, fade, measure, {
+    // The ref can be set while the fade is still in its template's
+    // document, which has no body: autoUpdate's ancestor walk throws there,
+    // so it starts once the fade is in the page.
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    onCleanup(() => {
+      disposed = true;
+      stop?.();
+    });
+    onElementConnect(fade, () => {
+      if (disposed) return;
+      stop = autoUpdate(fade, fade, measure, {
         ancestorScroll: false,
         elementResize: false,
-      })
-    );
+      });
+    });
     if (typeof ResizeObserver !== 'function') return;
     const resizes = new ResizeObserver(measure);
     resizes.observe(fade);
