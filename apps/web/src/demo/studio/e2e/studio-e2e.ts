@@ -215,14 +215,17 @@ const PASTED_PAGE = `<!doctype html><html><head><title>Testwerk GmbH</title>
 async function desktopRun(run: Run): Promise<void> {
   const { page } = run;
 
-  await run.step('sidebar rail opens the studio', async () => {
+  await run.step('the sidebar opens the studio', async () => {
     await page.evaluate(() => {
       location.hash = '#/home';
     });
     await run.settle();
+    // The rail, or the single sidebar that replaces it under
+    // `enable-single-sidebar`, which pins the studio after Home.
     await page
-      .locator('[data-ui="sidebar-rail"]')
+      .locator('[data-ui="sidebar-rail"], [data-ui="single-sidebar"]')
       .getByRole('button', { name: run.l('title'), exact: true })
+      .first()
       .click();
     await page
       .getByRole('heading', { level: 1, name: run.l('sectionGallery') })
