@@ -355,8 +355,9 @@ no parked mobile dock views (a performance experiment).
 - Under the dev server the app runs with `import.meta.env.DEV`: the email
   sign-in fills the demo code itself and the onboarding shows Bypass. The
   production demo build behaves like production.
-- Under file:// `location.origin` is `null`: URLs the app builds from it need
-  the packaging step's fix (`toDemoAppUrl` handles served pages only).
+- File-mode checkout and onboarding return URLs keep the current HTML file,
+  its query and the demo hash route. This also handles callers that build
+  return URLs with the opaque file origin (`null/app`).
 - Script navigations are caught through the Navigation API (Chromium, recent
   Safari and Firefox); elsewhere only links, forms, popups and the CSP stop
   them. A window opened with a URL and navigated later by script, and

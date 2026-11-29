@@ -15,10 +15,19 @@ export function demoAppUrl(path: string): string {
 /**
  * The demo form of an absolute app URL the app built for the web
  * (`${origin}/onboarding?subscriptionSuccess=true`); other URLs are returned
- * unchanged. Pages served over http(s) only: under file:// the app's
- * `location.origin` is `null`, so its URLs need the packaging's own fix.
+ * unchanged. A local file has an opaque origin. Keep its actual filename
+ * and query when a web-oriented caller supplies a root-relative return URL.
  */
 export function toDemoAppUrl(url: string): string {
+  if (location.protocol === 'file:') {
+    // Billing and onboarding build return URLs from location.origin, which
+    // serializes to the literal "null" when the showcase is opened from disk.
+    const route = url.replace(/^null(?=\/)/, '');
+    if (/^\/(?![\/\\])/.test(route)) return demoAppUrl(route);
+    if (url.startsWith('#/')) return new URL(url, location.href).href;
+    return url;
+  }
+
   let parsed: URL;
   try {
     parsed = new URL(url, location.href);
