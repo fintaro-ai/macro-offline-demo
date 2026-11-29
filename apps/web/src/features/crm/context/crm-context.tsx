@@ -20,6 +20,7 @@ export type ActivityFilters = {
   clear(): void;
 };
 
+import type { CrmContactPhone } from '../core/contact';
 import type {
   CrmDisplayOptions,
   CrmListColumnId,
@@ -291,6 +292,7 @@ export type CrmContext = {
     filter: Accessor<CompanyContactsFilter | undefined>
   ): CompanyContactsSource;
   createContactSource(id: Accessor<string>): ContactSource;
+  createContactPhones(id: Accessor<string>): CrmQuery<CrmContactPhone[]>;
   createTeamSource(): TeamSource;
   createTeamConfigSource(): TeamConfigSource;
   createBlockedDomains(): BlockedDomainsSource;
@@ -330,6 +332,10 @@ export type CrmContext = {
   }>;
   hideCompany(): CrmMutation<{ companyId: string; hidden: boolean }>;
   hideContact(): CrmMutation<{ contactId: string; hidden: boolean }>;
+  setContactPhones(): CrmMutation<
+    { contactId: string; phones: string[] },
+    CrmContactPhone[]
+  >;
   setEmailSync(): CrmMutation<{ companyId: string; emailSync: boolean }>;
 };
 const Context = createContext<CrmContext>();

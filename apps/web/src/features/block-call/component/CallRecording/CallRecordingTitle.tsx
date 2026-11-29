@@ -8,6 +8,7 @@ import type { CallRecord } from '@service-call/client';
 import { Button } from '@ui';
 import { createSignal, Show, Suspense } from 'solid-js';
 import { createRecordingIdentity } from '../../primitives/recording-identity';
+import { CallSourceBadge } from '../CallSourceBadge';
 import {
   CallRecordingAvatars,
   CallRecordingParticipantsSection,
@@ -44,6 +45,9 @@ export function CallRecordingTitle(props: { record: CallRecord }) {
             <CallRecordingAvatars record={props.record} suppressClick />
             <CaretRightIcon class="size-4" />
           </Button>
+        </Show>
+        <Show when={props.record.source}>
+          {(source) => <CallSourceBadge source={source()} />}
         </Show>
         <span class="mr-auto">{dateRange()}</span>
       </div>

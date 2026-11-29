@@ -96,9 +96,11 @@ import {
 } from './queries/contact-edit';
 import { useContactEmailsQuery } from './queries/contact-emails';
 import {
+  useContactPhonesQuery,
   useContactQuery,
   useSetContactHiddenMutation,
   useSetContactNameMutation,
+  useSetContactPhonesMutation,
 } from './queries/contacts';
 import { createEmailPolicySource } from './queries/email-policy';
 import { createEmailPrivacySource } from './queries/email-privacy';
@@ -438,6 +440,8 @@ export function createAppCrmContext(): CrmContext {
       useCompanyContactsQuery(deps, ...args),
     createContactSource: (...args) =>
       withReadyGate(useContactQuery(deps, ...args)),
+    createContactPhones: (...args) =>
+      withReadyGate(useContactPhonesQuery(deps, ...args)),
     createTeamSource: useCurrentTeamQuery,
     createTeamConfigSource: createSettings,
     createBlockedDomains: () => useBlockedDomains(deps),
@@ -455,6 +459,7 @@ export function createAppCrmContext(): CrmContext {
     editContactEmail: () => useSetContactEmailMutation(deps),
     editContactCompany: () => useSetContactCompanyMutation(deps),
     editCompanyDomain: () => useEditCompanyDomainMutation(deps),
+    setContactPhones: (...args) => useSetContactPhonesMutation(deps, ...args),
     hideCompany: (...args) => useSetCompanyHiddenMutation(deps, ...args),
     hideContact: (...args) => useSetContactHiddenMutation(deps, ...args),
     setEmailSync: (...args) => useSetEmailSyncMutation(deps, ...args),

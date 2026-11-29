@@ -165,6 +165,7 @@ members = [
   "crates/notification_inbox",
   "crates/notification_state",
   "crates/granola_sync",
+  "crates/phone_number",
   "crates/onboarding",
   "crates/outlook_emulator",
   "crates/model_emulator",

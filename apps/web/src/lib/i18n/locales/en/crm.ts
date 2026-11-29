@@ -246,6 +246,19 @@ export default {
   companyDomainAdminRequired:
     'Email sync is off for this company, so only a team admin can remove its domains.',
   companyDomainUnavailable: 'This company is no longer available to edit.',
+  phoneNumbers: 'Phone numbers',
+  phoneNumbersDescription:
+    'Calls from these numbers are linked to this contact.',
+  phoneNumber: 'Phone number {{number}}',
+  removePhoneNumber: 'Remove phone number {{number}}',
+  phonePlaceholder: '+ country code and number',
+  addPhoneNumber: 'Add number',
+  contactPhonesInvalid:
+    'Write each number with its country code, starting with +. A contact holds up to 10.',
+  addPhone: 'Add phone',
+  editPhones: 'Edit phones',
+  callContact: 'Call',
+  callPhone: 'Call {{phone}}',
 
   navigation: 'CRM navigation',
   records: 'Records',
