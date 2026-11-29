@@ -32,6 +32,7 @@ import databaseSyncs from './en/database-syncs';
 import dialpad from './en/dialpad';
 import dictation from './en/dictation';
 import drive from './en/drive';
+import dynamicUi from './en/dynamic-ui';
 import emailThread from './en/email-thread';
 import emailViews from './en/email-views';
 import entityActions from './en/entity-actions';
@@ -115,6 +116,7 @@ export default {
   dialpad,
   dictation,
   drive,
+  dynamicUi,
   emailThread,
   emailViews,
   entityActions,

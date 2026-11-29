@@ -749,6 +749,7 @@ dependencies = [
  "document_sub_type",
  "documents",
  "doppler-config",
+ "dynamic_ui",
  "email",
  "email_service_client",
  "entity_access",
