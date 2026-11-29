@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { clearNativeDiagnostics } from '@app/observability/native-diagnostics';
 import { reloadApp } from '@app/observability/reload';
@@ -164,7 +165,8 @@ export function useLogout() {
     // external and hands it to the system browser, which leaves the webview
     // sitting on the signed-in screen. End the provider session with a
     // background request instead and route the webview to /login in place.
-    if (isTauri()) {
+    // A demo build stays in the page too (src/demo/README.md).
+    if (isTauri() || DEMO_MODE) {
       await fetch(SERVER_HOSTS['auth-logout'], {
         credentials: 'include',
         mode: 'no-cors',

@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import type { AnalyticsProvider } from '@app/lib/analytics';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { appendMetaClickIds } from '@app/lib/analytics/metaClickIds';
@@ -214,6 +215,14 @@ export function useSsoLogin(opts?: {
     }
 
     analytics.track(analyticsEvent, { method: idp_name }, analyticsProviders);
+
+    // A demo build never leaves the page: it returns as the hosted flow
+    // would, with a session code the in-page auth service redeems.
+    if (DEMO_MODE) {
+      const intent = opts?.signupMode ? 'signup' : 'login';
+      window.location.hash = `#/login?token=demo-sso-${intent}-${encodeURIComponent(idp_name)}`;
+      return;
+    }
 
     // The hosted callback sets only HttpOnly cookies, which the app cannot
     // see, and the return load probes identity only behind the login hint.

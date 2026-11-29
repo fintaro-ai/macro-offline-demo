@@ -77,3 +77,9 @@ export function recordDemoIssue(
   DEMO_UNHANDLED.push(issue);
   console.warn('[demo] unhandled', kind, method, key, detail ?? '');
 }
+
+/** Forgets every recorded issue (the array keeps its identity). */
+export function clearDemoIssues(): void {
+  DEMO_UNHANDLED.length = 0;
+  BY_KEY.clear();
+}

@@ -431,7 +431,10 @@ export const DEMO_COMPANIES: readonly DemoCompany[] = [
     country: 'AT',
     industry: { de: 'Lebensmittel', en: 'Food & beverage' },
     stage: 'won',
-    status: { de: 'Gewonnen (Business, 45 Nutzer)', en: 'Won (Business, 45 users)' },
+    status: {
+      de: 'Gewonnen (Business, 45 Nutzer)',
+      en: 'Won (Business, 45 users)',
+    },
     pipelineValueEur: 42_660,
     contacts: [
       {
@@ -518,7 +521,10 @@ export const DEMO_COMPANIES: readonly DemoCompany[] = [
       {
         key: 'carstens',
         name: 'Insa Carstens',
-        role: { de: 'Assistenz der Geschäftsführung', en: 'Executive Assistant' },
+        role: {
+          de: 'Assistenz der Geschäftsführung',
+          en: 'Executive Assistant',
+        },
         phone: '+49 40 555 6201',
       },
     ],
@@ -679,32 +685,36 @@ export type DemoCompanyRow = Omit<DemoCompany, 'industry' | 'status'> & {
   status: string;
 };
 
-registerSeed('world', (world, ctx) => {
-  const people: Record<string, DemoPersonRow> = {};
-  for (const member of [...DEMO_PEOPLE, DEMO_NEW_HIRE]) {
-    people[member.userId] = {
-      ...member,
-      id: member.userId,
-      joinedAt: ctx.at({ days: -member.joinedDaysAgo }),
-    };
-  }
-  world.tables.people = people;
+registerSeed(
+  'world',
+  (world, ctx) => {
+    const people: Record<string, DemoPersonRow> = {};
+    for (const member of [...DEMO_PEOPLE, DEMO_NEW_HIRE]) {
+      people[member.userId] = {
+        ...member,
+        id: member.userId,
+        joinedAt: ctx.at({ days: -member.joinedDaysAgo }),
+      };
+    }
+    world.tables.people = people;
 
-  const companies: Record<string, DemoCompanyRow> = {};
-  for (const entry of DEMO_COMPANIES) {
-    const id = ctx.ids.uuid(`company:${entry.key}`);
-    companies[id] = {
-      ...entry,
-      id,
-      industry: ctx.text(entry.industry),
-      status: ctx.text(entry.status),
-    };
-  }
-  world.tables.companies = companies;
+    const companies: Record<string, DemoCompanyRow> = {};
+    for (const entry of DEMO_COMPANIES) {
+      const id = ctx.ids.uuid(`company:${entry.key}`);
+      companies[id] = {
+        ...entry,
+        id,
+        industry: ctx.text(entry.industry),
+        status: ctx.text(entry.status),
+      };
+    }
+    world.tables.companies = companies;
 
-  world.kv['world:team'] = {
-    id: ctx.ids.uuid(`team:${DEMO_TEAM.key}`),
-    name: DEMO_TEAM.name,
-    description: ctx.text(DEMO_TEAM.description),
-  };
-});
+    world.kv['world:team'] = {
+      id: ctx.ids.uuid(`team:${DEMO_TEAM.key}`),
+      name: DEMO_TEAM.name,
+      description: ctx.text(DEMO_TEAM.description),
+    };
+  },
+  { order: 0 }
+);

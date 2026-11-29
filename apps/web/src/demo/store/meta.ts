@@ -7,6 +7,20 @@ import { type DemoLocale, type DemoSession, isDemoLocale } from './types';
 export type DemoStartFlow = 'onboarding' | 'signed-out' | 'signed-in';
 
 /**
+ * What the next boot clears before any app module opens it. `all` clears the
+ * app's local storage and session storage (keys under `macro-demo:` stay);
+ * `caches` only the app's query caches, keeping preferences such as the theme.
+ * `databases` are the app's IndexedDB databases, listed while an earlier page
+ * ran, since listing is asynchronous.
+ */
+export type DemoWipe = {
+  scope: 'all' | 'caches';
+  databases: string[];
+  /** Keep the demo worlds (false reseeds them). */
+  keepWorlds: boolean;
+};
+
+/**
  * The small, synchronous part of the demo state, in localStorage. The
  * installer reads it before any app module runs (login hint, locale), and it
  * carries the session and language from one locale's world to the other.
@@ -18,15 +32,15 @@ export type DemoMeta = {
   language?: string | null;
   /** A start the next world load applies, then clears. */
   pendingStart?: DemoStartFlow;
-  /**
-   * Storage the next boot clears before any app module opens it: the app's
-   * IndexedDB databases (listed while the previous page ran, since listing is
-   * asynchronous) and, unless `keepWorlds`, the demo worlds too.
-   */
-  pendingWipe?: { databases: string[]; keepWorlds: boolean };
+  pendingWipe?: DemoWipe;
+  /** The app's IndexedDB databases, last listed while the demo ran. */
+  knownDatabases?: string[];
 };
 
-const META_KEY = 'macro-demo:meta';
+/** Local storage keys with this prefix belong to the demo and survive wipes. */
+export const DEMO_STORAGE_PREFIX = 'macro-demo:';
+
+const META_KEY = `${DEMO_STORAGE_PREFIX}meta`;
 
 /** German is the demo's first language; the world is set in Vienna. */
 export const DEFAULT_DEMO_LOCALE: DemoLocale = 'de';

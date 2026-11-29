@@ -11,7 +11,8 @@ export type DemoPersistence = {
 
 export const DEMO_DATABASE = 'macro-demo';
 const WORLD_STORE = 'worlds';
-const LOCAL_STORAGE_PREFIX = 'macro-demo:world:';
+/** Worlds saved in localStorage when IndexedDB is unavailable. */
+export const LOCAL_STORAGE_WORLD_PREFIX = 'macro-demo:world:';
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -53,20 +54,20 @@ async function indexedDbPersistence(): Promise<DemoPersistence> {
 
 function localStoragePersistence(): DemoPersistence {
   // Probe once: Safari private mode and file:// can throw on write.
-  localStorage.setItem(`${LOCAL_STORAGE_PREFIX}probe`, '1');
-  localStorage.removeItem(`${LOCAL_STORAGE_PREFIX}probe`);
+  localStorage.setItem(`${LOCAL_STORAGE_WORLD_PREFIX}probe`, '1');
+  localStorage.removeItem(`${LOCAL_STORAGE_WORLD_PREFIX}probe`);
 
   return {
     kind: 'localstorage',
     async read(key) {
-      const raw = localStorage.getItem(`${LOCAL_STORAGE_PREFIX}${key}`);
+      const raw = localStorage.getItem(`${LOCAL_STORAGE_WORLD_PREFIX}${key}`);
       if (!raw) return undefined;
       const value: unknown = JSON.parse(raw);
       return isWorld(value) ? value : undefined;
     },
     async write(key, world) {
       localStorage.setItem(
-        `${LOCAL_STORAGE_PREFIX}${key}`,
+        `${LOCAL_STORAGE_WORLD_PREFIX}${key}`,
         JSON.stringify(world)
       );
     },

@@ -1,3 +1,6 @@
+// Must stay first: demo builds install the in-page backend before any app
+// module evaluates (src/demo/README.md); other builds import an empty module.
+import '@app/demo-install';
 import { initializeBrowserObservability } from './observability/browser';
 import './index.css';
 

@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_SEGMENT_WRITE_KEY: string;
   readonly VITE_POSTHOG_API_KEY: string;
 
+  /** `true` in the offline showcase: the backend is answered in the page (src/demo). */
+  readonly VITE_DEMO_MODE?: string;
   /** `true` in bundles `just stack` builds, which count as local (`LOCAL_ONLY`). */
   readonly VITE_LOCAL_ONLY?: string;
   /**

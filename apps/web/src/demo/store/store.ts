@@ -54,6 +54,11 @@ export class DemoStore {
     });
   }
 
+  /** Rejects `ready` when the demo could not load (it never resolves otherwise). */
+  fail(error: unknown): void {
+    if (!this.loaded) this.rejectReady(error);
+  }
+
   /** The loaded world. Only valid after `ready`. */
   get world(): DemoWorld {
     if (!this.loaded) throw new Error('[demo] store used before ready');

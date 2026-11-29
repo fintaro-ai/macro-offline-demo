@@ -58,141 +58,152 @@ export function freshNewHireRow(createdAt: string): DemoUserRow {
 }
 
 function startOfMonth(now: Date, offset: number): string {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)).toISOString();
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)
+  ).toISOString();
 }
 
-registerSeed('auth', (world, ctx) => {
-  const teamId = ctx.ids.uuid(`team:${ctx.team.key}`);
-  const viewer = ctx.people[0]!;
+registerSeed(
+  'auth',
+  (world, ctx) => {
+    const teamId = ctx.ids.uuid(`team:${ctx.team.key}`);
+    const viewer = ctx.people[0]!;
 
-  const users: Record<string, DemoUserRow> = {};
-  for (const person of ctx.people) {
-    users[person.userId] = userRow(person, ctx.at({ days: -person.joinedDaysAgo }));
-  }
-  users[DEMO_NEW_HIRE.userId] = freshNewHireRow(ctx.at({ days: -1 }));
-  world.tables[AUTH_TABLES.users] = users;
+    const users: Record<string, DemoUserRow> = {};
+    for (const person of ctx.people) {
+      users[person.userId] = userRow(
+        person,
+        ctx.at({ days: -person.joinedDaysAgo })
+      );
+    }
+    users[DEMO_NEW_HIRE.userId] = freshNewHireRow(ctx.at({ days: -1 }));
+    world.tables[AUTH_TABLES.users] = users;
 
-  const team: DemoTeamRow = {
-    id: teamId,
-    name: ctx.team.name,
-    slug: ctx.team.slug,
-    owner_id: viewer.userId,
-    allow_non_admin_invites: true,
-    auto_join_domain: ctx.team.domain,
-    crm_enabled: true,
-    enterprise: false,
-    default_link_share: null,
-    language: 'de',
-  };
-  world.tables[AUTH_TABLES.teams] = { [teamId]: team };
-
-  const members: Record<string, DemoTeamMemberRow> = {};
-  for (const person of ctx.people) {
-    const id = memberId(teamId, person.userId);
-    members[id] = {
-      id,
-      team_id: teamId,
-      user_id: person.userId,
-      role: person.teamRole,
-      plan: person.seatPlan,
-      // The working student has no CRM access, to show the setting.
-      crm_access: person.key !== 'felix',
+    const team: DemoTeamRow = {
+      id: teamId,
+      name: ctx.team.name,
+      slug: ctx.team.slug,
+      owner_id: viewer.userId,
+      allow_non_admin_invites: true,
+      auto_join_domain: ctx.team.domain,
+      crm_enabled: true,
+      enterprise: false,
+      default_link_share: null,
+      // Each world's team speaks its language, so "automatic" stays in it.
+      language: ctx.locale,
     };
-  }
-  world.tables[AUTH_TABLES.teamMembers] = members;
+    world.tables[AUTH_TABLES.teams] = { [teamId]: team };
 
-  const miriam = ctx.people.find((person) => person.key === 'miriam') ?? viewer;
-  const invites: DemoTeamInviteRow[] = [
-    {
-      id: ctx.ids.uuid('invite:clara'),
-      team_id: teamId,
-      email: DEMO_NEW_HIRE.email,
-      invited_by: miriam.userId,
-      team_role: 'member',
-      is_agent: false,
-      created_at: ctx.at({ days: -2, hours: -3 }),
-      last_sent_at: ctx.at({ days: -2, hours: -3 }),
-    },
-    {
-      id: ctx.ids.uuid('invite:paul'),
-      team_id: teamId,
-      email: `paul.lechner@${ctx.team.domain}`,
-      invited_by: viewer.userId,
-      team_role: 'member',
-      is_agent: false,
-      created_at: ctx.at({ days: -5 }),
-      last_sent_at: ctx.at({ days: -1, hours: -2 }),
-    },
-  ];
-  world.tables[AUTH_TABLES.teamInvites] = Object.fromEntries(
-    invites.map((invite) => [invite.id, invite])
-  );
+    const members: Record<string, DemoTeamMemberRow> = {};
+    for (const person of ctx.people) {
+      const id = memberId(teamId, person.userId);
+      members[id] = {
+        id,
+        team_id: teamId,
+        user_id: person.userId,
+        role: person.teamRole,
+        plan: person.seatPlan,
+        // The working student has no CRM access, to show the setting.
+        crm_access: person.key !== 'felix',
+      };
+    }
+    world.tables[AUTH_TABLES.teamMembers] = members;
 
-  const seats = ctx.people.length;
-  const billing: DemoBilling = {
-    tier: 'business',
-    unlimited: false,
-    payer: viewer.userId,
-    can_manage_billing: true,
-    seats,
-    period_start: startOfMonth(ctx.now, 0),
-    period_end: startOfMonth(ctx.now, 1),
-    included_cents: seats * 6000,
-    used_cents: 27_840,
-    credits_consumed_cents: 0,
-    credit_balance_cents: 2_500,
-    credits_shared_with_team: true,
-    overage_enabled: true,
-    overage_limit_cents: 10_000,
-    overage_charged_cents: 0,
-    overage_suspended: false,
-    auto_reload: {
-      minimum_balance_cents: 1_000,
-      target_balance_cents: 5_000,
-      monthly_spend_limit_cents: 20_000,
-      suspended: false,
-      active: false,
-    },
-    uncovered_cents: 0,
-    remaining_cents: seats * 6000 - 27_840,
-  };
-  world.kv[AUTH_KV.billing] = billing;
-  world.kv[AUTH_KV.systemStatus] = { status: 'operational' };
-  world.kv[AUTH_KV.systemStatusHistory] = [
-    {
-      id: ctx.ids.uuid('status:search-lag'),
-      status: 'degraded',
-      message: ctx.text({
-        de: 'Die Suche aktualisiert sich verzögert.',
-        en: 'Search is slow to update.',
-      }),
-      updatedAt: ctx.at({ days: -12, hours: -4 }),
-    },
-    {
-      id: ctx.ids.uuid('status:search-lag-resolved'),
-      status: 'operational',
-      updatedAt: ctx.at({ days: -12, hours: -2 }),
-    },
-  ];
-  world.kv[AUTH_KV.inviteLink] = ctx.ids.uuid('invite-link:alpenblick');
+    const miriam =
+      ctx.people.find((person) => person.key === 'miriam') ?? viewer;
+    const invites: DemoTeamInviteRow[] = [
+      {
+        id: ctx.ids.uuid('invite:clara'),
+        team_id: teamId,
+        email: DEMO_NEW_HIRE.email,
+        invited_by: miriam.userId,
+        team_role: 'member',
+        is_agent: false,
+        created_at: ctx.at({ days: -2, hours: -3 }),
+        last_sent_at: ctx.at({ days: -2, hours: -3 }),
+      },
+      {
+        id: ctx.ids.uuid('invite:paul'),
+        team_id: teamId,
+        email: `paul.lechner@${ctx.team.domain}`,
+        invited_by: viewer.userId,
+        team_role: 'member',
+        is_agent: false,
+        created_at: ctx.at({ days: -5 }),
+        last_sent_at: ctx.at({ days: -1, hours: -2 }),
+      },
+    ];
+    world.tables[AUTH_TABLES.teamInvites] = Object.fromEntries(
+      invites.map((invite) => [invite.id, invite])
+    );
 
-  const inbox: Link = {
-    id: ctx.ids.uuid(`email-link:${viewer.key}`),
-    macro_id: viewer.userId,
-    email_address: viewer.email,
-    fusionauth_user_id: ctx.ids.uuid(`fusionauth:${viewer.key}`),
-    is_primary: true,
-    provider: 'GMAIL',
-    is_sync_active: true,
-    sync_status: 'UP_TO_DATE',
-    needs_reauth: false,
-    needs_calendar_permission: false,
-    calendar_disabled: false,
-    has_calendar_data: false,
-    photo_url: null,
-    settings: { signature: null },
-    created_at: ctx.at({ days: -400 }),
-    updated_at: ctx.at({ hours: -1 }),
-  };
-  world.tables[EMAIL_LINKS_TABLE] = { [inbox.id]: inbox };
-});
+    const seats = ctx.people.length;
+    const billing: DemoBilling = {
+      tier: 'business',
+      unlimited: false,
+      payer: viewer.userId,
+      can_manage_billing: true,
+      seats,
+      period_start: startOfMonth(ctx.now, 0),
+      period_end: startOfMonth(ctx.now, 1),
+      included_cents: seats * 6000,
+      used_cents: 27_840,
+      credits_consumed_cents: 0,
+      credit_balance_cents: 2_500,
+      credits_shared_with_team: true,
+      overage_enabled: true,
+      overage_limit_cents: 10_000,
+      overage_charged_cents: 0,
+      overage_suspended: false,
+      auto_reload: {
+        minimum_balance_cents: 1_000,
+        target_balance_cents: 5_000,
+        monthly_spend_limit_cents: 20_000,
+        suspended: false,
+        active: false,
+      },
+      uncovered_cents: 0,
+      remaining_cents: seats * 6000 - 27_840,
+    };
+    world.kv[AUTH_KV.billing] = billing;
+    world.kv[AUTH_KV.systemStatus] = { status: 'operational' };
+    world.kv[AUTH_KV.systemStatusHistory] = [
+      {
+        id: ctx.ids.uuid('status:search-lag'),
+        status: 'degraded',
+        message: ctx.text({
+          de: 'Die Suche aktualisiert sich verzögert.',
+          en: 'Search is slow to update.',
+        }),
+        updatedAt: ctx.at({ days: -12, hours: -4 }),
+      },
+      {
+        id: ctx.ids.uuid('status:search-lag-resolved'),
+        status: 'operational',
+        updatedAt: ctx.at({ days: -12, hours: -2 }),
+      },
+    ];
+    world.kv[AUTH_KV.inviteLink] = ctx.ids.uuid('invite-link:alpenblick');
+
+    const inbox: Link = {
+      id: ctx.ids.uuid(`email-link:${viewer.key}`),
+      macro_id: viewer.userId,
+      email_address: viewer.email,
+      fusionauth_user_id: ctx.ids.uuid(`fusionauth:${viewer.key}`),
+      is_primary: true,
+      provider: 'GMAIL',
+      is_sync_active: true,
+      sync_status: 'UP_TO_DATE',
+      needs_reauth: false,
+      needs_calendar_permission: false,
+      calendar_disabled: false,
+      has_calendar_data: false,
+      photo_url: null,
+      settings: { signature: null },
+      created_at: ctx.at({ days: -400 }),
+      updated_at: ctx.at({ hours: -1 }),
+    };
+    world.tables[EMAIL_LINKS_TABLE] = { [inbox.id]: inbox };
+  },
+  { order: 10 }
+);
