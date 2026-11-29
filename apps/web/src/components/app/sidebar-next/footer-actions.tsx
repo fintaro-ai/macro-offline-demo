@@ -16,6 +16,7 @@ import GearIcon from '@icon/system/regular/gear.svg';
 import { isRealNamePart, useOwnUserName } from '@queries/auth/user-name-self';
 import { Button, cn, pressHandlers } from '@ui';
 import { createMemo, ErrorBoundary, Show, Suspense } from 'solid-js';
+import { dockPopoverPlacement, isDockHorizontal } from '../dock-prefs';
 import { useAppUpdate } from './app-update';
 import { HelpMenu } from './help-menu';
 import { NavGlyph } from './nav-glyph';
@@ -70,10 +71,13 @@ export const DownloadsButton = () => {
         variant="ghost"
         size="icon-md"
         class={cn(
-          'size-10 cursor-default rounded-xl',
+          'size-(--rail-button-size) cursor-default rounded-xl',
           isActive() && 'bg-hover text-ink'
         )}
-        tooltip={{ content: t('nav.downloads'), placement: 'right' }}
+        tooltip={{
+          content: t('nav.downloads'),
+          placement: dockPopoverPlacement(),
+        }}
         draggable={false}
         aria-current={isActive() ? 'page' : undefined}
         data-active={isActive() ? '' : undefined}
@@ -129,8 +133,12 @@ export const FooterActions = (props: {
   return (
     <div
       class={cn(
-        'flex w-full shrink-0 flex-col items-center gap-1',
-        props.horizontal && 'w-auto flex-row'
+        'flex shrink-0 items-center gap-1',
+        props.horizontal
+          ? 'w-auto flex-row'
+          : isDockHorizontal()
+            ? 'h-full flex-row'
+            : 'w-full flex-col'
       )}
     >
       {/* Keyed by id: a new update remounts the button, so its popover opens again. */}
@@ -162,14 +170,14 @@ export const FooterActions = (props: {
         onOpenCurrentSplit={() => openSettings(currentTab())}
         onOpenNewSplit={() => openSettingsInSplit(currentTab())}
         onOpenChange={props.onMenuOpenChange}
-        triggerClass="size-10"
+        triggerClass="size-(--rail-button-size)"
       >
         <Button
           aria-label={t('nav.settings')}
           variant="ghost"
           size="icon-md"
           class={cn(
-            'size-10 cursor-default rounded-xl',
+            'size-(--rail-button-size) cursor-default rounded-xl',
             isSettingsActive() && 'bg-hover text-ink'
           )}
           aria-description={
@@ -179,7 +187,7 @@ export const FooterActions = (props: {
           }
           tooltip={{
             content: t('nav.settings'),
-            placement: 'right',
+            placement: dockPopoverPlacement(),
             hotkey: TOKENS.global.toggleSettings,
           }}
           draggable={false}

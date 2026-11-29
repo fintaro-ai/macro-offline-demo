@@ -14,6 +14,7 @@ import { ApiKeys } from './ApiKeys';
 import { Appearance } from './Appearance';
 import { Billing } from './Billing';
 import { Bots } from './Bots';
+import { Dock } from './Dock';
 import { Downloads } from './Downloads';
 import { EmailSettings } from './email-settings';
 import { IntegrationsPage } from './IntegrationsPage';
@@ -80,6 +81,9 @@ export function SettingsTabContent(props: {
       </Show>
       <Show when={isCurrentTab('Appearance')}>
         <Appearance />
+      </Show>
+      <Show when={isCurrentTab('Dock')}>
+        <Dock />
       </Show>
       <Show when={isCurrentTab('Shortcuts')}>
         <Shortcuts />

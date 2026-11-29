@@ -65,6 +65,7 @@ import searchOperators from './en/search-operators';
 import searchResults from './en/search-results';
 import settingsBilling from './en/settings-billing';
 import settingsDownloads from './en/settings-downloads';
+import settingsDock from './en/settings-dock';
 import settingsEmail from './en/settings-email';
 import settingsLanguage from './en/settings-language';
 import settingsNativeApp from './en/settings-native-app';
@@ -151,6 +152,7 @@ export default {
   routineSuggestions,
   routinesList,
   settingsBilling,
+  settingsDock,
   settingsEmail,
   runtimeSharing,
   searchOperators,
