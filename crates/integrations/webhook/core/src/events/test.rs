@@ -5,7 +5,11 @@ use serde_json::json;
 use uuid::Uuid;
 
 use super::*;
+<<<<<<<< HEAD:crates/integrations/webhook/core/src/events/test.rs
 use crate::models::WebhookFilter;
+========
+use crate::domain::filters::WebhookFilter;
+>>>>>>>> 5a03aaa009 (Merge 56fccfe89b15dca0b97dfda1af1b4e67d810d3da into 52e0bdfb4c030a0ed11de71a8df839f84d089b0f):crates/event_stream/src/domain/webhook_lifecycle/test.rs
 
 const WEBHOOK_ID: &str = "wh_01998a2f-aaaa-7bbb-8ccc-dddddddddddd";
 const WORKSPACE_ID: &str = "team_0123";
@@ -25,10 +29,12 @@ fn filters() -> WebhookFilters {
         WebhookFilter {
             events: vec!["document.updated".to_string()],
             ids: Some(vec!["document-123".to_string()]),
+            entity_types: None,
         },
         WebhookFilter {
             events: vec!["webhook.updated".to_string()],
             ids: None,
+            entity_types: None,
         },
     ]
 }

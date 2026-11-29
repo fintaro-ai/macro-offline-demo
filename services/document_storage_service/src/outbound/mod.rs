@@ -6,6 +6,7 @@ pub mod agent_working_branches;
 pub mod canvas_images;
 pub mod docx_export;
 pub mod entity_mutation;
+pub mod event_stream;
 pub mod filed_items;
 pub mod passwords_access;
 pub mod saved_view_changes;
