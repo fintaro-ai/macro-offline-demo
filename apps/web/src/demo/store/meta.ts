@@ -18,6 +18,12 @@ export type DemoMeta = {
   language?: string | null;
   /** A start the next world load applies, then clears. */
   pendingStart?: DemoStartFlow;
+  /**
+   * Storage the next boot clears before any app module opens it: the app's
+   * IndexedDB databases (listed while the previous page ran, since listing is
+   * asynchronous) and, unless `keepWorlds`, the demo worlds too.
+   */
+  pendingWipe?: { databases: string[]; keepWorlds: boolean };
 };
 
 const META_KEY = 'macro-demo:meta';
