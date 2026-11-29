@@ -22,6 +22,7 @@ import {
   TYPE_SKILL_SYMBOL_COMMAND,
 } from '@core/component/LexicalMarkdown/plugins';
 import { createComposerLayout } from '@core/component/LexicalMarkdown/utils/create-composer-layout';
+import type { AgentMentionItem } from '@core/component/LexicalMarkdown/utils/mentionsUtils';
 import { toast } from '@core/component/Toast/Toast';
 import { keepToastsClearOf } from '@core/component/Toast/toast-clearance';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -80,6 +81,9 @@ export function ChatComposer(props: {
   settingsPlacement?: 'inside' | 'below';
   drawerOpen?: boolean;
   placeholder?: string;
+  /** Agents `@` can switch to, where the composer still has an agent to pick. */
+  agentMentions?: AgentMentionItem[];
+  onMentionAgent?: (agentId: string) => void;
 }) {
   const attachments = () => props.attachments ?? [];
   const hasContent = () => !!props.draft.trim() || attachments().length > 0;
@@ -160,6 +164,8 @@ export function ChatComposer(props: {
       // A new account has no contacts, but can still mention Macro and the
       // agents of its own teams.
       transformUsers: ownAgentMentions,
+      agents: () => props.agentMentions ?? [],
+      onAgentMention: (agentId) => props.onMentionAgent?.(agentId),
     })
     .withEmojis()
     .withLinks({ floatingMenu: true, autoLinkMatchMode: 'common-tlds' })

@@ -60,6 +60,7 @@ import {
   MACRO_PERSONA_ID,
   type RosterAgent,
   rosterAgentForMention,
+  rosterAgentMentions,
 } from '../core/roster';
 import { UnifiedModelSelector } from '../model-selector';
 import {
@@ -716,6 +717,15 @@ export function NewChatPage(props: {
   // Full new-session views share Home's below-composer mode/repository row.
   // Only the collapsed phone accessory keeps its compact upper drawer.
   const homeLayout = () => Boolean(props.homeLayout || !props.compact);
+
+  /** An `@` pick reaches every agent: its kind decides Chat or Code, even from Auto. */
+  const mentionAgent = (agentId: string) => {
+    const agent = props.roster.find((option) => option.id === agentId);
+    if (!agent) return;
+    setPendingMention(undefined);
+    activateMentioned(agent);
+  };
+
   const modeSwitch = () => (
     <div ref={tourTarget(AGENTS_TOUR.modeSwitch)} class="shrink-0">
       <Tabs
@@ -790,6 +800,8 @@ export function NewChatPage(props: {
       draft={draft()}
       onDraftChange={setDraft}
       blockedReason={blocked()}
+      agentMentions={rosterAgentMentions(props.roster)}
+      onMentionAgent={mentionAgent}
       selector={
         // Auto picks the agent per prompt, so it has no agent, model, or effort to choose.
         <div class="flex min-w-0 items-center gap-1" hidden={auto()}>
