@@ -247,6 +247,10 @@ type ToolParserMap = {
     call: types.ImportCompaniesCsv;
     response: types.ImportCompaniesCsvResponse;
   };
+  ImportFromFusion: {
+    call: types.ImportFromFusion;
+    response: types.ImportFromFusionResponse;
+  };
   ImportFromHubspot: {
     call: types.ImportFromHubspot;
     response: types.HubspotImportResponse;
@@ -847,6 +851,10 @@ const toolParserMap = {
   ImportCompaniesCsv: {
     call: schemas.ImportCompaniesCsv,
     response: schemas.ImportCompaniesCsvResponse,
+  },
+  ImportFromFusion: {
+    call: schemas.ImportFromFusion,
+    response: schemas.ImportFromFusionResponse,
   },
   ImportFromHubspot: {
     call: schemas.ImportFromHubspot,
@@ -1495,6 +1503,10 @@ type ToolDataMap = {
   ImportCompaniesCsv: {
     call: types.ImportCompaniesCsv;
     response: types.ImportCompaniesCsvResponse;
+  };
+  ImportFromFusion: {
+    call: types.ImportFromFusion;
+    response: types.ImportFromFusionResponse;
   };
   ImportFromHubspot: {
     call: types.ImportFromHubspot;

@@ -17,6 +17,8 @@ use crate::ports::{DocumentContentEventService, MockDocumentRepo};
 
 use super::*;
 
+#[cfg(feature = "outbound")]
+mod file_version;
 mod sync_content;
 
 fn make_test_metadata() -> DocumentMetadata {

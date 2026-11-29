@@ -1,6 +1,11 @@
-import { isFeatureEnabled } from '@core/constant/featureFlags';
+import {
+  enableFusionImport,
+  isFeatureEnabled,
+  type RemoteFlag,
+} from '@core/constant/featureFlags';
 import IconAirtable from '@icon/import/airtable.svg';
 import IconAsana from '@icon/import/asana.svg';
+import IconAutodeskFusion from '@icon/import/autodesk-fusion.svg';
 import IconBox from '@icon/import/box.svg';
 import IconClose from '@icon/import/close.svg';
 import IconConfluence from '@icon/import/confluence.svg';
@@ -74,6 +79,14 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
         name: 'Confluence',
         detail: 'Spaces and pages',
         icon: IconConfluence as ImportIcon,
+      },
+      {
+        appSlug: 'autodesk',
+        name: 'Autodesk Fusion',
+        detail: 'CAD designs and their versions',
+        icon: IconAutodeskFusion as ImportIcon,
+        importer: 'fusion',
+        flag: enableFusionImport,
       },
     ],
   },
@@ -189,6 +202,12 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
   },
 };
 
+/** An app's import provider and the category it imports into. */
+export type ImportSourceMatch = {
+  config: ImportCategoryConfig;
+  provider: ImportProvider;
+};
+
 /**
  * A category with only the providers offered now: a row waiting on a rollout
  * flag shows once its flag is on. Read it in a reactive scope.
@@ -204,10 +223,32 @@ export function offeredCategory(
   };
 }
 
+/** A category with only the providers `shown` keeps. */
+export function withProviders(
+  config: ImportCategoryConfig,
+  shown: (provider: ImportProvider) => boolean
+): ImportCategoryConfig {
+  const providers = config.providers.filter(shown);
+  return providers.length === config.providers.length
+    ? config
+    : { ...config, providers };
+}
+
+/** Every flag a catalog provider is gated on, once each. */
+export function catalogFlags(): RemoteFlag[] {
+  const flags = new Map<string, RemoteFlag>();
+  for (const config of Object.values(IMPORT_CATEGORIES)) {
+    for (const provider of config.providers) {
+      if (provider.flag) flags.set(provider.flag.key, provider.flag);
+    }
+  }
+  return [...flags.values()];
+}
+
 /** Where Macro can import an app's data from, if it can. */
 export function importSourceFor(
   appSlug: string
-): { config: ImportCategoryConfig; provider: ImportProvider } | undefined {
+): ImportSourceMatch | undefined {
   for (const category of Object.values(IMPORT_CATEGORIES)) {
     const config = offeredCategory(category);
     const provider = config.providers.find((row) => row.appSlug === appSlug);

@@ -19,6 +19,8 @@ export type ImportProvider = {
    * and teammates are never handed a duplicate.
    */
   ledger?: ImportSource;
+  /** Macro's own importer for a source with no import ledger. */
+  importer?: 'fusion';
   /** A rollout flag the row waits on; without it the row is always offered. */
   flag?: RemoteFlag;
 };
