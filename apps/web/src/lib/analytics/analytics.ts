@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import type { AppEventNames, AppEvents } from '@app/lib/analytics/app-events';
 import {
   type GoogleConversionAction,
@@ -255,7 +256,8 @@ const tryInitialize = (callback: VoidFunction) => {
 const createAnalytics = () => {
   const posthog = new PostHog();
 
-  const disabled = import.meta.env.DEV === true;
+  // Demo builds load no analytics script and send nothing (src/demo/README.md).
+  const disabled = import.meta.env.DEV === true || DEMO_MODE;
   // Meta can submit events through hidden frames. Native navigation handlers
   // can mistake those loads for external links and open the system browser.
   // The production pixel stays off dev, preview, and staging hosts even when
