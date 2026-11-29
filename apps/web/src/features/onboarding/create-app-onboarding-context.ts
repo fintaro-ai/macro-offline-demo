@@ -32,6 +32,8 @@ import {
   useOnboardingQuery,
 } from '@queries/onboarding';
 import {
+  useDomainTeamQuery,
+  useJoinDomainTeamMutation,
   useJoinTeamMutation,
   useUserInvitesQuery,
 } from '@queries/team/invitations';
@@ -176,6 +178,7 @@ export function createAppOnboardingContext(): OnboardingContext {
   const startAddInbox = useAddInboxFlow();
   const createTeam = useCreateTeamWithInvitesMutation();
   const joinTeam = useJoinTeamMutation();
+  const joinDomainTeam = useJoinDomainTeamMutation();
   const checkout = useCreateCheckoutSessionMutation();
   const billingPortal = useCreateBillingPortalMutation();
   const completeOnboarding = useCompleteOnboardingMutation();
@@ -290,6 +293,7 @@ export function createAppOnboardingContext(): OnboardingContext {
       const teams = useUserTeamsQuery();
       const invites = useUserInvitesQuery();
       const suggestions = useTeamContacts(input.domain, input.ownEmail);
+      const domainTeam = useDomainTeamQuery();
       return {
         teams: () =>
           loadableQuery(teams, (data) =>
@@ -306,11 +310,16 @@ export function createAppOnboardingContext(): OnboardingContext {
               invitedBy: idToDisplayName(invite.invited_by),
             }))
           ),
+        domainTeam: () =>
+          loadableQuery(domainTeam, (data) =>
+            data ? { name: data.team_name } : null
+          ),
         contacts: suggestions.contacts,
         retry: () => {
           fireAndForget(teams.refetch(), 'onboarding');
           fireAndForget(invites.refetch(), 'onboarding');
           fireAndForget(suggestions.retry(), 'onboarding');
+          fireAndForget(domainTeam.refetch(), 'onboarding');
         },
       };
     },
@@ -327,6 +336,10 @@ export function createAppOnboardingContext(): OnboardingContext {
     joinTeam: async (inviteId) => {
       await joinTeam.mutateAsync({ teamInviteId: inviteId });
     },
+    joinDomainTeam: () =>
+      Telemetry.span('onboarding.join_domain_team', () =>
+        joinDomainTeam.mutateAsync()
+      ),
     copyTeamInviteLink: async () => {
       const url = linkUrl(teamInviteLinkToken());
       // Start the write inside the click; Safari drops it after an await.
