@@ -5,3 +5,4 @@
  */
 import './calendar/routes';
 import './calendar/setup';
+import './crm';
