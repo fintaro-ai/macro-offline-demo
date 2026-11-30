@@ -296,7 +296,7 @@ export default {
     groupDesign: 'Gestaltung',
     groupReview: 'Prüfen',
     groupDeliver: 'Ausgeben',
-    sectionGallery: 'Presets & Themes',
+    sectionGallery: 'Markenvorlagen und Farbschemata',
     sectionBrand: 'Marke',
     sectionLogo: 'Logo Studio',
     sectionColors: 'Farben',
@@ -309,12 +309,12 @@ export default {
     sectionTemplates: 'Vorlagen',
     sectionExport: 'Export',
     descriptionGallery:
-      'Stellen Sie die ganze App auf eine andere Marke oder ein anderes Theme um. Alles ändert sich live, in jeder geöffneten Ansicht.',
+      'Stellen Sie die ganze App auf eine andere Marke oder ein anderes Farbschema um. Alles ändert sich live, in jeder geöffneten Ansicht.',
     descriptionBrand: 'Namen, Claim und Tonalität der aktiven Marke.',
     descriptionLogo:
       'Holen Sie ein Logo von einer Website oder aus einer Datei, erzeugen Sie eines offline oder zeichnen Sie es selbst.',
     descriptionColors:
-      'Markenfarben, Palettenideen, Statusfarben und die hellen und dunklen Themes, die daraus entstehen.',
+      'Markenfarben, Palettenideen, Statusfarben und die hellen und dunklen Farbschemata, die daraus entstehen.',
     descriptionTypography:
       'Schriften, die mit der Demo kommen, oder Ihre eigenen Dateien.',
     descriptionShapes:
@@ -332,7 +332,7 @@ export default {
       'Alles, was Entwicklung oder Agentur brauchen, um die Marke anderswo einzusetzen.',
     activeBrand: 'Aktive Marke',
     presetEditedNotice:
-      'Sie haben ein mitgeliefertes Preset geändert. „Zurücksetzen“ stellt die mitgelieferte Fassung wieder her.',
+      'Sie haben eine mitgelieferte Vorlage geändert. „Zurücksetzen“ stellt die mitgelieferte Fassung wieder her.',
     originalNotice:
       'Original {{macro}} ist die App, wie sie ausgeliefert wird. Duplizieren Sie sie, um Änderungen vorzunehmen.',
     duplicateToEdit: 'Zum Bearbeiten duplizieren',
@@ -373,13 +373,13 @@ export default {
     galleryCustom: 'Eigene Marken',
     galleryCustomEmpty:
       'Marken, die Sie erstellen, importieren oder duplizieren, erscheinen hier.',
-    galleryThemes: 'App-Themes',
+    galleryThemes: 'Farbschemata der App',
     galleryThemesHint:
-      'Die eingebauten Themes färben die App um und behalten Namen, Logo und Schriften der aktiven Marke.',
+      'Die mitgelieferten Farbschemata färben die App um und behalten Namen, Logo und Schriften der aktiven Marke.',
     active: 'Aktiv',
     apply: 'Anwenden',
     applyBrand: '{{name}} anwenden',
-    applyTheme: 'Theme {{name}} verwenden',
+    applyTheme: 'Farbschema {{name}} verwenden',
     edited: 'Bearbeitet',
     duplicate: 'Duplizieren',
     resetBrand: '{{name}} zurücksetzen',
@@ -395,7 +395,7 @@ export default {
     exportJson: 'brand.json exportieren',
     deleted: '{{name}} gelöscht',
     kitApplied: '{{name}} angewendet',
-    themeApplied: 'Theme {{name}} angewendet',
+    themeApplied: 'Farbschema {{name}} angewendet',
     brandName: 'Name im Studio',
     brandNameHint: 'Diesen Namen zeigen nur das Studio und die Exporte.',
     appName: 'App-Name',
@@ -412,7 +412,7 @@ export default {
     oneItemPerLine: 'Ein Punkt pro Zeile',
     brandIdentity: 'Identität',
     brandVoice: 'Tonalität',
-    sourcePreset: 'Mitgeliefertes Preset',
+    sourcePreset: 'Mitgelieferte Vorlage',
     sourceWebsite: 'Importiert von {{url}}',
     sourceUpload: 'Aus einem hochgeladenen Logo erstellt',
     sourceManual: 'Im Studio erstellt',
@@ -569,7 +569,7 @@ export default {
     editColor: 'Farbe {{role}} bearbeiten',
     brandColors: 'Markenfarben',
     brandColorsHint:
-      'Eine geänderte Markenfarbe leitet beide Themes neu ab; Ihre Änderungen an einzelnen Theme-Farben werden dabei ersetzt.',
+      'Eine geänderte Markenfarbe leitet beide Farbschemata neu ab; Ihre Änderungen an einzelnen Farben werden dabei ersetzt.',
     paletteGenerator: 'Palettengenerator',
     paletteBase: 'Grundfarbe',
     tints: 'Aufhellungen',
@@ -587,17 +587,17 @@ export default {
     semanticColorsHint:
       'Erfolg, Warnung, Gefahr und Info, abgestimmt auf Helligkeit und Buntheit der Primärfarbe.',
     applySemantic: 'Diese Statusfarben verwenden',
-    autoDark: 'Helles und dunkles Theme',
+    autoDark: 'Helles und dunkles Farbschema',
     autoDarkHint:
-      'Beide Themes werden aus den Markenfarben abgeleitet und erfüllen WCAG AA auf jeder Fläche. Hoher Kontrast zielt auf AAA.',
+      'Beide Farbschemata werden aus den Markenfarben abgeleitet und erfüllen WCAG AA auf jeder Fläche. Hoher Kontrast zielt auf AAA.',
     contrastLevelStandard: 'Standard',
     contrastLevelHigh: 'Hoher Kontrast',
     darkLead: 'Leitfarbe im Dunkelmodus',
     leadAuto: 'Automatisch',
-    deriveThemes: 'Themes neu ableiten',
-    themesDerived: 'Helles und dunkles Theme abgeleitet',
+    deriveThemes: 'Farbschemata neu ableiten',
+    themesDerived: 'Helles und dunkles Farbschema abgeleitet',
     themeColors: 'Theme-Farben',
-    themeColorsHint: 'Passen Sie einzelne Farben eines Themes an.',
+    themeColorsHint: 'Passen Sie einzelne Farben eines Farbschemas an.',
     tokenBackground: 'Seite',
     tokenSurface: 'Bereich',
     tokenSurfaceRaised: 'Erhöhte Fläche',
@@ -901,7 +901,7 @@ export default {
       'Auf dunklen oder unruhigen Hintergründen das invertierte Logo verwenden.',
     tplLogoRule4: 'Kleinste Größe: 24 px am Bildschirm, 10 mm im Druck.',
     tplPalette: 'Palette',
-    tplThemes: 'Helles und dunkles Theme',
+    tplThemes: 'Helles und dunkles Farbschema',
     tplTypeScale: 'Schriftgrößen-Skala',
     tplNoTone:
       'Klar, freundlich und genau: kurze Sätze, aktive Sprache, kein Fachjargon.',

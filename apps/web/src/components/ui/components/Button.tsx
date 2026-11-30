@@ -35,9 +35,10 @@ const buttonFrames = {
   ghost:
     'bg-button-tertiary-bg text-ink-muted border-transparent bg-none shadow-none',
   row: 'bg-button-tertiary-bg text-ink border-transparent bg-none shadow-none',
-  danger: 'bg-button-danger-bg text-failure border-transparent shadow-button',
+  danger:
+    'bg-button-danger-bg text-failure-ink border-transparent shadow-button',
   'danger-ghost':
-    'bg-button-tertiary-bg text-failure border-transparent bg-none shadow-none',
+    'bg-button-tertiary-bg text-failure-ink border-transparent bg-none shadow-none',
   success: 'bg-button-success-bg text-success border-transparent shadow-button',
   link: 'border-transparent bg-transparent text-link shadow-none',
 };
