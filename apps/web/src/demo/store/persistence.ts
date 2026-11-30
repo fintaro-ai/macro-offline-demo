@@ -74,7 +74,7 @@ function localStoragePersistence(): DemoPersistence {
   };
 }
 
-function memoryPersistence(): DemoPersistence {
+export function memoryPersistence(): DemoPersistence {
   const worlds = new Map<string, DemoWorld>();
   return {
     kind: 'memory',

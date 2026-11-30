@@ -1,3 +1,4 @@
+import type { Entry } from '../handlers/tasks-projects-databases/time-entry';
 import { PROPERTY_OPTION_IDS } from '@property/constants';
 import type { InitiativeRow } from '../handlers/tasks-projects-databases/initiatives-model';
 import {
@@ -45,6 +46,13 @@ const priorities: Record<Exclude<PriorityCode, ''>, string> = {
   m: PRIORITY.MEDIUM,
   l: PRIORITY.LOW,
 };
+
+const DEMO_TIME = [
+  { task:'r43-offline', person:'lena', days:0, minutes:35, note:{de:'Abnahme des Offline-Modus vorbereitet',en:'Prepared offline-mode acceptance criteria'} },
+  { task:'r43-sso', person:'lena', days:-2, minutes:45, note:{de:'Kundenanforderungen für SSO geprüft',en:'Reviewed customer SSO requirements'} },
+  { task:'r43-sync', person:'david', days:0, minutes:90, note:{de:'Konfliktfälle getestet',en:'Tested edit conflicts'} },
+  { task:'r43-offline-ui', person:'elif', days:-1, minutes:55, note:{de:'Sync-Status geprüft',en:'Reviewed sync status'} },
+] as const;
 
 registerSeed('tasks-projects-databases', (world, ctx) => {
   const definitions = (world.tables[TPD.definitions] ??= {});
@@ -230,6 +238,18 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
         'TASK',
         ...blocked.map((other) => taskId(other.key))
       );
+    const work = DEMO_TIME.find(entry => entry.task === task.key);
+    if (work) {
+      const loggedAt = ctx.at({ days: work.days });
+      const entryId = ctx.ids.uuid('time-entry:' + task.key);
+      const table = (world.tables[TPD.timeEntries] ??= {});
+      table[entryId] = {
+        id: entryId, taskId: id, userId: uid(work.person), date: loggedAt.slice(0,10),
+        minutes: work.minutes, note: ctx.text(work.note), source: 'MANUAL', startedAt: null,
+        endedAt: null, createdAt: loggedAt, updatedAt: loggedAt,
+      } satisfies Entry;
+      values[SYS.TIME_LOGGED] = V.number(work.minutes);
+    }
     assign(id, 'DOCUMENT', values);
   }
   world.kv[TPD_KV.taskCounter] = TASKS.length;

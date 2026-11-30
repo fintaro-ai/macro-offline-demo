@@ -1,10 +1,10 @@
+import { formatLocale, t } from '@app/lib/i18n';
+import { formatTimeAgo } from '@app/lib/i18n/relative-time';
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
 import { EntityIcon } from '@core/component/EntityIcon';
 import { InlineTitleEditor } from '@core/component/InlineTitleEditor';
 import {
   type CrmCompanyEntity,
-  formatDateAndTime,
-  formatRelativeTimestamp,
 } from '@entity';
 import ClockIcon from '@icon/system/regular/clock.svg';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
@@ -125,10 +125,17 @@ export function CompanyHeader(props: { company?: CrmCompanyEntity }) {
                 the backend keeps fresh from synced workspace emails. */}
             <Show when={company().updatedAt}>
               {(lastInteraction) => (
-                <Tooltip label={formatDateAndTime(lastInteraction())}>
+                <Tooltip
+                  label={new Date(lastInteraction()).toLocaleString(formatLocale(), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                >
                   <Badge variant="ghost" size="sm">
                     <ClockIcon class="size-3" />
-                    Last interacted {formatRelativeTimestamp(lastInteraction())}
+                    {t('crm.lastInteracted', {
+                      time: formatTimeAgo(new Date(lastInteraction()), new Date()),
+                    })}
                   </Badge>
                 </Tooltip>
               )}

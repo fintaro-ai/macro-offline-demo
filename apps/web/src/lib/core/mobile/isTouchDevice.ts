@@ -31,9 +31,12 @@ coarsePointerQuery?.addEventListener('change', (event) => {
 // resize) is a legitimate "the world changed" signal: re-read absolutely.
 // The picker never resizes the viewport, so it can never land here.
 if (coarsePointerQuery) {
-  addEventListener('resize', () => {
-    setTouch(coarsePointerQuery.matches);
-  });
+  addEventListener('resize', refreshTouchDevice);
+}
+
+/** Refresh after the input environment changes, including a Studio device frame. */
+export function refreshTouchDevice(): void {
+  setTouch(window.matchMedia('(pointer: coarse)').matches);
 }
 
 /**

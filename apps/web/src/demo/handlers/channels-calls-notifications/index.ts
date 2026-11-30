@@ -2,3 +2,4 @@
 import './channels';
 import './messages';
 import './graphql';
+import './sections';

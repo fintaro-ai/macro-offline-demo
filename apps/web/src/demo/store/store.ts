@@ -17,6 +17,7 @@ export type DemoLoadHook = (store: DemoStore) => void;
 
 export type DemoStoreLoadOptions = {
   locale: DemoLocale;
+  persistence?: DemoPersistence;
   /** Bumped when seeds change: an older saved world is reseeded. */
   version: number;
   seed: (locale: DemoLocale, now: Date) => DemoWorld;
@@ -118,7 +119,7 @@ export class DemoStore {
 
   async load(options: DemoStoreLoadOptions): Promise<void> {
     try {
-      this.persistence = await openDemoPersistence();
+      this.persistence = options.persistence ?? (await openDemoPersistence());
       this.persistenceKind = this.persistence.kind;
 
       const now = new Date();

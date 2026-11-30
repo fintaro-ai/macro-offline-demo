@@ -47,7 +47,7 @@ export function projectTaskIds(store: DemoStore, initiativeId: string): string[]
     .map((task) => task.id);
 }
 
-function descriptionAccess(store: DemoStore, project: InitiativeRow | undefined, viewer: string) {
+export function descriptionAccess(store: DemoStore, project: InitiativeRow | undefined, viewer: string) {
   if (!project || project.deletedAt || !store.session.signedIn) return;
   if (project.ownerId === viewer) return 'owner';
   if (project.memberIds.includes(viewer)) return 'edit';

@@ -51,6 +51,22 @@ async function photo(name, loc, detail) {
 		"base64",
 	);
 	await writeFile(join(output, name + ".png"), png);
+	if (
+		process.env.REQUIRE_GERMAN_CRM &&
+		["crm", "firma", "kontakte", "kontakt"].includes(name)
+	) {
+		const visible = await page.locator("body").innerText();
+		for (const english of [
+			"Last interacted",
+			"Your own collections of companies",
+			"Bring your customers to",
+			"Import customers",
+			"Import companies and contacts from HubSpot",
+		]) {
+			if (visible.includes(english))
+				throw Error("CRM-Oberfläche noch auf Englisch: " + english);
+		}
+	}
 	const facts = await page.evaluate(() => ({
 		hash: location.hash,
 		lang: document.documentElement.lang,
