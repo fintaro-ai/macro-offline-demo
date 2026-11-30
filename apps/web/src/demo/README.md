@@ -30,45 +30,18 @@ bun src/demo/scripts/smoke.ts http://localhost:3005/ \
 
 # Regenerate the OpenAPI index after a service spec changes
 bun run demo:openapi
+
+# Main views, one item of each kind, onboarding: DE/EN, desktop/phone
+bun src/demo/scripts/flows.ts http://localhost:3006/app/ --out=/tmp/demo-flows
 ```
 
 The demo needs what `bun run dev` needs (dependencies, WASM packages).
 `smoke.ts` uses the first Playwright whose Chromium is installed
-(`PLAYWRIGHT_MODULE` picks one). For the full offline file, build the production demo with a relative base
-after its WASM packages are present, then run the packager from the repository
-root. It uses the checkout's installed `esbuild`, `acorn` and `es-module-lexer`.
-
-```sh
-(cd apps/web && bunx vite build --mode demo --base ./)
-MACRO_DEPS="$PWD" node scripts/offline-html/pack.cjs apps/web/dist Macro-Offline.html
-```
-
-Double-click `Macro-Offline.html` to use the full client with the synthetic
-demo workspace. The adjacent `.report.json` records the bundled entry,
-module, worker and asset counts.
-
-### OpenUI preview
-
-In a demo build, open **OpenUI** in the sidebar or visit `#/openui-preview`.
-The official OpenUI renderer uses Macro's `macro-openui-v1` catalog, validation
-and lifecycle controller. The Alpenblick project overview, editable note and review
-button use only in-memory state. Reopening the preview starts with the seeded
-data. The normal demo route uses the selected demo language.
-
-Run `bun run demo:openui:file` from `apps/web` to produce
-`dist-openui/openui-preview.html`. Double-click the file for the same preview
-in German; `?demo-locale=en` selects English. The HTML embeds its JavaScript and
-CSS and applies a policy that forbids all network connections. This build covers
-the OpenUI preview. For the full client, use the production build and packaging command above.
-
-The Workshop chat opens KO-PILOT-01, a labeled synthetic conversation from Kira
-CoWork (source document 01a22935-dd25-7575-984c-55a24a470446). Its prepared
-proposal is a fixture. Save it explicitly to store the OpenUI definition,
-document ID and version 1 in this browser for the current demo language.
-Open it again from Saved artifacts. In the downloaded file the artifact also
-has a local hash link for reload and a second tab. Use the same browser profile
-and the same file path. Browser storage restrictions are reported on screen.
-The separate Alpenblick form remains transient and resets on reload.
+(`PLAYWRIGHT_MODULE` picks one). `scripts/flows.ts` opens the main views and
+one email, document and channel in both languages on desktop and phone.
+The standalone offline HTML packaging (`scripts/offline-html`) and the OpenUI
+preview live on `demo/offline-showcase` and are not part of the
+production-based demo (`docs/demo/PRODUCTION-BASE.md`).
 
 ### URL parameters (read before the hash, removed once applied)
 

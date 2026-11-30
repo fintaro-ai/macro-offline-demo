@@ -13,6 +13,7 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { recordDemoIssue } from '../runtime/diagnostics';
 import { getDemoStore } from '../store/current';
 import { emptyValueFor } from './defaults';
+import { FIELDS_OF_NEWER_SCHEMAS } from './newer-schema';
 import { subscribeTopic } from './pubsub';
 import {
   type DemoGraphqlContext,
@@ -114,6 +115,7 @@ function checkResolvers(): void {
     const type = schema.getType(typeName);
     const fields = type && 'getFields' in type ? type.getFields() : undefined;
     if (fields?.[fieldName]) continue;
+    if (FIELDS_OF_NEWER_SCHEMAS.has(`${typeName}.${fieldName}`)) continue;
     recordDemoIssue(
       'graphql-error',
       'RESOLVER',

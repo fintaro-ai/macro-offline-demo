@@ -2,3 +2,6 @@
 import './channels';
 import './messages';
 import './graphql';
+import './settings';
+import './external';
+import './live';

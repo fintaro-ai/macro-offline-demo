@@ -10,7 +10,7 @@ import HeartIcon from '@icon/system/regular/heart.svg?raw';
 import HouseIcon from '@icon/system/regular/house.svg?raw';
 import LightbulbIcon from '@icon/system/regular/lightbulb.svg?raw';
 import LightningIcon from '@icon/system/regular/lightning.svg?raw';
-import RocketIcon from '@icon/system/regular/rocket.svg?raw';
+import RocketIcon from '../../../assets/icons/rocket.svg?raw';
 import ShapesIcon from '@icon/system/regular/shapes.svg?raw';
 import SparkleIcon from '@icon/system/regular/sparkle.svg?raw';
 import StarIcon from '@icon/system/regular/star.svg?raw';
