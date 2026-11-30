@@ -1,0 +1,143 @@
+import {
+  COMMS_TABLES,
+  userMention,
+  mentionedUserIds,
+  type ChannelRow,
+  type MessageRow,
+} from '../handlers/channels-calls-notifications/model';
+import {
+  DOCUMENTS_TABLE,
+  type DemoDocumentRow,
+} from '../handlers/documents-editors/model';
+import {
+  SEED_CHANNELS,
+  type SeedMessage,
+} from './channels-calls-notifications/channels';
+import { DOC_KEYS_KV } from './documents-editors/rows';
+import { registerSeed, type DemoSeedContext } from './registry';
+
+function messageTime(ctx: DemoSeedContext, spec: string): string {
+  const minutes = /^m-(\d+)$/.exec(spec);
+  if (minutes) return ctx.at({ minutes: -Number(minutes[1]) });
+  const day = /^d(-?\d+) (\d{2}):(\d{2})$/.exec(spec);
+  if (!day) throw Error('Unknown demo channel timestamp ' + spec);
+  const date = new Date(ctx.now);
+  date.setDate(date.getDate() + Number(day[1]));
+  date.setHours(Number(day[2]), Number(day[3]), 0, 0);
+  return date.toISOString();
+}
+
+registerSeed(
+  'channels-calls-notifications',
+  (world, ctx) => {
+    const channels = (world.tables[COMMS_TABLES.channels] ??= {});
+    const messages = (world.tables[COMMS_TABLES.messages] ??= {});
+    const people = new Map(
+      ctx.people.map((person) => [person.key, person.userId])
+    );
+    const user = (key: string) => {
+      const id = people.get(key);
+      if (!id) throw Error('Unknown demo channel participant ' + key);
+      return id;
+    };
+    const teamId = ctx.ids.uuid(`team:${ctx.team.key}`);
+    const viewer = ctx.people[0]!.userId;
+    const documentKeys = (world.kv[DOC_KEYS_KV] ?? {}) as Record<
+      string,
+      string
+    >;
+    const docs = world.tables[DOCUMENTS_TABLE] as
+      Record<string, DemoDocumentRow> | undefined;
+    for (const seed of SEED_CHANNELS) {
+      const id = ctx.ids.uuid(`channel:${seed.key}`);
+      const owner = user(seed.owner);
+      const members =
+        seed.members === 'all' ? [...people.values()] : seed.members.map(user);
+      const createdAt = ctx.at({ days: -seed.createdDaysAgo });
+      const viewedAt = ctx.at({ minutes: -(seed.viewedMinutesAgo ?? 0) });
+      let latest = createdAt;
+      function addMessage(entry: SeedMessage, threadId: string | null) {
+        const messageId = ctx.ids.uuid(
+          `channel:${seed.key}:message:${entry.key}`
+        );
+        const at = messageTime(ctx, entry.at);
+        if (at > latest) latest = at;
+        const content = ctx
+          .text(entry.text)
+          .replace(/\{@([\w-]+)\}/g, (_, key: string) => userMention(user(key)))
+          .replace(/\{doc:([\w-]+)\}/g, (_, key: string) => {
+            const documentId = documentKeys[key];
+            const doc = documentId && docs?.[documentId];
+            if (!doc) return key;
+            return (
+              '<m-document-mention>' +
+              JSON.stringify({
+                documentId,
+                blockName: doc.fileType ?? 'md',
+                documentName: doc.name,
+              }) +
+              '</m-document-mention>'
+            );
+          });
+        const attachment = entry.attach && documentKeys[entry.attach];
+        const row: MessageRow = {
+          id: messageId,
+          parentType: 'channel',
+          parentId: id,
+          threadId,
+          kind: 'message',
+          senderId: user(entry.from),
+          content,
+          createdAt: at,
+          updatedAt: at,
+          deletedAt: null,
+          editedAt: entry.edited ? at : null,
+          mentions: mentionedUserIds(content).map((entity_id) => ({
+            entity_type: 'user',
+            entity_id,
+          })),
+          attachments: attachment
+            ? [
+                {
+                  id: ctx.ids.uuid(`channel-attachment:${messageId}`),
+                  entity_type: 'document',
+                  entity_id: attachment,
+                  created_at: at,
+                },
+              ]
+            : [],
+          reactions: Object.entries(entry.reactions ?? {}).map(
+            ([emoji, keys]) => ({ emoji, users: keys.map(user) })
+          ),
+        };
+        messages[messageId] = row;
+        for (const reply of entry.replies ?? [])
+          addMessage(reply, threadId ?? messageId);
+      }
+      for (const message of seed.messages) addMessage(message, null);
+      const row: ChannelRow = {
+        id,
+        name: seed.name ? ctx.text(seed.name) : null,
+        channelType: seed.type,
+        ownerId: owner,
+        teamId: seed.type === 'direct_message' ? null : teamId,
+        autoJoinTeam: seed.type === 'team',
+        createdAt,
+        updatedAt: latest,
+        description: seed.description ? ctx.text(seed.description) : null,
+        profilePictureId: null,
+        viewedAt: { [viewer]: viewedAt },
+        interactedAt: { [viewer]: viewedAt },
+        joinCode: id.replaceAll('-', '').slice(0, 12),
+        participants: [...new Set([owner, ...members])].map((userId) => ({
+          userId,
+          role: userId === owner ? 'owner' : 'member',
+          joinedAt: createdAt,
+          leftAt: null,
+        })),
+      };
+      channels[id] = row;
+    }
+  },
+  { order: 160, version: 1 }
+);

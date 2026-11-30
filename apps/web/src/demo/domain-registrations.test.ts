@@ -1,0 +1,78 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadDemoDomains } from './handlers';
+import {
+  COMMS_TABLES,
+  type ChannelRow,
+  type MessageRow,
+} from './handlers/channels-calls-notifications/model';
+import { TPD, SYS } from './handlers/tasks-projects-databases/model';
+import {
+  referenceIds,
+  type PropsRow,
+} from './handlers/tasks-projects-databases/properties';
+import type { TaskRow } from './handlers/tasks-projects-databases/tasks';
+import { listDemoRoutes } from './runtime/router';
+import { loadDemoSeeds, seedWorld } from './seed';
+import { SEED_CHANNELS } from './seed/channels-calls-notifications/channels';
+import { PROJECTS, TASKS } from './seed/tasks-projects-databases/work';
+import { ids } from './store/ids';
+
+describe('channel and task domain registration', () => {
+  beforeAll(async () => {
+    for (const failures of await Promise.all([
+      loadDemoSeeds(),
+      loadDemoDomains(),
+    ])) {
+      const own = failures.filter((f) =>
+        /channels-calls-notifications|tasks-projects-databases/.test(f.module)
+      );
+      expect(own.map((f) => [f.module, String(f.error)])).toEqual([]);
+    }
+  }, 120_000);
+
+  it('installs both route owners through the normal registry', () => {
+    const owners = new Set(listDemoRoutes().map((route) => route.owner));
+    expect(owners.has('channels-calls-notifications')).toBe(true);
+    expect(owners.has('tasks-projects-databases')).toBe(true);
+  });
+
+  it.each(['de', 'en'] as const)(
+    'seeds localized channels, threads, projects and task relations in %s',
+    (locale) => {
+      const world = seedWorld(locale, new Date('2026-11-29T12:30:00Z'));
+      const channels = world.tables[COMMS_TABLES.channels] as Record<
+        string,
+        ChannelRow
+      >;
+      const messages = Object.values(
+        world.tables[COMMS_TABLES.messages]!
+      ) as MessageRow[];
+      expect(Object.keys(channels)).toHaveLength(SEED_CHANNELS.length);
+      const first = SEED_CHANNELS[0]!;
+      expect(channels[ids.uuid(`channel:${first.key}`)]?.name).toBe(
+        first.name![locale]
+      );
+      const parents = new Set(messages.map((row) => row.id));
+      const replies = messages.filter((row) => row.threadId);
+      expect(replies.length).toBeGreaterThan(0);
+      expect(replies.every((row) => parents.has(row.threadId!))).toBe(true);
+      expect(messages.some((row) => row.reactions.length > 0)).toBe(true);
+      expect(Object.values(world.tables[TPD.initiatives]!)).toHaveLength(
+        PROJECTS.length
+      );
+      const tasks = world.tables[TPD.tasks] as Record<string, TaskRow>;
+      expect(Object.keys(tasks)).toHaveLength(TASKS.length);
+      const child = TASKS.find((row) => row.parent)!;
+      const childId = ids.uuid(`tpd:task:${child.key}`);
+      const parentId = ids.uuid(`tpd:task:${child.parent}`);
+      expect(tasks[childId]?.name).toBe(child.t[locale]);
+      const props = world.tables[TPD.props] as Record<string, PropsRow>;
+      expect(
+        referenceIds(props[childId]!.values[SYS.PARENT_TASK]!.value)
+      ).toEqual([parentId]);
+      expect(
+        referenceIds(props[parentId]!.values[SYS.SUBTASKS]!.value)
+      ).toContain(childId);
+    }
+  );
+});
