@@ -2,9 +2,9 @@
 
 Die eigenständige Offline-Demo von Fintaro enthält den Macro-Webclient, das Branding Studio und synthetische DACH-Daten auf Deutsch und Englisch.
 
-**[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-f9967101/macro-offline-demo-f9967101-71acc34a9ac6.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
+**[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
 
-Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassung ist kein Webserver erforderlich. Dieses Paket enthält den zusammengeführten Showcase und das Branding Studio. Zum Download gehört der [geprüfte Quellstand `f9967101`](https://github.com/fintaro-ai/macro-offline-demo/commit/f9967101a36135481e32d6971adf91251ae4cb7a).
+Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassung ist kein Webserver erforderlich. Dieses Paket enthält den zusammengeführten Showcase und das Branding Studio. Zum Download gehört der [geprüfte Quellstand `4f74c67e`](https://github.com/fintaro-ai/macro-offline-demo/commit/4f74c67e08816350a30bf0874e262975d34bd175).
 
 > **[Übersicht mit Screenshots, Branding-Auswahl und Funktionen →](docs/demo/README.md)**
 >
