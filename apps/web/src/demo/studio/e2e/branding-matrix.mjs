@@ -250,12 +250,19 @@ async function capture(id, screen, marker, extra = {}) {
 				" expected " +
 				extra.primary,
 		);
-	if (screen === "settings" && facts.themeNames.some((name) => name.clipped))
+	if (screen === "settings" && facts.themeNames.some((name) => name.clipped)) {
+		if (process.env.REQUIRE_FULL_THEME_NAMES) {
+			throw Error(
+				"Farbschema-Beschriftung abgeschnitten: " +
+					JSON.stringify(facts.themeNames),
+			);
+		}
 		console.warn(
 			"Farbschema-Beschriftung prüfen:",
 			id,
 			JSON.stringify(facts.themeNames),
 		);
+	}
 	if (screen === "handy" && (!facts.touch || facts.width !== 390))
 		throw Error("Phone layout missing");
 	if (
@@ -363,6 +370,18 @@ try {
 				.click();
 		}
 		await waitKit(id);
+		if (scope === "settings") {
+			await page
+				.getByText(kit.name + " angewendet", { exact: true })
+				.waitFor({ state: "hidden", timeout: 15000 });
+			await route("/settings/appearance");
+			await capture(
+				id,
+				"settings",
+				page.getByText("Farbschema", { exact: true }),
+			);
+			continue;
+		}
 		if (scope !== "auth") {
 			await page
 				.getByRole("button", { name: "Komponenten", exact: true })
