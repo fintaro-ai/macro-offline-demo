@@ -14,7 +14,7 @@ import type {
   EmailMessageRow,
   EmailThreadRow,
 } from '../../handlers/email/model';
-import { escapeHtml, htmlToText, snippetOf } from '../../handlers/email/model';
+import { escapeHtml, htmlToText, snippetOf, toBase64 } from '../../handlers/email/model';
 import type { DemoSeedContext } from '../registry';
 import { DEMO_COMPANIES, DEMO_PEOPLE, type DemoText } from '../world';
 
@@ -350,7 +350,8 @@ function attachmentRows(
   specs: readonly AttachmentSpec[],
   messageKey: string,
   ctx: DemoSeedContext,
-  createdAt: string
+  createdAt: string,
+  calendar?: Uint8Array
 ): SeededAttachment[] {
   return specs.map((spec, index) => {
     const id = ctx.ids.uuid(`email-attachment:${messageKey}:${index}`);
@@ -385,7 +386,8 @@ function attachmentRows(
         ...base,
         filename: spec.name ?? 'invite.ics',
         mimeType: 'text/calendar',
-        sizeBytes: 2_480,
+        dataUrl: calendar ? 'data:text/calendar;base64,' + toBase64(calendar) : null,
+        sizeBytes: calendar?.byteLength ?? 0,
         asset: `ics:${messageKey}`,
       };
     }
@@ -404,7 +406,7 @@ function attachmentRows(
 function invitationTime(
   value: InvitationSpec['start'],
   clockOf: Clock
-): Record<string, string> {
+) {
   if ('day' in value) return { kind: 'date', value: clockOf.day(value.day) };
   return {
     kind: 'zoned',
@@ -417,7 +419,7 @@ function invitationSnapshot(
   spec: InvitationSpec,
   ctx: DemoSeedContext,
   clockOf: Clock
-): Record<string, unknown> {
+) {
   const organizer = party(spec.organizer);
   return {
     id: ctx.ids.uuid(`email-invitation:${spec.key}:${spec.method}`),
@@ -443,6 +445,41 @@ function invitationSnapshot(
     recurrence: spec.recurrence ?? [],
     conference_url: null,
   };
+}
+
+function invitationBytes(invite: ReturnType<typeof invitationSnapshot>, timestamp: string) {
+  const encoder = new TextEncoder();
+  const utc = (value: string) => new Date(value).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const text = (value: string) => value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const time = (name: string, date: typeof invite.start) => date.kind === 'date'
+    ? name + ';VALUE=DATE:' + date.value.replace(/-/g, '')
+    : name + ':' + utc(date.value);
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alpenblick//Demo//DE',
+    'METHOD:' + invite.method.toUpperCase(), 'BEGIN:VEVENT', 'UID:' + invite.uid,
+    'DTSTAMP:' + utc(timestamp), time('DTSTART', invite.start), time('DTEND', invite.end),
+    'SEQUENCE:' + invite.sequence, 'SUMMARY:' + text(invite.title),
+    'ORGANIZER:mailto:' + invite.organizer.email,
+    ...invite.attendees.map(a => 'ATTENDEE' + (a.participation_status ? ';PARTSTAT=' + a.participation_status : '') + ':mailto:' + a.email),
+    ...(invite.description ? ['DESCRIPTION:' + text(invite.description)] : []),
+    ...(invite.location ? ['LOCATION:' + text(invite.location)] : []),
+    ...(invite.comment ? ['COMMENT:' + text(invite.comment)] : []),
+    ...(invite.status ? ['STATUS:' + invite.status] : []),
+    ...invite.recurrence, 'END:VEVENT', 'END:VCALENDAR'
+  ];
+  // Fold on character boundaries since the 75-octet limit also covers UTF-8 text.
+  const folded: string[] = [];
+  for (const line of lines) {
+    let part = '', size = 0;
+    for (const ch of line) {
+      const n = encoder.encode(ch).length;
+      if (size + n > 75) { folded.push(part); part = ' '; size = 1; }
+      part += ch;
+      size += n;
+    }
+    folded.push(part);
+  }
+  return encoder.encode(folded.join('\r\n') + '\r\n');
 }
 
 // --- threads --------------------------------------------------------------------------
@@ -547,6 +584,8 @@ export function buildThread(
             .join('\n')}`
         : '';
 
+    const invitation = messageSpec.invitation
+      ? invitationSnapshot(messageSpec.invitation, ctx, clockOf) : null;
     const attachments = attachmentRows(
       [
         ...(messageSpec.attachments ?? []),
@@ -554,7 +593,8 @@ export function buildThread(
       ],
       messageKey,
       ctx,
-      time
+      time,
+      invitation ? invitationBytes(invitation, time) : undefined
     );
     const labelIds = [
       ...new Set(
@@ -603,9 +643,7 @@ export function buildThread(
       attachments,
       attachmentsDraft: [],
       attachmentsForwarded: [],
-      calendarInvitations: messageSpec.invitation
-        ? [invitationSnapshot(messageSpec.invitation, ctx, clockOf)]
-        : [],
+      calendarInvitations: invitation ? [invitation] : [],
       scheduledSendTime: scheduledAt,
       scheduledSendStatus: scheduledAt ? 'PENDING' : null,
       replyingToId:
