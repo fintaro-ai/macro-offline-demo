@@ -1,7 +1,7 @@
 // „Über diese Demo“: what this demo is, what it is built from (upstream
 // commit, integrated pull requests) and which feature flags it turns on.
 import { formatLocale, t } from '@app/lib/i18n';
-import { ListSkeleton } from '@components/view-shell/ListSkeleton';
+import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
 import {
   ActionDialogShell,
   Badge,
