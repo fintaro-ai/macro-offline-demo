@@ -296,7 +296,7 @@ export default {
     groupDesign: 'Gestaltung',
     groupReview: 'Prüfen',
     groupDeliver: 'Ausgeben',
-    sectionGallery: 'Markenvorlagen und Farbschemata',
+    sectionGallery: 'Markenvorlagen',
     sectionBrand: 'Marke',
     sectionLogo: 'Logo Studio',
     sectionColors: 'Farben',
