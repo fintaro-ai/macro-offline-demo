@@ -43,7 +43,11 @@ export type ModelFolder = {
 
 export type FolderPickResult =
   | { ok: true; folder: ModelFolder }
-  | { ok: false; reason: 'cancelled' | 'no-manifest' | 'incomplete'; folder?: ModelFolder };
+  | {
+      ok: false;
+      reason: 'cancelled' | 'no-manifest' | 'incomplete';
+      folder?: ModelFolder;
+    };
 
 /** `<id>/resolve/<branch>/<file>` → `<id>/<file>`. */
 export function folderPath(requestPath: string): string {
@@ -176,7 +180,9 @@ async function withHandles<T>(
   const database = await openDatabase();
   try {
     return await new Promise<T>((resolve, reject) => {
-      const request = run(database.transaction(HANDLES, mode).objectStore(HANDLES));
+      const request = run(
+        database.transaction(HANDLES, mode).objectStore(HANDLES)
+      );
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -194,7 +200,9 @@ type DirectoryPickerWindow = Window & {
 
 /** Whether picking can remember the folder (File System Access API). */
 export function canRememberFolder(): boolean {
-  return typeof (window as DirectoryPickerWindow).showDirectoryPicker === 'function';
+  return (
+    typeof (window as DirectoryPickerWindow).showDirectoryPicker === 'function'
+  );
 }
 
 /** Asks for the folder with the File System Access API; call it from a click. */
@@ -203,7 +211,10 @@ export async function pickModelDirectory(): Promise<FolderPickResult> {
   if (!picker) return pickModelFiles();
   let directory: FileSystemDirectoryHandle;
   try {
-    directory = await picker.call(window, { id: 'macro-demo-ki', mode: 'read' });
+    directory = await picker.call(window, {
+      id: 'macro-demo-ki',
+      mode: 'read',
+    });
   } catch {
     return { ok: false, reason: 'cancelled' };
   }
@@ -213,18 +224,22 @@ export async function pickModelDirectory(): Promise<FolderPickResult> {
     'directory'
   );
   if (result.ok) {
-    await withHandles('readwrite', (store) => store.put(directory, HANDLE_KEY)).catch(
-      () => undefined
-    );
+    await withHandles('readwrite', (store) =>
+      store.put(directory, HANDLE_KEY)
+    ).catch(() => undefined);
   }
   return result;
 }
 
 /** Files from `<input webkitdirectory>` (every browser, file:// included). */
-export function modelFilesFromInput(files: readonly File[]): Promise<FolderPickResult> {
+export function modelFilesFromInput(
+  files: readonly File[]
+): Promise<FolderPickResult> {
   if (!files.length) return Promise.resolve({ ok: false, reason: 'cancelled' });
   const first = files[0]?.webkitRelativePath ?? '';
-  const name = first.includes('/') ? first.slice(0, first.indexOf('/')) : LOCAL_MODEL_PREFIX;
+  const name = first.includes('/')
+    ? first.slice(0, first.indexOf('/'))
+    : LOCAL_MODEL_PREFIX;
   return openModelFolder(fileListFileSource(files), name, 'files');
 }
 
@@ -238,7 +253,9 @@ export function pickModelFiles(): Promise<FolderPickResult> {
     input.addEventListener('change', () => {
       resolve(modelFilesFromInput([...(input.files ?? [])]));
     });
-    input.addEventListener('cancel', () => resolve({ ok: false, reason: 'cancelled' }));
+    input.addEventListener('cancel', () =>
+      resolve({ ok: false, reason: 'cancelled' })
+    );
     input.click();
   });
 }
@@ -250,7 +267,9 @@ function isDirectoryHandle(value: unknown): value is FileSystemDirectoryHandle {
   );
 }
 
-async function storedDirectory(): Promise<FileSystemDirectoryHandle | undefined> {
+async function storedDirectory(): Promise<
+  FileSystemDirectoryHandle | undefined
+> {
   const stored: unknown = await withHandles('readonly', (store) =>
     store.get(HANDLE_KEY)
   ).catch(() => undefined);
@@ -262,7 +281,8 @@ async function storedDirectory(): Promise<FileSystemDirectoryHandle | undefined>
  * click first (`reconnectModelDirectory`); `missing`: none was remembered.
  */
 export async function restoreModelDirectory(): Promise<
-  { state: 'granted'; result: FolderPickResult } | { state: 'prompt' | 'missing' }
+  | { state: 'granted'; result: FolderPickResult }
+  | { state: 'prompt' | 'missing' }
 > {
   const directory = await storedDirectory();
   if (!directory) return { state: 'missing' };
@@ -270,7 +290,11 @@ export async function restoreModelDirectory(): Promise<
   if (permission !== 'granted') return { state: 'prompt' };
   return {
     state: 'granted',
-    result: await openModelFolder(directoryFileSource(directory), directory.name, 'directory'),
+    result: await openModelFolder(
+      directoryFileSource(directory),
+      directory.name,
+      'directory'
+    ),
   };
 }
 
@@ -281,7 +305,11 @@ export async function reconnectModelDirectory(): Promise<FolderPickResult> {
   if ((await directory.requestPermission({ mode: 'read' })) !== 'granted') {
     return { ok: false, reason: 'cancelled' };
   }
-  return openModelFolder(directoryFileSource(directory), directory.name, 'directory');
+  return openModelFolder(
+    directoryFileSource(directory),
+    directory.name,
+    'directory'
+  );
 }
 
 /** Whether a folder was remembered (for the panel's wording). */

@@ -26,7 +26,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isRemoteFlag(value: unknown): value is RemoteFlag {
-  return isRecord(value) && typeof value.key === 'string' && 'override' in value;
+  return (
+    isRecord(value) && typeof value.key === 'string' && 'override' in value
+  );
 }
 
 function isEnvFlag(value: unknown): value is EnvFlag {

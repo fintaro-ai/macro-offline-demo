@@ -1,7 +1,5 @@
 export default {
-  de: `# Q1-2027-OKRs – Alpenblick Software GmbH
-
-**Verantwortlich:** @lena · **Zeitraum:** 1. Jänner bis 31. März 2027 · **Status:** Entwurf zur Freigabe im Jour fixe am {{date:+1}}
+  de: `**Verantwortlich:** @lena · **Zeitraum:** 1. Jänner bis 31. März 2027 · **Status:** Entwurf zur Freigabe im Jour fixe am {{date:+1}}
 
 > Wir wollen 2027 vom „guten Werkzeug für Einsatzplanung“ zur Plattform werden, auf der Stadtwerke und Mittelständler ihren gesamten Außendienst steuern. Das erste Quartal legt dafür die Basis: Deutschland skalieren, Release 4.3 ausliefern und Compliance sauber abschließen.
 
@@ -73,9 +71,7 @@ Die Pipeline in Deutschland liegt aktuell bei rund 340.000 € Jahreswert. Mit d
 - [ ] Finale Version im Jour fixe am {{date:+1}} beschließen (@lena)
 - [ ] OKRs im Team-Kanal #ankündigungen veröffentlichen (@katharina)
 `,
-  en: `# Q1 2027 OKRs – Alpenblick Software GmbH
-
-**Owner:** @lena · **Period:** 1 January to 31 March 2027 · **Status:** draft for sign-off in the jour fixe on {{date:+1}}
+  en: `**Owner:** @lena · **Period:** 1 January to 31 March 2027 · **Status:** draft for sign-off in the jour fixe on {{date:+1}}
 
 > In 2027 we want to grow from a “good field scheduling tool” into the platform municipal utilities and mid-sized companies run their entire field service on. The first quarter lays the groundwork: scale Germany, ship release 4.3 and wrap up compliance properly.
 

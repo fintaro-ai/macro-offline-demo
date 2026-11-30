@@ -6,6 +6,7 @@
  * Pillow; `<key>.<ext>` serves both locales). Shipped files load through
  * their `?url` asset, so the packaging step can inline or serve them.
  */
+import { ids } from '../../../store/ids';
 import type { DemoLocale } from '../../../store/types';
 
 type Generator = (locale: DemoLocale) => Promise<Blob> | Blob;
@@ -19,8 +20,22 @@ const SHIPPED = import.meta.glob<string>(
 
 const CACHE = new Map<string, Promise<Blob | undefined>>();
 
+let ASSET_BY_ID: Map<string, string> | undefined;
+
+const TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  svg: 'image/svg+xml',
+  mp4: 'video/mp4',
+};
+
 export function registerAssetGenerator(key: string, generate: Generator): void {
   GENERATORS.set(key, generate);
+  ASSET_BY_ID = undefined;
 }
 
 function shippedPath(key: string, locale: DemoLocale): (() => Promise<string>) | undefined {
@@ -49,9 +64,13 @@ async function load(
   }
   const url = shippedPath(key, locale);
   if (!url) return undefined;
-  const response = await fetch(await url());
+  const href = await url();
+  const response = await fetch(href);
   if (!response.ok) return undefined;
-  return new Blob([await response.arrayBuffer()], { type: contentType });
+  const extension = href.split('?')[0]?.split('.').pop()?.toLowerCase() ?? '';
+  return new Blob([await response.arrayBuffer()], {
+    type: contentType || TYPES[extension] || 'application/octet-stream',
+  });
 }
 
 export function assetBlob(
@@ -68,6 +87,24 @@ export function assetBlob(
   }
   return cached;
 }
+
+/** Every key with a generator or shipped file. */
+export function assetKeys(): string[] {
+  const prefix = '../../../assets/documents-editors/';
+  const shipped = Object.keys(SHIPPED).map(
+    (path) => path.slice(prefix.length).split('.')[0] ?? ''
+  );
+  return [...new Set([...GENERATORS.keys(), ...shipped])].filter(Boolean);
+}
+
+/** The asset for a document whose id is `ids.uuid('doc:<key>')`. */
+export function assetKeyForDocument(documentId: string): string | undefined {
+  if (!ASSET_BY_ID) {
+    ASSET_BY_ID = new Map(assetKeys().map((key) => [ids.uuid(`doc:${key}`), key]));
+  }
+  return ASSET_BY_ID.get(documentId);
+}
+
 
 export function hasAsset(key: string, locale: DemoLocale): boolean {
   return GENERATORS.has(key) || shippedPath(key, locale) !== undefined;

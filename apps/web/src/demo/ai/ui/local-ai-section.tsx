@@ -5,13 +5,21 @@
  * fallback) and offers the actions that state allows. Mount it anywhere in
  * demo builds: the demo panel, a settings page, a dialog.
  */
-import { cn } from '@ui/utils/classname';
-import { Button, ToggleSwitch } from '@ui';
+
 import { fireAndForget } from '@core/util/fireAndForget';
+import { Button, ToggleSwitch } from '@ui';
+import { cn } from '@ui/utils/classname';
 import { createSignal, Match, onCleanup, Show, Switch } from 'solid-js';
 import { match } from 'ts-pattern';
 import { getDemoStore } from '../../store/current';
 import type { DemoLocale } from '../../store/types';
+import { canRememberFolder } from '../local/folder';
+import { gpuLabel } from '../local/gpu';
+import {
+  formatBytes,
+  type LocalAiMessage,
+  localAiText,
+} from '../local/messages';
 import {
   chooseModelFolder,
   isLocalAiFallback,
@@ -24,9 +32,6 @@ import {
   unloadLocalModel,
   useModelFiles,
 } from '../local-model';
-import { canRememberFolder } from '../local/folder';
-import { gpuLabel } from '../local/gpu';
-import { formatBytes, type LocalAiMessage, localAiText } from '../local/messages';
 
 function demoLocale(): DemoLocale {
   try {
@@ -50,9 +55,12 @@ function statusText(locale: DemoLocale, state: LocalAiState): string {
   return match(state.status)
     .with('checking', () => localAiText(locale, 'checking'))
     .with('unsupported', () => localAiText(locale, 'unsupported'))
-    .with('no-model', 'not-loaded', () => localAiText(locale, 'notLoaded'))
+    .with('no-model', () => localAiText(locale, 'noModelShort'))
+    .with('not-loaded', () => localAiText(locale, 'notLoaded'))
     .with('loading', () =>
-      localAiText(locale, 'loading', { percent: Math.round(state.progress * 100) })
+      localAiText(locale, 'loading', {
+        percent: Math.round(state.progress * 100),
+      })
     )
     .with('ready', () => localAiText(locale, 'ready'))
     .with('error', () => localAiText(locale, 'error'))
@@ -61,9 +69,13 @@ function statusText(locale: DemoLocale, state: LocalAiState): string {
 
 function detailText(locale: DemoLocale, state: LocalAiState): string {
   if (state.status === 'unsupported' && state.unsupported) {
-    return localAiText(locale, `unsupported.${state.unsupported.reason}` as LocalAiMessage, {
-      detail: state.unsupported.detail ?? '',
-    });
+    return localAiText(
+      locale,
+      `unsupported.${state.unsupported.reason}` as LocalAiMessage,
+      {
+        detail: state.unsupported.detail ?? '',
+      }
+    );
   }
   if (state.error) {
     return localAiText(locale, `error.${state.error.kind}` as LocalAiMessage, {
@@ -86,8 +98,10 @@ function detailText(locale: DemoLocale, state: LocalAiState): string {
 
 export function LocalAiSection(props: { class?: string; compact?: boolean }) {
   const locale = demoLocale();
-  const text = (key: LocalAiMessage, values?: Record<string, string | number>) =>
-    localAiText(locale, key, values);
+  const text = (
+    key: LocalAiMessage,
+    values?: Record<string, string | number>
+  ) => localAiText(locale, key, values);
   const [state, setState] = createSignal(localAiState());
   onCleanup(subscribeLocalAi(setState));
   const [busy, setBusy] = createSignal(false);
@@ -107,8 +121,10 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
     );
   };
 
-  const supported = () => state().status !== 'unsupported' && state().status !== 'checking';
-  const hasModel = () => (state().folder?.complete.length ?? 0) > 0 || state().cached.length > 0;
+  const supported = () =>
+    state().status !== 'unsupported' && state().status !== 'checking';
+  const hasModel = () =>
+    (state().folder?.complete.length ?? 0) > 0 || state().cached.length > 0;
   const canLoad = () =>
     supported() &&
     hasModel() &&
@@ -119,21 +135,39 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
       data-testid="local-ai-section"
       data-status={state().status}
       data-enabled={String(state().enabled)}
-      class={cn('flex flex-col gap-3 text-sm text-ink', props.class)}
+      class={cn(
+        'flex flex-col text-ink',
+        props.compact ? 'gap-2 px-2 py-1.5 text-xs' : 'gap-3 text-sm',
+        props.class
+      )}
       aria-labelledby="demo-local-ai-title"
     >
       <div class="flex items-start justify-between gap-3">
         <div class="flex min-w-0 flex-col gap-1">
-          <h3 id="demo-local-ai-title" class="text-base font-medium text-ink">
+          <h3
+            id="demo-local-ai-title"
+            class={cn(
+              'font-medium text-ink',
+              props.compact ? 'text-sm' : 'text-base'
+            )}
+          >
             {text('title')}
           </h3>
-          <div class="flex items-center gap-2 text-ink-muted" data-testid="local-ai-status">
-            <span class={cn('size-2 shrink-0 rounded-full', TONES[state().status])} />
+          <div
+            class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted"
+            data-testid="local-ai-status"
+          >
+            <span
+              class={cn('size-2 shrink-0 rounded-full', TONES[state().status])}
+            />
             <span>{statusText(locale, state())}</span>
-            <Show when={isLocalAiFallback(state())}>
-              <span class="text-ink/60">· {text('fallback')}</span>
-            </Show>
+
           </div>
+          <Show when={isLocalAiFallback(state())}>
+            <span data-testid="local-ai-fallback" class="text-xs text-warning-ink">
+              {text('fallback')}
+            </span>
+          </Show>
         </div>
         <ToggleSwitch
           size="md"
@@ -141,7 +175,9 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
           aria-label={text('toggle')}
           checked={state().enabled}
           disabled={!supported() || busy()}
-          onChange={(checked) => run(() => setLocalAiEnabled(checked), 'demo-local-ai-toggle')}
+          onChange={(checked) =>
+            run(() => setLocalAiEnabled(checked), 'demo-local-ai-toggle')
+          }
         />
       </div>
 
@@ -171,12 +207,14 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
         >
           <div
             class="h-full rounded-full bg-accent transition-[width] duration-300"
-            style={{ width: `${Math.max(2, Math.round(state().progress * 100))}%` }}
+            style={{
+              width: `${Math.max(2, Math.round(state().progress * 100))}%`,
+            }}
           />
         </div>
       </Show>
 
-      <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-ink/70">
+      <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-ink/70">
         <Show when={state().gpu}>
           {(gpu) => (
             <>
@@ -235,7 +273,9 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
       <Show when={supported()}>
         <div class="flex flex-wrap gap-2">
           <Switch>
-            <Match when={state().status === 'ready' || state().status === 'loading'}>
+            <Match
+              when={state().status === 'ready' || state().status === 'loading'}
+            >
               <Button
                 size="sm"
                 variant="secondary"
@@ -254,7 +294,9 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
                 disabled={busy()}
                 onClick={() => run(chooseModelFolder, 'demo-local-ai-folder')}
               >
-                {state().folderNeedsPermission ? text('reconnectFolder') : text('chooseFolder')}
+                {state().folderNeedsPermission
+                  ? text('reconnectFolder')
+                  : text('chooseFolder')}
               </Button>
               <Show when={canRememberFolder()}>
                 <Button

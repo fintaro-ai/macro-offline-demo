@@ -7,6 +7,7 @@ import { MACRO_NEW_BOT_ID } from '@core/constant/macroNew';
 import type { AgentSessionResponse } from '@service-agent-harness/generated/schemas';
 import { publish } from '../../../graphql/pubsub';
 import { emitGateway } from '../../../runtime/ws/gateway';
+import { ids } from '../../../store/ids';
 import type { DemoStore } from '../../../store/store';
 import {
   type LogRowsRow,
@@ -107,7 +108,8 @@ export function appendFrames(
   const rows: LogRow[] = drafts.map((draft) => {
     seq += 1;
     const row: LogRow = {
-      id: `${sessionId.slice(0, 8)}-${String(seq).padStart(7, '0')}`,
+      // The fold reads row ids as UUIDs; time orders rows, the id breaks ties.
+      id: ids.uuid(`ai:log:${sessionId}:${seq}`),
       createdAt: new Date(time).toISOString(),
       ...(draft.userId ? { userId: draft.userId } : {}),
       direction: draft.direction,

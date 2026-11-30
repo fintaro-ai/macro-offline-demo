@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import IconGmail from '@icon/gmail-color.svg';
 import IconHubspot from '@icon/import/hubspot.svg';
 import IconJira from '@icon/import/jira.svg';
@@ -94,19 +95,19 @@ export function BrainLoader(props: { accent: string }) {
           <MacroMarkIcon class="brain-mark h-7 w-10 overflow-visible" />
         </span>
       </div>
-      <span class="sr-only">Finding the tools you use</span>
+      <span class="sr-only">{t('onboarding.findingTools')}</span>
       <p
         aria-hidden="true"
         class="brain-status relative mt-2 h-6 w-full text-center text-sm text-ink-muted sm:text-[15px]"
       >
         <span class="brain-status-line" style={{ '--i': 0 }}>
-          Reading your inbox…
+          {t('onboarding.readingInbox')}
         </span>
         <span class="brain-status-line" style={{ '--i': 1 }}>
-          Finding the tools you use…
+          {t('onboarding.findingToolsLine')}
         </span>
         <span class="brain-status-line brain-status-last" style={{ '--i': 2 }}>
-          Building your brain…
+          {t('onboarding.buildingBrain')}
         </span>
       </p>
     </div>
@@ -124,7 +125,7 @@ export function LoaderCountdown(props: { seconds: number }) {
         aria-hidden="true"
         class="flex min-h-14 min-w-44 items-center justify-center gap-2 rounded-full border border-edge px-7 py-3.5 text-base font-medium text-ink-muted"
       >
-        <span>Loading</span>
+        <span>{t('onboarding.loading')}</span>
         <Show keyed when={props.seconds}>
           {(seconds) => (
             <span class="brain-countdown-digit inline-block w-3 text-center tabular-nums text-ink">

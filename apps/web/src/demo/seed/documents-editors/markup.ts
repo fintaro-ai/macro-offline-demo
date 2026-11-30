@@ -12,6 +12,8 @@ export type MarkupContext = {
   now: Date;
   /** A seeded document's id and name by its key. */
   document(key: string): { id: string; name: string; blockName: string } | undefined;
+  /** An image document (`doc:<key>`) and the URL its bytes load from. */
+  image?(key: string): { id: string; url: string } | undefined;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -66,12 +68,33 @@ export function expandMarkup(markdown: string, context: MarkupContext): string {
         displayFormat: formatDay(context.locale, date),
       })}</m-date-mention>`;
     })
+    .replace(/\{\{mon:([+-]?\d+)\}\}/g, (_match, weeks: string) => {
+      // The most recent Monday (today on a Monday), moved by whole weeks.
+      const back = (context.now.getDay() + 6) % 7;
+      const monday = new Date(
+        context.now.getTime() - back * DAY_MS + Number(weeks) * 7 * DAY_MS
+      );
+      return formatDay(context.locale, monday);
+    })
     .replace(/\{\{d:([+-]?\d+)\}\}/g, (_match, offset: string) =>
       shortDay(context.locale, dayOffset(context.now, Number(offset)))
     )
     .replace(/\{\{dl:([+-]?\d+)\}\}/g, (_match, offset: string) =>
       formatDay(context.locale, dayOffset(context.now, Number(offset)))
     )
+    .replace(/\{\{img:([a-z0-9-]+)\|([^}]*)\}\}/g, (match, key: string, alt: string) => {
+      const doc = context.image?.(key);
+      if (!doc) return match;
+      return `<m-image>${JSON.stringify({
+        url: doc.url,
+        alt,
+        srcType: 'dss',
+        id: doc.id,
+        width: 1600,
+        height: 1000,
+        scale: 1,
+      })}</m-image>`;
+    })
     .replace(/\[\[doc:([a-z0-9-]+)\]\]/g, (match, key: string) => {
       const doc = context.document(key);
       if (!doc) return match;

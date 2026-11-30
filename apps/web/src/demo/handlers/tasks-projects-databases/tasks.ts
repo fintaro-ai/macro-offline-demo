@@ -19,7 +19,7 @@ import {
   selectIds,
   valueOf,
 } from './properties';
-import { isRecord, SYS, TASK_PREFIX, TPD, TPD_KV } from './model';
+import { isFavorite, isRecord, SYS, TASK_PREFIX, TPD, TPD_KV } from './model';
 
 export type TaskRow = {
   id: string;
@@ -121,7 +121,9 @@ export function toTaskEntity(
       viewedAt: task.viewedAt,
       deletedAt: task.deletedAt,
     },
-    isFavorited: task.favoritedBy?.includes(viewer) ?? false,
+    isFavorited:
+      isFavorite(store, viewer, 'DOCUMENT', task.id) ||
+      (task.favoritedBy?.includes(viewer) ?? false),
     viewerPermission: {
       __typename: 'GraphqlAccessLevelPermission',
       accessLevel: ownerId === viewer ? 'OWNER' : 'EDIT',

@@ -1,4 +1,5 @@
 import { recordDemoIssue } from '../../runtime/diagnostics';
+import { isFavoriteEntity, typeLiteral } from './literals';
 import type { DemoGraphqlContext } from '../resolvers';
 import type {
   SoupEntity,
@@ -146,7 +147,10 @@ function literalEvaluator(
   context: DemoGraphqlContext
 ) {
   return (key: string, value: unknown): boolean => {
-    const evaluate = mapper.literals?.[key] ?? SHARED_LITERALS[key];
+    const evaluate =
+      mapper.literals?.[key] ??
+      typeLiteral(mapper.filterKey, key) ??
+      SHARED_LITERALS[key];
     if (evaluate) return evaluate(entity, value, context);
     // Unknown literals pass, so a list never goes empty for a missing rule.
     recordDemoIssue(
@@ -168,7 +172,7 @@ export function matchesFilters(
   context: DemoGraphqlContext
 ): boolean {
   if (read(entity, 'deletedAt')) return false;
-  if (filters?.favoritesOnly && entity.isFavorited !== true) return false;
+  if (filters?.favoritesOnly && !isFavoriteEntity(entity, context)) return false;
 
   const expr =
     mapper.filterKey === 'emailFilter'
@@ -200,5 +204,24 @@ export function matchesFilters(
       return false;
     }
   }
+  if (!CROSS_FILTERS.every((filter) => filter(entity, filters, context))) {
+    return false;
+  }
   return mapper.matches?.(entity, filters, context) ?? true;
+}
+
+/**
+ * A filter that applies across entity types (CRM association, CRM-scoped
+ * email), owned by the domain that knows what it means.
+ */
+export type SoupCrossFilter = (
+  entity: SoupEntity,
+  filters: EntityFilters | null | undefined,
+  context: DemoGraphqlContext
+) => boolean;
+
+const CROSS_FILTERS: SoupCrossFilter[] = [];
+
+export function registerSoupCrossFilter(filter: SoupCrossFilter): void {
+  CROSS_FILTERS.push(filter);
 }

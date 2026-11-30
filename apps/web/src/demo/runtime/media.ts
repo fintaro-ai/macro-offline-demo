@@ -1,6 +1,7 @@
 import { classifyUrl } from './classify';
 import { normalizeIssuePath, recordDemoIssue } from './diagnostics';
 import { fetchInPage } from './network';
+import { hasExternalRoutes } from './router';
 import { detach } from './timing';
 
 /**
@@ -84,7 +85,8 @@ function applySource(
   REQUESTED.set(element, requested);
   write(placeholderFor(element));
 
-  if (kind === 'external') {
+  // A third-party host a domain stubs (GitHub avatars) is served like a demo URL.
+  if (kind === 'external' && !hasExternalRoutes(url.host)) {
     recordDemoIssue(
       'external',
       element.tagName,

@@ -40,6 +40,7 @@ const MESSAGES = {
     en: 'The GPU does not meet the model’s minimum limits ({{detail}}).',
   },
   notLoaded: { de: 'Nicht geladen', en: 'Not loaded' },
+  noModelShort: { de: 'Kein Modell', en: 'No model' },
   noModel: {
     de: 'Noch kein Modell: Wählen Sie den Ordner „models“ aus dem Demo-Paket.',
     en: 'No model yet: choose the “models” folder from the demo package.',
@@ -111,15 +112,24 @@ const MESSAGES = {
     de: 'Datenschutz: Prompt, Antwort und Modell bleiben auf diesem Gerät.',
     en: 'Privacy: prompt, answer and model stay on this device.',
   },
-  modelName: { de: '{{name}} · lokal (WebGPU)', en: '{{name}} · local (WebGPU)' },
+  modelName: {
+    de: '{{name}} · lokal (WebGPU)',
+    en: '{{name}} · local (WebGPU)',
+  },
   modelGroup: { de: 'Lokal', en: 'Local' },
   modelDescription: {
     de: 'Läuft im Browser auf Ihrer GPU, ohne Server',
     en: 'Runs in the browser on your GPU, no server',
   },
   // In answers.
-  searching: { de: 'Durchsuche Ihre Unterlagen …', en: 'Searching your workspace …' },
-  generating: { de: 'Lokales Modell schreibt …', en: 'Local model is writing …' },
+  searching: {
+    de: 'Durchsuche Ihre Unterlagen …',
+    en: 'Searching your workspace …',
+  },
+  generating: {
+    de: 'Lokales Modell schreibt …',
+    en: 'Local model is writing …',
+  },
   thoughtSources: {
     de: 'Lokales Modell ({{model}}). Gefundene Auszüge: {{sources}}.',
     en: 'Local model ({{model}}). Excerpts found: {{sources}}.',
@@ -142,8 +152,9 @@ export function localAiText(
   key: LocalAiMessage,
   values: Record<string, string | number> = {}
 ): string {
-  return MESSAGES[key][locale].replace(/\{\{(\w+)\}\}/g, (_match, name: string) =>
-    String(values[name] ?? '')
+  return MESSAGES[key][locale].replace(
+    /\{\{(\w+)\}\}/g,
+    (_match, name: string) => String(values[name] ?? '')
   );
 }
 

@@ -168,17 +168,21 @@ function shiftEvent(row: CalendarEventRow, days: number): CalendarEventRow {
  * this week's meetings, on the same weekdays and at the same times.
  */
 registerLoadHook((store) => {
-  const anchor = store.kv.get<number>(CALENDAR_KV.weekAnchor);
-  if (typeof anchor !== 'number') return;
-  const monday = mondayOf(todayIn(new Date()));
-  const days = daysBetween(anchor, monday);
-  if (days === 0 || days % 7 !== 0) return;
-  const events = eventsTable(store);
-  for (const row of events.list()) events.upsert(shiftEvent(row, days));
-  const absences = teamOutOfOfficeTable(store);
-  for (const row of absences.list()) {
-    absences.upsert({ ...row, timing: shiftTiming(row.timing, days) });
+  try {
+    const anchor = store.kv.get<number>(CALENDAR_KV.weekAnchor);
+    if (typeof anchor !== 'number') return;
+    const monday = mondayOf(todayIn(new Date()));
+    const days = daysBetween(anchor, monday);
+    if (days === 0 || days % 7 !== 0) return;
+    const events = eventsTable(store);
+    for (const row of events.list()) events.upsert(shiftEvent(row, days));
+    const absences = teamOutOfOfficeTable(store);
+    for (const row of absences.list()) {
+      absences.upsert({ ...row, timing: shiftTiming(row.timing, days) });
+    }
+    for (const shift of WEEK_SHIFTERS) shift(store, days);
+    store.kv.set(CALENDAR_KV.weekAnchor, monday);
+  } catch (error) {
+    console.error('[demo] calendar weeks could not be moved', error);
   }
-  for (const shift of WEEK_SHIFTERS) shift(store, days);
-  store.kv.set(CALENDAR_KV.weekAnchor, monday);
 });

@@ -10,6 +10,7 @@ import {
 } from '../../graphql/resolvers';
 import { findSoupEntity } from '../../graphql/soup/engine';
 import type { SoupEntity } from '../../graphql/soup/entities';
+import { registerFavoriteLookup } from '../../graphql/soup/literals';
 import { recordDemoIssue } from '../../runtime/diagnostics';
 import { ids } from '../../store/ids';
 import {
@@ -650,3 +651,8 @@ for (const [typename, type] of Object.entries(TYPE_OF_TYPENAME)) {
 }
 registerEach(favoriteFieldResolvers);
 
+
+registerFavoriteLookup((entity, context) => {
+  const type = TYPE_OF_TYPENAME[entity.__typename] ?? entity.entityType;
+  return Boolean(favoritesTable(context.store).get(userKey(context.viewerId, type, entity.id)));
+});

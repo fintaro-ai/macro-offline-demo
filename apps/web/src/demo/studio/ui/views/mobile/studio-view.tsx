@@ -36,7 +36,9 @@ function PhoneKitRow(props: { kit: BrandKit }) {
         <KitMark kit={props.kit} class="size-5" />
       </span>
       <span class="flex min-w-0 flex-1 flex-col">
-        <span class="truncate text-sm text-ink">{props.kit.name}</span>
+        <span class="truncate text-sm text-ink" title={props.kit.name}>
+          {props.kit.name}
+        </span>
         <Show when={localized(props.kit.statusNote)}>
           {(note) => (
             <span class="truncate text-xs text-ink-muted">{note()}</span>

@@ -52,7 +52,11 @@ type GpuLike = {
 export type GpuEnvironment = {
   isSecureContext: boolean;
   gpu: GpuLike | undefined;
+  /** Waits before each adapter request (tests pass zeros). */
+  retryDelaysMs?: readonly number[];
 };
+
+const ADAPTER_RETRY_DELAYS_MS = [0, 750, 2000];
 
 function browserEnvironment(): GpuEnvironment {
   const nav =
@@ -73,18 +77,25 @@ export async function detectGpu(
     return { supported: false, reason: 'insecure-context' };
   if (!environment.gpu) return { supported: false, reason: 'no-webgpu' };
 
-  let adapter: AdapterLike | null;
-  try {
-    adapter = await environment.gpu.requestAdapter({
-      powerPreference: 'high-performance',
-    });
-  } catch (error) {
-    return { supported: false, reason: 'no-adapter', detail: String(error) };
+  let adapter: AdapterLike | null = null;
+  // The GPU process may still be starting while the page loads: a first
+  // request can answer null, a later one an adapter.
+  for (const wait of environment.retryDelaysMs ?? ADAPTER_RETRY_DELAYS_MS) {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    try {
+      adapter = await environment.gpu.requestAdapter({
+        powerPreference: 'high-performance',
+      });
+    } catch (error) {
+      return { supported: false, reason: 'no-adapter', detail: String(error) };
+    }
+    if (adapter) break;
   }
   if (!adapter) return { supported: false, reason: 'no-adapter' };
+  const limits = adapter.limits;
 
   const short = Object.entries(REQUIRED_GPU_LIMITS).filter(
-    ([name, minimum]) => (adapter.limits[name] ?? 0) < minimum
+    ([name, minimum]) => (limits[name] ?? 0) < minimum
   );
   if (short.length) {
     return {

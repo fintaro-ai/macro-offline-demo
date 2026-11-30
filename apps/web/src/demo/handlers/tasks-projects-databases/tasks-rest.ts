@@ -8,7 +8,7 @@ import { registerSoupEntity } from '../../graphql/soup/entities';
 import { json, noContent, status } from '../../runtime/reply';
 import {
   type DemoCtx,
-  definePlaceholderRoutes,
+  defineSharedRoutes,
 } from '../../runtime/router';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -236,7 +236,7 @@ function toTemplate(row: TemplateRow, viewer: string) {
   };
 }
 
-definePlaceholderRoutes('dss', (r) => {
+defineSharedRoutes('dss', (r) => {
   r.post('/documents/create_task', async (ctx) => {
     const body = (await ctx.json<Record<string, unknown>>()) ?? {};
     const owner = viewerId(ctx);
@@ -430,6 +430,6 @@ definePlaceholderRoutes('dss', (r) => {
     templates(ctx.store).remove(row.id);
     return json({});
   });
-});
+}, OWNER);
 
 export { putValue, SYS };

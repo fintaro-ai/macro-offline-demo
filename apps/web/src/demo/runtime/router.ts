@@ -342,6 +342,11 @@ export async function handleDemoRequest(request: Request): Promise<Response> {
   return json({ error: 'demo_unhandled', method, path: url.pathname }, 404);
 }
 
+/** Whether a domain answers some paths of a third-party host (`defineExternalRoutes`). */
+export function hasExternalRoutes(host: string): boolean {
+  return (ROUTES.get(`external:${host}`)?.length ?? 0) > 0;
+}
+
 /** Routes registered per service, for the README and debugging. */
 export function listDemoRoutes(): {
   service: string;

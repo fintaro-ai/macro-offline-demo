@@ -26,11 +26,18 @@ type WebLlm = typeof import('../vendor/web-llm/web-llm.mjs');
 
 let library: Promise<WebLlm> | undefined;
 
-export function loadWebLlm(): Promise<WebLlm> {
-  library ??= import('../vendor/web-llm/web-llm.mjs').catch((error: unknown) => {
+async function importWebLlm(): Promise<WebLlm> {
+  try {
+    return await import('../vendor/web-llm/web-llm.mjs');
+  } catch (error) {
+    // A failed chunk load may succeed later (a flaky dev server).
     library = undefined;
     throw error;
-  });
+  }
+}
+
+export function loadWebLlm(): Promise<WebLlm> {
+  library ??= importWebLlm();
   return library;
 }
 

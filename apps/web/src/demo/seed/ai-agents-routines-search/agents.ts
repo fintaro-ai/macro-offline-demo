@@ -223,6 +223,13 @@ const SESSIONS: SessionSeed[] = [
     turns: [{ at: { days: -3, hours: -5 }, prompt: { de: 'Prüfe alle offenen Angebote und nenne die, bei denen wir nachfassen müssen.', en: 'Review all open offers and list the ones we need to follow up on.' }, intent: 'compare' }],
   },
   {
+    key: 'ai:session:suggestion-invoices',
+    name: { de: 'November-Belege an die Steuerberatung', en: 'November receipts to the tax advisor' },
+    source: 'AGENT',
+    visibility: 'UNLISTED',
+    turns: [{ at: { hours: -20 }, prompt: { de: 'Sende alle Eingangsrechnungen vom November gesammelt an Moser Steuerberatung.', en: 'Send all incoming November invoices to Moser Steuerberatung in one email.' }, intent: 'find' }],
+  },
+  {
     key: 'ai:session:remember',
     name: { de: 'Erinnerung gespeichert', en: 'Memory saved' },
     turns: [{ at: { days: -4, hours: -1 }, prompt: { de: 'Merk dir, dass Angebote an Stadtwerke immer über Sophie Wagner laufen.', en: 'Remember that offers to municipal utilities always go through Sophie Wagner.' }, intent: 'remember' }],

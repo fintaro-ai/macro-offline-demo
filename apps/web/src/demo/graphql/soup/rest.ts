@@ -90,9 +90,11 @@ function splitParams(request: SoupAstRequest): {
 /** `POST /items/soup/ast?cursor=`: one flat page. */
 async function astPage(ctx: DemoCtx): Promise<Response> {
   const { documents, soup, ast, executor } = await appModules();
-  const { params, body } = splitParams(
+  const { params, body: requested } = splitParams(
     (await ctx.json<SoupAstRequest>()) ?? {}
   );
+  // CRM-scoped email (`eca`/`ecd`) has no GraphQL input: the context carries it.
+  const { eca, ecd, ...body } = requested;
   const override = params.sort_method
     ? REST_ONLY_SORTS[params.sort_method]
     : undefined;
@@ -108,6 +110,9 @@ async function astPage(ctx: DemoCtx): Promise<Response> {
     document: documents.SoupDocument,
     operationName: 'Soup',
     variables: { input },
+    ...(eca || ecd
+      ? { context: { soupEmailScope: { addresses: eca, domains: ecd } } }
+      : {}),
   });
   if (!result.data)
     return status(500, { error: 'demo_soup_failed', errors: result.errors });

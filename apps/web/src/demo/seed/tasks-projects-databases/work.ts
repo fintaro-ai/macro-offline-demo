@@ -163,7 +163,7 @@ export const PROJECTS: ProjectSeed[] = [
     start: -48,
     due: -14,
     created: -52,
-    icon: { emoji: '🍺', color: 'brown' },
+    icon: { emoji: '🍺', color: 'amber' },
     description: {
       de: 'Einführung von Alpenblick Cloud (Business, 45 Nutzer) bei der Brauerei Kaltenbach KG in Salzburg. **Abgeschlossen**, Abnahme unterschrieben.',
       en: 'Roll-out of Alpenblick Cloud (Business, 45 users) at Brauerei Kaltenbach KG in Salzburg. **Done**, acceptance signed.',

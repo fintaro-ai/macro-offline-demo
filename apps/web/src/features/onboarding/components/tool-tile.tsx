@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ConnectorIcon } from '@core/connectors/ConnectorIcon';
 import CheckIcon from '@icon/system/regular/check.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
@@ -15,18 +16,26 @@ export function ToolTile(props: {
   const connected = () => props.state === 'connected';
   const label = () =>
     props.state === 'connected'
-      ? 'Connected'
+      ? t('onboarding.connected')
       : props.state === 'disabled'
-        ? 'Enable'
+        ? t('onboarding.enable')
         : props.state === 'loading'
-          ? 'Checking connection…'
+          ? t('onboarding.checkingConnection')
           : props.state === 'error'
-            ? 'Status unavailable'
-            : 'Integration';
+            ? t('onboarding.statusUnavailable')
+            : t('onboarding.integration');
+  const action = () =>
+    connected()
+      ? t('onboarding.connectedTo', { name: props.tool.name })
+      : props.busy
+        ? t('onboarding.connecting', { name: props.tool.name })
+        : props.state === 'disabled'
+          ? t('onboarding.enableNamed', { name: props.tool.name })
+          : t('onboarding.connectNamed', { name: props.tool.name });
   return (
     <button
       type="button"
-      aria-label={`${connected() ? 'Connected to' : props.busy ? 'Connecting' : props.state === 'disabled' ? 'Enable' : 'Connect'} ${props.tool.name}`}
+      aria-label={action()}
       aria-busy={props.busy}
       disabled={props.disabled || props.busy || connected()}
       onClick={() => props.onConnect()}

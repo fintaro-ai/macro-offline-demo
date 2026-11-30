@@ -322,6 +322,7 @@ function groupedBins(
   const method = initial.sortMethod ?? 'UPDATED_AT';
   const groups = new Map<string, SoupEntity[]>();
   const labels = new Map<string, string | null>();
+  const orders = new Map<string, number>();
   for (const entity of selectSoupEntities(initial, context)) {
     for (const key of groupKeysOf(entity, groupBy, context, method)) {
       const members = groups.get(key) ?? [];
@@ -330,6 +331,8 @@ function groupedBins(
       if (!labels.get(key)) {
         const mapper = MAPPER_OF.get(entity);
         labels.set(key, mapper?.groupLabel?.(key, groupBy, context) ?? null);
+        const order = mapper?.groupOrder?.(key, groupBy, context);
+        if (order !== undefined) orders.set(key, order);
       }
     }
   }
@@ -344,6 +347,11 @@ function groupedBins(
     }
     if (a === NOT_SET_GROUP_KEY) return 1;
     if (b === NOT_SET_GROUP_KEY) return -1;
+    const orderA = orders.get(a);
+    const orderB = orders.get(b);
+    if (orderA !== undefined && orderB !== undefined && orderA !== orderB) {
+      return orderA - orderB;
+    }
     return a.localeCompare(b);
   });
 

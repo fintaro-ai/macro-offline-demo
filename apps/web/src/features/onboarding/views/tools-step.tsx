@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ConnectorIcon } from '@core/connectors/ConnectorIcon';
 import { fireAndForget } from '@core/util/fireAndForget';
 import GmailIcon from '@icon/gmail-color.svg';
@@ -129,7 +130,7 @@ export function ToolsStep(props: {
     if (accounts.t !== 'ready' || accounts.value.length === 0) return undefined;
     return accounts.value.length === 1
       ? accounts.value[0].address
-      : `${accounts.value.length} inboxes`;
+      : t('onboarding.inboxCount', { count: accounts.value.length });
   };
 
   return (
@@ -143,24 +144,23 @@ export function ToolsStep(props: {
           class="flex flex-col"
         >
           <h2 id="suggested-tools-heading" class="sr-only">
-            Suggested for you
+            {t('onboarding.suggestedForYou')}
           </h2>
           <p class="mx-auto -mt-2 mb-8 max-w-[600px] text-center text-sm leading-6 text-ink-muted text-balance sm:text-[15px]">
-            We recommend connecting your existing tools to Macro now so that the
-            background import process (0-2 hours) can start for each tool.
+            {t('onboarding.toolsIntro')}
           </p>
           <ul
-            aria-label="Suggested connections"
+            aria-label={t('onboarding.suggestedConnections')}
             class="suggestions-reveal flex flex-col [&>li:not(:first-child)]:border-t [&>li:not(:first-child)]:border-ink/6"
           >
             <SuggestionRow
               stacked
               icon={<GmailIcon class="size-6" />}
-              name="Add another inbox"
+              name={t('onboarding.addInbox')}
               kind="native"
               detail={inboxDetail()}
               verified
-              reason="Sync another email account into the same inbox, search and agents, so all of your mail lives in one place."
+              reason={t('onboarding.addInboxReason')}
             >
               <AddInboxMenu
                 busy={busy() === ADD_INBOX}
@@ -190,8 +190,8 @@ export function ToolsStep(props: {
                     state={rowState(suggestion.tool.slug)}
                     label={
                       connected.state(suggestion.tool.slug) === 'disabled'
-                        ? 'Enable'
-                        : 'Connect'
+                        ? t('onboarding.enable')
+                        : t('onboarding.connect')
                     }
                     disabled={busy() !== undefined}
                     onConnect={() =>
@@ -215,13 +215,14 @@ export function ToolsStep(props: {
               onClick={browseAll}
               class="mx-auto flex items-center gap-1.5 rounded-full px-4 py-2 text-sm text-ink-muted hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"
             >
-              Browse all integrations
+              {t('onboarding.browseAll')}
               <CaretDownIcon aria-hidden="true" class="size-3.5" />
             </button>
           </Show>
         }
       >
-        <section aria-label="All integrations" class="flex flex-col gap-5">
+        <section
+          aria-label={t('onboarding.allIntegrations')} class="flex flex-col gap-5">
           <label class="flex items-center gap-3 rounded-full border border-edge bg-input px-5 py-4 shadow-sm focus-within:ring-1 focus-within:ring-ink/30">
             <SearchIcon
               aria-hidden="true"
@@ -230,8 +231,8 @@ export function ToolsStep(props: {
             <input
               ref={(el) => (searchInput = el)}
               type="search"
-              aria-label="Search integrations and MCPs"
-              placeholder="Search integrations and MCPs"
+              aria-label={t('onboarding.searchIntegrations')}
+              placeholder={t('onboarding.searchIntegrations')}
               value={catalog.search()}
               onInput={(event) => catalog.setSearch(event.currentTarget.value)}
               class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-placeholder"
@@ -239,7 +240,7 @@ export function ToolsStep(props: {
           </label>
           <div
             role="region"
-            aria-label="Available integrations"
+            aria-label={t('onboarding.availableIntegrations')}
             class="px-1 py-1"
           >
             <div class="grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-4">
@@ -260,15 +261,15 @@ export function ToolsStep(props: {
             </div>
             <Show when={catalog.failed()}>
               <p role="alert" class="py-6 text-center text-sm text-ink-muted">
-                Couldn't load integrations.{' '}
+                {t('onboarding.integrationsFailed')}{' '}
                 <button type="button" class="underline" onClick={catalog.retry}>
-                  Try again
+                  {t('onboarding.tryAgain')}
                 </button>
               </p>
             </Show>
             <Show when={catalog.fetching()}>
               <p role="status" class="py-6 text-center text-sm text-ink-muted">
-                Loading integrations…
+                {t('onboarding.loadingIntegrations')}
               </p>
             </Show>
             <Show
@@ -280,7 +281,7 @@ export function ToolsStep(props: {
               }
             >
               <p class="py-6 text-center text-sm text-ink-muted">
-                No integrations match “{catalog.search()}”. Try another name.
+                {t('onboarding.noIntegrations', { search: catalog.search() })}
               </p>
             </Show>
             <Show when={catalog.hasMore()}>
@@ -290,7 +291,7 @@ export function ToolsStep(props: {
                 onClick={catalog.loadMore}
                 class="mx-auto block rounded-full border border-edge px-4 py-2 text-sm text-ink-muted disabled:opacity-40"
               >
-                Load more
+                {t('onboarding.loadMore')}
               </button>
             </Show>
           </div>
@@ -300,9 +301,9 @@ export function ToolsStep(props: {
         when={shownSlugs().some((slug) => connected.state(slug) === 'error')}
       >
         <p role="alert" class="text-center text-sm text-ink-muted">
-          Couldn't check some connections.{' '}
+          {t('onboarding.statusFailed')}{' '}
           <button type="button" class="underline" onClick={connected.retry}>
-            Retry connection status
+            {t('onboarding.retryStatus')}
           </button>
         </p>
       </Show>
@@ -313,13 +314,13 @@ export function ToolsStep(props: {
         }
       >
         <p class="text-center text-sm text-ink-muted">
-          GitHub connected. Choose repositories to sync with Macro.{' '}
+          {t('onboarding.githubConnected')}{' '}
           <button
             type="button"
             class="underline"
             onClick={context.configureGithubRepositories}
           >
-            Configure GitHub repositories
+            {t('onboarding.configureGithub')}
           </button>
         </p>
       </Show>

@@ -19,29 +19,16 @@ import {
   storedMarkdown,
 } from '../model';
 import { type RoomSeed, setRoomSeeder } from '../sync/rooms';
-import { buildMarkdownSnapshot } from './markdown-loro';
+import { ids } from '../../../store/ids';
+import { presignedUrlFor } from '../files/storage';
 import { generatedMarkdown } from './generated';
+import { kindSeeder, registerKindSeeder } from './registry';
 
 type ContentModule = { default: { de: string; en: string } };
 
 const CONTENT = import.meta.glob<ContentModule>(
   '../../../seed/documents-editors/content/*.ts'
 );
-
-const SEEDERS: Partial<
-  Record<
-    string,
-    (store: DemoStore, id: string, doc: DocInfo) => Promise<RoomSeed>
-  >
-> = {};
-
-/** Canvas and spreadsheet modules register their seeders here. */
-export function registerKindSeeder(
-  fileType: string,
-  seed: (store: DemoStore, id: string, doc: DocInfo) => Promise<RoomSeed>
-): void {
-  SEEDERS[fileType] = seed;
-}
 
 export async function catalogMarkdown(
   key: string,
@@ -75,6 +62,11 @@ export function markupContext(store: DemoStore, now = new Date()) {
       if (!id || !row) return undefined;
       return { id, name: row.name, blockName: blockNameOf(row.fileType) };
     },
+    image(key: string) {
+      const id = ids.uuid(`doc:${key}`);
+      if (!documentsTable(store).get(id)) return undefined;
+      return { id, url: presignedUrlFor(id, 1) };
+    },
   };
 }
 
@@ -97,10 +89,12 @@ async function seedMarkdown(
   if (!source.trim()) return { kind: 'markdown', snapshot: MARKDOWN_GOLDEN };
 
   const now = new Date();
-  const markdown = expandMarkup(source, markupContext(store, now));
+  const body = source.replace(/^#\s[^\n]*\n+/, '');
+  const markdown = expandMarkup(body, markupContext(store, now));
   const steps = extras?.history.length
     ? extras.history
     : [{ userId: doc.ownerId, at: doc.createdAt }];
+  const { buildMarkdownSnapshot } = await import('./markdown-loro');
   const built = await buildMarkdownSnapshot({
     key: `doc:${id}`,
     markdown,
@@ -142,6 +136,7 @@ setRoomSeeder(async (store, id, doc) => {
   if (surface) {
     const markdown = surface.initialMarkdown ?? '';
     if (!markdown.trim()) return { kind: 'markdown', snapshot: MARKDOWN_GOLDEN };
+    const { buildMarkdownSnapshot } = await import('./markdown-loro');
     const built = await buildMarkdownSnapshot({
       key: `surface:${id}`,
       markdown,
@@ -155,8 +150,23 @@ setRoomSeeder(async (store, id, doc) => {
     return { kind: 'markdown', snapshot: built.snapshot, peers: built.peers };
   }
   if (!doc) return { kind: 'markdown', snapshot: MARKDOWN_GOLDEN };
-  const custom = doc.fileType ? SEEDERS[doc.fileType] : undefined;
+  const custom = kindSeeder(doc.fileType);
   if (custom) return custom(store, id, doc);
   if (MARKDOWN_TYPES.has(doc.fileType)) return seedMarkdown(store, id, doc);
   return { kind: 'binary' };
+});
+
+// The editors' own modules load on first use, after the app has started:
+// importing them while the demo installs would evaluate app modules early.
+registerKindSeeder('canvas', async (store, id, doc) => {
+  const { canvasSnapshot } = await import('./canvas');
+  return { kind: 'canvas', snapshot: canvasSnapshot(id, store.locale, doc.contentKey) };
+});
+
+registerKindSeeder('spreadsheet', async (store, id, doc) => {
+  const { spreadsheetSnapshot } = await import('./spreadsheet');
+  return {
+    kind: 'spreadsheet',
+    snapshot: spreadsheetSnapshot(id, store.locale, doc.contentKey),
+  };
 });

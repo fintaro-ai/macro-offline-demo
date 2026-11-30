@@ -8,6 +8,7 @@
 import './content';
 import './dss/documents';
 import './dss/comments';
+import './dss/pdf';
 import './dss/shared';
 import './files/static-file';
 import './files/unfurl';

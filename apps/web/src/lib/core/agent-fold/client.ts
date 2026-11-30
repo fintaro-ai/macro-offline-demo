@@ -6,6 +6,7 @@
  * surface, and the live sessions' machines all live in one place.
  */
 
+import { DEMO_MODE } from '@app/demo/mode';
 import type {
   FoldedMessage,
   FoldedStreamEvent,
@@ -52,6 +53,33 @@ function workerStartupFailure(url: string, message: string): Error {
   return error;
 }
 
+/**
+ * Demo builds may carry a fold wasm built before the metadata gained
+ * `notifications` and `jobs`; readers expect both lists.
+ */
+function withMetadataDefaults(response: FoldResponse): FoldResponse {
+  const fill = (metadata: SessionMetadata): SessionMetadata => ({
+    ...metadata,
+    notifications: metadata.notifications ?? [],
+    jobs: metadata.jobs ?? [],
+  });
+  if (!response.ok) return response;
+  if (response.kind === 'read') {
+    return { ...response, metadata: fill(response.metadata) };
+  }
+  if (response.kind === 'push') {
+    return {
+      ...response,
+      changes: response.changes.map((change) =>
+        change.kind === 'metadata'
+          ? { ...change, metadata: fill(change.metadata) }
+          : change
+      ),
+    };
+  }
+  return response;
+}
+
 let worker: Worker | undefined;
 const pending = new Map<number, Pending>();
 let nextId = 0;
@@ -69,7 +97,9 @@ function ensureWorker(): Worker {
   const started = new Worker(workerUrl, { type: 'module' });
 
   started.addEventListener('message', (event: MessageEvent<FoldResponse>) => {
-    const response = event.data;
+    const response = DEMO_MODE
+      ? withMetadataDefaults(event.data)
+      : event.data;
     const waiting = pending.get(response.id);
     if (!waiting) return;
     pending.delete(response.id);

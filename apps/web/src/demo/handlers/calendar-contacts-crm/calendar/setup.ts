@@ -13,16 +13,20 @@ import { calendarsTable } from './model';
 const CALENDAR_PREFERENCES_KEY = 'macro:pref:calendar:settings';
 
 registerLoadHook((store) => {
-  const viewer = viewerOf(store);
-  if (!viewer) return;
-  const hasCalendar = calendarsTable(store).count(
-    (calendar) => calendar.ownerId === viewer.userId
-  );
-  if (!hasCalendar) return;
-  const links = store.table<Link & { id: string }>(EMAIL_LINKS_TABLE);
-  for (const link of links.list()) {
-    if (link.macro_id !== viewer.userId || link.has_calendar_data) continue;
-    links.update(link.id, { has_calendar_data: true });
+  try {
+    const viewer = viewerOf(store);
+    if (!viewer) return;
+    const hasCalendar = calendarsTable(store).count(
+      (calendar) => calendar.ownerId === viewer.userId
+    );
+    if (!hasCalendar) return;
+    const links = store.table<Link & { id: string }>(EMAIL_LINKS_TABLE);
+    for (const link of links.list()) {
+      if (link.macro_id !== viewer.userId || link.has_calendar_data) continue;
+      links.update(link.id, { has_calendar_data: true });
+    }
+  } catch (error) {
+    console.error('[demo] calendar inbox flags could not be set', error);
   }
 });
 

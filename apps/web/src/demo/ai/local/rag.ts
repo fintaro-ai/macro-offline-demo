@@ -73,7 +73,10 @@ export function keywordsOf(question: string, limit = 4): string[] {
     const numeric = /\d/.test(word);
     scored.push({
       word,
-      score: (capitalized ? 3 : 0) + (numeric ? 2 : 0) + Math.min(word.length, 12) / 6,
+      score:
+        (capitalized ? 3 : 0) +
+        (numeric ? 2 : 0) +
+        Math.min(word.length, 12) / 6,
       index,
     });
   }
@@ -160,7 +163,9 @@ function dateOf(locale: DemoLocale, iso: string | undefined): string {
 
 /** One excerpt: the snippets that matched first, then the item's text. */
 export function excerptOf(source: RagSource, chars = EXCERPT_CHARS): string {
-  const parts = [...source.snippets.map(plain), plain(source.text)].filter(Boolean);
+  const parts = [...source.snippets.map(plain), plain(source.text)].filter(
+    Boolean
+  );
   let excerpt = '';
   for (const part of parts) {
     if (excerpt.includes(part)) continue;
@@ -181,12 +186,15 @@ export type PromptContext = {
 };
 
 function systemPrompt(context: PromptContext): string {
-  const day = new Intl.DateTimeFormat(context.locale === 'de' ? 'de-AT' : 'en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(context.now);
+  const day = new Intl.DateTimeFormat(
+    context.locale === 'de' ? 'de-AT' : 'en-GB',
+    {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }
+  ).format(context.now);
   if (context.locale === 'de') {
     return [
       `Du bist Macro, der KI-Assistent von ${context.company} (Wien). Heute ist ${day}.`,
@@ -211,12 +219,17 @@ function excerptsBlock(context: PromptContext): string {
     const label = KIND_LABELS[source.kind]?.[context.locale] ?? source.kind;
     const date = dateOf(context.locale, source.updatedAt);
     const head = `[${index + 1}] ${label} „${source.name}“${date ? ` (${date})` : ''}:`;
-    const body = excerptOf(source, Math.min(EXCERPT_CHARS, remaining - head.length));
+    const body = excerptOf(
+      source,
+      Math.min(EXCERPT_CHARS, remaining - head.length)
+    );
     remaining -= head.length + body.length;
     lines.push(`${head} ${body}`);
   }
   if (lines.length) return lines.join('\n');
-  return context.locale === 'de' ? '(keine passenden Auszüge)' : '(no matching excerpts)';
+  return context.locale === 'de'
+    ? '(keine passenden Auszüge)'
+    : '(no matching excerpts)';
 }
 
 /** The chat messages for one local turn. */
@@ -274,20 +287,31 @@ export class CitationStream {
     return rest;
   }
 
+  /** The last character emitted, to space a chip that starts a chunk. */
+  private last = '';
+
   private replace(text: string): string {
-    return text.replace(/\s?\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g, (_match, list: string) => {
-      const chips = list
-        .split(',')
-        .map((value) => Number(value.trim()))
-        .filter((n) => n >= 1 && n <= this.sources.length)
-        .filter((n) => {
-          const fresh = !this.cited.has(n);
-          this.cited.add(n);
-          return fresh;
-        })
-        .map((n) => this.sources[n - 1]?.chip ?? '');
-      return chips.length ? ` ${chips.join(' ')}` : '';
-    });
+    const out = text.replace(
+      /(\s?)\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g,
+      (_match, space: string, list: string, offset: number) => {
+        const before = space || (offset > 0 ? text[offset - 1] : this.last);
+        const chips = list
+          .split(',')
+          .map((value) => Number(value.trim()))
+          .filter((n) => n >= 1 && n <= this.sources.length)
+          .filter((n) => {
+            const fresh = !this.cited.has(n);
+            this.cited.add(n);
+            return fresh;
+          })
+          .map((n) => this.sources[n - 1]?.chip ?? '');
+        // An unknown or repeated citation goes, with the space before it.
+        if (!chips.length) return '';
+        return `${space || (before && !/\s/.test(before) ? ' ' : '')}${chips.join(' ')}`;
+      }
+    );
+    if (out) this.last = out.at(-1) ?? this.last;
+    return out;
   }
 }
 

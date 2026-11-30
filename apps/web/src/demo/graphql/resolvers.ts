@@ -15,6 +15,12 @@ export type DemoGraphqlContext = {
    * entities, whatever the filters say.
    */
   soupRestriction?: { entityType: string; ids: ReadonlySet<string> };
+  /**
+   * Set by `POST /items/soup/ast` for CRM-scoped email (`eca` addresses,
+   * `ecd` domains), which GraphQL Soup has no input for; evaluated by the
+   * filters `registerSoupCrossFilter` adds.
+   */
+  soupEmailScope?: { addresses?: string[]; domains?: string[] };
 };
 
 export type DemoResolver = (

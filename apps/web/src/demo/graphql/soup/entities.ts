@@ -93,6 +93,12 @@ export type SoupEntityMapper = {
     groupBy: { field: string; propertyDefinitionId?: string | null },
     context: DemoGraphqlContext
   ): string | null | undefined;
+  /** Where a group key sorts (a select option's display order), else by key. */
+  groupOrder?(
+    key: string,
+    groupBy: { field: string; propertyDefinitionId?: string | null },
+    context: DemoGraphqlContext
+  ): number | undefined;
   /**
    * An extra check on the whole filter input, after the per-type expression
    * and `propertiesFilter` passed (e.g. `githubPullRequestFilter`, which

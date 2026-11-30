@@ -147,7 +147,8 @@ export function channelEntity(store: DemoStore, channel: ChannelRow, viewer: str
     entityType: 'CHANNEL',
     cacheProjection: null,
     displayName: channelDisplayName(channel, viewer),
-    name: channel.name,
+    // The server names DMs and unnamed group chats after the other people.
+    name: channel.name ?? channelDisplayName(channel, viewer),
     channelType: GRAPHQL_CHANNEL_TYPE[channel.channelType],
     ownerId: channel.ownerId,
     organizationId: channel.teamId ? '1' : null,

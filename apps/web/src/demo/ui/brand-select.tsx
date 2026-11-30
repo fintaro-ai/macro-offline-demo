@@ -1,0 +1,109 @@
+// The brand picker the start dialog and the demo controls share: the Kira
+// proposals and Original Macro (plus the active kit), applied live through
+// the Branding Studio's public engine API.
+import { Select } from '@ui';
+import { createMemo, Show } from 'solid-js';
+import type { DemoLocale } from '../store/types';
+import { type BrandKit, isOriginalKit, useBrandStudio } from '../studio/engine';
+import { demoLocale } from './actions';
+
+/** The kits a visitor picks from first: the Kira proposals and the original. */
+function featuredKits(
+  kits: readonly BrandKit[],
+  active: BrandKit
+): readonly BrandKit[] {
+  const featured = kits.filter(
+    (kit) => kit.status === 'proposal' || isOriginalKit(kit)
+  );
+  return featured.some((kit) => kit.id === active.id)
+    ? featured
+    : [active, ...featured];
+}
+
+/** The kit's own note (e.g. „Vorschlag – nicht freigegeben“) in the interface language. */
+export function kitNote(kit: BrandKit, locale: DemoLocale): string | undefined {
+  return kit.statusNote?.[locale] ?? kit.statusNote?.de;
+}
+
+/** Two dots in the kit's colours, so options are told apart at a glance. */
+export function KitSwatch(props: { kit: BrandKit }) {
+  return (
+    <span aria-hidden="true" class="flex shrink-0 -space-x-1">
+      <span
+        class="size-3.5 rounded-full border border-edge-muted"
+        style={{ background: props.kit.colors.primary }}
+      />
+      <span
+        class="size-3.5 rounded-full border border-edge-muted"
+        style={{
+          background:
+            props.kit.colors.accent ??
+            props.kit.colors.secondary ??
+            props.kit.colors.primary,
+        }}
+      />
+    </span>
+  );
+}
+
+/** Picks the brand among the featured kits; applies it live. */
+export function BrandSelect(props: {
+  label: string;
+  onPicked?: (kit: BrandKit) => void;
+}) {
+  const studio = useBrandStudio();
+  const options = createMemo(() =>
+    featuredKits(studio.kits(), studio.activeKit())
+  );
+  const locale = (): DemoLocale => demoLocale();
+  return (
+    <Select<BrandKit>
+      class="w-full min-w-0"
+      options={[...options()]}
+      optionValue="id"
+      optionTextValue="name"
+      value={studio.activeKit()}
+      onChange={(kit) => {
+        if (!kit) return;
+        studio.activate(kit.id);
+        props.onPicked?.(kit);
+      }}
+      disallowEmptySelection
+      itemComponent={(itemProps) => (
+        <Select.Item item={itemProps.item}>
+          <span class="flex min-w-0 flex-1 items-center gap-2">
+            <KitSwatch kit={itemProps.item.rawValue} />
+            <span class="min-w-0 flex-1">
+              <Select.ItemLabel class="block truncate">
+                {itemProps.item.rawValue.name}
+              </Select.ItemLabel>
+              <Show when={kitNote(itemProps.item.rawValue, locale())}>
+                {(note) => (
+                  <span class="block truncate text-xs text-ink-muted">
+                    {note()}
+                  </span>
+                )}
+              </Show>
+            </span>
+          </span>
+          <Select.ItemIndicator />
+        </Select.Item>
+      )}
+    >
+      <Select.Trigger aria-label={props.label} class="w-full">
+        <Select.Value<BrandKit>>
+          {(state) => (
+            <span class="flex min-w-0 items-center gap-2">
+              <KitSwatch kit={state.selectedOption()} />
+              <span class="truncate">{state.selectedOption().name}</span>
+            </span>
+          )}
+        </Select.Value>
+        <Select.Icon />
+      </Select.Trigger>
+      <Select.Content class="max-w-[calc(100vw-1rem)]" portalScope="local">
+        <Select.Listbox />
+      </Select.Content>
+    </Select>
+  );
+}

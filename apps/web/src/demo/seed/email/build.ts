@@ -242,7 +242,9 @@ export function party(key: string): Party {
 
 function contactOf(key: string): EmailContact {
   const found = party(key);
-  return { email: found.email, name: found.name, photoUrl: found.photoUrl };
+  // Mail clients show the name without the academic title ("Eva Hartl").
+  const name = found.name.replace(/^(Dr\.|Mag\.|DI)\s+/u, '');
+  return { email: found.email, name, photoUrl: found.photoUrl };
 }
 
 // --- time ----------------------------------------------------------------------------

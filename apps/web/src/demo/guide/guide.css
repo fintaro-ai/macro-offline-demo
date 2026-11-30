@@ -1,0 +1,38 @@
+/* While a guide chapter runs, the view's own tour (features/tours) waits out
+   of sight, so only one card points at the screen. */
+html[data-demo-guide] :is(.view-tour-card, .view-tour-hint, .view-tour-highlight),
+html[data-demo-guide] [data-tour-beacon]:not(.demo-guide-beacon) {
+  display: none !important;
+}
+
+/* The guide's cards and ring, in the view tours' manner. */
+.demo-guide-card {
+  box-shadow: 0 18px 48px rgb(0 0 0 / 35%);
+}
+html[data-theme-light='true'] .demo-guide-card {
+  box-shadow: 0 12px 36px rgb(0 0 0 / 12%);
+}
+.demo-guide-card[data-placed] {
+  animation: demo-guide-rise 220ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.demo-guide-card[data-settled] {
+  transition: transform 180ms cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes demo-guide-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.demo-guide-highlight {
+  border-color: color-mix(in srgb, var(--color-accent) 75%, var(--color-ink));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-guide-card[data-placed] {
+    animation: none;
+  }
+  .demo-guide-card[data-settled] {
+    transition: none;
+  }
+}

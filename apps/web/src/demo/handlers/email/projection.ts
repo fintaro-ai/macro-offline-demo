@@ -313,7 +313,11 @@ export function threadEntity(
         return label ? [{ __typename: 'GraphqlSoupEmailLabel', ...label }] : [];
       });
   const senders = new Map<string, GraphqlObject>();
-  for (const message of nonDraft) {
+  // Spam and Trash rows name the senders of their own folder's mail.
+  const senderSource = nonDraft.length
+    ? nonDraft
+    : facts.messages.filter((message) => !message.isDraft);
+  for (const message of senderSource) {
     if (!message.from) continue;
     const key = message.from.email.toLowerCase();
     senders.set(key, {

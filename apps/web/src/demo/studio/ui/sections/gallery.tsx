@@ -12,7 +12,7 @@ import { currentThemeId } from '@theme/signals/themeSignals';
 import type { ThemeV3 } from '@theme/types/themeTypes';
 import { themeCssVars } from '@theme/utils/themeCssVars';
 import { applyTheme, pinTheme } from '@theme/utils/themeUtils';
-import { Badge, Button, cn, Dropdown } from '@ui';
+import { Badge, Button, cn, Dropdown, Tooltip } from '@ui';
 import { createMemo, For, type JSX, Show } from 'solid-js';
 import { isOriginalKit } from '../../engine';
 import type { BrandKit } from '../../engine/types';
@@ -121,7 +121,9 @@ function ThemeCard(props: { theme: ThemeV3 }) {
         </span>
       </div>
       <div class="flex items-center justify-between gap-2 p-3">
-        <span class="truncate text-sm text-ink">{props.theme.name}</span>
+        <Tooltip label={props.theme.name} as="span" class="min-w-0">
+          <span class="truncate text-sm text-ink">{props.theme.name}</span>
+        </Tooltip>
         <Show
           when={!active()}
           fallback={

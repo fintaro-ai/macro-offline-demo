@@ -1,7 +1,8 @@
 /**
  * The part of WebLLM's API the demo uses (`ai/local/engine.ts`). The full
  * declarations ship in the npm package's `lib/*.d.ts`; this keeps the vendored
- * folder to the bundle, its license and these types.
+ * folder to the bundle, its license and these types. Hand-written: the
+ * vendoring script leaves this file alone.
  */
 export type InitProgressReport = {
   progress: number;
@@ -30,7 +31,10 @@ export type ChatMessage = {
 };
 
 export type ChatCompletionChunk = {
-  choices: { delta: { content?: string | null }; finish_reason?: string | null }[];
+  choices: {
+    delta: { content?: string | null };
+    finish_reason?: string | null;
+  }[];
   usage?: { prompt_tokens: number; completion_tokens: number } | null;
 };
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200">
+  <rect width="640" height="200" rx="24" fill="#ffffff"/>
+  <path d="M40 150 L100 60 L130 105 L150 80 L200 150 Z" fill="#1F4E79"/>
+  <path d="M88 78 L100 60 L112 78 Z" fill="#ffffff"/>
+  <text x="225" y="118" font-family="DejaVu Sans, Arial, sans-serif" font-size="54" font-weight="700" fill="#1F4E79">Alpenblick</text>
+  <text x="228" y="152" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#5A6B7B">Software · Wien</text>
+</svg>

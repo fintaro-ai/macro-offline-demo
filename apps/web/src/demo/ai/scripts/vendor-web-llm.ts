@@ -70,22 +70,22 @@ function main(): void {
     const tar = spawnSync('tar', ['-xzf', tarball, '-C', extracted]);
     if (tar.status !== 0) throw new Error(`tar failed: ${tar.stderr}`);
 
-    let source = readFileSync(
-      join(extracted, 'package/lib/index.js'),
-      'utf8'
-    );
+    let source = readFileSync(join(extracted, 'package/lib/index.js'), 'utf8');
     for (const scope of SCOPES) {
       const literal = `"${scope}"`;
       const count = source.split(literal).length - 1;
       if (count === 0) throw new Error(`cache scope ${literal} not found`);
       source = source.replaceAll(literal, `"${SCOPE_PREFIX}${scope}"`);
     }
-    source = source.replace(/\n\/\/# sourceMappingURL=index\.js\.map\s*$/, '\n');
+    source = source.replace(
+      /\n\/\/# sourceMappingURL=index\.js\.map\s*$/,
+      '\n'
+    );
 
-    const header = `/* @mlc-ai/web-llm ${version} (${meta.license}), vendored by src/demo/ai/scripts/vendor-web-llm.ts from ${meta.dist.tarball}. Patched: IndexedDB cache scopes start with "${SCOPE_PREFIX}". See LICENSE. */\n`;
+    const header = `/* @mlc-ai/web-llm ${version} (${meta.license}), vendored by src/demo/ai/scripts/vendor-web-llm.ts from ${meta.dist.tarball}. Patched: IndexedDB cache scopes start with "${SCOPE_PREFIX}". See LICENSE. */\n/* eslint-disable -- third-party bundle, linted upstream (oxlint reads this) */\n`;
     const output = header + source;
 
-    rmSync(outDir, { recursive: true, force: true });
+    // Replaces the vendored files; the hand-written `web-llm.d.mts` stays.
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, 'web-llm.mjs'), output);
     copyFileSync(join(extracted, 'package/LICENSE'), join(outDir, 'LICENSE'));

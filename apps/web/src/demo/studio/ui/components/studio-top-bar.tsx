@@ -48,6 +48,7 @@ export function KitSwitcher() {
         variant="secondary"
         size="sm"
         aria-label={t('brandingStudio.activeBrand')}
+        tooltip={ui.kit().name}
         class="max-w-72 min-w-0"
       >
         <span class="flex size-4 shrink-0 text-accent" data-brand-keep>
@@ -79,7 +80,9 @@ export function KitSwitcher() {
                       <span class="flex size-4 shrink-0 text-accent">
                         <KitMark kit={kit} class="size-4" />
                       </span>
-                      <span class="min-w-0 flex-1 truncate">{kit.name}</span>
+                      <span class="min-w-0 flex-1 truncate" title={kit.name}>
+                        {kit.name}
+                      </span>
                       <Dropdown.ItemIndicator>
                         <CheckIcon class="size-4" />
                       </Dropdown.ItemIndicator>

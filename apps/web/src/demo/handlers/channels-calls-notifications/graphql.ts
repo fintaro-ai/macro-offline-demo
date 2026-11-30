@@ -6,12 +6,13 @@
 import { publish } from '../../graphql/pubsub';
 import {
   type DemoGraphqlContext,
+  registerPlaceholderResolvers,
   registerResolvers,
   registerSubscriptionSource,
 } from '../../graphql/resolvers';
 import { registerSoupEntity, type SoupEntity } from '../../graphql/soup/entities';
 import { ids } from '../../store/ids';
-import { deleted, registerEntityActions, updated } from '../storage-drive-projects/entity-actions';
+import { deleted, registerEntityActions } from '../storage-drive-projects/entity-actions';
 import { directMessageChannelId } from './channels';
 import { channelEntity, gqlNotification, threadEntity } from './entities';
 import { recordActivity } from './messages';
@@ -27,6 +28,8 @@ import {
 import {
   activeNotifications,
   feedsChanged,
+  findNotification,
+  foreignNotifications,
   inboxUnreadSource,
   notificationInboxPage,
   notificationsOfInboxRows,
@@ -53,7 +56,7 @@ function visibleChannels(context: DemoGraphqlContext): ChannelRow[] {
 function latestNotificationAt(entity: SoupEntity, context: DemoGraphqlContext): number | null {
   const edge = entity.notifications;
   const rows = typeof edge === 'function' ? (edge as (args: unknown) => { createdAt: string }[])({}) : [];
-  void context;
+  if (!context.viewerId) return null;
   return rows.length ? timeOf(rows[0]!.createdAt) : null;
 }
 
@@ -139,7 +142,6 @@ registerEntityActions('CHANNEL', {
     return [deleted({ __typename: 'GraphqlSoupChannel', id })];
   },
 });
-void updated;
 
 /* ------------------------------------------------------------- inbox */
 
@@ -262,9 +264,8 @@ registerResolvers(
       },
       updateNotifications: (_source, args, context) => {
         const input = args.input as { notificationIds: string[]; operation: 'MARK_SEEN' | 'MARK_DONE' | 'MARK_UNDONE' };
-        const table = commsTables(context.store).notifications;
         const rows = input.notificationIds
-          .map((id) => table.get(id))
+          .map((id) => findNotification(context.store, context.viewerId, id))
           .filter((row): row is NotificationRow => Boolean(row) && row!.userId === context.viewerId);
         return setNotificationState(context.store, rows, input.operation).map(gqlNotification);
       },
@@ -274,7 +275,10 @@ registerResolvers(
           operation: 'MARK_SEEN' | 'MARK_DONE' | 'MARK_UNDONE';
         };
         const wanted = new Set(input.entities.map((entity) => entity.entityId));
-        const rows = commsTables(context.store).notifications.list(
+        const rows = [
+          ...commsTables(context.store).notifications.list(),
+          ...foreignNotifications(context.store, context.viewerId),
+        ].filter(
           (row) =>
             row.userId === context.viewerId &&
             (wanted.has(row.entityId) || (row.threadId !== null && wanted.has(row.threadId))) &&
@@ -293,7 +297,7 @@ registerResolvers(
       },
       markNotificationInboxNotificationDone: (_source, args, context) => {
         const input = args.input as { rowId: string; notificationId: string };
-        const row = commsTables(context.store).notifications.get(input.notificationId);
+        const row = findNotification(context.store, context.viewerId, input.notificationId);
         if (!row || row.userId !== context.viewerId) return { patches: INBOX_INVALIDATED, undoToken: ids.fresh() };
         const token = rememberUndo(context, [row]);
         setNotificationState(context.store, [row], 'MARK_DONE');
@@ -372,3 +376,8 @@ registerResolvers(
 );
 
 registerSubscriptionSource('notificationInboxUnreadUpdates', inboxUnreadSource);
+
+// The agents domain lists the bots people can mention; none until it does.
+registerPlaceholderResolvers({
+  GraphqlUser: { mentionableBots: () => [] },
+});

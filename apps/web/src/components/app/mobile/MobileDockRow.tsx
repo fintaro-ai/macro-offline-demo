@@ -1,4 +1,6 @@
 import { ContentLoading } from '@app/components/app/ContentLoading';
+import { DEMO_MODE } from '@app/demo/mode';
+import { DemoMoreMenuItem } from '@app/demo/ui/more-menu-item';
 import { MobileSearchInput } from '@app/features/command/mobile/MobileSearchInput';
 import { SearchState } from '@app/features/command/mobile/mobileSearchState';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
@@ -106,6 +108,8 @@ function MoreViewsDrawer(props: {
                     <IconGear class="size-4 shrink-0" />
                     <span>{t('nav.settings')}</span>
                   </MobileDrawer.Close>
+                  {/* Demo builds: the demo controls (src/demo/README.md). */}
+                  {DEMO_MODE && <DemoMoreMenuItem />}
                   <MobileDrawer.Item
                     ref={customizeButton}
                     aria-label={t('mobile.customizeDock')}

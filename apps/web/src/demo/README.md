@@ -48,6 +48,8 @@ packaging are a separate step; this README covers the dev server.
 | `?demo-locale=de\|en` | Loads that locale's world and interface language. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=phone\|tablet` | Only inside an iframe: the app answers pointer and hover media queries as a touch device, so it takes the phone or tablet layout (the Branding Studio's device frames, `studio/frame.ts`; stays in the URL). |
+| `?demo-shell` | Shows the demo shell (start dialog, demo controls, guide) under automation, where it is hidden so other suites see the plain app (stays in the URL). |
+| `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). |
 
 ## How it works
 
@@ -238,6 +240,20 @@ their filter is present. Trashed entities (`deletedAt`) never match. Sorts:
 `PROPERTY`/`NOTIFIED_AT` through `sortValue`; REST-only `touched_by_me` and
 `frecency` read as `VIEWED_UPDATED`. Cursors are opaque and carry the input.
 
+Every literal of the filter AST has a default evaluator per filter key
+(`graphql/soup/literals.ts`, read from the `GraphqlSoup*` fields: email
+senders and labels, channel types, call status, PR metadata, …); a mapper's
+own `literals` win. Drive storage (`handlers/storage-drive-projects`) owns
+the shared `documents` table's Drive fields, folders (`drive_folders`),
+favorites and history: `favoritesOnly` and `isFavorited` read its favorites
+for every type. The generic entity mutations (`renameEntities`,
+`moveEntities`, `trashEntities`, `restoreEntities`,
+`deleteEntitiesPermanently`, `duplicateEntities`,
+`updateEntitySharePolicies`) dispatch by entity type: a domain answers them
+for its own type with `registerEntityActions('CHAT', { rename, trash, … })`
+(`handlers/storage-drive-projects/entity-actions.ts`); a type without
+handlers answers unchanged and is recorded.
+
 ### Realtime
 
 - `emitGateway({ type, data })` (`runtime/ws/gateway.ts`): a
@@ -274,6 +290,10 @@ serves them under `https://demo.invalid/<prefix>/…` (`runtime/files.ts`):
 - `fetch(demoFileUrl(prefix, path))` then works with `Range` (206). Workers do
   not see the page's fetch: pass them `await demoFileObjectUrl(prefix, path)`.
 
+The optional local AI (WebLLM on WebGPU, prefix `models`) uses these: see
+`ai/README.md` for the model folder (`ai/scripts/fetch-model.ts`), the demo
+controls section and how its answers reach the AI chat.
+
 ### Language and session
 
 The content locale follows the interface language: German shows the German
@@ -303,6 +323,58 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | `emit(frame)`, `publish(field, payload)` | Push a gateway frame / a GraphQL subscription payload. |
 | `routes()`, `fileSources()`, `flush()` | Registered routes, file prefixes; save now. |
 
+## Demo shell
+
+`ui/` and `guide/` draw the demo's own controls over every page, loaded
+lazily beside the router's root frame (`ui/mount.tsx`):
+
+- **Start dialog** (`ui/start-dialog.tsx`): language, how to start (the
+  workspace as Lena, the onboarding as Clara, the sign-in page) and the brand
+  (the Branding Studio's Kira proposals and Original Macro, through
+  `studio/engine`). It greets a visitor's first load once
+  (`localStorage['macro-demo:shell']`); a page opened with `?demo-start`,
+  `?demo-reset` or `?demo-locale` counts as started. „Demo-Daten
+  zurücksetzen“ clears it again.
+- **Demo controls** (`ui/panel.tsx`): an island at the bottom left on desktop
+  (clear of the rail), a row in the More menu on phones: language, brand,
+  guided tour, live events, restart, onboarding, sign-in page, reset, „Über
+  diese Demo“.
+- **Demo-Leitfaden** (`guide/`): twelve chapters (`guide/chapters.ts`).
+  „Zeigen“ navigates and points at the chapter's controls with the app's
+  Tour primitive and the targets the view tours register; the view's own
+  tour waits meanwhile. A chapter opens its item (the #vertrieb channel, the
+  Donautal email) when a domain lists it in Soup (`guide/focus.ts`).
+- **Über diese Demo** (`ui/about-dialog.tsx`): app version, upstream commit
+  and integrated pull requests from `assets/demo-shell/about.json`
+  (regenerate with `bun src/demo/ui/scripts/build-about.ts --inventory=<dir>`;
+  without the inventory it shows them as pending), every feature flag with
+  its demo value, the backend's routes and gaps.
+
+Domains extend it through `ui/extensions.ts`, which imports no UI and is safe
+to import from handler modules:
+
+```ts
+import { registerDemoLiveEvent, registerDemoPanelSection } from '../../ui/extensions';
+
+// A section of the demo controls (desktop popover and phone sheet alike).
+registerDemoPanelSection({ id: 'local-ai', order: 600, render: () => <LocalAiSection compact /> });
+
+// A live event. `message`, `email` and `task` take over the built-in slots (a
+// colleague writes, an email arrives, a task is assigned); a slot no domain
+// fills shows as unavailable. Resolve with a route to offer the result.
+registerDemoLiveEvent({
+  id: 'channels:sophie-posts',
+  kind: 'message',
+  label: () => t('demo.liveMessage'),
+  run: async () => ({ route: `/channels/${channelId}` }),
+});
+```
+
+`requestDemoShell('panel' | 'guide' | 'about' | 'start')` (`ui/visibility.ts`)
+opens a surface from anywhere. The shell is hidden under automation
+(`navigator.webdriver`) unless the page has `?demo-shell`, and always with
+`?demo-clean`.
+
 ## Smoke check and e2e suite
 
 `scripts/smoke.ts` prints `{ baseUrl, viewport, locale, start, boot, routes[],
@@ -313,6 +385,9 @@ aborted and listed. The suite imports `loadPlaywright`, `openDemoContext`,
 `demoUrl`, `waitForDemo`, `waitForQuiet`, `visitRoute` and `runSmoke`.
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
 section and control on the same helpers, on desktop and phone, in DE and EN.
+Domain specs live in `tests/demo-e2e/<domain>.spec.ts`, Bun scripts on the
+same helpers: `bun tests/demo-e2e/demo-shell.spec.ts <url>` drives the demo
+shell.
 
 ## App patches (each guarded by `DEMO_MODE`)
 
@@ -328,14 +403,17 @@ section and control on the same helpers, on desktop and phone, in DE and EN.
 | `src/lib/core/auth/logout.ts` | Sign-out stays in the page, as in the desktop app. |
 | `src/features/auth/useSsoLogin.ts` | SSO returns in the page with a demo session code. |
 | `package.json` | `demo:openapi` regenerates `generated/openapi-index.json`. |
-| `src/lib/i18n/i18n.ts`, `src/lib/core/signal/tabTitle.ts`, `src/lib/utils/favicon.ts`, `src/features/auth/components/login-card.tsx` | The applied Branding Studio kit's name and mark instead of "Macro" (`studio/engine/identity.ts`). |
+| `src/lib/i18n/i18n.ts`, `src/lib/core/signal/tabTitle.ts`, `src/lib/utils/favicon.ts` | The applied Branding Studio kit's name and mark instead of "Macro" (`studio/engine/identity.ts`); every `t()` message, the sign-in page's included. |
 | `vite.base.ts` | `demoBrandAssets()` (`studio/vite-plugin.ts`) points `@icon/macro-logo.svg` and the sign-in `MacroMarkIcon` at the studio's brand marks. |
 | `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
 | `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
+| `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
+| `src/components/app/mobile/MobileDockRow.tsx` | The phone's More menu opens the demo controls (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
-| `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`). |
+| `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`); its theme pickers are wide enough for kit theme names. |
+| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). |
 
 ## Feature flags
 

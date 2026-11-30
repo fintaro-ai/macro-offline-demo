@@ -104,3 +104,13 @@ export function asArray<T>(value: T | readonly T[] | null | undefined): T[] {
   if (value === null || value === undefined) return [];
   return Array.isArray(value) ? [...value] : [value as T];
 }
+
+/** Whether the viewer marked an entity a favorite (the Drive domain's table). */
+export function isFavorite(
+  store: DemoStore,
+  viewer: string,
+  type: string,
+  id: string
+): boolean {
+  return Boolean(store.table('drive_favorites').get(`${viewer}|${type}|${id}`));
+}

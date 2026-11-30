@@ -163,7 +163,12 @@ async function fetchModel(
   const libUrl = `${WEB_LLM_MODEL_LIB_URL}${spec.lib}`;
   const expected = Number(
     /content-length:\s*(\d+)/i
-      .exec(curl(['-I', libUrl]).toString('utf8').split(/\r?\n\r?\n/).at(-2) ?? '')
+      .exec(
+        curl(['-I', libUrl])
+          .toString('utf8')
+          .split(/\r?\n\r?\n/)
+          .at(-2) ?? ''
+      )
       ?.at(1) ?? Number.NaN
   );
   if (!existsSync(libPath) || statSync(libPath).size !== expected) {

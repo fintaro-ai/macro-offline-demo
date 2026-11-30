@@ -10,12 +10,13 @@
  * uses) → the excerpts as a collapsed thought → the model's answer streamed
  * token by token, its `[n]` citations as chips → a sources line.
  */
+
+import { cite } from '../../handlers/ai-agents-routines-search/ai/mentions';
 import type {
   AiProvider,
   AiTurn,
   Beat,
 } from '../../handlers/ai-agents-routines-search/ai/provider';
-import { cite } from '../../handlers/ai-agents-routines-search/ai/mentions';
 import type { SearchHit } from '../../handlers/ai-agents-routines-search/search/engine';
 import { DEMO_TEAM, DEMO_VIEWER, findDemoPerson } from '../../seed/world';
 import {
@@ -59,24 +60,24 @@ function viewerOf(turn: AiTurn): { name: string; role: string } {
   return { name: person.name, role: person.role[turn.locale] };
 }
 
+/** How long the model may take to its first word before the prepared answer runs. */
+export const FIRST_TEXT_TIMEOUT_MS = 25_000;
+
+/**
+ * One local turn. Nothing is yielded before the model's first words: the AI
+ * runner falls back to the prepared answer when a provider fails before its
+ * first beat, so a load error or a stalled prefill (`firstTextTimeoutMs`)
+ * still gets the visitor an answer.
+ */
 export async function* answerLocally(
   turn: AiTurn,
   engine: LocalEngine,
-  modelName: string
+  modelName: string,
+  firstTextTimeoutMs = FIRST_TEXT_TIMEOUT_MS
 ): AsyncGenerator<Beat> {
-  const sources = gatherSources(turn.text, (query, limit) => turn.retrieve(query, limit)).map(
-    toSource
-  );
-  yield {
-    kind: 'thought',
-    text: sources.length
-      ? localAiText(turn.locale, 'thoughtSources', {
-          model: modelName,
-          sources: sources.map((source) => `„${source.name}“`).join(', '),
-        })
-      : localAiText(turn.locale, 'thoughtNoSources', { model: modelName }),
-  };
-
+  const sources = gatherSources(turn.text, (query, limit) =>
+    turn.retrieve(query, limit)
+  ).map(toSource);
   const messages = buildMessages({
     locale: turn.locale,
     now: turn.now,
@@ -87,27 +88,71 @@ export async function* answerLocally(
     sources: sources.slice(0, MAX_SOURCES),
   });
 
+  const stop = new AbortController();
+  const forward = () => stop.abort();
+  turn.signal.addEventListener('abort', forward);
   const citations = new CitationStream(sources);
   const started = Date.now();
   let outputTokens = 0;
-  let wrote = false;
-  for await (const chunk of engine.generate(messages, turn.signal)) {
-    if (chunk.type === 'usage') {
-      outputTokens = chunk.outputTokens;
-      continue;
+  try {
+    const chunks = engine
+      .generate(messages, stop.signal)
+      [Symbol.asyncIterator]();
+    const nextText = async (): Promise<string | undefined> => {
+      while (true) {
+        const step = await chunks.next();
+        if (step.done) return undefined;
+        if (step.value.type === 'usage') {
+          outputTokens = step.value.outputTokens;
+          continue;
+        }
+        const text = citations.push(step.value.text);
+        if (text) return text;
+      }
+    };
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        stop.abort();
+        reject(new Error(`no answer within ${firstTextTimeoutMs} ms`));
+      }, firstTextTimeoutMs);
+    });
+    let first: string | undefined;
+    try {
+      first = await Promise.race([nextText(), timeout]);
+    } finally {
+      clearTimeout(timer);
     }
-    const text = citations.push(chunk.text);
-    if (!text) continue;
-    wrote = true;
-    yield { kind: 'text', text, raw: true };
-  }
-  const rest = citations.flush();
-  if (rest) {
-    wrote = true;
-    yield { kind: 'text', text: rest, raw: true };
+    first ??= citations.flush() || undefined;
+    if (!first) {
+      if (turn.signal.aborted) return;
+      throw new Error('the local model returned no text');
+    }
+
+    yield {
+      kind: 'thought',
+      text: sources.length
+        ? localAiText(turn.locale, 'thoughtSources', {
+            model: modelName,
+            sources: sources.map((source) => `„${source.name}“`).join(', '),
+          })
+        : localAiText(turn.locale, 'thoughtNoSources', { model: modelName }),
+    };
+    yield { kind: 'text', text: first, raw: true };
+    for (
+      let text = await nextText();
+      text !== undefined;
+      text = await nextText()
+    ) {
+      yield { kind: 'text', text, raw: true };
+    }
+    const rest = citations.flush();
+    if (rest) yield { kind: 'text', text: rest, raw: true };
+  } finally {
+    turn.signal.removeEventListener('abort', forward);
   }
   if (turn.signal.aborted) return;
-  if (!wrote) throw new Error('the local model returned no text');
   recordLocalAnswer(outputTokens, Date.now() - started);
   yield {
     kind: 'text',
@@ -117,8 +162,11 @@ export async function* answerLocally(
 }
 
 function isFatal(error: unknown): boolean {
-  const message = error instanceof Error ? `${error.name} ${error.message}` : String(error);
-  return /device.*lost|lost.*device|out of memory|OOM|GPUOutOfMemory|DeviceLost/i.test(message);
+  const message =
+    error instanceof Error ? `${error.name} ${error.message}` : String(error);
+  return /device.*lost|lost.*device|out of memory|OOM|GPUOutOfMemory|DeviceLost/i.test(
+    message
+  );
 }
 
 export const LOCAL_AI_PROVIDER: AiProvider = {

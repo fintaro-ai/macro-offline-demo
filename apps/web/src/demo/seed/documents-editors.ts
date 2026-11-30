@@ -21,6 +21,7 @@ import {
   type DemoDocFile,
   FILE_CONTENT_TYPES,
 } from './documents-editors/rows';
+import { seedPdfAnnotations } from './documents-editors/pdf-annotations';
 import { registerSeed } from './registry';
 import { DEMO_PEOPLE } from './world';
 
@@ -181,6 +182,7 @@ registerSeed(
       }
     }
     world.kv[DOC_KEYS_KV] = keys;
+    seedPdfAnnotations(world, ctx);
   },
   { order: 150, version: 1 }
 );

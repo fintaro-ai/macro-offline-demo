@@ -28,6 +28,7 @@ import {
   todayIn,
 } from '../../handlers/calendar-contacts-crm/shared/time';
 import { macroUserId } from '../../store/ids';
+import { holidayDays } from '../../handlers/calendar-contacts-crm/calendar/holidays';
 
 const DOMAIN = 'alpenblick.example';
 
@@ -735,8 +736,8 @@ const SEED_EVENTS: SeedEvent[] = [
     },
     week: 2,
     weekday: 1,
-    start: '10:00',
-    end: '11:30',
+    start: '11:00',
+    end: '12:30',
     organizer: 'sophie',
     attendees: [
       'ralf.hofmann@hofmann-maschinenbau.example',
@@ -1080,6 +1081,21 @@ export function seedCalendar(world: DemoWorld, ctx: DemoSeedContext): void {
         ? { companyIds: seed.companies.map((key) => ctx.ids.uuid(`company:${key}`)) }
         : {}),
     };
+  }
+
+  // Teams skip their series on public holidays.
+  const firstYear = Math.floor(dayAt(-10, 1) / 10_000);
+  const holidays = new Set(
+    [firstYear, firstYear + 1].flatMap((year) => holidayDays(year))
+  );
+  for (const event of Object.values(events)) {
+    if (!event.recurrence.length) continue;
+    for (let offset = -70; offset <= 70; offset++) {
+      const day = addDays(monday, offset);
+      if (holidays.has(day) && day >= event.timing.startDay) {
+        event.exceptions[String(day)] = { cancelled: true };
+      }
+    }
   }
 
   // One moved and one cancelled jour fixe, as real series have.

@@ -240,6 +240,11 @@ export type EmailReminderRow = {
   /** Set once the reminder has brought the thread back. */
   returnedAt: string | null;
   note: string | null;
+  condition?: 'if_no_reply' | 'regardless';
+  /** Bumped on every change; commands carry the revision they saw. */
+  revision?: string;
+  /** The inbox state before the reminder archived the thread. */
+  wasInInbox?: boolean;
 };
 
 export type EmailUploadRow = {
@@ -456,15 +461,17 @@ export function visibleThreads(
       .shares.list((share) => share.userId === viewerId)
       .map((share) => [share.threadId, share])
   );
-  return emailTables(store).threads.list().flatMap((thread) => {
-    if (linkIds.has(thread.linkId)) {
-      return [{ thread, shared: false, access: 'OWNER' as const }];
-    }
-    const share = shares.get(thread.id);
-    return share
-      ? [{ thread, shared: true, access: share.accessLevel }]
-      : [];
-  });
+  return emailTables(store)
+    .threads.list()
+    .flatMap(
+      (thread): { thread: EmailThreadRow; shared: boolean; access: ThreadAccess }[] => {
+        if (linkIds.has(thread.linkId)) {
+          return [{ thread, shared: false, access: 'OWNER' }];
+        }
+        const share = shares.get(thread.id);
+        return share ? [{ thread, shared: true, access: share.accessLevel }] : [];
+      }
+    );
 }
 
 // --- derived facts ------------------------------------------------------------------

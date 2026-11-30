@@ -389,7 +389,7 @@ export const SEED_CHANNELS: readonly SeedChannel[] = [
   {
     key: 'produkt',
     name: { de: 'produkt', en: 'product' },
-    type: 'public',
+    type: 'team',
     owner: 'lukas',
     members: ['lena', 'max', 'lukas', 'elif', 'david', 'felix', 'tobias', 'jonas'],
     createdDaysAgo: 1200,
@@ -918,7 +918,7 @@ export const SEED_CHANNELS: readonly SeedChannel[] = [
   {
     key: 'release-43',
     name: { de: 'release-4-3-gletscher', en: 'release-4-3-gletscher' },
-    type: 'public',
+    type: 'team',
     owner: 'lukas',
     members: ['lena', 'max', 'lukas', 'david', 'elif', 'felix', 'tobias'],
     createdDaysAgo: 30,
@@ -1031,7 +1031,7 @@ export const SEED_CHANNELS: readonly SeedChannel[] = [
   {
     key: 'buero-muenchen',
     name: { de: 'büro-münchen', en: 'munich-office' },
-    type: 'public',
+    type: 'team',
     owner: 'sophie',
     members: ['lena', 'sophie', 'miriam', 'lukas', 'katharina'],
     createdDaysAgo: 90,
@@ -1090,7 +1090,7 @@ export const SEED_CHANNELS: readonly SeedChannel[] = [
   {
     key: 'design-reviews',
     name: { de: 'design-reviews', en: 'design-reviews' },
-    type: 'public',
+    type: 'team',
     owner: 'elif',
     members: ['elif', 'lukas', 'david'],
     createdDaysAgo: 200,
@@ -1493,6 +1493,7 @@ export const SEED_SECTIONS: readonly {
   rule?: string;
 }[] = [
   { key: 'kunden', name: { de: 'Kunden & Deals', en: 'Customers & deals' }, scope: 'personal', channels: ['kunde-donautal', 'vertrieb'] },
-  { key: 'projekte', name: { de: 'Projekte', en: 'Projects' }, scope: 'team', channels: ['release-43', 'iso-27001', 'design-reviews'] },
-  { key: 'standorte', name: { de: 'Standorte', en: 'Offices' }, scope: 'team', channels: ['buero-muenchen'] },
+  { key: 'gf', name: { de: 'Geschäftsführung', en: 'Leadership' }, scope: 'personal', channels: ['gf-runde', 'iso-27001'] },
+  { key: 'projekte', name: { de: 'Projekte', en: 'Projects' }, scope: 'team', channels: ['release-43', 'produkt', 'design-reviews'] },
+  { key: 'standorte', name: { de: 'Standorte', en: 'Offices' }, scope: 'team', channels: ['buero-muenchen', 'allgemein'] },
 ];

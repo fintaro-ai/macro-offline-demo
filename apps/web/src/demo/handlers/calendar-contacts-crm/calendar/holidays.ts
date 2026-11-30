@@ -36,6 +36,13 @@ function holidaysOf(year: number): Holiday[] {
   ];
 }
 
+/** The holiday days of a year (`yyyymmdd`). */
+export function holidayDays(year: number): DayNumber[] {
+  return holidaysOf(year)
+    .filter((holiday) => holiday.slug !== 'heiligabend' && holiday.slug !== 'silvester')
+    .map((holiday) => holiday.day);
+}
+
 export function holidayEventId(year: number, slug: string): string {
   return ids.uuid(`calendar-holiday:${year}:${slug}`);
 }

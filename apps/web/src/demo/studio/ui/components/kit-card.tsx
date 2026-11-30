@@ -1,6 +1,6 @@
 import { t } from '@app/lib/i18n';
 import DotsIcon from '@icon/system/regular/dots-three.svg';
-import { Badge, Button, cn, Dropdown } from '@ui';
+import { Badge, Button, cn, Dropdown, Tooltip } from '@ui';
 import { type JSX, Show } from 'solid-js';
 import { fontFamilyValue } from '../../engine';
 import type { BrandKit, ThemeMode } from '../../engine/types';
@@ -98,9 +98,11 @@ export function KitCard(props: {
       <div class="flex min-w-0 flex-col gap-1.5 p-3">
         <div class="flex min-w-0 items-start justify-between gap-2">
           <div class="flex min-w-0 flex-col">
-            <h3 class="truncate text-sm font-medium text-ink">
-              {props.kit.name}
-            </h3>
+            <Tooltip label={props.kit.name} as="span" class="min-w-0">
+              <h3 class="truncate text-sm font-medium text-ink">
+                {props.kit.name}
+              </h3>
+            </Tooltip>
             <Show when={note()}>
               <p class="text-xs text-ink-muted">{note()}</p>
             </Show>

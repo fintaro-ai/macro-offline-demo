@@ -10,7 +10,14 @@ import { registerAiProvider } from './ai/provider';
 import { search } from './search/engine';
 import './agents/harness';
 import './agents/graphql';
+import './agents/roster';
 import './search/routes';
+import './search/universal-input';
+import './routines/routines';
+import './routines/suggestions';
+import './cognition/connectors';
+import './cognition/misc';
+import './cognition/ai-edit';
 
 declare global {
   // Lets the optional local-model module plug in without importing this domain.

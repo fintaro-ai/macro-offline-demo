@@ -33,6 +33,8 @@ export const COMMS_KV = {
   /** Undo tokens of inbox / work feed dones: token → notification ids. */
   undo: 'comms:undo',
   scripted: 'comms:scripted',
+  /** Read and done state of other domains' notifications. */
+  foreignStates: 'comms:foreign-notification-states',
 } as const;
 
 export type ChannelType = 'public' | 'private' | 'direct_message' | 'team';

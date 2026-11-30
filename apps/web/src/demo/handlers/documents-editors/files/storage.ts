@@ -16,7 +16,7 @@ import { getDemoStore } from '../../../store/current';
 import type { DemoStore } from '../../../store/store';
 import { DOCS_TABLES } from '../model';
 import { docRoutes } from '../routes';
-import { assetBlob } from './assets';
+import { assetBlob, assetKeyForDocument } from './assets';
 
 export const STORAGE_PREFIX = 'doc-storage';
 
@@ -54,7 +54,10 @@ export async function documentBlob(
       ? latestVersion(file)
       : (file?.versions.find((candidate) => candidate.version === version) ??
         latestVersion(file));
-  if (!entry) return undefined;
+  if (!entry) {
+    const key = assetKeyForDocument(documentId);
+    return key ? assetBlob(key, store.locale, '') : undefined;
+  }
   if (entry.blobKey) {
     const blob = await UPLOADS.get(entry.blobKey);
     return blob

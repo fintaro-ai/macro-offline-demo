@@ -1,3 +1,4 @@
+import { t, type TranslationKey } from '@app/lib/i18n';
 import { WorkspaceTexture } from '@app/components/WorkspaceTexture';
 import Logo from '@icon/macro-logo.svg';
 import CRM from '@icon/system/regular/buildings.svg';
@@ -165,6 +166,30 @@ const expandedFeatures = [
   },
 ];
 
+const FEATURE_LABELS: Record<string, TranslationKey> = {
+  Email: 'onboarding.featureEmail',
+  Chat: 'onboarding.featureChat',
+  Sheets: 'onboarding.featureSheets',
+  Docs: 'onboarding.featureDocs',
+  Tasks: 'onboarding.featureTasks',
+  CRM: 'onboarding.featureCrm',
+  Agents: 'onboarding.featureAgents',
+  Calls: 'onboarding.featureCalls',
+  Calendar: 'onboarding.featureCalendar',
+  'Booking links': 'onboarding.featureBooking',
+  Recordings: 'onboarding.featureRecordings',
+  'File storage': 'onboarding.featureStorage',
+  Databases: 'onboarding.featureDatabases',
+  Diagrams: 'onboarding.featureDiagrams',
+  'Coding agents': 'onboarding.featureCoding',
+};
+
+/** A feature's name in the interface language; its label stays the saved id. */
+function featureName(label: string): string {
+  const key = FEATURE_LABELS[label];
+  return key ? t(key) : label;
+}
+
 /** The workspace constellation shared by onboarding and the public homepage. */
 function FeatureConstellation(
   props: {
@@ -184,10 +209,12 @@ function FeatureConstellation(
       role={props.onSelect ? 'group' : 'img'}
       aria-label={
         props.onSelect
-          ? 'Features to try first'
-          : `${items()
-              .map((feature) => feature.label)
-              .join(', ')}, connected in Macro`
+          ? t('onboarding.featuresToTry')
+          : t('onboarding.featuresConnected', {
+              features: items()
+                .map((feature) => featureName(feature.label))
+                .join(', '),
+            })
       }
     >
       <div class="feature-flow-light" aria-hidden="true">
@@ -220,7 +247,7 @@ function FeatureConstellation(
           <Dynamic
             component={props.onSelect ? 'button' : 'div'}
             type={props.onSelect ? 'button' : undefined}
-            aria-label={props.onSelect ? feature.label : undefined}
+            aria-label={props.onSelect ? featureName(feature.label) : undefined}
             aria-pressed={
               props.onSelect
                 ? (props.selected?.includes(feature.label) ?? false)
@@ -245,7 +272,7 @@ function FeatureConstellation(
                 </span>
               </Show>
             </div>
-            <span>{feature.label}</span>
+            <span>{featureName(feature.label)}</span>
           </Dynamic>
         )}
       </For>
@@ -298,14 +325,14 @@ export function FeatureOverview(props: {
           tabindex="-1"
           class="font-[Roboto_Slab_Variable] text-[30px] font-[315] leading-[1.2] tracking-[-.025em] outline-none [text-wrap:balance] sm:text-[36px]"
         >
-          Which features do you want to try first?
+          {t('onboarding.whichFeatures')}
         </h1>
         <div class="feature-overview-description mx-auto mt-5 max-w-lg text-sm leading-6 text-ink-muted sm:text-[15px]">
-          <p>Choose as many as you like. You can try the rest anytime.</p>
+          <p>{t('onboarding.whichFeaturesBody')}</p>
         </div>
       </header>
       <ContinueButton
-        label="Continue"
+        label={t('onboarding.continue')}
         onClick={() => props.onContinue([...selected()])}
       />
     </section>

@@ -13,7 +13,7 @@ import {
   type InitiativeRow,
   initiativesTable,
 } from './initiatives-model';
-import { asArray, isRecord, OWNER, SYS } from './model';
+import { asArray, isFavorite, isRecord, OWNER, SYS } from './model';
 import {
   dateOf,
   entityProperties,
@@ -87,7 +87,9 @@ export function toInitiativeEntity(
     descriptionDocumentId: null,
     properties: entityProperties(store, row.id),
     notifications: [],
-    isFavorited: row.favoritedBy?.includes(viewer) ?? false,
+    isFavorited:
+      isFavorite(store, viewer, 'INITIATIVE', row.id) ||
+      (row.favoritedBy?.includes(viewer) ?? false),
     viewerPermission: {
       __typename: 'GraphqlAccessLevelPermission',
       accessLevel: row.ownerId === viewer ? 'OWNER' : 'EDIT',

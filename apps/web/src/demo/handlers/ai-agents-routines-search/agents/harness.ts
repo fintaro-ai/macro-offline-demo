@@ -408,3 +408,10 @@ sharedRoutes('agent-harness', (r) => {
   r.post('/agent-conversations/:channelId/:botId/turns/:source/retry', () => ({}));
   r.post('/agent-conversations/:channelId/:botId/start-fresh', () => ({}));
 });
+
+// Live previews of a coding session's dev server: none in the demo.
+domainRoutes('preview', (r) => {
+  r.get('/agent-sessions/:id', () => ({ preview: null }));
+  r.post('/agent-sessions/:id/open', () => status(404, { code: 'no_preview' }));
+  r.delete('/agent-sessions/:id', () => ({}));
+});

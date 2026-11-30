@@ -6,6 +6,7 @@
  * counts, rows and stacks always agree.
  */
 import { findSoupEntity } from '../../graphql/soup/engine';
+import { soupEntityMappers } from '../../graphql/soup/entities';
 import { publish, subscribeTopic } from '../../graphql/pubsub';
 import type { DemoGraphqlContext } from '../../graphql/resolvers';
 import { getDemoStore } from '../../store/current';
@@ -135,8 +136,139 @@ function stackKind(row: NotificationRow): StackKind {
 
 /** Active (not done, not cleared) rows of the viewer. */
 export function activeNotifications(store: DemoStore, userId: string): NotificationRow[] {
-  return commsTables(store).notifications.list(
-    (row) => row.userId === userId && row.state !== 'DONE' && !row.clearedBy
+  return [
+    ...commsTables(store).notifications.list(
+      (row) => row.userId === userId && row.state !== 'DONE' && !row.clearedBy
+    ),
+    ...foreignNotifications(store, userId).filter((row) => row.state !== 'DONE'),
+  ];
+}
+
+/* ------------------------------------------- other domains' notifications */
+
+const OWN_TYPES = new Set(['CHANNEL', 'CHANNEL_MESSAGE', 'CALL']);
+
+type ForeignState = { state: NotificationRow['state']; updatedAt: string };
+
+function foreignStates(store: DemoStore): Record<string, ForeignState> {
+  return store.kv.get<Record<string, ForeignState>>(COMMS_KV.foreignStates) ?? {};
+}
+
+/**
+ * Notifications other domains put on their own Soup entities (new emails,
+ * …), so the inbox and Home's work feed list them beside the chat's. Their
+ * read and done state is kept here.
+ */
+let storeVersion = 0;
+const watched = new WeakSet<DemoStore>();
+
+/** Bumps on every store write, so derived reads can be cached between writes. */
+function versionOf(store: DemoStore): number {
+  if (!watched.has(store)) {
+    watched.add(store);
+    store.on(() => {
+      storeVersion += 1;
+    });
+  }
+  return storeVersion;
+}
+
+type ForeignCache = {
+  store: DemoStore;
+  userId: string;
+  version: number;
+  rows: NotificationRow[];
+  entities: Map<string, Record<string, unknown>>;
+};
+
+let foreignCache: ForeignCache | undefined;
+
+/** Other domains' entities by `<type>:<id>` and their notifications, cached until the next write. */
+function foreignSnapshot(store: DemoStore, userId: string): ForeignCache {
+  const version = versionOf(store);
+  if (foreignCache && foreignCache.store === store && foreignCache.userId === userId && foreignCache.version === version) {
+    return foreignCache;
+  }
+  const entities = new Map<string, Record<string, unknown>>();
+  const rows = collectForeignNotifications(store, userId, entities);
+  foreignCache = { store, userId, version, rows, entities };
+  return foreignCache;
+}
+
+/** Another domain's Soup entity, from the cached snapshot. */
+export function foreignEntity(store: DemoStore, userId: string, entityType: string, entityId: string) {
+  return foreignSnapshot(store, userId).entities.get(`${entityType}:${entityId}`) ?? null;
+}
+
+export function foreignNotifications(store: DemoStore, userId: string): NotificationRow[] {
+  return foreignSnapshot(store, userId).rows;
+}
+
+function collectForeignNotifications(
+  store: DemoStore,
+  userId: string,
+  entities: Map<string, Record<string, unknown>>
+): NotificationRow[] {
+  const context: DemoGraphqlContext = {
+    store,
+    viewerId: userId,
+    locale: store.locale,
+    now: new Date(),
+    operationName: 'comms-foreign-notifications',
+  };
+  const states = foreignStates(store);
+  const rows: NotificationRow[] = [];
+  for (const mapper of soupEntityMappers()) {
+    if (OWN_TYPES.has(mapper.entityType)) continue;
+    let list: readonly Record<string, unknown>[];
+    try {
+      list = mapper.list(context);
+    } catch {
+      continue;
+    }
+    for (const entity of list) {
+      if (entity.deletedAt) continue;
+      entities.set(`${String(entity.entityType)}:${String(entity.id)}`, entity);
+      const edge = entity.notifications;
+      let notifications: unknown;
+      try {
+        notifications = typeof edge === 'function' ? edge.call(entity, {}, context) : edge;
+      } catch {
+        continue;
+      }
+      if (!Array.isArray(notifications)) continue;
+      for (const item of notifications as Record<string, unknown>[]) {
+        if (typeof item?.id !== 'string' || typeof item.createdAt !== 'string') continue;
+        const override = states[item.id];
+        const entityType = String(item.entityType ?? entity.entityType);
+        rows.push({
+          id: item.id,
+          userId,
+          eventType: String(item.eventType ?? ''),
+          entityType,
+          targetEntityType: String(item.targetEntityType ?? entityType),
+          entityId: String(item.entityId ?? entity.id),
+          state: override?.state ?? ((item.state as NotificationRow['state']) || 'UNSEEN'),
+          createdAt: item.createdAt,
+          updatedAt: override?.updatedAt ?? String(item.updatedAt ?? item.createdAt),
+          viewedAt: (item.viewedAt as string | null) ?? null,
+          senderId: (item.senderId as string | null) ?? null,
+          sent: true,
+          metadata: (item.metadata as Record<string, unknown>) ?? { __typename: 'GraphqlPingMetadata' },
+          threadId: null,
+          messageId: null,
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+/** A notification by id, ours or another domain's. */
+export function findNotification(store: DemoStore, userId: string, id: string): NotificationRow | undefined {
+  return (
+    commsTables(store).notifications.get(id) ??
+    foreignNotifications(store, userId).find((row) => row.id === id)
   );
 }
 
@@ -223,6 +355,12 @@ export function setNotificationState(
       changed.push(row);
       continue;
     }
+    if (!table.get(row.id)) {
+      // Another domain's notification: its state lives here.
+      store.kv.set(COMMS_KV.foreignStates, { ...foreignStates(store), [row.id]: { state: next, updatedAt: at } });
+      changed.push({ ...row, state: next, updatedAt: at });
+      continue;
+    }
     const updated = table.update(row.id, {
       state: next,
       updatedAt: at,
@@ -265,6 +403,8 @@ export function feedEntity(
     const call = tables.calls.get(entityId);
     return call ? callEntity(store, call, viewer) : null;
   }
+  const cached = foreignEntity(store, viewer, entityType, entityId);
+  if (cached) return cached;
   const graphqlContext: DemoGraphqlContext = context ?? {
     store,
     viewerId: viewer,
@@ -404,11 +544,10 @@ export function notificationInboxPage(
   const groups = scopedGroups(context.store, viewer, input?.scope);
   const offset = input?.cursor ? Number(atob(input.cursor)) || 0 : 0;
   const limit = Math.min(Math.max(input?.limit ?? 50, 1), 200);
-  const entries = groups
-    .slice(offset)
+  const page = groups
+    .slice(offset, offset + limit)
     .map((group) => gqlInboxEntry(context.store, group, viewer, context))
     .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
-  const page = entries.slice(0, limit);
   const more = offset + limit < groups.length;
   const last = page.at(-1);
   return {
@@ -489,9 +628,12 @@ function workItemType(entityType: string, entity: Record<string, unknown> | null
 /** Work feed items: one per entity with attention, channel threads apart. */
 function workItems(store: DemoStore, userId: string, includeDone: boolean): WorkItem[] {
   const items = new Map<string, WorkItem>();
-  const rows = commsTables(store).notifications.list(
-    (row) => row.userId === userId && !row.clearedBy && (includeDone || row.state !== 'DONE')
-  );
+  const rows = [
+    ...commsTables(store).notifications.list(
+      (row) => row.userId === userId && !row.clearedBy && (includeDone || row.state !== 'DONE')
+    ),
+    ...foreignNotifications(store, userId).filter((row) => includeDone || row.state !== 'DONE'),
+  ];
   for (const row of rows) {
     const thread =
       row.entityType === 'CHANNEL' && row.threadId && row.eventType === 'channel_message_reply';
@@ -654,8 +796,9 @@ export async function* inboxUnreadSource(
 }
 
 /** Notification metadata helpers shared by the channel and call handlers. */
+// People are named from their user id; only bots and agents carry a name.
 export const notificationSender = (userId: string) => ({
-  senderDisplayName: displayNameOf(userId),
+  senderDisplayName: null as string | null,
   senderProfilePictureUrl: avatarOf(userId),
   senderClientKind: null,
 });

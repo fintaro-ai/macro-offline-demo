@@ -14,7 +14,6 @@ import {
   type DemoDocExtras,
   FILE_CONTENT_TYPES,
 } from '../../../seed/documents-editors/rows';
-import { buildNewMarkdownSnapshot } from '../content/markdown-loro';
 import {
   accessLevelFor,
   DOCS_TABLES,
@@ -114,7 +113,9 @@ function contentOf(ctx: DemoCtx, doc: DocInfo) {
   }
   const file = filesTable(ctx.store).get(doc.id);
   const latest = latestVersion(file);
-  const ready = Boolean(latest && (latest.asset || latest.size !== undefined));
+  const ready = latest
+    ? Boolean(latest.asset || latest.size !== undefined)
+    : true;
   return { state: ready ? 'ready' : 'pending', location: 'object_storage' };
 }
 
@@ -212,6 +213,7 @@ async function createMarkdown(
   markdown: string
 ) {
   const row = insertDocument(ctx, { ...input, fileType: 'md' });
+  const { buildNewMarkdownSnapshot } = await import('../content/markdown-loro');
   const snapshot = markdown.trim()
     ? (
         await buildNewMarkdownSnapshot(

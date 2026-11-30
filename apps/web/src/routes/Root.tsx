@@ -1,6 +1,7 @@
 import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
 import { DEMO_MODE } from '@app/demo/mode';
 import { DemoBrandRoot } from '@app/demo/studio/brand-root';
+import { DemoShellMount } from '@app/demo/ui/mount';
 import { usePendingInviteRedemption } from '@app/features/gtm-invite/usePendingInviteRedemption';
 import { GlobalShareInboxConflictDialog } from '@app/features/inbox/ShareInboxConflictDialog';
 import { MeetingSessionProvider } from '@app/features/meetings/meeting-session-provider';
@@ -203,7 +204,13 @@ function AppRouteFrame(props: RouteSectionProps) {
     }, BOOT_SHELL_MAX_WAIT_MS);
     onCleanup(() => clearTimeout(cap));
   });
-  return <RootFrame>{props.children}</RootFrame>;
+  return (
+    <>
+      <RootFrame>{props.children}</RootFrame>
+      {/* Demo builds: start dialog, demo controls and guide (src/demo/README.md). */}
+      {DEMO_MODE && <DemoShellMount />}
+    </>
+  );
 }
 
 export function Root() {

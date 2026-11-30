@@ -1,4 +1,5 @@
 /* @mlc-ai/web-llm 0.2.89 (Apache-2.0), vendored by src/demo/ai/scripts/vendor-web-llm.ts from https://registry.npmjs.org/@mlc-ai/web-llm/-/web-llm-0.2.89.tgz. Patched: IndexedDB cache scopes start with "macro-demo-". See LICENSE. */
+/* eslint-disable -- third-party bundle, linted upstream (oxlint reads this) */
 const require$$3 = "MLC_DUMMY_REQUIRE_VAR"
 const require$$4 = "MLC_DUMMY_REQUIRE_VAR"
 

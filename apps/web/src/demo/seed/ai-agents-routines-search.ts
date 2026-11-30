@@ -5,6 +5,7 @@
  * items its answers cite already exist.
  */
 import { seedAgents, seedSessions } from './ai-agents-routines-search/agents';
+import { seedRoutines } from './ai-agents-routines-search/routines';
 import { registerSeed } from './registry';
 
 registerSeed(
@@ -12,6 +13,7 @@ registerSeed(
   (world, ctx) => {
     seedAgents(world, ctx);
     seedSessions(world, ctx);
+    seedRoutines(world, ctx);
   },
   { order: 200, version: 1 }
 );

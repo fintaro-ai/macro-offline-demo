@@ -52,18 +52,13 @@ function cleanTitle(title: string): string {
 function readUpstream(): DemoAboutFacts['upstream'] {
   const log = spawnSync(
     'git',
-    [
-      'log',
-      '-n',
-      '1',
-      '--format=%B',
-      '--grep=base the demo on upstream',
-    ],
+    ['log', '-n', '1', '--format=%B', '--grep=base the demo on upstream'],
     { cwd: HERE, encoding: 'utf8' }
   );
-  const match = /upstream main at ([0-9a-f]{7,40}) \((\d{4}-\d{2}-\d{2})\)/.exec(
-    log.stdout ?? ''
-  );
+  const match =
+    /upstream main at ([0-9a-f]{7,40}) \((\d{4}-\d{2}-\d{2})\)/.exec(
+      log.stdout ?? ''
+    );
   if (!match?.[1] || !match[2]) return null;
   return { repo: UPSTREAM_REPO, commit: match[1], date: match[2] };
 }
@@ -111,7 +106,9 @@ function readSummary(file: string, rows: Map<number, PullRequest>): void {
   }
 }
 
-function readPullRequests(dir: string | undefined): DemoAboutFacts['pullRequests'] {
+function readPullRequests(
+  dir: string | undefined
+): DemoAboutFacts['pullRequests'] {
   if (!dir) return null;
   const applyPass = join(dir, 'pr_apply_pass2.tsv');
   const summary = join(dir, 'pr_resolved_summary.json');

@@ -48,6 +48,8 @@ export type PromptInput = {
   clientId?: string;
   /** `_meta` on the prompt frame (e.g. a routine run's context). */
   meta?: Record<string, unknown>;
+  /** Runs once the turn has ended (routine runs, suggestion runs). */
+  onDone?: (outcome: { stopReason: 'end_turn' | 'cancelled'; text: string }) => void;
 };
 
 export function isRunning(sessionId: string): boolean {
@@ -289,6 +291,7 @@ async function runTurn(store: DemoStore, sessionId: string, actionId: string, in
   announceActivity(sessionId, locale === 'de' ? 'Denkt nach …' : 'Thinking …');
   let stopReason: 'end_turn' | 'cancelled' = 'end_turn';
   let outputWords = 0;
+  let answer = '';
 
   try {
     await delay(260);
@@ -307,6 +310,8 @@ async function runTurn(store: DemoStore, sessionId: string, actionId: string, in
         if (activity) announceActivity(sessionId, activity);
         batch.push(frame);
         if (beat.kind === 'text') outputWords += 3;
+        const text = (frame.content as { params?: { update?: { sessionUpdate?: string; content?: { text?: string } } } }).params?.update;
+        if (text?.sessionUpdate === 'agent_message_chunk') answer += text.content?.text ?? '';
         // Flush in runs of a few frames, as the harness does.
         if (DEMO_FAST || pause >= 50 || batch.length >= 3) {
           appendFrames(store, sessionId, batch);
@@ -354,6 +359,11 @@ async function runTurn(store: DemoStore, sessionId: string, actionId: string, in
   });
   if (title) announceRenamed(sessionId, title);
   announceActivity(sessionId, null);
+  try {
+    input.onDone?.({ stopReason, text: answer });
+  } catch (error) {
+    console.error('[demo] turn completion hook failed', error);
+  }
   dispatchQueue(store, sessionId);
 }
 
