@@ -45,6 +45,9 @@ location_check = []
 
 [dependencies]
 passwords = { workspace = true }
+contracts = { path = "../../crates/contracts" }
+ses_client = { workspace = true }
+aws-sdk-sesv2 = { workspace = true }
 password_events = { workspace = true }
 agent_correlation = { workspace = true, features = ["http", "postgres"] }
 access_requests = { workspace = true }
