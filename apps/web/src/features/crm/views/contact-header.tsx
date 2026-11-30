@@ -1,6 +1,7 @@
+import { formatLocale, t } from '@app/lib/i18n';
+import { formatTimeAgo } from '@app/lib/i18n/relative-time';
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
 import { InlineTitleEditor } from '@core/component/InlineTitleEditor';
-import { formatDateAndTime, formatRelativeTimestamp } from '@entity';
 import ContactIcon from '@icon/system/regular/address-book.svg';
 import ClockIcon from '@icon/system/regular/clock.svg';
 import { Avatar, Badge, Tooltip } from '@ui';
@@ -118,11 +119,17 @@ export function ContactHeader(props: {
               surface="header"
               onOpenCompany={props.onOpenCompany}
             />
-            <Tooltip label={formatDateAndTime(contact().lastInteraction)}>
+            <Tooltip
+              label={new Date(contact().lastInteraction).toLocaleString(formatLocale(), {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}
+            >
               <Badge variant="ghost" size="sm">
                 <ClockIcon class="size-3" />
-                Last interacted{' '}
-                {formatRelativeTimestamp(contact().lastInteraction)}
+                {t('crm.lastInteracted', {
+                  time: formatTimeAgo(new Date(contact().lastInteraction), new Date()),
+                })}
               </Badge>
             </Tooltip>
           </div>

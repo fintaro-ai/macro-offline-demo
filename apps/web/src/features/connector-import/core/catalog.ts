@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   enableFusionImport,
   isFeatureEnabled,
@@ -144,11 +145,18 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
   },
   crm: {
     category: 'crm',
-    headline: 'Bring your customers to Macro',
-    pitch: 'Import companies and contacts from HubSpot, Salesforce, and more.',
-    action: 'Import customers',
-    dialogDescription:
-      'Connect an app, and the agent brings its companies and contacts into your CRM.',
+    get headline() {
+      return t('crm.importHeadline');
+    },
+    get pitch() {
+      return t('crm.importPitch');
+    },
+    get action() {
+      return t('crm.importAction');
+    },
+    get dialogDescription() {
+      return t('crm.importDialog');
+    },
     items: 'companies and contacts',
     destination: 'the Macro CRM',
     providers: [
