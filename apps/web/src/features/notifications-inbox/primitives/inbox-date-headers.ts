@@ -2,7 +2,7 @@ import {
   homeClock,
   homeDateBucket,
 } from '@app/features/home/queries/home-date-buckets';
-import { t } from '@app/lib/i18n';
+import { homeDateLabel } from '@app/features/home/queries/home-date-label';
 import {
   type Accessor,
   createMemo,
@@ -10,7 +10,6 @@ import {
   onCleanup,
   onMount,
 } from 'solid-js';
-import { match } from 'ts-pattern';
 import type { NotificationInboxRow } from '../context/notifications-inbox-context';
 
 /** A divider naming when the rows below it arrived, in Home's sections. */
@@ -70,22 +69,7 @@ export const inboxSectionEnds = (items: readonly InboxListItem[]) => {
 };
 
 export const dateHeaderLabel = (header: InboxDateHeaderItem) =>
-  match(header.bucket.key)
-    .with('last-few-minutes', () => t('notificationsInbox.dateLastFewMinutes'))
-    .with('last-hour', () => t('notificationsInbox.dateLastHour'))
-    .with('this-evening', () => t('notificationsInbox.dateThisEvening'))
-    .with('this-afternoon', () => t('notificationsInbox.dateThisAfternoon'))
-    .with('this-morning', () => t('notificationsInbox.dateThisMorning'))
-    .with('earlier-today', () => t('notificationsInbox.dateEarlierToday'))
-    .with('yesterday', () => t('notificationsInbox.dateYesterday'))
-    .with('last-7-days', () => t('notificationsInbox.dateLast7Days'))
-    .with('earlier-this-month', () =>
-      t('notificationsInbox.dateEarlierThisMonth')
-    )
-    .with('last-month', () => t('notificationsInbox.dateLastMonth'))
-    .with('older', () => t('notificationsInbox.dateOlder'))
-    // A section Home adds later keeps its own name until it's translated here.
-    .otherwise(() => header.bucket.label);
+  homeDateLabel(header.bucket.key, header.bucket.label);
 
 /**
  * A place for each row, with a divider above each date section and an unfolded
