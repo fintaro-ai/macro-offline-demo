@@ -4,6 +4,7 @@ import {
   COMMS_TABLES,
   userMention,
   mentionedUserIds,
+  type SectionRow,
   type ChannelRow,
   type MessageRow,
 } from '../handlers/channels-calls-notifications/model';
@@ -13,6 +14,7 @@ import {
 } from '../handlers/documents-editors/model';
 import {
   SEED_CHANNELS,
+  SEED_SECTIONS,
   type SeedMessage,
 } from './channels-calls-notifications/channels';
 import { DOC_KEYS_KV } from './documents-editors/rows';
@@ -175,6 +177,17 @@ registerSeed(
         notifications[notification.id] = notification;
       }
     }
+    const sections = (world.tables[COMMS_TABLES.sections] ??= {});
+    for (const [sortOrder, seed] of SEED_SECTIONS.entries()) {
+      const id = ctx.ids.uuid('section:' + seed.key);
+      sections[id] = {
+        id, name: ctx.text(seed.name), sortOrder, ownerId: viewer, scope: seed.scope,
+        teamId: seed.scope === 'team' ? teamId : null,
+        channelIds: seed.channels.map(key => ctx.ids.uuid('channel:' + key)),
+        rule: seed.rule ? { attribute: 'name', contains: seed.rule } : null,
+        createdAt: ctx.at({days:-15}), updatedAt: ctx.at({days:-2}),
+      } satisfies SectionRow;
+    }
   },
-  { order: 160, version: 2 }
+  { order: 160, version: 3 }
 );

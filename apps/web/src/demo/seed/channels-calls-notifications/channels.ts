@@ -1493,6 +1493,7 @@ export const SEED_SECTIONS: readonly {
   rule?: string;
 }[] = [
   { key: 'kunden', name: { de: 'Kunden & Deals', en: 'Customers & deals' }, scope: 'personal', channels: ['kunde-donautal', 'vertrieb'] },
-  { key: 'projekte', name: { de: 'Projekte', en: 'Projects' }, scope: 'team', channels: ['release-43', 'iso-27001', 'design-reviews'] },
-  { key: 'standorte', name: { de: 'Standorte', en: 'Offices' }, scope: 'team', channels: ['buero-muenchen'] },
+  { key: 'projekte', name: { de: 'Projekte', en: 'Projects' }, scope: 'personal', channels: ['release-43', 'iso-27001', 'design-reviews'] },
+  { key: 'standorte', name: { de: 'Standorte', en: 'Offices' }, scope: 'personal', channels: ['buero-muenchen'] },
+  { key: 'teams', name: { de: 'Abteilungen', en: 'Departments' }, scope: 'team', channels: ['entwicklung', 'vertrieb', 'support'] },
 ];
