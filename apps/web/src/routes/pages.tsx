@@ -9,7 +9,7 @@ import { useRouteParams } from '@app/lib/split-router';
 import { publishLoginSuccess } from '@core/auth/login-events';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { lazy } from '@core/util/lazy';
-import { Navigate, useNavigate } from '@solidjs/router';
+import { Navigate, useLocation, useNavigate } from '@solidjs/router';
 import { Button } from '@ui';
 import { onCleanup, onMount } from 'solid-js';
 import {
@@ -132,7 +132,11 @@ const ContractSigningPage = lazy(async () => ({
 }));
 
 export function ContractSigningRoutePage() {
-  return <ContractSigningPage />;
+  // The link's secret is the address's fragment. The router's location has
+  // it under both routers, and already during the navigation that opens the
+  // page, when the window's address still shows the page before.
+  const location = useLocation();
+  return <ContractSigningPage fragment={location.hash} />;
 }
 
 export function BookingReceiptRoutePage() {
