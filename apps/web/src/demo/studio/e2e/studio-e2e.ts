@@ -11,6 +11,7 @@
  * errors, the demo's unhandled requests) and exits 1 when a step failed,
  * anything left the page, or the page threw.
  */
+import hofmannKit from '../presets/hofmann.json';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Browser, Locator, Page } from 'playwright';
@@ -462,12 +463,7 @@ async function desktopRun(run: Run): Promise<void> {
 
   await run.step('logo studio: CLI JSON drop zone imports a kit', async () => {
     const zone = page.getByRole('group', { name: run.l('importDropTitle') });
-    const kit = await page.evaluate(async () => {
-      const response = await fetch(
-        new URL('/src/demo/studio/presets/hofmann.json', location.href).href
-      );
-      return await response.text();
-    });
+    const kit = JSON.stringify(hofmannKit);
     await zone.locator('input[type=file]').setInputFiles({
       name: 'kit.json',
       mimeType: 'application/json',
