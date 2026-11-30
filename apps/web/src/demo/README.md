@@ -34,8 +34,41 @@ bun run demo:openapi
 
 The demo needs what `bun run dev` needs (dependencies, WASM packages).
 `smoke.ts` uses the first Playwright whose Chromium is installed
-(`PLAYWRIGHT_MODULE` picks one). The production demo build and its file://
-packaging are a separate step; this README covers the dev server.
+(`PLAYWRIGHT_MODULE` picks one). For the full offline file, build the production demo with a relative base
+after its WASM packages are present, then run the packager from the repository
+root. It uses the checkout's installed `esbuild`, `acorn` and `es-module-lexer`.
+
+```sh
+(cd apps/web && bunx vite build --mode demo --base ./)
+MACRO_DEPS="$PWD" node scripts/offline-html/pack.cjs apps/web/dist Macro-Offline.html
+```
+
+Double-click `Macro-Offline.html` to use the full client with the synthetic
+demo workspace. The adjacent `.report.json` records the bundled entry,
+module, worker and asset counts.
+
+### OpenUI preview
+
+In a demo build, open **OpenUI** in the sidebar or visit `#/openui-preview`.
+The official OpenUI renderer uses Macro's `macro-openui-v1` catalog, validation
+and lifecycle controller. The Alpenblick project overview, editable note and review
+button use only in-memory state. Reopening the preview starts with the seeded
+data. The normal demo route uses the selected demo language.
+
+Run `bun run demo:openui:file` from `apps/web` to produce
+`dist-openui/openui-preview.html`. Double-click the file for the same preview
+in German; `?demo-locale=en` selects English. The HTML embeds its JavaScript and
+CSS and applies a policy that forbids all network connections. This build covers
+the OpenUI preview. For the full client, use the production build and packaging command above.
+
+The Workshop chat opens KO-PILOT-01, a labeled synthetic conversation from Kira
+CoWork (source document 01a22935-dd25-7575-984c-55a24a470446). Its prepared
+proposal is a fixture. Save it explicitly to store the OpenUI definition,
+document ID and version 1 in this browser for the current demo language.
+Open it again from Saved artifacts. In the downloaded file the artifact also
+has a local hash link for reload and a second tab. Use the same browser profile
+and the same file path. Browser storage restrictions are reported on screen.
+The separate Alpenblick form remains transient and resets on reload.
 
 ### URL parameters (read before the hash, removed once applied)
 
@@ -433,8 +466,10 @@ no parked mobile dock views (a performance experiment).
 - Under the dev server the app runs with `import.meta.env.DEV`: the email
   sign-in fills the demo code itself and the onboarding shows Bypass. The
   production demo build behaves like production.
-- Under file:// `location.origin` is `null`: URLs the app builds from it need
-  the packaging step's fix (`toDemoAppUrl` handles served pages only).
+- File-mode checkout and onboarding return URLs keep the current HTML file,
+  its query and the demo hash route. This also handles callers that build
+  return URLs from a file origin, such as `null/app` or Chromium's
+  `file:///app/settings/billing`. Other absolute file paths are preserved.
 - Script navigations are caught through the Navigation API (Chromium, recent
   Safari and Firefox); elsewhere only links, forms, popups and the CSP stop
   them. A window opened with a URL and navigated later by script, and

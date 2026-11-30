@@ -167,8 +167,8 @@ export function HomePendingView() {
     <div class="flex size-full min-h-0 flex-col">
       <Show when={!isTouchDevice()}>
         <SidebarCreateHeader
-          title="Home"
-          label="New chat"
+          title={t('home.title')}
+          label={t('agentComposer.newConversation')}
           onCreate={() => {}}
         />
       </Show>

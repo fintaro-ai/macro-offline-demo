@@ -15,7 +15,6 @@ import {
   channelDisplayName,
   commsTables,
   ctxViewer,
-  isParticipant,
   type MessageRow,
   mentionedUserIds,
   nowIso,
@@ -25,7 +24,8 @@ import {
   viewerId,
 } from './model';
 import { GRAPHQL_CHANNEL_TYPE } from './entities';
-import { notificationSender, notify } from './notify';
+import { notify } from './notify';
+import { channelPostNotification } from './post-notification';
 
 export type Parent = { type: string; id: string };
 
@@ -217,82 +217,19 @@ export function postMessage(store: DemoStore, input: PostInput): MessageRow {
   return row;
 }
 
-/** What the viewer hears about a colleague's channel message. */
 function notifyViewerOfPost(store: DemoStore, row: MessageRow): void {
   if (row.parentType !== 'channel') return;
+  const tables = commsTables(store);
+  const channel = tables.channels.get(row.parentId);
+  if (!channel) return;
   const viewer = viewerId(store);
-  if (row.senderId === viewer) return;
-  const channel = commsTables(store).channels.get(row.parentId);
-  if (!channel || !isParticipant(channel, viewer)) return;
-  const mentioned = row.mentions.some((mention) => mention.entity_id === viewer);
-  const base = {
-    userId: viewer,
-    entityType: 'CHANNEL',
-    entityId: channel.id,
-    senderId: row.senderId,
-    createdAt: row.createdAt,
-    threadId: row.threadId,
-    messageId: row.id,
-  };
-  const channelType = GRAPHQL_CHANNEL_TYPE[channel.channelType];
-  const channelName = channelDisplayName(channel, viewer);
-  const content = plainText(row.content);
-  const hasAttachments = row.attachments.length > 0;
-  if (mentioned) {
-    notify(store, {
-      ...base,
-      eventType: 'channel_mention',
-      metadata: {
-        __typename: 'GraphqlChannelMentionMetadata',
-        messageId: row.id,
-        messageContent: content,
-        hasAttachments,
-        threadId: row.threadId,
-        channelType,
-        channelName,
-        ...notificationSender(row.senderId),
-      },
-    });
-    return;
-  }
-  if (row.threadId) {
-    const root = commsTables(store).messages.get(row.threadId);
-    const inThread =
-      root?.senderId === viewer ||
-      liveReplies(store, row.threadId).some((reply) => reply.senderId === viewer);
-    if (!inThread) return;
-    notify(store, {
-      ...base,
-      eventType: 'channel_message_reply',
-      metadata: {
-        __typename: 'GraphqlChannelReplyMetadata',
-        threadId: row.threadId,
-        messageId: row.id,
-        userId: row.senderId,
-        messageContent: content,
-        hasAttachments,
-        threadParentSenderId: root?.senderId ?? null,
-        channelType,
-        channelName,
-        ...notificationSender(row.senderId),
-      },
-    });
-    return;
-  }
-  notify(store, {
-    ...base,
-    eventType: 'channel_message_send',
-    metadata: {
-      __typename: 'GraphqlChannelMessageSendMetadata',
-      sender: row.senderId,
-      messageContent: content,
-      messageId: row.id,
-      hasAttachments,
-      channelType,
-      channelName,
-      ...notificationSender(row.senderId),
-    },
-  });
+  const rootSenderId = row.threadId ? tables.messages.get(row.threadId)?.senderId ?? null : null;
+  const thread = row.threadId ? {
+    rootSenderId,
+    participates: rootSenderId === viewer || liveReplies(store, row.threadId).some(reply => reply.senderId === viewer),
+  } : undefined;
+  const input = channelPostNotification(row, channel, viewer, thread);
+  if (input) notify(store, input);
 }
 
 export function toggleReaction(

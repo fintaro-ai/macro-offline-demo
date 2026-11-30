@@ -5,10 +5,4 @@
  */
 import './calendar/routes';
 import './calendar/setup';
-import './calendar/soup';
-import './contacts/directory';
-import './crm/properties';
-import './crm/records';
-import './crm/settings';
-import './scheduling/routes';
-import './crm/pipelines';
+import './crm';

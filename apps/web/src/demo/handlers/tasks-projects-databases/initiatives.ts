@@ -3,6 +3,10 @@
  * progress, members and sharing. Counts follow the tasks whose Project
  * property names the initiative.
  */
+import { teamOf } from '../auth/model';
+import { DOCS_TABLES, mintDocumentToken } from '../documents-editors/model';
+import { defineSharedRoutes } from '../../runtime/router';
+import { status } from '../../runtime/reply';
 import { registerResolvers } from '../../graphql/resolvers';
 import type { DemoGraphqlContext } from '../../graphql/resolvers';
 import { registerSoupEntity, type SoupEntity } from '../../graphql/soup/entities';
@@ -42,6 +46,38 @@ export function projectTaskIds(store: DemoStore, initiativeId: string): string[]
     .sort((a, b) => a.number - b.number)
     .map((task) => task.id);
 }
+
+function descriptionAccess(store: DemoStore, project: InitiativeRow | undefined, viewer: string) {
+  if (!project || project.deletedAt || !store.session.signedIn) return;
+  if (project.ownerId === viewer) return 'owner';
+  if (project.memberIds.includes(viewer)) return 'edit';
+  const ownerTeam = teamOf(store, project.ownerId);
+  const sharesTeam = ownerTeam && teamOf(store, viewer)?.id === ownerTeam.id;
+  const level = (sharesTeam && project.share.teamShareAccessLevel)
+    || (project.share.linkShare === 'PUBLIC' && project.share.linkShareAccessLevel);
+  switch (level) {
+    case 'OWNER': return 'owner';
+    case 'EDIT': return 'edit';
+    case 'COMMENT': return 'comment';
+    case 'VIEW': case 'READ': return 'view';
+  }
+}
+
+function descriptionSurfaces(store: DemoStore) {
+  return store.table<{ id: string; initialMarkdown: string }>(DOCS_TABLES.surfaces);
+}
+
+defineSharedRoutes('dss', (r) => {
+  r.post('/collab_surfaces/:id/token', (ctx) => {
+    const id = ctx.params.id ?? '';
+    const viewer = ctx.store.session.userId;
+    if (!viewer) return status(401);
+    const project = initiativesTable(ctx.store).get(id);
+    const access = descriptionAccess(ctx.store, project, viewer);
+    if (!access || !descriptionSurfaces(ctx.store).get(id)) return status(404);
+    return { token: mintDocumentToken(id, viewer, access, ctx.now()) };
+  });
+}, OWNER);
 
 function sharePermission(row: InitiativeRow) {
   return {
@@ -317,8 +353,18 @@ registerResolvers(
         });
         return true;
       },
-      ensureInitiativeDescriptionSurface: (_source, args) =>
-        String(args.initiativeId),
+      ensureInitiativeDescriptionSurface: (_source, args, context) => {
+        const id = String(args.initiativeId);
+        const project = initiativesTable(context.store).get(id);
+        if (!project || !descriptionAccess(context.store, project, context.viewerId)) {
+          throw new Error('Initiative not found');
+        }
+        const surfaces = descriptionSurfaces(context.store);
+        if (!surfaces.get(id)) {
+          surfaces.insert({ id, initialMarkdown: project.description });
+        }
+        return id;
+      },
     },
   },
   OWNER

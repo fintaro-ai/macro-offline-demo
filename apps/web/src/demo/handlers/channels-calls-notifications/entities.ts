@@ -141,14 +141,14 @@ export function channelEntity(store: DemoStore, channel: ChannelRow, viewer: str
     leftAt: participant.leftAt,
   }));
   const viewedAt = channel.viewedAt[viewer] ?? null;
+  const displayName = channelDisplayName(channel, viewer);
   return {
     __typename: 'GraphqlSoupChannel',
     id: channel.id,
     entityType: 'CHANNEL',
     cacheProjection: null,
-    displayName: channelDisplayName(channel, viewer),
-    // The server names DMs and unnamed group chats after the other people.
-    name: channel.name ?? channelDisplayName(channel, viewer),
+    displayName,
+    name: displayName,
     channelType: GRAPHQL_CHANNEL_TYPE[channel.channelType],
     ownerId: channel.ownerId,
     organizationId: channel.teamId ? '1' : null,

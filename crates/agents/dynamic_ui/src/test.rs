@@ -1,4 +1,6 @@
-use crate::{Offer, PaneId, View, Widget, decode_view, present_view_schema};
+use crate::{
+    Offer, PaneId, View, Widget, decode_view, present_view_schema, present_view_schema_for,
+};
 use serde_json::json;
 
 /// One of every widget, with every field the types name.
@@ -290,7 +292,7 @@ fn a_wrapped_view_is_told_to_pass_the_view_itself() {
 #[test]
 fn the_present_view_schema_is_pinned() {
     let schema: serde_json::Value =
-        serde_json::from_str(&present_view_schema(Offer::Views)).expect("the schema is JSON");
+        serde_json::from_str(&present_view_schema_for(Offer::Views)).expect("the schema is JSON");
     insta::with_settings!({ sort_maps => true }, {
         insta::assert_json_snapshot!(schema);
     });
@@ -299,7 +301,8 @@ fn the_present_view_schema_is_pinned() {
 #[test]
 fn the_dashboard_schema_is_pinned() {
     let schema: serde_json::Value =
-        serde_json::from_str(&present_view_schema(Offer::Dashboards)).expect("the schema is JSON");
+        serde_json::from_str(&present_view_schema_for(Offer::Dashboards))
+            .expect("the schema is JSON");
     insta::with_settings!({ sort_maps => true }, {
         insta::assert_json_snapshot!(schema);
     });
@@ -308,7 +311,7 @@ fn the_dashboard_schema_is_pinned() {
 /// The widget types a schema offers the model.
 fn offered_types(offer: Offer) -> Vec<String> {
     let schema: serde_json::Value =
-        serde_json::from_str(&present_view_schema(offer)).expect("the schema is JSON");
+        serde_json::from_str(&present_view_schema_for(offer)).expect("the schema is JSON");
     schema["$defs"]["Widget"]["oneOf"]
         .as_array()
         .expect("widget variants")
@@ -335,6 +338,7 @@ fn only_dashboards_offer_layouts_and_panes() {
         "cards",
         "tags",
         "agentUpdates",
+        "botCredential",
         "container",
     ];
     assert_eq!(offered_types(Offer::Views), views);
@@ -342,7 +346,7 @@ fn only_dashboards_offer_layouts_and_panes() {
     dashboards.extend(["grid", "tabs", "stat", "chart", "table", "savedView"]);
     assert_eq!(offered_types(Offer::Dashboards), dashboards);
 
-    let views_schema = present_view_schema(Offer::Views);
+    let views_schema = present_view_schema_for(Offer::Views);
     for name in ["Grid", "Stat", "dense", "queryId"] {
         assert!(!views_schema.contains(&format!("\"{name}\"")), "{name}");
     }
@@ -497,4 +501,25 @@ fn a_pane_id_used_twice_is_found() {
     }))
     .expect("decodes");
     assert_eq!(unique.duplicate_pane_id(), None);
+}
+
+#[test]
+fn panes_can_be_addressed_across_dashboard_layouts() {
+    let mut view = decode_view(&json!({"widgets": [
+        {"type": "md", "id": "first", "markdown": "First"},
+        {"type": "tabs", "tabs": [{"label": "Dashboard", "children": [
+            {"type": "grid", "columns": 1, "children": [
+                {"type": "md", "id": "second", "markdown": "Second"}
+            ]}
+        ]}]}
+    ]}))
+    .expect("dashboard decodes");
+    let id = PaneId::try_new("second").unwrap();
+    let replacement = Widget::Md {
+        id: Some(PaneId::try_new("first").unwrap()),
+        markdown: "Replacement".into(),
+    };
+    assert_eq!(view.duplicate_pane_id(), None);
+    assert!(view.replace_pane(&id, replacement));
+    assert_eq!(view.duplicate_pane_id().map(AsRef::as_ref), Some("first"));
 }

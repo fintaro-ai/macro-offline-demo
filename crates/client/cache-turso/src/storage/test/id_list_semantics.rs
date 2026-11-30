@@ -529,7 +529,23 @@ fn slow_query_templates_carry_no_bound_values() {
             self.now.set(now + 201.0);
             now
         }
-        fn slow_query(&self, fingerprint: &str, _: f64, _: bool, template: Option<&str>) {
+        fn slow_query(
+            &self,
+            fingerprint: &str,
+            ms: f64,
+            success: bool,
+            io: crate::query_telemetry::StorageIo,
+        ) {
+            self.slow_query_with_template(fingerprint, ms, success, io, None);
+        }
+        fn slow_query_with_template(
+            &self,
+            fingerprint: &str,
+            _: f64,
+            _: bool,
+            _: crate::query_telemetry::StorageIo,
+            template: Option<&str>,
+        ) {
             self.templates
                 .borrow_mut()
                 .push((fingerprint.to_owned(), template.map(str::to_owned)));

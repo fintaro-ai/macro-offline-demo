@@ -769,6 +769,7 @@ fn a_window_read_under_optimism_is_never_proven_unchanged() {
             .unwrap()
             .clone();
         let (id, _) = engine.begin_optimistic_write_with_projections(None, BeginOptimisticWrite {
+            task_dependency_recipe: None,
             client_metadata: None,
             uuid: "00000000-0000-4000-8000-000000000002",
             query: "mutation Read($input: MarkEmailThreadSeenInput!) { markEmailThreadSeen(input: $input) { id isRead } }",

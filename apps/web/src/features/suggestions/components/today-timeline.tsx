@@ -19,10 +19,15 @@ function hourLabel(hour: number) {
   const time = new Date();
   time.setHours(hour, 0, 0, 0);
 
-  return new Intl.DateTimeFormat(formatLocale(), { hour: 'numeric' })
-    .format(time)
-    .replace(/\s/g, '')
-    .toLowerCase();
+  const locale = formatLocale();
+  const label = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).format(
+    time
+  );
+  // English uses compact 8am/2pm labels. Other languages supply their own
+  // spacing and case, such as the German “08 Uhr”.
+  return /^en(?:-|$)/i.test(locale)
+    ? label.replace(/\s/g, '').toLowerCase()
+    : label;
 }
 
 /** Today as one quiet strip of working hours: neutral chips, a thin now line. */
@@ -74,7 +79,7 @@ export function TodayTimeline(props: {
                 }}
               >
                 <span
-                  class="absolute top-0 text-[11px] text-ink-extra-muted"
+                  class="absolute top-0 whitespace-nowrap text-[11px] text-ink-extra-muted"
                   classList={{
                     '-translate-x-1/2':
                       index() > 0 && index() < props.strip.hours.length - 1,

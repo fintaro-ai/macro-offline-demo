@@ -24,7 +24,6 @@ macro_aws_config = { workspace = true }
 macro_queues = { workspace = true }
 serde = { workspace = true }
 # Content-address the init snapshots (`stack up` restore/save keys).
-base64 = { workspace = true }
 sha2 = { workspace = true }
 uuid = { workspace = true }
 tokio = { workspace = true }

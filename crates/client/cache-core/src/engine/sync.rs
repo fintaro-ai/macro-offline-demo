@@ -912,6 +912,7 @@ where
         Ok(SyncPageWritten::Written(HydrationWriteResult {
             search_changed_buckets: search_changed_buckets.clone(),
             write_result: WriteResult {
+                unwritable_response: None,
                 field_changes: None,
                 identity_errors: Vec::new(),
                 revision,

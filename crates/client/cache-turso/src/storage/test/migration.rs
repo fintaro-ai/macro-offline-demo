@@ -353,7 +353,13 @@ fn a_rejected_upgrade_leaves_the_older_file_untouched() {
         test_hooks::add_unknown_table(&mut storage).unwrap();
         // The last step's transaction runs the checks, so the file stays as
         // the version before it left it.
-        test_hooks::rewrite_as_storage_12(&mut storage).unwrap();
+        raw_execute(&storage, "DROP TABLE sync_members", Vec::new());
+        raw_execute(&storage, "DROP TABLE sync_lanes", Vec::new());
+        raw_execute(
+            &storage,
+            "UPDATE meta SET value = '13' WHERE key = 'storage_schema_version'",
+            Vec::new(),
+        );
         let schema = schema_rows(&storage.connection());
         let rows = table_rows(&storage.connection());
         storage.try_close().unwrap();
@@ -369,7 +375,7 @@ fn a_rejected_upgrade_leaves_the_older_file_untouched() {
         let connection = Db::uncached(raw.connect().unwrap());
         assert_eq!(
             crate::storage::migration::stored_storage_version(&connection),
-            Some(12)
+            Some(13)
         );
         assert_eq!(schema_rows(&connection), schema);
         assert_eq!(table_rows(&connection), rows);

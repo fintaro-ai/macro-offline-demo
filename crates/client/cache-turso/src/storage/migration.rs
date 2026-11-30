@@ -51,6 +51,10 @@ const STEPS: &[StorageUpgradeStep] = &[
         from: 12,
         apply: &upgrade_12_to_13,
     },
+    StorageUpgradeStep {
+        from: 13,
+        apply: &upgrade_13_to_14,
+    },
 ];
 
 const _: () = assert!(
@@ -183,6 +187,35 @@ fn upgrade_12_to_13(connection: &Db) -> Result<(), TursoStorageError> {
     Ok(())
 }
 
+/// Two historical builds wrote version 13. Preserve whichever tables that
+/// build populated and add only the other build's empty tables. The runner
+/// validates their combined schema before committing the version.
+fn upgrade_13_to_14(connection: &Db) -> Result<(), TursoStorageError> {
+    let rows = driver::query(
+        connection,
+        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN ('cache_schema', 'sync_lanes', 'sync_members') ORDER BY name",
+        Vec::new(),
+    )?;
+    let names = rows
+        .iter()
+        .map(|row| required_text(row, 0))
+        .collect::<Result<Vec<_>, _>>()?;
+    let statements: &[&str] = match names.as_slice() {
+        [schema] if schema == "cache_schema" => &[
+            "CREATE TABLE sync_lanes (id TEXT PRIMARY KEY, state TEXT NOT NULL)",
+            "CREATE TABLE sync_members (lane TEXT NOT NULL, record_key TEXT NOT NULL, PRIMARY KEY (lane, record_key))",
+        ],
+        [lanes, members] if lanes == "sync_lanes" && members == "sync_members" => &[
+            "CREATE TABLE cache_schema (slot INTEGER PRIMARY KEY, hash TEXT NOT NULL, incoming_hash TEXT NOT NULL, artifact BLOB NOT NULL)",
+        ],
+        _ => return Err(compatibility()),
+    };
+    for &sql in statements {
+        driver::execute(connection, sql, Vec::new())?;
+    }
+    Ok(())
+}
+
 /// Hooks that stop an upgrade between steps, for tests and the differential
 /// fuzzer. Not part of the production build.
 #[cfg(any(test, feature = "migration-test-hooks"))]
@@ -226,6 +259,8 @@ pub mod test_hooks {
             driver::Durability::Cache,
             || {
                 for sql in [
+                    "DROP TABLE sync_members",
+                    "DROP TABLE sync_lanes",
                     "DROP TABLE cache_schema",
                     "UPDATE meta SET value = '12' WHERE key = 'storage_schema_version'",
                 ] {
@@ -248,7 +283,9 @@ pub mod test_hooks {
         let connection = storage.connection();
         storage.latch_result(driver::write_transaction(&connection, driver::Durability::Cache, || {
             for sql in [
-                "DROP TABLE cache_schema",
+                "DROP TABLE sync_members",
+                    "DROP TABLE sync_lanes",
+                    "DROP TABLE cache_schema",
                 "DROP INDEX records_contacts_cover_idx",
                 "DROP INDEX search_documents_browse_idx",
                 "CREATE INDEX search_documents_browse_idx ON search_documents(profile, bucket, timestamp_ms DESC, __typename, id)",
@@ -318,19 +355,23 @@ pub mod test_hooks {
     pub fn forget_attachment_facts(storage: &mut TursoStorage) -> Result<(), TursoStorageError> {
         storage.require_healthy()?;
         let connection = storage.connection();
-        storage.latch_result(driver::write_transaction(&connection, || {
-            for table in ["exact_facts", "optimistic_exact_facts"] {
-                driver::execute(
+        storage.latch_result(driver::write_transaction(
+            &connection,
+            driver::Durability::Cache,
+            || {
+                for table in ["exact_facts", "optimistic_exact_facts"] {
+                    driver::execute(
+                        &connection,
+                        &crate::sql!("DELETE FROM {table} WHERE attribute = ?1", table),
+                        vec![text(item_filter_index::mail::ATTACHMENT_ATTRIBUTE)],
+                    )?;
+                }
+                super::super::derived_sorts::save_attachment_position(
                     &connection,
-                    &format!("DELETE FROM {table} WHERE attribute = ?1"),
-                    vec![text(item_filter_index::mail::ATTACHMENT_ATTRIBUTE)],
-                )?;
-            }
-            super::super::derived_sorts::save_attachment_position(
-                &connection,
-                Some(super::super::mail_attachments::Position::Queue),
-            )
-        }))
+                    Some(super::super::mail_attachments::Position::Queue),
+                )
+            },
+        ))
     }
 
     /// Adds a table no storage version has, so the next open of this

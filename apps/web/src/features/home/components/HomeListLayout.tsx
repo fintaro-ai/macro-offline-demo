@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ViewSidebar } from '@app/components/view-shell';
 import { MobileListLayout } from '@app/components/view-shell/MobileListLayout';
 import { SidebarCreateHeader } from '@app/components/view-shell/SidebarCreateButton';
@@ -18,11 +19,11 @@ function DesktopHomeHeader(props: { onNewChat: () => void }) {
   const searchOpen = () => searchOpened() || state.search.trim().length > 0;
   return (
     <SidebarCreateHeader
-      title="Home"
-      label="New chat"
+      title={t('home.title')}
+      label={t('agentComposer.newConversation')}
       onCreate={props.onNewChat}
       actions={<HomeFilterDropdown />}
-      searchLabel="Search Home"
+      searchLabel={t('home.searchHome')}
       searchOpen={searchOpen()}
       onSearchOpenChange={(open) => {
         setSearchOpened(open);
@@ -30,7 +31,7 @@ function DesktopHomeHeader(props: { onNewChat: () => void }) {
       }}
       search={() => (
         <ViewSidebar.Search
-          label="Search Home"
+          label={t('home.searchHome')}
           value={state.search}
           onValueChange={(search) => setState('search', search)}
           focusResults={() => {

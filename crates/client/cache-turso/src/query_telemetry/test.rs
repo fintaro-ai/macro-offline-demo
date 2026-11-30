@@ -36,7 +36,11 @@ fn reports_only_executions_strictly_over_200_ms_with_finite_clocks() {
         telemetry.now.set(10.0);
         let timer = QueryTimer::start().unwrap();
         telemetry.now.set(10.0 + duration);
-        timer.finish("SELECT ?", true);
+        timer.finish(
+            "SELECT ?",
+            crate::sql::Template::from("SELECT ?").reportable(),
+            true,
+        );
     }
     assert_eq!(
         telemetry.events.borrow().as_slice(),
@@ -158,7 +162,11 @@ fn a_slow_query_reports_the_storage_io_made_during_it() {
         flush_ms: 241.0,
     });
     telemetry.now.set(250.0);
-    timer.finish("COMMIT", true);
+    timer.finish(
+        "COMMIT",
+        crate::sql::Template::from("COMMIT").reportable(),
+        true,
+    );
     assert_eq!(
         telemetry.events.borrow().as_slice(),
         [StorageIo {

@@ -1,0 +1,12 @@
+.demo-openui-shell { color:#252a30; font: 1rem/1.5 system-ui,sans-serif; }
+.demo-openui-nav, .demo-openui-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; margin: 0 0 1.2rem; }
+.demo-openui-nav { border-bottom:1px solid #d1d5da; padding-bottom:.7rem; }
+.demo-openui-shell button.demo-action { appearance:none; font:inherit; font-weight:550; line-height:1.35; border:1px solid #adb6bf; background:#fff; color:#1f2933; border-radius:.45rem; padding:.5rem .78rem; cursor:pointer; }
+.demo-openui-shell button.demo-action[aria-pressed=true] { background:#283341; border-color:#283341; color:white; }
+.demo-openui-shell button:focus-visible { outline:3px solid #2056c5; outline-offset:2px; }
+.demo-openui-shell button:disabled { cursor:default; opacity:.6; }
+.demo-openui-shell h1 { font-size:clamp(1.5rem,4vw,2.15rem); font-weight:650; line-height:1.2; margin:1.2rem 0 .5rem; }
+.demo-openui-shell .demo-meta { color:#535d65; margin:.25rem 0 1rem; overflow-wrap:anywhere; }
+.demo-openui-shell .demo-turns { list-style:none; padding:0; display:grid; gap:1rem; margin:1rem 0 1.4rem; }
+.demo-openui-shell .demo-turns p { margin:.2rem 0 0; }
+.demo-openui-shell .demo-status { min-height:1.5em; }

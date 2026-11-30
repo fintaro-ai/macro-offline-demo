@@ -2,6 +2,7 @@ import type { SoupGroupHeaderRow } from '@app/features/soup';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { SOUP_ROW_CLASS } from '@entity/composed/list-entity/row-geometry';
 import { cn } from '@ui';
+import { homeDateLabel } from '../queries/home-date-label';
 
 export function HomeDateGroupHeader(props: {
   row: SoupGroupHeaderRow;
@@ -23,7 +24,9 @@ export function HomeDateGroupHeader(props: {
             !props.isFirst && 'pt-5'
           )}
         >
-          <span class="truncate">{props.row.label}</span>
+          <span class="truncate">
+            {homeDateLabel(props.row.groupId, props.row.label)}
+          </span>
         </div>
       </div>
     </div>

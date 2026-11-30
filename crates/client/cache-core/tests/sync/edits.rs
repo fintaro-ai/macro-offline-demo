@@ -65,6 +65,7 @@ async fn mark_done(engine: &mut Engine<InMemoryStorage>, n: u128, uuid: &str) ->
         .begin_optimistic_write(
             None,
             BeginOptimisticWrite {
+                task_dependency_recipe: None,
                 client_metadata: None,
                 identity_bindings: &[],
                 uuid,

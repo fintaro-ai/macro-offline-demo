@@ -4,9 +4,11 @@
  * `ApiMessage`, `Message`). Thread objects are built per request and per
  * mailbox view, because the row a list shows depends on the view.
  */
+import { prepareEmailBody } from '@macro-inc/email-renderer';
 import type { ApiMessage } from '@service-email/generated/schemas/apiMessage';
 import type { ApiThread } from '@service-email/generated/schemas/apiThread';
 import type { Message } from '@service-email/generated/schemas/message';
+import type { SoupEntity } from '../../graphql/soup/entities';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 import {
@@ -90,8 +92,19 @@ export function graphqlMessage(
     bodyHtmlSanitized: message.bodyHtml,
     bodyMacro: message.bodyMacro,
     bodyReplyless: message.bodyReplyless,
-    // The device prepares bodies itself (`enable-server-email-preparation`).
-    preparedBody: null,
+    preparedBody: ({ version }: { version: number }) => {
+      if (version !== 1) return null;
+      const sourceLength =
+        (message.bodyHtml?.length ?? 0) + (message.bodyReplyless?.length ?? 0);
+      const prepared = prepareEmailBody(
+        { html: message.bodyHtml, text: message.bodyText, replylessHtml: message.bodyReplyless },
+        { images: { remote: 'block' } }
+      );
+      return {
+        version, html: prepared.html, hasTable: prepared.hasTable,
+        hasHiddenContent: prepared.hasHiddenContent, imageProxyUrl: null, sourceLength,
+      };
+    },
     attachments: message.attachments.map((attachment) => ({
       __typename: 'GraphqlSoupEmailMessageAttachment',
       id: attachment.id,
@@ -280,7 +293,7 @@ export function threadEntity(
   store: DemoStore,
   thread: EmailThreadRow,
   options: ThreadEntityOptions
-): GraphqlObject & ThreadEntityHidden {
+): SoupEntity & ThreadEntityHidden {
   const facts = deriveThread(store, thread);
   const view = options.view;
   const preview = previewMessage(view, facts) ?? facts.messages.at(-1);

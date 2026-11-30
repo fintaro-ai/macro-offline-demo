@@ -1309,7 +1309,7 @@ fn open_cost_on_a_retained_cache() {
     };
     let (storage, first) = open();
     let (batches, backfill, slowest) = timed_batches(&storage);
-    let count = |sql: &str| {
+    let count = |sql: &'static str| {
         required_i64(
             &driver::query(&storage.connection(), sql, vec![]).unwrap()[0],
             0,
@@ -1418,6 +1418,7 @@ async fn queue(
     let mut mutation = queued("Draft");
     mutation.optimistic.optimistic_data_json =
         cache_core::queue::encode_optimistic_source(&cache_core::queue::OptimisticSource {
+            task_dependency_recipe: None,
             client_metadata: None,
             identity_bindings: Vec::new(),
             mutation_data: serde_json::json!({}),

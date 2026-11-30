@@ -71,9 +71,10 @@ GraphQL cache — native for tests/Tauri, OPFS-backed on wasm32.
 - Quick Access projection version upgrades rebuild derived rows from retained normalized records; preserve the mutation queue and storage generation (covered by `src/storage/test/search_projection.rs`). Storage versions are separate: see the upgrade steps below and `../README.md#storage-upgrades`.
 - Streamed-sync lane state and members (`src/storage/sync.rs`) describe cached
   records: every path that drops records (`reset_with_records`, format
-  migration) drops them too. Storage schema 13 adds their tables: a native
-  file upgrades in place (`upgrade_12_to_13`, keeping its records), and a
-  browser build opens a new database, whose name embeds the version.
+  migration) drops them too. One pre-integration storage 13 included these tables, the other included
+  only `cache_schema`. Storage 14 combines both. A native file upgrades in
+  place by adding only the other layout's missing tables. A browser build
+  opens a new database, whose name embeds the version.
 
 - `#![forbid(unsafe_code)]` and `#![deny(missing_docs)]` — this crate is held to
   a stricter bar than most because it's the single physical-disk commit point.

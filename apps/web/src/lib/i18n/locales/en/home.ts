@@ -1,4 +1,5 @@
 export default {
+  searchHome: 'Search Home',
   title: 'Home',
   notifications: 'Notifications',
   signal: 'Signal',

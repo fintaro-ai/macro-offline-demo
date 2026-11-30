@@ -60,7 +60,7 @@ pub use queue_salvage::read_queue;
 pub use queue_salvage::{QueueImport, QueueLoss, QueueRead, SalvageFile, SalvagedQueue};
 
 /// Frozen storage schema version, independent of cache postcard versions.
-pub const STORAGE_SCHEMA_VERSION: u32 = 13;
+pub const STORAGE_SCHEMA_VERSION: u32 = 14;
 
 const QUICK_ACCESS_PROJECTION_VERSION_KEY: &str = "quick_access_projection_version";
 const SEARCH_REBUILD_BATCH_SIZE: i64 = 256;
@@ -220,6 +220,9 @@ pub struct TursoStorage {
     /// The storage version this open upgraded the file from.
     #[cfg(not(target_arch = "wasm32"))]
     storage_upgraded_from: Option<u32>,
+    /// The batch of Mail attachment facts [`Self::write_attachment_facts`]
+    /// writes next; `None` once every document has them.
+    attachment_facts: std::sync::Mutex<Option<mail_attachments::Position>>,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     fault: Mutex<Option<TestFault>>,
 }
@@ -256,13 +259,14 @@ impl TursoStorage {
         let result = initialize(&connection, scope, fresh, OlderStorage::Reset);
         drop(connection);
         match result {
-            Ok(_) => Ok((
+            Ok(initialized) => Ok((
                 Self {
                     health: AtomicU8::new(0),
                     connection: Db::cached(session.connection()).with_wal_flush({
                         let flusher = session.wal_flusher();
                         Arc::new(move || flusher.flush().map(|_| ()).map_err(|_| ()))
                     }),
+                    attachment_facts: std::sync::Mutex::new(initialized.attachment_facts),
                     session,
                 },
                 if fresh {
@@ -973,6 +977,7 @@ fn open_native_database(
             database,
             connection: Db::cached(connection),
             storage_upgraded_from: initialized.storage_upgraded_from,
+            attachment_facts: std::sync::Mutex::new(initialized.attachment_facts),
             #[cfg(all(test, not(target_arch = "wasm32")))]
             fault: Mutex::new(None),
         },
@@ -1076,6 +1081,16 @@ impl TursoStorage {
         self.connection.clone()
     }
 
+    /// Releases cached prepared statements and evicts clean pages from Turso's
+    /// page cache under OS memory pressure without affecting durable data.
+    pub fn shrink_memory(&self) {
+        if self.latched_reason().is_some() {
+            return;
+        }
+        self.connection
+            .shrink_memory(usize::try_from(NATIVE_PAGE_CACHE_PAGES).unwrap_or(2_000));
+    }
+
     /// Flushes the WAL with `flush` after each durable write, as the browser's
     /// connection does.
     #[cfg(test)]
@@ -1147,6 +1162,70 @@ impl TursoStorage {
             driver::CHECKPOINT_DUE_FRAMES
         };
         self.connection.checkpoint_over(due)
+    }
+
+    /// Writes the next batch of the Mail attachment facts a cache stored
+    /// before it had them (`storage/mail_attachments.rs`), in a transaction of
+    /// its own: at most 64 threads' documents, or the Mail shadows, whose
+    /// kinds it marks uncertain (the open writes the queued writes' Mail
+    /// documents). Run it
+    /// between requests, or before reading a page that reads the facts as
+    /// evidence ([`PredicateIndexStorage::finish_backfill`]), until it reports
+    /// [`AttachmentFactsStep::done`]; until then the storage reports the
+    /// attribute as backfilling ([`PredicateIndexStorage::backfilling`]), so
+    /// hosts answer the lists that read it from the server, and after it while
+    /// a shadow the last batch marked is left
+    /// ([`PredicateIndexStorage::doubted_shadows`]). Later calls write nothing,
+    /// unless they find no marked shadow left: then they record the facts
+    /// written. A failed batch writes nothing, and the next call tries it
+    /// again.
+    pub fn write_attachment_facts(&self) -> Result<AttachmentFactsStep, TursoStorageError> {
+        self.require_healthy()?;
+        let mut position = self
+            .attachment_facts
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(at) = *position else {
+            return Ok(AttachmentFactsStep {
+                documents: 0,
+                done: true,
+            });
+        };
+        let step = if at == mail_attachments::Position::Doubted
+            && !self
+                .latch_result(mail_attachments::doubted(&self.connection))?
+                .is_empty()
+        {
+            mail_attachments::Step {
+                next: Some(at),
+                documents: 0,
+            }
+        } else {
+            self.latch_result(driver::write_transaction(
+                &self.connection,
+                driver::Durability::Cache,
+                || {
+                    let step = mail_attachments::step(&self.connection, at)?;
+                    derived_sorts::save_attachment_position(&self.connection, step.next)?;
+                    Ok(step)
+                },
+            ))?
+        };
+        *position = step.next;
+        Ok(AttachmentFactsStep {
+            documents: step.documents,
+            done: step
+                .next
+                .is_none_or(|next| next == mail_attachments::Position::Doubted),
+        })
+    }
+
+    /// Whether [`Self::write_attachment_facts`] has batches left to write.
+    pub fn attachment_facts_pending(&self) -> bool {
+        self.attachment_facts
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_some_and(|at| at != mail_attachments::Position::Doubted)
     }
 
     /// The end of the WAL. A caller that computed something from storage
@@ -2049,6 +2128,7 @@ impl Storage for TursoStorage {
                 driver::execute(&connection, "DELETE FROM index_documents", Vec::new())?;
                 driver::execute(&connection, "DELETE FROM records", Vec::new())?;
                 calendar::clear(&connection)?;
+                sync::clear(&connection)?;
                 self.fault_after(TestFaultSite::Clear, 2)?;
                 let mut statement = driver::prepare(&connection, RECORD_UPSERT)?;
                 for (index, entry) in entries.iter().enumerate() {
@@ -2074,6 +2154,41 @@ impl Storage for TursoStorage {
 }
 
 impl PredicateIndexStorage for TursoStorage {
+    fn backfilling(&self, attribute: &Token) -> bool {
+        attribute.as_str() == item_filter_index::mail::ATTACHMENT_ATTRIBUTE
+            && self.attachment_facts_pending()
+    }
+
+    fn finish_backfill(&self, attribute: &Token) -> Result<u64, Self::Error> {
+        let mut batches = 0;
+        while self.backfilling(attribute) {
+            self.write_attachment_facts()?;
+            batches += 1;
+        }
+        Ok(batches)
+    }
+
+    fn doubted_shadows(&self, attribute: &Token) -> Result<Vec<PredicateRecordKey>, Self::Error> {
+        if attribute.as_str() != item_filter_index::mail::ATTACHMENT_ATTRIBUTE {
+            return Ok(Vec::new());
+        }
+        let mut position = self
+            .attachment_facts
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *position != Some(mail_attachments::Position::Doubted) {
+            return Ok(Vec::new());
+        }
+        self.require_healthy()?;
+        let doubted = self.latch_result(mail_attachments::doubted(&self.connection))?;
+        // Only the last batch marks shadows, so once none is left none will
+        // be; the next open records it.
+        if doubted.is_empty() {
+            *position = None;
+        }
+        Ok(doubted)
+    }
+
     async fn reconcile_predicate_index(
         &self,
         query: &ValidatedIndexQuery,
@@ -3923,6 +4038,19 @@ struct Initialized {
     format_migrated: bool,
     /// The storage version an older database was upgraded from.
     storage_upgraded_from: Option<u32>,
+    /// The batch of Mail attachment facts to write next; `None` once every
+    /// document has them, as in a new database.
+    attachment_facts: Option<mail_attachments::Position>,
+}
+
+/// What one call of [`TursoStorage::write_attachment_facts`] did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AttachmentFactsStep {
+    /// The Mail documents its batch read, or the Mail shadows it marked.
+    pub documents: u64,
+    /// Whether no batch is left to write. Shadows the last one marked may be
+    /// left ([`PredicateIndexStorage::doubted_shadows`]).
+    pub done: bool,
 }
 
 /// What opening does with a file written at an older storage version.
@@ -4059,20 +4187,21 @@ fn initialize(
     validate_queue_consistency(connection)?;
     validate_optimistic_shadow_consistency(connection)?;
     page_retention::compact_legacy_pages(connection)?;
-    derived_sorts::ensure_version(connection)?;
+    let attachment_facts = mail_attachments::open(connection)?;
     ensure_search_projection_version(connection)?;
     calendar::ensure_projection_version(connection)?;
     people_sql::open(connection)?;
     Ok(Initialized {
         format_migrated,
         storage_upgraded_from,
+        attachment_facts,
     })
 }
 
 /// The digest of `sqlite_schema` in a database this build creates; see
 /// [`schema_digest`]. `fresh_database_has_the_pinned_schema_digest` fails with
 /// the new value whenever the schema or how turso records it changes.
-const FRESH_SCHEMA_DIGEST: u128 = 0xbf85edacdd13396001299b87d74e8894;
+const FRESH_SCHEMA_DIGEST: u128 = 0xd81bd1df3a31b0d638aafd178d43b62b;
 
 /// Whether the database holds exactly the schema this build creates.
 /// Every statement that creates a fresh file's schema, in order.
@@ -4080,6 +4209,7 @@ fn fresh_schema_statements() -> impl Iterator<Item = &'static str> {
     CREATE_SCHEMA
         .into_iter()
         .chain(calendar::CREATE_SCHEMA)
+        .chain(sync::CREATE_SCHEMA)
         .chain([schema_store::CREATE_TABLE])
 }
 
@@ -4168,6 +4298,7 @@ fn validate_statements(connection: &Db) -> Result<(), TursoStorageError> {
     for sql in INDEX_FACTS_DELETE
         .into_iter()
         .chain(calendar::VALIDATED_SQL)
+        .chain(sync::VALIDATED_SQL)
     {
         driver::validate(connection, sql).map_err(TursoStorageError::initialization)?;
     }
@@ -4748,7 +4879,8 @@ fn validate_frozen_schema(connection: &Db) -> Result<(), TursoStorageError> {
         "optimistic_uncertain_attributes",
         "optimistic_index_documents",
     )?;
-    calendar::validate_schema(connection)
+    calendar::validate_schema(connection)?;
+    sync::validate_schema(connection)
 }
 
 const SQLITE_SEQUENCE_TABLE: &str = "sqlite_sequence";
@@ -4798,6 +4930,7 @@ fn validate_allowed_schema_objects(connection: &Db) -> Result<(), TursoStorageEr
     let expected = expected
         .into_iter()
         .chain(calendar::TABLES)
+        .chain(sync::TABLES)
         .chain([schema_store::TABLE])
         .collect::<Vec<_>>();
     let named_indexes = named_indexes
@@ -5718,35 +5851,46 @@ impl TursoStorage {
             let mut entries = prepare()?;
             let connection = self.connection();
             driver::write_transaction(&connection, driver::Durability::Cache, || {
-                // Several records per statement: on a cold write, running one
-                // statement per record cost more than the rows it wrote.
-                let mut written = 0;
-                for size in insert_batches(entries.len()) {
-                    let mut values = Vec::with_capacity(size * 3);
-                    for entry in &mut entries[written..written + size] {
-                        values.extend([
-                            text(&entry.key.typename),
-                            text(&entry.key.id),
-                            Value::from_blob(std::mem::take(&mut entry.value)),
-                        ]);
-                    }
-                    insert_rows(
-                        &connection,
-                        RECORD_UPSERT_PREFIX,
-                        RECORD_UPSERT_SUFFIX,
-                        3,
-                        values,
-                    )?;
-                    for index in written..written + size {
-                        self.fault_after(TestFaultSite::Put, index)?;
-                    }
-                    written += size;
-                }
+                self.insert_records(&connection, &mut entries)?;
                 write_derived_rows(&connection, &entries)?;
                 write_projection_mutations(&connection, projections)
             })
         })();
         self.latch_result(result)
+    }
+
+    /// Upserts encoded records inside the caller's write transaction, taking
+    /// their values. Their derived rows are the caller's to write.
+    fn insert_records(
+        &self,
+        connection: &Db,
+        entries: &mut [EncodedRecord],
+    ) -> Result<(), TursoStorageError> {
+        // Several records per statement: on a cold write, running one
+        // statement per record cost more than the rows it wrote.
+        let mut written = 0;
+        for size in insert_batches(entries.len()) {
+            let mut values = Vec::with_capacity(size * 3);
+            for entry in &mut entries[written..written + size] {
+                values.extend([
+                    text(&entry.key.typename),
+                    text(&entry.key.id),
+                    Value::from_blob(std::mem::take(&mut entry.value)),
+                ]);
+            }
+            insert_rows(
+                connection,
+                RECORD_UPSERT_PREFIX,
+                RECORD_UPSERT_SUFFIX,
+                3,
+                values,
+            )?;
+            for index in written..written + size {
+                self.fault_after(TestFaultSite::Put, index)?;
+            }
+            written += size;
+        }
+        Ok(())
     }
 }
 
@@ -6263,6 +6407,7 @@ mod conjunction;
 mod contact_search;
 mod derived_sorts;
 mod integrity;
+mod mail_attachments;
 mod migration;
 mod mutation_retry;
 mod name_search;
@@ -6271,6 +6416,7 @@ mod people_sql;
 mod queue_salvage;
 mod record_batch;
 mod schema_store;
+mod sync;
 mod search;
 
 #[cfg(all(test, target_arch = "wasm32"))]
