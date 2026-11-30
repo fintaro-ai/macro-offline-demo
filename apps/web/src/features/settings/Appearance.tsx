@@ -431,7 +431,7 @@ function InterfaceThemeSelect(props: {
           class={cn(
             'h-9 gap-2 text-sm rounded-lg border-1 border-ink/8 bg-transparent px-1.5 hover:bg-ink/4 focus-visible:outline-2 focus-visible:outline-accent',
             // Branding Studio kits name their themes after the brand.
-            DEMO_MODE ? 'w-72 max-w-full' : 'w-52'
+            DEMO_MODE ? 'w-80 max-w-full' : 'w-52'
           )}
           caret
           maxLabelWidth="flex-1 text-left"
