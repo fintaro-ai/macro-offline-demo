@@ -81,6 +81,9 @@ pub(crate) async fn setup_and_serve(state: ApiContext) -> anyhow::Result<()> {
                         axum::http::HeaderName::from_static(
                             contracts::inbound::router::SIGNING_LINK_HEADER,
                         ),
+                        axum::http::HeaderName::from_static(
+                            contracts::inbound::router::DOCUMENT_NAME_HEADER,
+                        ),
                         axum::http::HeaderName::from_static(middleware::crm_access::REQUEST_HEADER),
                         axum::http::HeaderName::from_static(
                             complete_graph::MAIL_CACHE_PROFILE_HEADER,
