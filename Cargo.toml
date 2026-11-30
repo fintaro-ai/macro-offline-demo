@@ -141,6 +141,7 @@ members = [
   "crates/comms/messages/inbound",
   "crates/comms/messages/outbound",
   "crates/comms/slack_integration",
+  "crates/contracts",
   "crates/databases/crm",
   "crates/databases/crm/core",
   "crates/databases/crm/inbound",

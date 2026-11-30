@@ -69,6 +69,15 @@ presigned download URL, which is cleared when an outcome is written.
 plus `requested_reviewers` JSONB defaulting to an empty array. These additive
 columns fill on sync, without a backfill; indexed reviewer ids remain separate.
 
+`contract_packet_entities`, `contract_databases`, `contract_documents`,
+`contract_signing_tokens`, and `contract_outbox` (migration `20261130211340`)
+belong to `crates/contracts`. A packet is one JSON aggregate in `state`;
+`due_at` only schedules the worker. Deleting a packet cascades its signing
+tokens and unsent mail and detaches its documents, whose rows and files the
+contracts worker then deletes. `contract_documents.user_id` has no foreign key
+for that reason: deleting a user cascades their packets, and the worker removes
+the detached documents with their files.
+
 ## Boundaries
 
 - `src/share_permission/sql_types.rs` owns the private access-level SQL
