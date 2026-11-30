@@ -8396,7 +8396,6 @@ export const createContractDatabaseResponse = zod
 export const importContractDocumentQueryPageCountMin = 0;
 
 export const importContractDocumentQueryParams = zod.object({
-  name: zod.string().describe('Its name, without an extension.'),
   pageCount: zod
     .number()
     .min(importContractDocumentQueryPageCountMin)
@@ -8419,6 +8418,14 @@ export const importContractDocumentQueryParams = zod.object({
     ])
     .optional()
     .describe('The format it was converted from, if any.'),
+});
+
+export const importContractDocumentHeader = zod.object({
+  'x-macro-document-name': zod
+    .string()
+    .describe(
+      "The document's name without an extension, percent-encoded UTF-8"
+    ),
 });
 
 export const importContractDocumentResponsePageCountMin = 0;
@@ -8588,6 +8595,8 @@ export const listContractPacketsResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -8733,6 +8742,8 @@ export const listContractPacketsResponse = zod
                                 'audit.documents_replaced',
                                 'audit.packets_merged',
                                 'audit.status_overridden',
+                                'audit.link_issued',
+                                'audit.mail_undelivered',
                               ])
                               .describe(
                                 'What happened, for routines and for the audit log.'
@@ -9144,6 +9155,8 @@ export const createContractPacketResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -9271,6 +9284,8 @@ export const createContractPacketResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -9496,6 +9511,541 @@ export const createContractPacketResponse = zod
     'A signing packet: documents, the people they go to, and what has happened.'
   );
 
+export const listContractPacketChangesQueryParams = zod.object({
+  since: zod.iso
+    .datetime({})
+    .describe('The `asOf` of the workspace or of the poll before.'),
+});
+
+export const listContractPacketChangesResponsePacketsItemDocumentsItemPageCountMin = 0;
+
+export const listContractPacketChangesResponsePacketsItemExpirationDaysMin = 0;
+
+export const listContractPacketChangesResponsePacketsItemFieldsItemPageMin = 0;
+
+export const listContractPacketChangesResponsePacketsItemReminderDaysMin = 0;
+
+export const listContractPacketChangesResponse = zod
+  .object({
+    asOf: zod.iso.datetime({}).describe('Pass this as `since` next time.'),
+    packets: zod
+      .array(
+        zod
+          .object({
+            company: zod
+              .string()
+              .nullish()
+              .describe('The company it concerns.'),
+            completedAt: zod.iso
+              .datetime({})
+              .nullish()
+              .describe(
+                'When the last signer signed, or it was marked signed.'
+              ),
+            createdAt: zod.iso.datetime({}).describe('When it was created.'),
+            databaseIds: zod
+              .array(
+                zod
+                  .uuid()
+                  .describe(
+                    'A Contracts database: a named collection of packets.'
+                  )
+              )
+              .describe('The Contracts databases it lives in; never empty.'),
+            documents: zod
+              .array(
+                zod
+                  .object({
+                    convertedFrom: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .enum(['docx'])
+                          .describe(
+                            'A format a document was converted from before placement.'
+                          ),
+                      ])
+                      .optional(),
+                    id: zod.uuid().describe('A PDF stored for a packet.'),
+                    name: zod
+                      .string()
+                      .describe('Its name, as recipients see it.'),
+                    pageCount: zod
+                      .number()
+                      .min(
+                        listContractPacketChangesResponsePacketsItemDocumentsItemPageCountMin
+                      )
+                      .describe('How many pages it has.'),
+                    sha256: zod
+                      .string()
+                      .describe(
+                        'SHA-256 of the PDF bytes placed and signed, in hex.'
+                      ),
+                    source: zod
+                      .enum(['drive', 'upload'])
+                      .describe('Where the sender got a document.'),
+                  })
+                  .describe('A PDF in a packet.')
+              )
+              .describe('The PDFs to sign.'),
+            events: zod
+              .array(
+                zod
+                  .object({
+                    actor: zod
+                      .string()
+                      .describe(
+                        'Display name of the person or system that caused it.'
+                      ),
+                    at: zod.iso.datetime({}).describe('When it happened.'),
+                    hash: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'Chained digest of this event and the one before it. Set when sealed.'
+                      ),
+                    id: zod
+                      .uuid()
+                      .describe("One entry of a packet's audit log."),
+                    note: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'A detail, such as a reason or the id of the access granted.'
+                      ),
+                    recipientId: zod
+                      .union([
+                        zod.null(),
+                        zod.uuid().describe('A recipient within one packet.'),
+                      ])
+                      .optional(),
+                    stateHash: zod
+                      .string()
+                      .nullish()
+                      .describe(
+                        'Digest of the documents and field values after this event.'
+                      ),
+                    type: zod
+                      .enum([
+                        'contract.created',
+                        'contract.sent',
+                        'contract.viewed',
+                        'contract.signed_by_recipient',
+                        'contract.completed',
+                        'contract.declined',
+                        'contract.voided',
+                        'contract.expired',
+                        'audit.disclosure_accepted',
+                        'audit.reminder_sent',
+                        'audit.documents_replaced',
+                        'audit.packets_merged',
+                        'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
+                      ])
+                      .describe(
+                        'What happened, for routines and for the audit log.'
+                      ),
+                  })
+                  .describe("One entry of a packet's audit log.")
+              )
+              .describe('Its audit log, oldest first.'),
+            expirationDays: zod
+              .number()
+              .min(
+                listContractPacketChangesResponsePacketsItemExpirationDaysMin
+              )
+              .describe('Days it stays open for signing once sent.'),
+            expiredAt: zod.iso
+              .datetime({})
+              .nullish()
+              .describe('When its expiry was recorded.'),
+            expiresAt: zod.iso
+              .datetime({})
+              .nullish()
+              .describe('When its signing window closes.'),
+            fields: zod
+              .array(
+                zod
+                  .object({
+                    box: zod
+                      .object({
+                        heightPct: zod
+                          .number()
+                          .describe('Height, from 0 to 1.'),
+                        widthPct: zod.number().describe('Width, from 0 to 1.'),
+                        xPct: zod.number().describe('Left edge, from 0 to 1.'),
+                        yPct: zod.number().describe('Top edge, from 0 to 1.'),
+                      })
+                      .describe("A field's box as fractions of its page."),
+                    documentId: zod
+                      .uuid()
+                      .describe('A PDF stored for a packet.'),
+                    id: zod
+                      .uuid()
+                      .describe("A field placed on a packet's document."),
+                    kind: zod
+                      .enum([
+                        'signature',
+                        'initials',
+                        'date_signed',
+                        'full_name',
+                        'email',
+                        'text',
+                        'checkbox',
+                      ])
+                      .describe('What a placed field collects.'),
+                    page: zod
+                      .number()
+                      .min(
+                        listContractPacketChangesResponsePacketsItemFieldsItemPageMin
+                      )
+                      .describe('Zero-based page index within the document.'),
+                    recipientId: zod
+                      .uuid()
+                      .describe('A recipient within one packet.'),
+                    required: zod
+                      .boolean()
+                      .describe('Whether signing waits for it.'),
+                    value: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .union([
+                            zod.boolean().describe("A checkbox's state."),
+                            zod.string().describe('Text.'),
+                          ])
+                          .describe(
+                            "What a signer entered in a field: text, or a checkbox's state. The wire\nshape is the bare value, as the web app's packet model has it."
+                          ),
+                      ])
+                      .optional(),
+                  })
+                  .describe('A field placed on a page for one recipient.')
+              )
+              .describe('The fields placed on its documents.'),
+            id: zod.uuid().describe('A signing packet.'),
+            lastReminderAt: zod.iso
+              .datetime({})
+              .nullish()
+              .describe('When pending signers were last reminded.'),
+            merged: zod
+              .array(
+                zod
+                  .object({
+                    events: zod
+                      .array(
+                        zod
+                          .object({
+                            actor: zod
+                              .string()
+                              .describe(
+                                'Display name of the person or system that caused it.'
+                              ),
+                            at: zod.iso
+                              .datetime({})
+                              .describe('When it happened.'),
+                            hash: zod
+                              .string()
+                              .nullish()
+                              .describe(
+                                'Chained digest of this event and the one before it. Set when sealed.'
+                              ),
+                            id: zod
+                              .uuid()
+                              .describe("One entry of a packet's audit log."),
+                            note: zod
+                              .string()
+                              .nullish()
+                              .describe(
+                                'A detail, such as a reason or the id of the access granted.'
+                              ),
+                            recipientId: zod
+                              .union([
+                                zod.null(),
+                                zod
+                                  .uuid()
+                                  .describe('A recipient within one packet.'),
+                              ])
+                              .optional(),
+                            stateHash: zod
+                              .string()
+                              .nullish()
+                              .describe(
+                                'Digest of the documents and field values after this event.'
+                              ),
+                            type: zod
+                              .enum([
+                                'contract.created',
+                                'contract.sent',
+                                'contract.viewed',
+                                'contract.signed_by_recipient',
+                                'contract.completed',
+                                'contract.declined',
+                                'contract.voided',
+                                'contract.expired',
+                                'audit.disclosure_accepted',
+                                'audit.reminder_sent',
+                                'audit.documents_replaced',
+                                'audit.packets_merged',
+                                'audit.status_overridden',
+                                'audit.link_issued',
+                                'audit.mail_undelivered',
+                              ])
+                              .describe(
+                                'What happened, for routines and for the audit log.'
+                              ),
+                          })
+                          .describe("One entry of a packet's audit log.")
+                      )
+                      .describe('Its audit log.'),
+                    id: zod.uuid().describe('A signing packet.'),
+                    mergedAt: zod.iso
+                      .datetime({})
+                      .describe('When it was merged.'),
+                    recipients: zod
+                      .array(
+                        zod
+                          .object({
+                            id: zod
+                              .uuid()
+                              .describe('A recipient within one packet.'),
+                            name: zod.string().describe('Their name.'),
+                          })
+                          .describe(
+                            'A recipient of a packet that was merged away, kept so its log still reads.'
+                          )
+                      )
+                      .describe('Who its events refer to.'),
+                    title: zod.string().describe('Its title.'),
+                  })
+                  .describe(
+                    'A packet that was merged into another, with the log it had, kept whole.'
+                  )
+              )
+              .optional()
+              .describe('Packets merged into this one, oldest first.'),
+            owner: zod
+              .object({
+                id: zod.string().describe('Their Macro user id.'),
+                name: zod.string().describe('Their display name.'),
+              })
+              .describe('Who a packet belongs to.'),
+            recipients: zod
+              .array(
+                zod
+                  .object({
+                    access: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .object({
+                            issuedAt: zod.iso
+                              .datetime({})
+                              .describe('When it was granted.'),
+                            tokenId: zod
+                              .uuid()
+                              .describe(
+                                'One grant of signing access to a recipient. It is public: the certificate\nnames it. The secrets that open the packet are stored apart, hashed.'
+                              ),
+                          })
+                          .describe(
+                            'An active grant of signing access. A recipient without one cannot open the packet.'
+                          ),
+                      ])
+                      .optional(),
+                    declineReason: zod
+                      .string()
+                      .nullish()
+                      .describe('Why they declined, in their words.'),
+                    declinedAt: zod.iso
+                      .datetime({})
+                      .nullish()
+                      .describe('When they declined.'),
+                    disclosureAcceptedAt: zod.iso
+                      .datetime({})
+                      .nullish()
+                      .describe('When they agreed to sign electronically.'),
+                    email: zod.string().describe('Where their links are sent.'),
+                    id: zod.uuid().describe('A recipient within one packet.'),
+                    initials: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .union([
+                            zod
+                              .object({
+                                kind: zod.enum(['typed']),
+                                style: zod
+                                  .enum(['script-1', 'script-2', 'script-3'])
+                                  .describe(
+                                    'A handwriting face a typed signature is drawn in.'
+                                  ),
+                                text: zod
+                                  .string()
+                                  .describe('The text the signer typed.'),
+                              })
+                              .describe('Typed text drawn in a script face.'),
+                            zod
+                              .object({
+                                dataUrl: zod
+                                  .string()
+                                  .describe(
+                                    'The drawing as an image data URL.'
+                                  ),
+                                kind: zod.enum(['drawn']),
+                              })
+                              .describe('Drawn by hand.'),
+                            zod
+                              .object({
+                                dataUrl: zod
+                                  .string()
+                                  .describe('The image as a data URL.'),
+                                kind: zod.enum(['image']),
+                              })
+                              .describe('An uploaded image.'),
+                          ])
+                          .describe(
+                            'How a recipient chose to render their signature or initials.'
+                          ),
+                      ])
+                      .optional(),
+                    ipAddress: zod
+                      .string()
+                      .nullish()
+                      .describe('The network address they last acted from.'),
+                    isSender: zod
+                      .boolean()
+                      .describe(
+                        'The sender signing their own packet, such as a countersigner.'
+                      ),
+                    name: zod.string().describe('Their name.'),
+                    role: zod
+                      .enum(['signer', 'copy'])
+                      .describe('What a recipient does with the packet.'),
+                    signature: zod
+                      .union([
+                        zod.null(),
+                        zod
+                          .union([
+                            zod
+                              .object({
+                                kind: zod.enum(['typed']),
+                                style: zod
+                                  .enum(['script-1', 'script-2', 'script-3'])
+                                  .describe(
+                                    'A handwriting face a typed signature is drawn in.'
+                                  ),
+                                text: zod
+                                  .string()
+                                  .describe('The text the signer typed.'),
+                              })
+                              .describe('Typed text drawn in a script face.'),
+                            zod
+                              .object({
+                                dataUrl: zod
+                                  .string()
+                                  .describe(
+                                    'The drawing as an image data URL.'
+                                  ),
+                                kind: zod.enum(['drawn']),
+                              })
+                              .describe('Drawn by hand.'),
+                            zod
+                              .object({
+                                dataUrl: zod
+                                  .string()
+                                  .describe('The image as a data URL.'),
+                                kind: zod.enum(['image']),
+                              })
+                              .describe('An uploaded image.'),
+                          ])
+                          .describe(
+                            'How a recipient chose to render their signature or initials.'
+                          ),
+                      ])
+                      .optional(),
+                    signedAt: zod.iso
+                      .datetime({})
+                      .nullish()
+                      .describe('When they signed.'),
+                    userAgent: zod
+                      .string()
+                      .nullish()
+                      .describe('The browser they last acted from.'),
+                    viewedAt: zod.iso
+                      .datetime({})
+                      .nullish()
+                      .describe('When they first opened the packet.'),
+                  })
+                  .describe('Someone a packet is sent to.')
+              )
+              .describe(
+                'Who it goes to. Signers sign in this order when the order is sequential.'
+              ),
+            reminderDays: zod
+              .number()
+              .min(listContractPacketChangesResponsePacketsItemReminderDaysMin)
+              .nullish()
+              .describe('Days between reminders to pending signers, or none.'),
+            sentAt: zod.iso
+              .datetime({})
+              .nullish()
+              .describe('When it was sent.'),
+            signingOrder: zod
+              .enum(['parallel', 'sequential'])
+              .describe(
+                'Parallel invites every signer at once; sequential invites them in list order.'
+              ),
+            statusOverride: zod
+              .union([
+                zod.null(),
+                zod
+                  .object({
+                    at: zod.iso.datetime({}).describe('When.'),
+                    by: zod.string().describe('Display name of who set it.'),
+                    status: zod
+                      .enum(['signed'])
+                      .describe('The status a sender may set by hand.'),
+                    tag: zod
+                      .enum(['offline'])
+                      .describe('Why a status was set by hand.'),
+                  })
+                  .describe(
+                    'A status the sender set by hand, recorded with an audit tag.'
+                  ),
+              ])
+              .optional(),
+            title: zod.string().describe('Its title, as recipients see it.'),
+            voidReason: zod
+              .string()
+              .nullish()
+              .describe('Why the sender voided it.'),
+            voidedAt: zod.iso
+              .datetime({})
+              .nullish()
+              .describe('When the sender voided it.'),
+          })
+          .describe(
+            'A signing packet: documents, the people they go to, and what has happened.'
+          )
+          .and(
+            zod.object({
+              marksElided: zod
+                .boolean()
+                .describe(
+                  'Whether drawn and uploaded signatures were left out.'
+                ),
+            })
+          )
+          .describe(
+            'A packet as a list shows it. Signature images are left out of lists so a\npage of packets stays small; one packet read by its id has them.'
+          )
+      )
+      .describe('The changed packets, oldest change first.'),
+  })
+  .describe("The sender's packets that changed since they last looked.");
+
 export const getContractPacketParams = zod.object({
   packet: zod.uuid().describe('The packet'),
 });
@@ -9601,6 +10151,8 @@ export const getContractPacketResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -9728,6 +10280,8 @@ export const getContractPacketResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -10093,6 +10647,8 @@ export const replaceContractPacketDocumentResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -10220,6 +10776,8 @@ export const replaceContractPacketDocumentResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -10605,6 +11163,8 @@ export const saveContractPacketFieldsResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -10732,6 +11292,8 @@ export const saveContractPacketFieldsResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -11068,6 +11630,8 @@ export const mergeContractPacketsResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -11195,6 +11759,8 @@ export const mergeContractPacketsResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -11540,6 +12106,8 @@ export const remindContractPacketSignersResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -11667,6 +12235,8 @@ export const remindContractPacketSignersResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -11997,6 +12567,8 @@ export const sendContractPacketResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -12124,6 +12696,8 @@ export const sendContractPacketResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -12456,6 +13030,8 @@ export const markContractPacketSignedOfflineResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -12583,6 +13159,8 @@ export const markContractPacketSignedOfflineResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -12919,6 +13497,8 @@ export const voidContractPacketResponse = zod
                 'audit.documents_replaced',
                 'audit.packets_merged',
                 'audit.status_overridden',
+                'audit.link_issued',
+                'audit.mail_undelivered',
               ])
               .describe('What happened, for routines and for the audit log.'),
           })
@@ -13046,6 +13626,8 @@ export const voidContractPacketResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -13407,6 +13989,8 @@ export const getContractSigningSessionResponse = zod
                     'audit.documents_replaced',
                     'audit.packets_merged',
                     'audit.status_overridden',
+                    'audit.link_issued',
+                    'audit.mail_undelivered',
                   ])
                   .describe(
                     'What happened, for routines and for the audit log.'
@@ -13544,6 +14128,8 @@ export const getContractSigningSessionResponse = zod
                             'audit.documents_replaced',
                             'audit.packets_merged',
                             'audit.status_overridden',
+                            'audit.link_issued',
+                            'audit.mail_undelivered',
                           ])
                           .describe(
                             'What happened, for routines and for the audit log.'
@@ -13959,6 +14545,8 @@ export const signContractPacketResponse = zod
                     'audit.documents_replaced',
                     'audit.packets_merged',
                     'audit.status_overridden',
+                    'audit.link_issued',
+                    'audit.mail_undelivered',
                   ])
                   .describe(
                     'What happened, for routines and for the audit log.'
@@ -14096,6 +14684,8 @@ export const signContractPacketResponse = zod
                             'audit.documents_replaced',
                             'audit.packets_merged',
                             'audit.status_overridden',
+                            'audit.link_issued',
+                            'audit.mail_undelivered',
                           ])
                           .describe(
                             'What happened, for routines and for the audit log.'
@@ -14458,6 +15048,8 @@ export const getContractsWorkspaceResponse = zod
                         'audit.documents_replaced',
                         'audit.packets_merged',
                         'audit.status_overridden',
+                        'audit.link_issued',
+                        'audit.mail_undelivered',
                       ])
                       .describe(
                         'What happened, for routines and for the audit log.'
@@ -14603,6 +15195,8 @@ export const getContractsWorkspaceResponse = zod
                                 'audit.documents_replaced',
                                 'audit.packets_merged',
                                 'audit.status_overridden',
+                                'audit.link_issued',
+                                'audit.mail_undelivered',
                               ])
                               .describe(
                                 'What happened, for routines and for the audit log.'
@@ -14859,6 +15453,9 @@ export const getContractsWorkspaceResponse = zod
   .describe('A page of packets, newest first.')
   .and(
     zod.object({
+      asOf: zod.iso
+        .datetime({})
+        .describe('Pass this as `since` to read what changes from now on.'),
       databases: zod
         .array(
           zod
