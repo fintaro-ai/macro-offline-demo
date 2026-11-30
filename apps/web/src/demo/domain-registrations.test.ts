@@ -1,3 +1,5 @@
+import { channelEntity } from './handlers/channels-calls-notifications/entities';
+import { DemoStore } from './store/store';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadDemoDomains } from './handlers';
 import {
@@ -34,6 +36,32 @@ describe('channel and task domain registration', () => {
     const owners = new Set(listDemoRoutes().map((route) => route.owner));
     expect(owners.has('channels-calls-notifications')).toBe(true);
     expect(owners.has('tasks-projects-databases')).toBe(true);
+  });
+
+  it('projects an unnamed DM with the names of its actual participants', async () => {
+    const store = new DemoStore('de');
+    const now = new Date('2026-11-29T12:30:00Z');
+    const world = seedWorld('de', now);
+    await store.load({
+      locale: 'de',
+      version: world.version,
+      seed: () => world,
+      hooks: [],
+    });
+    const viewer = world.session.userId!;
+    const channel = (
+      Object.values(world.tables[COMMS_TABLES.channels]!) as ChannelRow[]
+    ).find(
+      (row) =>
+        row.name === null &&
+        row.channelType === 'direct_message' &&
+        row.participants.some((p) => p.userId === viewer)
+    )!;
+    const entity = channelEntity(store, channel, viewer);
+    const recipient = channel.participants.find((p) => p.userId !== viewer)!;
+    const people = world.tables.people as Record<string, { name: string }>;
+    expect(entity.name).toContain(people[recipient.userId]!.name);
+    expect(entity.name).toEqual(entity.displayName);
   });
 
   it.each(['de', 'en'] as const)(
