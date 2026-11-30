@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT 1\n            FROM \"EmailThreadPermission\" tp\n            JOIN LATERAL (\n                SELECT 1\n                FROM \"ChannelSharePermission\" csp\n                WHERE csp.share_permission_id = tp.\"sharePermissionId\"\n                  AND csp.channel_id = $2\n                OFFSET 0\n            ) matching_grant ON true\n            WHERE macro_try_parse_thread_uuid(tp.\"threadId\") = $1\n              AND macro_try_parse_thread_uuid(tp.\"threadId\") IS NOT NULL\n        ) AS \"exists!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "exists!",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "64d852510f9c2f52c05bd1999111d276565b14c17d8d1c4555d511ee26486499"
+}

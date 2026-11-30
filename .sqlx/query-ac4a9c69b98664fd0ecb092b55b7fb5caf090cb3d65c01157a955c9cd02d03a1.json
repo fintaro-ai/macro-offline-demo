@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE comms_channel_participants participant\n           SET left_at = $2\n           FROM team\n           WHERE participant.user_id = $1 AND participant.left_at IS NULL\n             AND participant.channel_id = team.feedback_channel_id\n           RETURNING participant.channel_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "channel_id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ac4a9c69b98664fd0ecb092b55b7fb5caf090cb3d65c01157a955c9cd02d03a1"
+}

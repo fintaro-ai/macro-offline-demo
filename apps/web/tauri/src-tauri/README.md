@@ -1,0 +1,1062 @@
+# Tauri / Mobile Frontend
+
+This crate wraps the shared web client that lives in `src`. There is a
+single Vite build that runs identically for web, desktop, iOS, and Android — the
+platform is detected at runtime via `getPlatform()` rather than baked into the
+bundle.
+
+## Scoped cache hydration
+
+Contact backfill uses the additive `graphql_cache_hydrate_scoped` command with a
+required account/storage-generation guard. Register it alongside the deployed
+unscoped command; never silently drop the guard for older binaries. JS checks
+projection 5 support, and a missing scoped command must reject without fallback.
+This requires a native rebuild; legacy unscoped callers remain compatible.
+
+Context-aware person search also needs a rebuild for `graphql_cache_people_context`,
+`graphql_cache_people_update`, `graphql_cache_people_search`, and the additive
+`graphql_cache_people_resolve_references` and `graphql_cache_people_read_sql` reads. OTA clients detect
+missing commands as unavailable, never as an empty directory or a successful write.
+These commands keep account/generation admission and ranking inside the shared
+engine lock. The leader publisher and Quick Access reader are implemented.
+Rebuild native code for person policy version 4 before relying on current before-limit
+recipient exclusions and ranked mention/property windows; older policy responses
+use bounded server pages. Reference reads return at most two witnesses per label,
+never a directory, and cannot bind an unowned cache. A missing reference command
+is independently unsupported, not a reason to disable working person search.
+SQL support is independent too: execute in the native Turso cache, return bounded
+final results, and never replace a missing command with server SQL or enumeration.
+Remaining planner/full-list migrations are tracked in the contact design plan.
+
+## Native authentication cookies
+
+The native HTTP plugin stores its cookie jar at `$APPLOCALDATA/.cookies`, which
+resolves to `Library/Application Support/<bundle-identifier>/.cookies` on iOS
+and macOS. Keep credentials out of `$APPCACHE`: iOS may purge that directory
+under storage pressure. The same native jar supplies HTTP and WebSocket cookies;
+this is separate from the WebView's browser storage.
+
+Macro passes `$APPLOCALDATA` to the plugin fork's `init_with_cookie_store_dir`;
+the plugin owns the `.cookies` filename within that directory. Its default
+`init()` still uses the cache directory. Macro deliberately does not migrate
+the old cache file, so the first launch after this native update requires
+sign-in again. Cookie expiry, refresh, and write behavior are unchanged. This
+requires a native app release; an OTA frontend bundle cannot relocate the jar.
+
+## Native HTTP connections
+
+Service requests from the native apps go through the HTTP plugin
+(`src/lib/core/util/platformFetch.ts`), not the WebView. The plugin fork keeps
+one client for them, so requests to a host share its connections. A client per
+request gives every request its own TCP and TLS handshake, which on a slow
+mobile network is most of the time the request takes.
+
+Keep the plugin's `gzip` feature on: the services compress a response only for
+a client that asks. The feature belongs to `reqwest`, so it also applies to the
+app's other native clients (the bundle updater, the desktop updater, uploads).
+A decoded response has no `Content-Length`, which is the one thing a web bundle
+can see of this.
+
+A connection kept from before a mobile app was suspended can be dead without
+either end knowing, and a request sent on it hangs. The mobile resume handler in
+`src/lib.rs` therefore calls `Http::reset_connections`; call it from any new
+path that learns the network changed. The plugin drops them itself when the
+machine slept ten seconds or more since the last request, which covers a
+desktop machine waking. Nothing does it for a network change with the machine
+awake (the network status plugin reports only online and offline). A
+connection that dies silently is then noticed by the plugin's HTTP/2 probe: a
+request that hears nothing for five seconds probes, and the connection is
+dropped after twenty more without an answer. The wait is that long because the
+answer queues behind data in flight, and a shorter one drops connections that
+are slow, not dead. An HTTP/1.1 connection, such as one to file storage, has no
+probe and waits for TCP to give up. All of this needs a native app release.
+
+Requests on a shared connection share its flow control, so a response body the
+page neither reads nor cancels holds data against the others until it is read
+or released. The plugin gives a connection a window far larger than a few
+abandoned bodies can fill, but not an unlimited one; read or cancel every body
+you fetch.
+
+## OTA bundle storage
+
+Both mobile platforms can delete cache files when storage runs low, and they can
+take some of a bundle's files while leaving the rest. On iOS the bundle updater
+therefore stores downloads and their persistence markers in
+`Library/Application Support/<bundle-identifier>/bundle-updates`, not the
+purgeable `Library/Caches` directory, excluded from backup because the server
+can supply the bundles again. On Android it stores them in the app's data
+directory (`/data/data/<package>/bundle-updates`), not its cache directory;
+the manifest's backup rules already exclude app data from backups. On both, the
+updater deliberately ignores legacy cache contents: the first launch uses
+embedded assets and checks for a fresh download. Desktop platforms retain their
+existing cache location. A storage change requires a native app release.
+
+Each extraction also writes a completion record beside the bundle directory
+(`<n>.complete`) that lists every extracted file and its size, except the
+downloaded archive. Before startup serves a saved or completed bundle, and
+before a download is reused, the updater checks that every listed file is still
+there at that size; otherwise it falls back to the embedded bundle (rejection
+`files_missing`) and downloads again. Without this check, a bundle that lost a
+startup chunk still has its `index.html`, so the document loads, its scripts
+404, and the app shows a blank screen with no telemetry. Records written before
+the file list hold only the bundle build and are trusted as before.
+
+## File saving and sharing
+
+The optional `file_export_plugin` registers iOS save/share commands. The web
+client stages original bytes in bounded chunks, then UIKit opens the system
+save picker or share sheet without an intermediate Macro dialog. Android uses
+its existing `android_mobile_plugin` export commands. Older iOS installations
+retain Web Share until the next native release; see
+[the bridge guide](../file_export_plugin/AGENTS.md).
+
+## Desktop pasted files
+
+The Tauri HTTP plugin copies an upload body into the renderer, so a large
+pasted file (a video copied in Finder) crashed the desktop app. A desktop
+paste carrying a file of 16 MB or more calls `stage_desktop_pasteboard_files`
+(`src/desktop/pasteboard.rs`): on macOS it reads the pasteboard's file URLs,
+clones each file into the pasteboard staging directory, and hashes it, as the
+iOS pasteboard plugin stages images. The web client tags the pasted `File`s
+with the staged token, keeps them for local previews, and uploads through
+`upload_staged_file_to_presigned_url`. Other desktop platforms stage nothing
+and keep the browser upload. This needs a desktop native release.
+
+## macOS app menu and Cmd+W
+
+`src/desktop/app_menu.rs` replaces Tauri's default macOS menu with a copy whose
+File menu has **Close Tab** (Cmd+W) instead of Close Window. The menu claims
+Cmd+W before the page sees the key, so the item emits `desktop-close-tab` to the
+focused window, and `useCloseTabShortcut` (`components/app/tab-layout`) closes
+the active desktop tab, or the window when no other tab is open or tabs are off.
+Window > Close Window has no shortcut; the title bar's close button is unchanged.
+When the key window isn't a Tauri window (a popup wry opened, Web Inspector),
+both items close it natively. Until the frontend mounts its listener (a blank
+or crashed webview), Cmd+W does nothing; the close button still works.
+The frontend's window close needs `core:window:allow-close` in
+`capabilities/desktop.json`. Both the WKWebView and Chromium builds use this
+menu; Linux and Windows have no app menu and no desktop tabs. The menu is a
+native change: it ships with the next desktop release.
+
+## Desktop app icons
+
+Only desktop icons carry the ALPHA badge; iOS and Android icons are unbadged.
+The macOS icon uses the badged artwork in the Icon Composer source
+`icons/macos/Macro.icon`; this artwork is no longer copied from iOS. The macOS-only
+Tauri configuration bundles its compiled `Assets.car` and `Macro.icns`, and
+declares the icon names in the hand-maintained `icons/macos/Info.plist`, which
+the script below does not overwrite. Tahoe uses the icon
+composition; older macOS uses the generated fallback. The artwork has no
+baked-in rounded tile or transparent border for macOS to place inside another
+enclosure.
+
+After changing the macOS artwork or composition, regenerate with Xcode 26.2:
+
+```sh
+bash icons/macos/regenerate.sh
+```
+
+The Linux and Windows icons composite the badge from that artwork onto the
+unbadged tile in `icons/app-icon.png`. Regenerate them after either changes:
+
+```sh
+bash icons/regenerate.sh
+```
+
+Commit the source and generated files together. They are checked in so desktop
+release builds do not need Icon Composer. Verify Finder and Dock rendering at
+both 1× and 2× display scale on Tahoe, and on a pre-Tahoe Mac.
+
+## Diagnosing unexpected WebView reloads
+
+Each frontend startup emits `native_webview_started` to PostHog and a
+`native.webview.start` OTel span. The event records the loaded HTML bundle build,
+native version and launch ID, and navigation type. Native diagnostics retain
+WebContent termination counts/timestamps and bundle-update reload dispatch
+counts/last source across WebView replacements. Compare counters within the same
+native launch: an increased termination count identifies web content process
+recovery; an increased updater count identifies an app-requested update reload
+attempt.
+Dispatch does not prove the JavaScript reload completed. A new native launch ID
+means the host process restarted. Missing counters on an older binary mean
+unknown, not zero. The properties are also attached to subsequent PostHog events.
+Termination reporting is available on iOS and macOS, including Chromium macOS.
+Other platforms mark it unavailable and omit termination counts/timestamps even
+when the native snapshot includes an unused zero-valued counter.
+
+The Apple termination callback preserves Tauri's default reload behavior and adds
+the native evidence before reloading. It does not establish why the web content
+process terminated (for example, memory pressure versus a crash); on Chromium
+macOS a renderer crash also leaves a [native crash report](#native-crash-reports)
+with the same timestamp. Native counters
+require a full app release, while the frontend remains compatible with older
+binaries.
+
+Each native launch also records how the bundle updater chose its bundle, and
+every document in the launch reports it on `native_webview_started`:
+`native_bundle_startup_selection` (`saved_ota`, `completed_download`, or
+`embedded`), `native_bundle_startup_saved_selection` (what the saved selection
+held: `none`, `unreadable`, `embedded`, or `ota`),
+`native_bundle_startup_rejection` (which check a saved OTA bundle failed),
+`native_bundle_startup_read_error` (the I/O error kind, such as `NotFound` or
+`PermissionDenied`), and `native_bundle_startup_dirs_found` /
+`native_bundle_startup_dirs_removed` (numbered bundle directories before and
+after startup cleanup), and `native_bundle_startup_check_ms` (time spent
+checking a saved OTA bundle, including its file list). A user who was on an OTA
+bundle and starts a new launch on the embedded one without a reload dispatch
+lost it at startup: `none` with no directories means bundle storage was
+emptied, `unreadable` means the files were there but could not be read, and a
+rejection names the failed check (`files_missing`: a listed file was gone or
+had changed size). On iOS and Android, the first launch of the release that
+moved bundles out of the cache directory also reports `none`, because it
+ignores the old location. An older
+release's embedded bundle predates these fields, but the record lives for the
+whole launch, so the document an update reload brings up reports it. Missing
+fields mean an older binary or a build with automatic updates disabled.
+
+An update reload normally lands while the page is hidden, which is harmless for
+a list and fatal for anything the page is waiting on. A native auth sheet is the
+sharp case: leaving the app for a sign-in code hides the page, the reload drops
+the JavaScript awaiting the sheet, and the finished sign-in has nowhere to go.
+Returning from the sheet foregrounds the app, so a reload that lands while the
+session code is still being redeemed, before the login hint is down, loses the
+sign-in just the same. The new document never checks identity and shows sign-in
+over the session in the native cookie jar.
+`holdAutomaticReload` covers this work on the page and sends
+`set_bundle_reload_hold` here, because the mobile foreground handler applies a
+completed bundle without asking the page. `apply_update` then answers `Held` and
+the bundle stays pending until the next hide or foreground after the release.
+Each document sends its hold state on mount, so a hold whose owner died cannot
+block updates until the next launch. Desktop has no foreground handler to hold
+and does not call the command. Mobile requires it. The iOS floor reaches a
+binary that has it; the Android floor does not yet. Android binaries without
+the command still apply bundles over a pending sign-in, and their embedded
+bundle predates the page-side hold, so a fresh install's first sign-in stays
+exposed until a newer native release.
+
+`frontend_instance_id` is generated once per document and attached to every
+PostHog event (including automatic exceptions/pageviews) and OTel resource.
+`native_instance_id` joins both systems to the host launch. A new frontend ID
+with the same native ID establishes a document replacement; SPA navigation
+keeps both. OTel export still obeys the existing browser telemetry gate.
+
+Frontend reloads go through `reloadApp(reason)`: automatic cache replacement,
+accepted update, failed-load recovery, user recovery, or logout. It saves a
+one-shot session-storage marker and asks native to record the request before
+reloading, waiting at most 250ms for user-requested reloads. Automatic idle
+reloads keep their synchronous timing and send native evidence best effort.
+An individual diagnostic IPC timeout stops waiting for that event; three
+cumulative timeouts disable further writes for the document. Timed-out requests
+remain charged against the 32-request budget because the native invocation may
+still be pending.
+A native command rejection disables writes immediately. Logout cleanup can
+bypass the budget, with the same 250ms wait limit.
+The next native startup reports
+`requested_reload_*`; stale markers older than 30 minutes are discarded. Native
+bundle reload dispatches have their own `native_bundle_reload_last_id` and
+`native_bundle_reload_last_dispatch_ms`. These are evidence of intent/dispatch,
+not proof of the cause of a termination.
+
+New binaries retain 128 diagnostic events and a separate latest frontend
+heartbeat in native memory. Events
+cover native foreground/background, WebContent termination, iOS memory warnings,
+frontend visibility/connectivity, explicit reload requests, and pane
+navigations. Keep reload diagnostics at document/native lifecycle boundaries and
+pane navigation; UI mount state and streamed text changes do not establish a
+reload cause and should not generate native IPC.
+The schema accepts no message text, URLs, or content identifiers.
+
+The last split-router middleware records `navigated` when a pane starts
+navigating, before its destination loads: the navigation cause, the destination
+and previous route ids, and the claimed entity type (`channel`, `md`, `agent`, …)
+when the route claims an entity by UUID. Native rejects anything but code-defined
+names, and the frontend drops a value it would reject, since a rejected command
+disables diagnostics for the document. The entity's id is deliberately absent;
+the restored URL on `native_webview_started` usually carries it. Each navigation
+in the native app also flushes queued OTel spans, so the work leading up to an
+open is exported before a termination while it loads.
+
+From this buffer, `native_webview_started` names the replaced document's last
+navigation: `previous_document_last_route`, `previous_document_last_from_route`,
+`previous_document_last_entity_type`, `previous_document_last_navigation_cause`,
+and `previous_document_last_navigation_at_ms`, plus
+`previous_document_last_memory_warning_at_ms` for its last iOS memory warning.
+Compare those timestamps with `native_last_termination_ms`. They need the same
+recovery lease as replay below. The other `previous_document_*` fields come from
+the session-storage [frontend checkpoint](../../docs/native-reload-diagnostics.md),
+which also covers older binaries but records counts, not routes.
+Heartbeats record visibility and connectivity every five seconds while visible
+and at visibility transitions; background throttling is expected. They provide
+a last-known responsive timestamp, not proof of a hang or its cause.
+Heartbeats cannot evict history. Logout clears history and rejects late callbacks.
+Recovery also requires a session-storage lease matching the previous document;
+logout deletes it before awaiting native IPC. A missing/blocked lease suppresses
+replay, so even a failed native clear cannot export the previous account's history.
+
+After replacement, `native_diagnostic_recovered` PostHog events and
+`native.diagnostic.recovered` OTel samples report the buffered evidence.
+`source_frontend_instance_id` identifies the old document,
+`recovered_by_frontend_instance_id` the uploader, and
+`native_event_timestamp_ms` the original observation time. OTel samples use that
+original timestamp; PostHog captures recovery now and retains the observation
+timestamp as a property. Session storage avoids repeated exports; stable
+`native_event_id` values permit deduplication if storage is lost. Export is best
+effort, not a server-acknowledged delivery queue. The buffer survives WebContent
+replacement but not host termination, and a full ring reports dropped events.
+
+UIKit memory warnings support a memory-pressure hypothesis but are not a WebKit
+kill reason. No warning does not rule out memory-related termination. Native
+history and memory warnings require a rebuilt app; older binaries report
+unavailable coverage and receive no periodic diagnostic commands. These additions
+are optional and do not raise the minimum native build for OTA bundles.
+
+The new wire types are generated from Rust (Specta is a dev dependency). After
+editing the contract, run from the repository root with the development native
+environment configured:
+
+```sh
+UPDATE_NATIVE_DIAGNOSTIC_TYPES=1 cargo test --manifest-path apps/web/tauri/Cargo.toml --locked -p app -p macro_bundle_updater_plugin --lib --no-default-features diagnostic_wire_types
+```
+
+The same tests without that environment variable check for drift.
+
+## Native crash reports
+
+The desktop app reports its own crashes to PostHog as `$exception`, next to
+JavaScript errors, from the next webview start. Nothing goes to another
+service, and no crash memory leaves the machine
+(`src/crash_reports.rs`, `../../src/observability/native-crashes.ts`).
+
+- **Rust panics** (macOS and Linux): the panic hook writes the message, panic
+  location, thread name and backtrace to
+  `<app data>/crash-reports/panic-<uuid>.json` before the default hook runs.
+  The message is scrubbed first: the user's home directory and login name,
+  quoted values, backtick spans other than std's own (`Result::unwrap()`),
+  paths, URL paths, IP addresses, email addresses, credentials (`Bearer …`,
+  `password: …`, `token=…`, long random tokens) and long numbers are
+  replaced. Release builds carry no debug info, so frames have function
+  names but no files or lines. A panic on the main
+  thread is `fatal`; on another thread the app usually survives, so `error`.
+- **Chromium crashes** (macOS): `../desktop-cef/crash_reporter.cfg`, bundled
+  as `Contents/Resources/crash_reporter.cfg`, turns on CEF's Crashpad for the
+  app's own process and every helper (renderer, GPU, network, utility). It
+  names no `ServerURL`, so nothing is uploaded; the CEF fork also refuses the
+  `CEF_CRASH_REPORTER_SERVER_URL` override in release builds. Dumps land in
+  CEF's root cache path, which is also its Crashpad database:
+  `~/Library/Caches/com.macro.app.prod/cef/pending/<uuid>.dmp`. The app reads
+  only a signature from each (the `minidump` crate): Chromium's `ptype`, the
+  OS exception, and the crashing instruction as module file name, offset and
+  Mach-O UUID. The dump is deleted once its signature is sent. Crashes of the
+  app's own process still go to the macOS crash reporter as well
+  (`BrowserCrashForwardingEnabled`). A main-thread panic aborts the process and
+  also leaves a dump; that dump is deleted with the panic report instead of
+  being sent as a second crash.
+- Linux has no Chromium, so a crash of the WebKitGTK web process or a native
+  crash of the app (not a panic) is not reported.
+
+`take_native_crash_reports` offers each report once per process, at most ten
+at a time, oldest first. The frontend sends each at once, with the crash's
+time as the event timestamp and the report's UUID as the event uuid, and acks
+the ones PostHog accepted 15 seconds later; the native app then deletes their
+files. A report not yet acked (the app crashed again, or quit) returns at the
+next launch, and PostHog drops the resent copy. Delivery is best effort: the
+ack doesn't wait for PostHog's answer, so a report sent during a PostHog outage
+longer than that may be lost. The Vite dev server and builds without
+`VITE_POSTHOG_API_KEY` never start PostHog, so they leave reports on disk. A renderer
+crash is reported by the document that replaces it, without a relaunch.
+
+PostHog properties: `native_crash_kind` (`panic` or `native`),
+`native_crash_process_type` (`main` for the app's own process),
+`native_crash_version` and `native_crash_build_time_ms` of the build that
+crashed (from `crash-reports/launches.json`, so a crash before an update is
+not blamed on the update), `native_crash_os_version`, `native_crash_arch`,
+`native_crash_timestamp_ms`, and for panics `native_crash_thread` and
+`native_crash_location`, for dumps `native_crash_exception`,
+`native_crash_module` and `native_crash_module_offset`. The event's own
+`native_version` is the build that reported it. Dumps are grouped by
+`$exception_fingerprint` (process type, exception, module and offset) and
+carry `$debug_images`, so PostHog could resolve the frame if symbols for that
+build were uploaded; the release keeps no dSYMs and the codec CEF build has
+`symbol_level=0`, so for now resolve offsets by hand against the same build.
+A crash reported after the user switched accounts goes to the current
+person; the signature holds no account data.
+
+To try it, crash a renderer from DevTools with `chrome://crash` in the
+desktop-cef dev build (`../desktop-cef/AGENTS.md`), or panic in a command. A
+dev build against the Vite server only writes the report (check the files
+above). To see it reach PostHog, run a production frontend build made with
+`VITE_POSTHOG_API_KEY` set; its next webview start sends the report. The wire types are generated with the
+diagnostic types (above).
+
+## Linux rendering diagnostics
+
+The app leaves WebKitGTK hardware acceleration and DMABUF negotiation at their
+platform defaults. WebKit's default hardware acceleration policy is `ALWAYS`,
+subject to system support; an available GPU, compatible driver, display server,
+and WebKitGTK build determine the actual rendering path. See the upstream
+[hardware policy](https://webkitgtk.org/reference/webkit2gtk/stable/property.Settings.hardware-acceleration-policy.html)
+and [graphics architecture](https://docs.webkit.org/Ports/WebKitGTK%20and%20WPE%20WebKit/Graphics.html).
+
+Distinguish software-only test machines from GPU-equipped desktops. Check device
+access (`/dev/dri`), the actual EGL renderer in the app's runtime environment,
+and driver/display compatibility. A masked JavaScript WebGL renderer string is
+not reliable hardware evidence. Do not globally disable compositing or DMABUF as
+a performance workaround: that can force more painting onto the CPU. Continuous
+status animations must stay inexpensive on software compositing too.
+
+Run native performance investigations, including all WebKit child processes,
+in the memory-capped scope from the
+[running guide](../../../../docs/development/running-locally.md).
+
+## Running in development
+
+```sh
+# Linux and Windows desktop shell (from this directory)
+cargo tauri dev
+
+# macOS desktop shell (from ../desktop-cef, using the macro-cef cargo-tauri CLI)
+RUSTUP_TOOLCHAIN=1.95.0 cargo-tauri dev
+
+# iOS simulator
+cargo tauri ios dev
+
+# Android emulator
+cargo tauri android dev
+```
+
+The `beforeDevCommand` is `just dev-tauri`, which runs `bun run dev` against the
+single `vite.config.ts`.
+
+You can override the dev server host for devices/emulators by exporting
+`TAURI_DEV_HOST` before running `cargo tauri …`.
+
+From `apps/web`, use `just ios-dev` (or `PORT=3001 just ios-dev`) to open Xcode
+with the native toolchain configured. It prepares WASM with the original shell
+environment, then uses the same Xcode compiler/linker setup as `just ios-build`.
+This also applies to macOS build scripts and proc macros compiled for the host;
+mixing Nix's linker with Xcode's SDK can fail with `library not found for -liconv`.
+Tauri starts and manages the Vite server after preparation. Keep `just ios-dev`
+running while building in Xcode, and restart it after changing these scripts.
+
+Default native logging keeps Turso at `warn`, including Debug builds: its
+per-record/page debug spans are expensive through iOS OS activity logging.
+Application and Tao debug logs remain enabled in Debug builds. An explicit
+`RUST_LOG` still overrides the defaults; opt into Turso debug logs only for a
+focused diagnostic, not startup/performance measurements. Persistent-cache startup
+and explicit integrity checks are described in the
+[cache guide](../../../../crates/client/README.md#startup-and-integrity-checks).
+
+The native workspace also optimizes the `turso_core` dependency in Debug builds
+and disables only that dependency's internal debug assertions. Its per-cell B-tree
+validation otherwise makes large read-only filter queries unrepresentative of
+release execution. The app and cache adapters remain debuggable, and their schema,
+codec, scope, and queued-write validation is unchanged. Root-workspace storage tests
+still exercise the ordinary Debug VM; native integration tests exercise this
+optimized dependency profile.
+
+## iOS 27 scene lifecycle
+
+Apps built with the iOS 27 SDK must use the scene lifecycle. Keep the
+`UIApplicationSceneManifest` in `Info.ios.plist`,
+`gen/apple/app_iOS/Info.plist`, and `gen/apple/project.yml` in sync:
+
+- The fork at `957785f5` uses Tao 0.37, which enables the scene lifecycle from
+  the manifest independently of multi-window support. Keep
+  `UIApplicationSupportsMultipleScenes` false to retain Macro's single-window
+  behavior on both iPhone and iPad.
+- Declare `TaoScene` under
+  `UISceneConfigurations.UIWindowSceneSessionRoleApplication`.
+- Tao registers the delegate dynamically; do not add a separate Swift delegate.
+- Mobile foreground handling uses `RunEvent::WindowEvent` containing
+  `WindowEvent::Resumed`, not top-level `RunEvent::Resumed` or `Focused(true)`.
+  This preserves bundle-update retries on resume without triggering them for
+  ordinary focus changes. The event variant and handler are gated to mobile.
+
+The Tao patch in `../Cargo.toml` pins `macro-inc/tao` at `6cbc7628`. It backports
+[tao#1257](https://github.com/tauri-apps/tao/pull/1257), including the review's
+nullable-accessor fix: cold-start URL contexts and browsing-web activities
+are forwarded through the same `Opened` event path as warm links. Nil launch
+options are treated as an ordinary launch, not a panic. Macro's existing
+frontend-ready buffer handles early delivery; no extra navigation path is needed.
+
+Normal startup and cold/warm custom-scheme links were exercised on iOS 27;
+logs showed one event per tested link. Universal-link extraction/filtering is
+covered by simulator-executed Tao tests. Signed associated-domain delivery,
+physical devices, iOS 26, and share-sheet flows still need end-to-end testing.
+See the fork's [FORK.md](https://github.com/macro-inc/tao/blob/6cbc7628f91db2c5ce588719bf8ba6f2dd6fc1c8/FORK.md)
+for provenance and verification. Remove the patch once a compatible Tao release
+includes both the cold-start fix and nil handling.
+
+The app and both extensions now require **iOS 15 or later**, matching Xcode
+27's minimum supported deployment target. This drops iOS 14 support. The Tauri
+configuration, XcodeGen source, and generated debug/release build settings all
+use 15.0; no command-line deployment-target override is needed.
+
+The resolved `swift-rs` 1.0.8 supports Xcode 27's SwiftPM; the previous
+`--build-system native` workaround is no longer needed. It needs
+`llvm-objcopy` from the toolchain's `llvm-tools` component to export the
+plugins' `@_cdecl` symbols, which Xcode 27 builds as local; without it, it
+only warns and the app library fails to link with undefined `init_plugin_*`
+symbols. The Nix dev shell includes the component on macOS; outside Nix, run
+`rustup component add llvm-tools`. Tauri CLI 2.11.4 still
+mistakes simulators returned by `devicectl` for physical devices. Use
+`cargo tauri ios dev --open` and build the simulator destination with Xcode.
+Use Xcode's tools rather than Nix's Apple SDK/linker for native builds.
+
+Checked-in configuration tests and the normal/cold/warm/resume simulator smoke
+runner are documented in [iOS verification](../../tests/native/ios/README.md).
+That guide also records the remaining release checks and a separate legacy
+document-rendering finding; passing the smoke test is not full iOS 26/27 parity.
+
+## Building bundles
+
+```sh
+# macOS desktop bundle (Chromium; from the repository root)
+nix build --option sandbox false .#tauri-desktop-cef-app
+
+# Linux and Windows desktop bundles (system webview; from this directory)
+cargo tauri build
+
+# iOS / Android release artifacts
+cargo tauri ios build
+cargo tauri android build
+```
+
+The `beforeBuildCommand` is `just build-tauri`, which runs `bun run build` and
+emits the frontend into `dist`. Tauri then packages that output
+according to `tauri.conf.json`. Tauri embeds every file in `dist`, so
+`build-tauri` (and `build-tauri-dev`) delete the source maps first; the OTA
+archive leaves them out too. The macOS release DMG builds its frontend in Nix
+and still embeds them. PostHog exception frames from native apps are rewritten
+to the public web copies (`rewriteNativeFrameUrls` in
+`src/lib/analytics/exceptionList.ts`); they resolve while that build's chunks
+are still published. Web Inspector on a native build shows minified code and a
+failed source map load.
+
+Videos are left out the same way, including from the Nix desktop frontend:
+Vite writes them to `dist/web-hosted/`, every native bundle deletes that
+directory, and the apps stream them from the web deploy through `webHostedUrl`
+(see [videos in native bundles](../../AGENTS.md#videos-stay-out-of-native-bundles)).
+
+### Self-hosted desktop builds
+
+A desktop build for a self-hosted deployment points at that deployment's
+single proxy origin instead of Macro's hosts:
+
+- Build the frontend with `MODE=development VITE_LOCAL_SERVERS=ALL`,
+  `VITE_LOCAL_BACKEND_ORIGIN=<origin>`, `VITE_APP_ORIGIN=<origin>` (app links
+  and `getWebOrigin`), and `VITE_SSO_IDP_NAME=<idp>` when login goes through
+  one identity provider. Then run the `package-dist` and `remove-sidecar` steps
+  from `just build-tauri`.
+- Build the shell with `MACRO_APP_ORIGIN=<origin>` in the environment. It
+  replaces the web origin and auth service URL, adds the host to the app-link
+  hosts, and grants the HTTP plugin `<origin>/*` at startup.
+- Pass `--no-default-features` so the shell does not fetch Macro's updates,
+  and an empty `beforeBuildCommand` so Tauri packages the prebuilt `dist`.
+
+From `apps/web`, use `just ios-build` for a release build or
+`just ios-build --no-update` to disable automatic bundle updates.
+`just ios-build-no-update` remains a compatibility alias. Both modes use
+`VITE_POSTHOG_API_KEY` from the environment, fetching it from
+Doppler `web-release/prd` if it is unset or empty. Install the Doppler CLI and
+authenticate with read access to that config, or supply the variable explicitly.
+An unavailable or empty key stops the build before frontend compilation.
+
+Both modes build the frontend with the current shell's toolchain, then select
+Xcode's compiler, linker, and tools for the native build and the opened Xcode
+session. This avoids Nix's macOS compiler wrapper injecting
+`-mmacos-version-min` into an iOS build.
+The system `xcode-select` selection is used unless `DEVELOPER_DIR` explicitly
+selects an Xcode installation. Keep the recipe running while building in Xcode
+so Tauri's options server can supply the build configuration and tool paths.
+The native build keeps the selected Rust toolchain and forwards its compiler
+to Xcode. Both device and simulator targets are declared in the root
+`rust-toolchain.toml`, which also defines Nix's pinned Fenix toolchain. Re-enter
+`nix develop` after pulling target changes; Nix's `rustup` shim cannot install
+targets into an existing shell. The launcher fails early if the device standard
+library is missing. These are local Xcode build recipes; reproducible release
+builds also require a pinned Xcode/SDK environment.
+
+The iOS recipes and Xcode's Rust build phase both set `TMPDIR` to macOS's
+per-user temporary directory (`getconf DARWIN_USER_TEMP_DIR`). Tauri CLI finds
+its options server there before restoring the build environment. Inheriting
+Nix's shell-specific `TMPDIR` can leave Xcode connecting to a stale server after
+restarting `nix develop`, even while the new CLI process is running. Keep the
+build phase in `gen/apple/project.yml` and the generated project in sync.
+For direct `cargo tauri ios` invocations from Nix, first run
+`export TMPDIR="$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)"` as well.
+
+The Rust library emits `staticlib` for iOS and `cdylib` for Android. Cargo emits
+both outputs on iOS, but Xcode links only the static archive into the app.
+CallKit's Swift package is part of Xcode's dependency graph, so `build.rs` permits
+its initializer to remain unresolved only in the unused iOS dylib. The final
+Xcode app link must still resolve `init_plugin_call_kit` from the Swift package.
+Do not remove Android's `cdylib` output or disable undefined-symbol checking
+globally to work around an iOS link failure.
+
+GraphQL schema SDL is loaded from the frontend bundle through
+`graphql_cache_init_with_schema`; the cache engine and Turso remain native.
+Set `MIN_NATIVE_BUILD` to the first native release containing this command before
+shipping the corresponding OTA bundle. See [runtime schema behavior](../../../../crates/client/README.md#runtime-graphql-schema)
+for compatible additions, queued work, and rollback behavior.
+
+GraphQL hydration checkpoints require the native
+`graphql_cache_current_storage_generation` command. When shipping this frontend
+through the bundle updater, set `MIN_NATIVE_BUILD_ANDROID` to the first Android
+versionCode that implements the command and `MIN_NATIVE_BUILD_IOS` to the first
+iOS CFBundleVersion that implements it. Set both together: build numbers are
+independent. Production builds (`just build-prod`) read both from
+`apps/web/min-native-build.json`; `just ios-bump` raises the iOS one (see
+`apps/web/docs/ios-releases.md`) and `just android-bump` the Android one (see
+`docs/development/android.md`). The schema 3 manifest carries
+`minNativeBuilds: { android, ios }`;
+the endpoint returns the requesting platform's minimum in its existing response.
+The updater checks that minimum during extraction, restore, and application.
+Old schema 2 updaters reject schema 3 and continue using their existing bundle.
+Android cannot receive legacy schema 2 updates because their shared minimum
+cannot establish Android compatibility. `MIN_NATIVE_BUILD` remains supported
+for iOS/desktop-only schema 2 releases.
+
+Desktop reads `minNativeBuild` (`MIN_NATIVE_BUILD`) from schema 3 manifests too.
+Its release numbers come from hand-typed tags, so they never gate updater
+capabilities: each check sends `manifest_schema`, the newest manifest schema the
+updater reads, and the endpoint offers desktop no bundle with a newer schema.
+Desktop updaters that predate the parameter reject schema 3 after downloading
+it, so they keep their bundle until a native update.
+
+Every new native command used by shared JS must raise the corresponding
+platform minimum to a binary that implements it. Optional reachability falls
+back to browser connectivity if an older native binary lacks the command.
+Deploy the updated native_app_service before publishing schema 3 archives;
+an old server returns the legacy minimum and the client rejects the mismatch.
+Never lower a minimum to force an incompatible update to apply.
+
+macOS notification delivery requires `send_macos_notification`, which uses
+UserNotifications for both authorization and delivery. Ship a full macOS native
+release containing this command; a frontend-only update cannot repair the legacy
+sender. Before publishing this frontend in a desktop OTA archive, set
+`MIN_NATIVE_BUILD` to the first native release containing the command. Older
+binaries show an update-required notice instead of falling back to the legacy
+notification API, which macOS rejects after UserNotifications has been used.
+
+macOS notification activation additionally requires the retained
+UserNotifications response delegate, installed before the event loop starts.
+`send_macos_notification` embeds the optional `notificationId` in each unique
+request identifier. A click restores/focuses the main window and sends the
+destination through the existing buffered deep-link bridge. The frontend queues
+it until notification navigation is ready, including on cold launch. Dismissal
+does not navigate. Ship this native change with the frontend and raise the macOS
+`MIN_NATIVE_BUILD` to that release before publishing an OTA archive; older native
+builds ignore the added ID and cannot navigate. Previously delivered alerts have
+no destination to recover. Verify the [notification walkthrough](../../../../docs/agent-guide/notifications.md)
+in an installed macOS bundle before release.
+
+`send_macos_notification` also takes an optional `subtitle` (the conversation),
+`threadId` (stacks a conversation's alerts), and `sender` (`id`, `name`,
+`avatarUrl`). A sender makes it a communication notification, as on iOS: the
+downloaded avatar replaces the app icon and group conversations show their name.
+The new arguments are optional, so older frontends and native builds keep
+working together. macOS honors this only for an app signed with the restricted
+`com.apple.developer.usernotifications.communication` entitlement and
+`INSendMessageIntent` in `NSUserActivityTypes`; local and ad-hoc builds show the
+plain title and subtitle. A Developer ID build carries the entitlement only with
+an embedded provisioning profile, so the release workflow requires the
+`MACOS_DEVELOPER_ID_PROVISIONING_PROFILE_BASE64` secret next to the certificate.
+Create it in the Apple Developer portal: enable **Communication Notifications**
+on the `com.macro.app.prod` App ID, create a **Developer ID** macOS provisioning
+profile for that App ID and the certificate, and store the base64 profile as the
+secret. The DMG build fails if the profile is missing or does not grant the
+entitlement to the bundle identifier; renew the secret when the profile expires.
+
+Linux notification activation requires `send_linux_notification` and
+`close_linux_notification`. Ship a full native AppImage containing these commands;
+a frontend-only update cannot add clickable system notifications. Before publishing
+this frontend as a desktop OTA archive, raise `MIN_NATIVE_BUILD` to that release.
+Older Linux binaries show an update-required error rather than silently sending
+notifications that cannot be activated. The native sender retains the D-Bus
+connection, advertises the default Open action, and forwards activation tokens to
+GTK before the existing frontend notification callback navigates. Dismissal never
+navigates. This supports the running app, not relaunch after the process exits.
+
+Extraction writes a sibling `<directory>.complete` record only after checksum,
+extraction, manifest, and entrypoint validation succeed. Directories without a
+matching completion record cannot be reused or restored. Previously cached OTA
+bundles lack this record and fall back to embedded assets on the first native
+upgrade; a compatible update can then be downloaded again.
+
+Durable email-draft recovery additionally requires
+`graphql_cache_inspect_mutations` and queued `client_metadata` support. Set
+`MIN_NATIVE_BUILD` to the first full native build containing both before publishing
+this frontend as an OTA bundle. The frontend probes this command before claiming
+or enqueueing mutations. An older binary uses the existing uncached fallback and
+shows an update-required notice; its existing mutation queue stays intact until
+the user installs the native update.
+
+## Desktop background mode and notifications (macOS, Linux)
+
+Desktop system banners exist only while the process runs and its socket is
+connected. Background mode keeps it running:
+
+- **Tray.** Closing the window hides Macro in the tray (tray menu: Open, Quit).
+  On by default; the switch is in Settings > Notifications. Quit calls
+  `AppHandle::exit`, so `desktop_update::on_exit_requested` still runs. If the
+  tray icon cannot be created (no status notifier host), closing still quits.
+- **Open at login.** Opt-in, off by default (`tauri-plugin-autostart`, pinned to
+  `=2.5.1`: 2.6 needs tauri 2.12 and pulls the registry tauri instead of the
+  fork). The login item starts Macro with `--background`, hidden in the tray.
+  `--background` is declared in `diagnostics/launch.rs`; without it clap aborts
+  the start. A second launch with `--background` does not reveal the window.
+- **Focused window.** No banner while the window is visible and focused; the
+  in-app toast with "Open" covers it (`lib/tauri/notification.ts`).
+- **Hide message previews.** Off by default, per device
+  (`lib/tauri/notification-preview-setting.ts`). Banners show only the sender.
+- **Linux.** `suppress-sound` is set when the app plays its own sound; the
+  `desktop-entry` hint uses `mainBinaryName`, then the product name; a click
+  goes through `deliver_deep_link` (the macOS path), so it survives a reload.
+  Frontends that do not pass `notificationId` keep the old channel click.
+- **Quit.** After Quit, or when the process is not running, no banner arrives.
+  Only browser web push covers that case. The settings text says so.
+
+Fork files: `src/desktop/background.rs` (and `background_test.rs`),
+`DesktopNotificationSettings.tsx`, `desktop-background.ts`,
+`notification-preview-setting.ts`. Small edits elsewhere: `lib.rs` (plugin
+registration, three commands, single-instance guard), `main_window.rs` (hidden
+start), `launch.rs`, `linux_notification*.rs`, `notification.ts`,
+`linux-notification.ts`, `Cargo.toml` and both lockfiles.
+
+On the next upstream merge: re-check both lockfiles (`cargo metadata` here and
+in `../desktop-cef`), keep the autostart pin, and confirm the tray and
+`CloseRequested` hook still work in `../desktop-cef` (Chromium builds the macOS
+app from there; `tauri-runtime-cef` tray support is untested on a device).
+
+## Desktop window state
+
+The desktop window reopens at its last size, position, maximized, and
+fullscreen state (`src/window_state.rs`, backed by `tauri-plugin-window-state`).
+The `tauri.conf.json` window size only applies to the first launch. A saved
+position that no longer lands on a connected monitor is ignored and the OS
+places the window. State is written to `.window-state.json` in the app config
+directory on quit; delete that file to reset. Mobile is unaffected.
+
+Launching Macro while it is already running exits the new process in
+`tauri-plugin-single-instance` before it creates a window. The running process
+then unhides the app and shows, unminimizes and focuses its window, rebuilding
+it from the startup config if it no longer exists (`src/desktop/main_window.rs`).
+
+## Desktop native updates
+
+Release builds for macOS (Apple silicon and Intel) and Linux AppImage check for native updates
+after startup and every six hours. The download streams into
+`native-update/` under the app's local data directory (Application Support on
+macOS, never a purgeable cache): `download.partial` while it arrives,
+`download.bin` once complete, and `download.json` naming the version and
+signature they belong to. A quit, crash or failed attempt keeps what arrived;
+the next attempt or launch, offered the same update, resumes with an HTTP
+`Range` request (a server that answers with the whole file replaces the saved
+bytes), and a complete file is reused without downloading. A different
+offered update, a release that needs a newer OS, or a feed that offers none,
+deletes the saved files. The whole
+file is verified with Tauri's updater signature (the updater's own
+`minisign-verify` check, `desktop_update/desktop/download.rs`) before it becomes
+eligible for installation, and read and verified again just before installing;
+bytes that fail are deleted, so the next check downloads afresh. A successful
+install deletes them too. Without an app data directory native updates stay
+disabled. The download uses the updater's timeout and proxy settings. A ready update installs on normal app quit;
+closing/hiding a window only installs if it actually exits the app. No network
+work is started during quit. Errors retry with backoff.
+
+The ready notification and Settings → Desktop App offer **Restart to update**. Explicit
+restart waits for registered canvas/PDF saves and local query persistence, and is
+blocked during calls, uploads and imports. Native installation excludes concurrent
+frontend OTA reloads and waits up to ten seconds for running cache commands
+before closing the cache. If a command still holds the cache, the app exits and
+skips installation. Neither update channel wipes user data. Mobile updates
+remain managed by the app stores. Debug, recording,
+branch, and `--no-default-features` builds do not auto-install native updates.
+
+When an install fails, **Restart to update** relaunches the version still
+installed; a quit stays quit, because the person asked to quit. The common
+failures (a read-only or translocated bundle, a declined admin prompt, a bad
+archive) leave the old app in place, and the AppImage updater restores its
+backup. On macOS the pinned updater keeps its backup of the old app in a
+temporary directory, so a failure after it moved the old app out can leave no
+app to relaunch; the app then just exits. The next launch reads the
+install record (see [update telemetry](#update-telemetry)), reports
+`install_failed`, and keeps the target version as `failedInstallVersion` in
+the status it gives the webview (`get_native_update_status`, generated as
+`src/lib/tauri/generated/native-update-status.ts` by
+`UPDATE_NATIVE_UPDATE_STATUS_TYPES=1 cargo test --manifest-path apps/web/tauri/Cargo.toml --locked -p app --lib native_update_status_wire_types`).
+A failed install keeps the saved download (unless it no longer verified, which
+deletes it), so the launch's first check, offered the same update, reuses it
+without downloading, or resumes or restarts the download otherwise; meanwhile
+the rail's update popover and Settings → Account say the last update couldn't
+be installed, and once it is ready the popover offers **Try again**, which
+restarts to install it.
+
+`../desktop-release.json` is the public release configuration; its checked-in
+defaults disable updates for local builds. `bun apps/web/scripts/desktop-release.mjs prepare <ref>`
+(run from the repository root) updates this tracked file in CI
+before the Ubuntu AppImage build and the macOS Nix build. Both packages receive the same native version,
+OTA compatibility build number, and source commit timestamp for the embedded
+frontend. That timestamp is earlier than the OTA bundle the web deploy builds from
+the same commit (numbered by build time), so the embedded bundle manifest also
+records the commit (`prepare` writes `gitSha` into `desktop-release.json` and
+both builds pass it as `GIT_SHA`), and desktop update checks send it as
+`current_git_sha` while the embedded bundle is active: the server offers no
+update when the deployed bundle comes from that commit. Existing `vYEAR.MONTH.DAY.REVISION` tags map to
+`YEAR.MMDD.REVISION` SemVer, e.g. `v2026.10.6.1` → `2026.1006.1`. Three-part stable
+SemVer tags also work. Each component must be at most 9999. Do not reuse a version
+or rebuild an already published tag; publish a higher version for fixes/reverts.
+
+The Linux release workflow builds the AppImage with Tauri on a digest-pinned
+Ubuntu 24.04 image and records the installed packages in the build log. It checks
+the outer runtime and bundled ELF files against the image's glibc 2.39, including
+its ABI tags. The same file must start on Ubuntu 24.04, Debian 13 and Ubuntu 26.04.
+
+The combined desktop workflow is the only publisher. It exports the final
+relocated/signed macOS app, notarizes and staples it, and archives it as
+`.app.tar.gz`, once per Mac architecture. The Intel build
+(`Macro-<version>-x86_64-darwin.{dmg,app.tar.gz}`, feed key `darwin-x86_64`)
+is optional: release tags build it only once
+`../desktop-cef/cef-codecs.json` pins its codec CEF, and a failed or skipped
+Intel build still publishes the others, leaving `darwin-x86_64` out of that
+release's feed. Installed Intel apps then report a failed check (the feed has no
+entry for them) and stay on their version until a release includes it; the feed
+has one version for every platform, so an older Intel package can't be carried
+forward. A failed Intel build raises the native-build alert. Rerunning it adds
+`darwin-x86_64` to that version's feed: publication accepts a same-version feed
+that only adds platforms and leaves every listed one unchanged. The Linux AppImage and macOS archive receive updater signatures
+outside Nix. `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`
+live in Doppler `macos-release/prd`, read using the existing
+`MACOS_RELEASE_DOPPLER_TOKEN` CI secret. Only the corresponding public key is
+committed. Keep this private key: changing the embedded key requires a transition
+release signed with the old key.
+
+The macOS feed entry carries `minimumSystemVersion`, the minimum from
+`../desktop-cef/tauri.conf.json` (the app's `LSMinimumSystemVersion`; see
+`../desktop-cef/AGENTS.md`). An installed app on an older macOS treats that
+release as no update, since macOS would refuse to open it after installation.
+Apps released before that check don't read the field.
+
+Versioned GitHub Release assets are immutable. Publication retries reuse and
+verify any already-published signatures, since newly generated signatures include
+the signing time. The stable manifest is uploaded last to the dedicated
+`desktop-stable` prerelease's `latest.json` asset, after every package and signature
+exists. Promotions are serialized and reject older/equal versions; unrelated SDK
+or daemon releases cannot move the desktop update feed. A brief missing manifest
+during replacement is treated as a retryable check error.
+
+Promotion waits for the `QA macOS release app` job: it mounts the notarized DMG
+the release built, checks it against the build's `macro-dmg-SHA256SUMS` and its
+stapled Gatekeeper verdict, and launches the app from it on the macOS runner's
+GUI session with the smoke suite of `apps/web/tests/macos/qa.mjs` (window,
+screenshot, soak, crash report, clean quit, app log). A launch that shows no
+window or screenshot is retried once; a crash, crash report, panic or a second
+failed launch fails the job, so `desktop-stable` and its download links keep the
+previous version, and `Alert native build failures` says so in its post. The
+versioned release still gets the installers `publish-installers` attaches, but
+not the update signatures `publish-release` makes, so `Desktop Release Watch`
+reports those missing 4 hours later unless a re-run has promoted the release.
+The release app embeds the production PostHog key, so the job blocks the
+analytics proxy host (read from `src/lib/analytics/analytics.ts`) in
+`/etc/hosts` before the launch. The job's `macos-qa-release-*` artifact holds
+`summary.md`, screenshots and logs. After a flake, re-run the failed jobs:
+`qa-macos` reruns, then `publish-release` promotes. `Desktop QA macOS` (workflow
+dispatch, any ref) runs the same harness on an unsigned build; its `full` suite
+adds the src-tauri `cargo test`, linked with the DMG build's Apple linker
+(`.#tauri-desktop-apple-linker`) because Nix's cctools `ld` crashes on it.
+
+Public download links never name a version. While `desktop-stable` serves a
+release's `latest.json`, the next step of the same job copies that release's
+installers onto `desktop-stable` as `Macro-macos-arm64.dmg` and
+`Macro-linux-x86_64.AppImage`, so they always match what auto-update installs. Each
+copy is uploaded under a staging name and then renamed over the old one, so the
+link is never missing for the length of an upload; an installer whose bytes are
+already there is skipped, and reruns of an older tag change nothing. Customers
+use `https://macro.com/download/mac` and `/download/linux`, which the website's
+edge redirects to those assets (`apps/marketing/seo/download-redirects.json`), so
+the hosting can move without changing the links. A new platform (Windows) adds a
+fixed name in `publish_desktop_download_links.sh` and a redirect in that
+manifest. The Intel Mac installer becomes `Macro-macos-x86_64.dmg` only from a
+release that built it; one without it leaves the previous copy, which installs
+and then updates itself. Its redirect, `/download/mac-intel`, is added to the
+manifest after the first release that publishes it, and both download pages
+offer Intel only while the manifest has it.
+
+Failed releases post to the Macro Alerts channel. `Alert native build failures`
+posts when any job of `Build Desktop on Tag` fails or times out, or when a tag's
+run is cancelled without a newer run for the tag replacing it, and names the tag,
+the failed jobs and the run. `Desktop Release Watch` runs hourly and posts when
+a production release (`vYEAR.MONTH.DAY.REVISION`, not a prerelease) still lacks
+its DMG, AppImage or signed update archives 4 hours after it was published, and
+names the tag's latest desktop run and how it ended. That catches the runs that
+never start, wait for a runner or end without uploading.
+
+Bootstrap requires one manual native upgrade: older binaries cannot acquire the
+Rust updater through a frontend OTA. Before promoting the first release, test two
+consecutive signed builds on installed macOS and Linux apps, including offline
+launch, read-only install locations, quit, restart, and preservation of local data.
+Builds run directly from a mounted DMG or the Nix store are not writable installed
+apps. For a broken release, stop promotion and release the last working code under
+a higher version. No automatic crash rollback is implemented.
+
+### Update telemetry
+
+Every check and install outcome becomes a PostHog `native_update_outcome`
+event and an OTel span, sent by the frontend because the host has no exporter.
+The coordinator queues up to 32 reports (`desktop_update/report.rs`) and emits
+`native-update-report`. The page drains them with `take_native_update_reports`
+when it mounts and after each emit, so each report goes out once. A check
+reports `up_to_date`, `needs_newer_os` (a newer release whose
+`minimumSystemVersion` this Mac is below, with that minimum; not downloaded),
+`update_found` then `downloaded` (with `resumed_bytes`, the bytes kept from an
+earlier launch or attempt; equal to `download_bytes` when a saved download was
+reused whole), `check_failed` or `download_failed` (span `native.update.check`,
+timed by the host, with a `native.update.download` child; `update_found` is a
+PostHog event only). Failures
+carry `consecutive_failures`. Installs run as the app quits, so before
+installing the app writes `native-update/pending-install.json` under the app's
+local data directory, adding the failure if `install()` returns one. The next
+launch reads and deletes it. It reports `installed` when it runs the target
+or a later version, otherwise `install_failed` with the recorded failure or
+`interrupted` (span `native.update.install`). Reports carry `current_version`,
+`target_version`/`from_version`, `trigger` (`quit` or `restart`), and on macOS
+`bundle_location` (`applications`, `translocated`, `mounted_volume`,
+`elsewhere`): a translocated or mounted app can't be replaced. A failure has a
+closed `kind` and, where they apply, `io_kind` (a `std::io::ErrorKind` name)
+and `http_status`. The schema never copies error text, because updater and IO
+errors can name paths in the user's home directory. Delivery is best effort,
+like recovered diagnostics: a report is taken from the host before PostHog or
+the span exporter sends it, so a reload or quit in between loses it (an install
+is still reported by the next launch). To find one user's update
+history in PostHog, filter `native_update_outcome` by person and read
+`native_update_outcome`, `native_update_failure_kind` and
+`native_update_io_kind`. The wire types are generated with the diagnostics
+types (`generated/native-update.ts`, same command as above).
+
+The Rust coordinator tests exercise the pinned updater against a local HTTP
+server with a test-only public key and signed fixture (the test private key is
+discarded), including corrupt signatures, older versions, resumed and reused
+saved downloads, servers that ignore `Range`, and saved bytes changed before install. Release metadata tests
+run from `apps/web` with `bunx vitest run --project scripts scripts/desktop-release.test.ts scripts/desktop-signing.test.ts`.
+Frontend preparation tests are in the web `tauri` Vitest project. Native replacement/notarization still
+requires platform release testing; mocked HTTP tests never replace the test runner.
+
+## Unit tests in PR CI
+
+`PR CI` builds the desktop app on Linux and runs the library tests of `app` and
+`macro_bundle_updater_plugin` (`Desktop app / Test on Linux`,
+`desktop_check.yml`) when a pull request changes `apps/web/tauri/`, a
+root-workspace crate it builds (such as `crates/client/cache-core`) or the root
+`Cargo.toml`, the generated wire types in
+`apps/web/src/observability/generated/`, or the Nix shell. A new path dependency
+needs its crate in that workflow's `PATHS` (`desktop_check.rs`); its test fails
+otherwise. The job stubs the frontend build as `desktop_qa_macos.yml` does. Locally,
+from the repository root:
+
+```sh
+mkdir -p apps/web/dist && echo '<!doctype html>' > apps/web/dist/index.html
+echo development > apps/web/tauri/src-tauri/.macro-tauri-env
+nix develop .#tauri-linux --command cargo test --manifest-path apps/web/tauri/Cargo.toml --locked -p app -p macro_bundle_updater_plugin --lib
+```
+
+The Linux notification tests start a private `dbus-daemon` with their own
+configuration, so they need no session bus or `/etc/dbus-1`. The macOS-only
+code (the `cef` feature, Apple APIs) compiles only in the macOS builds.
+
+## Automated offline tests (Linux)
+
+See [native E2E](../../tests/native/README.md) for the isolated WebDriver setup,
+fixture-backed backfill smoke test, and offline Mail filter regression. Use
+`nix develop .#tauri-e2e`; this exercises the native cache, not browser WASM.
+
+## Platform aware UI
+
+On iOS, `layout_plugin` publishes UIKit's current horizontal size class and
+preferred vertical navigation edge to the shared UI. The mobile dock becomes a
+sidebar on iPhone Duo's vertical-bar layouts, follows the outer edge in Split
+View, and returns to the bottom in horizontal-bar layouts. The vertical dock
+uses UIKit's bar layout region within the system column, below its controls;
+content and composers retain their independent safe areas without reserving a
+second navigation column. The app supports
+iPhone landscape as well as portrait; do not infer layout from orientation or
+the main screen. The layout bridge also corrects keyboard frame changes against
+the current webview's bottom edge; floating and off-window keyboard frames do not
+reserve the full keyboard height. See [the layout bridge](../layout_plugin/AGENTS.md).
+
+Use the helpers in `@core/util/platform` (`isTauri()`, `getPlatform()`,
+`isMobilePlatform()`, etc.) anywhere you need to branch behaviour, register
+extra routes, or mount native-only UI. Pair those checks with the
+`MaybeTauriProvider` from `@macro/tauri` to keep native-specific wiring
+localized while rendering everything through the shared `src` entry
+point.
+
+## Desktop memory recording (macOS)
+
+The frontend tags traces and logs with `app.runtime=tauri`, `app.platform`,
+`service.instance.id` (a new UUID per native launch), `macro.native.pid`, and
+`macro.native.version`. The shared `service.name=web-app` remains unchanged.
+Browser sessions instead have `app.runtime=browser`.
+
+Quit an existing Macro instance first, then launch the built **app bundle**:
+
+```sh
+open -a /absolute/path/to/Macro.app --args --record-memory \
+  --otel-traces-url https://macro-prox-prod.macroverse.workers.dev/i/otlp/v1/traces
+```
+
+For dev telemetry use `https://macro-prox-dev.macroverse.workers.dev/i/otlp/v1/traces`;
+for a local collector use its full HTTP `/v1/traces` URL. The endpoint is required
+and applies to this launch only; the corresponding `/v1/logs` endpoint is derived
+from it. No collector credentials are embedded in the app. Selecting a telemetry
+endpoint does not change which backend the frontend uses.
+
+Recording explicitly enables the frontend OTel SDK regardless of the normal
+PostHog/build-time enablement gate and uses an always-on sampler for emitted
+frontend spans. This does not override sampling/drop policies in a downstream
+collector or backend, or add traces to operations that have no instrumentation.
+The title bar shows `Recording <short ID>`; the full `macro.recording.id` and
+`service.instance.id` appear in the startup telemetry log. Quit to stop recording.
+Launching again creates new IDs. A second launch while Macro is already running
+is handled by the existing single-instance plugin and does **not** enable recording
+in the running instance. Automatic bundle updates are disabled for a recording
+launch so the measured frontend stays on the embedded build.
+
+A native thread samples once per second, retaining at most one hour in memory.
+The frontend drains the samples, emits timestamped `app.memory.sample` spans, and
+attaches the latest reading to every frontend span at start and at end (the latter
+attributes end in `.end`). Readings older than five seconds are tagged `stale` and
+are not attached as current memory. Buffer overflow is reported in a telemetry
+warning. Reloads reuse the native session; a per-webview sessionStorage cursor
+avoids replaying samples already handed to the exporter. Export uses the existing
+bounded, best-effort OTel batch transport; this is not a durable local recording,
+and abrupt exit, export failures, or buffer overflow can lose telemetry.
+
+Memory fields (bytes):
+
+- `macro.memory.native.{rss_bytes,footprint_bytes}`: Rust host process.
+- `macro.memory.web_content.{rss_bytes,footprint_bytes}`: frontend WebContent processes.
+- `macro.memory.gpu.*` / `macro.memory.network.*`: attributed WebKit helpers.
+- `macro.memory.frontend.footprint_bytes`: sum of measured WebKit helper footprints.
+- `macro.memory.app.footprint_bytes`: native + frontend footprint sum, present only
+  when the native host and WebContent were measured with no helper-read failures.
+- `macro.memory.frontend.status`: `available`, `partial`, or `unavailable`.
+- `macro.memory.timestamp_ms` / `sample_age_ms`: native sample time and its age.
+
+These are process memory measurements, not JavaScript heap/allocation profiles.
+RSS and macOS physical footprint have different accounting; sums are explicitly
+process sums and need not equal Activity Monitor's app total.
+
+macOS sampling uses `proc_pid_rusage`. The sampler recognizes WebKit helpers in
+older WKWebView builds; Chromium desktop builds currently report only native
+process memory and mark frontend coverage unavailable. WebKit helpers are XPC
+processes, so PPID alone is insufficient. Attribution resolves the optional
+private libSystem SPI
+`responsibility_get_pid_responsible_for_pid` at runtime and includes only known
+WebKit helpers whose responsible PID is this app. If the SPI, permissions, or
+attribution are unavailable, frontend coverage is explicitly unavailable. Never
+sum every WebKit process on the machine. Launch through `open`/LaunchServices:
+executing the binary directly from a terminal may attribute helpers to Terminal.
+Memory recording is currently macOS-only; normal runtime identification works on
+all Tauri platforms. The private attribution API is a compatibility consideration
+for future App Store distribution.

@@ -1,0 +1,155 @@
+import { initializeBrowserObservability } from './observability/browser';
+import './index.css';
+
+import '@fontsource-variable/inter';
+import '@fontsource-variable/roboto-mono';
+import '@fontsource-variable/playfair-display';
+// SolidDevtools retains disposed memos, causes memory leak
+// import 'solid-devtools';
+import { initializeLexical } from '@core/component/LexicalMarkdown/init';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { installConnectMediaCsp } from '@core/security/connect-media-csp';
+import { installImageCsp } from '@core/security/image-csp';
+import { fireAndForget } from '@core/util/fireAndForget';
+import { markHighlightInheritance } from '@core/util/highlightInheritance';
+import { getPlatform } from '@core/util/platform';
+import { installPlatformFetch } from '@core/util/platformFetch';
+import { recoverFromFailedLoad } from '@core/util/reloadForNewerBuild';
+import { Telemetry } from '@macro-inc/observability';
+import { initializeGraphqlSoupCache } from '@service-storage/graphql-soup';
+import { initMonochromeIcons } from '@ui/utils/monochromeIcons';
+import { ErrorBoundary, render } from 'solid-js/web';
+import { FatalError } from './components/app/FatalError';
+import { interfaceLanguageReady } from './lib/i18n';
+import { fetchCspOrigins } from './lib/queries/csp/origins';
+import { prepareNotificationLaunch } from './lib/tauri/notification-launch';
+import { readDesktopDiagnostics } from './observability/desktop';
+import { perfMark } from './observability/perf-marks';
+import { Root } from './routes/Root';
+
+// Before anything renders or loads an image.
+installImageCsp();
+
+perfMark('boot.entry-evaluated');
+
+installPlatformFetch();
+
+// `connect-src` and `media-src` need the storage and call-server origins the
+// backend names, so the policy lands once they arrive. Nothing waits for it.
+fireAndForget(
+  installConnectMediaCsp(
+    fetchCspOrigins,
+    undefined,
+    // The desktop app's trace sink (`--otel-traces-url`) is known to the
+    // native side only.
+    async () => {
+      const snapshot = await readDesktopDiagnostics();
+      return snapshot?.identity.tracesUrl ? [snapshot.identity.tracesUrl] : [];
+    }
+  ),
+  'csp.connect-media-origins'
+);
+
+initializeLexical();
+initMonochromeIcons();
+
+const renderApp = () => {
+  const root = document.getElementById('root');
+  if (!root) return console.error('Root element not found');
+  document.documentElement.dataset.platform = getPlatform();
+  document.documentElement.dataset.touchDevice = isTouchDevice()
+    ? 'true'
+    : 'false';
+  markHighlightInheritance();
+
+  // Track current input modality (keyboard / mouse / touch) on the document element.
+  // Used by hotkeys and other modality-aware behaviors.
+  // Use capture phase to ensure we catch events even if they're stopped by handlers
+  document.addEventListener(
+    'keydown',
+    () => {
+      document.documentElement.dataset.modality = 'keyboard';
+    },
+    { capture: true }
+  );
+
+  document.addEventListener(
+    'mousedown',
+    () => {
+      document.documentElement.dataset.modality = 'mouse';
+    },
+    { capture: true }
+  );
+
+  document.addEventListener(
+    'touchstart',
+    () => {
+      document.documentElement.dataset.modality = 'touch';
+    },
+    { capture: true, passive: true }
+  );
+
+  if (import.meta.env.MODE === 'development') {
+    return render(
+      () => (
+        <ErrorBoundary
+          fallback={(error, reset) => (
+            <FatalError error={error} reset={reset} />
+          )}
+        >
+          <Root />
+        </ErrorBoundary>
+      ),
+      root
+    );
+  }
+
+  render(() => <Root />, root);
+};
+
+async function observabilityReady() {
+  await initializeBrowserObservability();
+  perfMark('boot.observability-ready');
+}
+
+async function languageReady() {
+  await interfaceLanguageReady(1000);
+  perfMark('boot.language-ready');
+}
+
+async function main() {
+  perfMark('boot.main');
+  // A translated interface waits for its messages (already loading, cached
+  // after the first visit) so the first screen isn't English for a moment.
+  await Promise.all([observabilityReady(), languageReady()]);
+  // Install the shared host before login/request producers mount. Its local
+  // handshake runs in the background; the first screen never waits for storage.
+  fireAndForget(
+    initializeGraphqlSoupCache().then(() => perfMark('boot.cache-ready')),
+    'graphql-cache-startup'
+  );
+  try {
+    await prepareNotificationLaunch();
+  } catch (error) {
+    Telemetry.error(error, { surface: 'notification-launch' });
+  }
+
+  console.log('App Version ', import.meta.env.__APP_VERSION__);
+
+  // during `vite dev` (but not dev builds), don't inject analytics/observability
+  if (!import.meta.hot) {
+    // this event is emitted when dynamically loading a module or its CSS
+    // fails, for example when you're using the app and a new version is
+    // deployed. Reloads once, or offers the reload on the rail's update button
+    // (a toast on touch layouts).
+    window.addEventListener('vite:preloadError', () => {
+      recoverFromFailedLoad();
+    });
+  }
+
+  perfMark('boot.render-start');
+  renderApp();
+  perfMark('boot.render-returned');
+}
+
+main().catch((error) => Telemetry.error(error, { surface: 'app-startup' }));

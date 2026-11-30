@@ -1,0 +1,77 @@
+# DO NOT EDIT — regenerate with `cargo x workflows` (from the repository root).
+# Source: tooling/xtask/crates/xtask_workflows/src/workflows/build_appimage_on_tag.rs
+name: Build AppImage
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to check out and build
+        required: true
+        type: string
+    secrets:
+      POSTHOG_API_KEY:
+        description: PostHog project API key inlined into the desktop bundle
+        required: true
+jobs:
+  build-appimage:
+    name: Build AppImage
+    runs-on: namespace-profile-linux-mid;overrides.cache-tag=desktop-linux
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: 'false'
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '10000'
+          GIT_HTTP_LOW_SPEED_TIME: '60'
+      - id: metadata
+        name: Derive artifact metadata
+        run: |
+          set -euo pipefail
+          tag="${RAW_REF#refs/tags/}"
+          if [ -z "$tag" ]; then
+            tag="${GITHUB_REF_NAME:-untagged}"
+          fi
+          safe_tag=$(printf '%s' "$tag" | sed 's#[/\\:*?"<>|]#-#g' | tr -d '\r\n')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "safe_tag=$safe_tag" >> "$GITHUB_OUTPUT"
+        shell: bash
+        env:
+          RAW_REF: ${{ inputs.ref }}
+      - name: Build and check AppImage on Ubuntu 24.04
+        run: |
+          set -euo pipefail
+          : "${RAW_REF:?the build ref is required}"
+          if [ "${GITHUB_ACTIONS:-}" = true ]; then
+            : "${VITE_POSTHOG_API_KEY:?the desktop release needs POSTHOG_API_KEY}"
+          fi
+
+          runtime=${CONTAINER_RUNTIME:-docker}
+          image=ubuntu:24.04@sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a
+          "$runtime" run --rm --platform linux/amd64 \
+            --volume "$PWD:/workspace" --workdir /workspace \
+            --env RAW_REF --env VITE_POSTHOG_API_KEY --env VITE_OTEL_EXPORTER_URL --env VITE_OTEL_ENV \
+            "$image" bash tooling/xtask/crates/xtask_workflows/src/workflows/scripts/build_appimage_in_container.sh
+        shell: bash
+        env:
+          RAW_REF: ${{ inputs.ref }}
+          VITE_POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
+      - name: Verify AppImage starts on supported Linux versions
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          appimages=(artifacts/Macro-*-x86_64-linux.AppImage)
+          test "${#appimages[@]}" -eq 1
+          (cd artifacts && sha256sum --check macro-appimage-SHA256SUMS)
+          for image in ubuntu:24.04 debian:13 ubuntu:26.04; do
+            nix/appimage/smoke_start.sh "$image" "${appimages[0]}"
+          done
+        shell: bash
+      - name: Upload macro-appimage-${{ steps.metadata.outputs.safe_tag }} artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: artifacts/*
+          name: macro-appimage-${{ steps.metadata.outputs.safe_tag }}
+          if-no-files-found: error
+          retention-days: '30'

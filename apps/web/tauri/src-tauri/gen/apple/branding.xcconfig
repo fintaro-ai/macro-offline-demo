@@ -1,0 +1,3 @@
+IOS_APP_DISPLAY_NAME = macro
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+#include? "branding.local.xcconfig"

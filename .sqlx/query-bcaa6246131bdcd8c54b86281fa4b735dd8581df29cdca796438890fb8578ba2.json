@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO team_task_settings (team_id, task_skill_document_id)\n            VALUES ($1, $2)\n            ON CONFLICT (team_id) DO UPDATE\n            SET task_skill_document_id = EXCLUDED.task_skill_document_id,\n                updated_at             = now()\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bcaa6246131bdcd8c54b86281fa4b735dd8581df29cdca796438890fb8578ba2"
+}

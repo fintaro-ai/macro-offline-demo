@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE calls\n               SET egress_id = $2, recording_key = NULL, preview_url = NULL,\n                   recording_started_at = CASE WHEN egress_id IS NULL THEN recording_started_at END\n               WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4dc03f5df560382e20338f448d423d3dfb40860319c8474b362d5d1c2919129f"
+}

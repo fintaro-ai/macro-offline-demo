@@ -1,0 +1,21 @@
+Fintaro Workspace
+
+Betreiber und Rechteinhaber der Änderungen: Fishtech e.U.
+
+Fintaro Workspace ist eine veränderte Version eines Programms von CoParse, Inc.
+Copyright 2023 CoParse, Inc.
+
+Das Programm steht unter der GNU Affero General Public License v3 (AGPL-3.0).
+Der vollständige Lizenztext steht in LICENSE.txt im Wurzelverzeichnis.
+Es gelten keine zusätzlichen Bedingungen nach §7 der AGPL-3.0.
+Geändert von Fishtech e.U., 2026-11-23. Änderungen ab 2026: siehe Release-Notizen
+im öffentlichen Quell-Repository https://github.com/fintaro-ai/workspace.
+
+Die Lizenzangaben der Drittkomponenten bleiben erhalten. Insbesondere gelten die
+jeweiligen Lizenzdateien in crates/whatsmeow*, vendor/* und apps/docs sowie die
+Schriftlizenzen unter crates/*/fonts. Diese Komponenten behalten ihre jeweiligen
+Rechteinhaber und Lizenzbedingungen.
+
+Der Web-Build erzeugt THIRD-PARTY-LICENSES.md mit den Lizenzen der gebündelten
+Abhängigkeiten einschließlich Web Workern. Der Über-Dialog verlinkt diese Datei
+und den unveränderten AGPL-Lizenztext LICENSE.txt.

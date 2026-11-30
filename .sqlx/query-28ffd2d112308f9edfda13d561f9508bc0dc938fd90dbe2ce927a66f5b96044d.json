@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) AS \"count!\" FROM (SELECT call_id FROM (SELECT call_id FROM call_voice_sessions WHERE lease_until > now() AND observed_status <> 'stopped' UNION ALL SELECT call_id FROM call_voice_sessions WHERE desired_status <> 'removed' AND expires_at > now() AND worker_id IS NULL AND started_at > now() - interval '30 seconds') AS leased LIMIT $1) AS active",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "28ffd2d112308f9edfda13d561f9508bc0dc938fd90dbe2ce927a66f5b96044d"
+}

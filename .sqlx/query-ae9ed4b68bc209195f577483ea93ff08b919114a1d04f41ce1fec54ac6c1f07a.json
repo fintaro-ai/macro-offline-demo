@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT d.id, d.name\n            FROM team_task_settings tts\n            JOIN \"Document\" d ON d.id = tts.task_skill_document_id\n            JOIN document_sub_type st ON st.document_id = d.id\n            WHERE tts.team_id = $1\n              AND d.\"deletedAt\" IS NULL\n              AND d.\"fileType\" = 'md'\n              AND st.sub_type = 'skill'\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ae9ed4b68bc209195f577483ea93ff08b919114a1d04f41ce1fec54ac6c1f07a"
+}

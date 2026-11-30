@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM user_consent_event e\n            WHERE e.purpose <> 'nutzungsbedingungen'\n              AND e.created_at < now() - make_interval(days => $1)\n              AND EXISTS (\n                  SELECT 1\n                  FROM user_consent_event newer\n                  WHERE newer.user_id = e.user_id\n                    AND newer.purpose = e.purpose\n                    AND (newer.created_at, newer.id) > (e.created_at, e.id)\n              )\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "71a16a78c5f5296b840c729a4d993ee150b83ca2b93c37a571112c440aadec0d"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE calls\n                SET recording_started_at = $1\n                WHERE id = $2\n                  AND NOT EXISTS (\n                    SELECT 1 FROM call_recording_phases\n                    WHERE call_id = $2 AND id IS DISTINCT FROM egress_id\n                  )\n                  AND (\n                    recording_started_at IS NULL\n                    OR recording_started_at = date_trunc('second', recording_started_at)\n                    OR $1 < recording_started_at\n                  )\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d4c98285c03848321d1e07e961d4ba832d4c6c1283c2dd16b491316bdd856ed7"
+}

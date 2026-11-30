@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            sp.\"linkShareAccessLevel\" AS \"access_level!: AccessLevel\",\n            owner_tu.team_id AS \"owner_team_id!\"\n        FROM \"EmailThreadPermission\" tp\n        JOIN LATERAL (\n            SELECT s.\"linkShareAccessLevel\"\n            FROM \"SharePermission\" s\n            WHERE s.id = tp.\"sharePermissionId\"\n              AND s.\"linkShare\" = 'TEAM'\n              AND s.\"linkShareAccessLevel\" IS NOT NULL\n            OFFSET 0\n        ) sp ON true\n        JOIN email_threads t ON t.id = $1\n        JOIN email_links l ON l.id = t.link_id\n        JOIN team_user owner_tu ON owner_tu.user_id = l.macro_id\n        WHERE macro_try_parse_thread_uuid(tp.\"threadId\") = $1\n          AND macro_try_parse_thread_uuid(tp.\"threadId\") IS NOT NULL\n          AND owner_tu.team_id::text = ANY($2)\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "access_level!: AccessLevel",
+        "type_info": {
+          "Custom": {
+            "name": "\"AccessLevel\"",
+            "kind": {
+              "Enum": [
+                "view",
+                "comment",
+                "edit",
+                "owner"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "owner_team_id!",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "7b7774a15e64715ecfc5e6992cf21811b95780f1199e9466c4f929339d2b575a"
+}

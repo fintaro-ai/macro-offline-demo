@@ -1,0 +1,42 @@
+[package]
+edition = "2024"
+name = "user_consent"
+publish = false
+version = "0.1.0"
+
+[features]
+default = []
+inbound = [
+  "dep:axum",
+  "dep:macro_authorization",
+  "dep:model-error-response",
+  "dep:utoipa",
+  "ports",
+]
+outbound = ["ports"]
+ports = ["dep:tracing"]
+analytics = ["dep:analytics_client", "ports"]
+postgres = ["dep:sqlx", "outbound"]
+
+[dependencies]
+analytics_client = { path = "../analytics_client", optional = true }
+analytics_id = { path = "../analytics_id" }
+axum = { workspace = true, optional = true }
+chrono = { workspace = true }
+macro_authorization = { path = "../macro_authorization", optional = true, default-features = false, features = ["axum"] }
+macro_user_id = { path = "../macro_user_id" }
+model-error-response = { path = "../model-error-response", optional = true }
+rootcause = { workspace = true }
+serde = { workspace = true }
+sqlx = { workspace = true, optional = true }
+thiserror = { workspace = true }
+tracing = { workspace = true, optional = true }
+utoipa = { workspace = true, optional = true }
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+wiremock = { workspace = true }
+macro_env = { path = "../macro_env" }
+macro_db_migrator = { path = "../macro_db_migrator" }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

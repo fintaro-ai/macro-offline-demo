@@ -1,0 +1,113 @@
+{
+  "scope": "synthetic RTC transport only",
+  "sfuImage": "livekit/livekit-server@sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20",
+  "sdk": "1.8.11",
+  "rtc": "1.2.0",
+  "checks": {
+    "firstMicrophone": true,
+    "replyAudibleBoth": true,
+    "bargeInBounded": true,
+    "secondMicrophonePreconnected": true,
+    "duplicateDispatchFenced": true,
+    "pauseClosedProvider": true,
+    "pauseUnpublishedOutput": true,
+    "pauseAudiblePlayoutBounded": true,
+    "muteClosedProvider": true,
+    "muteUnpublishedOutput": true,
+    "muteAudiblePlayoutBounded": true,
+    "exclusionAllowlistAcknowledged": true,
+    "excludedSources": true,
+    "secondMicrophoneAfterResume": true,
+    "remainingHumanWhileOtherMuted": true,
+    "remainingHumanWhileOtherUnpublished": true,
+    "firstHumanDeparture": true,
+    "humanReconnect": true,
+    "microphoneReplacement": true,
+    "simultaneousMicrophones": true,
+    "connectedHumanRevoked": true,
+    "humanAudioAfterRemove": true,
+    "removeClosedProvider": true,
+    "lateReleaseOwnership": true,
+    "lastHumanDeparture": true,
+    "delayedAdmissionInvalidated": true,
+    "providerLogPrivacy": true,
+    "sourceUnchanged": true
+  },
+  "phase": "providerFailure",
+  "initialSdkAecWarmupExcluded": true,
+  "bargeInCancelMs": 253,
+  "bargeInPlayoutClearMs": 610,
+  "decodedSecondInputToPlayoutClearMs": 358,
+  "bargeInNaturalEndRemainingMs": 15242,
+  "pauseAudiblePlayoutClearMs": 440,
+  "pauseNaturalEndRemainingMs": 19473,
+  "muteAudiblePlayoutClearMs": 389,
+  "muteNaturalEndRemainingMs": 19543,
+  "decodedSamplesBeforeDeparture": 256800,
+  "revokedHumanFrequencyPower": 97.32,
+  "remainingHumanFrequencyPower": 2342.24,
+  "revocationProviderConnections": 1,
+  "humanAudioAfterRemovePower": 634.93,
+  "releaseBeforeTeardown": false,
+  "lastObservedBeforeTeardown": "listening",
+  "subscriberBotFrameCounts": [
+    64,
+    3876
+  ],
+  "subscriberBotFrequencyPower": [
+    0.0,
+    34.5
+  ],
+  "subscriberBotAudioSubscriptions": [
+    0,
+    1
+  ],
+  "pass": false,
+  "failureCategory": "TimeoutError",
+  "workerDiagnosticCategories": {
+    "Traceback": true,
+    "TypeError": false,
+    "AttributeError": false,
+    "ValueError": false,
+    "RuntimeError": false,
+    "ConnectionError": true
+  },
+  "cleanupFailureStages": [
+    "closure_uncertain",
+    "provider_session_close"
+  ],
+  "inputFrequencyPower": {
+    "440": 3585.13,
+    "660": 2342.24,
+    "880": 135.58,
+    "1100": 59.38,
+    "1760": 32.27,
+    "1980": 29.21,
+    "1320": 47.44
+  },
+  "mockConnections": 7,
+  "mockInputSamples": 367200,
+  "controlOperations": {
+    "claim": 5,
+    "heartbeat": 75,
+    "release": 3
+  },
+  "controlClaims": 3,
+  "lastObserved": "listening",
+  "sourceSha256": {
+    "audio.py": "9883b6e3d559a939ed9430832085fd57cb6c4df35d71b6eb6aa1cd08bb26bcd7",
+    "config.py": "90e8cf173b193753fc7c92b7e60310565af61c1b9e526cfae5f64405a841a1f4",
+    "control.py": "fe940c8e75fcdd8d21f38117d6d7c679d4d84dbe7fc1e169bb6c2ba689e61ec6",
+    "e2e/gate.py": "95d7be9f1bba44e9462214ad0d04fbef3bd6c57b5e940c39c6306540972f8899",
+    "lifecycle.py": "904af44fce31b5db050cd05c733c70fcc00234929bfabdc8b0fc90b7e5458ae9",
+    "test_audio.py": "86492ebd3f71c164a81e55f1297f150fc4914470041791133cf1f73877750f47",
+    "test_lifecycle.py": "89d74216149ee0ae43f05d299c776bd3a9bda32c8f3ac118fb251201d86c226a",
+    "test_owned_exit.py": "dfd7b16a88dfea68f8cbb5233aa865a9f8e7b74df6b886908d8c360a1dd69997",
+    "test_voice.py": "9b97e0174aefdd8785a4f866b34e8b648c171156d79f00f05d1fa7f28cf113e4",
+    "worker.py": "62bdeb0f5cf923b5268cf6cbc5ffc090f82cd07bad17796a59f05b6fba0292fe"
+  },
+  "command": "services/voice_agent/.venv/bin/python services/voice_agent/e2e/gate.py",
+  "timestampUtc": "2026-11-12T02:57:26.104727+00:00",
+  "externalInference": false,
+  "semanticAcceptance": false
+}

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COUNT(*) AS \"count!\" FROM (\n                SELECT 1 FROM call_recording_phases WHERE call_id = $1 LIMIT 2\n            ) phases",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "921157c2ad6907ab6ed1c9d96066d7d986e8f9e30d64ce45231e269b4cdba77a"
+}

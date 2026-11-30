@@ -1,0 +1,128 @@
+import { setPageSeo } from '../../../app/utils/utilSeo';
+import { FeatureComparisons } from '../components/comparisons/FeatureComparisons';
+import { FeaturePageFaq, FeaturePageSection } from '../components/FeaturePage';
+import { FeaturePhoneScreens } from '../components/FeatureScreenshot';
+import { HomepageClosing } from '../components/HomepageClosing';
+import { ProductHero, ProductPage } from '../components/product/ProductPage';
+import { documentComparisons } from '../core/feature-comparisons';
+import { featureScreens, phoneScreens } from '../core/feature-screens';
+
+const documentsFaq = [
+  {
+    q: 'What can I write in Macro?',
+    a: 'Create notes, briefs, proposals, and handbooks with headings, checklists, tables, images, and code. Link relevant emails, tasks, and files directly in your document.',
+  },
+  {
+    q: 'Can I import and export my documents?',
+    a: (
+      <>
+        Import Notion pages or upload files. Export native Macro documents as
+        Markdown. See <a href="/docs/switch-to-macro">migration options</a> for
+        your current tools.
+      </>
+    ),
+  },
+  {
+    q: 'Can my team and agents edit together?',
+    a: (
+      <>
+        Yes. People and agents can edit the same document in real time and
+        teammates can comment on specific text. Ask an agent to update the
+        document while you keep writing. See <a href="/agents">Macro Agents</a>.
+      </>
+    ),
+  },
+  {
+    q: 'Who can access a document I share?',
+    a: 'Choose view, comment, or edit access when sharing. Mentioning a document in a channel gives its members access. Sources linked inside it keep their own permissions.',
+  },
+  {
+    q: 'Can I share a document outside my team?',
+    a: 'Yes. Share by email address or turn on a public link so anyone with the link can view a preview without an account.',
+  },
+  {
+    q: 'Does mentioning someone notify them?',
+    a: 'Mention them in a comment to send a notification. A mention in the document body does not notify them.',
+  },
+  {
+    q: 'Can I keep writing offline?',
+    a: 'You can keep editing an open document if your connection drops. Changes save on your device and sync when you reconnect.',
+  },
+  {
+    q: 'Can I try Macro for free?',
+    a: (
+      <>
+        Yes. Macro has a free plan with usage limits. See{' '}
+        <a href="/pricing">plans and limits</a> for details.
+      </>
+    ),
+  },
+];
+
+export function RouteDocuments() {
+  setPageSeo({
+    title: 'Macro Docs | Write With Your Team and Your Agents',
+    description:
+      'The local-first simplicity of Markdown with mentioning and live collaboration with agents. Edit offline and sync your changes when you reconnect.',
+    path: '/documents',
+  });
+  return (
+    <ProductPage>
+      <div class="docs-page">
+        <ProductHero
+          product="Docs"
+          title="High speed agentic documents."
+          description="Docs gives you collaborative plain markdown with version history, multiplayer cursors, and live AI agent editing."
+          cta="documents_hero_get_started"
+          tutorial="docs"
+        />
+        <FeaturePageSection
+          id="document-agents"
+          title="Macro Agents get a live cursor in the doc."
+          description="Macro Agents edit right beside you with a live cursor instead of making you review markdown diffs. If you go offline, CRDT sync merges everyone’s edits automatically when you reconnect."
+          screen={featureScreens['document-agents']}
+        />
+        <FeaturePageSection
+          id="document-links"
+          title="@mention anything in your workspace."
+          description="Type @ to mention Macro Mail, Macro Tasks, Macro Calls, or another doc. Click any pill and it opens side by side in split screen."
+          screen={featureScreens['document-links']}
+        />
+        <FeaturePageSection
+          id="document-organization"
+          title="Linked both ways."
+          description="Every @mention works both ways: the emails, tasks, and calls you reference automatically link back to the doc so nothing gets orphaned."
+          screen={featureScreens['document-organization']}
+        />
+        <FeaturePageSection
+          id="document-version-control"
+          title="Version control for every edit."
+          description="Track changes by people and agents over time and scrub back through earlier versions. Docs are just plain markdown so you can export to a markdown file and import one just as easily."
+          screen={featureScreens['document-version-control']}
+        />
+        <FeaturePhoneScreens
+          screens={phoneScreens['documents']}
+          product="Docs"
+        />
+        <section
+          id="documents-comparison"
+          aria-label="Compare Macro and Notion"
+        >
+          <FeatureComparisons
+            title="Compare Workspaces"
+            comparisons={documentComparisons}
+          />
+        </section>
+        <div>
+          <FeaturePageFaq
+            guide={{ href: '/documents#guide', label: 'documents' }}
+            id="documents-faq-title"
+            title="Questions about Macro Docs"
+            items={documentsFaq}
+          />
+        </div>
+        <HomepageClosing />
+      </div>
+    </ProductPage>
+  );
+}

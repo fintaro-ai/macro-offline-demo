@@ -1,0 +1,55 @@
+/* Tasks page prose and hero, plus task component rules that load with this route. */
+.tasks-page .product-prose a {
+	color: #ddd;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.tasks-page .homepage-feature-end {
+	width: min(872px, 100%);
+	margin-inline: auto;
+}
+.task-project-view {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	height: 100%;
+	overflow: hidden;
+}
+.task-source-close {
+	position: absolute;
+	right: 8px;
+	top: 54px;
+	z-index: 5;
+	background: var(--color-panel);
+}
+.task-plan-link {
+	margin-top: 16px;
+}
+.task-due-date {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	border-radius: 999px;
+	padding: 3px 8px;
+	background: var(--color-surface-2);
+	border: 1px solid var(--color-edge-muted);
+}
+.task-checklist-doc h2:not(:first-child) {
+	margin-top: 24px;
+}
+.task-checklist-doc .task-checklist-after {
+	margin-top: 12px;
+}
+.task-checklist-doc .sample-task-mention {
+	max-width: 100%;
+}
+.tasks-page .task-checklist-toolbar > button:disabled {
+	opacity: 0.5;
+}
+.task-checklist-select { display: block; width: 100%; text-align: left; }
+.task-checklist-select-row { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 15px; }
+.task-checklist-select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 4px; }
+.task-checklist-owner { color: var(--color-accent); white-space: nowrap; }

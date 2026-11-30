@@ -1,0 +1,58 @@
+# syntax=docker/dockerfile:1
+
+# Bookworm's glibc is older than the Ubuntu Noble runtime's glibc.
+FROM rust:1.94-bookworm AS builder
+ARG CARGO_BUILD_JOBS=4
+ENV RUSTUP_TOOLCHAIN=1.94.0 \
+    SQLX_OFFLINE=true \
+    CARGO_PROFILE_RELEASE_STRIP=symbols
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    clang \
+    cmake \
+    libclang-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
+    --mount=type=cache,target=/app/target,id=convert-service-selfhost-release,sharing=locked \
+    cargo build --locked --release --bin convert_service --features local_queue \
+    && cp /app/target/release/convert_service /app/svc
+
+FROM debian:trixie-slim AS lok
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl --fail --silent --show-error --location --retry 3 -o /tmp/lok.tar.gz \
+    https://github.com/CollaboraOnline/online/releases/download/for-code-assets/core-co-25.04-assets.tar.gz \
+    && echo "c292e9bcba963900965ba5dd7d730ddea270a94f161a61c35edefc5d27298fc8  /tmp/lok.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/lok.tar.gz \
+    && rm /tmp/lok.tar.gz
+
+FROM ubuntu:noble AS runtime
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    dumb-init \
+    fontconfig \
+    fonts-crosextra-caladea \
+    fonts-crosextra-carlito \
+    fonts-dejavu \
+    fonts-liberation \
+    fonts-liberation2 \
+    libkrb5-3 \
+    libreoffice \
+    libreofficekit-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && fc-cache -f
+
+COPY --from=lok /instdir /app/lok/instdir
+COPY --from=lok /include /app/lok/include
+ENV LOK_PATH=/app/lok/instdir/program \
+    PORT=8080
+EXPOSE ${PORT}
+
+FROM runtime
+COPY --chmod=755 --from=builder /app/svc /app/svc
+ENTRYPOINT ["dumb-init", "/app/svc"]
