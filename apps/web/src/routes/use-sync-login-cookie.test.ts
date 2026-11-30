@@ -7,7 +7,18 @@ import { createRoot, createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useSyncLoginCookie } from './use-sync-login-cookie';
 
-const mocks = vi.hoisted(() => ({ query: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  query: vi.fn(),
+  preview: vi.fn(() => false),
+}));
+vi.mock(import('@app/demo/mode'), async (original) => ({
+  ...(await original()),
+  DEMO_MODE: true,
+}));
+vi.mock(import('@app/demo/store/meta'), async (original) => ({
+  ...(await original()),
+  hasOnboardingPreviewSession: mocks.preview,
+}));
 vi.mock('@queries/auth/user-info', () => ({
   useUserInfoQuery: () => mocks.query(),
 }));
@@ -93,4 +104,20 @@ it('keeps a successful signed-out response off the cache', () => {
   expect(setGraphqlSoupSessionActive).toHaveBeenCalledWith(false);
   expect(setEmailOutboxSession).toHaveBeenCalledWith(undefined);
   expect(hasLoginCookie()).toBe(false);
+});
+
+it('keeps the signup preview identity out of the host cookie, cache and mail outbox', () => {
+  mocks.preview.mockReturnValueOnce(true);
+  mocks.query.mockReturnValue({
+    isSuccess: true,
+    data: { authenticated: true, id: 'signup-preview' },
+  });
+  createRoot((cleanup) => {
+    dispose = cleanup;
+    useSyncLoginCookie();
+  });
+  expect(mocks.query).not.toHaveBeenCalled();
+  expect(setEmailOutboxSession).not.toHaveBeenCalled();
+  expect(setGraphqlSoupSessionActive).not.toHaveBeenCalled();
+  expect(hasLoginCookie()).toBe(true);
 });

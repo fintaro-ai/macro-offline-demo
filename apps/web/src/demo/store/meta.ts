@@ -47,6 +47,11 @@ export const DEFAULT_DEMO_LOCALE: DemoLocale = 'de';
 
 let previewMeta: DemoMeta | undefined;
 
+/** The embedded signup uses its own synthetic identity, separate from the host session. */
+export function hasOnboardingPreviewSession(): boolean {
+  return previewMeta !== undefined;
+}
+
 /** The frame can finish onboarding without signing the outer Studio into a different account. */
 export function beginOnboardingPreview(): void {
   const parentMeta = readDemoMeta();

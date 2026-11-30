@@ -96,7 +96,7 @@ function install(): void {
   }
 
   const meta = readDemoMeta();
-  syncLoginHint(bootSignedIn(meta));
+  if (!isStudioOnboardingPreview()) syncLoginHint(bootSignedIn(meta));
   setInterfaceLanguageHint(meta.language ?? meta.locale, false);
   // The applied brand kit (Kira by default) before the theme feature reads its storage.
   const defaultKit = defaultPresetKit();

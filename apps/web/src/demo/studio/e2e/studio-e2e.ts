@@ -11,13 +11,14 @@
  * errors, the demo's unhandled requests) and exits 1 when a step failed,
  * anything left the page, or the page threw.
  */
-import hofmannKit from '../presets/hofmann.json';
+
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Browser, Locator, Page } from 'playwright';
 import type { PartialDictionary } from '../../../lib/i18n/dictionary';
 import de from '../../../lib/i18n/locales/de';
 import en from '../../../lib/i18n/locales/en/branding-studio';
+import onboardingEn from '../../../lib/i18n/locales/en/onboarding';
 import type { MacroDemoApi } from '../../runtime/api';
 import {
   type DemoViewport,
@@ -27,6 +28,7 @@ import {
   waitForDemo,
   waitForQuiet,
 } from '../../scripts/smoke';
+import hofmannKit from '../presets/hofmann.json';
 
 type Locale = 'de' | 'en';
 type Key = keyof typeof en;
@@ -585,6 +587,7 @@ async function desktopRun(run: Run): Promise<void> {
   await run.step(
     'preview menu: onboarding opens in the device frame',
     async () => {
+      const outerStart = await page.evaluate(() => performance.timeOrigin);
       await run.button(run.l('previewMenu')).click();
       await page
         .getByRole('menuitem', {
@@ -592,9 +595,30 @@ async function desktopRun(run: Run): Promise<void> {
           exact: true,
         })
         .click();
-      await page
-        .locator(`iframe[src*="#/onboarding"]`)
-        .waitFor({ timeout: 10_000 });
+      // The first menu click must survive the pane transition and open a usable
+      // journey. A matching iframe src can appear briefly while the pane remounts.
+      const copy = run.locale === 'de' ? de.onboarding : onboardingEn;
+      for (const device of ['devicePhone', 'deviceTablet'] as const) {
+        if (device === 'deviceTablet') {
+          await run.choose(run.l('deviceKind'), run.l(device));
+        }
+        const title = run.l('deviceFrame', {
+          device: run.l(device),
+          view: run.l('previewOnboarding'),
+        });
+        const frame = page.frameLocator(`iframe[title="${title}"]`);
+        await frame
+          .getByRole('button', { name: copy.getStarted, exact: true })
+          .click({ timeout: 60_000 });
+        await frame
+          .getByRole('heading', { name: copy.whichFeatures, exact: true })
+          .waitFor({ timeout: 15_000 });
+        if (
+          (await page.evaluate(() => performance.timeOrigin)) !== outerStart
+        ) {
+          throw new Error('The signup preview reloaded the outer studio.');
+        }
+      }
     }
   );
 
