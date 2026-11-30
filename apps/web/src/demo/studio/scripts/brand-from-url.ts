@@ -1,0 +1,131 @@
+// Builds a Branding Studio kit from a company website, server-side.
+//
+//   bun apps/web/src/demo/studio/scripts/brand-from-url.ts <url> [--out kit.json]
+//       [--id slug] [--name "Display name"] [--html saved-page.html] [--draft]
+//
+// Fetches the page, its stylesheets, web manifest, logo and icons, inlines
+// the images (sanitized SVG markup or data: URLs) and prints the kit JSON (or
+// writes it to --out) for the studio's import. `--html` reads saved page
+// source instead of fetching the page itself (assets are still fetched).
+// The engine derives the colour scales and light/dark themes (`completeKit`);
+// `--draft` leaves them out, for the studio to derive on import.
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { completeKit } from '../engine/derive';
+import type { BrandImport, FetchedResource } from '../import/site';
+import {
+  importBrandFromHtml,
+  importBrandFromUrl,
+  normalizeSiteUrl,
+} from '../import/site';
+
+// A browser-like agent: some sites answer unknown clients with a bot page.
+const USER_AGENT =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const REQUEST_TIMEOUT_MS = 20_000;
+
+async function serverFetch(url: string): Promise<FetchedResource> {
+  const response = await fetch(url, {
+    headers: {
+      'user-agent': USER_AGENT,
+      accept:
+        'text/html,application/xhtml+xml,text/css,image/*,application/json;q=0.9,*/*;q=0.8',
+      'accept-language': 'de-DE,de;q=0.9,en;q=0.8',
+    },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  return {
+    url: response.url || url,
+    ok: response.ok,
+    status: response.status,
+    contentType: response.headers.get('content-type') ?? '',
+    text: () => response.text(),
+    bytes: async () => new Uint8Array(await response.arrayBuffer()),
+  };
+}
+
+function summarize(result: BrandImport): string {
+  const { kit, palette } = result;
+  const logo = (slot: keyof typeof kit.logos) => {
+    const value = kit.logos[slot];
+    if (!value) return '—';
+    if (value.svg) return `svg ${value.svg.length} B`;
+    if (value.dataUrl)
+      return `${value.dataUrl.slice(5, value.dataUrl.indexOf(';'))} ${value.dataUrl.length} B`;
+    return value.wordmark ? `text "${value.wordmark.text}"` : '—';
+  };
+  const lines = [
+    `name        ${kit.name} (${kit.id})`,
+    `claim       ${kit.claim?.de ?? kit.claim?.en ?? '—'}`,
+    `primary     ${kit.colors.primary} (from ${palette.primarySource})`,
+    `secondary   ${kit.colors.secondary ?? '—'}   accent ${kit.colors.accent ?? '—'}   neutral ${kit.colors.neutral ?? '—'}`,
+    `surfaces    background ${palette.background}   text ${palette.text}`,
+    `fonts       heading ${kit.typography.heading.family} · body ${kit.typography.body.family} · mono ${kit.typography.mono.family}`,
+    `shape       radius ${kit.shape.radius}px · shadow ${kit.shape.shadow}`,
+    `logos       wordmark ${logo('wordmark')} · icon ${logo('icon')} · inverted ${logo('inverted')} · favicon ${logo('favicon')} · app ${logo('appIcon192')}`,
+    `swatches    ${palette.swatches
+      .slice(0, 10)
+      .map((swatch) => `${swatch.hex}${swatch.role ? `(${swatch.role})` : ''}`)
+      .join(' ')}`,
+    ...result.notes.map((note) => `note        ${JSON.stringify(note)}`),
+  ];
+  return lines.join('\n');
+}
+
+async function main(): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: process.argv.slice(2),
+    allowPositionals: true,
+    options: {
+      out: { type: 'string' },
+      id: { type: 'string' },
+      name: { type: 'string' },
+      html: { type: 'string' },
+      draft: { type: 'boolean' },
+    },
+  });
+
+  const input = positionals[0];
+  if (!input) {
+    console.error(
+      'usage: bun brand-from-url.ts <url> [--out kit.json] [--id slug] [--name "Name"] [--html page.html]'
+    );
+    return 2;
+  }
+
+  let result: BrandImport;
+  if (values.html) {
+    const baseUrl = normalizeSiteUrl(input);
+    result = await importBrandFromHtml(readFileSync(values.html, 'utf8'), {
+      fetcher: serverFetch,
+      baseUrl,
+      id: values.id,
+    });
+  } else {
+    const imported = await importBrandFromUrl(input, serverFetch, {
+      id: values.id,
+    });
+    if (imported.isErr()) {
+      console.error(`import failed: ${JSON.stringify(imported.error)}`);
+      return 1;
+    }
+    result = imported.value;
+  }
+
+  const named = values.name ? { ...result.kit, name: values.name } : result.kit;
+  const kit = values.draft ? named : completeKit(named);
+  const json = `${JSON.stringify(kit, null, 2)}\n`;
+  if (values.out) {
+    writeFileSync(values.out, json);
+    console.error(`wrote ${values.out} (${json.length} B)`);
+  } else {
+    process.stdout.write(json);
+  }
+  console.error(summarize({ ...result, kit }));
+  return 0;
+}
+
+process.exitCode = await main();

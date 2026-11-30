@@ -1,0 +1,467 @@
+{
+  "schema": "macro-demo-brandkit/1",
+  "id": "macro-website",
+  "name": "Macro · macro.com",
+  "appName": "Macro",
+  "claim": {
+    "en": "A new kind of office suite."
+  },
+  "status": "imported",
+  "source": {
+    "kind": "website",
+    "url": "https://macro.com/",
+    "importedAt": "2026-11-29T02:38:54.455Z"
+  },
+  "logos": {
+    "icon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"#75FB81\" viewBox=\"0 0 24 24\">\n  <path d=\"m6.25 4.038-2.242 0.8792v5.8184l-1.756-1.6582-2.242 0.8792v6.6766c0 0.2568 0.106 0.502 0.292 0.6784l2.794 2.6422 2.244-0.879v-5.8184l7.084 6.6974 2.244-0.879v-5.8184l7.086 6.6976 2.24-0.8792v-6.6766c0-0.2568-0.104-0.5022-0.292-0.6784l-8.124-7.6816-2.244 0.879v5.8184z\"/>\n</svg>"
+    },
+    "wordmark": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 649 84\" fill=\"currentColor\"><path d=\"M552.134 0V19.2318H626.398C628.296 19.2318 629.627 20.5532 629.627 22.4375V64.1058H649V22.4375C649 10.1593 638.766 0 626.398 0H552.134ZM629.627 64.1058H555.363C553.465 64.1058 552.134 62.7845 552.134 60.9002V19.2318H532.761V60.9002C532.761 73.1773 542.995 83.3376 555.363 83.3376H629.627V64.1058Z\"/><path d=\"M422.98 0.00203464V19.2339H497.243C499.141 19.2339 500.472 20.5552 500.472 22.4395V35.2611C500.472 37.1455 499.141 38.4668 497.243 38.4668H422.98V19.2339L403.607 19.2349V83.3407H422.98V57.6986H483.184L496.098 83.3407H517.761L504.228 56.4723C513.218 53.5002 519.846 45.1115 519.846 35.2621V22.4406C519.846 10.1614 509.612 0.00203464 497.243 0.00203464H422.98Z\"/><path d=\"M297.054 0C284.687 0 274.453 10.1593 274.453 22.4375V64.1058H293.784V83.3315H390.691V64.0996L293.826 64.1027V22.4375C293.826 20.5532 295.157 19.2318 297.054 19.2318H390.691V0H297.054Z\"/><path d=\"M164.672 0.00203464V19.2339H238.935C240.834 19.2339 242.165 20.5552 242.165 22.4395V38.4657H164.672V19.2339H145.298V83.3397H164.672V57.6976H242.165V83.3397H261.537V22.4385C261.537 10.1614 251.303 0.00203464 238.935 0.00203464H164.672Z\"/><path d=\"M19.3733 0V19.2318H31.5294C32.5222 19.2318 33.4911 19.5428 34.2945 20.1224C35.0989 20.7019 35.6984 21.5181 36.0064 22.4561L56.0041 83.3376H76.3795L96.4375 22.2805C96.7279 21.3941 97.293 20.6224 98.0527 20.0748C98.8124 19.5273 99.7271 19.2318 100.666 19.2318H113.01V83.3376H132.384V0H86.6083C85.6696 0 84.7559 0.295461 83.9962 0.842994C83.2365 1.39053 82.6714 2.16224 82.3801 3.04862L66.1923 52.3235L50.0035 3.04862C49.7132 2.16224 49.147 1.39053 48.3874 0.842994C47.6287 0.295461 46.7139 0 45.7753 0H19.3733ZM19.3733 19.2318H0V83.3376H19.3733V19.2318Z\"/></svg>"
+    },
+    "mono": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"currentColor\" viewBox=\"0 0 24 24\">\n  <path d=\"M0 10.014v6.801a.75.75 0 0 0 .225.513l2.742 2.644 2.002-.8v-7.099l-2.97-2.859z\"/>\n  <path d=\"M4.078 4.8v5.786l1.36 1.309v1.313L12.481 20l2.002-.8-.001-7.1L6.078 4z\"/>\n  <path d=\"M13.594 4.8v5.786l1.36 1.311-.013 1.3L22 20 24 19.2V12.42a.75.75 0 0 0-.225-.533L15.595 4z\"/>\n</svg>"
+    },
+    "favicon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"#75FB81\" viewBox=\"0 0 24 24\">\n  <path d=\"m6.25 4.038-2.242 0.8792v5.8184l-1.756-1.6582-2.242 0.8792v6.6766c0 0.2568 0.106 0.502 0.292 0.6784l2.794 2.6422 2.244-0.879v-5.8184l7.084 6.6974 2.244-0.879v-5.8184l7.086 6.6976 2.24-0.8792v-6.6766c0-0.2568-0.104-0.5022-0.292-0.6784l-8.124-7.6816-2.244 0.879v5.8184z\"/>\n</svg>"
+    },
+    "appIcon192": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"#75FB81\" viewBox=\"0 0 24 24\">\n  <path d=\"m6.25 4.038-2.242 0.8792v5.8184l-1.756-1.6582-2.242 0.8792v6.6766c0 0.2568 0.106 0.502 0.292 0.6784l2.794 2.6422 2.244-0.879v-5.8184l7.084 6.6974 2.244-0.879v-5.8184l7.086 6.6976 2.24-0.8792v-6.6766c0-0.2568-0.104-0.5022-0.292-0.6784l-8.124-7.6816-2.244 0.879v5.8184z\"/>\n</svg>"
+    },
+    "appIcon512": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" fill=\"#75FB81\" viewBox=\"0 0 24 24\">\n  <path d=\"m6.25 4.038-2.242 0.8792v5.8184l-1.756-1.6582-2.242 0.8792v6.6766c0 0.2568 0.106 0.502 0.292 0.6784l2.794 2.6422 2.244-0.879v-5.8184l7.084 6.6974 2.244-0.879v-5.8184l7.086 6.6976 2.24-0.8792v-6.6766c0-0.2568-0.104-0.5022-0.292-0.6784l-8.124-7.6816-2.244 0.879v5.8184z\"/>\n</svg>"
+    }
+  },
+  "colors": {
+    "primary": "#61a3e6",
+    "secondary": "#b397ff",
+    "neutral": "#1d1c1a",
+    "success": "#23cf63",
+    "warning": "#f59500",
+    "danger": "#ff7b73",
+    "scales": {
+      "primary": {
+        "50": "#f0f6fd",
+        "100": "#ddecfb",
+        "200": "#c1dcfa",
+        "300": "#98c5f4",
+        "400": "#61a3e6",
+        "500": "#398bd9",
+        "600": "#1573c1",
+        "700": "#0362aa",
+        "800": "#06508b",
+        "900": "#0f4473",
+        "950": "#052a4c"
+      },
+      "neutral": {
+        "50": "#fbfaf8",
+        "100": "#f5f4f2",
+        "200": "#e6e5e3",
+        "300": "#d5d4d1",
+        "400": "#a2a19e",
+        "500": "#747370",
+        "600": "#53524f",
+        "700": "#41403d",
+        "800": "#272624",
+        "900": "#1d1c1a",
+        "950": "#0b0a08"
+      },
+      "secondary": {
+        "50": "#f6f4ff",
+        "100": "#ebe6fe",
+        "200": "#dbd2fe",
+        "300": "#c5b3fb",
+        "400": "#b397ff",
+        "500": "#916ce4",
+        "600": "#7b52cd",
+        "700": "#6a43b4",
+        "800": "#563793",
+        "900": "#48317a",
+        "950": "#2e1d50"
+      }
+    }
+  },
+  "themes": {
+    "light": {
+      "background": "#f6f6f5",
+      "surface": "#fbfbfa",
+      "surfaceRaised": "#ffffff",
+      "border": "#e0dfde",
+      "text": "#171614",
+      "textMuted": "#5c5b59",
+      "textInverse": "#ffffff",
+      "primary": "#5192d4",
+      "onPrimary": "#000000",
+      "accent": "#9a7ee3",
+      "onAccent": "#000000",
+      "link": "#3374b4",
+      "focus": "#5192d4",
+      "selection": "#5192d424",
+      "success": "#00a449",
+      "warning": "#cc7b00",
+      "danger": "#e7665f"
+    },
+    "dark": {
+      "background": "#0f0e0d",
+      "surface": "#151514",
+      "surfaceRaised": "#1e1e1d",
+      "border": "#333332",
+      "text": "#f4f3f3",
+      "textMuted": "#aeaead",
+      "textInverse": "#0f0e0d",
+      "primary": "#61a3e6",
+      "onPrimary": "#000000",
+      "accent": "#b397ff",
+      "onAccent": "#000000",
+      "link": "#61a3e6",
+      "focus": "#61a3e6",
+      "selection": "#61a3e63d",
+      "success": "#23cf63",
+      "warning": "#f59500",
+      "danger": "#ff7b73"
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Roboto Slab Variable",
+      "source": "bundled",
+      "fileIds": [
+        "roboto-slab"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "fallback": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif"
+    },
+    "body": {
+      "family": "Inter Variable",
+      "source": "bundled",
+      "fileIds": [
+        "inter"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "mono": {
+      "family": "Roboto Mono Variable",
+      "source": "bundled",
+      "fileIds": [
+        "roboto-mono"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+    },
+    "baseSize": 14,
+    "headingWeight": 370,
+    "bodyWeight": 400
+  },
+  "shape": {
+    "radius": 8,
+    "density": "default",
+    "borderWidth": 1,
+    "shadow": "default",
+    "controls": "pill"
+  },
+  "extras": {
+    "importer": {
+      "version": 1,
+      "title": "Macro — The unified workspace for your company.",
+      "lang": "en",
+      "themeColors": [
+        "#000000"
+      ],
+      "surfaces": {
+        "background": "#000000",
+        "text": "#bebebe"
+      },
+      "swatches": [
+        {
+          "hex": "#ffffff",
+          "share": 0.2567166488217408,
+          "neutral": true,
+          "variables": [
+            "--c0",
+            "--tw-ring-offset-color",
+            "--color-content-0",
+            "--color-ink"
+          ]
+        },
+        {
+          "hex": "#1d1c1a",
+          "share": 0.12319125327952417,
+          "neutral": true,
+          "role": "neutral",
+          "variables": [
+            "--nav-ink",
+            "--post-ink",
+            "--color-control",
+            "--color-dialog"
+          ]
+        },
+        {
+          "hex": "#c7c7c7",
+          "share": 0.08980406622315526,
+          "neutral": true,
+          "variables": [
+            "--color-ink-muted",
+            "--color-default",
+            "--color-email",
+            "--glass-fill"
+          ]
+        },
+        {
+          "hex": "#000000",
+          "share": 0.07407842673204493,
+          "neutral": true,
+          "role": "background",
+          "variables": [
+            "--b0",
+            "--color-surface-0",
+            "--color-modal-overlay",
+            "--color-avatar-edge"
+          ]
+        },
+        {
+          "hex": "#808080",
+          "share": 0.07374960114961895,
+          "neutral": true,
+          "variables": [
+            "--c4",
+            "--color-content-4",
+            "--color-content-3",
+            "--color-ink-disabled"
+          ]
+        },
+        {
+          "hex": "#0b0b0b",
+          "share": 0.05609933469388614,
+          "neutral": true,
+          "variables": [
+            "--b1",
+            "--color-surface-1",
+            "--color-page",
+            "--color-panel"
+          ]
+        },
+        {
+          "hex": "#dedede",
+          "share": 0.04266565153460232,
+          "neutral": true,
+          "variables": [
+            "--ambient-ink",
+            "--c1",
+            "--color-content-1",
+            "--shadow-inset-highlight"
+          ]
+        },
+        {
+          "hex": "#72706c",
+          "share": 0.0390677614656836,
+          "neutral": true,
+          "variables": [
+            "--color-content-2",
+            "--color-ink-extra-muted",
+            "--nav-muted",
+            "--color-content-3"
+          ]
+        },
+        {
+          "hex": "#aeaeae",
+          "share": 0.03799955246844194,
+          "neutral": true,
+          "variables": [
+            "--color-ink-subtle",
+            "--color-ink-extra-muted",
+            "--glass-fill",
+            "--color-content-2"
+          ]
+        },
+        {
+          "hex": "#61a3e6",
+          "share": 0.03600634325993209,
+          "neutral": false,
+          "role": "primary",
+          "variables": [
+            "--color-link",
+            "--color-link-hover",
+            "--color-link-visited",
+            "--color-selected"
+          ]
+        },
+        {
+          "hex": "#3d3d3d",
+          "share": 0.018643323961833578,
+          "neutral": true,
+          "variables": [
+            "--b4",
+            "--color-surface-4"
+          ]
+        },
+        {
+          "hex": "#f59500",
+          "share": 0.011929822144720336,
+          "neutral": false,
+          "role": "warning",
+          "variables": [
+            "--color-warning",
+            "--color-warning-bg",
+            "--color-warning-ink",
+            "--color-alert"
+          ]
+        },
+        {
+          "hex": "#23cf63",
+          "share": 0.01015688053356351,
+          "neutral": false,
+          "role": "success",
+          "variables": [
+            "--color-success",
+            "--color-task",
+            "--glass-fill",
+            "--invert-green"
+          ]
+        },
+        {
+          "hex": "#ff7b73",
+          "share": 0.008967609519419302,
+          "neutral": false,
+          "role": "danger",
+          "variables": [
+            "--color-failure",
+            "--color-failure-ink",
+            "--color-pdf",
+            "--glass-fill"
+          ]
+        },
+        {
+          "hex": "#b397ff",
+          "share": 0.008496961841481385,
+          "neutral": false,
+          "role": "secondary",
+          "variables": [
+            "--color-note",
+            "--glass-fill",
+            "--invert-violet",
+            "--color-violet"
+          ]
+        },
+        {
+          "hex": "#dea300",
+          "share": 0.006072873263715105,
+          "neutral": false,
+          "variables": [
+            "--color-comment",
+            "--color-contact",
+            "--invert-yellow",
+            "--color-yellow"
+          ]
+        }
+      ],
+      "fonts": [
+        {
+          "family": "Inter",
+          "role": "unknown",
+          "weight": 51,
+          "bundled": "inter"
+        },
+        {
+          "family": "display",
+          "role": "heading",
+          "weight": 35.7
+        },
+        {
+          "family": "Inter Variable",
+          "role": "heading",
+          "weight": 20.9,
+          "bundled": "inter"
+        },
+        {
+          "family": "system-ui",
+          "role": "body",
+          "weight": 16.4
+        },
+        {
+          "family": "Roboto Slab Variable",
+          "role": "heading",
+          "weight": 14.8,
+          "bundled": "roboto-slab"
+        },
+        {
+          "family": "display",
+          "role": "unknown",
+          "weight": 9.2
+        },
+        {
+          "family": "system-ui",
+          "role": "unknown",
+          "weight": 8.2
+        },
+        {
+          "family": "Inter Variable",
+          "role": "body",
+          "weight": 7.7,
+          "bundled": "inter"
+        }
+      ],
+      "detectedFonts": {
+        "heading": "display",
+        "body": "Inter",
+        "mono": "Roboto Mono Variable"
+      },
+      "radii": [
+        2,
+        8,
+        6,
+        10,
+        24,
+        4
+      ],
+      "pillControls": true,
+      "hasDarkStyles": true,
+      "logoCandidates": [],
+      "notes": [
+        {
+          "kind": "primaryFrom",
+          "source": "css"
+        },
+        {
+          "kind": "logoFound",
+          "slot": "icon",
+          "from": "https://macro.com/favicon.svg"
+        },
+        {
+          "kind": "logoText",
+          "text": "Macro"
+        }
+      ]
+    }
+  },
+  "createdAt": "2026-11-29T02:38:54.455Z",
+  "updatedAt": "2026-11-29T02:38:54.455Z"
+}

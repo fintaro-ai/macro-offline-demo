@@ -1,0 +1,120 @@
+/**
+ * Installs the in-page demo backend. `src/index.tsx` imports this module
+ * first as `@app/demo-install` (vite.base.ts points that alias here only in
+ * demo builds, at `noop.ts` otherwise), so it runs before any app module.
+ *
+ * Its static imports are demo modules and side-effect-free app constants
+ * only. Everything here is synchronous until the network is patched; the
+ * domain handlers and seeds, which may import app modules, load afterwards
+ * and the router waits for them (`store.ready`).
+ */
+import {
+  applyBootParams,
+  applyPendingWipe,
+  bootSignedIn,
+  rememberAppDatabases,
+  setInterfaceLanguageHint,
+  syncLoginHint,
+} from './lifecycle';
+import { DEMO_MODE } from './mode';
+import { exposeDemoApi } from './runtime/api';
+import { recordDemoIssue } from './runtime/diagnostics';
+import { installDemoMedia } from './runtime/media';
+import { installDemoNetwork } from './runtime/network';
+import { detach } from './runtime/timing';
+import { setDemoStore } from './store/current';
+import { loadHooks } from './store/hooks';
+import { readDemoMeta } from './store/meta';
+import { DemoStore } from './store/store';
+import { bootBrand } from './studio/engine/boot';
+import { emulateFrameDevice } from './studio/frame';
+import { defaultPresetKit } from './studio/presets';
+// Socket servers register now: the app opens its sockets before any domain loads.
+import './runtime/ws/gateway';
+import './runtime/ws/graphql';
+
+/** When to list the app's IndexedDB databases for the next reset. */
+const DATABASE_INVENTORY_DELAYS_MS = [2_000, 15_000];
+
+type AnalyticsGlobals = {
+  gtag?: (...args: unknown[]) => void;
+  fbq?: (...args: unknown[]) => void;
+};
+
+/** Callers check `typeof gtag` (Stripe checkout reads the GA client id). */
+function installAnalyticsStubs(): void {
+  const globals = window as unknown as AnalyticsGlobals;
+  globals.gtag ??= () => undefined;
+  globals.fbq ??= () => undefined;
+}
+
+/**
+ * Loads every domain's handlers and seeds, then the world. A domain module
+ * that fails to load is reported and skipped; the others still run.
+ */
+async function loadDemo(store: DemoStore): Promise<void> {
+  const [handlers, seeds] = await Promise.all([
+    import('./handlers'),
+    import('./seed'),
+  ]);
+  const failed = [
+    ...(await handlers.loadDemoDomains()),
+    ...(await seeds.loadDemoSeeds()),
+  ];
+  for (const { module, error } of failed) {
+    console.error(`[demo] ${module} failed to load`, error);
+    recordDemoIssue('handler-error', 'LOAD', module, module, String(error));
+  }
+
+  const meta = readDemoMeta();
+  await store.load({
+    locale: meta.locale,
+    version: seeds.demoSeedVersion(),
+    seed: seeds.seedWorld,
+    session: meta.session,
+    hooks: loadHooks(),
+  });
+
+  for (const delayMs of DATABASE_INVENTORY_DELAYS_MS) {
+    setTimeout(
+      () => detach(rememberAppDatabases(), 'database inventory'),
+      delayMs
+    );
+  }
+}
+
+function install(): void {
+  // A Branding Studio device frame gets a touch device's layout (studio/frame.ts).
+  emulateFrameDevice();
+  applyBootParams();
+  applyPendingWipe();
+
+  const meta = readDemoMeta();
+  syncLoginHint(bootSignedIn(meta));
+  setInterfaceLanguageHint(meta.language ?? meta.locale, false);
+  // The applied brand kit (Kira by default) before the theme feature reads its storage.
+  const defaultKit = defaultPresetKit();
+  if (defaultKit) bootBrand({ defaultKit });
+
+  const store = new DemoStore(meta.locale);
+  setDemoStore(store);
+  installDemoNetwork();
+  installDemoMedia();
+  installAnalyticsStubs();
+  exposeDemoApi(store);
+
+  // A store that cannot load fails every demo request instead of hanging it.
+  detach(
+    (async () => {
+      try {
+        await loadDemo(store);
+      } catch (error) {
+        store.fail(error);
+        throw error;
+      }
+    })(),
+    'demo load'
+  );
+}
+
+if (DEMO_MODE) install();

@@ -6,6 +6,7 @@ import agentScreen from './en/agent-screen';
 import agentSetup from './en/agent-setup';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
+import brandingStudio from './en/branding-studio';
 import calendarPrompt from './en/calendar-prompt';
 import calls from './en/calls';
 import channelComposer from './en/channel-composer';
@@ -19,6 +20,7 @@ import computers from './en/computers';
 import create from './en/create';
 import crm from './en/crm';
 import databaseAnswers from './en/database-answers';
+import demo from './en/demo';
 import dictation from './en/dictation';
 import emailThread from './en/email-thread';
 import emailViews from './en/email-views';
@@ -61,6 +63,7 @@ import viewMenus from './en/view-menus';
 export default {
   agentAutoArchive,
   appearance,
+  brandingStudio,
   agentControls,
   agentNavigation,
   agentScreen,
@@ -81,6 +84,7 @@ export default {
   create,
   crm,
   databaseAnswers,
+  demo,
   dictation,
   emailThread,
   emailViews,

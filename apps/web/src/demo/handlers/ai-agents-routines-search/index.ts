@@ -1,0 +1,39 @@
+/**
+ * AI, agents, routines and search: agent sessions (the AI chat) with the ACP
+ * wire format, saved agents and runtimes, routines and their runs, the For
+ * you feed, connections, full-text search, universal input, AI edits and
+ * the smaller cognition endpoints. See `ai/provider.ts` to plug in another
+ * answer source (the local WebGPU model).
+ */
+import { registerExtraModel, unregisterExtraModel } from './agents/models';
+import { registerAiProvider } from './ai/provider';
+import { search } from './search/engine';
+import './agents/harness';
+import './agents/graphql';
+import './agents/roster';
+import './search/routes';
+import './search/universal-input';
+import './routines/routines';
+import './routines/suggestions';
+import './cognition/connectors';
+import './cognition/misc';
+import './cognition/ai-edit';
+
+declare global {
+  // Lets the optional local-model module plug in without importing this domain.
+  var __MACRO_DEMO_AI__:
+    | {
+        registerAiProvider: typeof registerAiProvider;
+        registerExtraModel: typeof registerExtraModel;
+        unregisterExtraModel: typeof unregisterExtraModel;
+        search: typeof search;
+      }
+    | undefined;
+}
+
+globalThis.__MACRO_DEMO_AI__ = {
+  registerAiProvider,
+  registerExtraModel,
+  unregisterExtraModel,
+  search,
+};

@@ -1,0 +1,57 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { bundledFontFaceCss } from './font-faces';
+import { BUNDLED_FONTS, findBundledFont, getBundledFont } from './index';
+
+const FONTS_DIR = resolve(__dirname);
+
+describe('bundled fonts', () => {
+  it('ships every listed woff2 and licence', () => {
+    for (const font of BUNDLED_FONTS) {
+      expect(
+        existsSync(resolve(FONTS_DIR, font.id, font.license.file)),
+        font.id
+      ).toBe(true);
+      for (const file of font.files) {
+        const bytes = readFileSync(resolve(FONTS_DIR, font.id, file.file));
+        expect(bytes.subarray(0, 4).toString('latin1'), file.file).toBe('wOF2');
+      }
+    }
+  });
+
+  it('covers latin and latin-ext for every family it ships files for', () => {
+    for (const font of BUNDLED_FONTS.filter(
+      (entry) => entry.provider === 'studio'
+    )) {
+      const subsets = new Set(font.files.map((file) => file.subset));
+      expect([...subsets].sort(), font.id).toEqual(['latin', 'latin-ext']);
+    }
+  });
+
+  it('finds a family under the names sites use for it', () => {
+    expect(findBundledFont('Inter Variable')?.id).toBe('inter');
+    expect(findBundledFont('"Plus Jakarta Sans"')?.id).toBe(
+      'plus-jakarta-sans'
+    );
+    expect(findBundledFont('__Plus_Jakarta_Sans_1a2b3c')?.id).toBe(
+      'plus-jakarta-sans'
+    );
+    expect(findBundledFont('Source Sans Pro')?.id).toBe('source-sans-3');
+    expect(findBundledFont('roboto slab')?.id).toBe('roboto-slab');
+    expect(findBundledFont('Comic Sans MS')).toBeUndefined();
+  });
+
+  it('registers studio files as @font-face rules and leaves app faces alone', () => {
+    const jakarta = getBundledFont('plus-jakarta-sans');
+    const inter = getBundledFont('inter');
+    if (!jakarta || !inter) throw new Error('registry lacks its defaults');
+
+    const css = bundledFontFaceCss(jakarta);
+    expect(css.match(/@font-face/g)).toHaveLength(jakarta.files.length);
+    expect(css).toContain('font-family: "Plus Jakarta Sans"');
+    expect(css).toContain('unicode-range: U+0000-00FF');
+    expect(css).toMatch(/src: url\("[^"]+\.woff2[^"]*"\) format\("woff2"\)/);
+    expect(bundledFontFaceCss(inter)).toBe('');
+  });
+});

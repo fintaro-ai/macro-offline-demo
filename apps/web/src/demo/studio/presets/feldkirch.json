@@ -1,0 +1,219 @@
+{
+  "schema": "macro-demo-brandkit/1",
+  "id": "feldkirch",
+  "name": "Stadtwerke Feldkirch",
+  "appName": "Stadtwerke Feldkirch",
+  "claim": {
+    "de": "Strom, Wasser und Wärme für Feldkirch.",
+    "en": "Power, water and heat for Feldkirch."
+  },
+  "status": "approved",
+  "source": {
+    "kind": "preset",
+    "notes": [
+      "Fictional company of the demo world."
+    ]
+  },
+  "logos": {
+    "wordmark": {
+      "wordmark": {
+        "text": "Stadtwerke Feldkirch",
+        "fontFamily": "Source Sans 3",
+        "weight": 700,
+        "case": "as-is"
+      }
+    },
+    "icon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M32 4 C32 4 12 27 12 40 C12 51.6 21 60 32 60 C43 60 52 51.6 52 40 C52 27 32 4 32 4 Z\" fill=\"#00806e\"/><path d=\"M35 22 L23 41 H31 L28 54 L41 34 H33 Z\" fill=\"#f2b705\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "mono": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"feldkirch-mono\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><path d=\"M32 4 C32 4 12 27 12 40 C12 51.6 21 60 32 60 C43 60 52 51.6 52 40 C52 27 32 4 32 4 Z\" fill=\"white\"/><path d=\"M35 22 L23 41 H31 L28 54 L41 34 H33 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" fill=\"currentColor\" mask=\"url(#feldkirch-mono)\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "favicon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M32 4 C32 4 12 27 12 40 C12 51.6 21 60 32 60 C43 60 52 51.6 52 40 C52 27 32 4 32 4 Z\" fill=\"#00806e\"/><path d=\"M35 22 L23 41 H31 L28 54 L41 34 H33 Z\" fill=\"#f2b705\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "appIcon192": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"feldkirch-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><path d=\"M32 4 C32 4 12 27 12 40 C12 51.6 21 60 32 60 C43 60 52 51.6 52 40 C52 27 32 4 32 4 Z\" fill=\"white\"/><path d=\"M35 22 L23 41 H31 L28 54 L41 34 H33 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#00806e\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#feldkirch-app)\"/></g></svg>",
+      "width": 192,
+      "height": 192
+    },
+    "appIcon512": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"feldkirch-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><path d=\"M32 4 C32 4 12 27 12 40 C12 51.6 21 60 32 60 C43 60 52 51.6 52 40 C52 27 32 4 32 4 Z\" fill=\"white\"/><path d=\"M35 22 L23 41 H31 L28 54 L41 34 H33 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#00806e\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#feldkirch-app)\"/></g></svg>",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "colors": {
+    "primary": "#00806e",
+    "secondary": "#1b5fa8",
+    "accent": "#f2b705",
+    "neutral": "#5d6b6b",
+    "scales": {
+      "primary": {
+        "50": "#f0f7f5",
+        "100": "#deeeea",
+        "200": "#c3e1d9",
+        "300": "#9accc0",
+        "400": "#65b2a1",
+        "500": "#379a87",
+        "600": "#00806e",
+        "700": "#007060",
+        "800": "#005c4e",
+        "900": "#0b4d42",
+        "950": "#033129"
+      },
+      "neutral": {
+        "50": "#f4fcfc",
+        "100": "#edf6f6",
+        "200": "#dce8e8",
+        "300": "#c9d8d7",
+        "400": "#95a4a4",
+        "500": "#5d6b6b",
+        "600": "#485555",
+        "700": "#364343",
+        "800": "#1d2929",
+        "900": "#0f1919",
+        "950": "#040c0c"
+      },
+      "secondary": {
+        "50": "#f0f6fd",
+        "100": "#deebfb",
+        "200": "#c4dcf9",
+        "300": "#9dc4f4",
+        "400": "#6ba4e8",
+        "500": "#4589d8",
+        "600": "#2971c1",
+        "700": "#1b5fa8",
+        "800": "#184f8a",
+        "900": "#184373",
+        "950": "#0c2a4b"
+      },
+      "accent": {
+        "50": "#fdf5e4",
+        "100": "#fae8c2",
+        "200": "#f8d48a",
+        "300": "#f2b705",
+        "400": "#ca9800",
+        "500": "#aa8000",
+        "600": "#8e6a00",
+        "700": "#7a5a00",
+        "800": "#644900",
+        "900": "#553e00",
+        "950": "#362700"
+      }
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Source Sans 3",
+      "source": "bundled",
+      "fileIds": [
+        "source-sans-3"
+      ],
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "body": {
+      "family": "Source Sans 3",
+      "source": "bundled",
+      "fileIds": [
+        "source-sans-3"
+      ],
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "mono": {
+      "family": "Roboto Mono Variable",
+      "source": "bundled",
+      "fileIds": [
+        "roboto-mono"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+    },
+    "baseSize": 14,
+    "headingWeight": 700,
+    "bodyWeight": 400
+  },
+  "shape": {
+    "radius": 6,
+    "density": "default",
+    "shadow": "soft",
+    "controls": "rounded",
+    "primaryButton": "brand"
+  },
+  "createdAt": "2026-11-29T00:00:00.000Z",
+  "updatedAt": "2026-11-29T00:00:00.000Z",
+  "themes": {
+    "light": {
+      "background": "#f2f7f7",
+      "surface": "#f9fcfc",
+      "surfaceRaised": "#ffffff",
+      "border": "#d9e2e2",
+      "text": "#0d1818",
+      "textMuted": "#535d5d",
+      "textInverse": "#ffffff",
+      "primary": "#00806e",
+      "onPrimary": "#ffffff",
+      "accent": "#b48700",
+      "onAccent": "#000000",
+      "link": "#00806e",
+      "focus": "#00806e",
+      "selection": "#00806e24",
+      "success": "#439b5a",
+      "warning": "#c28024",
+      "danger": "#c15e57"
+    },
+    "dark": {
+      "background": "#0a1010",
+      "surface": "#101616",
+      "surfaceRaised": "#1a1f1f",
+      "border": "#2e3434",
+      "text": "#f0f4f4",
+      "textMuted": "#aaafaf",
+      "textInverse": "#0a1010",
+      "primary": "#00806e",
+      "onPrimary": "#ffffff",
+      "accent": "#f2b705",
+      "onAccent": "#000000",
+      "link": "#2b9582",
+      "focus": "#00806e",
+      "selection": "#00806e3d",
+      "success": "#6ac17e",
+      "warning": "#f3ae59",
+      "danger": "#e47c75"
+    }
+  }
+}

@@ -1,0 +1,111 @@
+/**
+ * The bytes of seeded files, by catalog key and locale: generated in the
+ * page (PDFs, see `generate/pdf.ts`) or shipped under
+ * `src/demo/assets/documents-editors/<key>.<locale>.<ext>` (Word, PowerPoint,
+ * Excel and image samples made with python-docx, python-pptx, openpyxl and
+ * Pillow; `<key>.<ext>` serves both locales). Shipped files load through
+ * their `?url` asset, so the packaging step can inline or serve them.
+ */
+import { ids } from '../../../store/ids';
+import type { DemoLocale } from '../../../store/types';
+
+type Generator = (locale: DemoLocale) => Promise<Blob> | Blob;
+
+const GENERATORS = new Map<string, Generator>();
+
+const SHIPPED = import.meta.glob<string>(
+  '../../../assets/documents-editors/*',
+  { query: '?url', import: 'default' }
+);
+
+const CACHE = new Map<string, Promise<Blob | undefined>>();
+
+let ASSET_BY_ID: Map<string, string> | undefined;
+
+const TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  svg: 'image/svg+xml',
+  mp4: 'video/mp4',
+};
+
+export function registerAssetGenerator(key: string, generate: Generator): void {
+  GENERATORS.set(key, generate);
+  ASSET_BY_ID = undefined;
+}
+
+function shippedPath(key: string, locale: DemoLocale): (() => Promise<string>) | undefined {
+  const prefix = '../../../assets/documents-editors/';
+  const entries = Object.entries(SHIPPED);
+  const localized = entries.find(([path]) =>
+    path.startsWith(`${prefix}${key}.${locale}.`)
+  );
+  if (localized) return localized[1];
+  const plain = entries.find(([path]) => {
+    const name = path.slice(prefix.length);
+    return name.startsWith(`${key}.`) && name.split('.').length === 2;
+  });
+  return plain?.[1];
+}
+
+async function load(
+  key: string,
+  locale: DemoLocale,
+  contentType: string
+): Promise<Blob | undefined> {
+  const generate = GENERATORS.get(key);
+  if (generate) {
+    const blob = await generate(locale);
+    return new Blob([blob], { type: contentType || blob.type });
+  }
+  const url = shippedPath(key, locale);
+  if (!url) return undefined;
+  const href = await url();
+  const response = await fetch(href);
+  if (!response.ok) return undefined;
+  const extension = href.split('?')[0]?.split('.').pop()?.toLowerCase() ?? '';
+  return new Blob([await response.arrayBuffer()], {
+    type: contentType || TYPES[extension] || 'application/octet-stream',
+  });
+}
+
+export function assetBlob(
+  key: string,
+  locale: DemoLocale,
+  contentType: string
+): Promise<Blob | undefined> {
+  const cacheKey = `${key}:${locale}`;
+  let cached = CACHE.get(cacheKey);
+  if (!cached) {
+    cached = load(key, locale, contentType);
+    CACHE.set(cacheKey, cached);
+    cached.catch(() => CACHE.delete(cacheKey));
+  }
+  return cached;
+}
+
+/** Every key with a generator or shipped file. */
+export function assetKeys(): string[] {
+  const prefix = '../../../assets/documents-editors/';
+  const shipped = Object.keys(SHIPPED).map(
+    (path) => path.slice(prefix.length).split('.')[0] ?? ''
+  );
+  return [...new Set([...GENERATORS.keys(), ...shipped])].filter(Boolean);
+}
+
+/** The asset for a document whose id is `ids.uuid('doc:<key>')`. */
+export function assetKeyForDocument(documentId: string): string | undefined {
+  if (!ASSET_BY_ID) {
+    ASSET_BY_ID = new Map(assetKeys().map((key) => [ids.uuid(`doc:${key}`), key]));
+  }
+  return ASSET_BY_ID.get(documentId);
+}
+
+
+export function hasAsset(key: string, locale: DemoLocale): boolean {
+  return GENERATORS.has(key) || shippedPath(key, locale) !== undefined;
+}

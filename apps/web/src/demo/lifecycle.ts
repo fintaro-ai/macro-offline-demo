@@ -1,0 +1,279 @@
+/**
+ * Starting, resetting and switching the demo. Everything that clears storage
+ * happens at boot, synchronously and before any app module runs: a running
+ * page only records what the next boot clears (`pendingWipe`) and reloads.
+ */
+import { delay } from './runtime/timing';
+import { getDemoStore } from './store/current';
+import {
+  DEMO_STORAGE_PREFIX,
+  type DemoMeta,
+  type DemoStartFlow,
+  type DemoWipe,
+  readDemoMeta,
+  updateDemoMeta,
+  writeDemoMeta,
+} from './store/meta';
+import { DEMO_DATABASE, LOCAL_STORAGE_WORLD_PREFIX } from './store/persistence';
+import { type DemoLocale, isDemoLocale } from './store/types';
+
+/**
+ * One-shot URL parameters, read before the hash: `?demo-reset` reseeds,
+ * `?demo-start=onboarding|signed-out|signed-in` picks how the demo starts,
+ * `?demo-locale=de|en` picks the world and interface language. The installer
+ * removes them from the URL once applied. (`?demo-fast` stays: see timing.ts.)
+ */
+export const DEMO_RESET_PARAM = 'demo-reset';
+export const DEMO_START_PARAM = 'demo-start';
+export const DEMO_LOCALE_PARAM = 'demo-locale';
+
+const LOGIN_HINT_KEY = 'macro:login';
+const INTERFACE_LANGUAGE_KEY = 'interface-language-v1';
+/** The query persistence scope: a new one leaves every persisted query behind. */
+const CACHE_SCOPE_KEY = 'graphql-cache:scope';
+
+const START_FLOWS: readonly DemoStartFlow[] = [
+  'onboarding',
+  'signed-out',
+  'signed-in',
+];
+
+/** IndexedDB databases the demo owns (`macro-demo-files`…), kept by every wipe. */
+const DEMO_DATABASE_PREFIX = 'macro-demo';
+
+function isStartFlow(value: string | null): value is DemoStartFlow {
+  return START_FLOWS.some((flow) => flow === value);
+}
+
+export type DemoBootParams = {
+  reset: boolean;
+  start?: DemoStartFlow;
+  locale?: DemoLocale;
+};
+
+export function readBootParams(): DemoBootParams {
+  const params = new URLSearchParams(location.search);
+  const start = params.get(DEMO_START_PARAM);
+  const locale = params.get(DEMO_LOCALE_PARAM);
+  return {
+    reset: params.has(DEMO_RESET_PARAM),
+    start: isStartFlow(start) ? start : undefined,
+    locale: isDemoLocale(locale) ? locale : undefined,
+  };
+}
+
+function urlWithoutBootParams(): string {
+  const url = new URL(location.href);
+  url.searchParams.delete(DEMO_RESET_PARAM);
+  url.searchParams.delete(DEMO_START_PARAM);
+  url.searchParams.delete(DEMO_LOCALE_PARAM);
+  return url.href;
+}
+
+/**
+ * Turns this page's one-shot parameters into a pending start and wipe, and
+ * removes them from the URL before the router reads it. A reset clears the
+ * app and reseeds; a start or locale clears the app and keeps the worlds.
+ */
+export function applyBootParams(): void {
+  const params = readBootParams();
+  if (!params.reset && !params.start && !params.locale) return;
+
+  const meta = readDemoMeta();
+  const next: DemoMeta = { ...meta };
+  if (params.locale) {
+    next.locale = params.locale;
+    next.language = params.locale;
+  }
+  if (params.reset) {
+    next.session = undefined;
+    if (!params.locale) next.language = undefined;
+  }
+  const start = params.start ?? (params.reset ? 'signed-in' : undefined);
+  if (start) next.pendingStart = start;
+  next.pendingWipe = {
+    scope: 'all',
+    databases: meta.knownDatabases ?? [],
+    keepWorlds: !params.reset,
+  };
+  writeDemoMeta(next);
+  history.replaceState(history.state, '', urlWithoutBootParams());
+}
+
+function clearLoginCookie(): void {
+  document.cookie = 'login=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+}
+
+function clearLocalStorage(wipe: DemoWipe): void {
+  if (wipe.scope === 'caches') {
+    localStorage.removeItem(CACHE_SCOPE_KEY);
+    return;
+  }
+  const kept: [string, string][] = [];
+  for (let index = 0; index < localStorage.length; index++) {
+    const key = localStorage.key(index);
+    if (!key?.startsWith(DEMO_STORAGE_PREFIX)) continue;
+    if (!wipe.keepWorlds && key.startsWith(LOCAL_STORAGE_WORLD_PREFIX))
+      continue;
+    kept.push([key, localStorage.getItem(key) ?? '']);
+  }
+  localStorage.clear();
+  for (const [key, value] of kept) localStorage.setItem(key, value);
+}
+
+/**
+ * Clears what a previous page or the boot parameters asked to clear. Runs
+ * before any app module: the IndexedDB deletions queue ahead of the app's
+ * own opens, so the app never reads what was cleared.
+ */
+export function applyPendingWipe(): void {
+  const meta = readDemoMeta();
+  const wipe = meta.pendingWipe;
+  if (!wipe) return;
+
+  try {
+    clearLocalStorage(wipe);
+    if (wipe.scope === 'all') sessionStorage.clear();
+  } catch {
+    // Unavailable storage has nothing to clear.
+  }
+  if (wipe.scope === 'all') clearLoginCookie();
+
+  for (const name of wipe.databases) {
+    if (name.startsWith(DEMO_DATABASE_PREFIX)) continue;
+    indexedDB.deleteDatabase(name);
+  }
+  if (!wipe.keepWorlds) indexedDB.deleteDatabase(DEMO_DATABASE);
+
+  delete meta.pendingWipe;
+  writeDemoMeta(meta);
+}
+
+/** The app reads the login hint while its modules load; the installer sets it first. */
+export function syncLoginHint(signedIn: boolean): void {
+  try {
+    if (signedIn) localStorage.setItem(LOGIN_HINT_KEY, 'true');
+    else localStorage.removeItem(LOGIN_HINT_KEY);
+  } catch {
+    // Without storage the cookie still carries the hint.
+  }
+  if (!signedIn) clearLoginCookie();
+}
+
+/** Starts the interface in the demo's language on a first visit or a switch. */
+export function setInterfaceLanguageHint(
+  language: string,
+  force: boolean
+): void {
+  try {
+    if (force || !localStorage.getItem(INTERFACE_LANGUAGE_KEY)) {
+      localStorage.setItem(INTERFACE_LANGUAGE_KEY, language);
+    }
+  } catch {
+    // The account language still applies once it has loaded.
+  }
+}
+
+/** Whether this boot starts signed in, before the world has loaded. */
+export function bootSignedIn(meta: DemoMeta): boolean {
+  if (meta.pendingStart) return meta.pendingStart !== 'signed-out';
+  return meta.session?.signedIn ?? true;
+}
+
+async function listAppDatabases(): Promise<string[]> {
+  try {
+    const databases = (await indexedDB.databases?.()) ?? [];
+    return databases.flatMap((database) =>
+      database.name && !database.name.startsWith(DEMO_DATABASE_PREFIX)
+        ? [database.name]
+        : []
+    );
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Records the app's IndexedDB databases, so a later boot can delete them
+ * synchronously (`?demo-start`, `?demo-reset`). The installer calls it a few
+ * times while the app starts.
+ */
+export async function rememberAppDatabases(): Promise<void> {
+  const databases = await listAppDatabases();
+  const known = new Set([
+    ...(readDemoMeta().knownDatabases ?? []),
+    ...databases,
+  ]);
+  updateDemoMeta({ knownDatabases: [...known].sort() });
+}
+
+/** Reloads into a clean app: the next boot clears storage before anything runs. */
+async function reloadWith(
+  meta: Partial<DemoMeta>,
+  wipe: Omit<DemoWipe, 'databases'>
+): Promise<void> {
+  if (wipe.keepWorlds) {
+    try {
+      await getDemoStore().flush();
+    } catch {
+      // A store that never loaded has nothing to save.
+    }
+  }
+  const databases = await listAppDatabases();
+  updateDemoMeta({ ...meta, pendingWipe: { ...wipe, databases } });
+  // A URL that differs only in its hash would not reload: replace, then reload.
+  history.replaceState(history.state, '', urlWithoutBootParams());
+  location.reload();
+}
+
+/** Reseeds every world and starts over signed in (`__MACRO_DEMO__.reset()`). */
+export async function resetDemo(locale?: DemoLocale): Promise<void> {
+  await reloadWith(
+    {
+      ...(locale ? { locale, language: locale } : { language: undefined }),
+      session: undefined,
+      pendingStart: 'signed-in',
+    },
+    { scope: 'all', keepWorlds: false }
+  );
+}
+
+/** Signs in or out as `flow` asks, on a clean app (`__MACRO_DEMO__.start()`). */
+export async function restartDemo(flow: DemoStartFlow): Promise<void> {
+  await reloadWith({ pendingStart: flow }, { scope: 'all', keepWorlds: true });
+}
+
+async function showLocaleNotice(locale: DemoLocale): Promise<void> {
+  const [{ toast }, { t }] = await Promise.all([
+    import('@core/component/Toast/Toast'),
+    import('@app/lib/i18n'),
+  ]);
+  toast.success(
+    locale === 'de' ? t('demo.switchingToGerman') : t('demo.switchingToEnglish')
+  );
+}
+
+const LOCALE_NOTICE_MS = 1200;
+
+/**
+ * Moves to the other locale's world: the demo content follows the
+ * interface language. Saves, says so, and reloads into that world with the
+ * same session; each world keeps its own changes. Preferences such as the
+ * theme stay; the app's query caches go.
+ */
+export async function switchDemoLocale(
+  locale: DemoLocale,
+  interfaceLanguage: string = locale
+): Promise<void> {
+  const store = getDemoStore();
+  if (store.locale === locale) return;
+  updateDemoMeta({ session: store.session });
+  setInterfaceLanguageHint(interfaceLanguage, true);
+  try {
+    await showLocaleNotice(locale);
+  } catch (error) {
+    console.warn('[demo] locale notice failed', error);
+  }
+  await delay(LOCALE_NOTICE_MS);
+  await reloadWith({ locale }, { scope: 'caches', keepWorlds: true });
+}

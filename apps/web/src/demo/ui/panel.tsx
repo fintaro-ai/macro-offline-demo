@@ -1,0 +1,452 @@
+// The demo controls: a small island at the bottom left on desktop (and on
+// touch pages without the dock), a sheet from the More menu on touch.
+import { setInterfaceLanguage, t } from '@app/lib/i18n';
+import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
+import BookOpenIcon from '@icon/system/regular/book-open.svg';
+import ChatCircleIcon from '@icon/system/regular/chat-circle.svg';
+import CheckSquareIcon from '@icon/system/regular/check-square.svg';
+import EnvelopeIcon from '@icon/system/regular/envelope.svg';
+import InfoIcon from '@icon/system/regular/info.svg';
+import PaletteIcon from '@icon/system/regular/palette.svg';
+import PlayIcon from '@icon/system/regular/play.svg';
+import PresentationIcon from '@icon/system/regular/presentation.svg';
+import SignOutIcon from '@icon/system/regular/sign-out.svg';
+import UserPlusIcon from '@icon/system/regular/user-plus.svg';
+import { Popover } from '@kobalte/core/popover';
+import { useSetUserLanguageMutation } from '@queries/auth/user-language';
+import { useNavigate } from '@solidjs/router';
+import { Button, cn, NavRow, Tabs } from '@ui';
+import {
+  type Component,
+  createSignal,
+  For,
+  type JSX,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js';
+import type { DemoLocale } from '../store/types';
+import {
+  demoLocale,
+  demoSignedIn,
+  restartOnboarding,
+  showSignIn,
+  switchLanguageSignedOut,
+} from './actions';
+import { BrandSelect } from './brand-select';
+import { useDemoShell } from './context';
+import { type DemoLiveEvent, demoPanelSections } from './extensions';
+import {
+  liveEventAvailable,
+  playLiveEvent,
+  playLiveSequence,
+  slotEvents,
+} from './live-events';
+
+const BRANDING_STUDIO_ROUTE = '/branding-studio';
+
+const LIVE_EVENT_ICONS: Record<string, Component<{ class?: string }>> = {
+  message: ChatCircleIcon,
+  email: EnvelopeIcon,
+  task: CheckSquareIcon,
+};
+
+/** Where the island sits: clear of the rail, above a bottom dock. */
+type TriggerPlacement = { show: boolean; left: number; bottom: number };
+
+const EDGE = 12;
+
+function measureTrigger(): TriggerPlacement {
+  // On touch the dock's More menu holds the controls; the island only shows
+  // on pages without the dock (sign-in, onboarding).
+  if (isTouchDevice() && document.querySelector('[data-mobile-dock-island]')) {
+    return { show: false, left: EDGE, bottom: EDGE };
+  }
+  const rail = document.querySelector<HTMLElement>('[data-ui="sidebar-rail"]');
+  const box = rail?.getBoundingClientRect();
+  if (box && box.width > 0 && box.height > 0) {
+    if (box.height >= box.width && box.left < EDGE * 2) {
+      return { show: true, left: Math.round(box.right) + 8, bottom: EDGE };
+    }
+    if (box.width > box.height && box.bottom >= window.innerHeight - 2) {
+      return {
+        show: true,
+        left: EDGE,
+        bottom: Math.round(window.innerHeight - box.top) + 8,
+      };
+    }
+  }
+  return { show: true, left: EDGE, bottom: EDGE };
+}
+
+const PLACEMENT_POLL_MS = 1000;
+
+/** Follows the app chrome around the island (the rail, the phone dock). */
+function createTriggerPlacement() {
+  const [placement, setPlacement] = createSignal<TriggerPlacement>({
+    show: false,
+    left: EDGE,
+    bottom: EDGE,
+  });
+  onMount(() => {
+    const update = () => {
+      const next = measureTrigger();
+      const current = placement();
+      if (
+        next.show !== current.show ||
+        next.left !== current.left ||
+        next.bottom !== current.bottom
+      ) {
+        setPlacement(next);
+      }
+    };
+    update();
+    const timer = setInterval(update, PLACEMENT_POLL_MS);
+    window.addEventListener('resize', update);
+    onCleanup(() => {
+      clearInterval(timer);
+      window.removeEventListener('resize', update);
+    });
+  });
+  return placement;
+}
+
+function SectionLabel(props: { children: JSX.Element }) {
+  return (
+    <div class="px-2 pt-1 text-[11px] font-medium uppercase tracking-wide text-ink-extra-muted">
+      {props.children}
+    </div>
+  );
+}
+
+function PanelRow(props: {
+  icon: Component<{ class?: string }>;
+  label: string;
+  description?: string;
+  danger?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <NavRow
+      class={cn(
+        'min-h-8 items-start py-1.5 text-ink touch:min-h-11',
+        props.danger && 'text-failure'
+      )}
+      disabled={props.disabled}
+      onClick={() => props.onClick()}
+    >
+      <props.icon class="mt-0.5 size-4 shrink-0" />
+      <span class="flex min-w-0 flex-1 flex-col items-start text-left">
+        <span class="whitespace-normal">{props.label}</span>
+        <Show when={props.description}>
+          {(description) => (
+            <span class="whitespace-normal text-xs font-normal text-ink-muted">
+              {description()}
+            </span>
+          )}
+        </Show>
+      </span>
+    </NavRow>
+  );
+}
+
+function Divider() {
+  return <div class="my-1 h-px shrink-0 bg-edge-muted" />;
+}
+
+/** Everything the controls offer; the same on desktop and in the phone sheet. */
+function PanelBody(props: { onClose: () => void }) {
+  const shell = useDemoShell();
+  const navigate = useNavigate();
+  const setUserLanguage = useSetUserLanguageMutation();
+
+  const changeLanguage = (locale: DemoLocale) => {
+    if (locale === demoLocale()) return;
+    if (!demoSignedIn()) {
+      shell.run(async () => {
+        await switchLanguageSignedOut(locale);
+        return true;
+      });
+      return;
+    }
+    // The app's own language setting: the demo backend follows it with the
+    // content of that language and reloads into it.
+    shell.run(async () => {
+      setInterfaceLanguage(locale);
+      await setUserLanguage.mutateAsync(locale);
+      return true;
+    });
+  };
+
+  const then = (action: () => void) => () => {
+    props.onClose();
+    action();
+  };
+
+  const open = (route: string) => navigate(route);
+  const playEvent = (event: DemoLiveEvent) => {
+    props.onClose();
+    shell.run(() => playLiveEvent(event, open));
+  };
+
+  return (
+    <div class="flex flex-col gap-1">
+      <div class="flex flex-col gap-2 px-2 pb-1">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-[13px] font-medium text-ink">
+            {t('demo.panelLanguage')}
+          </span>
+          <Tabs<DemoLocale>
+            aria-label={t('demo.panelLanguage')}
+            options={[
+              { value: 'de', label: t('demo.languageGerman') },
+              { value: 'en', label: t('demo.languageEnglish') },
+            ]}
+            value={demoLocale()}
+            onChange={changeLanguage}
+            disabled={shell.busy()}
+            size="sm"
+          />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[13px] font-medium text-ink">
+              {t('demo.panelBrand')}
+            </span>
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={then(() => navigate(BRANDING_STUDIO_ROUTE))}
+            >
+              <PaletteIcon class="size-3.5 shrink-0" />
+              {t('demo.panelOpenStudio')}
+            </Button>
+          </div>
+          <BrandSelect label={t('demo.panelBrand')} />
+        </div>
+      </div>
+      <Divider />
+      <PanelRow
+        icon={BookOpenIcon}
+        label={t('demo.panelGuide')}
+        description={t('demo.panelGuideDescription')}
+        onClick={then(() => shell.openGuide())}
+      />
+      <Divider />
+      <SectionLabel>{t('demo.panelLiveEvents')}</SectionLabel>
+      <For each={slotEvents()}>
+        {(event) => (
+          <PanelRow
+            icon={LIVE_EVENT_ICONS[event.kind] ?? PlayIcon}
+            label={event.label()}
+            description={
+              liveEventAvailable(event) ? undefined : t('demo.liveUnavailable')
+            }
+            disabled={!liveEventAvailable(event) || shell.busy()}
+            onClick={() => playEvent(event)}
+          />
+        )}
+      </For>
+      <PanelRow
+        icon={PlayIcon}
+        label={t('demo.liveAll')}
+        disabled={
+          shell.busy() ||
+          !slotEvents().some((event) => liveEventAvailable(event))
+        }
+        onClick={then(() => {
+          playLiveSequence(open);
+        })}
+      />
+      <Divider />
+      <SectionLabel>{t('demo.panelSession')}</SectionLabel>
+      <PanelRow
+        icon={ArrowCounterClockwiseIcon}
+        label={t('demo.panelRestart')}
+        disabled={shell.busy()}
+        onClick={then(() => shell.openStart())}
+      />
+      <PanelRow
+        icon={UserPlusIcon}
+        label={t('demo.panelOnboarding')}
+        disabled={shell.busy()}
+        onClick={() =>
+          shell.run(async () => {
+            await restartOnboarding();
+            return true;
+          })
+        }
+      />
+      <PanelRow
+        icon={SignOutIcon}
+        label={t('demo.panelSignOut')}
+        disabled={shell.busy()}
+        onClick={() =>
+          shell.run(async () => {
+            await showSignIn();
+            return true;
+          })
+        }
+      />
+      <PanelRow
+        icon={ArrowCounterClockwiseIcon}
+        label={t('demo.panelReset')}
+        danger
+        disabled={shell.busy()}
+        onClick={then(() => shell.confirmReset())}
+      />
+      <For each={demoPanelSections()}>
+        {(section) => (
+          <>
+            <Divider />
+            {section.render()}
+          </>
+        )}
+      </For>
+      <Divider />
+      <PanelRow
+        icon={InfoIcon}
+        label={t('demo.panelAbout')}
+        onClick={then(() => shell.openAbout())}
+      />
+    </div>
+  );
+}
+
+function PanelHeader() {
+  return (
+    <div class="flex items-start gap-2 px-2 pt-1 pb-2">
+      <PresentationIcon class="mt-0.5 size-4 shrink-0 text-accent" />
+      <div class="flex min-w-0 flex-1 flex-col">
+        <Popover.Title class="text-sm font-semibold text-ink">
+          {t('demo.panelTitle')}
+        </Popover.Title>
+        <Popover.Description class="text-xs text-ink-muted">
+          {t('demo.panelSubtitle')}
+        </Popover.Description>
+      </div>
+    </div>
+  );
+}
+
+/** The island and its popover on desktop. */
+function DesktopPanel(props: { placement: TriggerPlacement }) {
+  const shell = useDemoShell();
+  return (
+    <Popover
+      open={shell.panelOpen()}
+      onOpenChange={(open) => (open ? shell.openPanel() : shell.closePanel())}
+      placement="top-start"
+      gutter={8}
+    >
+      <div
+        data-demo-shell-trigger
+        class="fixed z-float"
+        style={{
+          left: `calc(${props.placement.left}px + var(--safe-left, 0px))`,
+          bottom: `calc(${props.placement.bottom}px + var(--safe-bottom, 0px))`,
+        }}
+      >
+        <Popover.Trigger
+          as={Button}
+          variant="secondary"
+          size="sm"
+          aria-label={t('demo.shellTriggerLabel')}
+        >
+          <PresentationIcon class="size-3.5 shrink-0" />
+          {t('demo.shellTrigger')}
+        </Popover.Trigger>
+      </div>
+      <Popover.Portal>
+        <Popover.Content
+          data-demo-panel
+          class="menu-surface z-modal flex max-h-[min(720px,calc(100dvh-72px))] w-84 flex-col overflow-y-auto p-2 outline-none animate-menu-open"
+        >
+          <PanelHeader />
+          <PanelBody onClose={() => shell.closePanel()} />
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover>
+  );
+}
+
+/** The phone sheet, opened from the More menu or the island on sign-in pages. */
+function TouchPanel() {
+  const shell = useDemoShell();
+  return (
+    <MobileDrawer
+      side="bottom"
+      open={shell.panelOpen()}
+      onOpenChange={(open) => (open ? shell.openPanel() : shell.closePanel())}
+      restoreFocus
+    >
+      <MobileDrawer.Portal>
+        <MobileDrawer.Overlay />
+        <MobileDrawer.Content data-demo-panel targetHeight={85}>
+          <MobileDrawer.Handle />
+          <div class="flex items-start gap-2 px-5 pb-2">
+            <PresentationIcon class="mt-0.5 size-5 shrink-0 text-accent" />
+            <div class="flex min-w-0 flex-1 flex-col">
+              <MobileDrawer.Title class="text-base font-semibold text-ink">
+                {t('demo.panelTitle')}
+              </MobileDrawer.Title>
+              <MobileDrawer.Description class="text-xs text-ink-muted">
+                {t('demo.panelSubtitle')}
+              </MobileDrawer.Description>
+            </div>
+          </div>
+          <MobileDrawer.ScrollBody class="px-3">
+            <PanelBody onClose={() => shell.closePanel()} />
+          </MobileDrawer.ScrollBody>
+        </MobileDrawer.Content>
+      </MobileDrawer.Portal>
+    </MobileDrawer>
+  );
+}
+
+/** The island on touch pages without the dock: it opens the sheet. */
+function TouchTrigger(props: { placement: TriggerPlacement }) {
+  const shell = useDemoShell();
+  return (
+    <div
+      data-demo-shell-trigger
+      class="fixed z-float"
+      style={{
+        left: `calc(${props.placement.left}px + var(--safe-left, 0px))`,
+        bottom: `calc(${props.placement.bottom}px + var(--safe-bottom, 0px))`,
+      }}
+    >
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-label={t('demo.shellTriggerLabel')}
+        onClick={() => shell.openPanel()}
+      >
+        <PresentationIcon class="size-5 shrink-0" />
+        {t('demo.shellTrigger')}
+      </Button>
+    </div>
+  );
+}
+
+export function DemoPanel() {
+  const placement = createTriggerPlacement();
+  return (
+    <Show
+      when={isTouchDevice()}
+      fallback={
+        <Show when={placement().show}>
+          <DesktopPanel placement={placement()} />
+        </Show>
+      }
+    >
+      <Show when={placement().show}>
+        <TouchTrigger placement={placement()} />
+      </Show>
+      <TouchPanel />
+    </Show>
+  );
+}

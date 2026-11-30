@@ -1,0 +1,81 @@
+import type { FontRef } from '../engine/types';
+import { BUNDLED_FONTS_BY_ID } from './registry-data';
+import type { BundledFont, BundledFontCategory } from './types';
+
+export type BundledFontId = keyof typeof BUNDLED_FONTS_BY_ID;
+
+/** Every family the studio can apply offline, sorted by name. */
+export const BUNDLED_FONTS: readonly BundledFont[] =
+  Object.values(BUNDLED_FONTS_BY_ID);
+
+/**
+ * The app's own fallback stacks (`--font-sans`, `--font-serif`, `--font-mono`
+ * in `src/index.css`) without their first choice, so a kit's font degrades
+ * the way the app's default does.
+ */
+export const FONT_FALLBACKS: Readonly<Record<BundledFontCategory, string>> = {
+  'sans-serif':
+    '-apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+  serif: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+  monospace:
+    'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+};
+
+const FONTS_BY_ID = new Map(BUNDLED_FONTS.map((font) => [font.id, font]));
+
+/**
+ * Lower-case letters and digits only, so `Plus Jakarta Sans`, `PlusJakartaSans`
+ * and `plus-jakarta-sans` compare equal. Also undoes the names next/font
+ * generates (`__Plus_Jakarta_Sans_1a2b3c`, `__Inter_Fallback_aaf875`) and the
+ * `Variable` / `var` suffixes packages add.
+ */
+export function normalizeFontName(name: string): string {
+  const unquoted = name.trim().replace(/^['"]|['"]$/g, '');
+  const nextFont = unquoted.match(/^__(.+?)(?:_Fallback)?_[0-9a-f]{6}$/i);
+  const base = nextFont ? nextFont[1].replace(/_/g, ' ') : unquoted;
+
+  return base
+    .toLowerCase()
+    .replace(/\b(variable|var|vf)\b/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+const FONTS_BY_NAME = new Map<string, BundledFont>();
+for (const font of BUNDLED_FONTS) {
+  for (const name of [font.family, font.cssFamily, font.id, ...font.aliases]) {
+    FONTS_BY_NAME.set(normalizeFontName(name), font);
+  }
+}
+
+/** A family the code names by id; the id type rules out typos. */
+export function bundledFont(id: BundledFontId): BundledFont {
+  return BUNDLED_FONTS_BY_ID[id];
+}
+
+/** The family a kit's `FontRef.fileIds` entry names, if it is bundled. */
+export function getBundledFont(id: string): BundledFont | undefined {
+  return FONTS_BY_ID.get(id);
+}
+
+/** The bundled family a CSS family name refers to, if the studio ships it. */
+export function findBundledFont(name: string): BundledFont | undefined {
+  const normalized = normalizeFontName(name);
+  if (!normalized) return undefined;
+  return FONTS_BY_NAME.get(normalized);
+}
+
+/** A CSS `font-family` value: the family, then the app's fallbacks. */
+export function fontStack(font: BundledFont): string {
+  return `"${font.cssFamily}", ${FONT_FALLBACKS[font.category]}`;
+}
+
+/** The kit reference for a bundled family (`FontRef.fileIds` holds its id). */
+export function bundledFontRef(font: BundledFont): FontRef {
+  return {
+    family: font.cssFamily,
+    source: 'bundled',
+    fileIds: [font.id],
+    weights: [...font.weights],
+    fallback: FONT_FALLBACKS[font.category],
+  };
+}

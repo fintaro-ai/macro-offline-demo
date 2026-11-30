@@ -1,0 +1,221 @@
+{
+  "schema": "macro-demo-brandkit/1",
+  "id": "alpenblick",
+  "name": "Alpenblick Software GmbH",
+  "appName": "Alpenblick",
+  "claim": {
+    "de": "Einsatzplanung, Wartung und Kundenportal aus einer Hand.",
+    "en": "Field service, maintenance and customer portal in one place."
+  },
+  "status": "approved",
+  "source": {
+    "kind": "preset",
+    "notes": [
+      "Fictional company of the demo world."
+    ]
+  },
+  "logos": {
+    "wordmark": {
+      "wordmark": {
+        "text": "Alpenblick",
+        "fontFamily": "Manrope",
+        "weight": 800,
+        "letterSpacing": -0.02,
+        "case": "as-is"
+      }
+    },
+    "icon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"46\" cy=\"19\" r=\"7\" fill=\"#e8735a\"/><path d=\"M2 54 L22 16 L33 36 L39 26 L62 54 Z\" fill=\"#1d5aa6\"/><path d=\"M22 16 L28.6 28.5 L25.2 26.6 L22 30 L18.8 26.6 L15.4 28.5 Z\" fill=\"#ffffff\"/><path d=\"M39 26 L43.4 33.4 L41 32.2 L38.6 34.6 L36.4 31.6 Z\" fill=\"#ffffff\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "mono": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"alpenblick-mono\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"46\" cy=\"19\" r=\"7\" fill=\"white\"/><path d=\"M2 54 L22 16 L33 36 L39 26 L62 54 Z\" fill=\"white\"/><path d=\"M22 16 L28.6 28.5 L25.2 26.6 L22 30 L18.8 26.6 L15.4 28.5 Z\" fill=\"black\"/><path d=\"M39 26 L43.4 33.4 L41 32.2 L38.6 34.6 L36.4 31.6 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" fill=\"currentColor\" mask=\"url(#alpenblick-mono)\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "favicon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"46\" cy=\"19\" r=\"7\" fill=\"#e8735a\"/><path d=\"M2 54 L22 16 L33 36 L39 26 L62 54 Z\" fill=\"#1d5aa6\"/><path d=\"M22 16 L28.6 28.5 L25.2 26.6 L22 30 L18.8 26.6 L15.4 28.5 Z\" fill=\"#ffffff\"/><path d=\"M39 26 L43.4 33.4 L41 32.2 L38.6 34.6 L36.4 31.6 Z\" fill=\"#ffffff\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "appIcon192": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"alpenblick-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"46\" cy=\"19\" r=\"7\" fill=\"white\"/><path d=\"M2 54 L22 16 L33 36 L39 26 L62 54 Z\" fill=\"white\"/><path d=\"M22 16 L28.6 28.5 L25.2 26.6 L22 30 L18.8 26.6 L15.4 28.5 Z\" fill=\"black\"/><path d=\"M39 26 L43.4 33.4 L41 32.2 L38.6 34.6 L36.4 31.6 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#1d5aa6\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#alpenblick-app)\"/></g></svg>",
+      "width": 192,
+      "height": 192
+    },
+    "appIcon512": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"alpenblick-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"46\" cy=\"19\" r=\"7\" fill=\"white\"/><path d=\"M2 54 L22 16 L33 36 L39 26 L62 54 Z\" fill=\"white\"/><path d=\"M22 16 L28.6 28.5 L25.2 26.6 L22 30 L18.8 26.6 L15.4 28.5 Z\" fill=\"black\"/><path d=\"M39 26 L43.4 33.4 L41 32.2 L38.6 34.6 L36.4 31.6 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#1d5aa6\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#alpenblick-app)\"/></g></svg>",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "colors": {
+    "primary": "#1d5aa6",
+    "secondary": "#2f8f83",
+    "accent": "#e8735a",
+    "neutral": "#5b6675",
+    "scales": {
+      "primary": {
+        "50": "#f0f6fd",
+        "100": "#dfebfc",
+        "200": "#c4dbfa",
+        "300": "#9ec3f5",
+        "400": "#6ea3ea",
+        "500": "#4988da",
+        "600": "#2f70c3",
+        "700": "#1d5aa6",
+        "800": "#1c4d8c",
+        "900": "#1b4274",
+        "950": "#0e294c"
+      },
+      "neutral": {
+        "50": "#f7faff",
+        "100": "#edf5ff",
+        "200": "#dde6f3",
+        "300": "#cad5e5",
+        "400": "#96a2b2",
+        "500": "#5b6675",
+        "600": "#495362",
+        "700": "#37414f",
+        "800": "#1e2733",
+        "900": "#101822",
+        "950": "#050a14"
+      },
+      "secondary": {
+        "50": "#f0f7f6",
+        "100": "#deeeeb",
+        "200": "#c3e0db",
+        "300": "#9bccc3",
+        "400": "#67b1a6",
+        "500": "#2f8f83",
+        "600": "#148276",
+        "700": "#006f65",
+        "800": "#045b52",
+        "900": "#0f4d45",
+        "950": "#05312c"
+      },
+      "accent": {
+        "50": "#fff2ef",
+        "100": "#ffe3dc",
+        "200": "#ffcbbf",
+        "300": "#fba895",
+        "400": "#e8735a",
+        "500": "#dd5337",
+        "600": "#c43618",
+        "700": "#ac2808",
+        "800": "#8d2109",
+        "900": "#75200f",
+        "950": "#4d1106"
+      }
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Manrope",
+      "source": "bundled",
+      "fileIds": [
+        "manrope"
+      ],
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "body": {
+      "family": "Inter Variable",
+      "source": "bundled",
+      "fileIds": [
+        "inter"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "mono": {
+      "family": "JetBrains Mono",
+      "source": "bundled",
+      "fileIds": [
+        "jetbrains-mono"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+    },
+    "baseSize": 14,
+    "headingWeight": 800,
+    "bodyWeight": 400
+  },
+  "shape": {
+    "radius": 10,
+    "density": "default",
+    "shadow": "soft",
+    "controls": "pill",
+    "primaryButton": "brand"
+  },
+  "createdAt": "2026-11-29T00:00:00.000Z",
+  "updatedAt": "2026-11-29T00:00:00.000Z",
+  "themes": {
+    "light": {
+      "background": "#f2f6fc",
+      "surface": "#f9fbfe",
+      "surfaceRaised": "#ffffff",
+      "border": "#d9e0ea",
+      "text": "#0e1622",
+      "textMuted": "#535c67",
+      "textInverse": "#ffffff",
+      "primary": "#1d5aa6",
+      "onPrimary": "#ffffff",
+      "accent": "#e06c53",
+      "onAccent": "#000000",
+      "link": "#1d5aa6",
+      "focus": "#1d5aa6",
+      "selection": "#1d5aa624",
+      "success": "#319e52",
+      "warning": "#c67e00",
+      "danger": "#ca5651"
+    },
+    "dark": {
+      "background": "#0a0f15",
+      "surface": "#11151c",
+      "surfaceRaised": "#1a1e24",
+      "border": "#2f333a",
+      "text": "#f1f4f8",
+      "textMuted": "#aaaeb4",
+      "textInverse": "#0a0f15",
+      "primary": "#2d69b6",
+      "onPrimary": "#ffffff",
+      "accent": "#e8735a",
+      "onAccent": "#000000",
+      "link": "#4986d5",
+      "focus": "#2d69b6",
+      "selection": "#2d69b63d",
+      "success": "#5cc476",
+      "warning": "#faab42",
+      "danger": "#ec756e"
+    }
+  }
+}
