@@ -607,12 +607,25 @@ async function desktopRun(run: Run): Promise<void> {
           view: run.l('previewOnboarding'),
         });
         const frame = page.frameLocator(`iframe[title="${title}"]`);
-        await frame
-          .getByRole('button', { name: copy.getStarted, exact: true })
-          .click({ timeout: 60_000 });
-        await frame
-          .getByRole('heading', { name: copy.whichFeatures, exact: true })
-          .waitFor({ timeout: 15_000 });
+        const start = frame.getByRole('button', {
+          name: copy.getStarted,
+          exact: true,
+        });
+        const features = frame.getByRole('heading', {
+          name: copy.whichFeatures,
+          exact: true,
+        });
+        if (device === 'deviceTablet') {
+          // Device changes may keep the current step of this studio session.
+          await start.or(features).first().waitFor({ timeout: 60_000 });
+          if (await features.isVisible()) {
+            await frame
+              .getByRole('button', { name: copy.back, exact: true })
+              .click();
+          }
+        }
+        await start.click({ timeout: 60_000 });
+        await features.waitFor({ timeout: 15_000 });
         if (
           (await page.evaluate(() => performance.timeOrigin)) !== outerStart
         ) {
