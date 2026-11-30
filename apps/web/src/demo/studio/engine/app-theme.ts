@@ -5,7 +5,15 @@ import {
   type ThemeColorTokens,
   type ThemeV3,
 } from '@theme/types/themeTypes';
-import { mixOklch, oklchToHex, toOklch, withAlpha } from './color';
+import {
+  composite,
+  formatHex,
+  mixOklch,
+  oklchToHex,
+  rgbaOf,
+  toOklch,
+  withAlpha,
+} from './color';
 import { fixContrast, WCAG } from './contrast';
 import type { BrandKit, ColorHex, ThemeColors, ThemeMode } from './types';
 
@@ -118,6 +126,18 @@ export function kitThemeTokens(
   const atLeast = (color: string, ratio: number): ColorHex =>
     fixContrast(color, surfaces, { ratio }).color;
 
+  // A destructive button adds up to 32% of its status color over the
+  // surface (pressed state). Its text needs contrast on that tint as well.
+  const dangerFill = { ...rgbaOf(theme.danger), alpha: 0.32 };
+  const dangerSurfaces = surfaces.map((surface) =>
+    formatHex(composite(dangerFill, rgbaOf(surface)))
+  );
+  const failureInk = fixContrast(
+    theme.danger,
+    [...surfaces, ...dangerSurfaces],
+    { ratio: WCAG.aaNormal }
+  ).color;
+
   const raisedStep = (amount: number): ColorHex =>
     light
       ? theme.surfaceRaised
@@ -169,7 +189,7 @@ export function kitThemeTokens(
     ),
     'success-ink': atLeast(theme.success, WCAG.aaNormal),
     'warning-ink': atLeast(theme.warning, WCAG.aaNormal),
-    'failure-ink': atLeast(theme.danger, WCAG.aaNormal),
+    'failure-ink': failureInk,
     'brand-accent': theme.accent,
     'brand-on-accent': theme.onAccent,
   };

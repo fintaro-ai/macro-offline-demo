@@ -1,5 +1,9 @@
 import { t } from '@app/lib/i18n';
 import { DEMO_MODE } from '@app/demo/mode';
+import {
+  isBrandThemeId,
+  ORIGINAL_THEME_IDS,
+} from '@app/demo/studio/engine/app-theme';
 import { BrandingStudioSettingsLink } from '@app/demo/studio/settings-link';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -54,6 +58,28 @@ import {
   SettingsRow,
   SettingsSection,
 } from './primitives';
+
+// Mode suffixes on generated demo themes belong to the UI. Keep the saved
+// theme name and custom names intact when switching interface languages.
+function displayThemeName(theme: ThemeV3): string {
+  if (!DEMO_MODE) return theme.name;
+  const suffix = theme.mode === 'light' ? 'Light' : 'Dark';
+  const mode = t(
+    theme.mode === 'light'
+      ? 'settingsAppearance.modeLight'
+      : 'settingsAppearance.modeDark'
+  );
+  if (isBrandThemeId(theme.id) && theme.name.endsWith(' · ' + suffix)) {
+    return theme.name.slice(0, -suffix.length) + mode;
+  }
+  if (
+    theme.id === ORIGINAL_THEME_IDS[theme.mode] &&
+    theme.name === 'Macro ' + suffix
+  ) {
+    return 'Macro ' + mode;
+  }
+  return theme.name;
+}
 
 /** Copies a theme's JSON to the clipboard (for sharing / importing elsewhere). */
 function CopyThemeButton(props: {
@@ -304,8 +330,14 @@ function InterfaceThemeSelect(props: {
   let inputRef: HTMLInputElement | undefined;
 
   const current = () => themes().find((theme) => theme.id === props.value());
+  const currentName = () => {
+    const theme = current();
+    return theme && displayThemeName(theme);
+  };
   const matches = (theme: ThemeV3) =>
-    theme.name.toLowerCase().includes(filter().trim().toLowerCase());
+    displayThemeName(theme)
+      .toLowerCase()
+      .includes(filter().trim().toLowerCase());
   const preferred = (theme: ThemeV3) =>
     !props.preferredMode || theme.mode === props.preferredMode;
   const defaults = () =>
@@ -327,16 +359,24 @@ function InterfaceThemeSelect(props: {
     >
       <span class="flex min-w-0 flex-1 items-center gap-2">
         <ThemeChips theme={theme} size="sm" />
-        <span class="truncate" title={theme.name}>
-          {theme.name}
+        <span class="truncate" title={displayThemeName(theme)}>
+          {displayThemeName(theme)}
         </span>
       </span>
       <span class="ml-2 flex shrink-0 items-center gap-0.5 text-ink-extra-muted opacity-0 group-hover:opacity-100 touch:opacity-100">
-        <CopyThemeButton themeId={theme.id} name={theme.name} size="icon-xs" />
+        <CopyThemeButton
+          themeId={theme.id}
+          name={displayThemeName(theme)}
+          size="icon-xs"
+        />
         <Show when={editable}>
           <Button
-            aria-label={t('settingsAppearance.editNamed', { name: theme.name })}
-            tooltip={t('settingsAppearance.editNamed', { name: theme.name })}
+            aria-label={t('settingsAppearance.editNamed', {
+              name: displayThemeName(theme),
+            })}
+            tooltip={t('settingsAppearance.editNamed', {
+              name: displayThemeName(theme),
+            })}
             variant="ghost"
             size="icon-xs"
             onPointerDown={(e) => e.stopPropagation()}
@@ -352,9 +392,11 @@ function InterfaceThemeSelect(props: {
           </Button>
           <Button
             aria-label={t('settingsAppearance.deleteNamed', {
-              name: theme.name,
+              name: displayThemeName(theme),
             })}
-            tooltip={t('settingsAppearance.deleteNamed', { name: theme.name })}
+            tooltip={t('settingsAppearance.deleteNamed', {
+              name: displayThemeName(theme),
+            })}
             variant="ghost"
             size="icon-xs"
             onPointerDown={(e) => e.stopPropagation()}
@@ -397,7 +439,7 @@ function InterfaceThemeSelect(props: {
           // deleted), fall back to the live tokens so the swatch still reflects
           // the current colors and the label reads "Unsaved Theme".
           theme={current() ?? getLiveTheme()}
-          name={current()?.name ?? t('settingsAppearance.unsavedTheme')}
+          name={currentName() ?? t('settingsAppearance.unsavedTheme')}
         />
         <Dropdown.Content
           // Render as a plain div (not Surface) so the edge is a faint ink
@@ -519,7 +561,7 @@ function InterfaceThemeSelect(props: {
       <Show when={current()}>
         <ThemePillActions
           themeId={props.value()}
-          name={current()?.name ?? t('settingsAppearance.theme')}
+          name={currentName() ?? t('settingsAppearance.theme')}
           onEdit={() =>
             props.editorOpen?.()
               ? props.onCloseEditor?.()
